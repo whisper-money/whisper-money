@@ -1,8 +1,7 @@
 //! `EnableBankingProviderTest.php`: how the client classifies what Enable Banking answers. The
 //! provider is faked: no test reaches it.
 
-mod support;
-
+use crate::support;
 use app::services::banking::BankingError;
 use app::services::banking::enable_banking::EnableBankingProvider;
 use laravel::http::client as http;

@@ -18,9 +18,7 @@ use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 use serde_json::json;
 
-mod support;
-
-use support::chromium::chromium;
+use crate::support::chromium::chromium;
 
 const GEMINI: &str = "gemini.test/*";
 

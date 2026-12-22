@@ -6,14 +6,12 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::support::{first_difference, replay};
 use app::models::{Dashboard, DashboardWidget, User};
 use laravel::db;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
-use support::{first_difference, replay};
-
-mod support;
 
 const ORIGIN: &str = "http://localhost";
 const PROPS: [&str; 5] = [

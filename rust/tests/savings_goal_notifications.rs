@@ -2,8 +2,6 @@
 //! a month closes and the month-end reminder email (`MonthlySavingsGoalNotificationsTest`), and the
 //! cross-check against PHP over random users in [`cross_check`].
 
-mod support;
-
 #[path = "savings_goal_notifications/cross_check.rs"]
 mod cross_check;
 

@@ -6,15 +6,13 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
+use crate::support::{first_difference, replay, whole_floats_as_integers};
 use app::models::User;
 use laravel::http::client::{self as http, FakeHandler, Request};
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::{first_difference, replay, whole_floats_as_integers};
-
-mod support;
 
 const FIXTURE: &str = include_str!("fixtures/ai-import-columns-by-php.json");
 

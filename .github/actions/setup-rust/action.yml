@@ -1,0 +1,34 @@
+name: Setup Rust
+description: |
+  Installs the toolchain rust/rust-toolchain.toml pins and restores the compiled
+  dependencies. Only the `Rust Cache` workflow saves that cache, on v1.x: a PR
+  can read its base branch's caches but not another PR's, and saving one per PR
+  took minutes and pushed the useful ones out of the repository's 10 GB.
+
+outputs:
+  cache-key:
+    description: Key of the dependencies' cache
+    value: ${{ steps.cache.outputs.cache-primary-key }}
+  cache-hit:
+    description: "'true' when that exact cache was restored"
+    value: ${{ steps.cache.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Toolchain
+      shell: bash
+      working-directory: rust
+      run: rustup toolchain install && rustc --version
+
+    - name: Restore Compiled Dependencies
+      id: cache
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          rust/target
+        key: cargo-deps-${{ runner.os }}-${{ hashFiles('rust/rust-toolchain.toml', 'rust/Cargo.toml', 'rust/Cargo.lock') }}
+        restore-keys: cargo-deps-${{ runner.os }}-

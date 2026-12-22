@@ -455,6 +455,7 @@ jobs:
 
   # The Laravel Rust app in rust/ (the v1.x migration target). Runs only when
   # rust/ or this workflow changes.
+  # The app as it ships, without the test hooks: formatting, lints and the whole suite.
   rust:
     runs-on: ubuntu-24.04
     needs: changes
@@ -485,27 +486,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Free Disk Space
-        # One debug binary per test file, built twice (with and without the test hooks), outgrows
-        # the runner's free disk: drop the preinstalled SDKs this job never uses.
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h /
-
-      - name: Install Toolchain
-        # Reads the pinned version and components from rust/rust-toolchain.toml.
-        run: rustup toolchain install && rustc --version
-
-      - name: Cache Cargo
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            rust/target
-          key: cargo-${{ runner.os }}-${{ hashFiles('rust/rust-toolchain.toml', 'rust/Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-
+      - name: Setup Rust
+        uses: ./.github/actions/setup-rust
 
       - name: Check Formatting
         run: cargo fmt --check
@@ -519,23 +501,57 @@ jobs:
       - name: Tests
         run: cargo test
 
-      - name: Drop the First Test Build
-        # Every test file links its own ~330 MB debug binary and the test-hooks build links them all
-        # again under other hashes: both sets together outgrow the runner's disk (and MySQL, which
-        # shares it, fails with "disk is full"). The first set is not needed any more.
+  # The one build with the test hooks, for every job that needs it: the server
+  # (`parity-rust`, `parity-schema`) and the test binaries (`rust-tests`).
+  # Those jobs start from its artifacts and never compile.
+  rust-build:
+    needs: changes
+    if: github.event_name == 'pull_request' || needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: rust
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: 0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: ./.github/actions/setup-rust
+
+      - name: Build Server and Tests
+        # Each test binary is uploaded under its target's name: `app` (the unit
+        # tests) and `main` (rust/tests/).
         run: |
-          find target/debug/build/whisper-money -type f -perm -u+x ! -name 'build_script_build*' -delete
-          df -h /
+          cargo test --features test-hooks --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/build.json"
+          cargo build --features test-hooks
+          mkdir "$RUNNER_TEMP/tests"
+          jq -r 'select(.reason == "compiler-artifact" and .profile.test and .executable) | [.target.name, .executable] | @tsv' "$RUNNER_TEMP/build.json" |
+            while IFS=$'\t' read -r name executable; do cp "$executable" "$RUNNER_TEMP/tests/$name"; done
+          ls -lh "$RUNNER_TEMP/tests" target/debug/whisper-money
 
-      - name: Tests (test hooks)
-        run: cargo test --features test-hooks
+      - name: Upload Server
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-rust-server
+          path: rust/target/debug/whisper-money
+          retention-days: 1
 
-  # Builds the schema with the PHP migrations and with the Rust migrations on
-  # two empty databases and diffs them table by table (parity/schema-diff.json,
-  # uploaded as an artifact). Reports only: not a required check, and exits 0
-  # whatever the score until the parity ratchet sets a floor with --check --min.
-  parity-schema:
-    if: github.event_name == 'pull_request'
+      - name: Upload Test Binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-test-binaries
+          path: ${{ runner.temp }}/tests
+          retention-days: 1
+
+  # `cargo test --features test-hooks`, from the binaries built above. Fails
+  # when a Rust test does; `parity` reads its output either way, to score the
+  # ported in-process tests.
+  rust-tests:
+    needs: rust-build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
@@ -548,8 +564,68 @@ jobs:
           - 3306:3306
         options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
     env:
-      CARGO_TERM_COLOR: always
-      CARGO_INCREMENTAL: 0
+      # Each Rust test copies this database and loads Rust's schema dump into it.
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: testing
+      DB_USERNAME: root
+      DB_PASSWORD: password
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Test Binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: rust-test-binaries
+          path: build/rust-tests
+
+      # Plain output, with the header `cargo test` prints before each binary:
+      # parity:score parses both.
+      - name: Rust Tests
+        working-directory: rust
+        run: |
+          mkdir -p ../build/parity
+          chmod +x ../build/rust-tests/*
+          status=0
+          run() {
+            echo "     Running $1 ($2)"
+            "../build/rust-tests/$2" --color never || status=$?
+          }
+          {
+            run 'unittests src/lib.rs' app
+            run tests/main.rs main
+          } > ../build/parity/cargo-test.txt 2>&1
+          cat ../build/parity/cargo-test.txt
+          [ "$(grep -c '^test result:' ../build/parity/cargo-test.txt)" -eq 2 ] || { echo "::error::A test binary printed no results"; exit 1; }
+          exit "$status"
+
+      - name: Upload Rust Test Results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-cargo-test
+          path: build/parity/cargo-test.txt
+          retention-days: 1
+
+  # Builds the schema with the PHP migrations and with the Rust migrations on
+  # two empty databases and diffs them table by table (parity/schema-diff.json,
+  # uploaded as an artifact). Reports only: not a required check, and exits 0
+  # whatever the score until the parity ratchet sets a floor with --check --min.
+  parity-schema:
+    if: github.event_name == 'pull_request'
+    needs: rust-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: testing
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -557,22 +633,11 @@ jobs:
       - name: Setup PHP & Composer Deps
         uses: ./.github/actions/setup-php-deps
 
-      - name: Install Rust Toolchain
-        # Reads the pinned version and components from rust/rust-toolchain.toml.
-        working-directory: rust
-        run: rustup toolchain install && rustc --version
-
-      - name: Cache Cargo
-        uses: actions/cache@v4
+      - name: Download Server
+        uses: actions/download-artifact@v4
         with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            rust/target
-          key: cargo-${{ runner.os }}-parity-schema-${{ hashFiles('rust/rust-toolchain.toml', 'rust/Cargo.lock') }}
-          # Falls back to the `rust` job's cache, which holds the same debug build.
-          restore-keys: cargo-${{ runner.os }}-
+          name: parity-rust-server
+          path: build/parity-rust
 
       - name: Copy Environment File
         run: cp .env.example .env
@@ -583,8 +648,11 @@ jobs:
       - name: Schema Diff
         # The two databases (parity_php, parity_rust) are created next to
         # `testing` on the MySQL service and dropped once read.
-        run: php artisan parity:schema
+        run: |
+          chmod +x build/parity-rust/whisper-money
+          php artisan parity:schema
         env:
+          PARITY_RUST_BINARY: build/parity-rust/whisper-money
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
           DB_PORT: 3306
@@ -600,85 +668,12 @@ jobs:
           retention-days: 14
 
   # The parity ratchet (rust/README.md, "The parity check in CI"), on PRs to
-  # v1.x only. `parity-rust-build` builds the Rust server with its test hooks
-  # once and runs `cargo test`; `parity-rust` runs the Pest suites against
-  # that server; `parity` scores those runs against the PHP ones the `tests`,
-  # `performance-tests` and `browser-tests-matrix` jobs already make, and fails
-  # when a test of parity/baseline.json no longer passes against Rust.
-  parity-rust-build:
-    if: github.event_name == 'pull_request' && github.base_ref == 'v1.x'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: password
-          MYSQL_DATABASE: testing
-        ports:
-          - 3306:3306
-        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
-    defaults:
-      run:
-        working-directory: rust
-    env:
-      # Plain output: parity:score parses what `cargo test` prints.
-      CARGO_TERM_COLOR: never
-      CARGO_INCREMENTAL: 0
-      # Each Rust test copies this database and loads Rust's schema dump into it.
-      DB_HOST: 127.0.0.1
-      DB_PORT: 3306
-      DB_DATABASE: testing
-      DB_USERNAME: root
-      DB_PASSWORD: password
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install Toolchain
-        # Reads the pinned version and components from rust/rust-toolchain.toml.
-        run: rustup toolchain install && rustc --version
-
-      - name: Cache Cargo
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            rust/target
-          key: cargo-${{ runner.os }}-parity-${{ hashFiles('rust/rust-toolchain.toml', 'rust/Cargo.lock') }}
-          # Falls back to the `rust` job's cache, which holds the same debug build.
-          restore-keys: cargo-${{ runner.os }}-
-
-      - name: Build Server
-        run: cargo build --features test-hooks
-
-      - name: Upload Server
-        uses: actions/upload-artifact@v4
-        with:
-          name: parity-rust-server
-          path: rust/target/debug/whisper-money
-          retention-days: 1
-
-      # Ported in-process tests pass when their Rust test does. A failing Rust
-      # test fails the `rust` job, not this one: here it only scores.
-      # --no-fail-fast: one failing test binary must not leave the others unrun.
-      - name: Rust Tests
-        run: |
-          mkdir -p ../build/parity
-          cargo test --features test-hooks --no-fail-fast > ../build/parity/cargo-test.txt 2>&1 || echo "cargo test exited with $?"
-          cat ../build/parity/cargo-test.txt
-          grep -q '^test result:' ../build/parity/cargo-test.txt || { echo "::error::cargo test printed no results"; exit 1; }
-
-      - name: Upload Rust Test Results
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: parity-cargo-test
-          path: build/parity/cargo-test.txt
-          retention-days: 1
-
+  # v1.x only. `parity-rust` runs the Pest suites against the server
+  # `rust-build` made; `parity` scores those runs and the `rust-tests` one
+  # against the PHP ones the `tests`, `performance-tests` and
+  # `browser-tests-matrix` jobs already make, and fails when a test of
+  # parity/baseline.json no longer passes against Rust.
+  #
   # The PHP suites in rust mode (PARITY_TARGET=rust): every portable test sends
   # its requests to the Rust server built above. Most fail until their feature
   # is ported, so a failing test never fails this job; only a run that leaves
@@ -686,7 +681,7 @@ jobs:
   parity-rust:
     name: parity-rust (${{ matrix.run }})
     if: github.event_name == 'pull_request' && github.base_ref == 'v1.x'
-    needs: parity-rust-build
+    needs: rust-build
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -798,7 +793,7 @@ jobs:
   # it broke. Runs whatever those jobs did, so it always says which.
   parity:
     if: ${{ !cancelled() && github.event_name == 'pull_request' && github.base_ref == 'v1.x' }}
-    needs: [tests, performance-tests, browser-tests-matrix, parity-rust-build, parity-rust, parity-schema]
+    needs: [tests, performance-tests, browser-tests-matrix, rust-tests, parity-rust, parity-schema]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # A newer push's run replaces this one, so an older scorecard can't
@@ -1015,6 +1010,7 @@ jobs:
             rust:
               - 'rust/**'
               - '.github/workflows/ci.yml'
+              - '.github/actions/setup-rust/**'
 
   build-image:
     runs-on: ubuntu-24.04

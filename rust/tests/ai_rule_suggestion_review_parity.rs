@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 
+use crate::support::{first_difference, replay, whole_floats_as_integers};
 use app::models::User;
 use laravel::db::{self, col};
 use laravel::numeric::Decimal;
@@ -12,9 +13,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::{first_difference, replay, whole_floats_as_integers};
-
-mod support;
 
 const FIXTURE: &str = include_str!("fixtures/ai-rule-suggestion-review-by-php.json");
 

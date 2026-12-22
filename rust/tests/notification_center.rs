@@ -2,8 +2,6 @@
 //! page, and a full page behind it (`NotificationCenterTest.php`), and the cross-check against
 //! PHP's feed over random rows of every kind in [`cross_check`].
 
-mod support;
-
 #[path = "notification_center/cross_check.rs"]
 mod cross_check;
 
@@ -19,7 +17,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::Value;
 
-use support::chromium::chromium;
+use crate::support::chromium::chromium;
 
 async fn reader_with_report(app: &Application) -> laravel::Result<(User, MonthlySummary)> {
     app.travel_to("2026-03-10T09:00:00Z".parse::<Timestamp>()?);

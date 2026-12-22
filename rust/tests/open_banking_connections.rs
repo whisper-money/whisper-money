@@ -2,8 +2,7 @@
 //! `AccountMappingTest.php`, `ConnectionAccountTest.php`). The provider is always faked: no test
 //! reaches Enable Banking.
 
-mod support;
-
+use crate::support;
 use app::enums::{AccountType, BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use app::http::handlers::open_banking::connections::next_scheduled_sync_at;
 use app::jobs::banking::SyncBankingConnectionJob;

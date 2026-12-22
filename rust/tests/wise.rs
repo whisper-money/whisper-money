@@ -3,8 +3,6 @@
 //! (`WiseBalanceSyncTest.php`, `WisePaginationTest.php`, `WiseSyncBudgetTest.php`). Wise is faked:
 //! no test reaches it.
 
-mod support;
-
 use app::enums::{BankingConnectionStatus, BankingProvider};
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::{Account, AccountBalance, BankingConnection, Transaction, User};

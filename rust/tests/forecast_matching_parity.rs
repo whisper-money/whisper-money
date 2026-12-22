@@ -3,6 +3,7 @@
 //! same rows, each step's result and the matches table at the end compared, and the snapshots PHP
 //! froze frozen again.
 
+use crate::support::{first_difference, replay};
 use app::models::concerns::SoftDeletes;
 use app::models::{ForecastItem, ForecastMatch, Transaction, User};
 use app::services::automation_rules::EagerLoads;
@@ -13,9 +14,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::{first_difference, replay};
-
-mod support;
 
 fn uuid(value: &Value) -> Uuid {
     value.as_str().expect("an id").parse().expect("a uuid")

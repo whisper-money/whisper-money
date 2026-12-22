@@ -6,15 +6,13 @@
 
 use std::collections::HashMap;
 
+use crate::support::{first_difference, replay};
 use app::models::User;
 use laravel::db;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::{first_difference, replay};
-
-mod support;
 
 fn app_with_subscriptions() -> Application {
     app::testing::configure()

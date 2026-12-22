@@ -3,8 +3,7 @@
 //! does, the snapshots and the matches. `fixtures/forecast-alerts-by-php.php` ran the same
 //! scenarios, with the same clock and the same changes in between, and recorded the results.
 
-mod support;
-
+use crate::support::{first_difference, replay};
 use app::mail::ForecastAlertEmail;
 use app::models::{ForecastAlert, ForecastItem, ForecastMatch, ForecastSnapshot, User};
 use app::services::forecast::alert_notifier::signature_of;
@@ -15,7 +14,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::{first_difference, replay};
 
 fn app_for_the_scenarios() -> Application {
     app::testing::configure()

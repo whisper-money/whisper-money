@@ -3,8 +3,7 @@
 //! (`SyncBinanceHistoricalBalancesJobTest.php`), and the sync job over a Binance connection.
 //! Binance is faked: no test reaches it.
 
-mod support;
-
+use crate::support::logs::Logs;
 use app::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use app::jobs::banking::{SyncBankingConnectionJob, SyncBinanceHistoricalBalancesJob};
 use app::models::{Account, AccountBalance, BankingConnection, User};
@@ -17,7 +16,6 @@ use laravel::queue;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 use serde_json::{Value, json};
-use support::logs::Logs;
 use tracing::Level;
 
 const DEPOSITS: &str = "api.binance.com/sapi/v1/capital/deposit/hisrec*";

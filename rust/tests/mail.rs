@@ -1,9 +1,5 @@
 //! The markdown mail layout against PHP's, and the checks every send passes; `user_emails_report`
-//! is the owners' monthly export, and `newsletters` the product news admins write and send. They
-//! share this test binary: each test file links its own debug build of the app, and CI's disk has
-//! no room for another.
-
-mod support;
+//! is the owners' monthly export, and `newsletters` the product news admins write and send.
 
 #[path = "mail/newsletters.rs"]
 mod newsletters;

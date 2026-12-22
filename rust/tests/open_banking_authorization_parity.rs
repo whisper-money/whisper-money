@@ -4,8 +4,11 @@
 //! the same rows with the provider giving the same replies, comparing each response, what was sent
 //! to the provider, the rows left and the sync jobs queued. No provider is reached.
 
+use crate::support;
 use std::collections::HashMap;
 
+use crate::support::provider_replay::{compared, fake_replying, missing_model_message, page_of, rows};
+use crate::support::replay;
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::User;
 use base64::Engine;
@@ -16,10 +19,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{compared, fake_replying, missing_model_message, page_of, rows};
-use support::replay;
-
-mod support;
 
 const FIXTURE: &str = include_str!("fixtures/open-banking-authorization-by-php.json");
 

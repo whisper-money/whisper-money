@@ -2,6 +2,7 @@
 //! `SendAiCohortReportCommandTest.php` and `DiscordReportEmbedLimitsTest.php`. The model is a faked
 //! Gemini and Discord a faked webhook: nothing leaves the test.
 
+use crate::support::logs::Logs;
 use app::models::{Account, AiConsent, Category, Subscription, Transaction, User};
 use app::services::ai::cohort_report::{self, Report, Week};
 use app::services::ai::report_summarizer;
@@ -12,9 +13,6 @@ use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::{Value, json};
-use support::logs::Logs;
-
-mod support;
 
 const GEMINI: &str = "gemini.test/*";
 const DISCORD: &str = "discord.test/*";

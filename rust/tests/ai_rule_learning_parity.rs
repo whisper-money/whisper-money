@@ -4,6 +4,7 @@
 //! same rows, each step's result and the user's rules, transactions and category corrections after
 //! it compared.
 
+use crate::support::{first_difference, replay, whole_floats_as_integers};
 use app::models::{AutomationRule, Transaction, User};
 use app::services::ai::categorization::CategorizationOutcome;
 use app::services::ai::rule_learner::RuleLearner;
@@ -13,9 +14,6 @@ use laravel::queue;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
-use support::{first_difference, replay, whole_floats_as_integers};
-
-mod support;
 
 fn uuid(value: &Value) -> Uuid {
     value.as_str().expect("an id").parse().expect("a uuid")

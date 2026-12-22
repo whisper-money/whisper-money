@@ -1,9 +1,6 @@
 //! The inactive readers' emails and the bank consent warning: `email:inactive-no-bank`,
 //! `email:inactive-banked` and `email:connection-expiring` with their jobs and mails, the ported
-//! PHP tests of each, and the cross-check against PHP over random users. One test binary rather
-//! than four: CI links every binary twice, and the runner's disk is the limit.
-
-mod support;
+//! PHP tests of each, and the cross-check against PHP over random users.
 
 #[path = "inactive_emails/banked.rs"]
 mod banked;

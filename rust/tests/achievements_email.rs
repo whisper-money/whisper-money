@@ -8,11 +8,11 @@
 //! Chromium is faked as PHP's tests fake it, a file written where each job asked for its PNG:
 //! what is under test is which pictures the email carries and how, not that a screenshot works.
 
-mod support;
-
 #[path = "achievements_email/cross_check.rs"]
 mod cross_check;
 
+use crate::support::chromium::chromium;
+use crate::support::logs::Logs;
 use app::jobs::drip::SendAchievementsEmailJob;
 use app::mail::drip::AchievementsEmail;
 use app::models::{Achievement, User, UserSetting};
@@ -27,8 +27,6 @@ use laravel::storage;
 use laravel::stream::TryStreamExt;
 use laravel::testing::prelude::*;
 use regex::Regex;
-use support::chromium::chromium;
-use support::logs::Logs;
 
 async fn reader() -> laravel::Result<User> {
     create!(User::factory().onboarded() { currency_code: "EUR", locale: Some("en".to_owned()) }).await

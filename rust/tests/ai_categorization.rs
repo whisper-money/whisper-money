@@ -4,6 +4,7 @@
 //! in-process half of `CategorizeUncategorizedTransactionsTest.php`) and `ai:categorize-backfill`
 //! (`CategorizeBackfillCommandTest.php`).
 
+use crate::support::logs::Logs;
 use app::enums::{CategoryCashflowDirection, CategorySource, CategoryType, ImportAiStatus, RuleOrigin};
 use app::events::TransactionCreated;
 use app::jobs::ProgressStatus;
@@ -23,10 +24,7 @@ use laravel::queue;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
-use support::logs::Logs;
 use tracing::Level;
-
-mod support;
 
 const GEMINI: &str = "gemini.test/*";
 const JEV: &str = "api.typesafe.ai/*";

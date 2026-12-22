@@ -2,6 +2,7 @@
 //! the description fingerprints against PHP: what `fixtures/forecast-reviews-by-php.php` built
 //! from random users' rows, built here again from the same rows at the same instants.
 
+use crate::support::{first_difference, replay};
 use app::models::User;
 use app::services::description_tokenizer::stable_tokens;
 use app::services::forecast::suggestions::{self, fingerprint};
@@ -10,9 +11,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::{first_difference, replay};
-
-mod support;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!("fixtures/forecast-reviews-by-php.json")).expect("the fixture")

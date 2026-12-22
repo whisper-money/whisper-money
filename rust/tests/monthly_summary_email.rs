@@ -19,9 +19,7 @@ use laravel::storage;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-mod support;
-
-use support::chromium::{chromium, renders};
+use crate::support::chromium::{chromium, renders};
 
 fn app_with_subscriptions() -> Application {
     app::testing::configure()

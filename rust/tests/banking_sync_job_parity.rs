@@ -11,8 +11,11 @@
 //! it was timed), and the message and class of a job killed from outside (a timeout PHP's worker
 //! raises and names, which the framework's own `JobTimedOut` stands for here).
 
+use crate::support;
 use std::collections::HashMap;
 
+use crate::support::provider_replay::{compared, jwt_of, reply, replying, rows, signed, unsigned_url, without_nonce};
+use crate::support::replay;
 use app::enums::BankingSyncTrigger;
 use app::jobs::banking::{
     SendDailyBankTransactionsSyncedEmailJob, SyncBankingConnectionJob, SyncBinanceHistoricalBalancesJob,
@@ -29,10 +32,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{compared, jwt_of, reply, replying, rows, signed, unsigned_url, without_nonce};
-use support::replay;
-
-mod support;
 
 const ENABLE_BANKING: &str = include_str!("fixtures/banking-sync-job-by-php.json");
 const WISE: &str = include_str!("fixtures/banking-sync-wise-by-php.json");

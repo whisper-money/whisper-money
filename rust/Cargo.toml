@@ -4,10 +4,22 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
 publish = false
+# Every file of tests/ is a module of tests/main.rs: one test binary to link, not one per file.
+autotests = false
 
 # Keep `app` as the library name: Laravel for Rust discovers services in the `app` crate.
 [lib]
 name = "app"
+
+# No unit tests in it: skip linking a test binary for nothing.
+[[bin]]
+name = "whisper-money"
+path = "src/main.rs"
+test = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
 
 [features]
 # Mounts the `/_test/*` routes the PHP parity driver uses (see README.md). Debug builds only:

@@ -4,6 +4,10 @@
 //! redirects, the message and errors it flashes), what was sent to the provider, the connections
 //! afterwards (credentials decrypted) and the sync jobs queued. No provider is reached.
 
+use crate::support::provider_replay::{
+    compared, fake_replying, jwt_of, missing_model_message, rows, signed, unsigned_url, without_nonce,
+};
+use crate::support::replay;
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::User;
 use app::support::sleep;
@@ -12,12 +16,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{
-    compared, fake_replying, jwt_of, missing_model_message, rows, signed, unsigned_url, without_nonce,
-};
-use support::replay;
-
-mod support;
 
 const FIXTURE: &str = include_str!("fixtures/connection-credentials-by-php.json");
 
