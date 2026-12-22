@@ -32,19 +32,17 @@ jobs:
         id: setup
         uses: ./.github/actions/setup-rust
 
-      - name: Compile
+      - name: Compile the Dependencies
         if: steps.setup.outputs.cache-hit != 'true'
-        # From scratch, or each cache would carry the dependencies of the previous ones.
-        # Clippy's metadata and the debug build are separate artifacts.
+        # With the app emptied out, as every run compiles it anyway, and from scratch, or each
+        # cache would carry the dependencies of the previous ones. Clippy's metadata and the debug
+        # build are separate artifacts.
         run: |
-          rm -rf target
+          rm -rf target src/* tests/*
+          touch src/lib.rs tests/main.rs
+          echo 'fn main() {}' > src/main.rs
           cargo clippy --all-targets
           cargo test --no-run
-
-      - name: Keep Only the Dependencies
-        # The app itself is recompiled in every run anyway: a fresh checkout is newer than its build.
-        if: steps.setup.outputs.cache-hit != 'true'
-        run: |
           cargo clean -p whisper-money
           du -sh target
 
