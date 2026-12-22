@@ -174,6 +174,14 @@ function UpgradeSection({
                                 'billing',
                                 tierChoice.tier,
                             )}
+                            onClick={() =>
+                                captureEvent('upgrade_checkout_started', {
+                                    source: 'billing',
+                                    plan: selectedPlan,
+                                    preselected_plan: defaultPlan,
+                                    price_tier: tierChoice.tier,
+                                })
+                            }
                         >
                             {__('Start a plan')}
                         </a>
