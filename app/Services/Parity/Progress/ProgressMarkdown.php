@@ -25,14 +25,15 @@ final class ProgressMarkdown
         $weights = array_map(fn (float $weight): string => round($weight * 100).' %', MigrationProgress::WEIGHTS);
 
         return implode("\n", [
-            '<!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json and parity/baseline.json: don\'t edit it by hand. -->',
+            '<!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json, parity/baseline.json and parity/out-of-scope.json: don\'t edit it by hand. -->',
             '',
             '**'.self::bar($progress->overall())." complete**: the weighted average of behaviour parity ({$weights['behaviour']}), inventory ({$weights['inventory']}) and schema ({$weights['schema']}).",
             '',
             ...Markdown::table(['Measure', 'Progress', 'What it counts'], [
-                ['Behaviour parity', self::bar($behaviour['percent']), Markdown::number($behaviour['passing']).' of the '.Markdown::number($behaviour['tests']).' tests in `parity/tests.json` are in the baseline: they pass against Rust'],
-                ['Inventory', self::bar($inventory['percent']), Markdown::number($inventory['done']).' done, '.Markdown::number($inventory['partial']).' partial and '.Markdown::number($inventory['missing']).' missing of the '.Markdown::number($inventory['items']).' items in `parity/inventory.json` (partial counts half)'],
+                ['Behaviour parity', self::bar($behaviour['percent']), Markdown::number($behaviour['passing']).' of the '.Markdown::number($behaviour['tests']).' tests in scope (`parity/tests.json`) are in the baseline: '.Markdown::number($behaviour['by_proof']['portable']).' pass against Rust, '.Markdown::number($behaviour['by_proof']['ported']).' are ported to `cargo test`, '.Markdown::number($behaviour['by_proof']['covered_by']).' are covered by a cross-check or another test'],
+                ['Inventory', self::bar($inventory['percent']), Markdown::number($inventory['done']).' done, '.Markdown::number($inventory['partial']).' partial and '.Markdown::number($inventory['missing']).' missing of the '.Markdown::number($inventory['items']).' items in scope (`parity/inventory.json`; partial counts half)'],
                 ['Schema', self::bar($progress->schema), 'tables identical to PHP\'s, the floor in `parity/baseline.json`'],
+                ['Out of scope', 'not counted', Markdown::number($progress->outOfScope['tests']).' tests and '.Markdown::number($progress->outOfScope['items']).' inventory items that go away with PHP or run once before the cutover, listed with a reason in `parity/out-of-scope.json`'],
             ]),
             '',
             ...self::folded('Inventory by kind', Markdown::table(['Kind', 'Items', 'Done', 'Partial', 'Missing', '%'], array_map(

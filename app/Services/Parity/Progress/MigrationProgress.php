@@ -6,6 +6,8 @@ use App\Services\Parity\Score\Baseline;
 use App\Services\Parity\Score\InvalidScoreInputException;
 use App\Services\Parity\Score\InventoryDomain;
 use App\Services\Parity\Score\InventoryShare;
+use App\Services\Parity\Score\OutOfScope;
+use App\Services\Parity\Score\Proof;
 use App\Services\Parity\Score\ScoreInputs;
 
 /**
@@ -17,6 +19,7 @@ use App\Services\Parity\Score\ScoreInputs;
  *   passing on PHP in a run instead, which no committed file records;
  * - inventory: the items of `parity/inventory.json` Rust implements, a partial one counting half;
  * - schema: the floor of `parity/baseline.json`, the % of identical tables Rust can't drop below;
+ * - out of scope: what `parity/out-of-scope.json` leaves out of the first two;
  * - overall: their weighted average, {@see self::WEIGHTS}.
  */
 final readonly class MigrationProgress
@@ -30,8 +33,9 @@ final readonly class MigrationProgress
     public const array WEIGHTS = ['behaviour' => 0.5, 'inventory' => 0.4, 'schema' => 0.1];
 
     /**
-     * @param  array{percent: float|null, passing: int, tests: int}  $behaviour
+     * @param  array{percent: float|null, passing: int, tests: int, by_proof: array{portable: int, ported: int, covered_by: int}}  $behaviour
      * @param  array{percent: float|null, items: int, done: int, partial: int, missing: int}  $inventory
+     * @param  array{tests: int, items: int}  $outOfScope
      * @param  list<array<string, mixed>>  $byKind  {@see InventoryShare::byGroup()} rows, by kind
      * @param  list<array<string, mixed>>  $byDomain  {@see InventoryShare::byGroup()} rows, by domain
      */
@@ -39,33 +43,42 @@ final readonly class MigrationProgress
         public array $behaviour,
         public array $inventory,
         public float $schema,
+        public array $outOfScope,
         public array $byKind,
         private array $byDomain,
     ) {}
 
     /**
-     * @param  array{tests: string, inventory: string, baseline: string}  $paths
+     * @param  array{tests: string, inventory: string, baseline: string, scope: string}  $paths
      *
      * @throws InvalidScoreInputException when a file is missing or malformed
      */
     public static function fromFiles(array $paths): self
     {
-        /** @var list<array{id: string}> $tests */
-        $tests = array_values(ScoreInputs::json($paths['tests']));
-        /** @var list<array{kind: string, source: string, rust_status: string}> $items */
-        $items = array_values(ScoreInputs::json($paths['inventory'], 'items'));
+        /** @var list<array{id: string, file: string, class: string, rust_port: string|null, covered_by?: string}> $catalog */
+        $catalog = array_values(ScoreInputs::json($paths['tests']));
+        /** @var list<array{id: string, kind: string, source: string, rust_status: string}> $inventory */
+        $inventory = array_values(ScoreInputs::json($paths['inventory'], 'items'));
         $baseline = Baseline::fromFile($paths['baseline']);
 
-        $passing = count(array_intersect($baseline->tests, array_column($tests, 'id')));
+        $scope = OutOfScope::fromFile($paths['scope']);
+        $tests = $scope->testsInScope($catalog);
+        $items = $scope->itemsInScope($inventory);
+
+        $locked = array_flip($baseline->tests);
+        $byProof = Proof::count(array_values(array_filter($tests, fn (array $test): bool => isset($locked[$test['id']]))));
+        $passing = array_sum($byProof);
 
         return new self(
             behaviour: [
                 'percent' => $tests === [] ? null : round(100 * $passing / count($tests), 1),
                 'passing' => $passing,
                 'tests' => count($tests),
+                'by_proof' => $byProof,
             ],
             inventory: InventoryShare::of($items),
             schema: round($baseline->schemaFloor, 1),
+            outOfScope: ['tests' => count($catalog) - count($tests), 'items' => count($inventory) - count($items)],
             byKind: InventoryShare::byGroup($items, fn (array $item): string => $item['kind'], 'kind'),
             byDomain: InventoryShare::byGroup($items, fn (array $item): string => InventoryDomain::of($item['source']), 'domain'),
         );

@@ -161,6 +161,21 @@ it('records the Rust test an override names as the port of an in-process test', 
         ->rust_port->toBeNull();
 });
 
+it('records the test an override names as covering an in-process test', function () {
+    parityProjectFile('parity/classification-overrides.json', json_encode([
+        'tests/Unit/MoneyTest.php::it formats' => ['class' => 'in-process', 'reason' => 'the cross-check formats random amounts', 'covered_by' => 'amounts_match_php'],
+    ]));
+
+    $this->artisan('parity:classify', ['--root' => base_path(PARITY_CLASSIFY_ROOT)])->assertExitCode(Command::SUCCESS);
+
+    $tests = collect(parityClassification());
+
+    expect($tests->firstWhere('id', 'tests/Unit/MoneyTest.php::it formats'))
+        ->toMatchArray(['class' => 'in-process', 'rust_port' => null, 'covered_by' => 'amounts_match_php'])
+        ->and($tests->firstWhere('id', 'tests/Feature/AccountsTest.php::totals > are computed'))
+        ->not->toHaveKey('covered_by');
+});
+
 it('refuses overrides that are not an object of valid classes and reasons', function (array $overrides, string $error) {
     parityProjectFile('parity/classification-overrides.json', json_encode($overrides));
 
@@ -174,6 +189,9 @@ it('refuses overrides that are not an object of valid classes and reasons', func
     'missing reason' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'portable']], 'needs a class (portable|in-process) and a reason'],
     'not an object' => [[['class' => 'portable', 'reason' => 'x']], 'is not a JSON object'],
     'empty rust port' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'in-process', 'reason' => 'x', 'rust_port' => '']], 'names its rust_port as a Rust test name'],
+    'empty covered_by' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'in-process', 'reason' => 'x', 'covered_by' => '']], 'names in covered_by the test that covers it'],
+    'covered_by next to a rust port' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'in-process', 'reason' => 'x', 'rust_port' => 'a', 'covered_by' => 'b']], 'for in-process tests without a rust_port'],
+    'covered_by on a portable test' => [['tests/Unit/MoneyTest.php::it formats' => ['class' => 'portable', 'reason' => 'x', 'covered_by' => 'b']], 'for in-process tests without a rust_port'],
 ]);
 
 it('warns about tests whose ID cannot be derived statically', function () {

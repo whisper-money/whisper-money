@@ -48106,6 +48106,17 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it records the test an override names as covering an in-process test",
+        "file": "tests/Feature/Parity/ParityClassifyCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it refuses overrides that are not an object of valid classes and reasons",
         "file": "tests/Feature/Parity/ParityClassifyCommandTest.php",
         "suite": "Feature",
@@ -48291,6 +48302,17 @@
     },
     {
         "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::ignores a marker quoted inside a line",
+        "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::leaves out what is out of scope, and tells apart the tests another one covers",
         "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -49400,6 +49422,39 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::covered_by > an in-process test counts, apart from the ported ones, when the test it names passes",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::covered_by > it does not count when the portable test it names is vacuous",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::covered_by > it does not count when the test it names is gone, failed or was skipped",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::cuts long lists in the Markdown, which the JSON keeps whole",
         "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
         "suite": "Feature",
@@ -49412,6 +49467,39 @@
     },
     {
         "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::lists apart the tests failing on PHP, the in-process ones without a port and the ones the catalog lacks",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::out of scope > a baseline test put out of scope is a regression",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::out of scope > refuses an entry that matches nothing or has no reason",
+        "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::out of scope > tests (by file or ID) and items leave the figures, and show apart with their reasons",
         "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
         "suite": "Feature",
         "class": "in-process",

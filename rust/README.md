@@ -674,6 +674,25 @@ counts once a `cargo test` port of it passes. Name the port in `parity/classific
 with the Rust test's name as `cargo test` prints it (`locale::tests::it_detects_x` for a unit test,
 without the file's module for one in `rust/tests/`: `it_lists`, not `accounts::it_lists`), then run `php artisan parity:classify`.
 
+**Behaviour already proven by another test.** An in-process test needs no port of its own when a
+randomized PHP-vs-Rust cross-check, a Rust test or a portable PHP test already exercises the same
+behaviour. Name that test in `covered_by` instead of `rust_port`, and say in `reason` what in it
+covers the PHP test:
+`{"<test ID>": {"class": "in-process", "reason": "<the case it covers>", "covered_by": "<test>"}}`.
+The name is a Rust test's, as for `rust_port`, or a portable test's ID. It counts only while that
+test exists and passes in the run being scored, so deleting or breaking it fails the check for every
+baseline test it covers. The scorecard and the README count these apart from the ported ones. Use it
+only when every assertion of the PHP test would fail there if Rust got it wrong; when in doubt, port.
+
+**Out of scope.** `parity/out-of-scope.json` lists what Rust will never do, each entry with a reason
+reviewed in the PR that adds it: PHP dev tooling that goes away at the cutover (the `parity:*`
+commands and their tests, `crap`, the e2e fixture) and one-off commands to run in PHP before it if
+still needed. Its `tests` are test files or single test IDs and its `inventory` item ids, always
+spelled out: there are no patterns, and an entry matching nothing is an error. They leave the
+denominators and show on a line of their own. A baseline test put there is a regression until it is
+waived. A new test file for the parity tooling needs its own entry; a product test never belongs
+there. After changing the file, run `php artisan parity:progress` and commit `README.md`.
+
 **Fixing the measurement.** When the scoring itself changes so that tests already in the baseline
 turn out never to have passed for real (as when vacuous tests started being told apart),
 `php artisan parity:score --update-baseline --prune-vacuous` also removes from the baseline the

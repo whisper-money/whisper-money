@@ -32,6 +32,13 @@ Removing an ID from `parity/baseline.json` needs a `parity/waivers.json` entry
 enforces it). Delete waivers the scorecard lists as no longer needed. `--prune-vacuous` is for
 fixes to the measurement only, never to hide a test that stopped passing.
 
+## What counts for an in-process test, and what counts nowhere
+In `parity/classification-overrides.json`, `rust_port` names a test's 1:1 port and `covered_by` a test
+that already proves the same behaviour (a cross-check, a Rust test, a portable test's ID); it counts
+only while that test passes. `parity/out-of-scope.json` lists the PHP tooling and one-off commands
+left out of the score, file by file with a reason: never a product test. Both are explained in
+`rust/README.md`, "The parity check in CI".
+
 ## Vacuous passes don't count
 A rust-mode pass counts only if the test reached a route Rust implements (the `x-parity-route`
 header, recorded in `build/parity/rust-exercised-*.jsonl`). A test that "passes" because Rust's

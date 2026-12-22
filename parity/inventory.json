@@ -1391,6 +1391,7 @@
                     "--tests=",
                     "--inventory=",
                     "--baseline=",
+                    "--scope=",
                     "--readme=",
                     "--check"
                 ],
@@ -1439,6 +1440,7 @@
                     "--schema=",
                     "--baseline=",
                     "--waivers=",
+                    "--scope=",
                     "--json=",
                     "--markdown=",
                     "--rust=",

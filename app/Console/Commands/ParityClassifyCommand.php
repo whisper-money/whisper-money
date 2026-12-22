@@ -16,7 +16,7 @@ class ParityClassifyCommand extends Command
     protected $signature = 'parity:classify
         {--root= : Project root whose tests/ to scan (defaults to this project)}
         {--output=parity/tests.json : Where to write the classification, relative to the root}
-        {--overrides=parity/classification-overrides.json : Manual overrides ({id: {class, reason}}), relative to the root}
+        {--overrides=parity/classification-overrides.json : Manual overrides ({id: {class, reason, rust_port?, covered_by?}}), relative to the root}
         {--check : Write nothing; fail when the file on disk is not what the tests generate}';
 
     protected $description = 'Give every Pest test a stable ID and classify it as portable (runs over HTTP against the Rust server) or in-process';
