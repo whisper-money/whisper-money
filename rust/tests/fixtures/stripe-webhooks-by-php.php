@@ -202,7 +202,9 @@ for ($index = 0; $index < 300; $index++) {
     $responses = $maybe(50)
         ? FreePlanSurveyResponse::factory()->for($user)->count(2)->sequence(['converted_at' => null], ['converted_at' => $pick([null, '2026-10-05 09:00:00'])])->create()
         : collect();
-    FreePlanSurveyResponse::query()->where('user_id', $user->id)->toBase()->update(['updated_at' => '2026-11-01 08:00:00']);
+    // Somebody else's answer, which no event about the first user may stamp.
+    $responses->push(FreePlanSurveyResponse::factory()->for($other)->create(['converted_at' => null]));
+    FreePlanSurveyResponse::query()->whereIn('user_id', $userIds)->toBase()->update(['updated_at' => '2026-11-01 08:00:00']);
     if ($maybe(6)) {
         DB::table('users')->where('id', $user->id)->update(['deleted_at' => '2026-11-20 08:00:00']);
         DB::table('subscriptions')->where('user_id', $user->id)->update(['pause_starts_at' => null, 'pause_resumes_at' => null]);
