@@ -478,6 +478,8 @@ jobs:
     env:
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: 0
+      # A quarter faster to build. Panics still print their file and line; backtraces don't.
+      CARGO_PROFILE_DEV_DEBUG: none
       # Each test copies this database (testing_<N>) and loads
       # rust/database/schema/mysql-schema.sql into it with the mysql client.
       DB_HOST: 127.0.0.1
@@ -518,6 +520,8 @@ jobs:
     env:
       CARGO_TERM_COLOR: never
       CARGO_INCREMENTAL: 0
+      # A quarter faster to build. Panics still print their file and line; backtraces don't.
+      CARGO_PROFILE_DEV_DEBUG: none
     steps:
       - name: Checkout
         uses: actions/checkout@v4

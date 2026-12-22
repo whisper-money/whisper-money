@@ -504,7 +504,7 @@ async fn one_bank_account_moves_between_accounts_and_stops_syncing(app: Applicat
     let user = User::factory().onboarded().create().await?;
     let connection = connection_of(&user, BankingConnection::factory()).await?;
     let previous = synced_account(&user, &connection, "uid-1").await?;
-    let target = create!(Account::factory() { user_id: user.id }).await?;
+    let target = create!(Account::factory() { user_id: user.id, r#type: AccountType::Checking }).await?;
     let back_to = "http://localhost/open-banking/manage";
     let map = async |body: Value| {
         app.post(format!("/open-banking/connections/{}/accounts/map", connection.id))
