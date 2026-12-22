@@ -17,6 +17,16 @@ final readonly class TestResults
      */
     private const string CARGO_LINE = '/^test (\S+) \.\.\. (ok|FAILED|ignored)\b/';
 
+    /**
+     * The line `cargo test` prints before each test binary's results.
+     */
+    private const string CARGO_BINARY = '/^\s+(?:Running|Doc-tests) (.+)$/';
+
+    /**
+     * The binaries that hold the files of `rust/tests/` as modules.
+     */
+    private const string TEST_SUITES = 'tests/suites/';
+
     private const array CARGO_EVENTS = [
         'ok' => TestOutcome::Passed,
         'FAILED' => TestOutcome::Failed,
@@ -52,7 +62,9 @@ final readonly class TestResults
 
     /**
      * Reads `cargo test` output: libtest's JSON lines (`--format json`), or its
-     * human output (`test name ... ok`). Other lines are ignored.
+     * human output (`test name ... ok`). Other lines are ignored. A test of `rust/tests/`
+     * is named inside its file, without the file's module: what a suite
+     * (`tests/suites/`) prints as `accounts::it_lists` is `it_lists`.
      *
      * @param  list<string>  $paths
      *
@@ -63,11 +75,18 @@ final readonly class TestResults
         $outcomes = [];
 
         foreach ($paths as $path) {
+            $inFileModules = false;
+
             foreach (self::lines($path) as $line) {
+                if (preg_match(self::CARGO_BINARY, $line, $binary) === 1) {
+                    $inFileModules = str_starts_with($binary[1], self::TEST_SUITES);
+                }
+
                 $result = self::cargoResult($line);
 
                 if ($result !== null) {
-                    self::record($outcomes, $result[0], $result[1]);
+                    $name = $inFileModules ? preg_replace('/^\w+::/', '', $result[0]) : $result[0];
+                    self::record($outcomes, $name, $result[1]);
                 }
             }
         }

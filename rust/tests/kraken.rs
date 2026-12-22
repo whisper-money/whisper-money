@@ -2,8 +2,6 @@
 //! (`KrakenBalanceSyncTest.php`), its client's signing, error mapping and rate limit retries, and
 //! the sync job over a Kraken connection. Kraken is faked: no test reaches it.
 
-mod support;
-
 use app::enums::{BankingProvider, BankingSyncTrigger};
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::{Account, AccountBalance, BankingConnection, User};

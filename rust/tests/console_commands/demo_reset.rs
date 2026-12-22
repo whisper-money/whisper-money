@@ -104,7 +104,7 @@ fn configured_app() -> Application {
 /// environment variable reads as unset here, so only an override reaches PHP's empty credentials.
 #[cfg(feature = "test-hooks")]
 fn app_with_config_overrides() -> Application {
-    app::test_hooks::create(app::testing::configure()).expect("the application starts")
+    app::testing::create()
 }
 
 /// The rows PHP had before the reset, under the same ids. A user's space points back at them, so

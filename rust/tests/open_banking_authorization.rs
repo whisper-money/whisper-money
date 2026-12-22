@@ -2,8 +2,7 @@
 //! `InstitutionControllerTest.php`): starting, renewing and completing an authorization. The
 //! provider is always faked: no test reaches Enable Banking.
 
-mod support;
-
+use crate::support;
 use app::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::{Account, BankingConnection, User};

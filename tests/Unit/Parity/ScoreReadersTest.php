@@ -25,6 +25,13 @@ it('reads cargo test results in its human output and in libtest JSON alike', fun
         ->and($results->ids())->toHaveCount(3);
 })->with(['cargo-test.txt', 'cargo-test.json']);
 
+it('names the tests of rust/tests/ without the module of their file, and unit tests in full', function () {
+    $results = TestResults::fromCargo([__DIR__.'/../../Fixtures/Parity/Score/cargo-test-binaries.txt']);
+
+    expect($results->ids())->toBe(['money::tests::it_formats', 'it_lists', 'newsletters::service::it_sends', 'it_repeats'])
+        ->and($results->outcome('it_repeats'))->toBe(TestOutcome::Failed);
+});
+
 it('reads a Pest JUnit report into test IDs, one per test whatever its dataset rows', function () {
     $results = TestResults::fromJunit([__DIR__.'/../../Fixtures/Parity/Score/rust-junit-1.xml']);
 

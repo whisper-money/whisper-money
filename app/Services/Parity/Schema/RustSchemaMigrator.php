@@ -8,7 +8,7 @@ use Symfony\Component\Process\ExecutableFinder;
 
 /**
  * Builds the Rust app's schema in a parity database the way a fresh environment gets it, through
- * its `migrate:fresh` command (`cargo run` in `rust/`): Rust's own schema dump
+ * its `migrate:fresh` command (`cargo run` in `rust/`, or the built server `PARITY_RUST_BINARY` names): Rust's own schema dump
  * (`rust/database/schema`, embedded in the binary) first, then the Rust migrations added after it.
  */
 readonly class RustSchemaMigrator
@@ -44,16 +44,38 @@ readonly class RustSchemaMigrator
      */
     public function migrate(ParityDatabase $database): void
     {
-        $cargo = $this->cargo() ?? throw new RuntimeException(self::MISSING_CARGO);
-
         $result = Process::path(base_path($this->directory))
             ->env($this->environment($database))
             ->timeout(self::TIMEOUT_SECONDS)
-            ->run([$cargo, 'run', '--quiet', '--', 'migrate:fresh', '--force']);
+            ->run([...$this->application(), 'migrate:fresh', '--force']);
 
         if ($result->failed()) {
             throw new RuntimeException("Rust migrations failed on [{$database->database}]:\n".$result->output().$result->errorOutput());
         }
+    }
+
+    /**
+     * The start of an app command: the server `PARITY_RUST_BINARY` names (CI builds it once for
+     * every job), or `cargo run`.
+     *
+     * @return non-empty-list<string>
+     *
+     * @throws RuntimeException when the named binary can't run, or cargo is missing
+     */
+    private function application(): array
+    {
+        $prebuilt = getenv('PARITY_RUST_BINARY') ?: null;
+
+        if ($prebuilt === null) {
+            return [$this->cargo() ?? throw new RuntimeException(self::MISSING_CARGO), 'run', '--quiet', '--'];
+        }
+
+        // Absolute: the command runs from rust/.
+        $path = realpath($prebuilt);
+
+        return $path !== false && is_executable($path)
+            ? [$path]
+            : throw new RuntimeException("PARITY_RUST_BINARY is not an executable file: {$prebuilt}");
     }
 
     /**

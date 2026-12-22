@@ -4,10 +4,38 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
 publish = false
+# The files of tests/ are modules of a few test binaries (tests/suites/), not one binary each.
+autotests = false
 
 # Keep `app` as the library name: Laravel for Rust discovers services in the `app` crate.
 [lib]
 name = "app"
+
+# No unit tests in it: skip linking a test binary for nothing.
+[[bin]]
+name = "whisper-money"
+path = "src/main.rs"
+test = false
+
+[[test]]
+name = "ai"
+path = "tests/suites/ai.rs"
+
+[[test]]
+name = "banking"
+path = "tests/suites/banking.rs"
+
+[[test]]
+name = "console"
+path = "tests/suites/console.rs"
+
+[[test]]
+name = "planning"
+path = "tests/suites/planning.rs"
+
+[[test]]
+name = "web"
+path = "tests/suites/web.rs"
 
 [features]
 # Mounts the `/_test/*` routes the PHP parity driver uses (see README.md). Debug builds only:
@@ -44,12 +72,11 @@ twox-hash = { version = "2", default-features = false, features = ["xxhash3_64",
 base64 = "0.22"
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
+# The app itself is not optimized: `opt-level = 1` took most of a build's time and memory.
 [profile.dev]
 debug = "line-tables-only"
-# Unoptimized, Laravel for Rust 0.4's request futures need about 2.5 MB of stack on a route with
-# the app's dozen middleware, more than the 2 MB tokio gives a worker thread, so the debug server
-# the parity driver starts overflowed it. `opt-level = 1` brings that under 512 KB.
-opt-level = 1
 
+# Dependencies are compiled once, so they are worth optimizing.
 [profile.dev.package."*"]
 debug = false
+opt-level = 1

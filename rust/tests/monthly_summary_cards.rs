@@ -9,9 +9,7 @@ use laravel::storage;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
-mod support;
-
-use support::chromium::{Drawn, chromium, renders};
+use crate::support::chromium::{Drawn, chromium, renders};
 
 /// The 20 pictures a full payload draws: five kinds by the two shapes a screen offers by two skins.
 const EVERY_CARD: usize = 20;

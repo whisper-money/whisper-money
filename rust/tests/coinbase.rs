@@ -2,8 +2,6 @@
 //! (`CoinbaseBalanceSyncTest.php`), the JWT each request is signed with, and the sync job over a
 //! Coinbase connection. Coinbase is faked: no test reaches it.
 
-mod support;
-
 use app::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::{Account, AccountBalance, BankingConnection, BankingSyncLog, User};

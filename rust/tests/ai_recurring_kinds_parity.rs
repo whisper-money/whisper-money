@@ -7,6 +7,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
+use crate::support::{first_difference, replay};
 use app::models::User;
 use app::services::ai::recurring_kinds;
 use laravel::db;
@@ -15,9 +16,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::{first_difference, replay};
-
-mod support;
 
 const FIXTURE: &str = include_str!("fixtures/ai-recurring-kinds-by-php.json");
 const SCENARIOS: &str = include_str!("fixtures/forecast-recurring-by-php.json");

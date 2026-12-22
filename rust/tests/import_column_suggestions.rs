@@ -1,6 +1,7 @@
 //! `POST /api/import/column-suggestions`: the gate's answer, a suggestion from a faked Jev, and the
 //! in-process tests of `tests/Feature/Api/ImportColumnSuggestionTest.php`. No provider is reached.
 
+use crate::support::logs::Logs;
 use app::models::User;
 use laravel::cache;
 use laravel::http::client::{self as http, FakeHandler};
@@ -9,9 +10,6 @@ use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 use serde_json::{Value, json};
-use support::logs::Logs;
-
-mod support;
 
 const JEV: &str = "api.typesafe.ai/*";
 

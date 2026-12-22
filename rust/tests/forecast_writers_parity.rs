@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 
+use crate::support::{first_difference, replay};
 use app::enums::ForecastFrequency;
 use app::models::{ForecastItem, User};
 use app::services::forecast::item_writer::{self, NewForecastLine};
@@ -17,9 +18,6 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
-use support::{first_difference, replay};
-
-mod support;
 
 fn app_with_subscriptions() -> Application {
     app::testing::configure()

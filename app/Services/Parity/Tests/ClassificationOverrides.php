@@ -9,7 +9,7 @@ use InvalidArgumentException;
  * `{"tests/Feature/FooTest.php::it does x": {"class": "portable", "reason": "..."}}`.
  * Applied after the rules, so they always win. An in-process test ported to
  * `cargo test` also names its port: `"rust_port": "locale::it_detects_x"`, the
- * Rust test as `cargo test` prints it.
+ * Rust test as `cargo test` prints it, without the module of its file when it is in `rust/tests/`.
  */
 final readonly class ClassificationOverrides
 {
@@ -73,7 +73,7 @@ final readonly class ClassificationOverrides
     }
 
     /**
-     * The Rust test that ports the test, as `cargo test` prints its name, if any.
+     * The Rust test that ports the test, if any, named as in the overrides file.
      */
     public function rustPort(string $id): ?string
     {

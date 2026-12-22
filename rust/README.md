@@ -370,8 +370,45 @@ never write to that database: each test borrows a copy of it (`whisper_money_1`,
 …) built from Rust's schema dump with the `mysql` client, so the database user needs permission
 to create databases and the `mysql` client must be installed.
 
-CI runs the same commands in the `rust` job of `.github/workflows/ci.yml`, when `rust/**` or the
-workflow changes.
+The files of `tests/` are modules of a few test binaries, the suites of `tests/suites/`, because each
+binary links the whole app. A new file needs its `#[path]` and `mod` lines in one of them, or its tests
+never run: `tests/Unit/Parity/RustTestModulesTest.php` fails until it has them. Shared helpers are
+`crate::support`. Test data is seeded from a test's full name, so moving a file to another suite
+changes the random values its factories draw.
+
+CI runs the same commands, split over `.github/workflows/ci.yml`: the `rust` job lints and tests the
+app without the hooks when `rust/**` or the workflow changes; `rust-build` compiles it with the hooks
+once, and `rust-tests` runs those tests from its binaries. Compiled dependencies come from a cache
+that only `.github/workflows/rust-cache.yml` saves, on pushes to `v1.x`.
+
+### Faster local builds
+
+While you iterate, run the narrowest command that answers your question, and leave the full suite
+and the build without the hooks to CI:
+
+```sh
+cargo check --features test-hooks --tests                # does it compile?
+cargo test --features test-hooks --test banking wise::   # one file of tests/, in its suite
+cargo test --features test-hooks --lib locale::          # unit tests of one module
+```
+
+Always pass the same `--features`: with and without the hooks are two separate builds of the app.
+Without `--test` or `--lib`, cargo compiles the unit tests, one more copy of the whole app, and every
+suite.
+
+Optionally, [sccache](https://github.com/mozilla/sccache) shares compiled dependencies between
+worktrees, which takes about 35 seconds off the first build of each. Turn it on in
+`rust/.cargo/config.local.toml` (ignored by git, so a machine without it builds as before):
+
+```toml
+[build]
+rustc-wrapper = "sccache"
+
+[env]
+SCCACHE_CACHE_SIZE = "10G"  # in ~/.cache/sccache
+```
+
+There is no need to set a linker: rustc already links with lld, and mold was no faster.
 
 ## The database schema
 
@@ -578,8 +615,8 @@ branch, don't run it: the ratchet checks a stacked PR once it targets `v1.x`.
 
 - The `tests`, `performance-tests` and `browser-tests-matrix` jobs write a JUnit report of their
   PHP run (`build/parity/php-junit*.xml`), the reference.
-- `parity-rust-build` builds the server once (`cargo build --features test-hooks`), runs
-  `cargo test --features test-hooks --no-fail-fast` into `build/parity/cargo-test.txt` and hands both on.
+- `rust-build` builds the server and the test binaries once (`--features test-hooks`) and hands
+  them on; `rust-tests` runs the tests into `build/parity/cargo-test.txt`.
 - `parity-rust` runs the Feature and Performance suites, and the five browser shards, against that
   server (`PARITY_TARGET=rust`, with `PARITY_RUST_BINARY` pointing at the binary so no worker
   builds its own) into `build/parity/rust-junit-*.xml`. The sidecars of the tests that reached a Rust route
@@ -635,7 +672,7 @@ tests CI saw, so a PR can also add exactly those by hand.
 counts once a `cargo test` port of it passes. Name the port in `parity/classification-overrides.json`,
 `{"<test ID>": {"class": "in-process", "reason": "ported to cargo test", "rust_port": "<Rust test>"}}`,
 with the Rust test's name as `cargo test` prints it (`locale::tests::it_detects_x` for a unit test,
-the bare function name for one in `rust/tests/`), then run `php artisan parity:classify`.
+without the file's module for one in `rust/tests/`: `it_lists`, not `accounts::it_lists`), then run `php artisan parity:classify`.
 
 **Fixing the measurement.** When the scoring itself changes so that tests already in the baseline
 turn out never to have passed for real (as when vacuous tests started being told apart),

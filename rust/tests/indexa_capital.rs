@@ -2,8 +2,6 @@
 //! account's daily portfolio values (`IndexaCapitalBalanceSyncTest.php`), and the sync job and
 //! `banking:sync --sync` over an Indexa connection. Indexa is faked: no test reaches it.
 
-mod support;
-
 use app::enums::{BankingProvider, BankingSyncTrigger};
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::{Account, AccountBalance, BankingConnection, User};

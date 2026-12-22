@@ -4,8 +4,13 @@ use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
+/// Its `/_test/clock` and `/_test/reset` don't work: they need [`crate::build`]'s, which never drops.
 pub fn create() -> Application {
-    crate::build(configure()).unwrap_or_else(|error| panic!("{error}"))
+    let builder = configure();
+    #[cfg(feature = "test-hooks")]
+    let builder = crate::test_hooks::register(builder, std::sync::Arc::default());
+
+    builder.create()
 }
 
 pub fn configure() -> ApplicationBuilder {

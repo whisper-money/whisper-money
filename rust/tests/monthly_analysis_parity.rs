@@ -5,6 +5,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
+use crate::support::first_difference;
 use app::models::{MonthlySummary, User};
 use app::services::ai::client::AiError;
 use app::services::monthly_summary::analysis;
@@ -13,9 +14,6 @@ use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::first_difference;
-
-mod support;
 
 const FIXTURE: &str = include_str!("fixtures/ai-monthly-analysis-by-php.json");
 

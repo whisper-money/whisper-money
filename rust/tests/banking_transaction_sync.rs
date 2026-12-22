@@ -1,8 +1,7 @@
 //! `TransactionSyncServiceTest.php`: importing an Enable Banking account's transactions. The
 //! provider is faked: no test reaches it.
 
-mod support;
-
+use crate::support;
 use app::enums::TransactionSource;
 use app::models::concerns::SoftDeletes;
 use app::models::{Account, AccountBalance, Bank, BankingConnection, Transaction, User};

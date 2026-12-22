@@ -52,7 +52,8 @@ class ParityScoreCommand extends Command
         `build/parity/php-junit-browser-1.xml`…): the default globs pick them up. A test is passing against Rust when it is portable and passes
         in a rust-mode report (one skipped there, or missing from them, counts as failing; a test with
         a dataset fails when any row does), or when it is in-process and
-        its `rust_port` in parity/tests.json (a Rust test name as `cargo test` prints it) passes.
+        its `rust_port` in parity/tests.json (a Rust test name as `cargo test` prints it, without
+        the module of its file for one of rust/tests/: `it_lists`, not `accounts::it_lists`) passes.
 
         A portable test passing against Rust only counts when the rust-mode run's sidecar
         (`build/parity/rust-exercised-*.jsonl`, written by the Pest driver) shows one of its requests

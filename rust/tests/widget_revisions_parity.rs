@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 
+use crate::support::{first_difference, replay};
 use app::models::User;
 use laravel::db;
 use laravel::process::{self, Invocation, ProcessFake};
@@ -13,9 +14,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::{first_difference, replay};
-
-mod support;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!("fixtures/widget-revisions-by-php.json")).expect("the fixture")

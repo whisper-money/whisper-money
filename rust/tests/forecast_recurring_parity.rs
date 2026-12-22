@@ -1,15 +1,13 @@
 //! The "Recurring charges" panel against PHP: what `fixtures/forecast-recurring-by-php.php` built
 //! from random users' rows, built here again from the same rows at the same instants.
 
+use crate::support::{first_difference, replay};
 use app::models::User;
 use app::services::forecast::recurring;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::Value;
-use support::{first_difference, replay};
-
-mod support;
 
 /// Replays every scenario: its rows inserted as PHP left them, then each day PHP built.
 #[laravel::test]

@@ -7,6 +7,8 @@
 
 use std::collections::HashMap;
 
+use crate::support::provider_replay::{compared, fake_replying, jwt_of, rows, signed, unsigned_url, without_nonce};
+use crate::support::replay;
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::{BankingConnection, User};
 use app::support::sleep;
@@ -15,10 +17,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{compared, fake_replying, jwt_of, rows, signed, unsigned_url, without_nonce};
-use support::replay;
-
-mod support;
 
 const WISE: &str = include_str!("fixtures/wise-connect-by-php.json");
 const INDEXA_CAPITAL: &str = include_str!("fixtures/indexa-connect-by-php.json");

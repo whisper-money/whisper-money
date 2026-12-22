@@ -7,6 +7,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
+use crate::support::{first_difference, replay, whole_floats_as_integers};
 use app::jobs::ai::RetryTransientAiCategorizationJob;
 use app::models::{Transaction, User};
 use app::services::ai::categorization::{self, BackfillProgress, CategorizationOutcome, ProgressSink};
@@ -17,9 +18,6 @@ use laravel::queue;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
-use support::{first_difference, replay, whole_floats_as_integers};
-
-mod support;
 
 const FIXTURE: &str = include_str!("fixtures/ai-categorization-by-php.json");
 

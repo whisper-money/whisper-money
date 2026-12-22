@@ -5,6 +5,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use crate::support::first_difference;
 use app::models::{Account, AiConsent, Subscription, Transaction, User};
 use laravel::cache;
 use laravel::db;
@@ -13,9 +14,6 @@ use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::Value;
-use support::first_difference;
-
-mod support;
 
 const FIXTURE: &str = include_str!("fixtures/ai-cohort-report-by-php.json");
 const BASELINE: &str = "report_summary_baseline:ai-cohort-report";

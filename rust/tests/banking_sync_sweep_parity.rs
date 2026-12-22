@@ -4,15 +4,13 @@
 //! with which trigger). The unique locks a step takes stay for the next steps of its scenario, as
 //! in PHP. No step runs a sync, so no provider is asked anything.
 
+use crate::support::provider_replay::compared;
+use crate::support::replay;
 use app::jobs::banking::{SyncAllBankingConnectionsJob, SyncBankingConnectionJob};
 use laravel::queue::{self, QueueFake};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::compared;
-use support::replay;
-
-mod support;
 
 const FIXTURE: &str = include_str!("fixtures/banking-sync-sweep-by-php.json");
 

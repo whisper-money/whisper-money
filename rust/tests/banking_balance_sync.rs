@@ -2,8 +2,7 @@
 //! an Enable Banking account's balance, and the daily balances worked out backwards from it. The
 //! provider is faked: no test reaches it.
 
-mod support;
-
+use crate::support;
 use app::enums::TransactionSource;
 use app::jobs::banking::RecalculateHistoricalBalancesJob;
 use app::models::{Account, AccountBalance, BankingConnection, Transaction, User};

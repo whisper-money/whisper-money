@@ -2,8 +2,7 @@
 //! forecast, the flat balance and the net-flow baseline next to what happened) at several "today"
 //! dates, and the aggregate rows over them. `fixtures/forecast-backtest-by-php.php` recorded PHP's.
 
-mod support;
-
+use crate::support::{first_difference, replay};
 use app::models::User;
 use app::services::forecast::backtest::observer::{cutoffs, observe};
 use app::services::forecast::backtest::report::{Report, Row};
@@ -14,7 +13,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
-use support::{first_difference, replay};
 
 fn shape(observation: &Observation) -> Value {
     json!({

@@ -3,6 +3,7 @@
 //! `GenerateRuleSuggestionsJobTest.php` and `SuggestRulesCommandTest.php`. The model is a faked
 //! Gemini: no provider is ever reached.
 
+use crate::support::logs::Logs;
 use app::enums::{CategoryType, SuggestionRunStatus};
 use app::models::{Account, Category, RuleSuggestion, SuggestionRun, Transaction, User};
 use app::services::ai::matcher::{Field, Operator};
@@ -14,9 +15,6 @@ use laravel::model::create;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
-use support::logs::Logs;
-
-mod support;
 
 const GEMINI: &str = "gemini.test/*";
 

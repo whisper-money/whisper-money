@@ -5,8 +5,13 @@
 //! response, what was sent to the provider, the rows left and the sync jobs queued. No provider is
 //! reached.
 
+use crate::support;
 use std::collections::HashMap;
 
+use crate::support::provider_replay::{
+    compared, fake_replying, missing_model_message, page_of, rows, unmatched_route_message,
+};
+use crate::support::replay;
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::User;
 use laravel::queue;
@@ -14,12 +19,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{
-    compared, fake_replying, missing_model_message, page_of, rows, unmatched_route_message,
-};
-use support::replay;
-
-mod support;
 
 const FIXTURE: &str = include_str!("fixtures/open-banking-connections-by-php.json");
 

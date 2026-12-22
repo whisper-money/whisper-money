@@ -1,15 +1,13 @@
 //! `ForecastPresenter` against PHP: the pages `fixtures/forecast-pages-by-php.php` presented from
 //! random users' rows, presented here again from the same rows at the same instants.
 
+use crate::support::{first_difference, replay};
 use app::models::User;
 use app::services::forecast::presenter;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::Value;
-use support::{first_difference, replay};
-
-mod support;
 
 fn app_with_subscriptions() -> Application {
     app::testing::configure()

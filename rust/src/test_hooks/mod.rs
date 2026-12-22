@@ -18,8 +18,9 @@ pub use state::{ConfigChange, Fakes, Kind, TestState};
 /// The running application, so `/_test/clock` can move its clock: Laravel only exposes time
 /// travel on [`Application`].
 ///
-/// The application owns the container that holds this handle, so the two never drop. That's fine
-/// for a test server and for tests.
+/// The application owns the container that holds this handle, so the two never drop, nor does the
+/// database a test borrowed. That's fine for the server, but not for the Rust tests, which share a
+/// process: `testing::create` leaves the handle empty.
 #[derive(Default)]
 pub struct TestClock(OnceLock<Application>);
 
@@ -36,6 +37,14 @@ impl TestClock {
     }
 }
 
+/// Registers the state the `/_test/*` routes change, and the clock handle, empty until [`create`].
+pub fn register(builder: ApplicationBuilder, clock: Arc<TestClock>) -> ApplicationBuilder {
+    builder.with_services(move |app| {
+        app.instance_as(clock);
+        app.instance(TestState::default());
+    })
+}
+
 /// Builds the application and gives the `/_test/*` routes a handle to it.
 ///
 /// # Errors
@@ -44,13 +53,7 @@ impl TestClock {
 /// `testing`: the hooks let anyone log in as any user.
 pub fn create(builder: ApplicationBuilder) -> Result<Application, Box<dyn Error>> {
     let clock = Arc::new(TestClock::default());
-    let registered = Arc::clone(&clock);
-    let application = builder
-        .with_services(move |app| {
-            app.instance_as(registered);
-            app.instance(TestState::default());
-        })
-        .try_create()?;
+    let application = register(builder, Arc::clone(&clock)).try_create()?;
 
     let environment = &application.config().app.env;
     if !matches!(environment, Environment::Local | Environment::Testing) {

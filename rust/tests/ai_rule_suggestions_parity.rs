@@ -6,6 +6,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
+use crate::support::{first_difference, replay, whole_floats_as_integers};
 use app::enums::SuggestionRunStatus;
 use app::models::{RuleSuggestion, SuggestionRun};
 use app::services::ai::rule_suggestions::{self, aggregator, availability};
@@ -16,9 +17,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::{first_difference, replay, whole_floats_as_integers};
-
-mod support;
 
 const FIXTURE: &str = include_str!("fixtures/ai-rule-suggestions-by-php.json");
 

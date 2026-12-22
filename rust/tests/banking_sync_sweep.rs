@@ -2,6 +2,7 @@
 //! which connections the scheduled sweep queues and what `banking:sync` queues. The randomized
 //! cross-check against PHP is `banking_sync_sweep_parity.rs`'s. No test reaches a provider.
 
+use crate::support;
 use app::enums::{BankingConnectionStatus, BankingSyncLogStatus, BankingSyncTrigger};
 use app::jobs::banking::{SyncAllBankingConnectionsJob, SyncBankingConnectionJob};
 use app::models::{BankingConnection, BankingSyncLog, MAX_SCHEDULED_RETRIES, User};
@@ -11,8 +12,6 @@ use laravel::queue;
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::json;
-
-mod support;
 
 async fn onboarded() -> laravel::Result<User> {
     User::factory().onboarded().create().await

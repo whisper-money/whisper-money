@@ -2,11 +2,9 @@
 //! `ManifestValidator`: the errors, field by field and in PHP's order, or the manifest it hands
 //! back. `fixtures/widget-manifests-by-php.php` wrote them.
 
+use crate::support::first_difference;
 use app::services::widgets::manifest;
 use serde_json::{Map, Value, json};
-use support::first_difference;
-
-mod support;
 
 #[test]
 fn the_manifest_validator_says_what_php_says() {

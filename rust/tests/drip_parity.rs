@@ -4,8 +4,8 @@
 //! `email:test-scheduled-drip` queue. `fixtures/drip-by-php.php` ran the same steps from the same
 //! rows and recorded the results.
 
-mod support;
-
+use crate::support::drip_replay::{logs, mails_of, output_lines, php_mail, restore, sorted};
+use crate::support::first_difference;
 use app::events::Registered;
 use app::jobs::drip::{
     SendFeedbackEmailJob, SendImportHelpEmailJob, SendOnboardingReminderEmailJob, SendPaywallFollowUpEmailJob,
@@ -22,8 +22,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::drip_replay::{logs, mails_of, output_lines, php_mail, restore, sorted};
-use support::first_difference;
 
 /// The tables the generator dumps before every step, and the ones signing up writes besides.
 const TABLES: [&str; 14] = [

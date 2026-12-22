@@ -12,9 +12,7 @@ use laravel::storage;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 
-mod support;
-
-use support::chromium::{chromium, renders};
+use crate::support::chromium::{chromium, renders};
 
 /// A Spanish reader with the last two months booked.
 async fn preview_source() -> laravel::Result<User> {

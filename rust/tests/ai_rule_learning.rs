@@ -2,6 +2,7 @@
 //! `tests/Feature/Ai/AiRuleLearnerTest.php`, `CategoryOverrideHandlerTest.php` and
 //! `CategorizationOverrideRouteTest.php`.
 
+use crate::support::logs::Logs;
 use app::enums::{CategoryCashflowDirection, CategorySource, CategoryType, RuleOrigin};
 use app::models::concerns::SoftDeletes;
 use app::models::{AutomationRule, Category, CategoryCorrection, Transaction, User};
@@ -14,9 +15,6 @@ use laravel::numeric::Decimal;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
-use support::logs::Logs;
-
-mod support;
 
 async fn expense_category(user: &User) -> laravel::Result<Category> {
     create!(Category::factory() {

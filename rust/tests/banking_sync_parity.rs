@@ -4,8 +4,11 @@
 //! each step returned or how it failed, what it sent to the provider, the `TransactionCreated`
 //! events it dispatched and the account's rows afterwards. No provider is reached.
 
+use crate::support;
 use std::collections::HashMap;
 
+use crate::support::provider_replay::{compared, fake_replying, rows};
+use crate::support::replay;
 use app::events::TransactionCreated;
 use app::models::Account;
 use app::services::banking::BankingError;
@@ -17,10 +20,6 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::provider_replay::{compared, fake_replying, rows};
-use support::replay;
-
-mod support;
 
 const FIXTURE: &str = include_str!("fixtures/banking-sync-by-php.json");
 

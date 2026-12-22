@@ -6,15 +6,13 @@
 
 use std::collections::HashMap;
 
+use crate::support::{first_difference, replay, whole_floats_as_integers};
 use app::models::User;
 use laravel::db;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use support::{first_difference, replay, whole_floats_as_integers};
-
-mod support;
 
 /// The endpoints the API v1 port does not serve yet, which answer `501` (TODO(D7)).
 const NOT_YET: [&str; 0] = [];
