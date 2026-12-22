@@ -12,7 +12,7 @@ import { __ } from '@/utils/i18n';
 import { Link, router, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { CalendarClockIcon, XIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 /** "Ends in 5 days", "ends tomorrow", "ends today": the part both variants share. */
@@ -79,6 +79,12 @@ function progress(banner: Banner, locale: string): string | null {
 }
 
 /**
+ * The last banner reported as viewed. Kept outside the component because the
+ * shell remounts on every page, and one impression per banner is what counts.
+ */
+let lastViewedKey: string | null = null;
+
+/**
  * Reminds a trialing user, in the app shell, that the trial is about to end:
  * only 7, 3 and 1 days before, as the server decides, and closing it hides it
  * until the next of those days on every device. It names the first charge and
@@ -108,12 +114,25 @@ export function TrialEndingBanner() {
         subscriptionPaymentIssue !== null ||
         (bankConnectionIssues ?? []).length > 0 ||
         showSecondOffer;
-    if (
-        !banner ||
-        outranked ||
-        dismissed === banner.dismissalKey ||
-        url.split('?')[0] === billing.url()
-    ) {
+    const visible =
+        !!banner &&
+        !outranked &&
+        dismissed !== banner.dismissalKey &&
+        url.split('?')[0] !== billing.url();
+
+    useEffect(() => {
+        if (!visible || lastViewedKey === banner.dismissalKey) {
+            return;
+        }
+
+        lastViewedKey = banner.dismissalKey;
+        captureEvent('trial_banner_viewed', {
+            threshold: banner.threshold,
+            canceled: banner.canceled,
+        });
+    }, [visible, banner]);
+
+    if (!visible) {
         return null;
     }
 
