@@ -6,13 +6,11 @@
 
 use std::net::Ipv4Addr;
 
+use crate::support::{first_difference, replay};
 use app::models::ApiRequest;
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::{Value, json};
-use support::{first_difference, replay};
-
-mod support;
 
 const FIXTURE: &str = include_str!("fixtures/oauth-access-tokens-by-php.json");
 

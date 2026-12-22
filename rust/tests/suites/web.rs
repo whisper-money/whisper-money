@@ -45,6 +45,8 @@ mod features;
 mod hashing;
 #[path = "../mysql_date_parity.rs"]
 mod mysql_date_parity;
+#[path = "../oauth_access_tokens_parity.rs"]
+mod oauth_access_tokens_parity;
 #[path = "../onboarding.rs"]
 mod onboarding;
 #[path = "../pages.rs"]
