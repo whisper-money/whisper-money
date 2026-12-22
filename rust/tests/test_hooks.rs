@@ -6,6 +6,11 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::{cache, db};
 
+/// The application as the server builds it, for the hooks that move its clock.
+fn app_with_clock() -> Application {
+    app::build(app::testing::configure()).expect("the application starts")
+}
+
 #[laravel::test]
 async fn health_reports_the_application_time(app: Application) {
     app.get("/_test/health")
@@ -15,7 +20,7 @@ async fn health_reports_the_application_time(app: Application) {
         .assert_json_path("user_id", json!(null));
 }
 
-#[laravel::test]
+#[laravel::test(app = app_with_clock)]
 async fn the_clock_freezes_and_runs_again(app: Application) {
     app.post("/_test/clock")
         .json(json!({ "now": "2030-01-02T03:04:05+00:00" }))
@@ -82,7 +87,7 @@ async fn login_as_requires_a_uuid(app: Application) {
         .assert_unprocessable();
 }
 
-#[laravel::test]
+#[laravel::test(app = app_with_clock)]
 async fn the_hooks_accept_requests_without_a_csrf_token(app: Application) {
     // Test requests say they're same-origin, which passes the CSRF check: say otherwise.
     app.post("/_test/clock")
@@ -102,7 +107,7 @@ fn the_hooks_refuse_to_run_outside_local_and_testing() {
     }
 }
 
-#[laravel::test]
+#[laravel::test(app = app_with_clock)]
 async fn reset_starts_a_test_from_a_clean_slate(app: Application) -> laravel::Result<()> {
     app.post("/_test/clock")
         .json(json!({ "now": "2030-01-02T03:04:05+00:00" }))
@@ -343,7 +348,7 @@ async fn a_response_from_the_fallback_or_no_route_is_not_marked(app: Application
     app.post("/privacy").await.assert_header_missing("x-parity-route");
 }
 
-#[laravel::test]
+#[laravel::test(app = app_with_clock)]
 async fn a_response_from_a_test_hook_is_not_marked(app: Application) {
     app.get("/_test/health")
         .await

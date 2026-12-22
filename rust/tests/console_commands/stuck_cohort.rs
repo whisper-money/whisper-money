@@ -67,7 +67,7 @@ struct Sent {
 
 #[cfg(feature = "test-hooks")]
 fn app_with_config_overrides() -> Application {
-    app::test_hooks::create(app::testing::configure()).expect("the application starts")
+    app::testing::create()
 }
 
 /// A `Y-m-d H:i:s` moment in UTC, as PHP's `toDateTimeString()` wrote it.
