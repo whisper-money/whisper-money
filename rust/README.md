@@ -396,19 +396,19 @@ Always pass the same `--features`: with and without the hooks are two separate b
 Without `--test` or `--lib`, cargo compiles the unit tests, one more copy of the whole app, and every
 suite.
 
-Two optional tools, set in `rust/.cargo/config.local.toml` (ignored by git, so a machine without them
-builds as before):
+Optionally, [sccache](https://github.com/mozilla/sccache) shares compiled dependencies between
+worktrees, which takes about 35 seconds off the first build of each. Turn it on in
+`rust/.cargo/config.local.toml` (ignored by git, so a machine without it builds as before):
 
 ```toml
 [build]
-rustc-wrapper = "sccache"   # shares compiled dependencies between worktrees
+rustc-wrapper = "sccache"
 
 [env]
 SCCACHE_CACHE_SIZE = "10G"  # in ~/.cache/sccache
-
-[target.x86_64-unknown-linux-gnu]
-rustflags = ["-Clink-arg=-fuse-ld=mold"]
 ```
+
+There is no need to set a linker: rustc already links with lld, and mold was no faster.
 
 ## The database schema
 
