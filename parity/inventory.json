@@ -4404,8 +4404,8 @@
                     "Forecast": "forecast"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/enums/exit_survey.rs:117"
         },
         {
             "id": "enum:App\\Enums\\WidgetDevice",
@@ -4490,7 +4490,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/events.rs:105"
+            "rust_ref": "rust/src/events.rs:128"
         },
         {
             "id": "event:App\\Events\\TransactionDeleted",
@@ -4503,7 +4503,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/events.rs:140"
+            "rust_ref": "rust/src/events.rs:163"
         },
         {
             "id": "event:App\\Events\\TransactionUpdated",
@@ -4516,7 +4516,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/events.rs:117"
+            "rust_ref": "rust/src/events.rs:140"
         },
         {
             "id": "feature:App\\Features\\Forecast",
@@ -8620,7 +8620,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:234"
+            "rust_ref": "rust/src/listeners.rs:244"
         },
         {
             "id": "listener:App\\Listeners\\AssignTransactionToBudget@handle",
@@ -8633,7 +8633,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:120"
+            "rust_ref": "rust/src/listeners.rs:130"
         },
         {
             "id": "listener:App\\Listeners\\CategorizeTransactionWithAi@handle",
@@ -8645,7 +8645,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:254"
+            "rust_ref": "rust/src/listeners.rs:264"
         },
         {
             "id": "listener:App\\Listeners\\DropOverlongRecipientNames@handle",
@@ -8692,8 +8692,8 @@
                     "Laravel\\Cashier\\Events\\WebhookHandled"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/listeners.rs:398"
         },
         {
             "id": "listener:App\\Listeners\\MatchTransactionToForecast@handle",
@@ -8706,7 +8706,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:191"
+            "rust_ref": "rust/src/listeners.rs:201"
         },
         {
             "id": "listener:App\\Listeners\\PersistCheckoutAttributionFromStripe@handle",
@@ -8717,8 +8717,8 @@
                     "Laravel\\Cashier\\Events\\WebhookHandled"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/listeners.rs:359"
         },
         {
             "id": "listener:App\\Listeners\\PostStripeEventToDiscord@handle",
@@ -8742,7 +8742,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:66"
+            "rust_ref": "rust/src/listeners.rs:76"
         },
         {
             "id": "listener:App\\Listeners\\SendAnnualRenewalReminder@handle",
@@ -8801,8 +8801,8 @@
                     "Laravel\\Cashier\\Events\\WebhookHandled"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/listeners.rs:290"
         },
         {
             "id": "listener:App\\Listeners\\SyncUserToResendListener@handle",
@@ -8814,7 +8814,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:98"
+            "rust_ref": "rust/src/listeners.rs:108"
         },
         {
             "id": "listener:App\\Listeners\\UnassignTransactionFromBudget@handle",
@@ -8826,7 +8826,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:159"
+            "rust_ref": "rust/src/listeners.rs:169"
         },
         {
             "id": "listener:App\\Listeners\\UnmatchTransactionFromForecast@handle",
@@ -8838,7 +8838,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:226"
+            "rust_ref": "rust/src/listeners.rs:236"
         },
         {
             "id": "listener:App\\Listeners\\UpdateLastLoggedInAt@handle",
@@ -8850,7 +8850,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:28"
+            "rust_ref": "rust/src/listeners.rs:38"
         },
         {
             "id": "listener:closure:Illuminate\\Auth\\Events\\Registered@app/Providers/FortifyServiceProvider.php",
@@ -8862,7 +8862,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:56"
+            "rust_ref": "rust/src/listeners.rs:66"
         },
         {
             "id": "listener:closure:eloquent.created: App\\Models\\User@app/Models/User.php",
@@ -8874,7 +8874,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:787"
+            "rust_ref": "rust/src/models/user.rs:802"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -20870,8 +20870,8 @@
                 ],
                 "vendor": "laravel/cashier"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/stripe_webhook.rs:18"
         },
         {
             "id": "route:POST /subscribe/free-plan",

@@ -13,8 +13,8 @@ use crate::http::handlers::{
     account_balances, accounts, achievements, admin, ai, budgets, cashflow, category_monthly_breakdown,
     converted_amounts, dashboard, documentation, email_unsubscribe, exchange_rate, forecast, full_imports,
     import_configs, import_data, integration_requests, marketing, monthly_summaries, newsletter_opens, notifications,
-    onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings, sitemap, transaction_sync,
-    transactions, uncategorized_prompt, widgets,
+    onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings, sitemap, stripe_webhook,
+    transaction_sync, transactions, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
     HandleInertiaRequests, authenticate, bind_personal_access_token, block_demo, block_shared,
@@ -770,6 +770,19 @@ pub fn routes(route: &mut Router) {
     // GIF either way, and runs without the session, so a hit starts none and sets no cookie.
     route
         .get("/newsletters/open/{recipientId}", newsletter_opens::show)
+        .without_middleware::<EncryptCookies>()
+        .without_middleware::<StartSession>()
+        .without_middleware::<PreventRequestForgery>()
+        .without_middleware::<handle_appearance>()
+        .without_middleware::<set_locale>()
+        .without_middleware::<track_last_active_at>()
+        .without_middleware::<block_shared_account_hijacks>()
+        .without_middleware::<HandleInertiaRequests>();
+
+    // Stripe's webhook: Cashier registers it outside every middleware group, and the signature on
+    // each call is the authorisation, so it runs without the session, the CSRF check or the rest.
+    route
+        .post("/stripe/webhook", stripe_webhook::store)
         .without_middleware::<EncryptCookies>()
         .without_middleware::<StartSession>()
         .without_middleware::<PreventRequestForgery>()

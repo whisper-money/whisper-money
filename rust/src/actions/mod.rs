@@ -2,6 +2,7 @@ pub mod account_balances;
 pub mod account_details;
 pub mod accounts;
 pub mod archive_account;
+pub mod cashier_webhooks;
 pub mod categorization_backfill;
 pub mod create_new_user;
 pub mod default_categories;

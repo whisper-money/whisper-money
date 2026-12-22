@@ -1,5 +1,6 @@
-//! Cashier's `subscriptions` and `subscription_items`: the data model only. The Stripe calls
-//! (`swap`, `cancel`, `pause`…) and the webhooks that keep these rows in step are D6's.
+//! Cashier's `subscriptions` and `subscription_items`: the data model only. The webhooks that keep
+//! these rows in step are in [`crate::actions::cashier_webhooks`]; the Stripe calls (`swap`,
+//! `cancel`, `pause`…) are still to be ported (D6).
 
 use laravel::db::Condition;
 use laravel::model::{BelongsTo, HasMany, model, update};

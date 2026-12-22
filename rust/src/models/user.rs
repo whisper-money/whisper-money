@@ -14,7 +14,7 @@
 //! - relations: `monthlySummaries`, `imports`, Sanctum's `tokens`;
 //! - subscriptions and the paywall (D6): `isEligibleForSecondOffer`, `markSecondOfferShown`,
 //!   `canEscapeToFreePlan`, `paywallGate`, `pausedSubscription` (only whether there is one is
-//!   ported, in the `subscribed` gate), `isOnFreePlan`, `cannotUseStripe`, `offeredPlans`,
+//!   ported, in the `subscribed` gate), `offeredPlans`,
 //!   `paysLatamPrice` (so `can_use_feature` never refuses the bank aggregator to a latam payer), the past-due and canceled subscription helpers, `taxRates`;
 //! - imports (D1b): `fullImportWindowEndsAt`, `imports` (`addsTransactionsByHand` is a query of
 //!   A10's `shared_queries`);
@@ -549,6 +549,21 @@ impl User {
             .default_subscription()
             .await?
             .is_some_and(|subscription| subscription.is_seeded()))
+    }
+
+    /// Whether the account must never be handed to Stripe: `cannotUseStripe()`. A seeded
+    /// subscription's id is made up, and the shared accounts are told by their email too, for the
+    /// time before their first seed.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a setting or the subscription can't be read.
+    pub async fn cannot_use_stripe(&self) -> laravel::Result<bool> {
+        let accounts = Accounts::current().await?;
+
+        Ok(self.is_demo_account(&accounts)
+            || self.is_press_account(&accounts)
+            || self.has_seeded_subscription().await?)
     }
 
     /// Deletes the account, keeping the row: `markAsDeleted()`. The email gets a timestamp prefix

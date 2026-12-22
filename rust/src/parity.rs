@@ -60,6 +60,8 @@ pub const CONFIG_KEYS: &[&str] = &[
     "auth.verification.expire",
     "banking.transaction_page_budget",
     "cashier.currency",
+    "cashier.webhook.secret",
+    "cashier.webhook.tolerance",
     "documentation.root",
     "documentation.toc.levels",
     "fortify.features",

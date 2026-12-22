@@ -1,13 +1,20 @@
 //! Listeners of the events in [`crate::events`] that ports a PHP listener.
 
+use laravel::db::values;
 use laravel::event::{Event, listener};
 use laravel::model::update;
-use laravel::time::ToSpan;
+use laravel::time::{Timestamp, ToSpan};
+use serde::Deserialize;
+use serde_json::Value;
 
+use crate::actions::cashier_webhooks;
 use crate::actions::default_categories::create_default_categories;
 use crate::config::mail::DripEmails;
-use crate::enums::CategorySource;
-use crate::events::{Login, Registered, TransactionCreated, TransactionDeleted, TransactionUpdated, Verified};
+use crate::enums::{CategorySource, UpsellSource};
+use crate::events::{
+    Login, Registered, TransactionCreated, TransactionDeleted, TransactionUpdated, Verified, WebhookHandled,
+};
+use crate::http::handlers::php_empty;
 use crate::http::middleware::current_language;
 use crate::jobs::MatchTransactionToForecast;
 use crate::jobs::ai::{CategorizeTransactionWithAi, should_categorize};
@@ -15,12 +22,15 @@ use crate::jobs::drip::{
     SendFeedbackEmailJob, SendImportHelpEmailJob, SendOnboardingReminderEmailJob, SendWelcomeEmailJob,
 };
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Transaction, User};
+use crate::models::subscription::stripe_status;
+use crate::models::{FreePlanSurveyResponse, Subscription, Transaction, User};
 use crate::notifications::VerifyEmailNotification;
+use crate::pricing::PLANS;
 use crate::services::automation_rules::AutomationRuleService;
 use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::forecast::{audience, matcher};
 use crate::services::resend::ResendService;
+use crate::services::stripe::Stripe;
 
 /// Records when the user last signed in, without firing model events:
 /// `App\Listeners\UpdateLastLoggedInAt`.
@@ -264,4 +274,175 @@ pub async fn categorize_transaction_with_ai(event: Event<TransactionCreated>) ->
     }
 
     Ok(())
+}
+
+/// Keeps the local pause window in step with Stripe's `pause_collection`, so a pause set or lifted
+/// elsewhere (Stripe's dashboard, the automatic resume) counts here too:
+/// `App\Listeners\SyncSubscriptionPauseFromStripe`.
+///
+/// Stripe doesn't deliver events in order, and an older one landing after a pause was set would
+/// lift it here while Stripe keeps voiding invoices, so the pause is read from the subscription as
+/// Stripe has it now. When Stripe can't be asked the pause is left as it is: the next event syncs
+/// it.
+///
+/// A subscription whose owner deleted their account is left alone; PHP fails on the missing owner.
+// @parity listener:App\Listeners\SyncSubscriptionPauseFromStripe@handle
+#[listener]
+pub async fn sync_subscription_pause_from_stripe(event: Event<WebhookHandled>) -> laravel::Result<()> {
+    if !matches!(
+        event.payload["type"].as_str(),
+        Some("customer.subscription.created" | "customer.subscription.updated")
+    ) {
+        return Ok(());
+    }
+
+    let object = &event.payload["data"]["object"];
+    let Some(mut subscription) = subscription_named_by(object).await? else {
+        return Ok(());
+    };
+    // Most events are about something else, and not worth a call to Stripe.
+    if php_empty(&object["pause_collection"]) && subscription.pause_starts_at.is_none() {
+        return Ok(());
+    }
+    match subscription.user().first().await? {
+        Some(owner) if !owner.cannot_use_stripe().await? => {}
+        _ => return Ok(()),
+    }
+
+    let stripe = Stripe::new().retrying(cashier_webhooks::NETWORK_RETRIES);
+    let current = match stripe.subscription(&subscription.stripe_id).await {
+        Ok(current) => current,
+        Err(error) => {
+            laravel::report(error);
+            return Ok(());
+        }
+    };
+    let (pause_starts_at, pause_resumes_at) = pause_window(&subscription, &current);
+
+    update!(subscription {
+        pause_starts_at: pause_starts_at,
+        pause_resumes_at: pause_resumes_at,
+    })
+    .await
+}
+
+/// The window to store for the pause Stripe has. Stripe doesn't record when a pause starts: one set
+/// from the app keeps the start and end the app gave it, one moved elsewhere its start, and one
+/// first seen here starts once the period already paid for ends, or now when it is over before that.
+fn pause_window(subscription: &Subscription, current: &Value) -> (Option<Timestamp>, Option<Timestamp>) {
+    let pause = &current["pause_collection"];
+    if php_empty(pause) {
+        return (None, None);
+    }
+
+    let resumes_at = cashier_webhooks::timestamp(&pause["resumes_at"]);
+    let stored = subscription.pause_resumes_at;
+    if resumes_at.is_some() && stored.map(Subscription::stripe_resumes_at) == resumes_at {
+        return (subscription.pause_starts_at, stored);
+    }
+    if subscription.has_pause() {
+        return (subscription.pause_starts_at, resumes_at);
+    }
+
+    let now = laravel::now().timestamp();
+    let starts_at = cashier_webhooks::timestamp(&current["items"]["data"][0]["current_period_end"])
+        .filter(|period_end| resumes_at.is_none_or(|resumes_at| *period_end < resumes_at))
+        .unwrap_or(now);
+
+    (Some(starts_at), resumes_at)
+}
+
+/// Copies the attribution the checkout put in the subscription's metadata onto its row, each column
+/// only while it is empty, so a later event never overwrites the first attribution:
+/// `App\Listeners\PersistCheckoutAttributionFromStripe`.
+// @parity listener:App\Listeners\PersistCheckoutAttributionFromStripe@handle
+#[listener]
+pub async fn persist_checkout_attribution_from_stripe(event: Event<WebhookHandled>) -> laravel::Result<()> {
+    let is_subscription_event = event.payload["type"]
+        .as_str()
+        .is_some_and(|name| name.starts_with("customer.subscription."));
+    let object = &event.payload["data"]["object"];
+    let Some(stripe_id) = object["id"].as_str().filter(|_| is_subscription_event) else {
+        return Ok(());
+    };
+
+    let metadata = &object["metadata"];
+    let row = || Subscription::query().filter(Subscription::stripe_id.eq(stripe_id));
+    if let Ok(source) = UpsellSource::deserialize(&metadata["upsell_source"]) {
+        row()
+            .filter(Subscription::upsell_source.is_null())
+            .update_values(values! { upsell_source: source })
+            .await?;
+    }
+    if let Some(plan) = metadata["preselected_plan"]
+        .as_str()
+        .filter(|plan| PLANS.contains(plan))
+    {
+        row()
+            .filter(Subscription::preselected_plan.is_null())
+            .update_values(values! { preselected_plan: plan })
+            .await?;
+    }
+
+    Ok(())
+}
+
+/// The statuses that turn a user who answered the free-plan survey into a converted one.
+const CONVERTED_STATUSES: [&str; 2] = [stripe_status::TRIALING, stripe_status::ACTIVE];
+
+/// Stamps `converted_at` on a user's free-plan survey answers the moment their subscription becomes
+/// `trialing` or `active`: `App\Listeners\MarkFreePlanSurveyResponsesConverted`. An update that
+/// leaves the status alone, such as a renewal, is no conversion, and answers already stamped keep
+/// their date.
+// @parity listener:App\Listeners\MarkFreePlanSurveyResponsesConverted@handle
+#[listener]
+pub async fn mark_free_plan_survey_responses_converted(event: Event<WebhookHandled>) -> laravel::Result<()> {
+    if !starts_subscription(&event.payload) {
+        return Ok(());
+    }
+    let Some(subscription) = subscription_named_by(&event.payload["data"]["object"]).await? else {
+        return Ok(());
+    };
+
+    FreePlanSurveyResponse::query()
+        .filter(
+            FreePlanSurveyResponse::user_id.eq(subscription.user_id) & FreePlanSurveyResponse::converted_at.is_null(),
+        )
+        .update_values(values! { converted_at: laravel::now().timestamp() })
+        .await?;
+
+    Ok(())
+}
+
+fn starts_subscription(payload: &Value) -> bool {
+    let is_converted = |status: &Value| {
+        status
+            .as_str()
+            .is_some_and(|status| CONVERTED_STATUSES.contains(&status))
+    };
+    if !is_converted(&payload["data"]["object"]["status"]) {
+        return false;
+    }
+
+    match payload["type"].as_str() {
+        Some("customer.subscription.created") => true,
+        // Stripe lists the old status only when the update changed it.
+        Some("customer.subscription.updated") => {
+            let previous = &payload["data"]["previous_attributes"]["status"];
+            !previous.is_null() && !is_converted(previous)
+        }
+        _ => false,
+    }
+}
+
+/// The local copy of the subscription a webhook is about.
+async fn subscription_named_by(object: &Value) -> laravel::Result<Option<Subscription>> {
+    let Some(stripe_id) = object["id"].as_str().filter(|id| !id.is_empty()) else {
+        return Ok(None);
+    };
+
+    Subscription::query()
+        .filter(Subscription::stripe_id.eq(stripe_id))
+        .first()
+        .await
 }
