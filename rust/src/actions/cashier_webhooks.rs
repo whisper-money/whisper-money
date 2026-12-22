@@ -3,10 +3,11 @@
 //! user's billing columns in step with Stripe. An event about a customer we don't know changes
 //! nothing.
 //!
-//! Each does the same again when Stripe sends its event again. Two processes racing to create one
-//! subscription can't both do it (`stripe_id` is unique): the one that loses fails, and Stripe
-//! sends its event again.
+//! Each does the same again when Stripe sends its event again. A subscription and its items are
+//! written together, which PHP doesn't do: here a client that hangs up stops the request half way,
+//! and a subscription left without items would never get them from the same event.
 
+use laravel::db;
 use laravel::model::{create, update};
 use laravel::time::{Dates, Timestamp};
 use serde_json::Value;
@@ -74,17 +75,31 @@ async fn subscription_created(object: &Value) -> laravel::Result<()> {
     let stripe_id = required(object, "id")?;
     if find(&user, stripe_id).await?.is_none() {
         let price = Price::of(object)?;
-        let subscription = create!(Subscription {
-            user_id: user.id,
-            r#type: subscription_type(object),
-            stripe_id,
-            stripe_status: required(object, "status")?,
-            stripe_price: price.id,
-            quantity: price.quantity,
-            trial_ends_at: timestamp(&object["trial_end"]),
+        let status = required(object, "status")?;
+        let created = db::transaction(async |_| {
+            let subscription = create!(Subscription {
+                user_id: user.id,
+                r#type: subscription_type(object),
+                stripe_id,
+                stripe_status: status,
+                stripe_price: price.id.clone(),
+                quantity: price.quantity,
+                trial_ends_at: timestamp(&object["trial_end"]),
+            })
+            .await?;
+
+            save_items(&subscription, object).await
         })
-        .await?;
-        save_items(&subscription, object).await?;
+        .await;
+
+        match created {
+            // An update of the same subscription, sent at the same time, got here first. PHP writes
+            // this older event over it.
+            Err(error) if db::is_unique_violation(&error) && find(&user, stripe_id).await?.is_some() => {}
+            created => {
+                created?;
+            }
+        }
     }
 
     if user.trial_ends_at.is_some() {
@@ -129,42 +144,47 @@ async fn subscription_updated(object: &Value) -> laravel::Result<Outcome> {
         timestamp(&object["cancel_at"]).or_else(|| timestamp(&object["canceled_at"]))
     };
 
-    let subscription = match subscription {
-        Some(mut subscription) => {
-            let status = object["status"]
-                .as_str()
-                .map_or_else(|| subscription.stripe_status.clone(), str::to_owned);
-            update!(subscription {
-                stripe_price: price.id,
-                quantity: price.quantity,
-                trial_ends_at: trial_ends_at,
-                ends_at: ends_at,
-                stripe_status: status,
-            })
-            .await?;
-            subscription
-        }
-        None => {
-            create!(Subscription {
-                user_id: user.id,
-                r#type: subscription_type(object),
-                stripe_id,
-                stripe_status: required(object, "status")?,
-                stripe_price: price.id,
-                quantity: price.quantity,
-                trial_ends_at: trial_ends_at,
-                ends_at: ends_at,
-            })
-            .await?
-        }
-    };
+    db::transaction(async |_| {
+        let subscription = match subscription.clone() {
+            Some(mut subscription) => {
+                let status = object["status"]
+                    .as_str()
+                    .map_or_else(|| subscription.stripe_status.clone(), str::to_owned);
+                update!(subscription {
+                    stripe_price: price.id.clone(),
+                    quantity: price.quantity,
+                    trial_ends_at: trial_ends_at,
+                    ends_at: ends_at,
+                    stripe_status: status,
+                })
+                .await?;
+                subscription
+            }
+            None => {
+                create!(Subscription {
+                    user_id: user.id,
+                    r#type: subscription_type(object),
+                    stripe_id,
+                    stripe_status: required(object, "status")?,
+                    stripe_price: price.id.clone(),
+                    quantity: price.quantity,
+                    trial_ends_at: trial_ends_at,
+                    ends_at: ends_at,
+                })
+                .await?
+            }
+        };
 
-    let kept = save_items(&subscription, object).await?;
-    subscription
-        .items()
-        .filter(SubscriptionItem::stripe_id.is_not_in(kept))
-        .delete()
-        .await?;
+        let kept = save_items(&subscription, object).await?;
+        subscription
+            .items()
+            .filter(SubscriptionItem::stripe_id.is_not_in(kept))
+            .delete()
+            .await?;
+
+        Ok(())
+    })
+    .await?;
 
     Ok(Outcome::Handled)
 }
@@ -205,12 +225,8 @@ async fn customer_deleted(object: &Value) -> laravel::Result<()> {
 
 /// `skipTrial()->markAsCanceled()`.
 async fn end_now(subscription: &mut Subscription) -> laravel::Result<()> {
-    update!(subscription {
-        trial_ends_at: None,
-        stripe_status: stripe_status::CANCELED,
-        ends_at: laravel::now().timestamp(),
-    })
-    .await
+    update!(subscription { trial_ends_at: None }).await?;
+    subscription.mark_as_canceled().await
 }
 
 /// `updateDefaultPaymentMethodFromStripe()`: the card shown in billing, which is the customer's
@@ -328,7 +344,8 @@ async fn save_items(subscription: &Subscription, object: &Value) -> laravel::Res
     Ok(saved)
 }
 
-/// `currentPeriodEnd()`: the latest end among the items we hold, which only Stripe knows.
+/// `currentPeriodEnd()`: the latest end among the items we hold, which only Stripe knows. PHP asks
+/// through the subscription's owner, and fails when they deleted their account.
 async fn current_period_end(subscription: Option<&Subscription>) -> laravel::Result<Option<Timestamp>> {
     let Some(subscription) = subscription else {
         return Ok(None);

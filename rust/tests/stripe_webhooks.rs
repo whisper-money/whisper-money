@@ -1,6 +1,6 @@
 //! What the cross-check of Stripe's webhooks (`stripe_webhooks_parity.rs`) doesn't reach: requests
 //! Stripe has to be asked twice, which the PHP SDK's stand-in there replaces, Stripe being down,
-//! the one place PHP fails and Rust doesn't, and an install without a webhook secret.
+//! the events about a deleted owner PHP fails on and Rust doesn't, and an install without a webhook secret.
 
 use app::models::{Subscription, User};
 use laravel::http::client as http;
@@ -146,6 +146,57 @@ async fn the_pause_of_a_deleted_owner_is_left_alone(app: Application) -> laravel
         .assert_ok();
 
     stripe.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test(app = with_stripe)]
+async fn a_deleted_owners_cancellation_is_recorded(app: Application) -> laravel::Result<()> {
+    let (mut user, subscription) = customer().await?;
+    app.post("/stripe/webhook")
+        .json(renewed(&subscription.stripe_id))
+        .await
+        .assert_ok();
+    user.mark_as_deleted().await?;
+    let period_end = laravel::now().timestamp().as_second() + 86_400;
+    let _stripe = http::fake().prevent_stray_requests().with(
+        "https://api.stripe.com/v1/subscription_items/si_1",
+        json!({ "id": "si_1", "current_period_end": period_end }),
+    );
+    let mut cancelled = renewed(&subscription.stripe_id);
+    cancelled["data"]["object"]["cancel_at_period_end"] = json!(true);
+
+    app.post("/stripe/webhook").json(cancelled).await.assert_ok();
+
+    let ends_at = Subscription::find(subscription.id).await?.expect("the row").ends_at;
+    assert_eq!(ends_at.map(|ends_at| ends_at.as_second()), Some(period_end));
+
+    Ok(())
+}
+
+#[laravel::test(app = with_stripe)]
+async fn a_subscription_whose_items_fail_is_not_kept_without_them(app: Application) -> laravel::Result<()> {
+    customer().await?;
+    let mut created = renewed("sub_new");
+    created["type"] = json!("customer.subscription.created");
+    let items = &created["data"]["object"]["items"]["data"];
+    let whole = json!([items[0], { "id": "si_2", "price": { "id": "price_2", "product": "prod_1" } }]);
+    let broken = json!([items[0], { "id": "si_2", "price": { "id": "price_2" } }]);
+
+    created["data"]["object"]["items"]["data"] = broken;
+    app.post("/stripe/webhook")
+        .json(created.clone())
+        .await
+        .assert_status(500);
+    created["data"]["object"]["items"]["data"] = whole;
+    app.post("/stripe/webhook").json(created).await.assert_ok();
+
+    let subscription = Subscription::query()
+        .filter(Subscription::stripe_id.eq("sub_new"))
+        .first()
+        .await?
+        .expect("the subscription");
+    assert_eq!(subscription.items().count().await?, 2);
 
     Ok(())
 }

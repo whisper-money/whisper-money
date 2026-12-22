@@ -68,6 +68,7 @@ impl Stripe {
 
     /// `Stripe::setMaxNetworkRetries()`: a request Stripe didn't answer, or says to send again, is
     /// sent up to `retries` more times. A write carries an idempotency key, so it is applied once.
+    /// Unlike the SDK, the framework's client also waits for as long as a `Retry-After` asks.
     #[must_use]
     pub const fn retrying(mut self, retries: u32) -> Self {
         self.retries = retries;

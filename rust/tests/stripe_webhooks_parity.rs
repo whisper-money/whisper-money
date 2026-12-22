@@ -102,7 +102,7 @@ async fn effects(users: &Value) -> laravel::Result<Value> {
     let read = async |table: &str, columns: &[(&str, String)], key: &str| -> laravel::Result<Value> {
         let fields: Vec<String> = columns.iter().map(|(name, sql)| format!("'{name}', {sql}")).collect();
         let mut found = rows(format!(
-            "SELECT CAST(JSON_ARRAYAGG(JSON_OBJECT({})) AS CHAR) FROM {table} IN ({ids})",
+            "SELECT CAST(COALESCE(JSON_ARRAYAGG(JSON_OBJECT({})), JSON_ARRAY()) AS CHAR) FROM {table} IN ({ids})",
             fields.join(", ")
         ))
         .await?;
@@ -156,6 +156,8 @@ async fn webhooks_do_what_php_does(app: Application) -> laravel::Result<()> {
     let (mut steps, mut requests) = (0, 0);
 
     for (number, scenario) in fixture["scenarios"].as_array().expect("scenarios").iter().enumerate() {
+        // The fixture's ids count up in PHP's database, over the ones given here to earlier rows.
+        replay(&json!(["DELETE FROM subscription_items", "DELETE FROM subscriptions"])).await?;
         replay(&scenario["sql"]).await?;
 
         for (index, step) in scenario["steps"].as_array().expect("steps").iter().enumerate() {
