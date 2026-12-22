@@ -596,16 +596,26 @@ jobs:
         run: |
           mkdir -p ../build/parity
           chmod +x ../build/rust-tests/*
-          status=0
+          run() {
+            source="tests/suites/$1.rs"
+            [ "$1" != app ] || source='unittests src/lib.rs'
+            echo "     Running $source ($1)"
+            "../build/rust-tests/$1" --color never --test-threads 2
+          }
+          # All at once: one test of `console` lasts as long as the other suites together.
+          declare -A suites
           for binary in ../build/rust-tests/*; do
             name=$(basename "$binary")
-            source="tests/suites/$name.rs"
-            [ "$name" != app ] || source='unittests src/lib.rs'
-            echo "     Running $source ($name)"
-            "$binary" --color never || status=$?
-          done > ../build/parity/cargo-test.txt 2>&1
+            run "$name" > "$RUNNER_TEMP/$name.txt" 2>&1 &
+            suites[$name]=$!
+          done
+          status=0
+          for name in "${!suites[@]}"; do
+            wait "${suites[$name]}" || status=$?
+            cat "$RUNNER_TEMP/$name.txt" >> ../build/parity/cargo-test.txt
+          done
           cat ../build/parity/cargo-test.txt
-          if [ "$(grep -c '^test result:' ../build/parity/cargo-test.txt)" -ne "$(ls ../build/rust-tests | wc -l)" ]; then
+          if [ "$(grep -c '^test result:' ../build/parity/cargo-test.txt)" -ne "${#suites[@]}" ]; then
             # Not uploaded: a cut-short run would read as hundreds of regressions.
             rm ../build/parity/cargo-test.txt
             echo "::error::A test binary crashed before its results"
