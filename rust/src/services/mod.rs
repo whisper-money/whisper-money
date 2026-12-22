@@ -37,6 +37,7 @@ pub mod monthly_summary;
 pub mod net_worth;
 pub mod newsletters;
 pub mod notification_feed;
+pub mod oauth;
 pub mod onboarding_reveal;
 pub mod onboarding_summary;
 pub mod period;

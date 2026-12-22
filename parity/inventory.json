@@ -12316,8 +12316,8 @@
                     "Illuminate\\Routing\\Middleware\\SubstituteBindings"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/routes/api_v1.rs:145"
+            "rust_status": "done",
+            "rust_ref": "rust/src/routes/api_v1.rs:144"
         },
         {
             "id": "middleware:group:web",
@@ -12341,7 +12341,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/app.rs:115"
+            "rust_ref": "rust/src/app.rs:116"
         },
         {
             "id": "notification:App\\Notifications\\AchievementUnlocked",
@@ -13704,8 +13704,8 @@
                 "middleware": [],
                 "vendor": "laravel/mcp"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/oauth/discovery.rs:54"
         },
         {
             "id": "route:GET /.well-known/oauth-authorization-server/{path}",
@@ -13722,8 +13722,8 @@
                 "middleware": [],
                 "vendor": "laravel/mcp"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/oauth/discovery.rs:54"
         },
         {
             "id": "route:GET /.well-known/oauth-protected-resource",
@@ -13740,8 +13740,8 @@
                 "middleware": [],
                 "vendor": "laravel/mcp"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/oauth/discovery.rs:21"
         },
         {
             "id": "route:GET /.well-known/oauth-protected-resource/{path}",
@@ -13758,8 +13758,8 @@
                 "middleware": [],
                 "vendor": "laravel/mcp"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/oauth/discovery.rs:26"
         },
         {
             "id": "route:GET /.well-known/openai-apps-challenge",
@@ -19712,8 +19712,8 @@
                 ],
                 "vendor": "laravel/mcp"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/mcp.rs:9"
         },
         {
             "id": "route:POST /notifications/read-all",

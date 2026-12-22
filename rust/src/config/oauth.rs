@@ -1,0 +1,30 @@
+use laravel::config::Section;
+
+use crate::parity;
+
+/// `config/passport.php` and the OAuth half of `config/mcp.php`: the key access tokens are verified
+/// with, and where the authorization server lives.
+#[derive(Clone, Debug, Section)]
+pub struct OAuth {
+    /// `passport.public_key`: the key itself, in PEM, its line breaks maybe written as `\n`. Unset,
+    /// it is read from `storage/oauth-public.key`, where `passport:keys` writes it.
+    #[env("PASSPORT_PUBLIC_KEY")]
+    pub public_key: Option<String>,
+    /// `mcp.authorization_server`: the issuer, when it isn't the host the request was made to.
+    #[env("MCP_AUTHORIZATION_SERVER")]
+    pub authorization_server: Option<String>,
+}
+
+impl OAuth {
+    /// `mcp.authorization_server`, with a PHP test's override when the test hooks are on.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an override doesn't deserialize.
+    pub async fn authorization_server() -> laravel::Result<Option<String>> {
+        parity::config("mcp.authorization_server", || {
+            laravel::config().section::<Self>().authorization_server.clone()
+        })
+        .await
+    }
+}
