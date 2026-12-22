@@ -127,6 +127,8 @@ final class RustServer
                 'SERVER_PORT' => (string) $port,
                 // A URL replaces the DB_* variables the server is given.
                 'DATABASE_URL' => false,
+                // As rust/.cargo/config.toml, which only cargo reads.
+                'RUST_MIN_STACK' => '8388608',
             ],
             timeout: null,
         );

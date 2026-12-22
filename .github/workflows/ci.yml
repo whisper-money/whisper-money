@@ -567,6 +567,8 @@ jobs:
           - 3306:3306
         options: --tmpfs /var/lib/mysql --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
     env:
+      # As rust/.cargo/config.toml, which only cargo reads.
+      RUST_MIN_STACK: 8388608
       # Each Rust test copies this database and loads Rust's schema dump into it.
       DB_HOST: 127.0.0.1
       DB_PORT: 3306

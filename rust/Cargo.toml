@@ -56,12 +56,11 @@ twox-hash = { version = "2", default-features = false, features = ["xxhash3_64",
 base64 = "0.22"
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
+# The app itself is not optimized: `opt-level = 1` took most of a build's time and memory.
 [profile.dev]
 debug = "line-tables-only"
-# Unoptimized, Laravel for Rust 0.4's request futures need about 2.5 MB of stack on a route with
-# the app's dozen middleware, more than the 2 MB tokio gives a worker thread, so the debug server
-# the parity driver starts overflowed it. `opt-level = 1` brings that under 512 KB.
-opt-level = 1
 
+# Dependencies are compiled once, so they are worth optimizing.
 [profile.dev.package."*"]
 debug = false
+opt-level = 1
