@@ -8820,5 +8820,105 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_valid_but_empty_flex_statement_returns_422_without_creating_a_connection"
+    },
+    "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php::ignores a subscription unknown locally": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; events about unknown customers and subscriptions stamp nothing",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php::keeps the date of an answer already stamped": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; answers with a date keep it through later conversions",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php::leaves the answers alone for anything but a subscription starting": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; renewals, other statuses and other event types stamp nothing",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php::only stamps the answers of the subscriber": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; the other user's answer stays null through every event",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php::stamps the answers of a user who starts a trial or a paid plan": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; created events that are trialing or active stamp converted_at",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php::stamps the answers once a checkout that needed 3-D Secure turns active": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; updated events whose previous status was incomplete stamp converted_at",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::does not overwrite an already-attributed subscription": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; events naming another source leave a filled upsell_source as it was",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::does not overwrite an already-recorded preselected plan": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; events naming another plan leave a filled preselected_plan as it was",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::leaves the preselected plan empty when the metadata names no plan": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; events with an unknown or missing plan leave the column null",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::leaves the upsell source empty without a known value in the metadata": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; events with a bogus, empty or missing upsell source leave the column null",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::persists the preselected plan from stripe metadata onto the local subscription": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; events whose metadata names a plan fill the empty column",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::persists the preselected plan without an upsell source": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; each metadata key is drawn on its own, so a plan comes without a source",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::persists the upsell source from stripe metadata onto the local subscription": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; events whose metadata names a known upsell source fill the empty column",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::an event with no pause on either side never reaches Stripe": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; the requests sent are compared, and none is made for those events",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::syncing from Stripe > a pause lifted in Stripe (or ended on its own) is cleared": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; a retrieved subscription without a pause clears both columns",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::syncing from Stripe > a pause moved elsewhere keeps the start the app gave it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; another resumes_at moves the end and keeps the start",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::syncing from Stripe > a pause set after one that ended starts afresh": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; a stored window already over gets a new start",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::syncing from Stripe > a pause set elsewhere starts at the end of the current period": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; a pause first seen from Stripe starts at the item's current_period_end",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::syncing from Stripe > a pause the app set is kept as the app stored it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; Stripe's resumes_at an hour ahead of the stored one keeps the window",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::syncing from Stripe > an old event cannot lift a pause Stripe still has": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; events without a pause while the retrieved subscription has one keep it",
+        "covered_by": "webhooks_do_what_php_does"
     }
 }
