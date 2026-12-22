@@ -8730,5 +8730,15 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/exchange_rates.rs; generator rust/tests/fixtures/conversions-by-php.php (0/2/3/8-decimal currencies through to_major/to_minor)",
         "covered_by": "conversions_match_the_ones_php_computes"
+    },
+    "tests/Feature/OAuth/ApiOAuthTest.php::scope registration > it registers both scopes": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/oauth_access_tokens_parity.rs; the authorization server metadata must list exactly mcp:use and api:use, as PHP does",
+        "covered_by": "the_discovery_documents_stay_on_the_host_they_are_read_from"
+    },
+    "tests/Feature/OAuth/ApiOAuthTest.php::scope registration > it keeps both scopes whichever registers first": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/oauth_access_tokens_parity.rs; Rust has one fixed scope list and no registration order; the metadata must list exactly both scopes",
+        "covered_by": "the_discovery_documents_stay_on_the_host_they_are_read_from"
     }
 }

@@ -2808,6 +2808,8 @@
         "tests/Feature/Notifications/NotificationCenterTest.php::it will not open another reader's row",
         "tests/Feature/OAuth/ApiOAuthTest.php::discovery > it advertises each protected resource with its own scope",
         "tests/Feature/OAuth/ApiOAuthTest.php::discovery > it lists both scopes on the nested authorization server metadata too",
+        "tests/Feature/OAuth/ApiOAuthTest.php::scope registration > it keeps both scopes whichever registers first",
+        "tests/Feature/OAuth/ApiOAuthTest.php::scope registration > it registers both scopes",
         "tests/Feature/Onboarding/OnboardingAnswersTest.php::it keeps the answers the onboarding collected",
         "tests/Feature/Onboarding/OnboardingAnswersTest.php::it merges a later answer into the ones already stored",
         "tests/Feature/Onboarding/OnboardingAnswersTest.php::it rejects an answer the onboarding does not offer",

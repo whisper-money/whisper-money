@@ -40754,9 +40754,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/oauth_access_tokens_parity.rs; Rust has one fixed scope list and no registration order; the metadata must list exactly both scopes"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_discovery_documents_stay_on_the_host_they_are_read_from"
     },
     {
         "id": "tests/Feature/OAuth/ApiOAuthTest.php::scope registration > it registers both scopes",
@@ -40764,9 +40766,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/oauth_access_tokens_parity.rs; the authorization server metadata must list exactly mcp:use and api:use, as PHP does"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_discovery_documents_stay_on_the_host_they_are_read_from"
     },
     {
         "id": "tests/Feature/OAuth/ApiOAuthTest.php::who may approve api:use > it does not silently re-approve an earlier grant once the plan has lapsed",
