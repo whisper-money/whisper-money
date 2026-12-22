@@ -379,6 +379,34 @@ app without the hooks when `rust/**` or the workflow changes; `rust-build` compi
 once, and `rust-tests` runs those tests from its binaries. Compiled dependencies come from a cache
 that only `.github/workflows/rust-cache.yml` saves, on pushes to `v1.x`.
 
+### Faster local builds
+
+While you iterate, run the narrowest command that answers your question, and leave the full suite
+and the build without the hooks to CI:
+
+```sh
+cargo check --features test-hooks --tests             # does it compile?
+cargo test --features test-hooks --test main wise::   # one file of tests/
+cargo test --features test-hooks --lib locale::       # unit tests of one module
+```
+
+Always pass the same `--features`: switching between with and without recompiles the app. `--test main`
+skips the unit tests' build, a second copy of the whole app compiled at the same time as the first.
+
+Two optional tools, set in `rust/.cargo/config.local.toml` (ignored by git, so a machine without them
+builds as before):
+
+```toml
+[build]
+rustc-wrapper = "sccache"   # shares compiled dependencies between worktrees
+
+[env]
+SCCACHE_CACHE_SIZE = "10G"  # in ~/.cache/sccache
+
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-Clink-arg=-fuse-ld=mold"]
+```
+
 ## The database schema
 
 Rust owns its schema the way a Laravel app does after `schema:dump`: a baseline dump,

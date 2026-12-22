@@ -8,6 +8,7 @@ on:
     branches:
       - v1.x
   workflow_dispatch:
+  pull_request: # TEMPORARY: measures a warm cache from this PR
 
 concurrency:
   group: rust-cache-${{ github.ref }}
