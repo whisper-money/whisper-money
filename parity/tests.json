@@ -49279,6 +49279,28 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/RustSchemaMigratorTest.php::it migrates with the built server PARITY_RUST_BINARY names, by its absolute path",
+        "file": "tests/Feature/Parity/RustSchemaMigratorTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-hook:Process::fake",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustSchemaMigratorTest.php::it refuses a PARITY_RUST_BINARY that cannot run",
+        "file": "tests/Feature/Parity/RustSchemaMigratorTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-hook:Process::fake",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::--check fails on regressions and says which",
         "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
         "suite": "Feature",
@@ -62300,6 +62322,16 @@
         "rust_port": null
     },
     {
+        "id": "tests/Unit/Parity/RustTestModulesTest.php::it runs every file of rust/tests/: each is a module of its one test binary",
+        "file": "tests/Unit/Parity/RustTestModulesTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Unit/Parity/SchemaDifferTest.php::it lists the differing entries of each section with null on the side that lacks them",
         "file": "tests/Unit/Parity/SchemaDifferTest.php",
         "suite": "Unit",
@@ -62361,6 +62393,16 @@
     },
     {
         "id": "tests/Unit/Parity/ScoreReadersTest.php::it names the line of a sidecar it cannot read, blank lines counted",
+        "file": "tests/Unit/Parity/ScoreReadersTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/ScoreReadersTest.php::it names the tests of rust/tests/ without the module of their file, and unit tests in full",
         "file": "tests/Unit/Parity/ScoreReadersTest.php",
         "suite": "Unit",
         "class": "in-process",

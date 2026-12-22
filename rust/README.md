@@ -371,8 +371,8 @@ never write to that database: each test borrows a copy of it (`whisper_money_1`,
 to create databases and the `mysql` client must be installed.
 
 `tests/` is one test binary: every file is a module of `tests/main.rs` (`autotests = false` in
-`Cargo.toml`), because each binary links the whole app. A new file needs its `mod` line there, and a
-test fails until it has one. Shared helpers are `crate::support`.
+`Cargo.toml`), because each binary links the whole app. A new file needs its `mod` line there, or its
+tests never run: `tests/Unit/Parity/RustTestModulesTest.php` fails until it has one. Shared helpers are `crate::support`.
 
 CI runs the same commands, split over `.github/workflows/ci.yml`: the `rust` job lints and tests the
 app without the hooks when `rust/**` or the workflow changes; `rust-build` compiles it with the hooks

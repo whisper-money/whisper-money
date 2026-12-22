@@ -33,8 +33,10 @@ jobs:
 
       - name: Compile
         if: steps.setup.outputs.cache-hit != 'true'
-        # Clippy's metadata and the debug build, which are separate artifacts.
+        # From scratch, or each cache would carry the dependencies of the previous ones.
+        # Clippy's metadata and the debug build are separate artifacts.
         run: |
+          rm -rf target
           cargo clippy --all-targets
           cargo test --no-run
 
@@ -43,7 +45,6 @@ jobs:
         if: steps.setup.outputs.cache-hit != 'true'
         run: |
           cargo clean -p whisper-money
-          rm -rf target/debug/incremental
           du -sh target
 
       - name: Save Compiled Dependencies

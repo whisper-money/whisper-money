@@ -1,6 +1,8 @@
 //! Every integration test, one module per file, in a single binary: each test binary links its own
 //! ~330 MB debug build of the app, and one per file cost CI and local machines most of their build
 //! time and memory. `cargo test --test main <file>::` runs one file.
+//!
+//! A file without its line here never runs: `tests/Unit/Parity/RustTestModulesTest.php` fails then.
 
 mod account_balances;
 mod account_details;
@@ -198,18 +200,3 @@ mod widget_revisions;
 mod widget_revisions_parity;
 mod widget_writes_parity;
 mod wise;
-
-/// A file left out of the list above would never compile, and its tests would silently not run.
-#[test]
-fn every_test_file_is_a_module() {
-    let declared = include_str!("main.rs");
-    let missing: Vec<String> = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/tests"))
-        .expect("the tests directory")
-        .map(|entry| entry.expect("a directory entry").path())
-        .filter(|path| path.extension().is_some_and(|extension| extension == "rs"))
-        .filter_map(|path| Some(path.file_stem()?.to_str()?.to_owned()))
-        .filter(|name| name != "main" && !declared.lines().any(|line| line == format!("mod {name};")))
-        .collect();
-
-    assert!(missing.is_empty(), "add `mod …;` to tests/main.rs for: {missing:?}");
-}
