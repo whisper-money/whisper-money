@@ -306,13 +306,40 @@ function estimatedByDay(
 }
 
 /**
- * The account's balance trend, or else a twelfth of its yearly rate on the
- * month's close, truncated to whole minor units.
+ * What money above (or below) the trend line earns in a month: the return
+ * the trend implies, its slope over where the line stands, so a contribution
+ * to a growing investment grows with it. A flat or falling trend, or a line
+ * at or below zero, implies no return.
  */
-function monthlyGrowth(balance: number, account: ProjectionAccount): number {
+function trendReturn(
+    aboveTrend: number,
+    trendLine: number,
+    trendSlope: number,
+): number {
+    if (trendSlope <= 0 || trendLine <= 0) {
+        return 0;
+    }
+
+    return intdiv(aboveTrend * trendSlope, trendLine);
+}
+
+/**
+ * A twelfth of the account's yearly rate on the month's close, truncated to
+ * whole minor units; or, for an account with a balance trend, the trend plus
+ * what the money planned in or out on top of it earns.
+ */
+function monthlyGrowth(
+    balance: number,
+    trendLine: number,
+    account: ProjectionAccount,
+): number {
+    if (account.trendSlope === null || account.trendSlope === undefined) {
+        return intdiv(balance * (account.annualRateBps ?? 0), 120_000);
+    }
+
     return (
-        account.trendSlope ??
-        intdiv(balance * (account.annualRateBps ?? 0), 120_000)
+        account.trendSlope +
+        trendReturn(balance - trendLine, trendLine, account.trendSlope)
     );
 }
 
@@ -320,6 +347,7 @@ function projectMonth(
     account: ProjectionAccount,
     month: CalendarMonth,
     openingBalance: number,
+    trendLine: number,
     flows: Map<string, DailyFlow>,
     estimates: MonthlyEstimate[],
 ): MonthAccumulator {
@@ -333,7 +361,7 @@ function projectMonth(
         balance += estimated.get(day) ?? 0;
 
         if (day === month.lastDay && month.firstDay === 1) {
-            accumulator.growth = monthlyGrowth(balance, account);
+            accumulator.growth = monthlyGrowth(balance, trendLine, account);
             accumulator.trendBand = account.trendBand ?? 0;
             balance += accumulator.growth;
         }
@@ -351,16 +379,19 @@ function projectAccount(
     estimates: Map<string, MonthlyEstimate[]>,
 ): MonthAccumulator[] {
     let balance = account.openingBalance;
+    let trendLine = account.openingBalance;
 
     return months.map((month) => {
         const accumulator = projectMonth(
             account,
             month,
             balance,
+            trendLine,
             flows,
             estimates.get(month.key) ?? [],
         );
         balance = accumulator.close;
+        trendLine += month.firstDay === 1 ? (account.trendSlope ?? 0) : 0;
 
         return accumulator;
     });

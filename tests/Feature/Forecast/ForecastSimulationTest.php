@@ -239,6 +239,30 @@ it('says a transfer into an account that grows improves the situation', function
     });
 });
 
+it('lets money moved into a fund projected from its balance trend earn the return the trend implies', function () {
+    // Only balances on file, rising 1,000 € a month to 120,000 € at the end of Oct 2026: about 0.83 % a month.
+    $trendFund = simulationAccount($this->user, 'Trend fund', AccountType::Investment, 12_000_000);
+    foreach (range(1, 11) as $monthsBack) {
+        AccountBalance::factory()->create([
+            'account_id' => $trendFund->id,
+            'balance_date' => now()->startOfMonth()->subMonthsNoOverflow($monthsBack + 1)->endOfMonth()->toDateString(),
+            'balance' => 12_000_000 - 100_000 * $monthsBack,
+        ]);
+    }
+    $transfer = [...$this->transfer, 'destination_account_id' => $trendFund->id, 'amount' => 20000];
+
+    simulatedPage($this->user, $transfer)->assertInertia(function (Assert $page) use ($trendFund) {
+        $simulation = $page->toArray()['props']['simulation'];
+        $fund = collect($simulation['accounts'])->firstWhere('id', $trendFund->id);
+        $last = end($fund['months']);
+        $moved = 20000 * 12;
+
+        expect($simulation['verdict']['level'])->toBe('improves')
+            ->and($simulation['verdict']['reason'])->toBe('growth')
+            ->and($last['after'] - $last['before'])->toBeGreaterThan($moved);
+    });
+});
+
 it('says a transfer that takes the account it leaves under its minimum worsens the situation, whatever the growth', function () {
     ForecastAccountSetting::factory()->create(['account_id' => $this->fund->id, 'annual_rate_bps' => 1200]);
 
