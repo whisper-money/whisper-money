@@ -4,6 +4,8 @@
 //! usage row left; and the discovery documents. `fixtures/oauth-access-tokens-by-php.php` recorded
 //! PHP's answers.
 
+use std::net::Ipv4Addr;
+
 use app::models::ApiRequest;
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
@@ -51,10 +53,12 @@ fn seen(response: &laravel::testing::TestResponse) -> Value {
     })
 }
 
-async fn call_api(app: &Application, scenario: &Value) -> laravel::Result<Value> {
+/// The API caps the requests of one IP address: PHP's counters were emptied before each request.
+async fn call_api(app: &Application, scenario: &Value, ip: Ipv4Addr) -> laravel::Result<Value> {
     ApiRequest::query().delete().await?;
     let response = app
         .get("/api/v1/spaces")
+        .with_ip(ip)
         .header("Accept", "application/json")
         .header("Authorization", text(scenario, "authorization"))
         .await;
@@ -79,7 +83,8 @@ async fn call_mcp(app: &Application, scenario: &Value) -> Value {
         .post("/mcp/oauth")
         .header("Accept", text(scenario, "accept"))
         .header("Authorization", text(scenario, "authorization"))
-        .json(&json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }))
+        .header("Content-Type", "application/json")
+        .body(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#)
         .await;
     if response.status().as_u16() == 501 {
         return json!({ "status": 200 });
@@ -99,10 +104,11 @@ async fn each_token_opens_what_it_opens_on_php(app: Application) -> laravel::Res
     let mut mismatches = Vec::new();
 
     for (index, scenario) in scenarios.iter().enumerate() {
+        let ip = Ipv4Addr::from_bits(0x0a00_0000 + u32::try_from(index).expect("a few hundred"));
         app.travel_to(made_at(scenario));
         replay(&scenario["inserts"]).await?;
 
-        let api = call_api(&app, scenario).await?;
+        let api = call_api(&app, scenario, ip).await?;
         let mcp = call_mcp(&app, scenario).await;
         for (surface, rust) in [("api", api), ("mcp", mcp)] {
             if let Some(difference) = first_difference(surface, &rust, &scenario[surface]) {
@@ -141,7 +147,11 @@ async fn a_token_is_only_good_between_its_dates(app: Application) -> laravel::Re
     ] {
         app.travel_to(at);
 
-        assert_eq!(call_api(&app, scenario).await?["status"], status, "at {at}");
+        assert_eq!(
+            call_api(&app, scenario, Ipv4Addr::LOCALHOST).await?["status"],
+            status,
+            "at {at}"
+        );
     }
 
     Ok(())
