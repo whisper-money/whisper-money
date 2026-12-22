@@ -23,9 +23,9 @@ final readonly class TestResults
     private const string CARGO_BINARY = '/^\s+(?:Running|Doc-tests) (.+)$/';
 
     /**
-     * The binary that holds every file of `rust/tests/` as a module.
+     * The binaries that hold the files of `rust/tests/` as modules.
      */
-    private const string INTEGRATION_BINARY = 'tests/main.rs ';
+    private const string TEST_SUITES = 'tests/suites/';
 
     private const array CARGO_EVENTS = [
         'ok' => TestOutcome::Passed,
@@ -63,8 +63,8 @@ final readonly class TestResults
     /**
      * Reads `cargo test` output: libtest's JSON lines (`--format json`), or its
      * human output (`test name ... ok`). Other lines are ignored. A test of `rust/tests/`
-     * is named inside its file, without the file's module: `tests/main.rs`'s
-     * `accounts::it_lists` is `it_lists`.
+     * is named inside its file, without the file's module: what a suite
+     * (`tests/suites/`) prints as `accounts::it_lists` is `it_lists`.
      *
      * @param  list<string>  $paths
      *
@@ -79,7 +79,7 @@ final readonly class TestResults
 
             foreach (self::lines($path) as $line) {
                 if (preg_match(self::CARGO_BINARY, $line, $binary) === 1) {
-                    $inFileModules = str_starts_with($binary[1], self::INTEGRATION_BINARY);
+                    $inFileModules = str_starts_with($binary[1], self::TEST_SUITES);
                 }
 
                 $result = self::cargoResult($line);

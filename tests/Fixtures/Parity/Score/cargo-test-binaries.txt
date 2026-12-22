@@ -6,7 +6,7 @@ test money::tests::it_formats ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests/main.rs (target/debug/deps/main-21514420490f03d5)
+     Running tests/suites/banking.rs (target/debug/deps/banking-21514420490f03d5)
 
 running 4 tests
 test accounts::it_lists ... ok

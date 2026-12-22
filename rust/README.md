@@ -370,9 +370,11 @@ never write to that database: each test borrows a copy of it (`whisper_money_1`,
 …) built from Rust's schema dump with the `mysql` client, so the database user needs permission
 to create databases and the `mysql` client must be installed.
 
-`tests/` is one test binary: every file is a module of `tests/main.rs` (`autotests = false` in
-`Cargo.toml`), because each binary links the whole app. A new file needs its `mod` line there, or its
-tests never run: `tests/Unit/Parity/RustTestModulesTest.php` fails until it has one. Shared helpers are `crate::support`.
+The files of `tests/` are modules of a few test binaries, the suites of `tests/suites/`, because each
+binary links the whole app. A new file needs its `#[path]` and `mod` lines in one of them, or its tests
+never run: `tests/Unit/Parity/RustTestModulesTest.php` fails until it has them. Shared helpers are
+`crate::support`. Test data is seeded from a test's full name, so moving a file to another suite
+changes the random values its factories draw.
 
 CI runs the same commands, split over `.github/workflows/ci.yml`: the `rust` job lints and tests the
 app without the hooks when `rust/**` or the workflow changes; `rust-build` compiles it with the hooks
@@ -385,13 +387,13 @@ While you iterate, run the narrowest command that answers your question, and lea
 and the build without the hooks to CI:
 
 ```sh
-cargo check --features test-hooks --tests             # does it compile?
-cargo test --features test-hooks --test main wise::   # one file of tests/
-cargo test --features test-hooks --lib locale::       # unit tests of one module
+cargo check --features test-hooks --tests                # does it compile?
+cargo test --features test-hooks --test banking wise::   # one file of tests/, in its suite
+cargo test --features test-hooks --lib locale::          # unit tests of one module
 ```
 
-Always pass the same `--features`: switching between with and without recompiles the app. `--test main`
-skips the unit tests' build, a second copy of the whole app compiled at the same time as the first.
+Always pass the same `--features`: switching between with and without recompiles the app. Without
+`--test` or `--lib`, cargo compiles the unit tests, a second copy of the whole app, and every suite.
 
 Two optional tools, set in `rust/.cargo/config.local.toml` (ignored by git, so a machine without them
 builds as before):

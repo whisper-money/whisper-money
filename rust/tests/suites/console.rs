@@ -1,0 +1,31 @@
+//! Artisan commands, mails, notifications, the queue and the schedule. See "Tests and checks" in README.md.
+
+#[path = "../support/mod.rs"]
+mod support;
+
+#[path = "../console_commands/mod.rs"]
+mod console_commands;
+#[path = "../documentation.rs"]
+mod documentation;
+#[path = "../documentation_parity.rs"]
+mod documentation_parity;
+#[path = "../drip_commands.rs"]
+mod drip_commands;
+#[path = "../drip_emails.rs"]
+mod drip_emails;
+#[path = "../drip_parity.rs"]
+mod drip_parity;
+#[path = "../email_verification.rs"]
+mod email_verification;
+#[path = "../inactive_emails.rs"]
+mod inactive_emails;
+#[path = "../mail.rs"]
+mod mail;
+#[path = "../marketing.rs"]
+mod marketing;
+#[path = "../notification_center.rs"]
+mod notification_center;
+#[path = "../queue.rs"]
+mod queue;
+#[path = "../schedule.rs"]
+mod schedule;

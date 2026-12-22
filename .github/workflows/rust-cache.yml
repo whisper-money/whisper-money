@@ -37,8 +37,9 @@ jobs:
         # cache would carry the dependencies of the previous ones. Clippy's metadata and the debug
         # build are separate artifacts.
         run: |
-          rm -rf target src/* tests/*
-          touch src/lib.rs tests/main.rs
+          rm -rf target src/*
+          touch src/lib.rs
+          for suite in tests/suites/*.rs; do : > "$suite"; done
           echo 'fn main() {}' > src/main.rs
           cargo clippy --all-targets
           cargo test --no-run

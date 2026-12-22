@@ -1,6 +1,8 @@
 //! What the cross-checks against PHP share: replaying the rows a fixture generator left, and
 //! pointing at where two payloads part; and the Chromium the cards are drawn with.
 
+#![allow(dead_code, reason = "each test binary uses its own share of the helpers")]
+
 pub mod chromium;
 pub mod drip_replay;
 pub mod logs;

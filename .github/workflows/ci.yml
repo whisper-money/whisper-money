@@ -531,7 +531,7 @@ jobs:
 
       - name: Build Server and Tests
         # Each test binary is uploaded under its target's name: `app` (the unit
-        # tests) and `main` (rust/tests/).
+        # tests) and one per suite of rust/tests/suites/.
         run: |
           cargo test --features test-hooks --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/build.json"
           cargo build --features test-hooks
@@ -597,21 +597,20 @@ jobs:
           mkdir -p ../build/parity
           chmod +x ../build/rust-tests/*
           status=0
-          run() {
-            echo "     Running $1 ($2)"
-            "../build/rust-tests/$2" --color never || status=$?
-          }
-          {
-            run 'unittests src/lib.rs' app
-            run tests/main.rs main
-          } > ../build/parity/cargo-test.txt 2>&1
+          for binary in ../build/rust-tests/*; do
+            name=$(basename "$binary")
+            source="tests/suites/$name.rs"
+            [ "$name" != app ] || source='unittests src/lib.rs'
+            echo "     Running $source ($name)"
+            "$binary" --color never || status=$?
+          done > ../build/parity/cargo-test.txt 2>&1
           cat ../build/parity/cargo-test.txt
-          [ "$(grep -c '^test result:' ../build/parity/cargo-test.txt)" -eq 2 ] || {
+          if [ "$(grep -c '^test result:' ../build/parity/cargo-test.txt)" -ne "$(ls ../build/rust-tests | wc -l)" ]; then
             # Not uploaded: a cut-short run would read as hundreds of regressions.
             rm ../build/parity/cargo-test.txt
             echo "::error::A test binary crashed before its results"
             exit 1
-          }
+          fi
           exit "$status"
 
       - name: Upload Rust Test Results

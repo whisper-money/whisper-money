@@ -62322,7 +62322,7 @@
         "rust_port": null
     },
     {
-        "id": "tests/Unit/Parity/RustTestModulesTest.php::it runs every file of rust/tests/: each is a module of its one test binary",
+        "id": "tests/Unit/Parity/RustTestModulesTest.php::it runs every file of rust/tests/: each is a module of one of its test binaries",
         "file": "tests/Unit/Parity/RustTestModulesTest.php",
         "suite": "Unit",
         "class": "in-process",
