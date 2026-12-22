@@ -59,8 +59,10 @@ final readonly class ScoreInputs
     {
         $schema = self::json($paths['schema'], 'summary');
         $scope = OutOfScope::fromFile($paths['scope']);
+        /** @var list<array{id: string, file: string, suite: string, class: string, rust_port: string|null, covered_by?: string}> $catalog */
         $catalog = array_values(self::json($paths['tests']));
         $tests = $scope->testsInScope($catalog);
+        /** @var list<array{id: string, kind: string, source: string, rust_status: string}> $items */
         $items = array_values(self::json($paths['inventory'], 'items'));
         $inventory = $scope->itemsInScope($items);
 

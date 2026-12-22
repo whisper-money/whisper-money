@@ -82,7 +82,6 @@ final readonly class OutOfScope
             }
         }
 
-        /** @var array<string, string> $reasons */
         return $reasons;
     }
 
