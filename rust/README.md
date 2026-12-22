@@ -392,8 +392,9 @@ cargo test --features test-hooks --test banking wise::   # one file of tests/, i
 cargo test --features test-hooks --lib locale::          # unit tests of one module
 ```
 
-Always pass the same `--features`: switching between with and without recompiles the app. Without
-`--test` or `--lib`, cargo compiles the unit tests, a second copy of the whole app, and every suite.
+Always pass the same `--features`: with and without the hooks are two separate builds of the app.
+Without `--test` or `--lib`, cargo compiles the unit tests, one more copy of the whole app, and every
+suite.
 
 Two optional tools, set in `rust/.cargo/config.local.toml` (ignored by git, so a machine without them
 builds as before):

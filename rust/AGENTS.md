@@ -13,11 +13,12 @@ The future backend of Whisper Money, built with Laravel for Rust. It is being po
 - `resources/views/app.html` — The Inertia root view.
 - `../resources/js/pages/` — The PHP app's Inertia React pages, shared by both backends.
 - `database/schema/mysql-schema.sql` — Rust's baseline schema, a copy of the PHP app's dump that must stay identical to it until the cutover (`README.md`, "The database schema"). There are no Rust migrations yet.
-- `tests/` — Feature and direct component tests (`#[laravel::test]`).
+- `tests/` — Feature and direct component tests (`#[laravel::test]`). Each file is a module of one of the suites in `tests/suites/`: add a new file there or it never runs.
 
 ## Commands
 
-- Run tests: `cargo test` and `cargo test --features test-hooks` (filter by name, e.g. `cargo test login_as`)
+- Check that it compiles: `cargo check --features test-hooks --tests`
+- Run one test file: `cargo test --features test-hooks --test <suite> <file>::` (e.g. `--test banking wise::`). Leave the full suite, with and without `test-hooks`, to CI (`README.md`, "Faster local builds").
 - Run app commands: `cargo run -- <command>` (e.g. `cargo run -- route:list`)
 - Lint Rust: `cargo clippy --all-targets` (add `--features test-hooks` to lint the hooks too)
 - Format Rust: `cargo fmt`
