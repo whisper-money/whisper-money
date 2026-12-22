@@ -29,11 +29,11 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json, parity/baseline.json and parity/out-of-scope.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░` 75.6 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░` 77.6 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░` 69.5 % | 3,939 of the 5,664 tests in scope (`parity/tests.json`) are in the baseline: 2,436 pass against Rust, 1,503 are ported to `cargo test`, 0 are covered by a cross-check or another test |
+| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░` 73.6 % | 4,166 of the 5,664 tests in scope (`parity/tests.json`) are in the baseline: 2,444 pass against Rust, 1,595 are ported to `cargo test`, 127 are covered by a cross-check or another test |
 | Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░` 77.1 % | 869 done, 45 partial and 242 missing of the 1,156 items in scope (`parity/inventory.json`; partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 | Out of scope | not counted | 290 tests and 12 inventory items that go away with PHP or run once before the cutover, listed with a reason in `parity/out-of-scope.json` |
