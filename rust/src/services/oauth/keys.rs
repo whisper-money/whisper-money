@@ -72,3 +72,26 @@ fn der_element(der: &[u8], tag: u8) -> Option<(&[u8], &[u8])> {
 
     (found == tag).then(|| rest.split_at_checked(length)).flatten()
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::Value;
+
+    use super::*;
+
+    #[test]
+    fn reads_the_same_key_from_either_pem_and_nothing_from_another() {
+        let fixture: Value =
+            serde_json::from_str(include_str!("../../../tests/fixtures/oauth-access-tokens-by-php.json")).unwrap();
+        let wrapped = fixture["public_key"].as_str().unwrap();
+        let key = rsa_public_key(wrapped).unwrap();
+        let bare = format!(
+            "-----BEGIN RSA PUBLIC KEY-----\n{}\n-----END RSA PUBLIC KEY-----\n",
+            STANDARD.encode(&key)
+        );
+
+        assert_eq!(rsa_public_key(&bare).unwrap(), key);
+        assert_eq!(rsa_public_key(&bare.replace("RSA PUBLIC", "PUBLIC")), None);
+        assert_eq!(rsa_public_key("storage/oauth-public.key"), None);
+    }
+}

@@ -106,7 +106,10 @@ Two-factor carries over in both directions, so nobody sets it up again at the cu
 Apps that sign in with OAuth (Claude, ChatGPT, API clients) keep their tokens across the cutover:
 Rust reads Passport's tables (`oauth_access_tokens`, `oauth_clients`) and verifies its tokens, RS256
 JWTs, with the same key: `PASSPORT_PUBLIC_KEY` or `storage/oauth-public.key` under `APP_BASE_PATH`.
-Both backends must have the same key pair, or every token is refused. `src/services/oauth/` holds the
+Both backends must have the same key pair, or every token is refused. The key is read when a token
+arrives, not at boot, and one that can't be read is a `500` for OAuth clients only: before the
+cutover, check that the Rust process can read it (`docker/entrypoint.sh` leaves the file with mode
+`600`) by calling `/api/v1` with a live OAuth token. `src/services/oauth/` holds the
 code, and `tests/oauth_access_tokens_parity.rs` checks it against tokens Passport minted.
 
 A token with `api:use` alone opens `/api/v1`, and one with `mcp:use` opens `/mcp/oauth`, which

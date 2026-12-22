@@ -15,7 +15,8 @@ use League\OAuth2\Server\CryptKey;
 
 /**
  * `Passport::actingAs()` logs in on PHP's `api` guard with no token at all, which Rust can't see:
- * this issues the access token it stands for, row and signed JWT, for the driver to send.
+ * this issues the access token it stands for, row and signed JWT, for the driver to send. Passport
+ * dates a JWT with the real clock, so Rust refuses it in a test that travels away from now.
  */
 final class PassportBearer
 {

@@ -42,7 +42,7 @@ fn made_at(scenario: &Value) -> Timestamp {
     text(scenario, "at").parse().expect("a time")
 }
 
-fn seen(response: &TestResponse) -> Value {
+fn seen(response: &laravel::testing::TestResponse) -> Value {
     json!({
         "status": response.status().as_u16(),
         "location": response.header("location"),
@@ -92,7 +92,7 @@ async fn call_mcp(app: &Application, scenario: &Value) -> Value {
     seen
 }
 
-#[laravel::test(app = verifying_phps_tokens())]
+#[laravel::test(app = verifying_phps_tokens)]
 async fn each_token_opens_what_it_opens_on_php(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let scenarios = fixture["scenarios"].as_array().expect("scenarios");
@@ -122,7 +122,7 @@ async fn each_token_opens_what_it_opens_on_php(app: Application) -> laravel::Res
     Ok(())
 }
 
-#[laravel::test(app = verifying_phps_tokens())]
+#[laravel::test(app = verifying_phps_tokens)]
 async fn a_token_is_only_good_between_its_dates(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let scenario = fixture["scenarios"]
@@ -169,7 +169,7 @@ async fn the_discovery_documents_stay_on_the_host_they_are_read_from(app: Applic
     assert_documents(&app, &Value::Null).await;
 }
 
-#[laravel::test(app = with_an_authorization_server())]
+#[laravel::test(app = with_an_authorization_server)]
 async fn the_configured_authorization_server_is_the_issuer(app: Application) {
     assert_documents(&app, &json!("https://oauth.whisper.money")).await;
 }

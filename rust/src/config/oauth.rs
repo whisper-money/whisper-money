@@ -6,8 +6,9 @@ use crate::parity;
 /// with, and where the authorization server lives.
 #[derive(Clone, Debug, Section)]
 pub struct OAuth {
-    /// `passport.public_key`: the key itself, in PEM, its line breaks maybe written as `\n`. Unset,
-    /// it is read from `storage/oauth-public.key`, where `passport:keys` writes it.
+    /// `passport.public_key`: the key itself, in PEM, its line breaks maybe written as `\n` (a path,
+    /// which PHP takes too, isn't supported). Unset, it is read from
+    /// `storage/oauth-public.key`, where `passport:keys` writes it.
     #[env("PASSPORT_PUBLIC_KEY")]
     pub public_key: Option<String>,
     /// `mcp.authorization_server`: the issuer, when it isn't the host the request was made to.

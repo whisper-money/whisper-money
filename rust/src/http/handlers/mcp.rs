@@ -3,8 +3,9 @@
 use laravel::prelude::*;
 use serde_json::json;
 
-/// Partial: the MCP server itself (transport, tools) is D9; a request that got past the token check
-/// is told so.
+/// Partial: the MCP server itself is D9: its transport and tools, and what PHP checks before the
+/// token (`ValidateOrigin`, `ValidateMcpHeaders`, `ReorderJsonAccept`). A request that got past the
+/// token check is told so.
 // @parity route:POST /mcp/oauth partial
 pub async fn store() -> Response {
     (

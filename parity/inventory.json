@@ -19713,7 +19713,7 @@
                 "vendor": "laravel/mcp"
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/mcp.rs:9"
+            "rust_ref": "rust/src/http/handlers/mcp.rs:10"
         },
         {
             "id": "route:POST /notifications/read-all",
