@@ -9,10 +9,9 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 use sha2::Sha256;
-use support::provider_replay::{compared, rows};
-use support::replay;
 
-mod support;
+use crate::support::provider_replay::{compared, rows};
+use crate::support::replay;
 
 const FIXTURE: &str = include_str!("fixtures/stripe-webhooks-by-php.json");
 
