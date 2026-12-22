@@ -8,7 +8,8 @@ use App\Services\Parity\Tests\Portability;
  * Works out the scorecard from its inputs (plan §2.5):
  *
  * - behaviour parity: tests passing against Rust (a portable test in the rust-mode Pest
- *   run, an in-process one through its Rust port in `cargo test`) among those passing on PHP;
+ *   run, an in-process one through its Rust port in `cargo test`, or through the test its
+ *   `covered_by` names, counted apart) among those passing on PHP;
  *   a portable test that passed without reaching a route Rust implements is vacuous, and
  *   doesn't count;
  * - inventory: done items (a partial one counts half) among all, by kind and by domain;
@@ -16,7 +17,8 @@ use App\Services\Parity\Tests\Portability;
  * - the baseline: regressions (baseline tests not passing now and not waived), newly
  *   passing tests (against Rust and on PHP, the oracle: only those may join the baseline),
  *   waivers and the ones no longer needed;
- * - apart: vacuous tests, tests failing on PHP itself, in-process tests without a Rust port, gaps.
+ * - apart: vacuous tests, tests failing on PHP itself, in-process tests nothing replaces in Rust,
+ *   gaps, and what is out of scope ({@see OutOfScope}), which no other figure counts.
  */
 final class ScorecardCalculator
 {
@@ -38,10 +40,16 @@ final class ScorecardCalculator
                 'identical' => $inputs->schema['identical'],
             ],
             'baseline' => $this->baseline($inputs, $passing),
+            'out_of_scope' => [
+                'tests' => count($inputs->excludedTests),
+                'items' => $inputs->excludedItems,
+                'reasons' => (object) ($inputs->outOfScope->tests + $inputs->outOfScope->inventory),
+            ],
             'vacuous' => [...$this->byFile($vacuous), 'tests' => self::sortedIds($vacuous)],
             'php_failures' => $phpFailures,
             'not_run_on_php' => count($inputs->tests) - count($onPhp) - count($phpFailures),
             'in_process_without_port' => $this->byFile($this->withoutPort($inputs)),
+            'failing_proofs' => (object) $this->failingProofs($inputs, $passing),
             'unknown_tests' => $this->unknownTests($inputs),
         ], array_values(array_filter(array_keys($passing), $inputs->php->passed(...))));
     }
@@ -72,9 +80,12 @@ final class ScorecardCalculator
         $passing = [];
 
         foreach ($inputs->tests as $test) {
-            $passes = $test['class'] === Portability::Portable->value
-                ? $inputs->rust->passed($test['id']) && $inputs->exercised->covers($test['id'])
-                : $test['rust_port'] !== null && $inputs->cargo->passed($test['rust_port']);
+            $passes = match (Proof::of($test)) {
+                Proof::Portable => $this->passesAgainstRust($inputs, $test['id']),
+                Proof::Ported => $inputs->cargo->passed($test['rust_port']),
+                Proof::CoveredBy => $inputs->cargo->passed($test['covered_by']) || $this->passesAgainstRust($inputs, $test['covered_by']),
+                null => false,
+            };
 
             if ($passes) {
                 $passing[$test['id']] = true;
@@ -87,7 +98,15 @@ final class ScorecardCalculator
     }
 
     /**
-     * @param  list<array{id: string, suite: string}>  $onPhp  tests passing on PHP
+     * Whether a Pest test passed in the rust-mode run, and reached a route Rust implements.
+     */
+    private function passesAgainstRust(ScoreInputs $inputs, string $id): bool
+    {
+        return $inputs->rust->passed($id) && $inputs->exercised->covers($id);
+    }
+
+    /**
+     * @param  list<array{id: string, suite: string, class: string, rust_port: string|null, covered_by?: string}>  $onPhp  tests passing on PHP
      * @param  array<string, true>  $passing
      * @return array<string, mixed>
      */
@@ -108,6 +127,7 @@ final class ScorecardCalculator
             ...self::share($total, count($onPhp)),
             'passing' => $total,
             'php_passing' => count($onPhp),
+            'by_proof' => Proof::count(array_values(array_filter($onPhp, fn (array $test): bool => isset($passing[$test['id']])))),
             'by_suite' => array_values(array_map(fn (array $row): array => $row + self::share($row['passing'], $row['php_passing']), $suites)),
         ];
     }
@@ -194,8 +214,30 @@ final class ScorecardCalculator
     {
         return array_values(array_filter(
             $inputs->tests,
-            fn (array $test): bool => $test['class'] === Portability::InProcess->value && $test['rust_port'] === null,
+            fn (array $test): bool => Proof::of($test) === null,
         ));
+    }
+
+    /**
+     * In-process tests whose port or covering test didn't pass, or isn't in the run at all (deleted,
+     * renamed, misspelt), with the name they give: otherwise they would only be missing from the count.
+     *
+     * @param  array<string, true>  $passing
+     * @return array<string, string> the name by test ID
+     */
+    private function failingProofs(ScoreInputs $inputs, array $passing): array
+    {
+        $failing = [];
+
+        foreach ($inputs->tests as $test) {
+            $name = $test['rust_port'] ?? $test['covered_by'] ?? null;
+
+            if ($name !== null && $test['class'] === Portability::InProcess->value && ! isset($passing[$test['id']])) {
+                $failing[$test['id']] = $name;
+            }
+        }
+
+        return $failing;
     }
 
     /**
@@ -231,7 +273,7 @@ final class ScorecardCalculator
      */
     private function unknownTests(ScoreInputs $inputs): array
     {
-        $unknown = array_diff([...$inputs->php->ids(), ...$inputs->rust->ids()], array_column($inputs->tests, 'id'));
+        $unknown = array_diff([...$inputs->php->ids(), ...$inputs->rust->ids()], array_column($inputs->tests, 'id'), $inputs->excludedTests);
         $unknown = array_values(array_unique($unknown));
         sort($unknown, SORT_STRING);
 

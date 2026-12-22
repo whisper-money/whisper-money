@@ -18,18 +18,20 @@ class ParityProgressCommand extends Command
     /**
      * The committed parity files the progress is made from.
      *
-     * @var array{tests: string, inventory: string, baseline: string}
+     * @var array{tests: string, inventory: string, baseline: string, scope: string}
      */
     private const array DEFAULT_PATHS = [
         'tests' => 'parity/tests.json',
         'inventory' => 'parity/inventory.json',
         'baseline' => 'parity/baseline.json',
+        'scope' => 'parity/out-of-scope.json',
     ];
 
     protected $signature = 'parity:progress
         {--tests=parity/tests.json : The test catalog}
         {--inventory=parity/inventory.json : The inventory}
         {--baseline=parity/baseline.json : The baseline (its tests, and the schema floor)}
+        {--scope=parity/out-of-scope.json : The tests and inventory items not counted, with a reason}
         {--readme=README.md : The README holding the progress block between its markers}
         {--check : Write nothing; fail when the README\'s block is not what the files give}';
 
@@ -40,7 +42,7 @@ class ParityProgressCommand extends Command
         $readmePath = $this->path('readme');
 
         try {
-            $progress = MigrationProgress::fromFiles(['tests' => $this->path('tests'), 'inventory' => $this->path('inventory'), 'baseline' => $this->path('baseline')]);
+            $progress = MigrationProgress::fromFiles(['tests' => $this->path('tests'), 'inventory' => $this->path('inventory'), 'baseline' => $this->path('baseline'), 'scope' => $this->path('scope')]);
             $readme = is_file($readmePath) ? (string) file_get_contents($readmePath) : throw new InvalidScoreInputException("{$readmePath} does not exist.");
             $updated = ReadmeBlock::replace($readme, $markdown->render($progress));
         } catch (InvalidScoreInputException $exception) {

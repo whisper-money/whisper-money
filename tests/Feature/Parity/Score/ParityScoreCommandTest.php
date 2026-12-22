@@ -26,6 +26,8 @@ const SCORE_BROWSER = 'tests/Browser/ABrowserTest.php::it renders in a browser';
 
 const SCORE_PORTED = 'tests/Unit/AUnitTest.php::it is ported';
 
+const SCORE_NOT_PORTED = 'tests/Unit/AUnitTest.php::it is not ported';
+
 afterEach(function () {
     File::deleteDirectory(base_path(SCORE_SCRATCH));
 });
@@ -72,6 +74,7 @@ function scoreFixture(array $baseline = [], array $waivers = []): array
         '--schema' => SCORE_FIXTURES.'/schema-diff.json',
         '--baseline' => SCORE_SCRATCH.'/baseline.json',
         '--waivers' => SCORE_SCRATCH.'/waivers.json',
+        '--scope' => SCORE_SCRATCH.'/out-of-scope.json',
         '--json' => SCORE_SCRATCH.'/scorecard.json',
         '--markdown' => SCORE_SCRATCH.'/SCORECARD.md',
         '--rust' => SCORE_FIXTURES.'/rust',
@@ -100,6 +103,7 @@ test('behaviour parity counts the tests passing against Rust among those passing
         'percent' => 40,
         'passing' => 4,
         'php_passing' => 10,
+        'by_proof' => ['portable' => 3, 'ported' => 1, 'covered_by' => 0],
         'by_suite' => [
             ['suite' => 'Browser', 'php_passing' => 1, 'passing' => 1, 'percent' => 100],
             ['suite' => 'Feature', 'php_passing' => 6, 'passing' => 2, 'percent' => 33.3],
@@ -403,4 +407,113 @@ describe('vacuous tests', function () {
             ->expectsOutputToContain('only goes with --update-baseline')
             ->assertExitCode(2);
     });
+});
+
+/**
+ * The fixture, with the test nothing replaces in Rust naming the one that covers it.
+ *
+ * @return array<string, mixed>
+ */
+function coveredByFixture(string $coveredBy): array
+{
+    $options = scoreFixture();
+    $tests = array_map(
+        fn (array $test): array => $test['id'] === SCORE_NOT_PORTED ? [...$test, 'covered_by' => $coveredBy] : $test,
+        json_decode(File::get(base_path($options['--tests'])), true),
+    );
+    File::put(base_path(SCORE_SCRATCH.'/tests.json'), json_encode($tests));
+
+    return [...$options, '--tests' => SCORE_SCRATCH.'/tests.json'];
+}
+
+describe('covered_by', function () {
+    test('an in-process test counts, apart from the ported ones, when the test it names passes', function (string $coveredBy) {
+        $this->artisan('parity:score', coveredByFixture($coveredBy))->assertSuccessful();
+
+        expect(scorecard()['behaviour'])->toMatchArray(['passing' => 5, 'by_proof' => ['portable' => 3, 'ported' => 1, 'covered_by' => 1]])
+            ->and(scorecard()['baseline']['newly_passing'])->toContain(SCORE_NOT_PORTED)
+            ->and(scorecard()['in_process_without_port']['count'])->toBe(0)
+            ->and(scorecardMarkdown())->toContain('| – covered by a cross-check | 1 tests |')->toContain('| – ported | 1 tests |');
+    })->with([
+        'a Rust test' => 'money::tests::it_formats',
+        'a portable test' => SCORE_PASSES_EVERYWHERE,
+    ]);
+
+    test('it does not count when the test it names is gone, failed or was skipped', function (string $coveredBy) {
+        $this->artisan('parity:score', coveredByFixture($coveredBy))->assertSuccessful();
+
+        expect(scorecard()['behaviour'])->toMatchArray(['passing' => 4, 'by_proof' => ['portable' => 3, 'ported' => 1, 'covered_by' => 0]])
+            ->and(scorecard()['baseline']['newly_passing'])->not->toContain(SCORE_NOT_PORTED)
+            ->and(scorecard()['failing_proofs'])->toMatchArray([SCORE_NOT_PORTED => $coveredBy])
+            ->and(scorecardMarkdown())->toContain('- `'.SCORE_NOT_PORTED."`: `{$coveredBy}`");
+    })->with([
+        'no such Rust test' => 'money::tests::it_was_deleted',
+        'a failing Rust test' => 'money::tests::it_rounds',
+        'an ignored Rust test' => 'money::tests::it_is_slow',
+        'a portable test failing against Rust' => SCORE_FAILS_ON_RUST,
+    ]);
+
+    test('it does not count when the portable test it names is vacuous', function () {
+        $options = [...coveredByFixture(SCORE_PASSES_EVERYWHERE), '--rust-exercised' => [SCORE_FIXTURES.'/rust-exercised-vacuous.jsonl']];
+
+        $this->artisan('parity:score', $options)->assertSuccessful();
+
+        expect(scorecard()['behaviour']['by_proof']['covered_by'])->toBe(0);
+    });
+});
+
+/**
+ * The fixture, with these tests and inventory items out of scope.
+ *
+ * @param  array<string, string>  $tests
+ * @param  array<string, string>  $inventory
+ * @return array<string, mixed>
+ */
+function outOfScopeFixture(array $tests = [], array $inventory = []): array
+{
+    $options = scoreFixture();
+    File::put(base_path(SCORE_SCRATCH.'/out-of-scope.json'), json_encode(['tests' => (object) $tests, 'inventory' => (object) $inventory]));
+
+    return $options;
+}
+
+describe('out of scope', function () {
+    test('tests (by file or ID) and items leave the figures, and show apart with their reasons', function () {
+        $this->artisan('parity:score', outOfScopeFixture(
+            ['tests/Unit/AUnitTest.php' => 'PHP tooling', SCORE_BROWSER => 'one-off'],
+            ['command:demo:run' => 'one-off', 'route:GET /fixture-b' => 'PHP tooling'],
+        ))->assertSuccessful();
+
+        expect(scorecard()['behaviour'])->toMatchArray(['passing' => 2, 'php_passing' => 6])
+            ->and(scorecard()['inventory'])->toMatchArray(['items' => 2, 'done' => 1, 'partial' => 0])
+            ->and(scorecard()['coverage'])->toMatchArray(['items' => 2, 'covered' => 1, 'gaps' => 0, 'gaps_by_kind' => []])
+            ->and(scorecard()['out_of_scope'])->toBe([
+                'tests' => 4,
+                'items' => 2,
+                'reasons' => ['tests/Unit/AUnitTest.php' => 'PHP tooling', SCORE_BROWSER => 'one-off', 'command:demo:run' => 'one-off', 'route:GET /fixture-b' => 'PHP tooling'],
+            ])
+            ->and(scorecard()['baseline']['newly_passing'])->toBe([])
+            ->and(scorecard()['unknown_tests'])->toBe(['tests/Feature/GoneTest.php::it was removed'])
+            ->and(scorecardMarkdown())
+            ->toContain('| Out of scope | 4 tests, 2 items |')
+            ->toContain('- `tests/Unit/AUnitTest.php`: PHP tooling');
+    });
+
+    test('a baseline test put out of scope is a regression', function () {
+        $this->artisan('parity:score', outOfScopeFixture([SCORE_PASSES_EVERYWHERE => 'reason']))->assertSuccessful();
+
+        expect(scorecard()['baseline']['regressions'])->toContain(SCORE_PASSES_EVERYWHERE);
+    });
+
+    test('refuses an entry that matches nothing or has no reason', function (array $tests, array $inventory, string $message) {
+        $this->artisan('parity:score', outOfScopeFixture($tests, $inventory))
+            ->expectsOutputToContain($message)
+            ->assertExitCode(2);
+    })->with([
+        'a deleted test file' => [['tests/Feature/GoneTest.php' => 'reason'], [], 'naming no test or test file'],
+        'a directory' => [['tests/Unit' => 'reason'], [], 'naming no test or test file'],
+        'a pattern' => [['tests/Unit/*' => 'reason'], [], 'naming no test or test file'],
+        'a deleted item' => [[], ['command:gone' => 'reason'], 'naming no inventory item'],
+        'no reason' => [[SCORE_BROWSER => ' '], [], 'each with a reason'],
+    ]);
 });

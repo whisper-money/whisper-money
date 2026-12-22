@@ -29,6 +29,7 @@ function progressOptions(array $options = []): array
         '--tests' => PROGRESS_FIXTURES.'/tests.json',
         '--inventory' => PROGRESS_FIXTURES.'/inventory.json',
         '--baseline' => PROGRESS_SCRATCH.'/baseline.json',
+        '--scope' => PROGRESS_SCRATCH.'/out-of-scope.json',
         '--readme' => PROGRESS_SCRATCH.'/README.md',
     ];
 }
@@ -81,6 +82,24 @@ test('--check fails once the baseline grows', function () {
     File::put(base_path(PROGRESS_SCRATCH.'/baseline.json'), json_encode($baseline));
 
     $this->artisan('parity:progress', progressOptions(['--check' => true]))->assertFailed();
+});
+
+test('leaves out what is out of scope, and tells apart the tests another one covers', function () {
+    $tests = json_decode(File::get(base_path(PROGRESS_FIXTURES.'/tests.json')), true);
+    $tests[3]['covered_by'] = 'tests::amounts_match_php';
+    File::put(base_path(PROGRESS_SCRATCH.'/tests.json'), json_encode($tests));
+    File::put(base_path(PROGRESS_SCRATCH.'/baseline.json'), json_encode(['schema_floor' => 20, 'tests' => array_column([$tests[0], $tests[2], $tests[3]], 'id')]));
+    File::put(base_path(PROGRESS_SCRATCH.'/out-of-scope.json'), json_encode([
+        'tests' => ['tests/Feature/AFeatureTest.php::it does not yet' => 'one-off'],
+        'inventory' => ['command:demo:run' => 'one-off'],
+    ]));
+
+    $this->artisan('parity:progress', progressOptions(['--tests' => PROGRESS_SCRATCH.'/tests.json']))->assertSuccessful();
+
+    expect(progressReadme())
+        ->toContain('3 of the 3 tests in scope (`parity/tests.json`) are in the baseline: 1 pass against Rust, 1 are ported to `cargo test`, 1 are covered by a cross-check or another test')
+        ->toContain('of the 7 items in scope')
+        ->toContain('| Out of scope | not counted | 1 tests and 1 inventory items');
 });
 
 test('refuses a README without its markers', function (string $readme) {

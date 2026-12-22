@@ -31,6 +31,7 @@ class ParityScoreCommand extends Command
         {--schema=parity/schema-diff.json : The schema diff}
         {--baseline=parity/baseline.json : The tests that must keep passing against Rust, and the schema floor}
         {--waivers=parity/waivers.json : Baseline tests allowed to fail, with a reason}
+        {--scope=parity/out-of-scope.json : The tests and inventory items left out of the score, with a reason}
         {--json=parity/scorecard.json : Where to write the scorecard}
         {--markdown=parity/SCORECARD.md : Where to write the scorecard as Markdown}
         {--rust=rust/src : Where the Rust `// @parity` markers are, for the inventory check}
@@ -53,7 +54,12 @@ class ParityScoreCommand extends Command
         in a rust-mode report (one skipped there, or missing from them, counts as failing; a test with
         a dataset fails when any row does), or when it is in-process and
         its `rust_port` in parity/tests.json (a Rust test name as `cargo test` prints it, without
-        the module of its file for one of rust/tests/: `it_lists`, not `accounts::it_lists`) passes.
+        the module of its file for one of rust/tests/: `it_lists`, not `accounts::it_lists`) passes,
+        or the test its `covered_by` names does: a Rust test or cross-check, or the ID of a portable
+        test, that already exercises the same behaviour. Those are counted apart.
+
+        The tests and items of parity/out-of-scope.json count nowhere. A baseline test put there is
+        a regression until it is waived, and an entry matching nothing is an error.
 
         A portable test passing against Rust only counts when the rust-mode run's sidecar
         (`build/parity/rust-exercised-*.jsonl`, written by the Pest driver) shows one of its requests
@@ -111,6 +117,7 @@ class ParityScoreCommand extends Command
                 'tests' => (string) $this->option('tests'),
                 'inventory' => (string) $this->option('inventory'),
                 'baseline' => (string) $this->option('baseline'),
+                'scope' => (string) $this->option('scope'),
             ]);
         }
 
@@ -133,7 +140,7 @@ class ParityScoreCommand extends Command
         return ScoreInputs::fromFiles(
             array_map($this->path(...), [
                 'tests' => 'tests', 'inventory' => 'inventory', 'coverage' => 'coverage', 'gaps' => 'gaps',
-                'schema' => 'schema', 'baseline' => 'baseline', 'waivers' => 'waivers',
+                'schema' => 'schema', 'baseline' => 'baseline', 'waivers' => 'waivers', 'scope' => 'scope',
             ]),
             [
                 'php' => $this->runs('php-junit', required: true),
@@ -250,10 +257,12 @@ class ParityScoreCommand extends Command
 
         $this->table(['Metric', 'Score', 'Detail'], [
             ['Behaviour parity', $percent($data['behaviour']['percent']), "{$data['behaviour']['passing']} / {$data['behaviour']['php_passing']} tests passing on PHP"],
+            ['Covered by', $data['behaviour']['by_proof']['covered_by'], 'of those, through covered_by; '.$data['behaviour']['by_proof']['ported'].' ported'],
             ['Inventory', $percent($data['inventory']['percent']), "{$data['inventory']['done']} done, {$data['inventory']['partial']} partial / {$data['inventory']['items']} items"],
             ['Schema', $percent($data['schema']['percent']), "floor {$data['schema']['floor']} %"],
             ['Regressions', count($data['baseline']['regressions']), count($data['baseline']['newly_passing']).' newly passing'],
             ['Vacuous', $data['vacuous']['count'], 'passing against Rust without reaching a Rust route'],
+            ['Out of scope', $data['out_of_scope']['tests'], "tests, and {$data['out_of_scope']['items']} inventory items: not counted"],
             ['Failing on PHP', count($data['php_failures']), ''],
         ]);
     }

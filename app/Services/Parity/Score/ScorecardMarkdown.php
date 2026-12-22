@@ -43,11 +43,8 @@ final class ScorecardMarkdown
                 array_keys((array) $data['coverage']['gaps_by_kind']),
                 (array) $data['coverage']['gaps_by_kind'],
             ), 'See `parity/gaps.json` for the items.'),
-            ...$this->listSection('Waivers', array_map(
-                fn (string $id, string $reason): string => self::code($id).': '.preg_replace('/\s+/', ' ', $reason),
-                array_keys((array) $data['baseline']['waived']),
-                (array) $data['baseline']['waived'],
-            )),
+            ...$this->listSection('Out of scope', $this->reasons($data['out_of_scope']['reasons'])),
+            ...$this->listSection('Waivers', $this->reasons($data['baseline']['waived'])),
             ...$this->listSection('Waivers no longer needed (the test passes again, or is not in the baseline)', array_map(self::code(...), $data['baseline']['stale_waivers'])),
             ...$this->listSection('Tests failing on PHP itself (fix them on `main`)', array_map(self::code(...), $data['php_failures'])),
             ...$this->byFile(
@@ -57,10 +54,15 @@ final class ScorecardMarkdown
             ),
             ...$this->listSection('Vacuous tests', array_map(self::code(...), $data['vacuous']['tests'])),
             ...$this->byFile(
-                'In-process tests without a Rust port',
+                'In-process tests without a Rust port or a covering test',
                 $data['in_process_without_port'],
-                'They don\'t run against Rust: port them to `cargo test` and set `rust_port` in `parity/tests.json`. The files with the most of them first.',
+                'They don\'t run against Rust: port them to `cargo test` (`rust_port`) or name the test that already covers them (`covered_by`) in `parity/classification-overrides.json`. The files with the most of them first.',
             ),
+            ...$this->listSection('In-process tests not counted: the test their `rust_port` or `covered_by` names is missing from the run or did not pass', array_map(
+                fn (string $id, string $name): string => self::code($id).': '.self::code($name),
+                array_keys((array) $data['failing_proofs']),
+                (array) $data['failing_proofs'],
+            )),
             ...$this->listSection('Tests the runs report but `parity/tests.json` lacks (run `php artisan parity:classify`)', array_map(self::code(...), $data['unknown_tests'])),
         ])."\n";
     }
@@ -80,11 +82,15 @@ final class ScorecardMarkdown
         return [
             ...Markdown::table(['Metric', 'Score', 'Detail'], [
                 ['Behaviour parity', '**'.Markdown::percent($behaviour['percent']).'**', Markdown::number($behaviour['passing']).' of '.Markdown::number($behaviour['php_passing']).' tests passing on PHP pass against Rust'],
+                ['– run against Rust', Markdown::number($behaviour['by_proof']['portable']).' tests', 'portable: the PHP test itself passes over HTTP'],
+                ['– ported', Markdown::number($behaviour['by_proof']['ported']).' tests', 'in-process: a 1:1 `cargo test` port passes (`rust_port`)'],
+                ['– covered by a cross-check', Markdown::number($behaviour['by_proof']['covered_by']).' tests', 'in-process: a cross-check or another test that exercises the same behaviour passes (`covered_by`)'],
                 ['Inventory', '**'.Markdown::percent($inventory['percent']).'**', Markdown::number($inventory['done']).' done and '.Markdown::number($inventory['partial']).' partial of '.Markdown::number($inventory['items']).' items'],
                 ['Schema', '**'.Markdown::percent($schema['percent']).'**', Markdown::number($schema['identical']).' of '.Markdown::number($schema['tables']).' tables identical (floor '.Markdown::percent($schema['floor']).')'],
                 ['Coverage', Markdown::percent($coverage['percent']), Markdown::number($coverage['gaps']).' inventory items no test covers'],
                 ['Baseline', Markdown::number($baseline['tests']).' tests', count($baseline['regressions']).' regressions, '.count((array) $baseline['waived']).' waived'],
                 ['Vacuous', Markdown::number($data['vacuous']['count']).' tests', 'pass against Rust without reaching a Rust route: not counted'],
+                ['Out of scope', Markdown::number($data['out_of_scope']['tests']).' tests, '.Markdown::number($data['out_of_scope']['items']).' items', 'not in any figure above; reasons in `parity/out-of-scope.json`'],
             ]),
             '',
         ];
@@ -146,6 +152,19 @@ final class ScorecardMarkdown
             array_map(fn (string $file, int $count): array => [self::code($file), Markdown::number($count)], array_keys($files), $files),
             $note,
             self::FILE_LIMIT,
+        );
+    }
+
+    /**
+     * @param  object  $reasons  reasons by what they are about
+     * @return list<string>
+     */
+    private function reasons(object $reasons): array
+    {
+        return array_map(
+            fn (string $name, string $reason): string => self::code($name).': '.preg_replace('/\s+/', ' ', $reason),
+            array_keys((array) $reasons),
+            (array) $reasons,
         );
     }
 

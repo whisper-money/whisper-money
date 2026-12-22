@@ -8,15 +8,17 @@ namespace App\Services\Parity\Score;
 final readonly class ScoreInputs
 {
     /**
-     * @param  list<array{id: string, file: string, suite: string, class: string, rust_port: string|null}>  $tests  `parity/tests.json`
-     * @param  list<array{id: string, kind: string, source: string, rust_status: string}>  $inventory  the items of `parity/inventory.json`
-     * @param  array<string, list<string>|null>  $coverage  `parity/coverage.json`
-     * @param  array<string, list<string>>  $gaps  by kind, from `parity/gaps.json`
+     * @param  list<array{id: string, file: string, suite: string, class: string, rust_port: string|null, covered_by?: string}>  $tests  `parity/tests.json`, without the tests out of scope
+     * @param  list<array{id: string, kind: string, source: string, rust_status: string}>  $inventory  the items of `parity/inventory.json`, without the ones out of scope
+     * @param  array<string, list<string>|null>  $coverage  `parity/coverage.json`, without the items out of scope
+     * @param  array<string, list<string>>  $gaps  by kind, from `parity/gaps.json`, without the items out of scope
      * @param  array{tables: int, identical: int, identical_percent: float}  $schema  the summary of `parity/schema-diff.json`
      * @param  TestResults  $php  the Pest run against PHP (the oracle)
      * @param  TestResults  $rust  the Pest run(s) against Rust (`PARITY_TARGET=rust`)
      * @param  TestResults  $cargo  the `cargo test` run, by Rust test name
      * @param  ExercisedTests  $exercised  the rust-mode tests that reached a route Rust implements
+     * @param  list<string>  $excludedTests  the IDs of the tests out of scope
+     * @param  int  $excludedItems  how many inventory items are out of scope
      */
     public function __construct(
         public array $tests,
@@ -30,6 +32,9 @@ final readonly class ScoreInputs
         public Baseline $baseline,
         public Waivers $waivers,
         public ExercisedTests $exercised,
+        public OutOfScope $outOfScope,
+        public array $excludedTests,
+        public int $excludedItems,
     ) {}
 
     /**
@@ -40,11 +45,12 @@ final readonly class ScoreInputs
         return new self(
             $this->tests, $this->inventory, $this->coverage, $this->gaps, $this->schema,
             $this->php, $this->rust, $this->cargo, $baseline, $waivers, $this->exercised,
+            $this->outOfScope, $this->excludedTests, $this->excludedItems,
         );
     }
 
     /**
-     * @param  array{tests: string, inventory: string, coverage: string, gaps: string, schema: string, baseline: string, waivers: string}  $paths
+     * @param  array{tests: string, inventory: string, coverage: string, gaps: string, schema: string, baseline: string, waivers: string, scope: string}  $paths
      * @param  array{php: list<string>, rust: list<string>, cargo: list<string>, exercised: list<string>}  $runs
      *
      * @throws InvalidScoreInputException when a file is missing or malformed
@@ -52,12 +58,22 @@ final readonly class ScoreInputs
     public static function fromFiles(array $paths, array $runs): self
     {
         $schema = self::json($paths['schema'], 'summary');
+        $scope = OutOfScope::fromFile($paths['scope']);
+        /** @var list<array{id: string, file: string, suite: string, class: string, rust_port: string|null, covered_by?: string}> $catalog */
+        $catalog = array_values(self::json($paths['tests']));
+        $tests = $scope->testsInScope($catalog);
+        /** @var list<array{id: string, kind: string, source: string, rust_status: string}> $items */
+        $items = array_values(self::json($paths['inventory'], 'items'));
+        $inventory = $scope->itemsInScope($items);
 
         return new self(
-            tests: self::json($paths['tests']),
-            inventory: self::json($paths['inventory'], 'items'),
-            coverage: self::json($paths['coverage']),
-            gaps: self::json($paths['gaps'], 'gaps'),
+            tests: $tests,
+            inventory: $inventory,
+            coverage: array_diff_key(self::json($paths['coverage']), $scope->inventory),
+            gaps: array_filter(array_map(
+                fn (array $ids): array => array_values(array_diff($ids, array_keys($scope->inventory))),
+                self::json($paths['gaps'], 'gaps'),
+            )),
             schema: [
                 'tables' => (int) ($schema['tables'] ?? 0),
                 'identical' => (int) ($schema['identical'] ?? 0),
@@ -69,6 +85,9 @@ final readonly class ScoreInputs
             baseline: Baseline::fromFile($paths['baseline']),
             waivers: Waivers::fromFile($paths['waivers']),
             exercised: ExercisedTests::fromJsonl($runs['exercised']),
+            outOfScope: $scope,
+            excludedTests: array_values(array_diff(array_column($catalog, 'id'), array_column($tests, 'id'))),
+            excludedItems: count($items) - count($inventory),
         );
     }
 
