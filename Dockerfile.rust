@@ -33,11 +33,7 @@ COPY --from=oven/bun:1.4.5 /usr/local/bin/bun /usr/local/bin/bun
 RUN ln -s bun /usr/local/bin/node && ln -s bun /usr/local/bin/bunx
 WORKDIR /app
 
-FROM base AS assets
-
-ARG SENTRY_RELEASE
-# Fails the build when the source maps can't be uploaded (vite.config.ts).
-ARG SENTRY_UPLOAD_REQUIRED=false
+FROM base AS packages
 
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 
@@ -45,6 +41,19 @@ COPY package.json bun.lock ./
 # No scripts: the app's own `postinstall` patches the release tool and needs npm.
 RUN bun install --frozen-lockfile --ignore-scripts
 
+# What runs in production: the packages the SSR bundle and the widget compiler import, and
+# Playwright, which only the browser tests declare.
+RUN mkdir /runtime && cp package.json bun.lock /runtime/ \
+    && cd /runtime && bun install --frozen-lockfile --ignore-scripts --production \
+    && cp -r /app/node_modules/playwright /app/node_modules/playwright-core node_modules/
+
+FROM packages AS assets
+
+ARG SENTRY_RELEASE
+# Fails the build when the source maps can't be uploaded (vite.config.ts).
+ARG SENTRY_UPLOAD_REQUIRED=false
+
+COPY scripts scripts
 COPY --from=server /usr/local/bin/whisper-money /usr/local/bin/whisper-money
 COPY lang lang
 COPY public public
@@ -59,12 +68,6 @@ RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
     # Rust looks for the bundle under this name before it asks the SSR server for a page.
     && ln -s ssr.js bootstrap/ssr/app.js
 
-# What runs in production: the packages the SSR bundle and the widget compiler import, and
-# Playwright, which only the browser tests declare.
-RUN mkdir /runtime && cp package.json bun.lock /runtime/ \
-    && cd /runtime && bun install --frozen-lockfile --ignore-scripts --production \
-    && cp -r /app/node_modules/playwright /app/node_modules/playwright-core node_modules/
-
 FROM base AS runtime
 
 RUN apt-get update \
@@ -73,7 +76,7 @@ RUN apt-get update \
 # `migrate` loads the schema dump into an empty database with the MySQL client.
 COPY docker/mysql/client.cnf /etc/mysql/conf.d/whisper-client.cnf
 
-COPY --from=assets /runtime/node_modules node_modules
+COPY --from=packages /runtime/node_modules node_modules
 
 # Chromium draws the cards of the monthly summary and the medals, in a path www-data can read.
 ENV PLAYWRIGHT_BROWSERS_PATH=/usr/local/playwright
