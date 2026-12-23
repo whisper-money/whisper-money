@@ -59,8 +59,8 @@ const COMMANDS: &[(&str, &[(&str, bool)])] = &[
 /// one stream, in the order it printed it.
 const RUN: &str = r#"ulimit -t 60; exec "$@" 2>&1"#;
 
-/// What a command stopped by that limit says last.
-const STOPPED: &str = "The command was stopped before it finished: it may use 60 seconds of processor time.\n";
+/// What a command killed by that limit, or by anything else, says last.
+const KILLED: &str = "\nThe command was killed before it finished. It may use at most 60 seconds of processor time.\n";
 
 /// What the free-text arguments may be made of: `RunAdminCommandRequest::ARGUMENTS_PATTERN`. They
 /// are split as Symfony's `StringInput` splits them ([`tokenize`]), never by a shell.
@@ -208,10 +208,13 @@ async fn execute(line: &str) -> laravel::Result<(i32, String)> {
             let (mut printed, logged) = without_log_lines(&result.output());
             eprint!("{logged}");
             if result.exit_code().is_none() {
-                printed.push_str(STOPPED);
+                printed.push_str(KILLED);
             }
+            let exit_code = result.exit_code().unwrap_or(1);
+            // The only trace of a run whose admin left the page before it ended.
+            tracing::info!(command = line, exit_code, "an admin command ran");
 
-            (result.exit_code().unwrap_or(1), printed)
+            (exit_code, printed)
         }
         Err(error) => {
             tracing::warn!(command = line, %error, "an admin command run failed");
@@ -234,6 +237,19 @@ fn is_log_line(line: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_command_runs_with_phps_processor_time_and_prints_to_one_stream_in_order() {
+        let printing = "echo one; echo two >&2; echo three; ulimit -t; exit 3";
+        let ran = std::process::Command::new("sh")
+            .args(["-c", RUN, "sh", "sh", "-c", printing])
+            .output()
+            .expect("sh runs");
+
+        assert_eq!(String::from_utf8_lossy(&ran.stdout), "one\ntwo\nthree\n60\n");
+        assert!(ran.stderr.is_empty());
+        assert_eq!(ran.status.code(), Some(3));
+    }
 
     #[test]
     fn log_lines_are_told_apart_from_what_the_command_prints() {

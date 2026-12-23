@@ -22,7 +22,7 @@ fn database_sessions() -> Application {
 }
 
 fn store() -> PhpDatabaseSessions {
-    PhpDatabaseSessions::new(&laravel::config().section::<Session>())
+    PhpDatabaseSessions::new(laravel::config().section::<Session>())
 }
 
 /// A row as `DatabaseSessionHandler` writes it.

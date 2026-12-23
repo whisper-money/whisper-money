@@ -88,7 +88,7 @@ What carries over from PHP and what doesn't, for the cutover:
   PHP's is `whisper-money-session`). Neither reads the other's.
   They do share the table. Production runs both on `SESSION_DRIVER=database`, and Rust keeps PHP's
   `sessions` as it is, `last_activity` in Unix seconds included (`src/support/php_sessions.rs`), so
-  there is no migration. Its payloads start with `rust:`, and it takes a row without that for no
+  there is no migration. (With PHP on `redis`, only Rust uses the table.) Its payloads start with `rust:`, and it takes a row without that for no
   session at all. Either app's cleanup deletes the expired rows of both, by its own `SESSION_LIFETIME`:
   keep it the same in the two, and leave `SESSION_COOKIE` unset, which would give both cookies one name.
 - **Remember-me cookies don't either.** PHP's is `remember_web_<sha1>` holding
