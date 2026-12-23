@@ -5,7 +5,9 @@ use app::enums::{AccountType, CategoryType, ImportAiStatus, ImportStatus};
 use app::jobs::ai::{CategorizeImportedTransactionsJob, CategorizeTransactionWithAi};
 use app::jobs::{ProcessFullImportJob, UndoImportJob};
 use app::models::{Account, AccountBalance, Category, Import, ImportChunk, Transaction, User};
+use app::services::forecast::recurring;
 use app::services::imports::{self, undoer};
+use app::support::php_cache::PhpValues;
 use laravel::http::client as http;
 use laravel::model::create;
 use laravel::queue;
@@ -426,6 +428,32 @@ async fn it_does_nothing_when_the_gate_closed_while_the_batch_waited(app: Applic
             .await?,
         2
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_forgets_the_recurring_charges_kept_for_the_space_once_the_import_has_finished_not_before(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = importer().await?;
+    let rows = vec![row("a0", "2026-09-01", -100, "Row")];
+    let mut import = stage(&app, &user, plan(json!([new_account("a0", "Wise")]), "add"), rows).await?;
+    let user = User::find(user.id).await?.expect("the user");
+    let space_id = import.space_id.expect("the import's space");
+    let key = format!("forecast:recurring-charges:v2:{}:{space_id}", user.id);
+    let cache = PhpValues::database()?;
+    recurring::kept(&user, space_id).await?;
+
+    assert!(!imports::run(&mut import, 0).await?);
+    assert!(cache.list(&key).await?.is_some());
+
+    let import = import.fresh().await?.expect("the import");
+    ProcessFullImportJob { import: import.clone() }.dispatch().await?;
+
+    let import = import.fresh().await?.expect("the import");
+    assert_eq!(import.status, ImportStatus::Completed);
+    assert!(cache.list(&key).await?.is_none());
 
     Ok(())
 }

@@ -25,6 +25,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -107,6 +108,8 @@ foreach ($groups as $group) {
     config(['ai_categorization.recurring_kind_confidence' => $group['confidence']]);
     $runs = [];
     foreach ($scenarios as $index => $scenario) {
+        // Another group's run of the same user kept their charges.
+        Cache::flush();
         DB::beginTransaction();
         DB::unprepared('SET FOREIGN_KEY_CHECKS=0;'.implode(';', $scenario['sql']).';SET FOREIGN_KEY_CHECKS=1;');
         $flaky = $maybe(25);

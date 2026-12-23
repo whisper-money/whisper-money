@@ -13,6 +13,7 @@ use crate::http::handlers::php_boolean;
 use crate::http::redirects::{back, previous_url};
 use crate::models::{Account, ForecastAccountSetting, User};
 use crate::rules::RawInput;
+use crate::services::forecast::recurring;
 use crate::support::money::php_round;
 
 /// What `UpdateForecastAccountSettingRequest` reads: how one account takes part in the forecast.
@@ -113,6 +114,10 @@ pub async fn update(
             included: included
         })
         .await?;
+    }
+
+    if settings.included.is_some() {
+        recurring::forget(user.id, space_id).await?;
     }
 
     if settings.included == Some(false) && came_from(&request, &account) {

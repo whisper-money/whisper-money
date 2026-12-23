@@ -7201,9 +7201,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_never_overwrites_a_charge_the_user_dismissed_as_not_recurring"
     },
     {
         "id": "tests/Feature/Ai/ClassifyRecurringChargesTest.php::it never stores a charge as not recurring, whatever the AI answers",
@@ -7214,9 +7215,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_never_stores_a_charge_as_not_recurring_whatever_the_ai_answers"
     },
     {
         "id": "tests/Feature/Ai/ClassifyRecurringChargesTest.php::it runs on the AI queue, once per user and space at a time",
@@ -28707,9 +28709,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_recurring_charges_clears_past_drops_and_kept_charges_when_the_user_starts_over"
     },
     {
         "id": "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it keeps lowering the forecast by what a past drop took off",
@@ -28732,9 +28735,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "forecast_recurring_charges_lists_semiannual_charges_and_yearly_ones_paid_only_twice"
     },
     {
         "id": "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it lists the outgoing charges only, the most expensive a month first, at the median of their last three charges",
@@ -29951,9 +29955,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_charges_are_always_fresh_for_a_caller_that_names_its_own_today"
     },
     {
         "id": "tests/Feature/Forecast/RecurringChargesCacheTest.php::it forgets them on start over",
@@ -29962,29 +29967,32 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_charges_are_forgotten_on_start_over"
     },
     {
         "id": "tests/Feature/Forecast/RecurringChargesCacheTest.php::it forgets them when a file import posts a row, and keeps them for a row the user adds by hand",
         "file": "tests/Feature/Forecast/RecurringChargesCacheTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:clock"
+            "needs-hook:clock",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_row_a_file_import_posts_forgets_the_kept_charges_and_one_added_by_hand_does_not"
     },
     {
         "id": "tests/Feature/Forecast/RecurringChargesCacheTest.php::it forgets them when the forecast covers an account or stops covering it",
         "file": "tests/Feature/Forecast/RecurringChargesCacheTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:clock"
+            "needs-hook:clock",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "covering_an_account_or_leaving_it_out_forgets_the_kept_charges_and_its_minimum_balance_does_not"
     },
     {
         "id": "tests/Feature/Forecast/RecurringChargesCacheTest.php::it keeps each space apart",
@@ -29993,9 +30001,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_charges_keep_each_space_apart"
     },
     {
         "id": "tests/Feature/Forecast/RecurringChargesCacheTest.php::it keeps finding no charge too, so a history without one is not worked out on every visit",
@@ -30004,9 +30013,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_charges_keep_finding_none_too"
     },
     {
         "id": "tests/Feature/Forecast/RecurringChargesCacheTest.php::it keeps them when only the minimum balance changes",
@@ -30036,9 +30046,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_charges_are_kept_as_php_keeps_them"
     },
     {
         "id": "tests/Feature/Forecast/RecurringChargesCacheTest.php::it shows a kind the user gives a kept charge at once",
@@ -30058,9 +30069,10 @@
         "reasons": [
             "needs-hook:clock",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_charges_are_worked_out_once_and_read_back_for_three_days"
     },
     {
         "id": "tests/Feature/Forecast/RecurringChargesCacheTest.php::it works them out again once three days have gone",
@@ -30069,9 +30081,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_charges_are_worked_out_again_once_three_days_have_gone"
     },
     {
         "id": "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php::it asks a guest to log in before classifying a charge or marking charges seen",
@@ -30336,9 +30349,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_finds_a_bill_of_four_charges_or_more_however_much_its_amount_moves"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it finds a bill with only three charges whose amount moves less than half",
@@ -30346,9 +30360,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_finds_a_bill_with_only_three_charges_whose_amount_moves_less_than_half"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it finds a monthly bill whose references and dates change every month",
@@ -30389,9 +30404,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_ignores_three_purchases_that_fall_a_quarter_apart_by_chance"
     },
     {
         "id": "tests/Feature/Forecast/RecurringDetectorTest.php::it keeps a tolerance of a tenth of the amount for a charge that never moved",
@@ -30476,9 +30492,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "recurring_detector_tells_semiannual_bills_from_quarterly_and_yearly_ones"
     },
     {
         "id": "tests/Feature/Forecast/RefreshForecastsCommandTest.php::it does nothing for users without the flag, and resolves it for nobody",
@@ -31594,9 +31611,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_forgets_the_recurring_charges_kept_for_the_space_once_the_import_has_finished_not_before"
     },
     {
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it imports a Money Pro export and names a clashing category after it",
@@ -48016,9 +48034,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_sync_that_brings_history_in_bulk_forgets_the_recurring_charges_kept_for_the_connections_space"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::an account the current session does not cover is unlinked instead of expiring the connection",

@@ -3,9 +3,11 @@
 //! Transactions page's "Recurring charges" panel shows.
 
 use std::collections::{HashMap, HashSet};
+use std::time::Duration;
 
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 
@@ -13,13 +15,17 @@ use crate::enums::{ForecastConfidence, ForecastFrequency, ForecastSuggestionKind
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Account, ForecastRecurringKind, ForecastRecurringView, Transaction, User};
 use crate::services::forecast::calendar::{month_key, month_start};
-use crate::services::forecast::suggestions::{ForecastCandidate, build, days_between, groups, has_stopped};
+use crate::services::forecast::suggestions::{ForecastCandidate, annual, build, days_between, groups, has_stopped};
 use crate::services::forecast::transfers::{self, TransferLeg};
 use crate::services::forecast::{enum_value, history, median_of, plan};
 use crate::support::money::php_round;
+use crate::support::php_cache::PhpValues;
 
-/// How far back the history is read.
-const HISTORY_MONTHS: i32 = 18;
+/// How far back the history is read: far enough to always hold the last two charges of a yearly
+/// payment that is still going.
+const HISTORY_MONTHS: i32 = 25;
+/// How long the charges worked out for a space are kept.
+const KEPT_FOR: Duration = Duration::from_secs(3 * 24 * 60 * 60);
 /// How many of the latest charges the amount is the median of.
 const AMOUNT_CHARGES: usize = 3;
 /// How many months a charge's history covers, the month in progress included.
@@ -29,19 +35,23 @@ const MIN_CHARGES: usize = 3;
 const MIN_HIGH_CONFIDENCE_CHARGES: usize = 4;
 const FITTING_SHARE: f64 = 0.75;
 const AMOUNT_BAND: f64 = 0.10;
+/// How far the amounts of only three charges may move: their timing alone is thin evidence.
+const THREE_CHARGES_AMOUNT_BAND: f64 = 0.50;
 const DAY_BAND: i64 = 3;
 
 /// Days between two charges that fit each period, by its months, shortest period first.
-const GAP_DAYS: [(i32, i64, i64, ForecastFrequency); 4] = [
+const GAP_DAYS: [(i32, i64, i64, ForecastFrequency); 5] = [
     (1, 26, 35, ForecastFrequency::Monthly),
     (2, 56, 66, ForecastFrequency::Bimonthly),
     (3, 84, 98, ForecastFrequency::Quarterly),
+    (6, 175, 190, ForecastFrequency::Semiannual),
     (12, 350, 380, ForecastFrequency::Yearly),
 ];
 
 /// A charge the user keeps paying (`Data\RecurringCharge`): `amount` what it takes each time, in
 /// positive minor units of its account's currency, `monthly` and `yearly` what that comes to.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RecurringCharge {
     pub key: String,
     pub name: String,
@@ -67,8 +77,49 @@ impl RecurringCharge {
     }
 }
 
-/// The charges the user pays out of the forecast's accounts in the space, the most a month costs
-/// first (`RecurringCharges::for()`).
+/// The charges the user pays in the space as they were worked out in the last three days, or now
+/// (`RecurringCharges::for()`): everyday transactions and scheduled syncs don't bring them up to
+/// date, [`forget`] does. None is kept too. PHP keeps them under the same key.
+///
+/// # Errors
+///
+/// Fails when the charges can't be worked out or kept.
+pub async fn kept(user: &User, space_id: Uuid) -> laravel::Result<Vec<RecurringCharge>> {
+    let cache = PhpValues::database()?;
+    let key = kept_key(user.id, space_id);
+    if let Some(charges) = cache
+        .list(&key)
+        .await?
+        .and_then(|charges| serde_json::from_value(charges.into()).ok())
+    {
+        return Ok(charges);
+    }
+    let charges = for_user(user.id, space_id, user.local_today()).await?;
+    cache
+        .put_array(&key, &serde_json::to_value(&charges)?, KEPT_FOR)
+        .await?;
+
+    Ok(charges)
+}
+
+/// Drops the kept charges of the space, so the next ask works them out again
+/// (`RecurringCharges::forget()`).
+///
+/// # Errors
+///
+/// Fails when the cache can't be written.
+pub async fn forget(user_id: Uuid, space_id: Uuid) -> laravel::Result<()> {
+    PhpValues::database()?.release(&kept_key(user_id, space_id)).await
+}
+
+/// "v2" as in PHP: bump both when the charge's fields or the detection change.
+fn kept_key(user_id: Uuid, space_id: Uuid) -> String {
+    format!("forecast:recurring-charges:v2:{user_id}:{space_id}")
+}
+
+/// The charges the user pays out of the forecast's accounts in the space, worked out afresh for a
+/// day, the most a month costs first (`RecurringCharges::for()` with its own `$today`): what
+/// repeats, and the yearly charges two payments prove.
 ///
 /// # Errors
 ///
@@ -88,7 +139,9 @@ pub async fn for_user(user_id: Uuid, space_id: Uuid, today: Date) -> laravel::Re
         Some(&account_ids),
     )
     .await?;
-    let candidates = detect(&groups(&transactions), &transfers::pair(&transactions), today);
+    let (groups, legs) = (groups(&transactions), transfers::pair(&transactions));
+    let mut candidates = detect(&groups, &legs, today);
+    candidates.extend(annual(&groups, &legs, today));
     let by_id: HashMap<Uuid, &Transaction> = transactions
         .iter()
         .map(|transaction| (transaction.id, transaction))
@@ -111,10 +164,7 @@ pub async fn for_user(user_id: Uuid, space_id: Uuid, today: Date) -> laravel::Re
 ///
 /// Fails when the charges can't be worked out.
 pub async fn find(user: &User, space_id: Uuid, key: &str) -> laravel::Result<Option<RecurringCharge>> {
-    Ok(for_user(user.id, space_id, user.local_today())
-        .await?
-        .into_iter()
-        .find(|charge| charge.key == key))
+    Ok(kept(user, space_id).await?.into_iter().find(|charge| charge.key == key))
 }
 
 fn charge_of(
@@ -235,7 +285,9 @@ fn candidate_for(
     legs: &HashMap<Uuid, TransferLeg>,
     today: Date,
 ) -> Option<ForecastCandidate> {
-    if charges.len() < MIN_CHARGES {
+    if charges.len() < MIN_CHARGES
+        || (charges.len() == MIN_CHARGES && !amount_within(charges, THREE_CHARGES_AMOUNT_BAND))
+    {
         return None;
     }
     let (months, frequency, every_gap_fits) = schedule(charges)?;
@@ -245,7 +297,7 @@ fn candidate_for(
     let confidence = if fingerprint.is_some()
         && every_gap_fits
         && charges.len() >= MIN_HIGH_CONFIDENCE_CHARGES
-        && amount_is_steady(charges)
+        && amount_within(charges, AMOUNT_BAND)
     {
         ForecastConfidence::High
     } else {
@@ -277,15 +329,16 @@ fn schedule(charges: &[&Transaction]) -> Option<(i32, ForecastFrequency, bool)> 
     Some((months, frequency, fitting == gaps.len()))
 }
 
+/// Whether the amounts moved at most `band` of the largest one.
 #[allow(
     clippy::cast_precision_loss,
     reason = "minor-unit amounts compared in floats, as PHP does"
 )]
-fn amount_is_steady(charges: &[&Transaction]) -> bool {
+fn amount_within(charges: &[&Transaction], band: f64) -> bool {
     let amounts = charges.iter().map(|charge| charge.amount.abs());
     let (largest, smallest) = (amounts.clone().max().unwrap_or(0), amounts.min().unwrap_or(0));
 
-    (largest - smallest) as f64 <= largest as f64 * AMOUNT_BAND
+    (largest - smallest) as f64 <= largest as f64 * band
 }
 
 /// Whether most charges are the incoming side of a transfer from another of the user's accounts.
@@ -306,7 +359,7 @@ fn is_incoming_transfer(charges: &[&Transaction], legs: &HashMap<Uuid, TransferL
 ///
 /// Fails when the charges, the accounts or the user's kinds and views can't be read.
 pub async fn present(user: &User, space_id: Uuid) -> laravel::Result<Value> {
-    let charges = for_user(user.id, space_id, user.local_today()).await?;
+    let charges = kept(user, space_id).await?;
     let account_ids: Vec<Uuid> = charges
         .iter()
         .map(|charge| charge.account_id)
@@ -419,7 +472,8 @@ fn totals(charges: &[RecurringCharge]) -> Vec<Value> {
 }
 
 /// What one charge took each of the last 12 calendar months, the month in progress included, and
-/// the transactions it was detected from in them, newest first (`RecurringChargeHistory::of()`).
+/// every transaction it was detected from, newest first: a yearly charge last paid a year ago still
+/// shows its payments (`RecurringChargeHistory::of()`).
 ///
 /// # Errors
 ///
@@ -432,7 +486,7 @@ pub async fn history_of(user: &User, charge: &RecurringCharge) -> laravel::Resul
             Transaction::user_id.eq(user.id)
                 & Transaction::id.is_in(charge.transaction_ids.clone())
                 & Transaction::not_deleted()
-                & Transaction::transaction_date.between(from, today),
+                & Transaction::transaction_date.le(today),
         )
         .with(Transaction::account)
         .with(Transaction::category)

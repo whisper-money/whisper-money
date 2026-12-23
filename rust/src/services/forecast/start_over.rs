@@ -11,7 +11,7 @@ use crate::models::{
     ForecastExcludedTransaction, ForecastItem, ForecastItemOverride, ForecastItemVersion, ForecastMatch,
     ForecastReviewCompletion, ForecastSnapshot, Transaction, User,
 };
-use crate::services::forecast::suggestions;
+use crate::services::forecast::{recurring, suggestions};
 
 /// The type of the bell rows an alert raises.
 const ALERT_NOTIFICATION: &str = "App\\Notifications\\ForecastAlertRaised";
@@ -63,7 +63,8 @@ pub async fn start_over(user: &User, space_id: Uuid) -> laravel::Result<()> {
     })
     .await?;
 
-    suggestions::forget_count(user.id, space_id).await
+    suggestions::forget_count(user.id, space_id).await?;
+    recurring::forget(user.id, space_id).await
 }
 
 /// The lines of the space, the trashed too, with what hangs off them.

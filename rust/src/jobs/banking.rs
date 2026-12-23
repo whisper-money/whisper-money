@@ -3,6 +3,7 @@
 //! (`SendDailyBankTransactionsSyncedEmailJob`), and `RecalculateHistoricalBalancesJob`: walking a
 //! connected account's balances again.
 
+use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use laravel::db;
@@ -32,6 +33,7 @@ use crate::services::banking::{
 };
 use crate::services::currency_api::CurrencyApi;
 use crate::services::error_tracking;
+use crate::services::forecast::recurring;
 use crate::support::{php_str, php_value};
 
 /// The unique lock outlives a worker that died mid-run, comfortably longer than tries × (timeout +
@@ -259,7 +261,10 @@ impl SyncRun {
             }
         };
         match synced {
-            Ok(metadata) => self.succeeded(synced_at, metadata).await,
+            Ok(metadata) => {
+                self.succeeded(synced_at, metadata).await?;
+                self.forget_recurring_charges(is_first_sync).await
+            }
             Err(error) if matches!(error.downcast_ref(), Some(BankingError::ExpiredSession(_))) => {
                 self.mark_expired().await
             }
@@ -294,6 +299,38 @@ impl SyncRun {
         .await?;
 
         self.log(BankingSyncLogStatus::Success, metadata).await
+    }
+
+    /// A first or full sync, and one right after the user connected, reconnected, linked or mapped
+    /// accounts, brings history in bulk: the recurring charges kept for the connection's spaces
+    /// are worked out again on the next visit. A scheduled or manual sync leaves them be.
+    async fn forget_recurring_charges(&self, is_first_sync: bool) -> laravel::Result<()> {
+        let brings_history = matches!(
+            self.trigger,
+            BankingSyncTrigger::Connect
+                | BankingSyncTrigger::Reconnect
+                | BankingSyncTrigger::AccountLinked
+                | BankingSyncTrigger::AccountMapping
+        );
+        if !is_first_sync && !brings_history {
+            return Ok(());
+        }
+
+        let connection = &self.connection;
+        let spaces = Account::query()
+            .filter(Account::banking_connection_id.eq(Some(connection.id)) & Account::not_deleted())
+            .pluck(Account::space_id)
+            .await?;
+        for space_id in spaces
+            .into_iter()
+            .chain([connection.space_id])
+            .flatten()
+            .collect::<HashSet<_>>()
+        {
+            recurring::forget(connection.user_id, space_id).await?;
+        }
+
+        Ok(())
     }
 
     /// Marks the connection expired and hands it to the user to reconnect: an expected step of a

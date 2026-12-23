@@ -4,7 +4,7 @@
  * The Transactions page's "Recurring charges" panel as PHP builds it, for
  * `recurring_charges_match_the_ones_php_presents` in `rust/tests/forecast_recurring_parity.rs`. For
  * each scenario of `forecast-scenarios.php`, charges that repeat the way bank feeds show them:
- * monthly, every two or three months or yearly; under a stable name with a changing reference, or
+ * monthly, every two, three or six months or yearly; under a stable name with a changing reference, or
  * under nothing but numbers (found by amount and day instead); drifting a few days, across the turn
  * of the month, with a price rise, a refund, a missed month; some stopped, some transfers to
  * another account, some income. Then the user's kinds (theirs or the AI's) and the charges they
@@ -31,6 +31,7 @@ use App\Services\Forecast\RecurringCharges;
 use App\Services\Forecast\RecurringChargesPresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -54,12 +55,14 @@ for ($index = 0; $index < 24; $index++) {
     unset($previous);
     foreach ($included === [] ? [] : range(1, mt_rand(4, 12)) as $count) {
         $account = Account::query()->find($pick($included));
-        $months = $pick([1, 1, 1, 1, 2, 3, 12]);
+        $months = $pick([1, 1, 1, 1, 2, 3, 6, 12, 12]);
         $name = $pick($names);
         $numbersOnly = $maybe(30);
         // Some charges cost the same, so the panel falls back to their names.
         $amount = $maybe(30) ? $pick([-999, -1299, -4500]) : -mt_rand(3, 1500) * 100 + ($maybe(30) ? mt_rand(1, 99) : 0);
         $steady = false;
+        // Some move so much that three of them prove nothing.
+        $scattered = $maybe(15);
         // Some cost exactly what the previous one did, on the same schedule.
         if (isset($previous) && $maybe(25)) {
             [$amount, $months] = $previous;
@@ -67,7 +70,9 @@ for ($index = 0; $index < 24; $index++) {
         }
         $previous = [$amount, $months];
         $anchor = $maybe(30) ? $pick([28, 29, 30, 31, 1, 2]) : mt_rand(1, 28);
-        $charges = mt_rand(2, $months === 12 ? 3 : 14);
+        $charges = mt_rand(2, match ($months) {
+            12 => 3, 6 => 5, default => 14
+        });
         // The last charge is a period or so before the latest day the panel is shown on; some stopped long ago.
         $last = ForecastCalendar::addDays($latest, -mt_rand(0, $maybe(15) ? 200 : 20) - 28 * ($months - 1));
         $income = $maybe(12);
@@ -82,7 +87,12 @@ for ($index = 0; $index < 24; $index++) {
             }
             $month = ForecastCalendar::addMonths(substr($last, 0, 8).'01', -$charge * $months);
             $date = ForecastCalendar::addDays(ForecastCalendar::onDay($month, $anchor), $maybe(40) ? mt_rand(-3, 3) : 0);
-            $charged = $steady || $maybe(80) ? $amount : (int) round($amount * mt_rand(85, 115) / 100);
+            $charged = match (true) {
+                $steady => $amount,
+                $scattered => (int) round($amount * mt_rand(20, 100) / 100),
+                $maybe(80) => $amount,
+                default => (int) round($amount * mt_rand(85, 115) / 100),
+            };
             $charged = $income ? -$charged : $charged;
             $description = $numbersOnly ? mt_rand(10_000_000, 99_999_999).' '.mt_rand(1, 9) : $name.$noise();
             $created[] = Transaction::factory()->create([
@@ -133,6 +143,8 @@ for ($index = 0; $index < 24; $index++) {
         ])),
     ];
 
+    // The charges are kept from one day to the next, for three days.
+    Cache::flush();
     $days = [];
     foreach ($starts as $start) {
         $now = CarbonImmutable::parse($start.' '.mt_rand(0, 23).':'.mt_rand(10, 59).':00', $user->timezone)->utc();
