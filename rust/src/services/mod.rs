@@ -49,6 +49,7 @@ pub mod stripe_checkout;
 pub mod stripe_prices;
 pub mod stuck_cohort_report;
 pub mod subscribed_plan;
+pub mod subscription_stats;
 pub mod transaction_aggregator;
 pub mod transaction_currency;
 pub mod transaction_duplicates;

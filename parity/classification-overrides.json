@@ -10215,5 +10215,25 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/mcp.rs; asserts no row is left",
         "covered_by": "blocks_read_tools_when_subscriptions_are_enabled_and_the_user_has_no_paid_plan"
+    },
+    "tests/Feature/SendDailyStatsReportCommandTest.php::posts yesterday user counts and stripe stats to discord": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/daily_stats.rs; random signups and subscriptions, with the requests to Stripe and the report posted compared",
+        "covered_by": "daily_stats::the_daily_report_matches_php_over_random_days"
+    },
+    "tests/Feature/SendDailyStatsReportCommandTest.php::prints to the console without posting when --no-discord is set": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/daily_stats.rs; runs with --no-discord, the output compared and nothing posted",
+        "covered_by": "daily_stats::the_daily_report_matches_php_over_random_days"
+    },
+    "tests/Feature/SendDailyStatsReportCommandTest.php::reports zero new users when none were created yesterday": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/daily_stats.rs; days without signups among the random ones",
+        "covered_by": "daily_stats::the_daily_report_matches_php_over_random_days"
+    },
+    "tests/Feature/SendDailyStatsReportCommandTest.php::total reflects users at end of yesterday and excludes users created today": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/daily_stats.rs; signups a second either side of both midnights in Madrid, clock changes included",
+        "covered_by": "daily_stats::the_daily_report_matches_php_over_random_days"
     }
 }

@@ -84,6 +84,9 @@ fn schedule(schedule: &mut Schedule) {
     // @parity schedule:email:ai-consent-follow-up
     in_timezone(schedule.command("email:ai-consent-follow-up"), "15 10 * * *", MADRID);
 
+    // @parity schedule:stats:daily-report
+    in_timezone(schedule.command("stats:daily-report"), "0 9 * * *", MADRID);
+
     // @parity schedule:stats:ai-cohort-report
     in_timezone(schedule.command("stats:ai-cohort-report"), "0 9 1 * *", MADRID);
 

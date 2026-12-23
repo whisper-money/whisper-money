@@ -1,22 +1,122 @@
-//! The `stats:*` reports posted to the admin Discord channel: `SendAiCohortReportCommand`, and the
-//! `RendersReportToConsole` concern their `--no-discord` flag prints with.
+//! The `stats:*` reports posted to the admin Discord channel, and the `RendersReportToConsole` concern
+//! their `--no-discord` flag prints with.
 
 use laravel::console::{Console, command, escape_markup};
+use laravel::time::civil::Date;
 use laravel::time::tz::TimeZone;
 use serde_json::{Value, json};
 
 use crate::config::services::Services;
 use crate::config::subscriptions::Subscriptions;
-use crate::console::php_output;
+use crate::console::{MADRID, php_output};
+use crate::models::User;
+use crate::models::concerns::SoftDeletes;
 use crate::services::ai::cohort_report::{self, Report, Week};
 use crate::services::ai::report_summarizer;
 use crate::services::discord;
 use crate::services::stuck_cohort_report;
+use crate::services::subscription_stats::{self, Stats};
 use crate::support::dates;
-use crate::support::money::number_format;
+use crate::support::money::{self, number_format};
 
 /// Discord's blurple.
 const EMBED_COLOR: i64 = 0x0058_65F2;
+
+/// Post yesterday's user and Stripe subscription stats to the Discord admin channel
+// @parity command:stats:daily-report
+#[command("stats:daily-report")]
+pub async fn send_daily_stats_report(
+    /// Print the report to the console only, without posting to Discord
+    #[arg(long = "no-discord")]
+    no_discord: bool,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    if !Subscriptions::current().await?.enabled {
+        php_output::info(console, "Subscriptions are disabled; skipping the daily stats report.");
+        return Ok(0);
+    }
+
+    let stats = match subscription_stats::collect().await {
+        Ok(stats) => stats,
+        Err(error) => {
+            php_output::error(console, &format!("Stripe API error: {error}"));
+            return Ok(1);
+        }
+    };
+
+    let today = laravel::now()
+        .timestamp()
+        .to_zoned_datetime(TimeZone::get(MADRID)?)
+        .start_of_day()?;
+    let yesterday = today.yesterday()?.start_of_day()?;
+    let new_users = User::query()
+        .filter(User::not_deleted() & User::created_at.between(yesterday.timestamp(), today.timestamp()))
+        .count()
+        .await?;
+    let total_users = User::query()
+        .filter(User::not_deleted() & User::created_at.lt(today.timestamp()))
+        .count()
+        .await?;
+    let embed = daily_embed(&stats, new_users, total_users, yesterday.date());
+
+    if no_discord {
+        print_embeds(console, &[embed]);
+        php_output::info(console, "Skipped Discord (--no-discord).");
+        return Ok(0);
+    }
+
+    let webhook_url = Services::current().await?.discord_webhook_url;
+    discord::send(webhook_url.as_deref(), "", vec![embed]).await?;
+    php_output::info(console, "Daily stats report sent to Discord.");
+
+    Ok(0)
+}
+
+/// `SendDailyStatsReportCommand::buildEmbed()`.
+fn daily_embed(stats: &Stats, new_users: u64, total_users: u64, day: Date) -> Value {
+    let mut fields = vec![json!({
+        "name": "👥 Usuarios",
+        "value": format!("Nuevos ayer: **{new_users}**\nTotal: **{total_users}**"),
+        "inline": false,
+    })];
+    let currencies = stats.by_currency();
+    for (currency, (active, trialing)) in &currencies {
+        let money = |amount: f64| money::format(money::to_minor(amount, currency), currency);
+        let projected = active.mrr + trialing.mrr;
+        let lines = [
+            format!("Activas: **{}** ({} de MRR)", active.count, money(active.mrr)),
+            format!("En prueba: **{}** ({} de MRR)", trialing.count, money(trialing.mrr)),
+            format!(
+                "MRR/ARR actual: **{}** / **{}**",
+                money(active.mrr),
+                money(active.mrr * 12.0)
+            ),
+            format!(
+                "MRR/ARR previsto: **{}** / **{}**",
+                money(projected),
+                money(projected * 12.0)
+            ),
+        ];
+        fields.push(json!({
+            "name": format!("💳 {}", currency.to_uppercase()),
+            "value": lines.join("\n"),
+            "inline": false,
+        }));
+    }
+    if currencies.is_empty() {
+        fields.push(json!({
+            "name": "💳 Suscripciones",
+            "value": "No hay suscripciones activas ni en prueba.",
+            "inline": false,
+        }));
+    }
+
+    json!({
+        "title": format!("📊 Estadísticas diarias — {}", spanish_day(day)),
+        "color": EMBED_COLOR,
+        "fields": fields,
+    })
+}
 
 /// Post the weekly AI-suggestions cohort retention/conversion report to Discord
 // @parity command:stats:ai-cohort-report
@@ -260,7 +360,7 @@ fn percent(rate: f64) -> String {
 }
 
 /// Carbon's `translatedFormat('D, d M Y')` in Spanish: `mié., 17 jun. 2026`.
-fn spanish_day(day: laravel::time::civil::Date) -> String {
+fn spanish_day(day: Date) -> String {
     const WEEKDAYS: [&str; 7] = ["dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb."];
 
     format!(
