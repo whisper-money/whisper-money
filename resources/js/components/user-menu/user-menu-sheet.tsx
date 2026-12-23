@@ -241,7 +241,7 @@ function UserMenuSheetBody({
         label: string;
         meta?: string;
     }[] = [
-        // A shared account may be offered no settings at all.
+        // Shown by what the shared list holds, not by account type.
         ...(menu.settingsGroups.length > 0
             ? [{ id: 'settings' as const, label: __('Settings') }]
             : []),
@@ -344,7 +344,7 @@ function UserMenuSheetBody({
                                 onNavigate={close}
                             />
 
-                            {/* Account keeps its group even when a shared
+                            {/* The group stays even when a shared
                                 account has no profile or plan: the
                                 preferences below are in it too. */}
                             <div>

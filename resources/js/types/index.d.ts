@@ -58,6 +58,8 @@ export interface NavItem {
     mobile?: boolean;
     /** Pages shown under the item, only while one of them is open. */
     children?: NavItem[];
+    /** Other paths whose pages also light the item. */
+    activePaths?: string[];
 }
 
 export interface NavSectionHeader {
