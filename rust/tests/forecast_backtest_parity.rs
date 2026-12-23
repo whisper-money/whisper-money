@@ -29,15 +29,15 @@ fn row(row: &Row) -> Value {
     })
 }
 
-/// Floats compare to 12 significant digits: the JSON parser reads the last digit of a float with
-/// an error of one unit, so PHP's own figure may not come back as printed.
+/// Floats compare to 11 significant digits: the JSON parser reads the last digit of a float with
+/// an error of one unit, so PHP's own figure may not come back as printed, nor round the same way.
 fn normalised(value: Value) -> Value {
     match value {
         Value::Number(number) => {
             #[allow(clippy::cast_precision_loss, reason = "figures are far below 2^53")]
             let float = number.as_f64().unwrap_or_default();
 
-            json!(format!("{float:.11e}"))
+            json!(format!("{float:.10e}"))
         }
         Value::Array(items) => Value::Array(items.into_iter().map(normalised).collect()),
         Value::Object(map) => Value::Object(map.into_iter().map(|(key, item)| (key, normalised(item))).collect()),

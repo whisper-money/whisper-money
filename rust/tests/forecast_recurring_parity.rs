@@ -27,7 +27,11 @@ async fn recurring_charges_match_the_ones_php_presents(app: Application) -> lara
             let label = format!("scenario {index}, {}", expected["now"]);
             compared += 1;
 
-            let panel = recurring::present(&user, space_id).await?;
+            let mut panel = recurring::present(&user, space_id).await?;
+            // Recorded before charges could be dismissed: `recurring_charges.rs` covers those until
+            // the detector's changes are ported and this is recorded again.
+            assert_eq!(panel["dismissed"], serde_json::json!([]));
+            panel.as_object_mut().expect("the panel").remove("dismissed");
             if let Some(difference) = first_difference("panel", &panel, &expected["panel"]) {
                 mismatches.push(format!("{label}: {difference}"));
             }
