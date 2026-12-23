@@ -95,12 +95,14 @@ fn settled(text: &str) -> Value {
     if let Some(transaction) = answer.get_mut("transaction") {
         sort(transaction);
     }
-    answer
-        .get_mut("parts")
-        .and_then(Value::as_array_mut)
-        .into_iter()
-        .flatten()
-        .for_each(sort);
+    for list in ["parts", "sample"] {
+        answer
+            .get_mut(list)
+            .and_then(Value::as_array_mut)
+            .into_iter()
+            .flatten()
+            .for_each(sort);
+    }
 
     answer
 }
