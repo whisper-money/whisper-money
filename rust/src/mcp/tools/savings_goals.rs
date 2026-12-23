@@ -55,7 +55,7 @@ async fn create_savings_goal(mut call: ToolCall) -> laravel::Result<Value> {
         None
     };
     if kind == Some(SavingsGoalKind::OneOff) {
-        refuse_blank(&call, "target_date")?;
+        call.refuse_blank("target_date")?;
     }
     call.user.load(User::setting).await?;
     let auto_tags = account.is_some();
@@ -150,15 +150,6 @@ async fn tagged_transactions(goal: &SavingsGoal) -> laravel::Result<u64> {
         .await
 }
 
-/// Blank text passes the rules of a date, an enum and a boolean, but no column of theirs holds it.
-fn refuse_blank(call: &ToolCall, field: &str) -> laravel::Result<()> {
-    if call.arguments.text(field).is_some_and(|text| text.trim().is_empty()) {
-        return Err(laravel::Error::msg(format!("The `{field}` argument is blank.")));
-    }
-
-    Ok(())
-}
-
 // @parity mcp:tool:update_savings_goal
 pub static UPDATE_SAVINGS_GOAL: Tool = Tool {
     name: "update_savings_goal",
@@ -199,13 +190,13 @@ async fn update_savings_goal(mut call: ToolCall) -> laravel::Result<Value> {
     let name_taken = name_taken(&call.user, &call.arguments, goal.label_id).await?;
     validate_edit(&call, &goal, name_taken)?;
     if goal.is_monthly() {
-        refuse_blank(&call, "monthly_target_type")?;
+        call.refuse_blank("monthly_target_type")?;
         // Blank reads as off, so it only changes a reminder that is on.
         if goal.notify_on_month_end_reminder {
-            refuse_blank(&call, "notify_on_month_end_reminder")?;
+            call.refuse_blank("notify_on_month_end_reminder")?;
         }
     } else {
-        refuse_blank(&call, "target_date")?;
+        call.refuse_blank("target_date")?;
     }
 
     let changes = goal_changes(&call.arguments, &goal);

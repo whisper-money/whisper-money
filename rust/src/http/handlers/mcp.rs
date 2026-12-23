@@ -16,9 +16,8 @@ pub struct RawMessage(pub Bytes);
 #[derive(Clone, Copy)]
 pub struct WriteAccess(pub bool);
 
-/// Partial: only the tools of `mcp::tools::ALL` are ported, and no resource is.
-// @parity route:POST /mcp partial
-// @parity route:POST /mcp/oauth partial
+// @parity route:POST /mcp
+// @parity route:POST /mcp/oauth
 pub async fn store(request: Request) -> laravel::Result<Response> {
     let user = current_user(&request).await?.or_abort(401)?;
     let RawMessage(raw) = request
@@ -28,6 +27,7 @@ pub async fn store(request: Request) -> laravel::Result<Response> {
     let caller = Caller {
         user,
         can_write: request.extension::<WriteAccess>().is_some_and(|access| access.0),
+        url: laravel::url::to(request.uri().path()),
     };
 
     Ok(match mcp::answer(raw, &caller).await {

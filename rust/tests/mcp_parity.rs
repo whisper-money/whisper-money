@@ -11,13 +11,14 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-use crate::support::{first_difference, replay};
+use crate::support::{first_difference, replay, root_without_a_build};
 
 const FIXTURE: &str = include_str!("fixtures/mcp-by-php.json");
 
 fn as_the_fixture() -> Application {
     app::testing::configure()
         .with_env("APP_URL", "https://app.whisper.test")
+        .with_env("APP_BASE_PATH", root_without_a_build().to_string_lossy())
         .with_env("SUBSCRIPTIONS_ENABLED", "false")
         .with_env("FEATURE_STORE", "database")
         .create()
@@ -37,6 +38,14 @@ fn comparable(call: &Value, answer: &Value) -> Value {
         // Each backend draws its own page for the browsers that don't follow a redirect.
         answer["body"] = Value::Null;
         answer["type"] = Value::Null;
+    }
+    // Blade leaves blank lines and an indentation of its own in the widget preview.
+    if let Some(body) = answer["body"].as_str().filter(|body| body.contains("<!DOCTYPE html>")) {
+        answer["body"] = body
+            .split("\\n")
+            .map(str::trim)
+            .filter(|line| !line.is_empty())
+            .collect();
     }
     // Laravel indents the JSON of its own errors.
     if String::from_utf8_lossy(&raw).contains("tools\\/list")
@@ -113,6 +122,8 @@ async fn the_server_answers_each_message_as_laravel_mcp_does(app: Application) -
             }
         }
     }
+
+    std::fs::remove_dir_all(&laravel::config().app.base_path)?;
 
     assert!(
         compared > 1_000 && answered > 150,

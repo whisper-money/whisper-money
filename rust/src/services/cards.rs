@@ -1,5 +1,5 @@
 //! Photographs HTML at a size and stores the PNG where the caller asks (`App\Services\Cards\CardBrowser`
-//! over `App\Services\Browser\HeadlessChromium`).
+//! over [`super::browser`]).
 //!
 //! The pictures are taken by the PHP app's own `scripts/render-card.mjs` in the same headless
 //! Chromium, so a card drawn here is the card PHP draws. What a card *is* (its path, its disk, its
@@ -9,11 +9,10 @@ use std::path::{Path, PathBuf};
 
 use laravel::http::header::{self, HeaderValue};
 use laravel::prelude::*;
-use laravel::process::Process;
 use laravel::storage;
 use serde_json::json;
 
-use crate::config::monthly_summary::MonthlySummary;
+use super::browser::{self, Scratch};
 
 /// Seconds one render may take: a cold Chromium start plus a webfont fetch is not instant.
 const TIMEOUT_SECONDS: i64 = 60;
@@ -88,16 +87,6 @@ pub async fn shoot(pages: Vec<Page>) -> laravel::Result<()> {
     store(&pages, &manifest.0, &serde_json::to_string(&jobs)?).await
 }
 
-/// A scratch file removed once it goes out of scope, even when the request that wrote it is
-/// dropped halfway through a render.
-struct Scratch(PathBuf);
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
-    }
-}
-
 impl Drop for Page {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.html);
@@ -108,7 +97,7 @@ impl Drop for Page {
 async fn store(pages: &[Page], manifest: &Path, jobs: &str) -> laravel::Result<()> {
     std::fs::write(manifest, jobs)?;
     let timeout = TIMEOUT_SECONDS + TIMEOUT_PER_CARD_SECONDS * i64::try_from(pages.len()).unwrap_or(i64::MAX);
-    let result = run_script(SCRIPT, &manifest.to_string_lossy(), timeout).await?;
+    let result = browser::run_script(SCRIPT, &manifest.to_string_lossy(), timeout).await?;
 
     let mut missing = 0;
     for page in pages {
@@ -133,48 +122,6 @@ async fn store(pages: &[Page], manifest: &Path, jobs: &str) -> laravel::Result<(
     }
 
     Ok(())
-}
-
-/// Runs one of the scripts that drive headless Chromium under the configured JavaScript runtime
-/// (`HeadlessChromium::run()`).
-///
-/// Chromium keeps its crash database under `$HOME` and dies without a writable one, but `$HOME` is
-/// also where Playwright looks for the browsers it installed: so it is only moved when the one we
-/// have can't be written.
-async fn run_script(
-    script: &str,
-    argument: &str,
-    timeout_seconds: i64,
-) -> laravel::Result<laravel::process::ProcessResult> {
-    let binary = laravel::config().section::<MonthlySummary>().node_binary.clone();
-    // Absolute, as PHP's `base_path()` is: the runtime resolves a relative script as a module name.
-    let script = laravel::config().app.base_path.join(script);
-    let script = std::fs::canonicalize(&script).unwrap_or(script);
-    let mut process = Process::new([binary, script.to_string_lossy().into_owned(), argument.to_owned()])
-        .timeout(timeout_seconds.seconds());
-
-    if !home_is_writable() {
-        process = process.env("HOME", std::env::temp_dir().to_string_lossy().into_owned());
-    }
-
-    process.run().await
-}
-
-/// PHP's `is_writable($home)`, which asks whether *this* user may write there: the permission
-/// bits alone say yes to a home owned by somebody else.
-fn home_is_writable() -> bool {
-    let Some(home) = std::env::var_os("HOME").filter(|home| !home.is_empty()) else {
-        return false;
-    };
-    let probe = Path::new(&home).join(format!(".wm-write-probe-{}", laravel::str::uuid()));
-    let writable = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&probe)
-        .is_ok();
-    let _ = std::fs::remove_file(&probe);
-
-    writable
 }
 
 /// A drawn card as the response the screen asks for: painted inline as a preview, or saved under

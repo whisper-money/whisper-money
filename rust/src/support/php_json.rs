@@ -173,6 +173,12 @@ pub fn last_error_msg(bytes: &[u8], error: &serde_json::Error) -> &'static str {
     }
 }
 
+/// `value` as it reads once PHP's `json_encode` has saved it: `12.0` is stored as `12`.
+#[must_use]
+pub fn stored(value: &Value) -> Value {
+    serde_json::from_str(&encode(value)).unwrap_or_else(|_| value.clone())
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;

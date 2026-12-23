@@ -153,6 +153,16 @@ pub enum WidgetFrame {
     None,
 }
 
+impl WidgetFrame {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Card => "card",
+            Self::None => "none",
+        }
+    }
+}
+
 /// Where a user widget, one of its revisions or a dashboard was written: the web app or MCP.
 // @parity enum:App\Enums\WidgetOrigin
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

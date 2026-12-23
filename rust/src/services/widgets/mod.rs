@@ -8,6 +8,9 @@ pub mod endpoints;
 pub mod gateway;
 mod invalid;
 pub mod manifest;
+pub mod preview;
+pub mod renderer;
+pub mod sdk_reference;
 pub mod state;
 pub mod variables;
 

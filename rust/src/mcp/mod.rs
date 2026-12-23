@@ -9,6 +9,7 @@
 pub mod header_value;
 pub mod message;
 mod pagination;
+mod resources;
 pub mod tool;
 pub mod tools;
 
@@ -54,6 +55,8 @@ pub struct Caller {
     /// Whether it may change anything: an assistant the user signed in always, a personal access
     /// token when it carries `mcp:write`.
     pub can_write: bool,
+    /// The URL it called.
+    pub url: String,
 }
 
 /// Answers a message sent by `caller`'s assistant.
@@ -112,9 +115,9 @@ async fn result(call: &Call, caller: &Caller) -> Result<Value, RpcError> {
             pagination::page(call, "tools", tools)
         }
         "tools/call" => Ok(tool_named(call, &caller.user).await?.call(caller, arguments).await),
-        "resources/list" => pagination::page(call, "resources", Vec::new()),
+        "resources/list" => pagination::page(call, "resources", vec![resources::definition(caller)]),
         "resources/templates/list" => pagination::page(call, "resourceTemplates", Vec::new()),
-        "resources/read" => Err(unknown_resource(call)?),
+        "resources/read" => resources::read(call, caller),
         "prompts/list" => pagination::page(call, "prompts", Vec::new()),
         "prompts/get" => Err(unknown_prompt(call)?),
         "completion/complete" => Err(call.error(METHOD_NOT_FOUND, "Server does not support completions capability.")),
@@ -128,6 +131,7 @@ fn capabilities() -> Value {
         "tools": { "listChanged": false },
         "resources": { "listChanged": false },
         "prompts": { "listChanged": false },
+        "extensions": { "io.modelcontextprotocol/ui": {} },
     })
 }
 
@@ -151,25 +155,6 @@ async fn forecasts(call: &Call, user: &User) -> Result<bool, RpcError> {
         laravel::report(error);
 
         call.error(INTERNAL_ERROR, "Something went wrong while processing the request.")
-    })
-}
-
-/// Why a resource can't be read: none is ported.
-///
-/// Partial: `ui://whisper-money/widget-preview`, which comes with the widget tools.
-fn unknown_resource(call: &Call) -> Result<RpcError, RpcError> {
-    let uri = text_param(call, "uri")?.unwrap_or_default();
-    let message = if php_falsy(uri) {
-        "Missing [uri] parameter.".to_owned()
-    } else {
-        format!("Resource [{uri}] not found.")
-    };
-    let error = call.error(INVALID_PARAMS, message);
-
-    Ok(if uri.is_empty() {
-        error
-    } else {
-        error.with_data(json!({ "uri": uri }))
     })
 }
 
