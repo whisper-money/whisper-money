@@ -3,6 +3,7 @@
 
 use app::enums::{AccountType, RecurringChargeKind, RecurringChargeKindSource};
 use app::models::{Account, ForecastRecurringKind, ForecastRecurringView, Transaction, User};
+use app::services::forecast::recurring;
 use laravel::http::Method;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -34,7 +35,7 @@ async fn subscriber(app: &Application) -> laravel::Result<(User, String)> {
         .await?;
     }
     let space_id = user.current_space_id.expect("a space");
-    let charges = app::services::forecast::recurring::for_user(user.id, space_id, user.local_today()).await?;
+    let charges = recurring::for_user(user.id, space_id, user.local_today()).await?;
     assert_eq!(charges.len(), 1);
     let key = charges[0].key.clone();
 
@@ -107,6 +108,26 @@ async fn the_user_sets_a_charges_kind_over_the_ais(app: Application) -> laravel:
         .json(json!({ "key": "a".repeat(40), "kind": "fixed" }))
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_dismissed_charge_leaves_the_list_until_it_is_restored(app: Application) -> laravel::Result<()> {
+    let (user, key) = subscriber(&app).await?;
+
+    for (kind, charges, dismissed) in [(json!("not_recurring"), 0, 1), (json!(null), 1, 0)] {
+        app.put("/forecast/recurring-charges/kinds")
+            .acting_as(&user)
+            .json(json!({ "key": key, "kind": kind }))
+            .await
+            .assert_redirect();
+        let panel = recurring::present(&user, user.current_space_id.expect("a space")).await?;
+
+        assert_eq!(panel["charges"].as_array().map(Vec::len), Some(charges));
+        assert_eq!(panel["totals"].as_array().map(Vec::len), Some(charges));
+        assert_eq!(panel["dismissed"].as_array().map(Vec::len), Some(dismissed));
+    }
 
     Ok(())
 }

@@ -34,8 +34,10 @@ use crate::services::transaction_totals::{self, summarize};
 /// list, the deferred summary of every matching row. Serving rows newer than the last visit moves
 /// the visit's marker up to them. The "Recurring charges"
 /// panel, deferred once per visit, whose charges nobody classified yet go to the AI.
-// @parity route:GET /transactions
-// @parity inertia:transactions/index
+// Missing: `effective_ownership_percentage` on the rows, totals weighed by each transaction's own
+// share, and listing only the banks of the user's accounts.
+// @parity route:GET /transactions partial
+// @parity inertia:transactions/index partial
 pub async fn index(request: Request) -> laravel::Result<Page> {
     let mut user: User = request.user().await?.or_abort(401)?;
     let ListQuery { filters, per_page } = ListQuery::from_request(&request, user.id).await?;

@@ -31,7 +31,8 @@ impl ImportConfigType {
 }
 
 /// The broker a file comes from, kept in a broker import config's `broker`.
-// @parity enum:App\Enums\BrokerImportKind
+// Criptan and MyInvestor's fund files aren't ported yet.
+// @parity enum:App\Enums\BrokerImportKind partial
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BrokerImportKind {
     #[serde(rename = "trade_republic")]

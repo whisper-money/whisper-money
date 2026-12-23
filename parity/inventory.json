@@ -3379,8 +3379,8 @@
                     "MyInvestorFund": "myinvestor_fund"
                 }
             },
-            "rust_status": "done",
-            "rust_ref": "rust/src/enums/import_config_type.rs:35"
+            "rust_status": "partial",
+            "rust_ref": "rust/src/enums/import_config_type.rs:36"
         },
         {
             "id": "enum:App\\Enums\\BudgetExpenseType",
@@ -3674,8 +3674,8 @@
                     "BankReconnect": "bank_reconnect"
                 }
             },
-            "rust_status": "done",
-            "rust_ref": "rust/src/enums/drip_email_type.rs:6"
+            "rust_status": "partial",
+            "rust_ref": "rust/src/enums/drip_email_type.rs:7"
         },
         {
             "id": "enum:App\\Enums\\DunningStep",
@@ -5701,7 +5701,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:154"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:132"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\RecurringChargeRequest",
@@ -7921,8 +7921,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:39"
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:41"
         },
         {
             "id": "inertia:welcome",
@@ -17305,8 +17305,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:39"
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:41"
         },
         {
             "id": "route:GET /transactions/categorize",
@@ -19701,7 +19701,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:190"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:168"
         },
         {
             "id": "route:POST /forecast/review",
@@ -21800,7 +21800,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:112"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:91"
         },
         {
             "id": "route:PUT /savings-goals/{savingsGoal}/counting",
