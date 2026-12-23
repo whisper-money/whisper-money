@@ -1,4 +1,4 @@
-use crate::config::php_env::PhpEnv;
+use crate::config::php_env::{PhpEnv, Value, is_falsy};
 use crate::parity;
 
 /// `config/cashier.php`: the key Stripe knows us by, where its API is, and how its webhooks are
@@ -19,7 +19,8 @@ pub struct Cashier {
     /// unchecked.
     pub webhook_secret: Option<String>,
     /// `cashier.webhook.tolerance`: how many seconds a signature stays good for, or 0 for ever. PHP
-    /// hands Stripe the string, which compares a non-numeric one so that no signature expires: 0.
+    /// hands Stripe the value, which compares a boolean or a non-numeric string so that no
+    /// signature expires: 0.
     pub webhook_tolerance: i64,
 }
 
@@ -38,9 +39,11 @@ impl Cashier {
                 .filter(|secret| !secret.is_empty()),
             currency_locale: env.value("CASHIER_CURRENCY_LOCALE", "es").to_text(),
             api_base: env.value("STRIPE_API_BASE", "https://api.stripe.com").to_text(),
-            webhook_secret: Some(env.value("STRIPE_WEBHOOK_SECRET", "").to_text())
-                .filter(|secret| !(secret.is_empty() || secret == "0")),
-            webhook_tolerance: env.value("STRIPE_WEBHOOK_TOLERANCE", "300").to_int(),
+            webhook_secret: env.value("STRIPE_WEBHOOK_SECRET", Value::Null).to_truthy_text(),
+            webhook_tolerance: match env.value("STRIPE_WEBHOOK_TOLERANCE", "300") {
+                Value::Bool(_) => 0,
+                tolerance => tolerance.to_int(),
+            },
         }
     }
 
@@ -56,7 +59,7 @@ impl Cashier {
             key: parity::config("cashier.key", || env.key.clone()).await?,
             webhook_secret: parity::config("cashier.webhook.secret", || env.webhook_secret.clone())
                 .await?
-                .filter(|secret| !(secret.is_empty() || secret == "0")),
+                .filter(|secret| !is_falsy(secret)),
             webhook_tolerance: parity::config("cashier.webhook.tolerance", || env.webhook_tolerance).await?,
             ..env
         })

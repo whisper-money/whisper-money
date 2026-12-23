@@ -103,7 +103,7 @@ $read = function (): array {
     $configs['framework_app'] = require base_path('vendor/laravel/framework/config/app.php');
     // `bootstrap/app.php`'s.
     $trustedProxies = env('TRUSTED_PROXIES');
-    $configs['proxies'] = is_string($trustedProxies) ? array_map('trim', explode(',', $trustedProxies)) : ['*'];
+    $configs['proxies'] = is_string($trustedProxies) ? array_map('trim', explode(',', $trustedProxies)) : '*';
 
     return $configs;
 };
@@ -112,7 +112,8 @@ $text = fn (mixed $value): string => (string) $value;
 $nullable = fn (mixed $value): ?string => $value === null ? null : (string) $value;
 // What a consumer that tests the value for its truth (`if (config(…))`, `?:`) is left with.
 $truthy = fn (mixed $value): ?string => $value ? (string) $value : null;
-// Sentry's `Dsn`: the SDK refuses to start on one it can't parse, Rust starts without it.
+// Sentry's `Dsn`. The SDK refuses to start on one it can't parse, and so does Rust (in production),
+// which the cross-check reads as no DSN.
 $dsn = function (mixed $value): ?string {
     try {
         return $value ? (string) \Sentry\Dsn::createFromString((string) $value) : null;
@@ -258,13 +259,14 @@ $settings = function (array $c) use ($text, $nullable, $truthy, $dsn, $sesCreden
         'subscriptions.free_plan_escape_delay_hours' => $c['subscriptions']['free_plan_escape_delay_hours'],
         'subscriptions.tax_rates' => $c['subscriptions']['tax_rates'],
         'subscriptions.products.pro' => $text($c['subscriptions']['products']['pro']),
-        // `config('cashier.currency', 'eur')`.
-        'cashier.currency' => $text($c['cashier']['currency'] ?? 'eur'),
+        // `config('cashier.currency', 'eur')` returns a null one as it is.
+        'cashier.currency' => $text($c['cashier']['currency']),
         'cashier.currency_locale' => $text($c['cashier']['currency_locale']),
         'cashier.key' => $truthy($c['cashier']['key']) ?? ($c['cashier']['key'] === '0' ? '0' : null),
         'cashier.secret' => $truthy($c['cashier']['secret']) ?? ($c['cashier']['secret'] === '0' ? '0' : null),
         'cashier.webhook.secret' => $truthy($c['cashier']['webhook']['secret']),
-        'cashier.webhook.tolerance' => (int) $c['cashier']['webhook']['tolerance'],
+        // Stripe compares a boolean so that no signature expires, as with 0.
+        'cashier.webhook.tolerance' => is_bool($c['cashier']['webhook']['tolerance']) ? 0 : (int) $c['cashier']['webhook']['tolerance'],
         // `makeCryptKey()`: a falsy key is read from its file.
         'passport.public_key' => $truthy($c['passport']['public_key']),
         'passport.private_key' => $truthy($c['passport']['private_key']),
@@ -278,11 +280,13 @@ $settings = function (array $c) use ($text, $nullable, $truthy, $dsn, $sesCreden
         'sentry.traces_sample_rate' => $c['sentry']['traces_sample_rate'] ?? 0.0,
         'sentry.enable_logs' => $c['sentry']['enable_logs'] === true,
         'mail.default' => $text($c['mail']['default']),
-        'mail.mailers.smtp.scheme' => $nullable($c['mail']['mailers']['smtp']['scheme']),
+        'mail.mailers.resend.key' => $text($c['services']['resend']['key']),
+        // `MailManager` and Symfony test the scheme, username and password for their truth.
+        'mail.mailers.smtp.scheme' => $truthy($c['mail']['mailers']['smtp']['scheme']),
         'mail.mailers.smtp.host' => $text($c['mail']['mailers']['smtp']['host']),
         'mail.mailers.smtp.port' => (int) $c['mail']['mailers']['smtp']['port'],
-        'mail.mailers.smtp.username' => $nullable($c['mail']['mailers']['smtp']['username']),
-        'mail.mailers.smtp.password' => $nullable($c['mail']['mailers']['smtp']['password']),
+        'mail.mailers.smtp.username' => $truthy($c['mail']['mailers']['smtp']['username']),
+        'mail.mailers.smtp.password' => $truthy($c['mail']['mailers']['smtp']['password']),
         'mail.mailers.smtp.local_domain' => $nullable($c['mail']['mailers']['smtp']['local_domain']),
         'services.ses.region' => $text($c['services']['ses']['region']),
         'services.ses.credentials' => $sesCredentials($c['services']['ses']),

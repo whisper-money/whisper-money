@@ -1,4 +1,4 @@
-use crate::config::php_env::{PhpEnv, Value, is_truthy};
+use crate::config::php_env::{PhpEnv, is_truthy};
 use crate::parity;
 
 /// The PHP app's `config/subscriptions.php` and `config/cashier.php` values the shared Inertia
@@ -40,7 +40,8 @@ pub struct Subscriptions {
     /// `subscriptions.products.pro`: the Stripe product every price belongs to.
     // @parity config:subscriptions.products.pro
     pub pro_product: String,
-    /// `config('cashier.currency', 'eur')`: a null currency reads as the default.
+    /// `cashier.currency`. `config('cashier.currency', 'eur')` returns a null one as it is, which
+    /// reads as `''`.
     // @parity config:cashier.currency
     pub currency: String,
 }
@@ -73,10 +74,7 @@ impl Subscriptions {
                 .value("STRIPE_TAX_RATES", "txr_1TPfzrLRCmKA3oWMNWmkQeq2")
                 .to_untrimmed_list(),
             pro_product: env.value("STRIPE_PRO_PRODUCT_ID", "prod_TYQPg0s9rpxNsU").to_text(),
-            currency: match env.value("CASHIER_CURRENCY", "eur") {
-                Value::Null => "eur".to_owned(),
-                currency => currency.to_text(),
-            },
+            currency: env.value("CASHIER_CURRENCY", "eur").to_text(),
         }
     }
 
@@ -112,7 +110,7 @@ impl Subscriptions {
             tax_rates: parity::config("subscriptions.tax_rates", || env.tax_rates.clone()).await?,
             currency: parity::config::<Option<String>>("cashier.currency", || Some(env.currency.clone()))
                 .await?
-                .unwrap_or_else(|| "eur".to_owned()),
+                .unwrap_or_default(),
             ..env
         })
     }
@@ -188,8 +186,7 @@ mod tests {
         assert_eq!(cleared.retention_coupon, "");
         assert_eq!(cleared.free_plan_escape_delay_hours, 0);
         assert_eq!(cleared.currency, "");
-        // `config('cashier.currency', 'eur')` takes its default for a null one.
-        assert_eq!(read(&[("CASHIER_CURRENCY", "null")]).currency, "eur");
+        assert_eq!(read(&[("CASHIER_CURRENCY", "null")]).currency, "");
     }
 
     #[test]

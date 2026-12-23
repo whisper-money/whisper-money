@@ -145,7 +145,7 @@ pub fn configure() -> ApplicationBuilder {
             // What nginx does in front of the PHP app; in Rust's image nothing sits in front.
             middleware.append(cache_fingerprinted_assets);
             middleware.append(layer(gzip()));
-            middleware.trust_proxies(&config.section::<Proxies>().trusted);
+            middleware.trust_proxies(config.section::<Proxies>().for_framework());
 
             // The frontend writes these itself and the root view reads them before any script runs.
             middleware.replace(EncryptCookies::except([

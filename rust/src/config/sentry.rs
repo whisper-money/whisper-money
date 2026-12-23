@@ -22,10 +22,29 @@ pub struct Sentry {
 }
 
 impl Sentry {
+    /// `sentry.dsn`: in production only, and none when empty. PHP's SDK refuses to start on one it
+    /// can't parse, which [`crate::config::php_env::apply`] answers by stopping the app.
+    ///
+    /// # Errors
+    ///
+    /// Fails with the DSN when it isn't one.
+    pub fn dsn(env: &PhpEnv) -> Result<Option<Dsn>, String> {
+        if env.get("APP_ENV") != Some(Value::Text("production".to_owned())) {
+            return Ok(None);
+        }
+
+        match env
+            .first("SENTRY_LARAVEL_DSN", "SENTRY_DSN", Value::Null)
+            .to_truthy_text()
+        {
+            Some(dsn) => dsn.parse().map(Some).map_err(|_| dsn),
+            None => Ok(None),
+        }
+    }
+
     /// `config/sentry.php`.
     #[must_use]
     pub fn from_php_env(env: &PhpEnv) -> Self {
-        let is_production = env.get("APP_ENV") == Some(Value::Text("production".to_owned()));
         let rate = |name: &str, unset: f32| match env.value(name, Value::Null) {
             Value::Null => unset,
             #[allow(clippy::cast_possible_truncation)]
@@ -34,9 +53,7 @@ impl Sentry {
         let environment = env.value("SENTRY_ENVIRONMENT", Value::Null);
 
         Self {
-            dsn: is_production
-                .then(|| env.first("SENTRY_LARAVEL_DSN", "SENTRY_DSN", Value::Null).to_text())
-                .and_then(|dsn| dsn.parse().ok()),
+            dsn: Self::dsn(env).ok().flatten(),
             release: env.value("SENTRY_RELEASE", Value::Null).to_optional_text(),
             environment: if environment.to_bool() {
                 environment.to_text()
@@ -85,6 +102,10 @@ mod tests {
             ])
             .dsn
             .is_none()
+        );
+        assert_eq!(
+            Sentry::dsn(&PhpEnv::from_pairs(&[("APP_ENV", "production"), ("SENTRY_DSN", "abc")])),
+            Err("abc".to_owned())
         );
     }
 

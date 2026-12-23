@@ -20,7 +20,7 @@ impl OAuth {
     /// read from its file, as `makeCryptKey()` does.
     #[must_use]
     pub fn from_php_env(env: &PhpEnv) -> Self {
-        let key = |name: &str| Some(env.value(name, "").to_text()).filter(|key| !(key.is_empty() || key == "0"));
+        let key = |name: &str| env.value(name, Value::Null).to_truthy_text();
 
         Self {
             public_key: key("PASSPORT_PUBLIC_KEY"),

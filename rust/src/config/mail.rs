@@ -28,10 +28,11 @@ pub fn sender(env: &PhpEnv) -> (String, String) {
 
 /// `config/mail.php`: its mailers by the same names (`ses`, `resend`, `smtp`, `log`, `array`,
 /// `failover` over `smtp` then `log`), `ses` by default, and its sender, with `config/services.php`'s
-/// SES and Resend keys, all read as PHP reads them. `MAIL_QUEUE`, `MAIL_LOGO_URL` and the SES
-/// stand-in's `AWS_ENDPOINT_URL_SESV2`, which PHP doesn't read, are left to the framework.
+/// SES and Resend keys, all read as PHP reads them. What PHP doesn't read is left to the framework:
+/// `MAIL_QUEUE`, `MAIL_QUEUE_CONNECTION`, `MAIL_LOGO_URL`, `SES_CONFIGURATION_SET` and the SES
+/// stand-in's `AWS_ENDPOINT_URL_SESV2`.
 ///
-/// Partial: no `postmark`, `sendmail` or `roundrobin` mailer (none is used).
+/// Partial: no `postmark`, `sendmail` or `roundrobin` mailer (none is used), and no `MAIL_URL`.
 #[config::section]
 fn mail(env: &Env) -> Mail {
     let mut mail = Mail::from_env(env);
@@ -44,7 +45,7 @@ fn mail(env: &Env) -> Mail {
         configure_ses(ses, &env);
     }
     if let Some(MailerConfig::Resend(resend)) = mail.mailers.get_mut("resend") {
-        resend.key = env.value("RESEND_API_KEY", Value::Null).to_text();
+        resend.key = resend_key(&env);
     }
 
     mail.add_mailer(SMTP, MailerConfig::custom(SMTP).settings(smtp(&env)))
@@ -69,16 +70,23 @@ pub fn delivery(env: &PhpEnv) -> String {
         .unwrap_or_else(|| SES.to_owned())
 }
 
-/// `mail.mailers.smtp`. PHP hands a port that isn't a number to Symfony, which fails to send; Rust
+/// `services.resend.key`, the Resend mailer's key: empty, sending fails.
+#[must_use]
+pub fn resend_key(env: &PhpEnv) -> String {
+    env.value("RESEND_API_KEY", Value::Null).to_text()
+}
+
+/// `mail.mailers.smtp`, with what Symfony makes of falsy parts: no scheme picks `smtps` on port
+/// 465, and no username (or password) means no authentication. PHP hands a port that isn't a number to Symfony, which fails to send; Rust
 /// reads its leading number, and 0 fails to connect.
 #[must_use]
 pub fn smtp(env: &PhpEnv) -> Smtp {
     Smtp {
-        scheme: env.value("MAIL_SCHEME", Value::Null).to_optional_text(),
+        scheme: env.value("MAIL_SCHEME", Value::Null).to_truthy_text(),
         host: env.value("MAIL_HOST", "127.0.0.1").to_text(),
         port: env.value("MAIL_PORT", "2525").to_int_as(0, u16::MAX),
-        username: env.value("MAIL_USERNAME", Value::Null).to_optional_text(),
-        password: env.value("MAIL_PASSWORD", Value::Null).to_optional_text(),
+        username: env.value("MAIL_USERNAME", Value::Null).to_truthy_text(),
+        password: env.value("MAIL_PASSWORD", Value::Null).to_truthy_text(),
         local_domain: match env.get("MAIL_EHLO_DOMAIN") {
             Some(domain) => domain.to_optional_text(),
             None => app_host(&env.value("APP_URL", "http://localhost").to_text()),
@@ -90,8 +98,7 @@ pub fn smtp(env: &PhpEnv) -> Smtp {
 /// neither is empty (`''`, `'0'`), else the credentials the AWS SDK finds, and the token only
 /// when it isn't empty either.
 pub fn configure_ses(ses: &mut Ses, env: &PhpEnv) {
-    let filled =
-        |name: &str| Some(env.value(name, Value::Null).to_text()).filter(|value| !(value.is_empty() || value == "0"));
+    let filled = |name: &str| env.value(name, Value::Null).to_truthy_text();
 
     ses.region = Some(env.value("AWS_DEFAULT_REGION", "us-east-1").to_text());
     ses.credentials = filled("AWS_ACCESS_KEY_ID")

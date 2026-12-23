@@ -12,13 +12,13 @@ use app::config::assets::Assets;
 use app::config::cashier::Cashier;
 use app::config::full_import::FullImport;
 use app::config::mail::{
-    DripEmails, DripFrom, NewsletterSenders, ReportRecipients, configure_ses, delivery, sender, smtp,
+    DripEmails, DripFrom, NewsletterSenders, ReportRecipients, configure_ses, delivery, resend_key, sender, smtp,
 };
 use app::config::monthly_summary::MonthlySummary;
 use app::config::oauth::OAuth;
 use app::config::passwords::PasswordTimeout;
 use app::config::php_env::{PhpEnv, apply_app, apply_session_cookie};
-use app::config::proxies::Proxies;
+use app::config::proxies::{Proxies, TrustedProxies};
 use app::config::registration::Registration;
 use app::config::sentry::Sentry;
 use app::config::services::{EnableBanking, Resend, Services};
@@ -372,7 +372,13 @@ fn settings(env: &PhpEnv) -> Map<String, Value> {
         ("passport.public_key", json!(oauth.public_key)),
         ("passport.private_key", json!(oauth.private_key)),
         ("mcp.authorization_server", json!(oauth.authorization_server)),
-        ("trusted_proxies", json!(Proxies::from_php_env(env).trusted)),
+        (
+            "trusted_proxies",
+            match Proxies::from_php_env(env).trusted {
+                TrustedProxies::Calling => json!("*"),
+                TrustedProxies::Listed(proxies) => json!(proxies),
+            },
+        ),
         ("sentry.dsn", json!(sentry.dsn.map(|dsn| dsn.to_string()))),
         ("sentry.release", json!(sentry.release)),
         ("sentry.environment", json!(sentry.environment)),
@@ -380,6 +386,7 @@ fn settings(env: &PhpEnv) -> Map<String, Value> {
         ("sentry.traces_sample_rate", json!(sentry.traces_sample_rate)),
         ("sentry.enable_logs", json!(sentry.enable_logs)),
         ("mail.default", json!(delivery(env))),
+        ("mail.mailers.resend.key", json!(resend_key(env))),
         ("mail.mailers.smtp.scheme", json!(smtp.scheme)),
         ("mail.mailers.smtp.host", json!(smtp.host)),
         ("mail.mailers.smtp.port", json!(smtp.port)),
