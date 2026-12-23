@@ -345,11 +345,11 @@ it('can delete an account from its page', function () {
         ->assertSee('Delete Account')
         ->fill('#confirm', 'DELETE')
         ->click('button[type="submit"]:has-text("Delete")')
-        ->waitForText('No accounts found');
+        ->waitForText('No accounts yet');
 
     $page->navigate('/accounts', ['waitUntil' => 'domcontentloaded']);
 
-    $page->waitForText('No accounts found')
+    $page->waitForText('No accounts yet')
         ->assertDontSee('Account To Delete')
         ->assertNoJavascriptErrors();
 });
