@@ -24,9 +24,10 @@ pub struct AccessToken {
     scopes: Vec<String>,
 }
 
+/// The part of a JWT that says how it is signed.
 #[derive(Deserialize)]
-struct Header {
-    alg: String,
+pub(super) struct Header {
+    pub alg: String,
 }
 
 /// What Passport writes in a token. The times are Unix seconds with microseconds.
@@ -124,7 +125,8 @@ fn verified_claims(jwt: &str) -> laravel::Result<Option<Claims>> {
     Ok((claims.iat <= now && claims.nbf <= now && now < claims.exp).then_some(claims))
 }
 
-fn json_part<T: DeserializeOwned>(part: &str) -> Option<T> {
+/// A part of a JWT.
+pub(super) fn json_part<T: DeserializeOwned>(part: &str) -> Option<T> {
     serde_json::from_slice(&URL_SAFE_NO_PAD.decode(part).ok()?).ok()
 }
 

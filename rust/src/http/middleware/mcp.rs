@@ -12,15 +12,24 @@ use crate::http::handlers::oauth::discovery;
 use crate::http::{auth_entry_point, current_user};
 use crate::models::User;
 use crate::services::oauth::access_token::AccessToken;
+use crate::services::oauth::transient_token;
 
 /// Lets a request through as the user of its OAuth access token, which must carry `mcp:use`: an API
-/// app's token gets a `403`. Without a valid token, a `401` names the metadata the client finds the
+/// app's token gets a `403`. Without a bearer token, the `laravel_token` cookie stands for its user,
+/// with every scope. Without a valid one of either, a `401` names the metadata the client finds the
 /// authorization server with, which is how Claude and ChatGPT start signing in.
 #[middleware]
 pub async fn authenticate_mcp_oauth(mut request: Request, next: Next) -> laravel::Result<Response> {
     let token = match request.bearer_token() {
         Some(bearer) => AccessToken::authenticate(bearer).await?,
-        None => None,
+        None => {
+            let Some(user) = transient_token::authenticate(&request).await? else {
+                return unauthenticated(&request).await;
+            };
+            request.extensions_mut().insert::<User>(user);
+
+            return Ok(next.run(request).await);
+        }
     };
     let Some(token) = token else {
         return unauthenticated(&request).await;

@@ -22,6 +22,7 @@ use crate::services::oauth::authorization::AuthorizationRequest;
 use crate::services::oauth::clients::Client;
 use crate::services::oauth::parameters::Parameters;
 use crate::services::oauth::refusal::{Failure, found};
+use crate::services::oauth::transient_token;
 
 /// The session keys of the request the user is deciding on, and of the token its screen posts back.
 const PENDING_REQUEST: &str = "authRequest";
@@ -57,7 +58,9 @@ async fn authorize(auth: &Auth<User>, request: &Request) -> Result<Response, Fai
     };
     if !silent && asks_for("login") && !session.get::<bool>(PROMPTED_FOR_LOGIN).unwrap_or(false) {
         auth.logout().await?;
-        return prompt_for_login(request, session).await;
+        let response = prompt_for_login(request, session).await?;
+
+        return Ok(transient_token::forget(request, response));
     }
     session.forget(PROMPTED_FOR_LOGIN);
 

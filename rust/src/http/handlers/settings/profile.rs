@@ -15,6 +15,7 @@ use crate::http::handlers::translate;
 use crate::http::redirects::back;
 use crate::locale::{FORMAT_LOCALES, LANGUAGES};
 use crate::models::User;
+use crate::services::oauth::transient_token;
 
 /// `ProfileUpdateRequest`. Changing the e-mail address, which is the login, takes the current
 /// password too (`ConfirmsCurrentPassword`); the rest of the profile saves without it.
@@ -134,7 +135,9 @@ pub async fn destroy(
     auth.logout().await?;
     user.mark_as_deleted().await?;
 
-    Ok(Redirect::to(laravel::url::to("/")).into_response())
+    let response = Redirect::to(laravel::url::to("/")).into_response();
+
+    Ok(transient_token::forget(&request, response))
 }
 
 /// Back to the form with the message under `subscription`.
