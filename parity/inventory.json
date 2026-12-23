@@ -3379,7 +3379,7 @@
                     "MyInvestorFund": "myinvestor_fund"
                 }
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/enums/import_config_type.rs"
         },
         {

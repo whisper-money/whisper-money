@@ -16,7 +16,6 @@
     "tests/Browser/TransactionsTest.php::it can create a transaction": "The PHP suite no longer has this test: pruned as redundant on main (#1595).",
     "tests/Browser/TransactionsTest.php::it can filter transactions by search text": "The PHP suite no longer has this test: pruned as redundant on main (#1595).",
     "tests/Feature/AccountControllerTest.php::authenticated users can visit the accounts index": "The PHP suite no longer has this test: pruned as redundant on main (#1586).",
-    "tests/Feature/AccountImportConfigTest.php::rejects an invalid broker link": "Rust doesn't check the account number and ISIN of a broker link yet: ported with the imports (#1603, #1607).",
     "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it keeps successful batches when one batch fails after retry": "The PHP suite no longer has this test: pruned as redundant on main (#1592).",
     "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it reports an unexpected batch failure": "The PHP suite no longer has this test: pruned as redundant on main (#1592).",
     "tests/Feature/Api/ImportColumnSuggestionTest.php::account > it accepts an account of the user": "The PHP suite no longer has this test: pruned as redundant on main (#1592).",

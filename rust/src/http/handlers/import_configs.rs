@@ -1,13 +1,21 @@
 //! `App\Http\Controllers\Api\AccountImportConfigController`: the column mapping (or broker link)
 //! an account's last import used, kept per account and kind so every device picks it up.
 
+use std::sync::LazyLock;
+
 use laravel::prelude::*;
+use regex::Regex;
 use serde_json::{Map, Value, json};
 
 use crate::enums::{BrokerImportKind, ImportConfigType};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountImportConfig, AccountPolicy, User};
-use crate::rules::{RawInput, laravel_uuid};
+use crate::rules::{RawInput, attribute, laravel_uuid};
+
+/// The account number a MyInvestor current account's file names.
+static ACCOUNT_NUMBER: LazyLock<Regex> = LazyLock::new(|| Regex::new("^[0-9]{10}$").expect("a valid pattern"));
+/// The ISIN a MyInvestor fund's file is named after.
+static ISIN: LazyLock<Regex> = LazyLock::new(|| Regex::new("^[A-Z]{2}[A-Z0-9]{9}[0-9]$").expect("a valid pattern"));
 
 #[laravel::query]
 pub struct TypeQuery {
@@ -185,6 +193,13 @@ async fn broker_config(
             }
         }
     }
+    matching_text(
+        "config.accountNumber",
+        config.get("accountNumber"),
+        &ACCOUNT_NUMBER,
+        input,
+    );
+    matching_text("config.isin", config.get("isin"), &ISIN, input);
     input.date("config.lastImportedAt", config.get("lastImportedAt"));
     for field in ["lastValueMinor", "lastInvestedMinor"] {
         if let Some(value) = config.get(field).filter(|value| !value.is_null()) {
@@ -200,12 +215,31 @@ async fn broker_config(
         &[
             "broker",
             "portfolioAccountId",
+            "accountNumber",
+            "isin",
             "lastImportedAt",
             "lastValueMinor",
             "lastValueDate",
             "lastInvestedMinor",
         ],
     ))
+}
+
+/// `nullable|string|regex:…`: a value that is not text fails both rules, but the pattern reads a
+/// number as written.
+fn matching_text(field: &str, value: Option<&Value>, pattern: &Regex, input: &mut RawInput) {
+    let Some(value) = value.filter(|value| !value.is_null()) else {
+        return;
+    };
+    input.text(field, value, usize::MAX);
+    let matches = match value {
+        Value::String(text) => pattern.is_match(text),
+        Value::Number(number) => pattern.is_match(&number.to_string()),
+        _ => false,
+    };
+    if !matches {
+        input.reject(field, &format!("The {} field format is invalid.", attribute(field)));
+    }
 }
 
 /// The config's keys the rules name, in their order, when the request sent them.
