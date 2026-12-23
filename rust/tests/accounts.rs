@@ -375,3 +375,39 @@ async fn account_relations_leave_soft_deleted_rows_out(_app: Application) -> lar
 
     Ok(())
 }
+
+/// The errors are the ones PHP's validator gives the same values.
+#[laravel::test]
+async fn a_broker_link_checks_its_account_number_and_isin_as_php_does(app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let not_text = "The config.account number field must be a string.";
+    let malformed = "The config.account number field format is invalid.";
+
+    for (number, errors) in [
+        (json!("0000004492"), json!(null)),
+        (json!(null), json!(null)),
+        (json!("５５５５５５５５５５"), json!([malformed])),
+        (json!(1_234_567_890), json!([not_text])),
+        (json!(5), json!([not_text, malformed])),
+        (json!(["x"]), json!([not_text, malformed])),
+    ] {
+        let response = app
+            .put(format!("/api/accounts/{}/import-config", account.id))
+            .acting_as(&user)
+            .json(json!({
+                "type": "broker",
+                "config": {
+                    "broker": "myinvestor_cash",
+                    "accountNumber": number,
+                    "isin": "ES0000000009",
+                    "lastImportedAt": "2026-11-18T10:00:00.000Z",
+                },
+            }))
+            .await;
+
+        assert_eq!(response.json()["errors"]["config.accountNumber"], errors, "{number}");
+    }
+
+    Ok(())
+}

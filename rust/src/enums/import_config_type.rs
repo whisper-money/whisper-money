@@ -31,8 +31,7 @@ impl ImportConfigType {
 }
 
 /// The broker a file comes from, kept in a broker import config's `broker`.
-// Criptan and MyInvestor's fund files aren't ported yet.
-// @parity enum:App\Enums\BrokerImportKind partial
+// @parity enum:App\Enums\BrokerImportKind
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BrokerImportKind {
     #[serde(rename = "trade_republic")]
@@ -41,10 +40,20 @@ pub enum BrokerImportKind {
     MyInvestorCash,
     #[serde(rename = "myinvestor_securities")]
     MyInvestorSecurities,
+    #[serde(rename = "criptan")]
+    Criptan,
+    #[serde(rename = "myinvestor_fund")]
+    MyInvestorFund,
 }
 
 impl BrokerImportKind {
-    pub const ALL: [Self; 3] = [Self::TradeRepublic, Self::MyInvestorCash, Self::MyInvestorSecurities];
+    pub const ALL: [Self; 5] = [
+        Self::TradeRepublic,
+        Self::MyInvestorCash,
+        Self::MyInvestorSecurities,
+        Self::Criptan,
+        Self::MyInvestorFund,
+    ];
 
     #[must_use]
     pub const fn value(self) -> &'static str {
@@ -52,6 +61,8 @@ impl BrokerImportKind {
             Self::TradeRepublic => "trade_republic",
             Self::MyInvestorCash => "myinvestor_cash",
             Self::MyInvestorSecurities => "myinvestor_securities",
+            Self::Criptan => "criptan",
+            Self::MyInvestorFund => "myinvestor_fund",
         }
     }
 }
