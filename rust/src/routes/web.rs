@@ -14,7 +14,7 @@ use crate::http::handlers::{
     converted_amounts, dashboard, documentation, email_unsubscribe, exchange_rate, forecast, full_imports,
     import_configs, import_data, integration_requests, marketing, monthly_summaries, newsletter_opens, notifications,
     oauth, onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings, sitemap, stripe_payment,
-    stripe_webhook, subscribe, transaction_sync, transactions, uncategorized_prompt, widgets,
+    stripe_webhook, subscribe, transaction_sync, transactions, trial_banner_dismissal, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
     HandleInertiaRequests, authenticate, bind_personal_access_token, block_demo, block_shared,
@@ -196,6 +196,20 @@ pub fn routes(route: &mut Router) {
             .post(
                 "/settings/billing/swap-to-standard",
                 settings::billing::standard_plan::store,
+            )
+            .middleware(run_to_the_end)
+            .middleware(Throttle::per_minute(6))
+            .middleware(block_demo)
+            .middleware(block_shared);
+
+        route.get(
+            "/settings/billing/extend-trial",
+            settings::billing::trial_extension::show,
+        );
+        route
+            .post(
+                "/settings/billing/extend-trial",
+                settings::billing::trial_extension::store,
             )
             .middleware(run_to_the_end)
             .middleware(Throttle::per_minute(6))
@@ -592,6 +606,9 @@ pub fn routes(route: &mut Router) {
 
             // The second Pro offer, drawn by the app shell like the prompt above.
             route.post("/subscribe/second-offer/shown", subscribe::second_offer::store);
+            route
+                .post("/trial-banner/dismiss", trial_banner_dismissal::store)
+                .middleware(run_to_the_end);
 
             route.get("/onboarding", onboarding::index);
             route.get("/onboarding/sync-status", onboarding::sync_status::show);

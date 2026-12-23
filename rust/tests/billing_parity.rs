@@ -15,13 +15,14 @@ use crate::support::stripe_replay::{seen, stripe_answering};
 
 const FIXTURE: &str = include_str!("fixtures/billing-by-php.json");
 
-/// What the billing page is about, and the payment banner every page shares.
+/// What the billing page is about, and the payment and trial banners every page shares.
 const OWN_PROPS: &[&str] = &[
     "hasAiConsent",
     "hasUnpaidSubscription",
     "paymentConfirmationUrl",
     "subscription",
     "subscriptionPaymentIssue",
+    "trialEndingBanner",
 ];
 
 fn configured(enabled: &'static str, latam: &'static str) -> Application {

@@ -61,6 +61,8 @@ pub mod transaction_duplicates;
 pub mod transaction_filters;
 pub mod transaction_splitter;
 pub mod transaction_totals;
+pub mod trial_ending_banner;
+pub mod trial_progress;
 pub mod user_collection_versions;
 pub mod while_away_recap;
 pub mod widgets;

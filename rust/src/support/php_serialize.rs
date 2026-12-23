@@ -1,6 +1,8 @@
 //! PHP's `serialize()` and `unserialize()` of the shapes both backends write where the other reads: a
-//! string, `s:<length in bytes>:"<value>";`, and an array of strings by string key,
-//! `a:<count>:{<key><value>…}`.
+//! string, `s:<length in bytes>:"<value>";`, an array of strings by string key,
+//! `a:<count>:{<key><value>…}`, and arrays by string key of those, integers, booleans and `null`.
+
+use serde_json::{Map, Value};
 
 /// `serialize($value)` of a PHP string: its length counts bytes, not characters.
 #[must_use]
@@ -47,6 +49,66 @@ pub fn unserialize_string_map(serialized: &str) -> Option<Vec<(String, String)>>
     (count.parse() == Ok(values.len())).then_some(values)
 }
 
+/// `serialize($value)` of a value made of arrays by string key, strings, integers, booleans and
+/// `null`, or none when it holds anything else.
+#[must_use]
+pub fn serialize_value(value: &Value) -> Option<String> {
+    Some(match value {
+        Value::Null => "N;".to_owned(),
+        Value::Bool(value) => format!("b:{};", u8::from(*value)),
+        Value::Number(value) => format!("i:{};", value.as_i64()?),
+        Value::String(value) => serialize_string(value),
+        Value::Object(values) => {
+            let entries: String = values
+                .iter()
+                .map(|(key, value)| Some(serialize_string(key) + &serialize_value(value)?))
+                .collect::<Option<_>>()?;
+
+            format!("a:{}:{{{entries}}}", values.len())
+        }
+        Value::Array(_) => return None,
+    })
+}
+
+/// The value `serialized` holds, or none when it isn't one [`serialize_value`] writes.
+#[must_use]
+pub fn unserialize_value(serialized: &str) -> Option<Value> {
+    leading_value(serialized)
+        .filter(|(_, rest)| rest.is_empty())
+        .map(|(value, _)| value)
+}
+
+/// The serialized value `serialized` starts with, and what follows it.
+fn leading_value(serialized: &str) -> Option<(Value, &str)> {
+    if let Some(rest) = serialized.strip_prefix("N;") {
+        return Some((Value::Null, rest));
+    }
+    if serialized.starts_with("s:") {
+        return leading_string(serialized).map(|(value, rest)| (value.into(), rest));
+    }
+    if let Some(entries) = serialized.strip_prefix("a:") {
+        let (count, mut rest) = entries.split_once(":{")?;
+        let mut values = Map::new();
+        for _ in 0..count.parse::<usize>().ok()? {
+            let (key, after) = leading_string(rest)?;
+            let (value, after) = leading_value(after)?;
+            values.insert(key.to_owned(), value);
+            rest = after;
+        }
+
+        return Some((values.into(), rest.strip_prefix('}')?));
+    }
+
+    let (scalar, rest) = serialized.split_once(';')?;
+    let value = match scalar.split_once(':')? {
+        ("i", value) => value.parse::<i64>().ok()?.into(),
+        ("b", value) => (value == "1").into(),
+        _ => return None,
+    };
+
+    Some((value, rest))
+}
+
 /// The serialized string `serialized` starts with, and what follows it.
 fn leading_string(serialized: &str) -> Option<(&str, &str)> {
     let (length, rest) = serialized.strip_prefix("s:")?.split_once(":\"")?;
@@ -57,7 +119,43 @@ fn leading_string(serialized: &str) -> Option<(&str, &str)> {
 
 #[cfg(test)]
 mod tests {
-    use super::{serialize_string, serialize_string_map, unserialize_string, unserialize_string_map};
+    use serde_json::json;
+
+    use super::{
+        serialize_string, serialize_string_map, serialize_value, unserialize_string, unserialize_string_map,
+        unserialize_value,
+    };
+
+    #[test]
+    fn nested_values_read_back_as_php_writes_them() {
+        for (value, serialized) in [
+            (json!({ "invoice": null }), r#"a:1:{s:7:"invoice";N;}"#),
+            (
+                json!({ "invoice": { "amount": -3599, "currency": "é\";}", "paid": true }, "last": {} }),
+                r#"a:2:{s:7:"invoice";a:3:{s:6:"amount";i:-3599;s:8:"currency";s:5:"é";}";s:4:"paid";b:1;}s:4:"last";a:0:{}}"#,
+            ),
+        ] {
+            assert_eq!(serialize_value(&value).as_deref(), Some(serialized));
+            assert_eq!(unserialize_value(serialized), Some(value));
+        }
+    }
+
+    #[test]
+    fn a_value_of_another_shape_reads_as_none() {
+        for other in [
+            "",
+            "d:1.5;",
+            "a:1:{i:0;N;}",
+            "a:2:{s:1:\"a\";N;}",
+            "N;N;",
+            "{\"a\":1}",
+            "O:8:\"stdClass\":0:{}",
+        ] {
+            assert_eq!(unserialize_value(other), None, "{other}");
+        }
+        assert_eq!(serialize_value(&json!([1])), None);
+        assert_eq!(serialize_value(&json!({ "a": 1.5 })), None);
+    }
 
     #[test]
     fn strings_by_key_read_back_as_php_writes_them() {

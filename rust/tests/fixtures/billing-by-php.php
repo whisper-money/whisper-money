@@ -23,9 +23,6 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AiConsent;
 use App\Models\FailedInvoice;
 use App\Models\User;
-use App\Services\Subscriptions\SubscribedPlan;
-use App\Services\Subscriptions\TrialEndingBanner;
-use App\Services\Subscriptions\TrialProgress;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Http\Request;
@@ -90,7 +87,6 @@ $stripe = new class implements ClientInterface
 };
 ApiRequestor::setHttpClient($stripe);
 $counter = 0;
-$counter = 0;
 $standard = ['price_whisper_pro_monthly_high', 'price_whisper_pro_yearly_high'];
 $prices = [...$standard, 'price_whisper_pro_monthly', 'price_whisper_pro_yearly', ...array_fill(0, 4, 'price_whisper_pro_latam_monthly'), ...array_fill(0, 4, 'price_whisper_pro_latam_yearly'), 'price_unknown'];
 $items = function (array $prices) use (&$counter): array {
@@ -117,6 +113,10 @@ $stripe->answer = function (string $request, array $params) use ($pick, $maybe, 
             fn (string $key): array => ['id' => "price_{$key}", 'object' => 'price', 'lookup_key' => $key],
             array_filter($params, fn (string $name): bool => str_starts_with($name, 'lookup_keys'), ARRAY_FILTER_USE_KEY),
         ))]),
+        $request === 'post /v1/invoices/create_preview' => $maybe(10) ? $error($pick([400, 404]), 'invoice_upcoming_none') : $ok([
+            'id' => 'upcoming_in_1', 'object' => 'invoice', 'customer' => $maybe(95) ? 'cus_mine' : 'cus_other', 'currency' => $pick(['eur', 'usd']),
+            ...($maybe(95) ? ['amount_due' => $pick([0, 599, 3599])] : []),
+        ]),
         $request === 'post /v1/customers' => $ok(['id' => "cus_new_{$counter}", 'object' => 'customer']),
         $request === 'post /v1/billing_portal/sessions' => isset($params['flow_data[type]']) && $maybe(40)
             ? $error($pick([400, 404]), 'flow_disabled')
@@ -159,19 +159,9 @@ $stripe->answer = function (string $request, array $params) use ($pick, $maybe, 
     };
 };
 
-// The trial's banner is ported apart (`trialEndingBanner` is null in Rust until then), and would ask
-// Stripe for the trial's first invoice from every page here.
-app()->bind(TrialEndingBanner::class, fn (): TrialEndingBanner => new class(app(SubscribedPlan::class), app(TrialProgress::class)) extends TrialEndingBanner
-{
-    public function for(User $user): ?array
-    {
-        return null;
-    }
-});
-
 $kernel = app(Kernel::class);
-/** What the billing page is about, and the payment banner every page shares. */
-$ownProps = ['hasAiConsent', 'hasUnpaidSubscription', 'paymentConfirmationUrl', 'subscription', 'subscriptionPaymentIssue'];
+/** What the billing page is about, and the payment and trial banners every page shares. */
+$ownProps = ['hasAiConsent', 'hasUnpaidSubscription', 'paymentConfirmationUrl', 'subscription', 'subscriptionPaymentIssue', 'trialEndingBanner'];
 
 /** What the payment page writes into its script, in order, and the page without it. */
 $literals = '/(?<=Stripe\(|paymentIntent: |name: |email: |errorMessage: |\? \(|data\.return_url = )(null|\'(?:[^\'\\\\]|\\\\.)*\'|\{.*\})(?=\);|,|$| \|\||;| +\})/m';

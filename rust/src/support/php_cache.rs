@@ -17,9 +17,11 @@ use laravel::cache::Store;
 use laravel::config::DriverSettings;
 use laravel::config::cache::{Cache, StoreConfig};
 use laravel::db::{self, Builder, Values, col, values};
+use serde_json::Value;
 
 use crate::support::php_serialize::{
-    serialize_string, serialize_string_map, unserialize_string, unserialize_string_map,
+    serialize_string, serialize_string_map, serialize_value, unserialize_string, unserialize_string_map,
+    unserialize_value,
 };
 
 /// The latest expiry PHP's signed `int` column holds (2038), where a longer lifetime is cut.
@@ -144,6 +146,32 @@ impl PhpValues {
     /// Fails when the table can't be written.
     pub async fn put_string_map(&self, key: &str, values: &[(String, String)], ttl: Duration) -> laravel::Result<()> {
         self.store.put(&self.key(key), serialize_string_map(values), ttl).await
+    }
+
+    /// `Cache::get($key)` of an array by string key, whatever it nests: none as in [`Self::string`].
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be read.
+    pub async fn array(&self, key: &str) -> laravel::Result<Option<Value>> {
+        Ok(self
+            .store
+            .get(&self.key(key))
+            .await?
+            .as_deref()
+            .and_then(unserialize_value)
+            .filter(Value::is_object))
+    }
+
+    /// `Cache::put($key, $value, $ttl)` of an array by string key.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be written, and on a value [`serialize_value`] doesn't write.
+    pub async fn put_array(&self, key: &str, value: &Value, ttl: Duration) -> laravel::Result<()> {
+        let serialized = serialize_value(value)
+            .ok_or_else(|| laravel::Error::msg(format!("the cache value `{key}` has no PHP serialization")))?;
+        self.store.put(&self.key(key), serialized, ttl).await
     }
 
     fn key(&self, key: &str) -> String {

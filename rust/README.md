@@ -260,8 +260,9 @@ the other without a migration:
   overlap locks, unique-job locks, rate limits and `queue:restart` signals, shared by every process.
   Values don't carry over between the backends (PHP `serialize()`s them, Rust writes JSON); locks do.
   A value both backends share goes through `PhpValues`, which keeps PHP's serialization: the
-  Stripe price ids under `stripe_price_id:*` that checkout and `email:update` cache for an hour, and the
-  `stripe_lookup_keys_by_price_id` map that tells which tier a subscriber pays, cached for a day.
+  Stripe price ids under `stripe_price_id:*` that checkout and `email:update` cache for an hour, the
+  `stripe_lookup_keys_by_price_id` map that tells which tier a subscriber pays, cached for a day, and
+  the two figures of the trial-ending banner (`trial-first-charge:*`, `trial-progress:*`).
   They are shared only while PHP's `CACHE_STORE` is `database` too: on Redis, PHP's
   `stripe:sync-prices` wouldn't clear Rust's map, which could miss a new price for up to a day.
 - **Job middleware** (`src/queue/middleware.rs`), with PHP's lock keys: `RateLimited`
