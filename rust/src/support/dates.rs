@@ -21,6 +21,35 @@ pub fn add_months_overflowing(day: Date, months: i32) -> Date {
     }
 }
 
+/// Carbon's `diffForHumans()`, in English: the largest unit two moments are apart, rounded down. A
+/// month is over when [`add_months_overflowing`] says so: from 31 January it is not on 1 March.
+#[must_use]
+pub fn diff_for_humans(moment: Timestamp, now: Timestamp) -> String {
+    let (earlier, later) = (moment.min(now), moment.max(now));
+    let civil = |moment: Timestamp| tz::TimeZone::UTC.to_datetime(moment);
+    let (from, to) = (civil(earlier), civil(later));
+    let mut months = months_between(from.date(), to.date());
+    while months > 0 && add_months_overflowing(from.date(), months).to_datetime(from.time()) > to {
+        months -= 1;
+    }
+    let seconds = later.duration_since(earlier).as_secs();
+    let (count, unit) = [
+        (i64::from(months / 12), "year"),
+        (i64::from(months), "month"),
+        (seconds / (7 * 86_400), "week"),
+        (seconds / 86_400, "day"),
+        (seconds / 3_600, "hour"),
+        (seconds / 60, "minute"),
+    ]
+    .into_iter()
+    .find(|(count, _)| *count > 0)
+    .unwrap_or((seconds, "second"));
+    let plural = if count == 1 { "" } else { "s" };
+    let side = if moment > now { "from now" } else { "ago" };
+
+    format!("{count} {unit}{plural} {side}")
+}
+
 /// Whole calendar months from `from`'s month to `to`'s, negative when `to` is earlier: Carbon's
 /// `diffInMonths` between two firsts of the month.
 #[must_use]

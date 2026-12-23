@@ -9695,5 +9695,180 @@
         "class": "in-process",
         "reason": "ported to cargo test: the PHP test reads the documents from a second host, which only an in-process request can; the port compares them whole with PHP's",
         "rust_port": "the_configured_authorization_server_is_the_issuer"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::a bank that connects for others is not broken for the users it rejected": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; banks with sessions beside rejected attempts, the state compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::a bank that synced inside the staleness window is not down": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; syncs on both sides of the staleness window, the state compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::a run nobody attempted is evidence in neither direction": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; skipped runs among the others, the success rate compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::alerts about a bank that has never let anybody in": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; banks that only ever rejected people, the alert compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::alerts about a bank whose every live connection has stopped syncing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; banks with every connection stalled, the alert compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::blames the bank when it is the only one failing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; alerts about one or two banks, the provider flag compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::counts a connection stuck on an error as failing, however fresh its clock": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; connections in error with a recent sync, the state compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::does not blame a bank for the connections of users who deleted their accounts": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; deleted users' connections, the report compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::does not call a single bad cycle a drought": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; fewer than four failed runs, the state compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::does not pad a bank's failure history with runs from a deleted account": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; deleted users' runs, the success rate compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::does not read a rate limited connection as a bank-side outage": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; throttled connections, the state and alert compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::does not read a throttled bank as an outage from its history": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; throttled connections with failed runs, the state compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::escapes a bank name a shell would otherwise expand": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; a bank name with quotes, a dollar, a backquote and a backslash, the command compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::ignores connections the user has to reconnect themselves": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; expired and revoked connections, the report compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::keeps a recovered outage legible in the report": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; failed runs before a successful one, the success rate compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::leaves a bank alone once its connections are past the retry cap": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; connections at the retry cap, the report compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::leaves a bank alone while only some of its connections are failing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; banks with some connections stalled, the state compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::names the provider when too many banks fail at once to blame the banks": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; many banks stalled at once, the provider flag compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::refuses to alert with no recipients configured": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; no recipients, the output and exit code compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::renders the report without sending anything when --email is left off": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; runs without --email, the output and absent alert compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::reports a bank still failing every run while some of its connections look fresh": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; failed runs beside fresh syncs, the state compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::reports a bank whose connections are all syncing as healthy": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; healthy banks, the output compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::reports a bank whose every run failed, on one user's evidence": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; one user's failed runs, the alert compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::reports the same bank again once the window has elapsed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; runs days apart with random --repeat-after, the alerts compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::says so when there is no Enable Banking connection at all": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; no Enable Banking connection, the output compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::stays quiet about a bank it has already reported inside the window": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; runs within the window, the output and absent alert compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::still alerts when a throttled connection sits beside connections that are genuinely down": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; throttled connections beside stalled ones, the alert compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::the history window decides how far back the runs are read": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; random --history-days, the success rate and state compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::the staleness window decides how long a quiet connection gets": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; random --stale-hours, the state compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Console/BankHealthCommandTest.php::will not call a bank broken on one person's evidence alone": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; one user's stalled connections, the state compared",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Mail/BankHealthAlertEmailTest.php::a provider-wide outage tells the reader to check Enable Banking first": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; the alert with the provider flag, as rendered",
+        "covered_by": "bank_health::the_alert_renders_as_php_renders_it"
+    },
+    "tests/Feature/Mail/BankHealthAlertEmailTest.php::it is sent right away, not queued, and carries no attachments": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; every alert compared is one sent on the spot; the render test checks it has no attachments",
+        "covered_by": "bank_health::the_report_and_the_alerts_are_php_s"
+    },
+    "tests/Feature/Mail/BankHealthAlertEmailTest.php::one broken bank is named in the subject": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; the subject with one bank",
+        "covered_by": "bank_health::the_alert_renders_as_php_renders_it"
+    },
+    "tests/Feature/Mail/BankHealthAlertEmailTest.php::several broken banks are counted in the subject": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; the subject with two banks",
+        "covered_by": "bank_health::the_alert_renders_as_php_renders_it"
+    },
+    "tests/Feature/Mail/BankHealthAlertEmailTest.php::the body lists each bank with its reason and a dry-run command ready to paste": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_health.rs; the HTML and text with one and two banks",
+        "covered_by": "bank_health::the_alert_renders_as_php_renders_it"
     }
 }

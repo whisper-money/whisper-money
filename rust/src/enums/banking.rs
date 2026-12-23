@@ -141,6 +141,7 @@ const fn beta(
     }
 }
 
+// @parity config:banking.beta_banks
 const BETA_BANKS: [BetaBank; 7] = [
     beta(BankingProvider::EnableBanking, Some("Trade Republic"), None),
     beta(BankingProvider::EnableBanking, Some("MyInvestor Banco"), Some(&["ES"])),

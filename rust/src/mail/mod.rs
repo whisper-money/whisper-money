@@ -3,6 +3,7 @@
 //! send ([`transport`]) and the unsubscribe half of a marketing mail
 //! ([`MarketingUnsubscribe`]).
 
+pub mod bank_health;
 pub mod bank_notices;
 pub mod banking;
 pub mod drip;

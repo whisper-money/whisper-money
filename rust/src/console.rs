@@ -7,6 +7,7 @@ pub mod ai;
 pub mod ai_eval;
 pub mod api_docs;
 pub mod backfills;
+pub mod bank_health;
 pub mod bank_notices;
 pub mod banking;
 pub mod banks;
@@ -69,6 +70,9 @@ fn schedule(schedule: &mut Schedule) {
 
     // @parity schedule:email:inactive-banked
     in_timezone(schedule.command("email:inactive-banked"), "47 9 * * *", MADRID);
+
+    // @parity schedule:banking:health --email
+    in_timezone(schedule.command("banking:health --email"), "30 9 * * *", MADRID);
 
     // @parity schedule:email:connection-expiring
     in_timezone(schedule.command("email:connection-expiring"), "50 9 * * *", MADRID);

@@ -323,7 +323,7 @@ MADRID)` for `->dailyAt('04:00')->timezone('Europe/Madrid')` (the framework eval
 only), `without_overlapping_for(60.minutes())` for `->withoutOverlapping(60)`, and the PHP `->when()`
 guards as `when` filters. `budgets:generate-periods`, `savings-goals:generate-periods` and `forecast:refresh` (hourly,
 without overlapping for 60 minutes),
-`achievements:sweep` (04:30 Madrid), `email:inactive-no-bank` (09:45 Madrid), `email:inactive-banked`
+`achievements:sweep` (04:30 Madrid), `banking:health --email` (09:30 Madrid), `email:inactive-no-bank` (09:45 Madrid), `email:inactive-banked`
 (09:47 Madrid), `email:connection-expiring` (09:50 Madrid), `email:paywall-follow-up` (10:00 Madrid),
 `email:ai-consent-follow-up` (10:15 Madrid),
 `stats:ai-cohort-report` (1st of the month, 09:00 Madrid), `email:user-emails-report` (1st of the month, 09:05
@@ -338,7 +338,6 @@ Madrid), `banking:sync` (every six hours), `banks:check-logos` (weekly), `bankin
 | `loans:generate-balances` | 1st of the month, 00:00 | E6 |
 | `email:subscription-resuming` | 09:55 Madrid | D6 |
 | `email:payment-failed-reminders` | 10:05 Madrid | D6 |
-| `banking:health --email` | 09:30 Madrid | D2–D4 |
 | `stats:daily-report` | 09:00 Madrid | E9 |
 | `newsletters:send-scheduled` | every minute, without overlapping | E4 |
 | `model:prune` (`Import`) | 04:45 Madrid | D1 |
