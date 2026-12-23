@@ -24898,9 +24898,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::a payment waiting on the bank is reminded to confirm, not to change card",
@@ -24912,9 +24914,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::days are counted on the calendar, not in hours since the failure",
@@ -24926,9 +24930,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::each step goes out once per invoice however often the command runs",
@@ -24940,9 +24946,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::nothing goes out once the invoice is paid or voided",
@@ -24954,9 +24962,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::nothing goes out once the subscription is no longer retrying",
@@ -24968,9 +24978,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::nothing is sent while drip emails are switched off",
@@ -24982,9 +24994,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "invoices_are_kept_but_nobody_is_written_to_with_the_drip_off_as_in_php"
     },
     {
         "id": "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::the right reminder goes out on the right day",
@@ -24996,9 +25010,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::the sequence walks through every step over the retry window",
@@ -25010,9 +25026,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a confirmation asked for during checkout sends nothing",
@@ -25022,9 +25040,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a deleted subscription closes its rows",
@@ -25034,9 +25054,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a failure arriving after the invoice was paid does not reopen it",
@@ -25046,9 +25068,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a failure arriving after the payment went through sends nothing",
@@ -25058,9 +25082,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a first payment held by the bank outside checkout asks for the confirmation",
@@ -25070,9 +25096,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a late redelivery of an earlier retry does not wind the attempt count back",
@@ -25082,9 +25110,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a later retry failing updates the invoice without another email",
@@ -25094,9 +25124,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a payload of an invoice no longer open opens nothing",
@@ -25106,9 +25138,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a payment needing 3D Secure sends the confirmation email instead of the declined one",
@@ -25118,9 +25152,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a renewal still carrying the checkout tag is not mistaken for checkout",
@@ -25130,9 +25166,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a subscription created without a trial is not told its trial ended",
@@ -25142,9 +25180,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a user without a local subscription is skipped",
@@ -25154,9 +25194,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::an incomplete subscription is left to checkout, which shows the decline",
@@ -25166,9 +25208,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::an invoice first seen on a later retry keeps Stripe's calendar and gets the first email",
@@ -25178,9 +25222,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::an invoice paid, voided or written off closes the row",
@@ -25190,9 +25236,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::invoices that are not dunned are skipped",
@@ -25202,9 +25250,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the email is written in the reader's language",
@@ -25214,9 +25264,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the email quotes the amount and plan and links to updating the card",
@@ -25226,9 +25278,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the first charge after the trial is worded as such",
@@ -25238,9 +25292,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the first failure records the invoice and sends the payment failed email once",
@@ -25250,9 +25306,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the marketing opt-out does not silence it",
@@ -25262,9 +25320,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the payment intent is asked from Stripe when the payload does not carry it",
@@ -25275,9 +25335,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the payment intent is read from the invoice payments of newer API versions",
@@ -25287,9 +25349,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the state is kept but nothing is sent while drip emails are off",
@@ -25299,9 +25363,11 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "invoices_are_kept_but_nobody_is_written_to_with_the_drip_off_as_in_php"
     },
     {
         "id": "tests/Feature/EstimateTransactionsApiTest.php::it ignores estimates on another account",
@@ -50777,9 +50843,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/PostStripeEventToDiscordTest.php::ignores invoice events other than payment succeeded or failed",
@@ -50789,9 +50857,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/PostStripeEventToDiscordTest.php::ignores trivial subscription updates",
@@ -50801,9 +50871,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/PostStripeEventToDiscordTest.php::labels a scheduled cancellation distinctly from a deletion",
@@ -50813,9 +50885,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/PostStripeEventToDiscordTest.php::posts a cancellation for a deleted subscription with the reason",
@@ -50825,9 +50899,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/PostStripeEventToDiscordTest.php::posts a message for a created subscription with rich fields",
@@ -50837,9 +50913,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/PostStripeEventToDiscordTest.php::posts a single message when Stripe sends both paid and payment_succeeded for one invoice",
@@ -50849,9 +50927,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/PostStripeEventToDiscordTest.php::posts the formatted amount for a succeeded payment",
@@ -50861,9 +50941,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/PostStripeEventToDiscordTest.php::reports the old and new plan on a plan change",
@@ -50873,9 +50955,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/PostStripeEventToDiscordTest.php::reports the status change on a meaningful update",
@@ -50885,9 +50969,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/PostStripeEventToDiscordTest.php::skips a zero-amount payment so only the subscription message is posted",
@@ -50897,9 +50983,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/PostStripeEventToDiscordTest.php::skips duplicate deliveries of the same event id",
@@ -50909,9 +50997,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/PostStripeEventToDiscordTest.php::uses amount_due for a failed payment",
@@ -50921,9 +51011,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/PrefixedApiTokensTest.php::it issues tokens prefixed by the surface their abilities belong to, with a checksum and without the id",

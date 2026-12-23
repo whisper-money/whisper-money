@@ -122,6 +122,12 @@ pub fn text(value: &Value) -> Option<String> {
     value.as_str().map(str::to_owned)
 }
 
+/// A text of Stripe's, none when it is missing or empty.
+#[must_use]
+pub fn filled(value: &Value) -> Option<&str> {
+    value.as_str().filter(|text| !text.is_empty())
+}
+
 /// A Unix time of Stripe's, none when there is none.
 #[must_use]
 pub fn timestamp(value: &Value) -> Option<Timestamp> {

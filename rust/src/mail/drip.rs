@@ -1,7 +1,7 @@
 //! The drip emails (`App\Mail\Drip`): what `DripMail` gives each of them (the sender, the UTM
 //! parameters on every link), the onboarding campaign, the paywall follow-up, the AI consent
-//! follow-up, the monthly summary's two, the inactive readers' two, the bank consent warning and
-//! the day's medals.
+//! follow-up, the monthly summary's two, the inactive readers' two, the bank consent warning,
+//! the day's medals and the two about a payment that failed.
 //!
 //! PHP queues a drip mail on `emails` with `$tries = 5` and a `RateLimited('emails')` middleware;
 //! here the framework's delivery job sends it, as [`super::OnboardingImportLinkEmail`] describes,
@@ -18,10 +18,10 @@ use super::views::{self, WhileAway};
 use super::{MarketingUnsubscribe, one_click_unsubscribe};
 use crate::config::ai_monthly_summary::AiMonthlySummary;
 use crate::config::mail::DripFrom;
-use crate::enums::{CardFormat, CardTheme};
+use crate::enums::{CardFormat, CardTheme, DunningStep};
 use crate::http::handlers::email_unsubscribe;
 use crate::locale::Translations;
-use crate::models::{Achievement, BankingConnection, MonthlySummary, User};
+use crate::models::{Achievement, BankingConnection, FailedInvoice, MonthlySummary, User};
 use crate::parity::PortOf;
 use crate::services::achievements::card::{self, Card};
 use crate::services::achievements::{catalog, progress};
@@ -836,4 +836,112 @@ impl Mailable for AchievementsEmail {
 
 impl PortOf for AchievementsEmail {
     const PHP_CLASS: &'static str = "App\\Mail\\Drip\\AchievementsEmail";
+}
+
+/// `DunningEmail::utmParameters()`: every link of the two dunning emails says which step it was in.
+fn dunning_utm(step: DunningStep) -> String {
+    format!("{}&utm_content={}", utm_parameters("dunning"), step.as_str())
+}
+
+/// What both dunning emails say of `invoice` in the reader's language: `DunningEmail::contentData()`.
+fn dunning_notice<'a>(
+    lines: &Translations,
+    user: &'a User,
+    invoice: &FailedInvoice,
+    step: DunningStep,
+) -> views::DunningNotice<'a> {
+    let plan = match invoice.billing_interval.as_deref() {
+        Some("year") => "Whisper Money annual plan",
+        Some("month") => "Whisper Money monthly plan",
+        _ => "Whisper Money plan",
+    };
+
+    views::DunningNotice {
+        user_name: &user.name,
+        amount: figures::money_in(
+            i64::from(invoice.amount_due),
+            &invoice.currency,
+            &user.formatting_locale(),
+            None,
+        ),
+        plan_name: lines.get(plan),
+        is_first_charge_after_trial: invoice.is_first_charge_after_trial,
+        step,
+    }
+}
+
+/// The card was declined: Stripe will retry, and a new card can be given meanwhile
+/// (`App\Mail\Drip\PaymentFailedEmail`).
+// @parity mailable:App\Mail\Drip\PaymentFailedEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct PaymentFailedEmail {
+    pub user: User,
+    pub invoice: FailedInvoice,
+    pub step: DunningStep,
+}
+
+impl Mailable for PaymentFailedEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let subject = match self.step {
+            DunningStep::FinalNotice => "Last notice: update your card to keep Whisper Money",
+            DunningStep::Reminder | DunningStep::SecondReminder => {
+                "Reminder: your Whisper Money payment is still pending"
+            }
+            DunningStep::First if self.invoice.is_first_charge_after_trial => {
+                "Your first Whisper Money payment didn't go through"
+            }
+            DunningStep::First => "Your Whisper Money payment didn't go through",
+        };
+        // Straight to "update payment method" in Stripe's billing portal.
+        let update_payment_url = format!(
+            "{}?{}&flow=payment_method_update",
+            laravel::url::to("/settings/billing/portal"),
+            dunning_utm(self.step)
+        );
+        let notice = dunning_notice(&lines, &self.user, &self.invoice, self.step);
+        let body = views::drip_payment_failed(&lines, &notice, &update_payment_url);
+
+        Ok(body.into_message(replying_message(lines.get(subject)), &lines))
+    }
+}
+
+impl PortOf for PaymentFailedEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\PaymentFailedEmail";
+}
+
+/// The bank holds the payment until the reader confirms it
+/// (`App\Mail\Drip\PaymentActionRequiredEmail`).
+// @parity mailable:App\Mail\Drip\PaymentActionRequiredEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct PaymentActionRequiredEmail {
+    pub user: User,
+    pub invoice: FailedInvoice,
+    pub step: DunningStep,
+}
+
+impl Mailable for PaymentActionRequiredEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let subject = match self.step {
+            DunningStep::FinalNotice => "Last notice: confirm your Whisper Money payment",
+            DunningStep::Reminder | DunningStep::SecondReminder => "Reminder: confirm your Whisper Money payment",
+            DunningStep::First => "Your bank needs you to confirm your Whisper Money payment",
+        };
+        // Without a payment to confirm (Stripe couldn't be asked for it), the billing portal is the
+        // next best place: it can pay the open invoice and runs the bank's check itself.
+        let utm = dunning_utm(self.step);
+        let confirm_url = self
+            .invoice
+            .confirmation_url(Some(&utm))
+            .unwrap_or_else(|| format!("{}?{utm}", laravel::url::to("/settings/billing/portal")));
+        let notice = dunning_notice(&lines, &self.user, &self.invoice, self.step);
+        let body = views::drip_payment_action_required(&lines, &notice, &confirm_url);
+
+        Ok(body.into_message(replying_message(lines.get(subject)), &lines))
+    }
+}
+
+impl PortOf for PaymentActionRequiredEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\PaymentActionRequiredEmail";
 }

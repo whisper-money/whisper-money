@@ -1,5 +1,7 @@
 //! Listeners of the events in [`crate::events`] that ports a PHP listener.
 
+use std::time::Duration;
+
 use laravel::db::values;
 use laravel::event::{Event, listener};
 use laravel::model::update;
@@ -12,9 +14,11 @@ use serde_json::Value;
 use crate::actions::cashier_webhooks;
 use crate::actions::default_categories::create_default_categories;
 use crate::config::mail::DripEmails;
+use crate::config::services::Services;
 use crate::enums::{CategorySource, UpsellSource};
 use crate::events::{
     Login, Registered, TransactionCreated, TransactionDeleted, TransactionUpdated, Verified, WebhookHandled,
+    WebhookReceived,
 };
 use crate::http::handlers::php_empty;
 use crate::http::middleware::current_language;
@@ -34,7 +38,10 @@ use crate::services::error_tracking;
 use crate::services::forecast::{audience, matcher};
 use crate::services::resend::ResendService;
 use crate::services::stripe::Stripe;
-use crate::services::stripe_subscription::timestamp;
+use crate::services::stripe_invoice::InvoicePayload;
+use crate::services::stripe_subscription::{filled, timestamp};
+use crate::services::{discord, dunning, stripe_announcement};
+use crate::support::php_cache::PhpValues;
 
 /// Reports each failed attempt of a job, as PHP's worker does. The framework reports only the one a
 /// job fails for good with, and logs a warning for the ones it retries. A timeout kills PHP's worker
@@ -296,6 +303,53 @@ pub async fn categorize_transaction_with_ai(event: Event<TransactionCreated>) ->
     Ok(())
 }
 
+/// How long a webhook announced on Discord is remembered.
+const ANNOUNCED_FOR: Duration = Duration::from_hours(24);
+
+/// Tells the team's Discord channel about the subscriptions and payments Stripe reports, on the
+/// queue: `App\Listeners\PostStripeEventToDiscord`. Stripe sends a webhook again until it is
+/// answered and the queue may retry the job, so the first to claim the event's id announces it.
+// @parity listener:App\Listeners\PostStripeEventToDiscord@handle
+#[listener(queued, tries = 3)]
+pub async fn post_stripe_event_to_discord(event: Event<WebhookReceived>) -> laravel::Result<()> {
+    let payload = &event.payload;
+    let Some(name) = payload["type"].as_str() else {
+        return Ok(());
+    };
+    if let Some(id) = filled(&payload["id"])
+        && !PhpValues::database()?
+            .claim(&format!("discord:stripe-event:{id}"), ANNOUNCED_FOR)
+            .await?
+    {
+        return Ok(());
+    }
+    let Some(embed) = stripe_announcement::embed(name, payload).await else {
+        return Ok(());
+    };
+
+    let webhook_url = Services::current().await?.discord_webhook_url;
+    discord::send(webhook_url.as_deref(), "", vec![embed]).await
+}
+
+/// Keeps the invoices Stripe can't collect in step with it, and queues the first email about each:
+/// `App\Listeners\SyncFailedInvoicesFromStripe`.
+// @parity listener:App\Listeners\SyncFailedInvoicesFromStripe@handle
+#[listener]
+pub async fn sync_failed_invoices_from_stripe(event: Event<WebhookReceived>) -> laravel::Result<()> {
+    let object = &event.payload["data"]["object"];
+    let id = object["id"].as_str().unwrap_or_default();
+
+    match event.payload["type"].as_str().unwrap_or_default() {
+        "invoice.payment_failed" => dunning::record_failure(InvoicePayload(object)).await,
+        "invoice.payment_action_required" => dunning::record_action_required(InvoicePayload(object)).await,
+        "invoice.paid" | "invoice.payment_succeeded" | "invoice.voided" | "invoice.marked_uncollectible" => {
+            dunning::resolve_invoice(id).await
+        }
+        "customer.subscription.deleted" => dunning::resolve_subscription(id).await,
+        _ => Ok(()),
+    }
+}
+
 /// Keeps the local pause window in step with Stripe's `pause_collection`, so a pause set or lifted
 /// elsewhere (Stripe's dashboard, the automatic resume) counts here too:
 /// `App\Listeners\SyncSubscriptionPauseFromStripe`.
@@ -457,7 +511,7 @@ fn starts_subscription(payload: &Value) -> bool {
 
 /// The local copy of the subscription a webhook is about.
 async fn subscription_named_by(object: &Value) -> laravel::Result<Option<Subscription>> {
-    let Some(stripe_id) = object["id"].as_str().filter(|id| !id.is_empty()) else {
+    let Some(stripe_id) = filled(&object["id"]) else {
         return Ok(None);
     };
 

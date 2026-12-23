@@ -5,7 +5,7 @@ use laravel::time::civil::Date;
 
 use super::inline_css;
 use super::markdown::{ButtonColor, MarkdownMail, MedalCard, escape};
-use crate::enums::BudgetNotificationType;
+use crate::enums::{BudgetNotificationType, DunningStep};
 use crate::locale::Translations;
 use crate::support::dates::short_month_day;
 
@@ -529,6 +529,121 @@ pub fn drip_connection_expiring(
             &[("provider", provider)],
         ))
         .lines(&founders_signature(lines))
+}
+
+/// What the two emails about a payment that failed say of it.
+#[derive(Clone, Debug)]
+pub struct DunningNotice<'a> {
+    pub user_name: &'a str,
+    pub amount: String,
+    pub plan_name: String,
+    pub is_first_charge_after_trial: bool,
+    pub step: DunningStep,
+}
+
+impl DunningNotice<'_> {
+    /// The email's heading and its opening line, which quotes the amount and the plan.
+    fn opening(&self, lines: &Translations, heading: &str, line: &str) -> MarkdownMail {
+        MarkdownMail::new()
+            .heading(&lines.line_with(heading, &[("name", self.user_name)]))
+            .line(&lines.line_with(line, &[("amount", &self.amount), ("plan", &self.plan_name)]))
+    }
+}
+
+/// `mail.drip.payment-failed`: the card was declined, and `update_payment_url` takes another.
+#[must_use]
+pub fn drip_payment_failed(lines: &Translations, notice: &DunningNotice<'_>, update_payment_url: &str) -> MarkdownMail {
+    let mail = match notice.step {
+        DunningStep::FinalNotice => notice.opening(
+            lines,
+            "Last notice about your payment, :name",
+            "Hi! It's Víctor and Álvaro, the founders of Whisper Money. This is our last reminder: we still couldn't charge :amount for your :plan. We'll make the last attempts in the coming days, and if those fail too, your subscription will be canceled and bank sync and AI categorization will stop. Everything you've imported stays yours.",
+        ),
+        DunningStep::Reminder | DunningStep::SecondReminder => notice.opening(
+            lines,
+            "Your payment is still pending, :name",
+            "Hi! It's Víctor and Álvaro, the founders of Whisper Money. We still haven't been able to charge :amount for your :plan. We'll keep trying for a while longer, and you keep full access in the meantime.",
+        ),
+        DunningStep::First => {
+            let (heading, line) = if notice.is_first_charge_after_trial {
+                (
+                    "Your first payment didn't go through, :name",
+                    "Hi! It's Víctor and Álvaro, the founders of Whisper Money. Your free trial has ended, and when we tried to charge the first payment of :amount for your :plan, your bank declined the card.",
+                )
+            } else {
+                (
+                    "Your payment didn't go through, :name",
+                    "Hi! It's Víctor and Álvaro, the founders of Whisper Money. We tried to charge :amount for your :plan, and your bank declined the card.",
+                )
+            };
+            notice
+                .opening(lines, heading, line)
+                .line(&lines.get("It happens, usually because of a temporary limit or not enough funds on the day. We will try again automatically over the coming days, and you keep full access to Whisper Money in the meantime."))
+        }
+    };
+    let mail = mail
+        .line(&lines.get("Card changed or about to? Update your payment method and we'll use it for the next attempt."))
+        .button(
+            &lines.get("Update payment method"),
+            update_payment_url,
+            ButtonColor::Primary,
+        );
+    let mail =
+        if notice.step == DunningStep::FinalNotice {
+            mail
+        } else {
+            mail.line(&lines.get(
+                "Already sorted it out with your bank? Then there is nothing to do: the next retry will go through.",
+            ))
+        };
+
+    dunning_closing(mail, lines)
+}
+
+/// `mail.drip.payment-action-required`: the bank holds the payment until it is confirmed at
+/// `confirm_url`.
+#[must_use]
+pub fn drip_payment_action_required(
+    lines: &Translations,
+    notice: &DunningNotice<'_>,
+    confirm_url: &str,
+) -> MarkdownMail {
+    let mail = match notice.step {
+        DunningStep::FinalNotice => notice.opening(
+            lines,
+            "Last notice: your payment still needs confirming, :name",
+            "Hi! It's Víctor and Álvaro, the founders of Whisper Money. This is our last reminder: the payment of :amount for your :plan still needs your confirmation. If it isn't confirmed in the coming days, your subscription will be canceled and bank sync and AI categorization will stop. Everything you've imported stays yours.",
+        ),
+        DunningStep::Reminder | DunningStep::SecondReminder => notice.opening(
+            lines,
+            "Your payment is still waiting for you, :name",
+            "Hi! It's Víctor and Álvaro, the founders of Whisper Money. The payment of :amount for your :plan still needs your confirmation. Until your bank gets it, the payment can't go through, and retrying on our side won't change that.",
+        ),
+        DunningStep::First => {
+            let line = if notice.is_first_charge_after_trial {
+                "Hi! It's Víctor and Álvaro, the founders of Whisper Money. Your free trial has ended, and your bank wants you to confirm the first payment of :amount for your :plan before it goes through."
+            } else {
+                "Hi! It's Víctor and Álvaro, the founders of Whisper Money. Your bank wants you to confirm the payment of :amount for your :plan before it goes through."
+            };
+            notice
+                .opening(lines, "Your bank needs you to confirm a payment, :name", line)
+                .line(&lines.get("It's a security check (3D Secure) that only you can complete, so we can't retry it for you. You keep full access to Whisper Money in the meantime."))
+        }
+    };
+
+    dunning_closing(
+        mail.line(&lines.get("It takes a minute: open the link and approve the payment in your banking app or with the code your bank sends you."))
+            .button(&lines.get("Confirm payment"), confirm_url, ButtonColor::Primary),
+        lines,
+    )
+}
+
+fn dunning_closing(mail: MarkdownMail, lines: &Translations) -> MarkdownMail {
+    mail.line(
+        &lines
+            .get("If something isn't working for you, reply to this email and tell us. We read every reply ourselves."),
+    )
+    .lines(&signed_by(lines, "Víctor & Álvaro"))
 }
 
 /// What `mail.monthly-savings-goal-reminder` shows: how far along each goal is, never an amount.

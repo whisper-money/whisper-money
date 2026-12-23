@@ -4,8 +4,8 @@
 //! nothing.
 //!
 //! Each does the same again when Stripe sends its event again. A subscription and its items are
-//! written together, which PHP doesn't do: here a client that hangs up stops the request half way,
-//! and a subscription left without items would never get them from the same event.
+//! written together, which PHP doesn't do: one left without items, should the write stop half way,
+//! would never get them from the same event.
 
 use laravel::db;
 use laravel::model::{create, update};

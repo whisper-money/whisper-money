@@ -1,7 +1,7 @@
 //! The drip email jobs (`App\Jobs\Drip`): [`deliver`] is what `SendDripEmailJob::handle()` does for
 //! every one of them, and below it the onboarding campaign, the paywall follow-up, the inactive
-//! readers' two, the bank consent warning, the AI consent follow-up, the monthly summary's two and
-//! the day's medals.
+//! readers' two, the bank consent warning, the AI consent follow-up, the monthly summary's two,
+//! the day's medals and the two about a payment that failed.
 //!
 //! The queue reads a job's models again when it runs, as PHP's `SerializesModels` does, so a
 //! summary whose analysis was written in between is sent with it; one whose row is gone fails the
@@ -16,14 +16,18 @@ use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 use serde::Serialize;
 
-use crate::enums::DripEmailType;
+use crate::enums::{DripEmailType, DunningStep};
 use crate::mail::drip::{
     AchievementsEmail, AiConsentFollowUpEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail,
     InactiveBankedEmail, InactiveNoBankEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail,
-    OnboardingReminderEmail, PaywallFollowUpEmail, PromoCodeEmail, WelcomeEmail,
+    OnboardingReminderEmail, PaymentActionRequiredEmail, PaymentFailedEmail, PaywallFollowUpEmail, PromoCodeEmail,
+    WelcomeEmail,
 };
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Achievement, BankingConnection, MonthlySummary, Space, Transaction, User, UserMailLog};
+use crate::models::subscription::stripe_status;
+use crate::models::{
+    Achievement, BankingConnection, FailedInvoice, MonthlySummary, Space, Transaction, User, UserMailLog,
+};
 use crate::notifications::MonthlySummaryReady;
 use crate::parity::PortOf;
 use crate::queue::EMAILS;
@@ -742,4 +746,126 @@ impl DripEmail for SendAchievementsEmailJob {
 
 impl PortOf for SendAchievementsEmailJob {
     const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendAchievementsEmailJob";
+}
+
+/// A drip job about a failed invoice (`SendDunningEmailJob`): one email per invoice and step.
+macro_rules! dunning_job {
+    ($(#[$attribute:meta])* $name:ident => $php_class:literal) => {
+        $(#[$attribute])*
+        #[derive(Queueable, Serialize)]
+        pub struct $name {
+            pub user: User,
+            pub invoice: FailedInvoice,
+            pub step: DunningStep,
+        }
+
+        // The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+        #[job(queue = "emails", tries = 5, fail_when_missing_models)]
+        impl $name {
+            async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+                deliver(&self.user, &self, attempt).await
+            }
+        }
+
+        impl PortOf for $name {
+            const PHP_CLASS: &'static str = $php_class;
+        }
+    };
+}
+
+fn dunning_identifier(invoice: &FailedInvoice, step: DunningStep) -> String {
+    format!("{}:{}", invoice.stripe_invoice_id, step.as_str())
+}
+
+/// Whether the invoice is still owed and its subscription still alive, checked at send time. The
+/// first email goes out in `first_email_statuses`; a reminder only while Stripe is still retrying,
+/// which is what `past_due` means, and not to someone who already chose to leave.
+async fn is_still_dunned(
+    invoice: &FailedInvoice,
+    step: DunningStep,
+    first_email_statuses: &[&str],
+) -> laravel::Result<bool> {
+    if !invoice.is_open() {
+        return Ok(false);
+    }
+    let Some(subscription) = invoice.subscription().first().await? else {
+        return Ok(false);
+    };
+
+    Ok(if step.is_reminder() {
+        subscription.is_past_due() && !subscription.is_canceled()
+    } else {
+        !subscription.has_ended() && first_email_statuses.contains(&subscription.stripe_status.as_str())
+    })
+}
+
+// @parity job:App\Jobs\Drip\SendPaymentFailedEmailJob
+dunning_job! {
+    /// The card was declined (`App\Jobs\Drip\SendPaymentFailedEmailJob`).
+    SendPaymentFailedEmailJob => "App\\Jobs\\Drip\\SendPaymentFailedEmailJob"
+}
+
+impl DripEmail for SendPaymentFailedEmailJob {
+    type Mail = PaymentFailedEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::PaymentFailed
+    }
+
+    fn email_identifier(&self) -> String {
+        dunning_identifier(&self.invoice, self.step)
+    }
+
+    /// Stripe reports a payment that needs the bank's confirmation as a failure too; the
+    /// confirmation email covers that one, so a card never declined is not called declined. The
+    /// first email waits for `past_due`, which also keeps it from a customer whose payment went
+    /// through before a late failure arrived, and from an `incomplete` subscription, whose checkout
+    /// shows the decline itself.
+    async fn should_send(&self, _user: &User) -> laravel::Result<bool> {
+        Ok(self.invoice.action_required_at.is_none()
+            && is_still_dunned(&self.invoice, self.step, &[stripe_status::PAST_DUE]).await?)
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<PaymentFailedEmail> {
+        Ok(PaymentFailedEmail {
+            user: user.clone(),
+            invoice: self.invoice.clone(),
+            step: self.step,
+        })
+    }
+}
+
+// @parity job:App\Jobs\Drip\SendPaymentActionRequiredEmailJob
+dunning_job! {
+    /// The bank holds the payment for a 3D Secure confirmation
+    /// (`App\Jobs\Drip\SendPaymentActionRequiredEmailJob`).
+    SendPaymentActionRequiredEmailJob => "App\\Jobs\\Drip\\SendPaymentActionRequiredEmailJob"
+}
+
+impl DripEmail for SendPaymentActionRequiredEmailJob {
+    type Mail = PaymentActionRequiredEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::PaymentActionRequired
+    }
+
+    fn email_identifier(&self) -> String {
+        dunning_identifier(&self.invoice, self.step)
+    }
+
+    /// A renewal the bank holds leaves the subscription `past_due`; a first payment held outside
+    /// checkout leaves it `incomplete`, and either way only the customer can release it.
+    async fn should_send(&self, _user: &User) -> laravel::Result<bool> {
+        let statuses = [stripe_status::PAST_DUE, stripe_status::INCOMPLETE];
+
+        is_still_dunned(&self.invoice, self.step, &statuses).await
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<PaymentActionRequiredEmail> {
+        Ok(PaymentActionRequiredEmail {
+            user: user.clone(),
+            invoice: self.invoice.clone(),
+            step: self.step,
+        })
+    }
 }

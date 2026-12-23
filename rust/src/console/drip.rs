@@ -2,6 +2,8 @@
 //! inactive readers and to those whose bank consent runs out, and `email:test-scheduled-drip`,
 //! which queues the onboarding campaign for one user by hand.
 
+use std::time::Duration;
+
 use laravel::console::{Console, command};
 use laravel::db::{self, Condition};
 use laravel::model::Relation;
@@ -10,14 +12,17 @@ use laravel::time::ToSpan;
 
 use crate::config::accounts::Accounts;
 use crate::config::mail::DripEmails;
-use crate::enums::{BankingConnectionStatus, BankingProvider, DripEmailType};
+use crate::enums::{BankingConnectionStatus, BankingProvider, DripEmailType, DunningStep};
 use crate::jobs::drip::{
     SendConnectionExpiringEmailJob, SendFeedbackEmailJob, SendImportHelpEmailJob, SendInactiveBankedEmailJob,
     SendInactiveNoBankEmailJob, SendOnboardingReminderEmailJob, SendPaywallFollowUpEmailJob, SendPromoCodeEmailJob,
     SendWelcomeEmailJob,
 };
 use crate::models::concerns::SoftDeletes;
-use crate::models::{BankingConnection, EXPIRY_WARNING_DAYS, User, UserMailLog};
+use crate::models::subscription::stripe_status;
+use crate::models::{BankingConnection, EXPIRY_WARNING_DAYS, FailedInvoice, Subscription, User, UserMailLog};
+use crate::services::dunning;
+use crate::support::dates::{app_date, utc};
 
 /// The onboarding campaign's emails, which `--force` forgets were sent.
 const ONBOARDING_EMAILS: [DripEmailType; 5] = [
@@ -297,6 +302,62 @@ pub async fn send_connection_expiring_emails(console: &mut Console) -> laravel::
     }
 
     console.info(format!("Queued {queued} connection-expiring email(s)."));
+
+    Ok(())
+}
+
+/// Stripe gives up after three weeks; a row still open well past that missed the webhook that closed
+/// it and is not worth an email.
+const DUNNING_GIVES_UP_AFTER_DAYS: i32 = 30;
+
+/// Remind users whose subscription payment failed, on days 3, 7 and 14 of Stripe's retries
+///
+/// Everything comes from the rows the webhooks keep up to date, so the run never asks Stripe. The
+/// job checks the invoice and subscription again and drops a step it already sent.
+// @parity command:email:payment-failed-reminders
+#[command("email:payment-failed-reminders")]
+pub async fn send_payment_failed_reminders(console: &mut Console) -> laravel::Result<()> {
+    if !DripEmails::enabled().await? {
+        console.info("Drip emails are disabled. Nothing to do.");
+        return Ok(());
+    }
+
+    let now = laravel::now().timestamp();
+    let today = app_date(now);
+    let first_reminder = DunningStep::Reminder.days_after_failure();
+    let failed_before = utc(today.saturating_sub((first_reminder - 1).days()).at(0, 0, 0, 0));
+    let readers = User::excluding_shared_accounts(&Accounts::current().await?) & User::not_deleted();
+    let invoices = FailedInvoice::query()
+        .filter(
+            FailedInvoice::open()
+                & FailedInvoice::first_failed_at.lt(failed_before)
+                & FailedInvoice::first_failed_at.gt(now - (DUNNING_GIVES_UP_AFTER_DAYS * 24).hours())
+                & FailedInvoice::subscription.exists_where(
+                    Subscription::stripe_status.eq(stripe_status::PAST_DUE) & Subscription::ends_at.is_null(),
+                )
+                & FailedInvoice::user.exists_where(readers),
+        )
+        .order_by(FailedInvoice::id)
+        .get()
+        .await?;
+
+    let mut queued = 0;
+    for invoice in invoices {
+        // Calendar days, so a failure late in the day is not reminded a day later than one in the
+        // morning.
+        let days = (today - app_date(invoice.first_failed_at)).get_days();
+        let (Some(step), Some(user)) = (
+            DunningStep::reminder_due_after(days),
+            User::find(invoice.user_id).await?,
+        ) else {
+            continue;
+        };
+
+        dunning::queue_email(invoice, user, step, Duration::ZERO).await?;
+        queued += 1;
+    }
+
+    console.info(format!("Queued {queued} payment-failed reminder(s)."));
 
     Ok(())
 }

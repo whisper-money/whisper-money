@@ -39,7 +39,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<R
             paymentConfirmationUrl => user
                 .payment_awaiting_confirmation()
                 .await?
-                .and_then(|invoice| invoice.confirmation_url()),
+                .and_then(|invoice| invoice.confirmation_url(None)),
             subscription => subscription,
         },
     )

@@ -166,6 +166,8 @@ async fn webhooks_do_what_php_does(app: Application) -> laravel::Result<()> {
     let fixture: Value = serde_json::from_str(FIXTURE)?;
     let secret = fixture["secret"].as_str().expect("a secret");
     app.travel_to("2026-12-01T10:00:00Z".parse::<Timestamp>()?);
+    // What the webhooks queue (the message to Discord) is `dunning_parity.rs`'s to check.
+    let _queue = laravel::queue::fake();
     let mut mismatches = Vec::new();
     let (mut steps, mut requests) = (0, 0);
 

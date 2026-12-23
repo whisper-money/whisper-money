@@ -11075,5 +11075,235 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
         "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::a missed run sends only the latest step due": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::a payment waiting on the bank is reminded to confirm, not to change card": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::days are counted on the calendar, not in hours since the failure": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::each step goes out once per invoice however often the command runs": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::nothing goes out once the invoice is paid or voided": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::nothing goes out once the subscription is no longer retrying": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::nothing is sent while drip emails are switched off": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent",
+        "covered_by": "invoices_are_kept_but_nobody_is_written_to_with_the_drip_off_as_in_php"
+    },
+    "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::the right reminder goes out on the right day": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::the sequence walks through every step over the retry window": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the daily reminders over a month of failing payments, with the jobs queued and the mails sent",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a confirmation asked for during checkout sends nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a deleted subscription closes its rows": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a failure arriving after the invoice was paid does not reopen it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a failure arriving after the payment went through sends nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a first payment held by the bank outside checkout asks for the confirmation": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a late redelivery of an earlier retry does not wind the attempt count back": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a later retry failing updates the invoice without another email": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a payload of an invoice no longer open opens nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a payment needing 3D Secure sends the confirmation email instead of the declined one": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a renewal still carrying the checkout tag is not mistaken for checkout": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a subscription created without a trial is not told its trial ended": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a user without a local subscription is skipped": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::an incomplete subscription is left to checkout, which shows the decline": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::an invoice first seen on a later retry keeps Stripe's calendar and gets the first email": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::an invoice paid, voided or written off closes the row": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::invoices that are not dunned are skipped": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the email is written in the reader's language": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the email quotes the amount and plan and links to updating the card": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the first charge after the trial is worded as such": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the first failure records the invoice and sends the payment failed email once": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the marketing opt-out does not silence it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the payment intent is asked from Stripe when the payload does not carry it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the payment intent is read from the invoice payments of newer API versions": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the state is kept but nothing is sent while drip emails are off": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the same webhooks over HTTP, with the invoices, jobs and mails they leave",
+        "covered_by": "invoices_are_kept_but_nobody_is_written_to_with_the_drip_off_as_in_php"
+    },
+    "tests/Feature/PostStripeEventToDiscordTest.php::ignores events outside the handled list": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/PostStripeEventToDiscordTest.php::ignores invoice events other than payment succeeded or failed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/PostStripeEventToDiscordTest.php::ignores trivial subscription updates": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/PostStripeEventToDiscordTest.php::labels a scheduled cancellation distinctly from a deletion": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/PostStripeEventToDiscordTest.php::posts a cancellation for a deleted subscription with the reason": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/PostStripeEventToDiscordTest.php::posts a message for a created subscription with rich fields": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/PostStripeEventToDiscordTest.php::posts a single message when Stripe sends both paid and payment_succeeded for one invoice": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/PostStripeEventToDiscordTest.php::posts the formatted amount for a succeeded payment": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/PostStripeEventToDiscordTest.php::reports the old and new plan on a plan change": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/PostStripeEventToDiscordTest.php::reports the status change on a meaningful update": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/PostStripeEventToDiscordTest.php::skips a zero-amount payment so only the subscription message is posted": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/PostStripeEventToDiscordTest.php::skips duplicate deliveries of the same event id": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/PostStripeEventToDiscordTest.php::uses amount_due for a failed payment": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     }
 }
