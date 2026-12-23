@@ -488,7 +488,7 @@ impl<'a> Validator<'a> {
         let Some(root) = self.input.get(head) else {
             return self;
         };
-        let master = Value::Object([(head.to_owned(), root.clone())].into_iter().collect());
+        let master = Value::Object([(head.to_owned(), with_escaped_keys(root))].into_iter().collect());
         let exact = wildcard_regex(pattern, true);
         let leaves: Vec<(String, Value)> = dotted(&master)
             .into_iter()
@@ -501,7 +501,7 @@ impl<'a> Validator<'a> {
                 .filter(|(key, _)| *key != attribute)
                 .map(|(_, value)| value)
                 .collect();
-            self.attribute(&attribute, value_at(&master, &attribute), &siblings, rules);
+            self.attribute(&unescaped(&attribute), value_at(&master, &attribute), &siblings, rules);
         }
 
         self
@@ -651,6 +651,16 @@ impl<'a> Validator<'a> {
     #[must_use]
     pub fn passes(&self) -> bool {
         self.errors.is_empty()
+    }
+
+    /// The first message of a field whose name starts so (`$validator->errors()->first('field*')`).
+    #[must_use]
+    pub fn first_error(&self, prefix: &str) -> Option<&str> {
+        self.errors
+            .iter()
+            .find(|(field, _)| field.starts_with(prefix))
+            .and_then(|(_, messages)| messages.first())
+            .map(String::as_str)
     }
 
     /// The `422` when anything failed.
@@ -876,6 +886,37 @@ fn expanded_attributes(pattern: &str, master: &Value) -> IndexSet<String> {
     }
 
     attributes
+}
+
+/// A value whose keys hold no dot and aren't empty, so the dotted paths below reach every one of
+/// them: a sender could otherwise hide an item from its rules (`Validator::parseData`). No two keys
+/// become the same one.
+fn with_escaped_keys(value: &Value) -> Value {
+    match value {
+        Value::Array(items) => Value::Array(items.iter().map(with_escaped_keys).collect()),
+        Value::Object(fields) => Value::Object(
+            fields
+                .iter()
+                .map(|(key, value)| (escaped(key), with_escaped_keys(value)))
+                .collect(),
+        ),
+        _ => value.clone(),
+    }
+}
+
+fn escaped(key: &str) -> String {
+    if key.is_empty() {
+        return "\u{1}3".to_owned();
+    }
+
+    key.replace('\u{1}', "\u{1}1").replace('.', "\u{1}2")
+}
+
+fn unescaped(attribute: &str) -> String {
+    attribute
+        .replace("\u{1}3", "")
+        .replace("\u{1}2", ".")
+        .replace("\u{1}1", "\u{1}")
 }
 
 /// `Arr::dot`: every leaf under its dotted key, an empty list or object being a leaf.
@@ -1161,6 +1202,26 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn a_wildcard_rule_reaches_an_item_whatever_its_key() {
+        // The attributes PHP's validator fails for each.
+        for (items, failing) in [
+            (json!({ "": "x" }), &["ids."][..]),
+            (json!({ ".b": "x" }), &["ids..b"]),
+            (json!({ "a.b": "x", "a": 1 }), &["ids.a.b"]),
+            (json!({ "a.": "x", "*": "x" }), &["ids.a.", "ids.*"]),
+            (json!({ "": { "q": "x" } }), &["ids."]),
+            (json!({ "\u{1}2": 1, ".": "x" }), &["ids.."]),
+            (json!({ "\u{1}3": 1, "": "x" }), &["ids."]),
+        ] {
+            let errors = errors_of(json!({ "ids": items }), |validator| {
+                validator.items("ids", &[Rule::Integer]);
+            });
+            let failed: Vec<&str> = errors.iter().map(|(field, _)| field.as_str()).collect();
+            assert_eq!(failed, failing, "{items}");
+        }
+    }
 
     #[test]
     fn a_list_field_counts_items_in_its_message_even_for_text() {

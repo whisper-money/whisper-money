@@ -13,6 +13,8 @@ use crate::enums::OAuthScope;
 use crate::http::handlers::translate;
 use crate::models::{User, php_date};
 use crate::services::oauth::DEADLOCK_ATTEMPTS;
+use crate::services::oauth::clients::stored_redirect_uris;
+use crate::support::php_url::PhpUrl;
 
 /// `mcp.verified_apps`: the verified app's name, and the exact hosts it redirects to.
 const VERIFIED_APPS: [(&str, &[&str]); 3] = [
@@ -214,7 +216,7 @@ fn scope_labels(tokens: &[HeldToken]) -> Vec<String> {
 }
 
 fn redirect_uris_of(client: &Client) -> Vec<String> {
-    serde_json::from_str(&client.redirect_uris).unwrap_or_default()
+    stored_redirect_uris(&client.redirect_uris)
 }
 
 /// `VerifiedOAuthApps::nameFor`: the verified app every one of the redirect URIs belongs to.
@@ -233,70 +235,35 @@ pub fn verified_name_for(redirect_uris: &[String]) -> Option<&'static str> {
 /// Whether the URI is `https` on the default port, with no credentials, and its host is exactly
 /// one of the hosts (no subdomains).
 fn reaches_only(uri: &str, hosts: &[&str]) -> bool {
-    let Some(parts) = UrlParts::parse(uri) else {
+    let Some(parts) = PhpUrl::parse(uri) else {
         return false;
     };
 
-    parts.scheme.eq_ignore_ascii_case("https")
-        && !parts.has_credentials
+    parts.scheme.is_some_and(|scheme| scheme.eq_ignore_ascii_case("https"))
+        && parts.user.is_none()
         && parts.port.is_none_or(|port| port == 443)
-        && hosts.contains(&parts.host.to_ascii_lowercase().as_str())
+        && parts
+            .host
+            .is_some_and(|host| hosts.contains(&host.to_ascii_lowercase().as_str()))
 }
 
 /// `RedirectTarget::display`: `scheme://host[:port]` for a URI with a host, or the whole URI when
 /// it has none (a custom scheme such as `myapp:callback`).
 #[must_use]
 pub fn redirect_target(uri: &str) -> String {
-    match UrlParts::parse(uri) {
-        Some(parts) => match parts.port {
-            Some(port) => format!("{}://{}:{port}", parts.scheme, parts.host),
-            None => format!("{}://{}", parts.scheme, parts.host),
-        },
-        None => uri.to_owned(),
-    }
-}
+    let Some(PhpUrl {
+        scheme: Some(scheme),
+        host: Some(host),
+        port,
+        ..
+    }) = PhpUrl::parse(uri)
+    else {
+        return uri.to_owned();
+    };
 
-/// The parts of a URI PHP's `parse_url` reads, for one with a scheme and a host. A port that isn't
-/// a number makes `parse_url` fail, and so this.
-struct UrlParts<'a> {
-    scheme: &'a str,
-    host: &'a str,
-    port: Option<u16>,
-    has_credentials: bool,
-}
-
-impl<'a> UrlParts<'a> {
-    fn parse(uri: &'a str) -> Option<Self> {
-        let (scheme, rest) = uri.split_once("://")?;
-        let valid_scheme = |c: char| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.');
-        if scheme.is_empty() || !scheme.chars().all(valid_scheme) {
-            return None;
-        }
-        let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
-        let (has_credentials, address) = match authority.rsplit_once('@') {
-            Some((_, address)) => (true, address),
-            None => (false, authority),
-        };
-        let port_at = if address.starts_with('[') {
-            address.find("]:").map(|at| at + 1)
-        } else {
-            address.rfind(':')
-        };
-        let (host, port) = match port_at {
-            Some(at) if at + 1 == address.len() => (&address[..at], None),
-            Some(at) => (&address[..at], Some(address[at + 1..].parse().ok()?)),
-            None => (address, None),
-        };
-        if host.is_empty() {
-            return None;
-        }
-
-        Some(Self {
-            scheme,
-            host,
-            port,
-            has_credentials,
-        })
+    match port {
+        Some(port) => format!("{scheme}://{host}:{port}"),
+        None => format!("{scheme}://{host}"),
     }
 }
 

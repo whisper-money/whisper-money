@@ -47,6 +47,8 @@ mod hashing;
 mod mysql_date_parity;
 #[path = "../oauth_access_tokens_parity.rs"]
 mod oauth_access_tokens_parity;
+#[path = "../oauth_registration_parity.rs"]
+mod oauth_registration_parity;
 #[path = "../oauth_server.rs"]
 mod oauth_server;
 #[path = "../oauth_server_parity.rs"]

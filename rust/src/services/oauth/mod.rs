@@ -9,6 +9,7 @@ pub mod grants;
 pub mod keys;
 pub mod parameters;
 pub mod refusal;
+pub mod registration;
 pub mod tokens;
 pub mod transient_token;
 

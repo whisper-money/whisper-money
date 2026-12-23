@@ -2605,8 +2605,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/oauth/registration.rs:14"
         },
         {
             "id": "config:mcp.verified_apps",
@@ -19775,8 +19775,8 @@
                 "middleware": [],
                 "vendor": "laravel/mcp"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/oauth/client.rs:13"
         },
         {
             "id": "route:POST /oauth/token",

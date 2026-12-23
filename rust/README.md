@@ -114,7 +114,9 @@ code, and `tests/oauth_access_tokens_parity.rs` checks it against tokens Passpor
 
 A token with `api:use` alone opens `/api/v1`, and one with `mcp:use` opens `/mcp/oauth`, which
 answers `501` past the token check until the MCP server is ported. The discovery documents
-(`/.well-known/oauth-*`) are served; registering clients (`/oauth/register`) is still PHP's.
+(`/.well-known/oauth-*`) are served, and apps register themselves at `/oauth/register`, whose allowlist
+of redirect hosts is in `src/services/oauth/registration.rs`: a host added to `mcp.redirect_domains`
+in `config/mcp.php` before the cutover has to be added there too.
 
 `/oauth/authorize` and `/oauth/token` issue codes and tokens in Passport's own format, so a code or
 a refresh token from one backend works on the other. That takes the same private key
