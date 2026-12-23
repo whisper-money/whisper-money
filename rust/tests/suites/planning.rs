@@ -73,6 +73,8 @@ mod forecast_review_count;
 mod forecast_review_parity;
 #[path = "../forecast_rows.rs"]
 mod forecast_rows;
+#[path = "../forecast_simulation_parity.rs"]
+mod forecast_simulation_parity;
 #[path = "../forecast_snapshots.rs"]
 mod forecast_snapshots;
 #[path = "../forecast_spike_answers.rs"]

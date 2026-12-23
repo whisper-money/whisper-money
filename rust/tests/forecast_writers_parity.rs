@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use crate::support::{first_difference, replay};
 use app::enums::ForecastFrequency;
 use app::models::{ForecastItem, User};
-use app::services::forecast::item_writer::{self, NewForecastLine};
+use app::services::forecast::item_writer::{self, ItemEdit, NewForecastLine};
 use app::services::forecast::suggestions::ForecastCandidate;
 use app::services::forecast::{calendar, drift, edit_window, line_writer, start_over};
 use laravel::db;
@@ -119,28 +119,20 @@ async fn step(user: &User, space_id: Uuid, step: &Value, labels: &mut Labels) ->
             let created = item_writer::create(user, space_id, new_line(&step["line"])).await?;
             labels.register(created.id)
         }
-        "changeOccurrence" => {
-            let item = ForecastItem::find(labels.resolve(&step["item"]))
-                .await?
-                .expect("the line");
-            item_writer::change_occurrence(
-                &item,
-                date(&step["date"]),
-                step["amount"].as_i64(),
-                optional_date(&step["movedTo"]),
-            )
-            .await?;
-            Value::Null
-        }
-        "changeFromHere" => {
+        "change" => {
             let item = ForecastItem::find(labels.resolve(&step["item"]))
                 .await?
                 .expect("the line");
             let day = step["day"].as_i64().map(|day| i8::try_from(day).expect("a day"));
             let frequency = (!step["frequency"].is_null()).then(|| enumerated::<ForecastFrequency>(&step["frequency"]));
-            let changed =
-                item_writer::change_from_here(user, item, date(&step["date"]), step["amount"].as_i64(), frequency, day)
-                    .await?;
+            let edit = ItemEdit {
+                from_here: step["fromHere"].as_bool().expect("a flag"),
+                occurrence_date: date(&step["date"]),
+                amount: step["amount"].as_i64(),
+                frequency,
+                day,
+            };
+            let changed = item_writer::change(user, item, &edit).await?;
             labels.register(changed.id)
         }
         "archive" => {
@@ -192,8 +184,14 @@ async fn step(user: &User, space_id: Uuid, step: &Value, labels: &mut Labels) ->
             if let (Some(from), Some(suggestion)) = (from, &suggestion)
                 && edit_window::allows_month(user, &calendar::month_key(from)).await?
             {
-                let changed =
-                    item_writer::change_from_here(user, item, from, Some(suggestion.amount), None, None).await?;
+                let edit = ItemEdit {
+                    from_here: true,
+                    occurrence_date: from,
+                    amount: Some(suggestion.amount),
+                    frequency: None,
+                    day: None,
+                };
+                let changed = item_writer::change(user, item, &edit).await?;
                 accepted = labels.register(changed.id);
             }
             json!({ "suggestion": shown, "from": from, "accepted": accepted })

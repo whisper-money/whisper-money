@@ -6,7 +6,7 @@
  * snapshots, a review completion, alerts and their bell rows. Then a random sequence of what the
  * app does at a random time (month edges and leap days included, Pro or free, in the user's
  * timezone): add a typed line (`ForecastItemWriter::create`), change one occurrence or this one and
- * the following (`changeOccurrence`, `changeFromHere`, rescheduling included), archive a line,
+ * the following (`change`, rescheduling included), archive a line,
  * confirm suggestions (`ForecastLineWriter::fromCandidates`), type a yearly or one-off charge
  * (`manual`), look for the drift suggestion of a line and accept it, read the edit window, start
  * over (`FORECAST_WRITERS=edits` leaves out the review's: confirming, typing in, starting over). Each step's result and the user's forecast tables at the end are recorded, ids of the lines
@@ -34,6 +34,7 @@ use App\Models\Space;
 use App\Models\Transaction;
 use App\Notifications\ForecastAlertRaised;
 use App\Services\Forecast\Data\ForecastCandidate;
+use App\Services\Forecast\Data\ForecastItemEdit;
 use App\Services\Forecast\Data\NewForecastLine;
 use App\Services\Forecast\ForecastCalendar;
 use App\Services\Forecast\ForecastDrift;
@@ -214,21 +215,16 @@ for ($index = 0; $index < 60; $index++) {
                     $line['destination'], $line['external'], ForecastItemSource::from($line['source']), $line['fingerprint'], $line['tolerance'], $line['rules'],
                 ));
                 $step += ['op' => 'create', 'line' => $line, 'result' => $register($created)];
-            } elseif ($roll <= 34) {
-                $item = $items->values()[mt_rand(0, $items->count() - 1)];
-                $date = $maybe(70) ? (string) ($item->frequency === ForecastFrequency::Once ? $item->anchor_date->toDateString() : $item->frequency->occurrence($item->anchor_date->toDateString(), mt_rand(0, 8))) : $randomDay($today, 40);
-                $amount = $maybe(60) ? -mt_rand(1, 900) * 100 : null;
-                $movedTo = $maybe(50) ? ($maybe(20) ? $date : $randomDay($date, 20)) : null;
-                app(ForecastItemWriter::class)->changeOccurrence($item, $date, $amount, $movedTo);
-                $step += ['op' => 'changeOccurrence', 'item' => $label($item->id), 'date' => $date, 'amount' => $amount, 'movedTo' => $movedTo, 'result' => null];
             } elseif ($roll <= 56) {
+                $fromHere = $roll > 34;
                 $item = $items->values()[mt_rand(0, $items->count() - 1)];
-                $date = $maybe(70) ? (string) ($item->frequency === ForecastFrequency::Once ? $item->anchor_date->toDateString() : $item->frequency->occurrence($item->anchor_date->toDateString(), mt_rand(0, 8))) : $randomDay($today, 90);
+                $date = $maybe(70) ? (string) ($item->frequency === ForecastFrequency::Once ? $item->anchor_date->toDateString() : $item->frequency->occurrence($item->anchor_date->toDateString(), mt_rand(0, 8))) : $randomDay($today, $fromHere ? 90 : 40);
                 $amount = $maybe(60) ? -mt_rand(1, 900) * 100 : null;
-                $frequency = $maybe(35) ? $pick(ForecastFrequency::cases()) : null;
-                $dayOfMonth = $maybe(35) ? mt_rand(1, 31) : null;
-                $changed = app(ForecastItemWriter::class)->changeFromHere($fresh, $item, $date, $amount, $frequency, $dayOfMonth);
-                $step += ['op' => 'changeFromHere', 'item' => $label($item->id), 'date' => $date, 'amount' => $amount, 'frequency' => $frequency?->value, 'day' => $dayOfMonth, 'result' => $register($changed)];
+                $frequency = $fromHere && $maybe(35) ? $pick(ForecastFrequency::cases()) : null;
+                // At times its own day, which puts a moved occurrence back.
+                $dayOfMonth = $maybe(45) ? ($maybe(20) ? (int) substr($date, 8) : mt_rand(1, 31)) : null;
+                $changed = app(ForecastItemWriter::class)->change($fresh, $item, new ForecastItemEdit($fromHere, $date, $amount, $frequency, $dayOfMonth));
+                $step += ['op' => 'change', 'item' => $label($item->id), 'fromHere' => $fromHere, 'date' => $date, 'amount' => $amount, 'frequency' => $frequency?->value, 'day' => $dayOfMonth, 'result' => $register($changed)];
             } elseif ($roll <= 64) {
                 $item = $items->values()[mt_rand(0, $items->count() - 1)];
                 app(ForecastItemWriter::class)->archive($item);
@@ -280,7 +276,7 @@ for ($index = 0; $index < 60; $index++) {
                 }
                 $accepted = null;
                 if ($from !== null && app(ForecastEditWindow::class)->allowsMonth($fresh, ForecastCalendar::monthKey($from))) {
-                    $accepted = $register(app(ForecastItemWriter::class)->changeFromHere($fresh, $item, $from, $suggestion->amount, null, null));
+                    $accepted = $register(app(ForecastItemWriter::class)->change($fresh, $item, new ForecastItemEdit(true, $from, $suggestion->amount)));
                 }
                 $step += ['op' => 'drift', 'item' => $ref, 'result' => ['suggestion' => $shown, 'from' => $from, 'accepted' => $accepted]];
             } elseif ($roll <= 97) {

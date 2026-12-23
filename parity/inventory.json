@@ -13406,8 +13406,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/simulation.rs"
         },
         {
             "id": "route:DELETE /integration-requests/{integrationRequest}/vote",
@@ -19750,8 +19750,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/simulation.rs"
         },
         {
             "id": "route:POST /forecast/simulation/apply",
@@ -19775,8 +19775,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/simulation.rs"
         },
         {
             "id": "route:POST /forecast/simulation/items/{item}",
@@ -19800,8 +19800,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/simulation.rs"
         },
         {
             "id": "route:POST /forecast/simulation/items/{item}/keep",
@@ -19825,8 +19825,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/simulation.rs"
         },
         {
             "id": "route:POST /forecast/simulation/keep",
@@ -19850,8 +19850,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/forecast/simulation.rs"
         },
         {
             "id": "route:POST /forecast/spikes/{transaction}",

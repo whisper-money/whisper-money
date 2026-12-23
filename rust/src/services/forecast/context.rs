@@ -15,7 +15,7 @@ use crate::models::{Account, User};
 use crate::services::forecast::accounts::{is_liquid, is_projection_only};
 use crate::services::forecast::alerts::{self, AlertSummary};
 use crate::services::forecast::calendar::{month_from_key, month_key};
-use crate::services::forecast::plan::{self, ForecastPlan};
+use crate::services::forecast::plan::{self, ForecastPlan, PlanItem};
 use crate::services::forecast::projector::{AccountProjection, ProjectedMonth, ProjectionAccount, project};
 use crate::services::forecast::trend::BalanceTrend;
 use crate::support::money;
@@ -115,7 +115,8 @@ pub fn causes_of(plan: &ForecastPlan, account_id: Uuid, month: Option<&str>) -> 
 
 impl ForecastContext {
     /// The included accounts' plan over the month in progress and `horizon` more, projected, with
-    /// each account's threshold and warning over the months the user sees (`context()`).
+    /// each account's threshold and warning over the months the user sees (`context()`), with the
+    /// lines as a simulation leaves them, if any.
     ///
     /// # Errors
     ///
@@ -127,8 +128,9 @@ impl ForecastContext {
         included: Vec<Account>,
         horizon: i32,
         is_pro: bool,
+        simulated: &[PlanItem],
     ) -> laravel::Result<Self> {
-        let plan = plan::build(user, space_id, None, horizon + 1, today).await?;
+        let plan = plan::build_simulating(user, space_id, None, horizon + 1, today, simulated).await?;
         let projected: HashMap<Uuid, AccountProjection> = project(&plan.input)
             .accounts
             .into_iter()

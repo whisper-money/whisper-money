@@ -377,6 +377,18 @@ pub fn routes(route: &mut Router) {
             route.patch("/forecast/items/{forecast_item}", forecast::items::update);
             route.delete("/forecast/items/{forecast_item}", forecast::items::destroy);
             route.post("/forecast/items/{forecast_item}/drift", forecast::items::accept_drift);
+            route.post("/forecast/simulation", forecast::simulation::store);
+            route.post("/forecast/simulation/apply", forecast::simulation::apply);
+            route.post("/forecast/simulation/keep", forecast::simulation::keep);
+            route.post(
+                "/forecast/simulation/items/{forecast_item}",
+                forecast::simulation::store_change,
+            );
+            route.post(
+                "/forecast/simulation/items/{forecast_item}/keep",
+                forecast::simulation::keep_change,
+            );
+            route.delete("/forecast/simulation", forecast::simulation::destroy);
             route.post("/forecast/estimates", forecast::estimates::store);
             route.post("/forecast/spikes/{transaction}", forecast::spikes::store);
             route.patch("/forecast/accounts/{account}", forecast::account_settings::update);
