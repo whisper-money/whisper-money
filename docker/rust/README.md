@@ -57,6 +57,24 @@ sets `SERVER_PORT=80`, `SERVER_HOST=0.0.0.0` and `INERTIA_SSR=true`.
 - A request may take 60 seconds and a JSON or form body 8 MB, as on PHP; an upload, 16 MB.
 - `TRUSTED_PROXIES` means the same: nothing sits between the platform's proxy and the app.
 
+## Beside PHP, on its database
+
+A Rust container that shares the database with a running PHP app needs queues of its own: a job is
+JSON in Rust and `serialize()`d in PHP, and each backend's workers fail the other's.
+
+Set `DB_QUEUE_PREFIX=beta-` on the Rust container. Its jobs then go to `beta-emails`,
+`beta-default` and so on in the `jobs` table, which PHP's workers don't read, and its own workers read
+only those. The prefix is added in the database alone: the `--queue` options of `supervisord.conf`
+and of `queue:work` keep the plain names. Leave the variable out, as at the cutover, and the names are PHP's.
+
+- Every Rust process on that database takes the same prefix. Jobs under a prefix no worker has wait
+  for ever.
+- `failed_jobs`, which both share, records the prefixed name.
+- Before you change or remove the prefix, wait until no row of `jobs` has it: nothing would read
+  what is left.
+- The prefix only covers the queue. The container also runs the scheduler and migrates the database
+  when it starts: beside PHP, the scheduler has to be off, or every scheduled task runs twice.
+
 ## At the cutover
 
 The steps are in `rust/README.md` ("Queue cutover", "Signing in", "OAuth access tokens"). For the

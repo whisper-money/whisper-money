@@ -289,6 +289,7 @@ the other without a migration:
 - **The `database` queue connection** (`src/queue/php_database.rs`) keeps jobs in `jobs` as
   `DatabaseQueue` does (`available_at`, `reserved_at`, `created_at` in Unix seconds, `attempts`), reads
   `DB_QUEUE_CONNECTION`, `DB_QUEUE_TABLE`, `DB_QUEUE` and `DB_QUEUE_RETRY_AFTER` (900 seconds), and
+  Rust's own `DB_QUEUE_PREFIX` ([Beside PHP](../docker/rust/README.md#beside-php-on-its-database)), and
   records a job that failed for good in `failed_jobs` with PHP's columns: the payload's id as `uuid`,
   `connection`, `queue`, `payload`, the error as `exception`. The framework's own `database` driver
   and failed-jobs store expect other columns, so they're replaced (`src/config/queue.rs`). A

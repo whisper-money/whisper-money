@@ -29,6 +29,9 @@ pub struct Settings {
     pub connection: Option<String>,
     /// `DB_QUEUE_TABLE`, `jobs` by default.
     pub table: String,
+    /// `DB_QUEUE_PREFIX`: what every queue's name starts with in the tables, nothing by default. A
+    /// process that shares PHP's database has one, so neither backend's workers read the other's jobs.
+    pub prefix: String,
     /// `DB_QUEUE_RETRY_AFTER`: how long a reservation holds without being renewed.
     pub retry_after: Duration,
     /// The table of `queue.failed`, `failed_jobs`.
@@ -51,6 +54,16 @@ impl PhpDatabaseQueue {
         db::table(self.settings.failed_table.as_str()).when_some(self.settings.connection.clone(), Builder::connection)
     }
 
+    /// `queue`'s name in the tables.
+    fn stored_name(&self, queue: &str) -> String {
+        format!("{}{queue}", self.settings.prefix)
+    }
+
+    /// The jobs of `queue`.
+    fn jobs_on(&self, queue: &str) -> Builder {
+        self.jobs().filter(col("queue").eq(self.stored_name(queue)))
+    }
+
     /// A job a worker may take at `now`: due and unreserved, or reserved longer ago than
     /// `retry_after`, as `DatabaseQueue::getNextAvailableJob` reads it.
     fn available(&self, now: i64) -> db::Condition {
@@ -63,9 +76,9 @@ impl PhpDatabaseQueue {
         db::transaction(async |_| {
             let now = unix_now();
             let row: Option<(i64, String, i64)> = self
-                .jobs()
+                .jobs_on(queue)
                 .select(["id", "payload", "attempts"])
-                .filter(col("queue").eq(queue) & self.available(now))
+                .filter(self.available(now))
                 .order_by("id")
                 .lock_for_update()
                 .skip_locked()
@@ -87,6 +100,7 @@ impl PhpDatabaseQueue {
                 connection: self.name.clone(),
                 id,
                 queue: queue.to_owned(),
+                stored_queue: self.stored_name(queue),
                 payload,
                 attempts,
             }))
@@ -99,7 +113,9 @@ impl Driver for PhpDatabaseQueue {
     type Job = ReservedRow;
 
     async fn push(&self, queue: &str, payload: String, delay: Duration) -> laravel::Result<()> {
-        self.jobs().insert(row(queue, without_scope(payload), delay)).await?;
+        self.jobs()
+            .insert(row(&self.stored_name(queue), without_scope(payload), delay))
+            .await?;
 
         Ok(())
     }
@@ -115,12 +131,12 @@ impl Driver for PhpDatabaseQueue {
     }
 
     async fn clear(&self, queue: &str) -> laravel::Result<u64> {
-        self.jobs().filter(col("queue").eq(queue)).delete().await
+        self.jobs_on(queue).delete().await
     }
 
     async fn sizes(&self, queue: &str) -> laravel::Result<Option<QueueSizes>> {
         let now = unix_now();
-        let jobs = self.jobs().filter(col("queue").eq(queue)).use_write_connection();
+        let jobs = self.jobs_on(queue).use_write_connection();
         let pending = jobs.clone().filter(self.available(now));
         let delayed = jobs
             .clone()
@@ -158,6 +174,8 @@ pub struct ReservedRow {
     connection: String,
     id: i64,
     queue: String,
+    /// The queue's name in the tables, which `failed_jobs.queue` records.
+    stored_queue: String,
     payload: String,
     attempts: i64,
 }
@@ -187,7 +205,7 @@ impl ReservedRow {
         values! {
             uuid: uuid,
             connection: self.connection.as_str(),
-            queue: self.queue.as_str(),
+            queue: self.stored_queue.as_str(),
             payload: self.payload.as_str(),
             exception: exception,
             failed_at: laravel::now().timestamp(),

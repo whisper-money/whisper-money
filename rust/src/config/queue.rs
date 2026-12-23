@@ -21,6 +21,7 @@ fn queue(env: &Env) -> Queue {
             .settings(Settings {
                 connection: env.get("DB_QUEUE_CONNECTION"),
                 table: env.get("DB_QUEUE_TABLE").unwrap_or_else(|| "jobs".to_owned()),
+                prefix: env.get("DB_QUEUE_PREFIX").unwrap_or_default(),
                 retry_after: Duration::from_secs(env.get("DB_QUEUE_RETRY_AFTER").unwrap_or(900)),
                 failed_table: "failed_jobs".to_owned(),
             }),
