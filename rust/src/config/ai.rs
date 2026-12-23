@@ -2,14 +2,12 @@
 //! and the provider credentials laravel/ai reads from its own `config/ai.php` (the package default:
 //! the app doesn't publish one).
 
-use laravel::config::Section;
-
 use crate::config::php_env::PhpEnv;
 use crate::parity;
 
 /// `config/ai_categorization.php`: who gets their transactions categorized by the model, with which
 /// provider and model, and how sure it must be.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct AiCategorization {
     /// `ai_categorization.enabled`: the kill switch, independent of plans and consents.
     // @parity config:ai_categorization.enabled
@@ -81,13 +79,27 @@ impl AiCategorization {
 
     /// `ai_categorization.queue`, with a PHP test's override when the test hooks are on.
     ///
+    /// A falsy queue (`''`, `'0'`) is the connection's own, as `DatabaseQueue::getQueue()` takes it.
+    ///
     /// # Errors
     ///
     /// Fails when an override doesn't deserialize.
     pub async fn queue() -> laravel::Result<String> {
-        let queue = laravel::config().section::<Self>().queue.clone();
+        let config = laravel::config();
+        let queue = config.section::<Self>().queue.clone();
+        let queue: String = parity::config("ai_categorization.queue", || queue).await?;
 
-        parity::config("ai_categorization.queue", || queue).await
+        if queue.is_empty() || queue == "0" {
+            let connection = &config.queue.default;
+            return Ok(config
+                .queue
+                .connections
+                .get(connection)
+                .map_or(crate::queue::DEFAULT, |connection| connection.queue())
+                .to_owned());
+        }
+
+        Ok(queue)
     }
 
     /// `ai_categorization.recurring_kind_confidence`, with a PHP test's override when the test hooks
@@ -105,7 +117,7 @@ impl AiCategorization {
 
 /// `config/ai_suggestions.php`: the consent version, how rule suggestions are drafted and how the
 /// review screen shows them.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct AiSuggestions {
     /// `ai_suggestions.consent_version`: the version of the consent copy. Bumping it retires every
     /// consent given to an older one, so users are asked again.
@@ -261,7 +273,7 @@ impl AiSuggestions {
 }
 
 /// `config/ai_reports.php`: the model that writes the summary opening the scheduled stats reports.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct AiReports {
     /// `ai_reports.provider`: a laravel/ai provider name. `AI_PROVIDER` is the shared fallback.
     // @parity config:ai_reports.provider
@@ -288,7 +300,7 @@ impl AiReports {
 /// `ai.providers.*`: where each model provider is reached and with which key, as laravel/ai's
 /// default `config/ai.php` reads them, for the providers [`crate::services::ai::client`] speaks:
 /// Gemini, the default, and Ollama and an OpenAI-compatible endpoint for local or self-chosen models.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct AiProviders {
     pub gemini_key: Option<String>,
     pub gemini_url: String,
@@ -308,14 +320,18 @@ impl AiProviders {
     #[must_use]
     pub fn from_php_env(env: &PhpEnv) -> Self {
         let optional = |key| env.get(key).and_then(|value| value.to_optional_text());
+        // A null URL falls back to the gateway's own, as `$config['url'] ?? …` does.
+        let url = |key, default: &str| {
+            env.value(key, default)
+                .to_optional_text()
+                .unwrap_or_else(|| default.to_owned())
+        };
 
         Self {
             gemini_key: optional("GEMINI_API_KEY"),
-            gemini_url: env
-                .value("GEMINI_URL", "https://generativelanguage.googleapis.com/v1beta/")
-                .to_text(),
+            gemini_url: url("GEMINI_URL", "https://generativelanguage.googleapis.com/v1beta/"),
             ollama_key: env.value("OLLAMA_API_KEY", "").to_optional_text(),
-            ollama_url: env.value("OLLAMA_URL", "http://localhost:11434").to_text(),
+            ollama_url: url("OLLAMA_URL", "http://localhost:11434"),
             openai_compatible_key: optional("OPENAI_COMPATIBLE_API_KEY"),
             openai_compatible_url: optional("OPENAI_COMPATIBLE_URL"),
         }
@@ -324,7 +340,7 @@ impl AiProviders {
 
 /// `services.typesafe`: TypeSafe AI's Jev, the other categorization backend, which gets the share
 /// of transactions `ai_categorization.jev_ratio` sets once there is a key.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct TypeSafe {
     // @parity config:services.typesafe.key
     pub key: Option<String>,

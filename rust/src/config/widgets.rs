@@ -1,9 +1,7 @@
-use laravel::config::Section;
-
 use crate::config::php_env::PhpEnv;
 
 /// `config/widgets.php`: how the user widgets the agent writes are compiled and served.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct Widgets {
     /// `widgets.errors.reports_per_minute`: the runtime errors the dashboard may report for one
     /// widget a minute. Only the latest is kept.

@@ -1,11 +1,9 @@
-use laravel::config::Section;
-
 use crate::config::php_env::PhpEnv;
 use crate::parity;
 
 /// The PHP app's `config/services.php` and `config/ai_categorization.php` values the shared
 /// Inertia props and the SES feedback webhook read.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct Services {
     /// `services.enablebanking.enabled`: open banking is offered only with all of its credentials.
     // @parity config:services.enablebanking.enabled
@@ -76,7 +74,7 @@ impl Services {
 
 /// `services.enablebanking`: the application Enable Banking knows us by, the key it signs our
 /// requests with, and where the bank sends the user back.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct EnableBanking {
     // @parity config:services.enablebanking.app_id
     pub app_id: Option<String>,
@@ -118,7 +116,7 @@ impl EnableBanking {
 
 /// `services.resend`: the key the Resend API knows us by, and the address of that API, which the
 /// Resend SDK reads from `RESEND_BASE_URL` and which points at a stand-in when one is set.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct Resend {
     // @parity config:services.resend.key
     pub key: Option<String>,

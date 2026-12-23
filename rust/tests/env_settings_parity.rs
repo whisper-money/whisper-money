@@ -21,6 +21,7 @@ use laravel::config::Env;
 use laravel::config::app::App;
 use laravel::config::session::Session;
 use laravel::cookie::SameSite;
+use laravel::testing::prelude::*;
 use serde_json::{Map, Value, json};
 
 const FIXTURE: &str = include_str!("fixtures/env-settings-by-php.json");
@@ -68,6 +69,27 @@ fn settings_read_the_environment_as_php_env_does() {
         mismatches.len(),
         mismatches.join("\n")
     );
+}
+
+fn app_with_values_only_php_reads() -> Application {
+    app::testing::configure()
+        .with_env("DEMO_ENABLED", "off")
+        .with_env("REGISTRATION_ENABLED", "no")
+        .with_env("AI_CATEGORIZATION_RETRY_DELAY", "abc")
+        .with_env("SESSION_SECURE_COOKIE", "off")
+        .create()
+}
+
+/// The app starts with what the framework would refuse or read otherwise, and reads it as PHP.
+#[laravel::test(app = app_with_values_only_php_reads)]
+async fn the_app_reads_its_environment_as_php_does(_app: Application) -> laravel::Result<()> {
+    let config = laravel::config();
+
+    assert!(config.section::<Accounts>().demo_enabled);
+    assert!(config.section::<Registration>().enabled);
+    assert_eq!(config.section::<AiCategorization>().retry_delay, 0);
+    assert_eq!(config.session.secure, Some(true));
+    Ok(())
 }
 
 fn clamped(key: &str, value: &Value) -> Value {

@@ -1,11 +1,9 @@
-use laravel::config::Section;
-
 use crate::config::php_env::PhpEnv;
 
 use crate::parity;
 
 /// `config/full_import.php`: the master switch of the full import from another app.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct FullImport {
     /// `full_import.enabled`: off, no one may start an import; past ones stay in Settings.
     // @parity config:full_import.enabled

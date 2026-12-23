@@ -1,11 +1,9 @@
-use laravel::config::Section;
-
 use crate::config::php_env::PhpEnv;
 use crate::parity;
 
 /// How sign-ups work: `auth.registration_enabled` and `mail.email_verification_enabled`, from the
 /// PHP app's variables and with its defaults.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct Registration {
     /// `auth.registration_enabled`: off, the sign-up form and its endpoint answer `403`.
     // @parity config:auth.registration_enabled

@@ -1,6 +1,8 @@
 //! The environment as the PHP app's `env()` reads it, for the config sections that mirror
 //! `config/*.php`: production runs Rust with PHP's environment file, so every setting must come
-//! out as PHP makes it.
+//! out as PHP makes it. [`apply`] lists the sections read this way; the billing ones
+//! (`subscriptions`, `cashier`), `sentry`, `oauth`, `proxies` and the mail transport still read
+//! the framework's way.
 //!
 //! The framework's `Env` reads a blank variable, `null` and `empty` as unset, so the default
 //! applies, and parses `on`/`off`/`yes`/`no` as booleans. PHP's `env()` returns `''` for a blank
@@ -187,7 +189,8 @@ impl<'a> PhpEnv<'a> {
 }
 
 /// A variable's raw value: the framework's reading, which holds a test's overrides, merged with
-/// the process's environment or `.env`.
+/// the process's environment or `.env`. A test's blank override is dropped by the framework, so it
+/// reads as unset.
 fn raw_value(env: &Env, key: &str) -> Option<String> {
     merge_raw(
         env.get::<String>(key),
@@ -240,6 +243,7 @@ fn parse_dotenv(contents: &str) -> HashMap<String, String> {
         let value = value.trim();
         let value = match value.chars().next() {
             Some(quote @ ('"' | '\'')) => value[1..].split(quote).next().unwrap_or_default(),
+            Some('#') => "",
             _ => value.split(" #").next().unwrap_or_default().trim_end(),
         };
         vars.entry(key.trim().to_owned()).or_insert_with(|| value.to_owned());
@@ -292,9 +296,10 @@ pub fn apply_app(app: &mut laravel::config::app::App, env: &PhpEnv) {
 }
 
 /// `session.domain`, `session.secure` and `session.same_site`, as Symfony's `Cookie` takes them:
-/// a falsy domain (`''`, `'0'`) sets none, a secure flag is any truthy value (`(bool)`, as Symfony's `Cookie`
-/// takes it) and an unset one decides from the scheme. A `SameSite` PHP would refuse keeps the
-/// framework's reading, which refuses it too.
+/// a falsy domain (`''`, `'0'`) sets none, a secure flag is any truthy value (`(bool)`) and an
+/// unset one decides from the scheme. The framework validates these variables before this runs,
+/// so a `SESSION_SECURE_COOKIE` that isn't a boolean to it (`abc`, `2`) or a `SameSite` other than
+/// `lax`, `strict` and `none` still stops the app from starting; PHP refuses the last one too.
 pub fn apply_session_cookie(session: &mut laravel::config::session::Session, env: &PhpEnv) {
     session.domain = env
         .get("SESSION_DOMAIN")
@@ -355,11 +360,13 @@ mod tests {
 
     #[test]
     fn reads_the_blank_variables_of_a_dotenv_file() {
-        let vars = parse_dotenv("# A=1\nexport BLANK=\nQUOTED=\"\"\nWORD=null # unset\nBLANK=again\n");
+        let vars =
+            parse_dotenv("# A=1\nexport BLANK=\nQUOTED=\"\"\nWORD=null # unset\nCOMMENTED= # none\nBLANK=again\n");
 
         assert_eq!(vars.get("BLANK").map(String::as_str), Some(""));
         assert_eq!(vars.get("QUOTED").map(String::as_str), Some(""));
         assert_eq!(vars.get("WORD").map(String::as_str), Some("null"));
+        assert_eq!(vars.get("COMMENTED").map(String::as_str), Some(""));
         assert_eq!(vars.get("# A"), None);
     }
 }

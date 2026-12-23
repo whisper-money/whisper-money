@@ -1,9 +1,7 @@
-use laravel::config::Section;
-
 use crate::config::php_env::PhpEnv;
 
 /// `config/monthly_summary.php`: the send window and the runtime that draws the cards.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct MonthlySummary {
     /// `monthly_summary.first_day`: the 3rd, once the 1st-of-month jobs that settle loan and
     /// real-estate balances have run and an overnight bank sync is in.

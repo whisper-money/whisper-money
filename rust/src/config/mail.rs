@@ -1,5 +1,5 @@
 use laravel::config::mail::{Mail, MailerConfig};
-use laravel::config::{self, Env, Section};
+use laravel::config::{self, Env};
 use laravel::mail::Address;
 
 use crate::config::php_env::PhpEnv;
@@ -77,7 +77,7 @@ fn app_host(env: &Env) -> Option<String> {
 }
 
 /// `mail.drip_from`: the drip emails come from the two of us, not from the app's no-reply address.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct DripFrom {
     // @parity config:mail.drip_from.address
     pub address: String,
@@ -106,7 +106,7 @@ impl DripFrom {
 }
 
 /// `mail.drip_emails_enabled`: the switch for every lifecycle email the scheduled commands send.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct DripEmails {
     // @parity config:mail.drip_emails_enabled
     pub enabled: bool,
@@ -134,7 +134,7 @@ impl DripEmails {
 }
 
 /// `mail.report_recipients`: who the internal owner reports go to, a comma-separated list.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct ReportRecipients {
     // @parity config:mail.report_recipients
     pub recipients: Vec<String>,
@@ -178,7 +178,7 @@ pub struct NewsletterSender {
 /// `mail.newsletter_senders`: the closed list of identities a newsletter can be sent from. Nobody
 /// reads no-reply@, so replies to it land in the shared hi@ inbox.
 // @parity config:mail.newsletter_senders
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct NewsletterSenders {
     pub hi_address: String,
     pub hi_name: String,

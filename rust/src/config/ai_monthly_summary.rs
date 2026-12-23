@@ -1,12 +1,10 @@
-use laravel::config::Section;
-
 use crate::config::php_env::PhpEnv;
 
 use crate::parity;
 
 /// `config/ai_monthly_summary.php`: the model that writes the analysis opening a reader's monthly
 /// summary, and how hard the send tries to reach it.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct AiMonthlySummary {
     /// `ai_monthly_summary.enabled`: off, no model is asked about anyone and the email drops the
     /// analysis block, unless one was already written.

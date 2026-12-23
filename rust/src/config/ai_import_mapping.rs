@@ -1,5 +1,3 @@
-use laravel::config::Section;
-
 use crate::config::php_env::PhpEnv;
 
 use crate::parity;
@@ -7,7 +5,7 @@ use crate::parity;
 /// `config/ai_import_mapping.php`: when the AI may suggest a file's column mapping (also only with
 /// a TypeSafe AI key, [`crate::config::ai::TypeSafe::enabled`]), how sure it must be, how long the
 /// user waits for it, and how its answers and failures are kept.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct AiImportMapping {
     /// `ai_import_mapping.enabled`: the master switch.
     // @parity config:ai_import_mapping.enabled

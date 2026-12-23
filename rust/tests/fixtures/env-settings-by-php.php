@@ -149,9 +149,10 @@ $settings = function (array $c) use ($text, $nullable): array {
         'ai_reports.model' => $text($c['ai_reports']['model']),
         'ai_reports.timeout' => $c['ai_reports']['timeout'],
         'ai.providers.gemini.key' => $nullable($providers['gemini']['key']),
-        'ai.providers.gemini.url' => $text($providers['gemini']['url']),
+        // `CreatesGeminiClient` and `CreatesOllamaClient` fall back on their own URL for a null one.
+        'ai.providers.gemini.url' => $text($providers['gemini']['url'] ?? 'https://generativelanguage.googleapis.com/v1beta/'),
         'ai.providers.ollama.key' => $nullable($providers['ollama']['key']),
-        'ai.providers.ollama.url' => $text($providers['ollama']['url']),
+        'ai.providers.ollama.url' => $text($providers['ollama']['url'] ?? 'http://localhost:11434'),
         'ai.providers.openai-compatible.key' => $nullable($providers['openai-compatible']['key']),
         'ai.providers.openai-compatible.url' => $nullable($providers['openai-compatible']['url']),
         'services.typesafe.key' => $nullable($c['services']['typesafe']['key']),

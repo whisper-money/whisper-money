@@ -1,12 +1,10 @@
-use laravel::config::Section;
-
 use crate::config::php_env::PhpEnv;
 use crate::parity;
 
 /// `config/achievements.php`: where streaks and convertible history start, and when the real share
 /// of members holding a medal is shown. The money ladders live with the catalog
 /// (`services::achievements::catalog`).
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct Achievements {
     /// `achievements.streaks_from`: the `Y-m` the "months in a row" medals start counting from.
     // @parity config:achievements.streaks_from

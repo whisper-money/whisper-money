@@ -1,10 +1,8 @@
-use laravel::config::Section;
-
 use crate::config::php_env::PhpEnv;
 use crate::parity;
 
 /// `auth.password_timeout`, the only one of [`Passwords`] the PHP app reads from its environment.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct PasswordTimeout {
     pub seconds: i64,
 }
