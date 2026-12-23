@@ -64,15 +64,16 @@ fn without_latam() -> Application {
     ])
 }
 
-/// The framework reads an empty variable as unset; a blank one stands in for what production clears.
+/// A test's empty override reads as unset, so `(false)`, which PHP's `env()` reads as `false` and
+/// casts to `''`, stands in for what production clears.
 fn without_second_offer() -> Application {
     configured([
         ("SUBSCRIPTIONS_ENABLED", "true"),
         ("SUBSCRIPTION_LATAM_PRICING", "true"),
         ("SUBSCRIPTION_SECOND_OFFER", "false"),
         ("SUBSCRIPTIONS_DEFAULT_PLAN", "yearly"),
-        ("STRIPE_SECOND_OFFER_COUPON_ID", " "),
-        ("STRIPE_TAX_RATES", " "),
+        ("STRIPE_SECOND_OFFER_COUPON_ID", "(false)"),
+        ("STRIPE_TAX_RATES", "(false)"),
     ])
 }
 
