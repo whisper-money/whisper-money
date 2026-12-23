@@ -12,10 +12,7 @@
 //!
 //! Left to the tasks that port the models they need (TODO):
 //! - relations: `monthlySummaries`, `imports`, Sanctum's `tokens`;
-//! - subscriptions and the paywall (D6): `isEligibleForSecondOffer`, `markSecondOfferShown`,
-//!   `canEscapeToFreePlan`, `paywallGate`, `pausedSubscription` (only whether there is one is
-//!   ported, in the `subscribed` gate), `offeredPlans`,
-//!   `paysLatamPrice` (so `can_use_feature` never refuses the bank aggregator to a latam payer), the past-due and canceled subscription helpers, `taxRates`;
+//! - subscriptions (D6): `hasPastDueSubscription`, `paymentAwaitingConfirmation`;
 //! - imports (D1b): `fullImportWindowEndsAt`, `imports` (`addsTransactionsByHand` is a query of
 //!   A10's `shared_queries`);
 //! - mail (E2/E3): `hasReceivedEmail`, `hasReceivedNudgeSince`, `sendEmailVerificationNotification`;
@@ -23,6 +20,7 @@
 //! - API tokens (D7): `HasPrefixedApiTokens::createToken`.
 
 use laravel::auth::{Authenticatable, RememberToken};
+use laravel::cache;
 use laravel::db::{self, Condition, col};
 use laravel::event::{Event, listener};
 use laravel::hash::PasswordHash;
@@ -33,11 +31,12 @@ use laravel::model::{
 };
 use laravel::notification::ReceivesMail;
 use laravel::str::Uuid;
-use laravel::time::{Dates, Timestamp, ToSpan, ZonedDateTime, civil, tz};
+use laravel::time::{Dates, SignedDuration, Timestamp, ToSpan, ZonedDateTime, civil, tz};
 
 use crate::config::accounts::Accounts;
 use crate::config::full_import::FullImport;
 use crate::config::subscriptions::Subscriptions;
+use crate::enums::PaywallGate;
 use crate::models::concerns::SoftDeletes;
 use crate::models::subscription::SubscriptionCreate;
 use crate::models::{
@@ -46,6 +45,7 @@ use crate::models::{
     SavingsGoal, Space, SpaceMembership, Subscription, SuggestionRun, SuppressedEmailAddress, Transaction, UserMailLog,
     UserSetting, WidgetDefinition, php_date, subscription,
 };
+use crate::services::subscribed_plan;
 
 /// The language a user who never chose one reads the app in: `User::preferredLocale()`.
 pub const DEFAULT_LOCALE: &str = "en";
@@ -408,7 +408,7 @@ impl User {
 
         let subscription = self.default_subscription().await?;
 
-        Ok(subscription.is_some_and(|subscription| subscription.is_valid() && !subscription.is_paused()))
+        Ok(subscription.is_some_and(|subscription| subscription.grants_plan()))
     }
 
     /// Whether the reader paused the plan and is inside the pause: the `default` subscription,
@@ -437,9 +437,8 @@ impl User {
         Ok(!self.has_pro_plan().await? && !self.has_paused_subscription().await?)
     }
 
-    /// Whether the plan unlocks a feature: every gated one comes with the paid plan.
-    ///
-    /// TODO(D6): the latam price leaves the bank aggregator out (`paysLatamPrice`).
+    /// Whether the plan unlocks a feature: every gated one comes with the paid plan, but for the
+    /// bank aggregator, which the latam price leaves out.
     ///
     /// # Errors
     ///
@@ -449,7 +448,145 @@ impl User {
             return Ok(true);
         }
 
-        self.has_pro_plan().await
+        if !self.has_pro_plan().await? {
+            return Ok(false);
+        }
+
+        Ok(feature != crate::enums::PlanFeature::BankAggregator || !self.pays_latam_price().await?)
+    }
+
+    /// Whether the `default` subscription pays the regional latam price: `paysLatamPrice()`. Read off
+    /// the price paid, never the tier offered. A tier Stripe can't tell counts as not latam, so a
+    /// failed lookup never takes banks away from a standard payer.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the subscription or the cache can't be read.
+    pub async fn pays_latam_price(&self) -> laravel::Result<bool> {
+        if !Subscriptions::current().await?.enabled {
+            return Ok(false);
+        }
+
+        match self.default_subscription().await? {
+            Some(subscription) if subscription.is_valid() => subscribed_plan::is_latam(self, &subscription).await,
+            _ => Ok(false),
+        }
+    }
+
+    /// Whether the user paid and stopped: `hasCanceledSubscription()`. Never with subscriptions off.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the subscription can't be read.
+    pub async fn has_canceled_subscription(&self) -> laravel::Result<bool> {
+        if !Subscriptions::current().await?.enabled {
+            return Ok(false);
+        }
+
+        Ok(self
+            .default_subscription()
+            .await?
+            .is_some_and(|subscription| subscription.has_lapsed()))
+    }
+
+    /// Whether the paywall may offer the way down to the free plan, which disconnects the banks and
+    /// revokes the AI consent: `canEscapeToFreePlan()`. Held back for the first hours after
+    /// onboarding, and never inside a pause, which promised to keep the banks.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the subscription can't be read.
+    pub async fn can_escape_to_free_plan(&self) -> laravel::Result<bool> {
+        let Some(onboarded_at) = self.onboarded_at else {
+            return Ok(false);
+        };
+        let delay = SignedDuration::from_hours(Subscriptions::current().await?.free_plan_escape_delay_hours);
+
+        Ok((onboarded_at + delay).is_past() && !self.has_paused_subscription().await?)
+    }
+
+    /// Which kind of paywall user this is, as recorded with a free-plan survey answer:
+    /// `paywallGate()`. Anyone who paid and stopped is a former subscriber, whatever they still hold.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the subscriptions, connections or consents can't be read.
+    pub async fn paywall_gate(&self) -> laravel::Result<PaywallGate> {
+        if self.has_canceled_subscription().await? {
+            return Ok(PaywallGate::FormerSubscriber);
+        }
+
+        Ok(if self.has_paid_features_to_give_up().await? {
+            PaywallGate::Hard
+        } else {
+            PaywallGate::Soft
+        })
+    }
+
+    /// Whether the user is offered Standard once more, now that their first transactions are in:
+    /// `isEligibleForSecondOffer()`. The paywall reached them before they had imported anything, they
+    /// never paid, and it is offered once.
+    ///
+    /// Read on every page, so the cheap checks run first, and a user who already had transactions
+    /// at the paywall is remembered as ruled out.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a setting, the cache, the subscription or the transactions can't be read.
+    pub async fn is_eligible_for_second_offer(&self) -> laravel::Result<bool> {
+        let subscriptions = Subscriptions::current().await?;
+        if !(subscriptions.second_offer && subscriptions.enabled) || self.second_offer_shown_at.is_some() {
+            return Ok(false);
+        }
+        let Some(paywall_seen_at) = self.paywall_seen_at else {
+            return Ok(false);
+        };
+
+        let subscription = self.default_subscription().await?;
+        if subscription.is_some_and(|subscription| {
+            subscription.grants_plan() || subscription.has_lapsed() || subscription.is_seeded()
+        }) || self.is_shared_with_the_public().await?
+        {
+            return Ok(false);
+        }
+
+        let ruled_out = format!("second-offer:ruled-out:{}", self.id);
+        if cache::has(&ruled_out).await? {
+            return Ok(false);
+        }
+
+        let first_transaction_at = self
+            .transactions()
+            .filter(Transaction::without_estimates())
+            .order_by(Transaction::created_at)
+            .first()
+            .await?
+            .and_then(|transaction| transaction.created_at);
+
+        match first_transaction_at {
+            Some(first) if first <= paywall_seen_at => {
+                cache::put(&ruled_out, true, SignedDuration::from_hours(30 * 24)).await?;
+
+                Ok(false)
+            }
+            first => Ok(first.is_some()),
+        }
+    }
+
+    /// Records that the second offer was put in front of the user, once: `markSecondOfferShown()`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the user can't be written.
+    pub async fn mark_second_offer_shown(&mut self) -> laravel::Result<()> {
+        if self.second_offer_shown_at.is_none() {
+            update!(self {
+                second_offer_shown_at: Some(laravel::now().timestamp())
+            })
+            .await?;
+        }
+
+        Ok(())
     }
 
     /// Cashier's `subscription('default')`: the newest `default` subscription.
@@ -559,11 +696,18 @@ impl User {
     ///
     /// Fails when a setting or the subscription can't be read.
     pub async fn cannot_use_stripe(&self) -> laravel::Result<bool> {
+        Ok(self.is_shared_with_the_public().await? || self.has_seeded_subscription().await?)
+    }
+
+    /// Whether this is the demo or the press account, whose credentials others know.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a setting can't be read.
+    pub async fn is_shared_with_the_public(&self) -> laravel::Result<bool> {
         let accounts = Accounts::current().await?;
 
-        Ok(self.is_demo_account(&accounts)
-            || self.is_press_account(&accounts)
-            || self.has_seeded_subscription().await?)
+        Ok(self.is_demo_account(&accounts) || self.is_press_account(&accounts))
     }
 
     /// Deletes the account, keeping the row: `markAsDeleted()`. The email gets a timestamp prefix

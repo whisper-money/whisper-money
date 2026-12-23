@@ -114,7 +114,7 @@ pub async fn ensure_user_is_admin(request: Request, next: Next) -> laravel::Resu
     Ok(next.run(request).await)
 }
 
-fn to_paywall() -> Response {
+pub(crate) fn to_paywall() -> Response {
     Redirect::to(laravel::url::to("/subscribe")).into_response()
 }
 

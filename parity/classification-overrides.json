@@ -9270,5 +9270,425 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/console_commands/bank_notices.rs; the table of subjects compared, and the subject as rendered",
         "covered_by": "bank_notices::the_commands_do_what_php_does"
+    },
+    "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::a latam subscriber has every paid feature but the bank aggregator": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_latam_price_leaves_the_bank_aggregator_out"
+    },
+    "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::a latam subscriber keeps no bank aggregator when the latam price stops being offered": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_latam_price_leaves_the_bank_aggregator_out"
+    },
+    "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::a subscription whose tier Stripe cannot tell keeps the bank aggregator": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_latam_price_leaves_the_bank_aggregator_out"
+    },
+    "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::free users get neither the bank aggregator nor the direct integrations": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_latam_price_leaves_the_bank_aggregator_out"
+    },
+    "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::standard and low price subscribers keep the bank aggregator": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_latam_price_leaves_the_bank_aggregator_out"
+    },
+    "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::a latam subscriber is sent to billing when starting a bank authorization": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_latam_subscriber_reaching_for_a_bank_is_sent_to_billing"
+    },
+    "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::a seeded latam-looking subscription never reaches Stripe and keeps the bank aggregator": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_seeded_subscription_never_asks_stripe_for_its_price"
+    },
+    "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::the scheduled sweep leaves out a latam subscriber's banks and nothing else": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_sweep_leaves_out_a_latam_subscribers_banks_and_nothing_else"
+    },
+    "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::the sync keeps going for standard subscribers and free users": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_sync_skips_a_latam_subscribers_bank_but_not_their_direct_integrations"
+    },
+    "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::the sync skips a latam subscriber's bank but not their direct integrations": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_sync_skips_a_latam_subscribers_bank_but_not_their_direct_integrations"
+    },
+    "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::the frontend is told when banks are locked behind the standard plan": {
+        "class": "in-process",
+        "reason": "warms PHP's in-memory cache with Stripe's price map, which never reaches the Rust server; ported to cargo test",
+        "rust_port": "the_frontend_is_told_when_banks_are_locked_behind_the_standard_plan"
+    },
+    "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::a latam subscriber is not asked to reconnect banks their plan does not sync": {
+        "class": "in-process",
+        "reason": "warms PHP's in-memory cache with Stripe's price map, which never reaches the Rust server; ported to cargo test",
+        "rust_port": "a_latam_subscriber_is_not_asked_to_reconnect_banks_their_plan_does_not_sync"
+    },
+    "tests/Feature/PayNowGatesTest.php::it grants no consent from a checkout that disclosed nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the consents left after a checkout from every upsell source",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/PayNowGatesTest.php::it grants the AI consent the gate disclosed, with the purchase": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the consents left after a checkout from every upsell source",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/PayNowGatesTest.php::it drops the return left by an abandoned onboarding checkout": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the return the session is left holding after a checkout from every upsell source, with and without an earlier one",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/PayNowGatesTest.php::it parks nothing for a checkout started outside the wizard": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the return the session is left holding after a checkout from every upsell source, with and without an earlier one",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/PayNowGatesTest.php::it parks the step that charged to come back to": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the return the session is left holding after a checkout from every upsell source, with and without an earlier one",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/PayNowGatesTest.php::the trip back from Stripe > it sends a mid-onboarding buyer back to the step that sent them": {
+        "class": "in-process",
+        "reason": "seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session",
+        "rust_port": "a_mid_onboarding_buyer_goes_back_to_the_step_that_sent_them"
+    },
+    "tests/Feature/PayNowGatesTest.php::the trip back from Stripe > it sends a buyer who backs out mid-onboarding back to the step that sent them": {
+        "class": "in-process",
+        "reason": "seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session",
+        "rust_port": "a_buyer_who_backs_out_mid_onboarding_goes_back_to_the_step_that_sent_them"
+    },
+    "tests/Feature/PlanFeatureTest.php::every feature is available when subscriptions are disabled": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; hasProPlan and the bank aggregator of users with every kind of subscription and none",
+        "covered_by": "the_subscribe_pages_without_subscriptions_do_what_php_does"
+    },
+    "tests/Feature/PlanFeatureTest.php::pro features are available to subscribed users": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_latam_price_leaves_the_bank_aggregator_out"
+    },
+    "tests/Feature/PlanFeatureTest.php::pro features are unavailable to free users when subscriptions are enabled": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_latam_price_leaves_the_bank_aggregator_out"
+    },
+    "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::checkout attributes a subscription started from the API and MCP settings": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the metadata sent to Stripe for every source and preselected plan",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::checkout drops a preselected plan that is not one of the plans": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the metadata sent to Stripe for every source and preselected plan",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::checkout stamps the preselected plan in the stripe subscription metadata": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the metadata sent to Stripe for every source and preselected plan",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::checkout stamps the preselected plan next to the upsell source": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the metadata sent to Stripe for every source and preselected plan",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::checkout falls back to the configured default plan without a plan in the query": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; checkouts without a plan while the default is monthly",
+        "covered_by": "subscribing_without_the_latam_price_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::it falls back to yearly when the switch names no plan": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_switch_preselects_a_plan_that_exists"
+    },
+    "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::it preselects the plan the switch names": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_switch_preselects_a_plan_that_exists"
+    },
+    "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::it preselects the yearly plan while the switch is absent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_switch_preselects_a_plan_that_exists"
+    },
+    "tests/Feature/SubscriptionTest.php::checkout applies each plan its own trial days": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the exact checkout sessions sent to Stripe for every plan, source and lead's code",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionTest.php::checkout applies lead promotion code without allowing manual promotion codes": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the exact checkout sessions sent to Stripe for every plan, source and lead's code",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionTest.php::checkout charges the price behind the plan config lookup key": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the exact checkout sessions sent to Stripe for every plan, source and lead's code",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionTest.php::checkout ignores an unknown upsell source": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the exact checkout sessions sent to Stripe for every plan, source and lead's code",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionTest.php::checkout tags the subscription with a valid upsell source": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the exact checkout sessions sent to Stripe for every plan, source and lead's code",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionTest.php::taxRates returns configured stripe tax rate ids": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the exact checkout sessions sent to Stripe for every plan, source and lead's code",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionTest.php::choosing the free plan disconnects every bank and revokes ai consent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "choosing_the_free_plan_revokes_every_bank_at_the_provider"
+    },
+    "tests/Feature/SubscriptionTest.php::choosing the free plan lets the user past the paywall middleware": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "choosing_the_free_plan_revokes_every_bank_at_the_provider"
+    },
+    "tests/Feature/SubscriptionTest.php::hasProPlan returns false for unsubscribed users when subscriptions are enabled": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; hasProPlan of users with every subscription status and none",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionTest.php::hasProPlan returns true for past due users during stripe retries": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; hasProPlan of users with every subscription status and none",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionTest.php::hasProPlan returns true for subscribed users": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; hasProPlan of users with every subscription status and none",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionTest.php::hasProPlan returns true when subscriptions are disabled": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; hasProPlan while subscriptions are off",
+        "covered_by": "the_subscribe_pages_without_subscriptions_do_what_php_does"
+    },
+    "tests/Feature/Subscriptions/LatamCheckoutTest.php::a latam checkout does not apply the lead promotion code issued for the standard price": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; checkouts with and without tier=latam by users of every arm, with and without a lead code",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/LatamCheckoutTest.php::a latam checkout tags the subscription with its tier, a standard one does not": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; checkouts with and without tier=latam by users of every arm, with and without a lead code",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/LatamCheckoutTest.php::a user offered latam can still buy the standard price": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; checkouts with and without tier=latam by users of every arm, with and without a lead code",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/LatamCheckoutTest.php::a user offered latam checks out at the latam price when they ask for it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; checkouts with and without tier=latam by users of every arm, with and without a lead code",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/LatamCheckoutTest.php::the latam price is refused to anyone it is not offered to": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; checkouts with and without tier=latam by users of every arm, with and without a lead code",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/LatamCheckoutTest.php::with the switch off everyone checks out at the standard price": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; checkouts by latam users while the latam price is off",
+        "covered_by": "subscribing_without_the_latam_price_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/LatamPriceTierTest.php::a latam subscriber stays latam when the latam price stops being offered": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_latam_price_leaves_the_bank_aggregator_out"
+    },
+    "tests/Feature/Subscriptions/LatamPriceTierTest.php::a subscription's tier is the one of the price it pays": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_latam_price_leaves_the_bank_aggregator_out"
+    },
+    "tests/Feature/Subscriptions/LatamPriceTierTest.php::a seeded subscription has no tier, and never reaches Stripe": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_seeded_subscription_never_asks_stripe_for_its_price"
+    },
+    "tests/Feature/Subscriptions/LatamPriceTierTest.php::a latam user is offered the configured plans at the latam prices": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
+    },
+    "tests/Feature/Subscriptions/LatamPriceTierTest.php::a user offered the high price gets the configured plans untouched": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
+    },
+    "tests/Feature/Subscriptions/LatamPriceTierTest.php::a user placed in latam at signup is offered the latam tier only while it is offered": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_latam_price_is_quoted_to_whom_it_was_assigned_while_it_is_offered"
+    },
+    "tests/Feature/Subscriptions/LatamPriceTierTest.php::everyone else is offered the high price": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_latam_price_is_quoted_to_whom_it_was_assigned_while_it_is_offered"
+    },
+    "tests/Feature/Subscriptions/SecondOfferDiscountTest.php::a checkout the coupon is not meant for is the normal checkout": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the discount of every checkout sent to Stripe, by tier, source, lead code and when the offer was shown",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferDiscountTest.php::a former subscriber does not get the coupon": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the discount of every checkout sent to Stripe, by tier, source, lead code and when the offer was shown",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferDiscountTest.php::a lead with a promotion code > gets the coupon instead of the code, never both": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the discount of every checkout sent to Stripe, by tier, source, lead code and when the offer was shown",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferDiscountTest.php::a lead with a promotion code > keeps the code when the coupon is not meant for them": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the discount of every checkout sent to Stripe, by tier, source, lead code and when the offer was shown",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferDiscountTest.php::a user offered latam who buys the standard price gets the coupon": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the discount of every checkout sent to Stripe, by tier, source, lead code and when the offer was shown",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferDiscountTest.php::a user shown the second offer this week gets its coupon at checkout": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the discount of every checkout sent to Stripe, by tier, source, lead code and when the offer was shown",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferDiscountTest.php::the coupon id comes from the config": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the discount of every checkout sent to Stripe, by tier, source, lead code and when the offer was shown",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferDiscountTest.php::the latam price does not get the coupon": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the discount of every checkout sent to Stripe, by tier, source, lead code and when the offer was shown",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferDiscountTest.php::a coupon missing from Stripe never costs the sale": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_coupon_stripe_does_not_have_never_costs_the_sale"
+    },
+    "tests/Feature/Subscriptions/SecondOfferDiscountTest.php::no coupon is applied once its id is cleared": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; second-offer checkouts with the coupon id cleared",
+        "covered_by": "subscribing_without_the_second_offer_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferTest.php::a former subscriber is not eligible": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; showSecondOffer of users with every subscription, paywall date, movement and estimate",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferTest.php::a free user whose first transactions came after the paywall is eligible": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; showSecondOffer of users with every subscription, paywall date, movement and estimate",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferTest.php::a subscriber is not eligible": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; showSecondOffer of users with every subscription, paywall date, movement and estimate",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferTest.php::a user who already had transactions when they saw the paywall is not eligible": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; showSecondOffer of users with every subscription, paywall date, movement and estimate",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferTest.php::a user who never saw the paywall is not eligible": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; showSecondOffer of users with every subscription, paywall date, movement and estimate",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferTest.php::a user without transactions is not eligible": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; showSecondOffer of users with every subscription, paywall date, movement and estimate",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferTest.php::estimates created after the paywall do not make a user eligible": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; showSecondOffer of users with every subscription, paywall date, movement and estimate",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferTest.php::the offer is only eligible until it has been shown": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; showSecondOffer of users with every subscription, paywall date, movement and estimate",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferTest.php::nobody is eligible while subscriptions are off": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; showSecondOffer while subscriptions are off",
+        "covered_by": "the_subscribe_pages_without_subscriptions_do_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferTest.php::nobody is eligible while the flag is off": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; showSecondOffer while the flag is off",
+        "covered_by": "subscribing_without_the_second_offer_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferTest.php::a user ruled out for having had data at the paywall is not queried again": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_user_out_of_the_second_offer_costs_no_more_queries"
+    },
+    "tests/Feature/Subscriptions/SecondOfferTest.php::the backlog is not read for a user the offer is not shown to": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_user_out_of_the_second_offer_costs_no_more_queries"
+    },
+    "tests/Unit/Enums/UpsellSourceTest.php::it maps the paywall, billing, API and MCP points to their query values": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; the upsell source each checkout is tagged with",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Unit/Enums/UpsellSourceTest.php::it sends a checkout started outside the wizard nowhere special and asks for no AI consent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_screens_that_disclose_it_switch_the_ai_consent_on"
+    },
+    "tests/Unit/Enums/UpsellSourceTest.php::it switches the AI consent on from the in-app dialogs that disclose it, without a way back into the wizard": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_screens_that_disclose_it_switch_the_ai_consent_on"
+    },
+    "tests/Unit/Support/PriceTiersTest.php::it finds the tier a lookup key belongs to": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_lookup_key_tells_the_tier_and_the_plan"
+    },
+    "tests/Unit/Support/PriceTiersTest.php::it gives the latam tier Stripe prices of its own": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_lookup_key_tells_the_tier_and_the_plan"
+    },
+    "tests/Unit/Support/PriceTiersTest.php::it gives a tier its own prices and its own Stripe lookup keys": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
+    },
+    "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::a latam subscriber cannot reauthorize, reconnect or sync a bank": {
+        "class": "in-process",
+        "reason": "warms PHP's in-memory cache with Stripe's price map, which never reaches the Rust server; ported to cargo test",
+        "rust_port": "a_latam_subscriber_cannot_reauthorize_reconnect_or_sync_a_bank"
     }
 }

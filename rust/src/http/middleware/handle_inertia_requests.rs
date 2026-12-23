@@ -16,11 +16,11 @@ use crate::http::middleware::language::current_language;
 use crate::http::middleware::shared_collections::SharedCollections;
 use crate::http::middleware::shared_queries;
 use crate::locale::{self, TranslationFile, Translations};
-use crate::models::{User, UserSetting};
+use crate::models::{Subscription, Transaction, User, UserSetting, php_date};
 use crate::services::achievements::{catalog, challenges};
 use crate::services::ai::gate;
-use crate::services::notification_feed;
 use crate::services::user_collection_versions::CollectionVersions;
+use crate::services::{notification_feed, subscribed_plan};
 use crate::{currencies, features, parity, pricing};
 
 /// The cookie the sidebar's toggle writes (unencrypted, see `src/app.rs`).
@@ -61,9 +61,8 @@ impl inertia::Middleware for HandleInertiaRequests {
             .render()
     }
 
-    /// A guest gets every prop as PHP shares it. For a logged-in user, the props that read the
-    /// subscription (Cashier), the full-import windows, the second offer and the
-    /// trial banner still answer as for a user without any of those, until their domains are ported.
+    /// A guest gets every prop as PHP shares it. For a logged-in user, the payment issue and the
+    /// trial banner still answer as for a user without either, until they are ported.
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user = current_user(request).await?;
         let session = request.session()?;
@@ -103,6 +102,12 @@ impl inertia::Middleware for HandleInertiaRequests {
             Some(user) if renders_page(request) => Some(CollectionVersions::of(user.id).await?),
             _ => None,
         };
+        let shows_second_offer = match &user {
+            Some(user) if renders_page(request) && user.is_onboarded() && !is_subscription_flow => {
+                user.is_eligible_for_second_offer().await?
+            }
+            _ => false,
+        };
         let collections = SharedCollections::of(user.as_ref(), collection_versions.as_ref());
 
         Ok(props! {
@@ -110,15 +115,21 @@ impl inertia::Middleware for HandleInertiaRequests {
             name => name,
             appUrl => url,
             version => app_version(),
-            auth => auth(user.as_ref(), &accounts, &subscriptions),
+            auth => auth(user.as_ref(), &accounts, &subscriptions).await?,
             subscriptionPaymentIssue => Value::Null,
             demoEnabled => accounts.demo_enabled,
             openBankingEnabled => services.open_banking_enabled,
             demoCredentials => (accounts.demo_enabled && wants_demo)
                 .then(|| json!({ "email": accounts.demo_email, "password": accounts.demo_password })),
             subscriptionsEnabled => subscriptions.enabled,
-            showSecondOffer => false,
-            secondOfferBacklog => Value::Null,
+            showSecondOffer => shows_second_offer,
+            secondOfferBacklog => {
+                let reader = user.clone().filter(|_| shows_second_offer);
+                inertia::lazy(async move || match reader {
+                    Some(user) => uncategorized_backlog(&user).await,
+                    None => Ok(Value::Null),
+                })
+            },
             trialEndingBanner => Value::Null,
             aiCategorizationUpsellRate => services.ai_categorization_upsell_rate,
             aiImportMappingEnabled => ai_import_mapping_enabled,
@@ -218,16 +229,53 @@ fn app_version() -> &'static str {
 
 /// The user and what their plan and account let them do. With subscriptions off, every user has
 /// the plan.
-fn auth(user: Option<&User>, accounts: &Accounts, subscriptions: &Subscriptions) -> Value {
-    json!({
+async fn auth(user: Option<&User>, accounts: &Accounts, subscriptions: &Subscriptions) -> laravel::Result<Value> {
+    let subscription = match user {
+        Some(user) if subscriptions.enabled => user.default_subscription().await?.filter(Subscription::is_valid),
+        _ => None,
+    };
+    let paused = subscription.as_ref().filter(|subscription| subscription.is_paused());
+    let bank_aggregator_locked = match (user, &subscription) {
+        (Some(user), Some(subscription)) => subscribed_plan::is_latam(user, subscription).await?,
+        _ => false,
+    };
+
+    Ok(json!({
         "user": user,
-        "hasProPlan": user.is_some() && !subscriptions.enabled,
-        "pausedSubscription": null,
-        "bankAggregatorLocked": false,
+        "hasProPlan": user.is_some()
+            && (!subscriptions.enabled || subscription.as_ref().is_some_and(Subscription::grants_plan)),
+        "pausedSubscription": paused
+            .map(|paused| json!({ "resumesAt": paused.pause_resumes_at.map(php_date::iso8601) })),
+        "bankAggregatorLocked": bank_aggregator_locked,
         "isDemoAccount": user.is_some_and(|user| user.is_restricted_demo_account(accounts)),
         "isSharedAccount": user.is_some_and(|user| user.is_restricted_shared_account(accounts)),
         "isAdmin": user.is_some_and(|user| user.is_admin(accounts)),
-    })
+    }))
+}
+
+/// What the second offer argues with: how many of the user's movements still have no category,
+/// and the three latest of them.
+async fn uncategorized_backlog(user: &User) -> laravel::Result<Value> {
+    let uncategorized = || user.transactions().filter(Transaction::pending_ai_categorization());
+    let recent: Vec<Transaction> = uncategorized()
+        .order_by(Transaction::transaction_date.desc())
+        .order_by(Transaction::created_at.desc())
+        .limit(3)
+        .get()
+        .await?;
+
+    Ok(json!({
+        "count": uncategorized().count().await?,
+        "recent": recent
+            .iter()
+            .map(|transaction| json!({
+                "id": transaction.id,
+                "description": transaction.description,
+                "amount": transaction.amount,
+                "currency_code": transaction.currency_code,
+            }))
+            .collect::<Vec<_>>(),
+    }))
 }
 
 /// The plans the pricing screens quote, and the regional price while it is offered: a user's tier

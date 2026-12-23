@@ -14,7 +14,7 @@ use crate::http::handlers::{
     converted_amounts, dashboard, documentation, email_unsubscribe, exchange_rate, forecast, full_imports,
     import_configs, import_data, integration_requests, marketing, monthly_summaries, newsletter_opens, notifications,
     oauth, onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings, sitemap, stripe_webhook,
-    transaction_sync, transactions, uncategorized_prompt, widgets,
+    subscribe, transaction_sync, transactions, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
     HandleInertiaRequests, authenticate, bind_personal_access_token, block_demo, block_shared,
@@ -503,6 +503,22 @@ pub fn routes(route: &mut Router) {
             );
         });
 
+    // Outside the onboarding too: its gates sell the plan mid-way.
+    route
+        .middleware(authenticate)
+        .middleware(ensure_email_is_verified)
+        .group(|route| {
+            route.get("/subscribe", subscribe::index);
+            route.get("/subscribe/checkout", subscribe::checkout::show);
+            route.get("/subscribe/success", subscribe::checkout::success);
+            route.get("/subscribe/cancel", subscribe::checkout::cancel);
+            route.get("/subscribe/free-plan", subscribe::free_plan::show);
+            route.post("/subscribe/free-plan", subscribe::free_plan::store);
+            route
+                .post("/subscribe/free-plan/survey", subscribe::free_plan::survey)
+                .middleware(Throttle::per_minute(6));
+        });
+
     // Outside the paywall: the prompt is drawn by the app shell wherever the user is.
     route
         .middleware(authenticate)
@@ -519,6 +535,9 @@ pub fn routes(route: &mut Router) {
             route.get("/notifications", notifications::index);
             route.post("/notifications/read-all", notifications::read_all);
             route.get("/notifications/{notification}", notifications::show);
+
+            // The second Pro offer, drawn by the app shell like the prompt above.
+            route.post("/subscribe/second-offer/shown", subscribe::second_offer::store);
 
             route.get("/onboarding", onboarding::index);
             route.get("/onboarding/sync-status", onboarding::sync_status::show);

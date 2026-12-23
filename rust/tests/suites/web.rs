@@ -91,6 +91,10 @@ mod spaces;
 mod stripe_webhooks;
 #[path = "../stripe_webhooks_parity.rs"]
 mod stripe_webhooks_parity;
+#[path = "../subscribe.rs"]
+mod subscribe;
+#[path = "../subscribe_parity.rs"]
+mod subscribe_parity;
 #[path = "../subscriptions.rs"]
 mod subscriptions;
 #[path = "../system_widgets.rs"]

@@ -136,18 +136,22 @@ struct BankConnectionIssue {
 /// consent at the bank; one through an API-key provider is fixed on the connections page.
 ///
 /// Connections through a provider the user's plan doesn't include are left out: every provider
-/// needs the plan.
+/// needs the plan, and the latam price leaves the Enable Banking ones out.
 ///
-/// TODO(D6): the latam price leaves the Enable Banking ones out too (`paysLatamPrice`). TODO(D2):
+/// TODO(D2):
 /// the reconnect URL is PHP's `open-banking.reconnect`, a route Rust doesn't serve yet.
 async fn bank_connection_issues(user: &User) -> laravel::Result<Vec<BankConnectionIssue>> {
     if !user.has_pro_plan().await? {
         return Ok(Vec::new());
     }
+    let mut shown = col("user_id").eq(user.id) & col("deleted_at").is_null() & BankingConnection::needing_reconnect();
+    if user.pays_latam_price().await? {
+        shown &= col("provider").ne(BankingProvider::EnableBanking);
+    }
 
     let connections: Vec<ConnectionNeedingReconnect> = db::table("banking_connections")
         .select(["id", "aspsp_name", "provider", "status", "valid_until"])
-        .filter(col("user_id").eq(user.id) & col("deleted_at").is_null() & BankingConnection::needing_reconnect())
+        .filter(shown)
         .order_by(col("aspsp_name"))
         .limit(BANK_CONNECTION_ISSUES_LIMIT)
         .get()

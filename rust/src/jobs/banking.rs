@@ -678,9 +678,7 @@ fn request_window(url: &str) -> Value {
 /// that synced in the last three hours (banks cap a consent at four unattended accesses a day,
 /// exactly the six-hour cadence) unless it is a full sync, and those their owner's plan leaves
 /// out. One attempt: a redelivered sweep must not queue every connection again.
-// @parity job:App\Jobs\SyncAllBankingConnectionsJob partial
-// TODO(D6): the latam rule of `BankingConnection::is_off_owners_plan`, so an aggregator bank owned
-// by someone paying the latam price is queued instead of counted off plan.
+// @parity job:App\Jobs\SyncAllBankingConnectionsJob
 #[derive(Queueable, Serialize)]
 pub struct SyncAllBankingConnectionsJob {
     #[serde(rename = "fullSync")]

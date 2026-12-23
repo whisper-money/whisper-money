@@ -203,6 +203,19 @@ impl Subscription {
             && self.pause_resumes_at.is_none_or(|resumes| resumes.is_future())
     }
 
+    /// Whether the plan is on right now: valid, and outside its paused window.
+    #[must_use]
+    pub fn grants_plan(&self) -> bool {
+        self.is_valid() && !self.is_paused()
+    }
+
+    /// Whether the user paid, canceled, and the paid period is over: what `hasCanceledSubscription()`
+    /// asks of it.
+    #[must_use]
+    pub fn has_lapsed(&self) -> bool {
+        self.stripe_status == stripe_status::CANCELED && self.has_ended()
+    }
+
     /// Whether a pause is set and still to come: the user keeps the plan until it starts.
     #[must_use]
     pub fn has_scheduled_pause(&self) -> bool {
