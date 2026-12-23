@@ -2782,6 +2782,11 @@
         "reason": "ported to cargo test",
         "rust_port": "demo_reset::the_press_history_is_matched_by_a_rule_on_its_savings_account"
     },
+    "tests/Feature/Console/ResetPressAccountCommandTest.php::the press account is reset daily only once its password is configured": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "demo_reset::the_press_account_is_reset_daily_once_its_password_is_set"
+    },
     "tests/Feature/Console/ResetReviewAccountCommandTest.php::demo:reset --review fails when the reviewer password is not configured": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -4022,6 +4027,11 @@
         "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down",
         "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
+    "tests/Feature/Events/TransactionListenerRegistrationTest.php::it queues the budget unassignment with retries, so a deadlock on the delete is retried": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_budget_unassignment_is_retried_after_a_deadlock"
+    },
     "tests/Feature/Events/TransactionListenerRegistrationTest.php::it registers each forecast matching listener exactly once": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -4036,6 +4046,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_registers_the_forecast_unmatching_listener_on_delete_in_line"
+    },
+    "tests/Feature/Events/TransactionListenerRegistrationTest.php::it removes the deleted transaction from its budgets when the unassignment runs": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/budget_transactions.rs; deleting a transaction runs the listener and leaves it in no budget period",
+        "covered_by": "the_listeners_assign_a_created_or_edited_transaction_and_unassign_a_deleted_one"
     },
     "tests/Feature/ExchangeRateServiceTest.php::convert falls back to the target scale when no rate is found": {
         "class": "in-process",

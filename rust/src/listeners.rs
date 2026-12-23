@@ -191,9 +191,10 @@ async fn assign_to_budgets(transaction: Transaction) -> laravel::Result<()> {
 }
 
 /// Takes a deleted transaction out of its budgets, on the queue:
-/// `App\Listeners\UnassignTransactionFromBudget`.
+/// `App\Listeners\UnassignTransactionFromBudget`. The delete can lose a deadlock to a concurrent
+/// assignment; giving up would leave the deleted transaction in the budget's spent amount.
 // @parity listener:App\Listeners\UnassignTransactionFromBudget@handle
-#[listener(queued, tries = 3)]
+#[listener(queued, tries = 3, backoff = [1.seconds(), 5.seconds()])]
 pub async fn unassign_transaction_from_budget(event: Event<TransactionDeleted>) -> laravel::Result<()> {
     let mut transaction = event.transaction.clone();
     transaction.load_missing(Transaction::user).await?;

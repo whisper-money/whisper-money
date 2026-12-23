@@ -19394,9 +19394,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "demo_reset::the_press_account_is_reset_daily_once_its_password_is_set"
     },
     {
         "id": "tests/Feature/Console/ResetReviewAccountCommandTest.php::demo:reset --review fails when the reviewer password is not configured",
@@ -25603,9 +25604,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_budget_unassignment_is_retried_after_a_deadlock"
     },
     {
         "id": "tests/Feature/Events/TransactionListenerRegistrationTest.php::it registers each forecast matching listener exactly once",
@@ -25648,9 +25650,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/budget_transactions.rs; deleting a transaction runs the listener and leaves it in no budget period"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_listeners_assign_a_created_or_edited_transaction_and_unassign_a_deleted_one"
     },
     {
         "id": "tests/Feature/ExchangeRateEndpointTest.php::it answers with no amount when the day has no rate for that currency",

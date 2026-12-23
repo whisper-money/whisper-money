@@ -7921,7 +7921,7 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/transactions/mod.rs"
         },
         {
@@ -17305,7 +17305,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/transactions/mod.rs"
         },
         {

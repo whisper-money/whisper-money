@@ -24,9 +24,10 @@ pub struct Accounts {
     // @parity config:app.press.email
     #[env("PRESS_EMAIL", default = "prensa@whisper.money")]
     pub press_email: String,
-    /// `app.press.password`, public by design: it goes out in the press email.
-    #[env("PRESS_PASSWORD", default = "123456789")]
-    pub press_password: String,
+    /// `app.press.password`: only the environment sets it, and the daily reset skips the account
+    /// until it does.
+    #[env("PRESS_PASSWORD")]
+    pub press_password: Option<String>,
     /// `app.review.email`: the app-store reviewer's login, which no newsletter goes to.
     // @parity config:app.review.email
     #[env("REVIEW_EMAIL", default = "openai-review@whisper.money")]
@@ -82,7 +83,7 @@ impl Accounts {
             demo_email: text("app.demo.email", &env.demo_email).await?,
             demo_password: text("app.demo.password", &env.demo_password).await?,
             press_email: text("app.press.email", &env.press_email).await?,
-            press_password: text("app.press.password", &env.press_password).await?,
+            press_password: parity::config("app.press.password", || env.press_password.clone()).await?,
             review_email: text("app.review.email", &env.review_email).await?,
             review_password: parity::config("app.review.password", || env.review_password.clone()).await?,
             admin_emails: parse_admin_emails(admin_emails.as_deref().unwrap_or_default()),

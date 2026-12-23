@@ -249,7 +249,7 @@ async fn users_shared_and_admin_accounts_are_recognised(_app: Application) -> la
         demo_email: "demo@whisper.money".into(),
         demo_password: "demo".into(),
         press_email: "prensa@whisper.money".into(),
-        press_password: "123456789".into(),
+        press_password: None,
         review_email: "openai-review@whisper.money".into(),
         review_password: None,
         admin_emails: vec!["boss@example.com".into()],

@@ -36,7 +36,10 @@ impl Target {
     /// The e-mail and password to seed, when both are filled.
     fn credentials(&self, accounts: &Accounts) -> Option<(String, String)> {
         let (email, password) = match self {
-            Self::Press => (accounts.press_email.as_str(), accounts.press_password.as_str()),
+            Self::Press => (
+                accounts.press_email.as_str(),
+                accounts.press_password.as_deref().unwrap_or_default(),
+            ),
             Self::Review => (
                 accounts.review_email.as_str(),
                 accounts.review_password.as_deref().unwrap_or_default(),
@@ -119,14 +122,24 @@ pub async fn reset_demo_account(
     Ok(0)
 }
 
-/// Whether the reviewer account has a password to seed it with: its daily reset waits for one.
+/// Whether the press account has a password to seed it with: its daily reset waits for one.
+///
+/// # Errors
+///
+/// When a test's config override doesn't deserialize.
+pub async fn press_account_configured() -> laravel::Result<bool> {
+    Ok(is_set(Accounts::current().await?.press_password))
+}
+
+/// [`press_account_configured`] for the reviewer account.
 ///
 /// # Errors
 ///
 /// When a test's config override doesn't deserialize.
 pub async fn review_account_configured() -> laravel::Result<bool> {
-    Ok(Accounts::current()
-        .await?
-        .review_password
-        .is_some_and(|password| !password.trim().is_empty()))
+    Ok(is_set(Accounts::current().await?.review_password))
+}
+
+fn is_set(password: Option<String>) -> bool {
+    password.is_some_and(|password| !password.trim().is_empty())
 }
