@@ -71,7 +71,10 @@ impl Transport for Guarded {
 
 async fn wait_for_a_slot() {
     let started = Instant::now();
-    while !rate_limiter::has_slot("emails", Limit::per_second(EMAILS_PER_SECOND)).await {
+    while rate_limiter::take_slot("emails", Limit::per_second(EMAILS_PER_SECOND))
+        .await
+        .is_err()
+    {
         if started.elapsed() >= MAX_WAIT_FOR_A_SLOT {
             tracing::warn!("The emails limiter stayed full; sending anyway");
             break;

@@ -4,6 +4,7 @@ use std::fmt::Debug;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use app::models::User;
 use app::support::rate_limiter::{self, Hit};
 use laravel::rate_limit::Limit;
 use laravel::testing::prelude::*;
@@ -55,8 +56,27 @@ async fn a_hit_the_cache_cannot_count_is_let_through_and_logged(_app: Applicatio
     assert!(lines[0].contains("store=\"database\""), "{lines:?}");
     assert!(lines[0].contains("missing_cache"), "{lines:?}");
 
-    assert!(rate_limiter::has_slot("emails", Limit::per_second(1)).await);
+    assert!(rate_limiter::take_slot("emails", Limit::per_second(1)).await.is_ok());
     assert_eq!(failovers.0.lock().expect("the lines").len(), 2);
+}
+
+/// The request PHP-LARAVEL-J answered with a `500`, and the login, whose limiters are others.
+#[laravel::test(app = broken_cache)]
+async fn throttled_requests_are_served_when_the_cache_fails(app: Application) -> laravel::Result<()> {
+    let failovers = Failovers::default();
+    let _logging = tracing::subscriber::set_default(tracing_subscriber::registry().with(failovers.clone()));
+    let user = User::factory().onboarded().create().await?;
+
+    app.get("/api/import/data").acting_as(&user).await.assert_ok();
+    assert_eq!(failovers.0.lock().expect("the lines").len(), 1);
+
+    app.post("/login")
+        .form([("email", "nobody@example.com"), ("password", "wrong")])
+        .await
+        .assert_redirect();
+    assert_eq!(failovers.0.lock().expect("the lines").len(), 2);
+
+    Ok(())
 }
 
 #[laravel::test]
@@ -79,6 +99,6 @@ async fn a_working_limiter_still_refuses_once_the_limit_is_reached(_app: Applica
         "{refused:?}"
     );
 
-    assert!(rate_limiter::has_slot("emails", Limit::per_second(1)).await);
-    assert!(!rate_limiter::has_slot("emails", Limit::per_second(1)).await);
+    assert!(rate_limiter::take_slot("emails", Limit::per_second(1)).await.is_ok());
+    assert!(rate_limiter::take_slot("emails", Limit::per_second(1)).await.is_err());
 }

@@ -11,7 +11,7 @@
 use std::time::Duration;
 
 use laravel::cache;
-use laravel::rate_limit::{self, Limit};
+use laravel::rate_limit::{self, Limit, Quota, TooManyAttempts};
 
 /// What a hit on the limiter decided.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,13 +74,18 @@ async fn attempts(key: &str) -> u64 {
     cache::get::<u64>(key).await.ok().flatten().unwrap_or(0)
 }
 
-/// Whether the framework's limiter `name` has room for one more. When the cache fails, it does.
-pub async fn has_slot(name: &'static str, limit: Limit) -> bool {
-    match rate_limit::attempt(name, limit).await {
-        Ok(slot) => slot.is_ok(),
+/// Counts an attempt at `key` in the framework's limiter, and returns what is left: nothing known
+/// when the cache fails to count it, which allows it.
+///
+/// # Errors
+///
+/// [`TooManyAttempts`] when it is over the limit.
+pub async fn take_slot(key: &str, limit: Limit) -> Result<Option<Quota>, TooManyAttempts> {
+    match rate_limit::attempt(key, limit).await {
+        Ok(taken) => taken.map(Some),
         Err(error) => {
             log_failover(&error);
-            true
+            Ok(None)
         }
     }
 }

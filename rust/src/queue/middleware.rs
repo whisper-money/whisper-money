@@ -64,7 +64,7 @@ impl Middleware for RateLimited {
             return next.run().await;
         };
 
-        if !rate_limiter::has_slot(self.limiter, limit).await {
+        if rate_limiter::take_slot(self.limiter, limit).await.is_err() {
             attempt.release(self.release_after);
             return Ok(());
         }

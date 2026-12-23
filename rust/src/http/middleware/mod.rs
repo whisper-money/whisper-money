@@ -13,6 +13,7 @@ mod sentry;
 mod shared_accounts;
 pub(crate) mod shared_collections;
 mod shared_queries;
+mod throttle;
 mod unrouted_paths;
 
 pub use abandoned_requests::{finished, run_to_the_end};
@@ -47,4 +48,5 @@ pub use mcp::{
 };
 pub use sentry::{set_sentry_request, set_sentry_route, set_sentry_user};
 pub use shared_accounts::{block_demo, block_shared, block_shared_account_hijacks};
+pub use throttle::Throttle;
 pub use unrouted_paths::reject_unrouted_paths;
