@@ -6276,8 +6276,8 @@
                     "scope"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/api_tokens.rs"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\StoreAutomationRuleRequest",

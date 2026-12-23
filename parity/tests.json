@@ -35435,9 +35435,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_plugin_bundles_both_skills_inside_its_directory"
     },
     {
         "id": "tests/Feature/Mcp/ClaudeCodePluginTest.php::it lists a plugin whose manifest carries the same name",
@@ -35445,9 +35446,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_marketplace_lists_a_plugin_whose_manifest_carries_the_same_name"
     },
     {
         "id": "tests/Feature/Mcp/ClaudeCodePluginTest.php::it points the plugin at the OAuth MCP endpoint this app serves",
@@ -35455,9 +35457,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_plugin_points_at_the_oauth_endpoint_this_app_serves"
     },
     {
         "id": "tests/Feature/Mcp/McpAggregateTransactionsTest.php::it adds up only the caller's own transactions of the space, with formatted amounts",
@@ -36953,9 +36956,10 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "list_savings_goals_shows_a_month_the_daily_command_has_not_opened_without_writing_it"
     },
     {
         "id": "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::savings goal tools work inside the space they are given",
@@ -37291,9 +37295,10 @@
             "mcp-harness",
             "needs-hook:clock",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "list_accounts_presents_the_next_credit_card_payment"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it rejects a label id the user cannot access",
@@ -65776,9 +65781,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_landing_page_claims_the_number_of_tools_the_server_exposes"
     },
     {
         "id": "tests/Unit/Mcp/ToolAnnotationsTest.php::it declares all three MCP hints on every tool",

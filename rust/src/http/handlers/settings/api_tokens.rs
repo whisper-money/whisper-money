@@ -24,6 +24,7 @@ const SCREEN: Screen = Screen {
 /// `StoreApiTokenRequest`: a name, the access (`read` or `read_write`), the current password and
 /// the lifetime, 90 days when left out. Only a Standard account may create one: the API answers
 /// anyone else with a `403`, so a token minted on a free plan would be useless.
+// @parity form-request:App\Http\Requests\Settings\StoreApiTokenRequest
 #[laravel::input]
 pub struct StoreApiToken {
     #[validate(required, max_length(255))]

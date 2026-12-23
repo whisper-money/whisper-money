@@ -1,15 +1,25 @@
 //! Who the MCP tools work for, and the calls they count. What they answer is checked against PHP in
 //! `mcp_parity.rs`.
 
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use app::enums::CategoryType;
 use app::jobs::ApplySingleAutomationRuleJob;
 use app::models::{
-    Account, AutomationRule, Category, McpToolCall, PersonalAccessToken, Transaction, User, WidgetDefinition,
+    Account, AutomationRule, Category, CreditCardDetail, McpToolCall, PersonalAccessToken, SavingsGoal,
+    SavingsGoalPeriod, Transaction, User, WidgetDefinition,
 };
+use app::services::savings_goals::periods::{self, Targets};
 use laravel::cache;
+use laravel::db;
 use laravel::model::create;
 use laravel::process;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
+use laravel::time::civil::date;
 use serde_json::{Value, json};
 
 use crate::support::root_without_a_build;
@@ -193,4 +203,142 @@ async fn a_widget_waits_for_a_free_browser_and_needs_the_preview_built(app: Appl
     std::fs::remove_dir_all(&root)?;
 
     Ok(())
+}
+
+#[laravel::test]
+async fn list_accounts_presents_the_next_credit_card_payment(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { currency_code: "EUR", timezone: "UTC" }).await?;
+    app.travel_to("2026-03-10T12:00:00Z".parse::<Timestamp>()?);
+    let mut cards = Vec::new();
+    for _ in 0..3 {
+        let card = create!(Account::factory().credit_card() { user_id: user.id, currency_code: "EUR" }).await?;
+        create!(CreditCardDetail::factory() {
+            account_id: card.id,
+            statement_closing_date: date(2026, 3, 5),
+            payment_due_date: date(2026, 3, 20),
+        })
+        .await?;
+        cards.push(card);
+    }
+    let category = create!(Category::factory() { user_id: user.id, r#type: CategoryType::Expense }).await?;
+    create!(Transaction::factory() {
+        user_id: user.id,
+        account_id: cards[0].id,
+        category_id: Some(category.id),
+        currency_code: "EUR",
+        amount: -4_321,
+        transaction_date: date(2026, 3, 1),
+    })
+    .await?;
+    let ledger_reads = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&ledger_reads);
+    db::listen(move |query| {
+        if query.sql.replace('`', "").to_lowercase().contains("from transactions") {
+            counted.fetch_add(1, Ordering::SeqCst);
+        }
+    });
+
+    let result = call(&app, &user, "list_accounts").await?;
+
+    let answer = text(&result);
+    let listed: Value = serde_json::from_str(answer)?;
+    let card = listed["accounts"]
+        .as_array()
+        .and_then(|accounts| accounts.iter().find(|account| account["id"] == json!(cards[0].id)))
+        .expect("the card with the purchase");
+    let next = &card["credit_card_statement"]["next_payment"];
+    assert_eq!(next["amount"], 4_321);
+    assert_eq!(next["is_final"], true);
+    assert!(next.to_string().contains("2026-03-20"), "{next}");
+    assert_eq!(
+        card["credit_card_usage"],
+        json!({
+            "limit": null,
+            "used": 4_321,
+            "available": null,
+            "period_from": "2026-02-06",
+            "period_to": "2026-04-05",
+        })
+    );
+    assert!(!answer.contains("daily"));
+    // One ledger query per card, never one per row.
+    assert_eq!(ledger_reads.load(Ordering::SeqCst), 3);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn list_savings_goals_shows_a_month_the_daily_command_has_not_opened_without_writing_it(
+    app: Application,
+) -> laravel::Result<()> {
+    app.travel_to("2026-09-10T00:00:00Z".parse::<Timestamp>()?);
+    let user = create!(User::factory() { currency_code: "EUR", timezone: "UTC" }).await?;
+    let mut goal = SavingsGoal::factory().monthly(30_000).recycle(&user).create().await?;
+    goal.load(SavingsGoal::user).await?;
+    periods::advance(&mut Targets::default(), &goal).await?;
+
+    app.travel_to("2026-10-01T00:01:00Z".parse::<Timestamp>()?);
+    let result = call(&app, &user, "list_savings_goals").await?;
+
+    assert!(text(&result).contains(r#""current":{"month":"2026-10""#), "{result}");
+    let opened = SavingsGoalPeriod::query()
+        .filter(SavingsGoalPeriod::savings_goal_id.eq(goal.id))
+        .count()
+        .await?;
+    assert_eq!(opened, 1);
+
+    Ok(())
+}
+
+/// A file of the repository root, where the Claude Code plugin is installed from.
+fn repository_file(path: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(path);
+    std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+}
+
+fn repository_json(path: &str) -> Value {
+    serde_json::from_str(&repository_file(path)).expect("JSON")
+}
+
+#[test]
+fn the_marketplace_lists_a_plugin_whose_manifest_carries_the_same_name() {
+    let marketplace = repository_json(".claude-plugin/marketplace.json");
+    let plugins = marketplace["plugins"].as_array().expect("plugins");
+    assert_eq!(plugins.len(), 1);
+
+    let source = plugins[0]["source"].as_str().expect("source");
+    let manifest = repository_json(&format!("{source}/.claude-plugin/plugin.json"));
+
+    assert!(manifest["name"].is_string());
+    assert_eq!(manifest["name"], plugins[0]["name"]);
+}
+
+#[laravel::test]
+async fn the_plugin_points_at_the_oauth_endpoint_this_app_serves(app: Application) {
+    let servers = repository_json("plugins/whisper-money/.mcp.json");
+    let server = &servers["mcpServers"]["whisper-money"];
+    assert_eq!(server["type"], "http");
+    let url = server["url"].as_str().expect("url");
+    let (_, path) = url
+        .strip_prefix("https://")
+        .and_then(|rest| rest.split_once('/'))
+        .expect("an https URL with a path");
+    assert_eq!(path, "mcp/oauth");
+
+    // Served, and asking for a token: a path without a route answers 404 or 405.
+    app.post("/mcp/oauth")
+        .header("Accept", "application/json, text/event-stream")
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "ping" }))
+        .await
+        .assert_unauthorized();
+}
+
+/// Claude Code only copies the plugin directory on install, so the skills must live inside it.
+#[test]
+fn the_plugin_bundles_both_skills_inside_its_directory() {
+    for skill in ["whisper-money", "whisper-money-docs"] {
+        let text = repository_file(&format!("plugins/whisper-money/skills/{skill}/SKILL.md"));
+
+        assert!(text.contains(&format!("name: {skill}")), "{skill}");
+    }
 }
