@@ -93,6 +93,7 @@ async fn rebuild(ledger: &Value) -> laravel::Result<()> {
             category_id: transaction["category_id"].as_str().map(|id| id.parse::<Uuid>().expect("a uuid")),
             category_source: Some(field::<CategorySource>(transaction, "category_source")),
             description: transaction["description"].as_str().expect("a description"),
+            source_description: transaction["source_description"].as_str().map(str::to_owned),
             amount: field::<i64>(transaction, "amount"),
             currency_code: transaction["currency_code"].as_str().expect("a currency"),
             creditor_name: transaction["creditor_name"].as_str().map(str::to_owned),

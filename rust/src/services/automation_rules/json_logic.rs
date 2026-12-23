@@ -138,10 +138,9 @@ impl Php {
     }
 }
 
-/// `mb_strtolower`: the lowercase mapping of each character, without the final sigma rule
-/// `str::to_lowercase` applies.
+/// `mb_strtolower`, which since PHP 8.3 applies the final sigma rule too.
 pub fn lowercase(text: &str) -> String {
-    text.chars().flat_map(char::to_lowercase).collect()
+    text.to_lowercase()
 }
 
 /// `normalizeRuleJson`: decodes a rule stored as a JSON string and lowercases its text, but the
@@ -585,6 +584,6 @@ mod tests {
         assert!(!holds_json(json!({ "and": [] })));
         assert!(!holds_json(json!({ "!": { "and": [] } })));
         assert!(holds_json(json!({ "==": { "a": 1, "b": 1 } })));
-        assert_eq!(lowercase("ΟΔΟΣ"), "οδοσ");
+        assert_eq!(lowercase("ΟΔΟΣ"), "οδος");
     }
 }

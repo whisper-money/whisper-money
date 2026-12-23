@@ -226,7 +226,7 @@ impl TransactionWriter {
                     .await?;
                 slot.insert(
                     held.iter()
-                        .map(|row| transaction_duplicates::key(row.transaction_date, row.amount, &row.description))
+                        .map(|row| transaction_duplicates::key(row.transaction_date, row.amount, row.source_text()))
                         .collect(),
                 )
             }

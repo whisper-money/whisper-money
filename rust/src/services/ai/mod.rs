@@ -17,4 +17,5 @@ pub mod recurring_kinds;
 pub mod report_summarizer;
 pub mod rule_learner;
 pub mod rule_suggestions;
+pub mod signals;
 pub mod usage;

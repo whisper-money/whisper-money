@@ -326,6 +326,7 @@ impl TransactionFilters {
             filled(self.search.as_deref()).map(|term| {
                 let term = pattern(term);
                 Transaction::description.like(term.clone())
+                    | Transaction::source_description.like(term.clone())
                     | Transaction::notes.like(term.clone())
                     | Transaction::creditor_name.like(term.clone())
                     | Transaction::debtor_name.like(term)

@@ -10,6 +10,7 @@ use laravel::time::civil::Date;
 use serde_json::{Map, Value, json};
 
 use crate::enums::WidgetOrigin;
+use crate::http::current_user;
 use crate::http::handlers::api_v1::input::ApiInput;
 use crate::models::{Dashboard, DashboardPolicy, DashboardWidget, User, WidgetDefinition, WidgetDefinitionPolicy};
 use crate::rules::{RawInput, strict_day};
@@ -23,9 +24,16 @@ const MAX_RANGE_YEARS: i16 = 10;
 /// The longest `params` a lazy call may send.
 const MAX_PARAMS_LENGTH: usize = 4_000;
 
+/// The signed-in user with the visit this request just counted, which the achievements they may
+/// read include: `Authenticated` still holds the user as they were before it.
+async fn visitor(request: &Request) -> laravel::Result<User> {
+    current_user(request).await?.or_abort(401)
+}
+
 /// One widget's data, by the keys of its manifest's `data`.
 // @parity route:GET /widgets/{widget}/data
-pub async fn show(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
+pub async fn show(request: Request) -> laravel::Result<Json<Value>> {
+    let user = visitor(&request).await?;
     let widget: WidgetDefinition = request.model("widget").await?;
     let input = query(&request);
     let variables = validated_range(&input, &user)?;
@@ -40,7 +48,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, request: Request) ->
 
 /// The data of every user widget on the dashboard, by widget id, in one go.
 // @parity route:GET /dashboards/{dashboard}/widgets/data
-pub async fn dashboard(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
+pub async fn dashboard(request: Request) -> laravel::Result<Json<Value>> {
+    let user = visitor(&request).await?;
     let dashboard: Dashboard = request.model("dashboard").await?;
     let input = query(&request);
     let variables = validated_range(&input, &user)?;
@@ -76,11 +85,8 @@ pub async fn dashboard(Authenticated(user): Authenticated<User>, request: Reques
 /// the manifest's. Params the endpoint does not take are refused (`422`).
 // @parity route:GET /widgets/{widget}/data/{key}
 // @parity form-request:App\Http\Requests\Widgets\LoadLazyWidgetDataRequest
-pub async fn lazy(
-    Authenticated(user): Authenticated<User>,
-    Params((_, key)): Params<(String, String)>,
-    request: Request,
-) -> laravel::Result<Json<Value>> {
+pub async fn lazy(Params((_, key)): Params<(String, String)>, request: Request) -> laravel::Result<Json<Value>> {
+    let user = visitor(&request).await?;
     let widget: WidgetDefinition = request.model("widget").await?;
     let input = query(&request);
     let (variables, params) = validated_lazy(&input, &user)?;

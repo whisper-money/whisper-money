@@ -225,6 +225,7 @@ async fn transactions_serialize_as_the_php_model_does(_app: Application) -> lara
             "ai_suggested_category_id",
             "ai_suggested_category_at",
             "description",
+            "source_description",
             "transaction_date",
             "source_date",
             "amount",

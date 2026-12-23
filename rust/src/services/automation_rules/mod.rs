@@ -165,7 +165,8 @@ impl<'a> RuleInput<'a> {
         let account = transaction.account.try_loaded().filter(|account| !account.is_deleted());
 
         Self {
-            description: &transaction.description,
+            // Rules match the text the transaction arrived with, so renaming it changes none.
+            description: transaction.source_text(),
             amount: transaction.amount,
             currency_code: &transaction.currency_code,
             transaction_date: transaction.transaction_date.to_string(),

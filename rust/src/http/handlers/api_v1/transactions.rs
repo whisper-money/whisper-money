@@ -362,6 +362,7 @@ fn resource(transaction: &Transaction, carried: &[CarriedLabel]) -> Value {
         "account": { "id": transaction.account_id, "name": account.map(|account| account.name.clone()) },
         "transaction_date": transaction.transaction_date.to_string(),
         "description": transaction.description,
+        "source_description": transaction.source_text(),
         "amount": transaction.amount,
         "currency": transaction.currency_code,
         "category": category.map(|category| json!({ "id": category.id, "name": category.name })),
@@ -445,6 +446,7 @@ pub(crate) fn search(input: &ApiInput) -> Condition {
         [
             term.map(|term| {
                 Transaction::description.like(term.clone())
+                    | Transaction::source_description.like(term.clone())
                     | Transaction::creditor_name.like(term.clone())
                     | Transaction::debtor_name.like(term)
             }),
@@ -541,14 +543,16 @@ const CORE_FIELDS: [&str; 7] = [
 ];
 
 /// `TransactionWriteRules::lockedCoreFields`: the core fields sent that this transaction can't
-/// change. A part of a split takes none, a bank's or an import's only its day.
+/// change. A part of a split takes none, a bank's or an import's only its day and description.
 pub(crate) fn locked_core_fields(transaction: &Transaction, input: &ApiInput) -> Vec<&'static str> {
     let sent = CORE_FIELDS.into_iter().filter(|field| input.has(field));
     if transaction.is_split_part() {
         return sent.collect();
     }
     if transaction.source != TransactionSource::ManuallyCreated {
-        return sent.filter(|field| *field != "transaction_date").collect();
+        return sent
+            .filter(|field| !matches!(*field, "description" | "transaction_date"))
+            .collect();
     }
 
     Vec::new()
@@ -568,7 +572,7 @@ pub(crate) fn locked_core_field_error(transaction: &Transaction, locked: &[&str]
         )
     } else {
         format!(
-            "Only manually-created transactions can change {fields}. This one came from a bank or import, so those fields are locked; transaction_date, notes and category_id can still be edited here{labels_hint}."
+            "Only manually-created transactions can change {fields}. This one came from a bank or import, so those fields are locked; transaction_date, description, notes and category_id can still be edited here{labels_hint}."
         )
     })
 }

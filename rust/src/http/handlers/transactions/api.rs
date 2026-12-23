@@ -219,7 +219,8 @@ impl ValidatesRequest for CheckDuplicates {
 
 /// Which of a file's rows the account already holds, one flag per row in order
 /// (`TransactionDuplicateMatcher::flag`): the same day, the exact amount and the description
-/// compared without case and with collapsed whitespace, or an external id the account holds.
+/// it arrived with, compared without case and with collapsed whitespace, or an external id the
+/// account holds.
 // @parity route:POST /api/transactions/check-duplicates
 pub async fn check_duplicates(
     Authenticated(user): Authenticated<User>,
@@ -237,7 +238,7 @@ pub async fn check_duplicates(
             .get()
             .await?
             .iter()
-            .map(|row| transaction_duplicates::key(row.transaction_date, row.amount, &row.description))
+            .map(|row| transaction_duplicates::key(row.transaction_date, row.amount, row.source_text()))
             .collect(),
         _ => HashSet::new(),
     };
@@ -348,7 +349,10 @@ pub async fn bulk_update(
         let mut values = db::Values::new();
         let mut columns = 0;
         if let Sometimes::Present(description) = item.description {
-            values = values.set("description", description);
+            // The decrypted text is what the row arrived as, not a rename.
+            values = values
+                .set("description", description.clone())
+                .set("source_description", description);
             columns += 1;
         }
         if let Sometimes::Present(notes) = item.notes {

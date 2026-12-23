@@ -138,7 +138,7 @@ async fn the_filters_narrow_the_list_by_text_amount_and_day(app: Application) ->
 }
 
 #[laravel::test]
-async fn an_imported_transaction_moves_its_day_but_keeps_what_came_from_the_bank(
+async fn an_imported_transaction_moves_its_day_and_is_renamed_but_keeps_what_came_from_the_bank(
     app: Application,
 ) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -155,18 +155,16 @@ async fn an_imported_transaction_moves_its_day_but_keeps_what_came_from_the_bank
         .json(json!({ "amount": -1, "description": "Changed", "transaction_date": "2026-01-07" }))
         .await
         .assert_status(422)
-        .assert_json_path(
-            "errors.description.0",
-            json!("Only manually-created transactions can change description, amount. This one came from a bank or import, so those fields are locked; transaction_date, notes and category_id can still be edited here."),
-        )
-        .assert_json_path("errors.amount.0", json!("Only manually-created transactions can change description, amount. This one came from a bank or import, so those fields are locked; transaction_date, notes and category_id can still be edited here."));
+        .assert_json_path("errors.amount.0", json!("Only manually-created transactions can change amount. This one came from a bank or import, so those fields are locked; transaction_date, description, notes and category_id can still be edited here."));
 
     app.patch(&path)
         .header("authorization", &bearer)
-        .json(json!({ "transaction_date": "2026-01-07", "notes": "   " }))
+        .json(json!({ "transaction_date": "2026-01-07", "description": "Groceries", "notes": "   " }))
         .await
         .assert_ok()
         .assert_json_path("data.transaction_date", json!("2026-01-07"))
+        .assert_json_path("data.description", json!("Groceries"))
+        .assert_json_path("data.source_description", json!(transaction.description))
         .assert_json_path("data.amount", json!(-1_200))
         .assert_json_path("data.notes", json!(null))
         .assert_json_path("balance_updated", json!(false));

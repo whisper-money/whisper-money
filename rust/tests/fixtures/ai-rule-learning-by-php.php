@@ -69,7 +69,7 @@ SELECT CAST(JSON_OBJECT(
         'category', action_category_id, 'note', action_note, 'space', space_id, 'deleted', deleted_at IS NOT NULL
     )) FROM automation_rules WHERE user_id = ?),
     'transactions', (SELECT JSON_ARRAYAGG(JSON_OBJECT(
-        'id', t.id, 'description', t.description, 'category', t.category_id, 'source', t.category_source,
+        'id', t.id, 'description', t.description, 'source_description', t.source_description, 'category', t.category_id, 'source', t.category_source,
         'rule', (SELECT priority FROM automation_rules a WHERE a.id = t.categorized_by_rule_id),
         'confidence', t.ai_confidence, 'suggested', t.ai_suggested_category_id,
         'suggested_at', t.ai_suggested_category_at, 'model', t.ai_model, 'deleted', t.deleted_at IS NOT NULL
@@ -156,6 +156,8 @@ for ($index = 0; $index < 40; $index++) {
             ...$owned,
             'account_id' => $account->id,
             'description' => $description,
+            'source' => $pick(['manually_created', 'imported', 'enablebanking']),
+            ...($maybe(25) ? ['source_description' => $pick($prefixes).$written($pick($userMerchants)).$pick($suffixes)] : []),
             'creditor_name' => $field === 'creditor_name' ? $written($merchant) : ($maybe(5) ? '' : null),
             'debtor_name' => $field === 'debtor_name' ? $written($merchant) : null,
             'amount' => ($maybe(85) ? -1 : 1) * mt_rand(100, 90_000),
@@ -164,6 +166,8 @@ for ($index = 0; $index < 40; $index++) {
             'deleted_at' => $maybe(5) ? now() : null,
         ])->id;
     }
+    // Rows the user renamed carry the text they arrived with; the backfill hasn't reached a few.
+    DB::table('transactions')->whereIn('id', array_filter($transactionIds, fn (): bool => $maybe(10)))->update(['source_description' => null]);
 
     foreach (range(1, mt_rand(0, 3)) as $priority) {
         $merchant = mb_strtolower($pick($userMerchants));
@@ -246,6 +250,10 @@ for ($index = 0; $index < 40; $index++) {
             if ($maybe(10)) {
                 $ids[] = $pick($transactionIds);
             }
+            // One row that teaches at most: with more, what is learned depends on the order MySQL
+            // gives the rows in, and neither backend asks for one.
+            $teaching = array_slice(array_values(array_intersect($ids, $labelled)), 0, 1);
+            $ids = [...$teaching, ...array_diff($ids, $labelled)];
             $body = ['transaction_ids' => array_values(array_unique($ids)), 'category_id' => $maybe(85) ? $pick($categories)->id : null];
             [$status, $json] = $patch($user, '/transactions/bulk', $body);
             $steps[] = ['op' => 'bulk', 'body' => $body, 'result' => ['status' => $status, 'count' => $json['count'] ?? null]];

@@ -222,7 +222,7 @@ pub fn groups(transactions: &[Transaction]) -> Vec<(String, Vec<&Transaction>)> 
     let mut groups: Vec<(String, Vec<&Transaction>)> = Vec::new();
     let mut index: HashMap<(Uuid, bool, String), usize> = HashMap::new();
     for transaction in transactions.iter().filter(|transaction| transaction.amount != 0) {
-        let fingerprint = fingerprint(Some(&transaction.description), transaction.creditor_name.as_deref());
+        let fingerprint = fingerprint(Some(transaction.source_text()), transaction.creditor_name.as_deref());
         let key = (transaction.account_id, transaction.amount < 0, fingerprint.clone());
         let position = *index.entry(key).or_insert_with(|| {
             groups.push((fingerprint, Vec::new()));

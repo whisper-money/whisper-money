@@ -190,6 +190,7 @@ for ($number = 0; $number < 40; $number++) {
                 'category_id' => $chance(0.08) ? null : $category['id'],
                 'category_source' => $pick([CategorySource::Manual, CategorySource::Manual, CategorySource::Manual, CategorySource::Rule, CategorySource::Ai])->value,
                 'description' => $chance(0.2) ? $pick($descriptions) : $pick($descriptions).' '.mt_rand(1, 400),
+                'source_description' => $chance(0.25) ? $pick($descriptions).' '.mt_rand(1, 400) : null,
                 'amount' => $pick([-1, 1]) * mt_rand(1, 250000),
                 'currency_code' => $pick(['EUR', 'EUR', 'USD', 'JPY', 'KWD']),
                 'creditor_name' => $chance(0.3) ? 'Mercadona S.A.' : null,

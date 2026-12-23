@@ -28,7 +28,6 @@
     "tests/Feature/Api/V1/LabelsTest.php::create > it replays a POST with the same idempotency key instead of creating a second label": "The PHP suite no longer has this test: pruned as redundant on main (#1592).",
     "tests/Feature/Api/V1/SavingsGoalsTest.php::create > it replays a POST with the same idempotency key instead of creating a second goal": "The PHP suite no longer has this test: pruned as redundant on main (#1592).",
     "tests/Feature/Api/V1/TransactionsTest.php::create > it replays a POST with the same idempotency key instead of creating a second transaction": "The PHP suite no longer has this test: pruned as redundant on main (#1592).",
-    "tests/Feature/Api/V1/TransactionsTest.php::list > it lists the transactions of the personal space, most recent day first": "Rust doesn't return source_description yet: ported with the renames (#1728, #1727).",
     "tests/Feature/ArchivedLabelsTest.php::archiving a label > it requires the archived flag": "The PHP suite no longer has this test: pruned as redundant on main (#1586).",
     "tests/Feature/Auth/PasswordResetTest.php::reset password screen renders without an email in the link": "The PHP suite no longer has this test: pruned as redundant on main (#1593).",
     "tests/Feature/AutomationRuleTest.php::user can create an automation rule with labels action only": "The PHP suite no longer has this test: pruned as redundant on main (#1586).",
@@ -155,8 +154,6 @@
     "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync dispatches job for all connections when no filters provided": "The PHP suite no longer has this test: pruned as redundant on main (#1588).",
     "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync does not set fullSync by default": "The PHP suite no longer has this test: pruned as redundant on main (#1588).",
     "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync passes fullSync flag when --full is provided": "The PHP suite no longer has this test: pruned as redundant on main (#1588).",
-    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::parity with the API > it answers what the API answers": "Rust doesn't return source_description yet: ported with the renames (#1728, #1727).",
-    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::reading a whole list > it reads every row past the API's page size, in the list's order": "Rust doesn't return source_description yet: ported with the renames (#1728, #1727).",
     "tests/Unit/Services/Banking/Formatters/BbvaFormatterTest.php::capitalizes first word of each segment": "The PHP suite no longer has this test: pruned as redundant on main (#1593).",
     "tests/Unit/Services/Banking/Formatters/BbvaFormatterTest.php::collapses multiple whitespace": "The PHP suite no longer has this test: pruned as redundant on main (#1593).",
     "tests/Unit/Services/Banking/Formatters/BbvaFormatterTest.php::preserves reference numbers as-is": "The PHP suite no longer has this test: pruned as redundant on main (#1593)."

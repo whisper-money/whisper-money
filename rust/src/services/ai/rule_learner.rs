@@ -13,6 +13,7 @@
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 
+use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::{Value, json};
@@ -37,7 +38,13 @@ const MAX_CATEGORY_LABEL_LENGTH: usize = 60;
 
 const MERCHANT_FIELDS: [Field; 2] = [Field::CreditorName, Field::DebtorName];
 
-/// A user's description corpus: in how many descriptions each token appears, and how many there are.
+#[derive(db::FromRow)]
+struct SourceText {
+    source_text: String,
+}
+
+/// A user's description corpus (the texts as they arrived, which rules match on): in how many
+/// descriptions each token appears, and how many there are.
 struct Corpus {
     frequency: HashMap<String, usize>,
     count: usize,
@@ -170,10 +177,14 @@ impl RuleLearner {
         let corpus = match self.corpus_by_user.entry(transaction.user_id) {
             Entry::Occupied(entry) => entry.into_mut(),
             Entry::Vacant(entry) => {
-                let descriptions: Vec<String> = Transaction::query()
+                let descriptions: Vec<String> = db::table("transactions")
                     .filter(Transaction::user_id.eq(transaction.user_id) & Transaction::not_deleted())
-                    .pluck(Transaction::description)
-                    .await?;
+                    .select((db::raw!("COALESCE(source_description, description)").alias("source_text"),))
+                    .get::<SourceText>()
+                    .await?
+                    .into_iter()
+                    .map(|row| row.source_text)
+                    .collect();
                 entry.insert(Corpus {
                     frequency: description_tokenizer::document_frequency(descriptions.iter().map(String::as_str)),
                     count: descriptions.len(),
@@ -184,7 +195,7 @@ impl RuleLearner {
         let threshold = corpus.count as f64 * laravel::config().section::<AiSuggestions>().noise_token_fraction;
 
         Ok(description_tokenizer::distinctive_tokens(
-            &transaction.description,
+            transaction.source_text(),
             &corpus.frequency,
             threshold,
         ))

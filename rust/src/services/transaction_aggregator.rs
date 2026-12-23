@@ -231,6 +231,7 @@ async fn query(
             Some(owned_in_space::<Transaction>(user, space) & Transaction::not_deleted()),
             term.map(|term| {
                 Transaction::description.like(term.clone())
+                    | Transaction::source_description.like(term.clone())
                     | Transaction::creditor_name.like(term.clone())
                     | Transaction::debtor_name.like(term)
             }),

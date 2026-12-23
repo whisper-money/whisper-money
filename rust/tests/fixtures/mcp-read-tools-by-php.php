@@ -204,6 +204,12 @@ for ($index = 0; $index < 17; $index++) {
     $token = $user->createToken('t', ['mcp:read'])->plainTextToken;
 
     $transactionIds = Transaction::withTrashed()->whereIn('user_id', $userIds)->pluck('id')->all();
+    // Rows the user renamed carry the text they arrived with; the backfill hasn't reached a few.
+    foreach ($transactionIds as $transactionId) {
+        if ($maybe(35)) {
+            DB::table('transactions')->where('id', $transactionId)->update(['source_description' => $pick([null, 'ACME '.mt_rand(1, 99), 'Movement ñ/1', 'a_b 100%'])]);
+        }
+    }
     $goalIds = SavingsGoal::withTrashed()->whereIn('user_id', $userIds)->pluck('id')->all();
     $itemIds = DB::table('forecast_items')->whereIn('user_id', $userIds)->pluck('id')->all();
     $spaceIds = Space::query()->whereIn('owner_id', $userIds)->pluck('id')->all();

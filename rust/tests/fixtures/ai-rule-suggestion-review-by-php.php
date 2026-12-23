@@ -224,6 +224,7 @@ foreach ($groups as $group) {
                 ...$owned,
                 'account_id' => $account->id,
                 'description' => $signal === 'description' || $maybe(50) ? $pick(['', 'COMPRA ', 'Pago en ']).$merchant.$pick($noise) : 'Movement '.mt_rand(1, 999),
+                ...($maybe(25) ? ['source_description' => $pick(['', 'COMPRA ']).$pick($pool).$pick($noise)] : []),
                 'creditor_name' => $signal === 'creditor_name' ? $merchant.$pick(['', ' ', '  S.A.']) : null,
                 'debtor_name' => $signal === 'debtor_name' ? $merchant : null,
                 'amount' => ($maybe(75) ? -1 : 1) * mt_rand(1, 90_000),
@@ -232,6 +233,8 @@ foreach ($groups as $group) {
                 'deleted_at' => $maybe(5) ? now() : null,
             ])->id;
         }
+        // Rows the user renamed carry the text they arrived with; the backfill hasn't reached a few.
+        DB::table('transactions')->whereIn('id', array_filter($transactionIds, fn (): bool => $maybe(10)))->update(['source_description' => null]);
 
         $labelIds = [];
         if ($transactionIds !== [] && $maybe(25)) {
