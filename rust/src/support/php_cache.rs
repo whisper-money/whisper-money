@@ -27,6 +27,9 @@ use crate::support::php_serialize::{
 /// The latest expiry PHP's signed `int` column holds (2038), where a longer lifetime is cut.
 const MAX_EXPIRATION: i64 = i32::MAX as i64;
 
+/// How many times `add` tries its insert when MySQL cancels it for a deadlock.
+const ADD_ATTEMPTS: u32 = 3;
+
 /// Where the store keeps values and locks, as `config/cache.php` reads it.
 #[derive(Debug, Clone)]
 pub struct Settings {
@@ -47,6 +50,13 @@ pub struct PhpDatabaseCache {
 impl PhpDatabaseCache {
     fn values(&self) -> Builder {
         db::table(self.settings.table.as_str()).when_some(self.settings.connection.clone(), Builder::connection)
+    }
+
+    fn connection(&self) -> laravel::Result<db::Connection> {
+        match &self.settings.connection {
+            Some(name) => db::connection(name),
+            None => db::default_connection(),
+        }
     }
 
     /// Locks stay outside any open transaction, so other processes see a lock while it's held.
@@ -234,25 +244,31 @@ impl Store for PhpDatabaseCache {
         self.put_many(vec![(key.to_owned(), value)], ttl).await
     }
 
-    /// `DatabaseStore::add`: read first, deleting the row only when it is there and expired, then
-    /// insert unless another process got there first. Deleting unconditionally takes gap locks on a
-    /// missing key that deadlock concurrent inserts, as a burst on a fresh rate-limit window does.
+    /// `DatabaseStore::add`, but an expired row is taken over as PHP's `DatabaseLock` does, in one
+    /// statement that only the first of several requests matches. PHP deletes it and inserts
+    /// another, which MySQL ends in a deadlock when a burst finds a rate limit expired. An insert can
+    /// still meet a delete or a rollback of the same key, and is tried again as that lock's is.
     async fn add(&self, key: &str, value: String, ttl: Duration) -> laravel::Result<bool> {
         let values = self.values();
         let expires: Option<i64> = values.clone().filter(col("key").eq(key)).value("expiration").await?;
         match expires {
             Some(expiration) if expiration > now() => return Ok(false),
             Some(_) => {
-                values
+                let taken_over = values
                     .clone()
                     .filter(col("key").eq(key) & col("expiration").le(now()))
-                    .delete()
+                    .update(values! { value: value.as_str(), expiration: expiration(ttl) })
                     .await?;
+                if taken_over > 0 {
+                    return Ok(true);
+                }
             }
             None => {}
         }
-        let inserted = values
-            .insert_or_ignore(values! { key: key, value: value, expiration: expiration(ttl) })
+        let row = values! { key: key, value: value, expiration: expiration(ttl) };
+        let inserted = self
+            .connection()?
+            .transaction_with_attempts(ADD_ATTEMPTS, async |_| values.insert_or_ignore(row).await)
             .await?;
 
         Ok(inserted > 0)
