@@ -5,12 +5,12 @@ use laravel::db;
 use laravel::http::UploadedFile;
 use laravel::model::create;
 use laravel::prelude::*;
-use laravel::storage;
 use laravel::validation::{Field, RuleError, ValidationRule};
 use serde_json::json;
 
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Bank, User};
+use crate::services::banking::bank_logo;
 
 /// The largest side a bank logo may have, in pixels.
 const MAX_LOGO_SIDE: usize = 500;
@@ -69,7 +69,7 @@ pub async fn store(
     let logo = match &form.logo {
         Some(logo) => {
             let path = logo.store("banks/logos").disk("public").await?;
-            Some(storage::disk("public")?.url(&path).await?)
+            Some(bank_logo::uploaded_url(&path).await?)
         }
         None => None,
     };

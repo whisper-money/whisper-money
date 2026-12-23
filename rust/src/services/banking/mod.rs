@@ -3,6 +3,7 @@
 
 pub mod account_name;
 pub mod balance_sync;
+pub mod bank_logo;
 pub mod binance;
 pub mod bitpanda;
 pub mod coinbase;

@@ -66,21 +66,8 @@ fn seen(response: &laravel::testing::TestResponse) -> Value {
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect();
         let mut props = props;
-        if let Some(connection) = props.get_mut("connection").and_then(Value::as_object_mut) {
-            connection.shift_remove("broken_at");
-        }
         if let Some(Value::Array(connections)) = props.get_mut("connections") {
             for connection in connections {
-                // Recorded before the page had them: `open_banking_connections.rs` covers them until
-                // the bank's session check (#1538) is ported and this is recorded again.
-                if let Some(connection) = connection.as_object_mut() {
-                    connection.retain(|key, _| {
-                        !matches!(
-                            key.as_str(),
-                            "requires_action" | "action_reason" | "required_action" | "broken_at"
-                        )
-                    });
-                }
                 if is_the_next_scheduled_run(&connection["next_sync_attempt_at"]) {
                     connection["next_sync_attempt_at"] = json!("the next scheduled run");
                 }
@@ -151,6 +138,7 @@ async fn effects(users: &str, labels: &HashMap<String, String>) -> laravel::Resu
     let mut connections = rows(format!(
         "SELECT CAST(JSON_ARRAYAGG(JSON_OBJECT('id', id, 'status', status, 'session_id', session_id, \
          'error_message', error_message, 'consecutive_sync_failures', consecutive_sync_failures, \
+         'broken_at', DATE_FORMAT(broken_at, '%Y-%m-%d %H:%i:%s'), 'action_required_reason', action_required_reason, \
          'rate_limited_until', DATE_FORMAT(rate_limited_until, '%Y-%m-%d %H:%i:%s'), \
          'pending_accounts_data', pending_accounts_data, 'deleted', deleted_at IS NOT NULL IS TRUE)) AS CHAR) \
          FROM banking_connections WHERE user_id IN ({users})"

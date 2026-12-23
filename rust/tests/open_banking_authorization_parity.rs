@@ -139,7 +139,9 @@ async fn effects(user_ids: &[String], known: &[String], labels: &mut Labels) -> 
          'authorization_id', authorization_id, 'state_token', state_token, 'session_id', session_id, \
          'aspsp', JSON_ARRAY(aspsp_name, aspsp_country, aspsp_logo), 'status', status, \
          'valid_until', DATE_FORMAT(valid_until, '%Y-%m-%d %H:%i:%s'), 'error_message', error_message, \
-         'consecutive_sync_failures', consecutive_sync_failures, 'pending_accounts_data', pending_accounts_data, \
+         'consecutive_sync_failures', consecutive_sync_failures, \
+         'broken_at', DATE_FORMAT(broken_at, '%Y-%m-%d %H:%i:%s'), 'action_required_reason', action_required_reason, \
+         'pending_accounts_data', pending_accounts_data, \
          'deleted', deleted_at IS NOT NULL)) AS CHAR) FROM banking_connections WHERE user_id IN ({users})"
     ))
     .await?;

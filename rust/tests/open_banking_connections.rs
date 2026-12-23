@@ -576,6 +576,10 @@ async fn refreshing_offers_the_bank_accounts_nothing_syncs_yet(app: Application)
 #[laravel::test(app = app_with_enable_banking)]
 async fn one_bank_account_moves_between_accounts_and_stops_syncing(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();
+    let provider = http::fake().with(
+        "api.enablebanking.com/sessions/*",
+        json!({ "status": "AUTHORIZED", "accounts": ["uid-2", "uid-3"] }),
+    );
     let user = User::factory().onboarded().create().await?;
     let connection = connection_of(&user, BankingConnection::factory()).await?;
     let previous = synced_account(&user, &connection, "uid-1").await?;
@@ -597,6 +601,7 @@ async fn one_bank_account_moves_between_accounts_and_stops_syncing(app: Applicat
     assert_eq!(target.external_account_id.as_deref(), Some("uid-1"));
     assert!(target.linked_at.is_some());
     queue.assert_pushed_where::<SyncBankingConnectionJob>(|job| job.trigger == BankingSyncTrigger::AccountLinked);
+    assert!(provider.sent().is_empty(), "moving an account doesn't ask the bank");
 
     map(json!({ "bank_account_uid": "uid-2", "action": "create", "currency": "XXX" }))
         .await
@@ -636,6 +641,91 @@ async fn one_bank_account_moves_between_accounts_and_stops_syncing(app: Applicat
     .acting_as(&user)
     .await
     .assert_status(404);
+
+    Ok(())
+}
+
+/// Posts a new bank account to a connection, and what the user is told when it is refused.
+async fn refused(
+    app: &Application,
+    user: &User,
+    connection: &BankingConnection,
+    uid: &str,
+) -> laravel::Result<Option<Value>> {
+    let response = app
+        .post(format!("/open-banking/connections/{}/accounts/map", connection.id))
+        .acting_as(user)
+        .header("accept", "application/json")
+        .json(json!({ "bank_account_uid": uid, "action": "create", "name": "Checking", "currency": "XXX" }))
+        .await;
+    if response.status().is_redirection() {
+        return Ok(None);
+    }
+    response.assert_status(422);
+    assert!(
+        !Account::query()
+            .filter(Account::banking_connection_id.eq(connection.id) & Account::external_account_id.eq(uid))
+            .exists()
+            .await?
+    );
+
+    Ok(Some(
+        serde_json::from_str::<Value>(&response.text())?["errors"]["bank_account_uid"][0].clone(),
+    ))
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn only_bank_accounts_the_session_covers_can_be_added(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let user = User::factory().onboarded().create().await?;
+    let connection = connection_of(&user, BankingConnection::factory()).await?;
+    let sibling = connection_of(&user, BankingConnection::factory()).await?;
+    synced_account(&user, &sibling, "sibling-uid").await?;
+    let not_covered = Some(json!("This bank account is not part of this connection."));
+
+    let _provider = http::fake().with(
+        "api.enablebanking.com/sessions/*",
+        json!({ "status": "AUTHORIZED", "accounts": ["old-uid"], "accounts_data": [{ "uid": "data-uid" }] }),
+    );
+    for uid in ["other-uid", "sibling-uid", "old-uid"] {
+        assert_eq!(refused(&app, &user, &connection, uid).await?, not_covered, "{uid}");
+    }
+    queue.assert_nothing_pushed();
+    assert_eq!(refused(&app, &user, &connection, "data-uid").await?, None);
+    queue.assert_pushed_where::<SyncBankingConnectionJob>(|job| job.trigger == BankingSyncTrigger::AccountLinked);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn adding_a_bank_account_needs_a_session_that_can_be_read(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let provider = http::fake().with("api.enablebanking.com/sessions/*", 500);
+    let user = User::factory().onboarded().create().await?;
+
+    let mut without_session = connection_of(&user, BankingConnection::factory()).await?;
+    update!(without_session {
+        session_id: None::<String>
+    })
+    .await?;
+    assert_eq!(
+        refused(&app, &user, &without_session, "new-uid").await?,
+        Some(json!("This bank account is not part of this connection."))
+    );
+    let expired = connection_of(&user, BankingConnection::factory().expired()).await?;
+    assert_eq!(
+        refused(&app, &user, &expired, "new-uid").await?,
+        Some(json!("Reconnect this bank to add accounts from it."))
+    );
+    assert!(provider.sent().is_empty());
+
+    let unreachable = connection_of(&user, BankingConnection::factory()).await?;
+    assert_eq!(
+        refused(&app, &user, &unreachable, "new-uid").await?,
+        Some(json!(
+            "We could not check this account with your bank right now. Please try again in a few minutes."
+        ))
+    );
 
     Ok(())
 }

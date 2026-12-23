@@ -2394,8 +2394,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/banking/bank_logo.rs"
         },
         {
             "id": "config:banking.transaction_page_budget",
