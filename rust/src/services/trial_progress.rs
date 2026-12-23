@@ -44,7 +44,12 @@ pub async fn cached(user: &User, subscription: &Subscription) -> laravel::Result
     Ok(progress)
 }
 
-async fn count(user: &User, subscription: &Subscription) -> laravel::Result<Value> {
+/// The same figures as of now, for an email that is written once: `for()`.
+///
+/// # Errors
+///
+/// Fails when the transactions can't be read.
+pub async fn count(user: &User, subscription: &Subscription) -> laravel::Result<Value> {
     #[derive(FromRow)]
     struct Counts {
         synced: i64,

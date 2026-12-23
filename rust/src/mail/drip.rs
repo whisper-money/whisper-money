@@ -1,13 +1,15 @@
 //! The drip emails (`App\Mail\Drip`): what `DripMail` gives each of them (the sender, the UTM
 //! parameters on every link), the onboarding campaign, the paywall follow-up, the AI consent
 //! follow-up, the monthly summary's two, the inactive readers' two, the bank consent warning,
-//! the day's medals and the two about a payment that failed.
+//! the day's medals, the two about a payment that failed, and those about a trial, a renewal, a
+//! pause or a subscription that ends.
 //!
 //! PHP queues a drip mail on `emails` with `$tries = 5` and a `RateLimited('emails')` middleware;
 //! here the framework's delivery job sends it, as [`super::OnboardingImportLinkEmail`] describes,
 //! and the rate limit is the mailer's own ([`super::transport::Guarded`]).
 
 use laravel::mail::{Attachment, Mailable, Message};
+use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use laravel::view::view;
 use serde::Serialize;
@@ -16,19 +18,22 @@ use serde_json::{Value, json};
 use super::markdown::{self, ButtonColor, MarkdownMail};
 use super::views::{self, WhileAway};
 use super::{MarketingUnsubscribe, one_click_unsubscribe};
+use crate::actions::subscriptions::TRIAL_EXTENSION_DAYS;
 use crate::config::ai_monthly_summary::AiMonthlySummary;
 use crate::config::mail::DripFrom;
 use crate::enums::{CardFormat, CardTheme, DunningStep};
 use crate::http::handlers::email_unsubscribe;
 use crate::locale::Translations;
-use crate::models::{Achievement, BankingConnection, FailedInvoice, MonthlySummary, User};
+use crate::models::{Achievement, BankingConnection, FailedInvoice, MonthlySummary, Transaction, User};
 use crate::parity::PortOf;
 use crate::services::achievements::card::{self, Card};
 use crate::services::achievements::{catalog, progress};
+use crate::services::cancellation_offers::extendable_canceled_trial;
 use crate::services::monthly_summary::email::{Presented, Tile, Tone, present};
 use crate::services::while_away_recap::Recap;
-use crate::support::dates::{app_date, long_date, month_name};
-use crate::support::figures;
+use crate::services::{trial_progress, year_in_review};
+use crate::support::dates::{add_months_overflowing, app_date, long_date, month_name, utc};
+use crate::support::{figures, money};
 
 /// A drip email's envelope: from the two of us, under `subject` (`DripMail::envelope()`).
 fn message(subject: String) -> Message {
@@ -944,4 +949,321 @@ impl Mailable for PaymentActionRequiredEmail {
 
 impl PortOf for PaymentActionRequiredEmail {
     const PHP_CLASS: &'static str = "App\\Mail\\Drip\\PaymentActionRequiredEmail";
+}
+
+/// The trial is about to end and the first charge follows (`App\Mail\Drip\TrialEndingEmail`).
+// @parity mailable:App\Mail\Drip\TrialEndingEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct TrialEndingEmail {
+    pub user: User,
+    #[serde(rename = "trialEndsAt")]
+    pub trial_ends_at: Timestamp,
+    #[serde(rename = "amountInCents")]
+    pub amount_in_cents: i64,
+    pub currency: String,
+    /// What `TrialProgress` counts, or null.
+    #[serde(skip)]
+    progress: Value,
+}
+
+impl TrialEndingEmail {
+    /// # Errors
+    ///
+    /// Fails when the trial's progress can't be counted.
+    pub async fn new(
+        user: User,
+        trial_ends_at: Timestamp,
+        amount_in_cents: i64,
+        currency: String,
+    ) -> laravel::Result<Self> {
+        let progress = match user.default_subscription().await? {
+            Some(subscription) => trial_progress::count(&user, &subscription).await?,
+            None => Value::Null,
+        };
+
+        Ok(Self {
+            user,
+            trial_ends_at,
+            amount_in_cents,
+            currency,
+            progress,
+        })
+    }
+}
+
+impl Mailable for TrialEndingEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let language = self.user.preferred_locale();
+        let lines = Translations::of(language);
+        let date = self
+            .user
+            .local_date_in(self.trial_ends_at, self.user.preferred_locale());
+        let link = |path: &str, content: &str| with_utm(&laravel::url::to(path), "trial-ending", content);
+        let body = views::drip_trial_ending(
+            &lines,
+            &views::TrialEnding {
+                user_name: &self.user.name,
+                date: &date,
+                amount: &money::format(self.amount_in_cents, &self.currency),
+                synced: self.progress["synced"]
+                    .as_i64()
+                    .map(|synced| figures::count(synced, language)),
+                categorized_percent: self.progress["categorizedPercent"].as_i64().unwrap_or(0),
+                app_url: &link("/dashboard", "open-app"),
+                portal_url: &link("/settings/billing/portal", "billing-portal"),
+            },
+        );
+        let subject = lines.line_with("Your free trial ends on :date", &[("date", &date)]);
+
+        Ok(body.into_message(replying_message(subject), &lines))
+    }
+}
+
+impl PortOf for TrialEndingEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\TrialEndingEmail";
+}
+
+/// The trial is about to end and stops there, unless the reader takes the cancellation back
+/// (`App\Mail\Drip\TrialEndingCanceledEmail`).
+// @parity mailable:App\Mail\Drip\TrialEndingCanceledEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct TrialEndingCanceledEmail {
+    pub user: User,
+    #[serde(rename = "trialEndsAt")]
+    pub trial_ends_at: Timestamp,
+    #[serde(skip)]
+    accounts_count: u64,
+    #[serde(skip)]
+    transactions_count: u64,
+    #[serde(skip)]
+    offers_trial_extension: bool,
+}
+
+impl TrialEndingCanceledEmail {
+    /// # Errors
+    ///
+    /// Fails when what the reader set up, or their subscription, can't be read.
+    pub async fn new(user: User, trial_ends_at: Timestamp) -> laravel::Result<Self> {
+        Ok(Self {
+            accounts_count: user.accounts().count().await?,
+            transactions_count: user
+                .transactions()
+                .filter(Transaction::without_estimates())
+                .count()
+                .await?,
+            offers_trial_extension: extendable_canceled_trial(&user).await?.is_some(),
+            user,
+            trial_ends_at,
+        })
+    }
+}
+
+impl Mailable for TrialEndingCanceledEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let language = self.user.preferred_locale();
+        let lines = Translations::of(language);
+        let link = |path: &str, content: &str| with_utm(&laravel::url::to(path), "trial-ending-canceled", content);
+        let set_up = figures::counted(
+            [
+                (":count account|:count accounts", self.accounts_count),
+                (":count transaction|:count transactions", self.transactions_count),
+            ],
+            &lines,
+            language,
+        );
+        let extend_url = link("/settings/billing/extend-trial", "extend-trial");
+        let body = views::drip_trial_ending_canceled(
+            &lines,
+            &self.user.name,
+            &self
+                .user
+                .local_date_in(self.trial_ends_at, self.user.preferred_locale()),
+            &set_up,
+            &link("/settings/billing", "keep-plan"),
+            self.offers_trial_extension
+                .then_some((TRIAL_EXTENSION_DAYS, extend_url.as_str())),
+        );
+
+        Ok(body.into_message(
+            replying_message(lines.get("Your Standard trial ends in 3 days")),
+            &lines,
+        ))
+    }
+}
+
+impl PortOf for TrialEndingCanceledEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\TrialEndingCanceledEmail";
+}
+
+/// The yearly plan is about to renew: the date, the charge, and what the year left in the app
+/// (`App\Mail\Drip\AnnualRenewalEmail`).
+// @parity mailable:App\Mail\Drip\AnnualRenewalEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct AnnualRenewalEmail {
+    pub user: User,
+    #[serde(rename = "renewsAt")]
+    pub renews_at: Timestamp,
+    #[serde(rename = "amountInCents")]
+    pub amount_in_cents: i64,
+    pub currency: String,
+    #[serde(skip)]
+    recap: Vec<String>,
+}
+
+impl AnnualRenewalEmail {
+    /// # Errors
+    ///
+    /// Fails when the year's figures can't be counted.
+    pub async fn new(
+        user: User,
+        renews_at: Timestamp,
+        amount_in_cents: i64,
+        currency: String,
+    ) -> laravel::Result<Self> {
+        let language = user.preferred_locale();
+        let renewal = renews_at.to_zoned_datetime(laravel::time::tz::TimeZone::UTC).datetime();
+        let since = utc(add_months_overflowing(renewal.date(), -12).to_datetime(renewal.time()));
+        let recap = year_in_review::lines_for(&user, since, &Translations::of(language), language).await?;
+
+        Ok(Self {
+            user,
+            renews_at,
+            amount_in_cents,
+            currency,
+            recap,
+        })
+    }
+}
+
+impl Mailable for AnnualRenewalEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let date = self.user.local_date_in(self.renews_at, self.user.preferred_locale());
+        let body = views::drip_annual_renewal(
+            &lines,
+            &self.user.name,
+            &date,
+            &figures::money_in(
+                self.amount_in_cents,
+                &self.currency,
+                &self.user.formatting_locale(),
+                None,
+            ),
+            &self.recap,
+            &with_utm(
+                &laravel::url::to("/settings/billing"),
+                "annual-renewal",
+                "billing-settings",
+            ),
+        );
+        let subject = lines.line_with("Your Whisper Money annual plan renews on :date", &[("date", &date)]);
+
+        Ok(body.into_message(replying_message(subject), &lines))
+    }
+}
+
+impl PortOf for AnnualRenewalEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\AnnualRenewalEmail";
+}
+
+/// The pause is about to end, and the plan is charged again
+/// (`App\Mail\Drip\SubscriptionResumingEmail`).
+// @parity mailable:App\Mail\Drip\SubscriptionResumingEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct SubscriptionResumingEmail {
+    pub user: User,
+    #[serde(rename = "resumesAt")]
+    pub resumes_at: Timestamp,
+    #[serde(rename = "amountInCents")]
+    pub amount_in_cents: i64,
+    pub currency: String,
+}
+
+impl Mailable for SubscriptionResumingEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let date = self.user.local_date_in(self.resumes_at, self.user.preferred_locale());
+        let body = views::drip_subscription_resuming(
+            &lines,
+            &self.user.name,
+            &date,
+            &money::format(self.amount_in_cents, &self.currency),
+            &with_utm(
+                &laravel::url::to("/settings/billing"),
+                "subscription-resuming",
+                "billing",
+            ),
+        );
+        let subject = lines.line_with("Your Whisper Money plan resumes on :date", &[("date", &date)]);
+
+        Ok(body.into_message(replying_message(subject), &lines))
+    }
+}
+
+impl PortOf for SubscriptionResumingEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\SubscriptionResumingEmail";
+}
+
+// @parity mailable:App\Mail\Drip\SubscriptionCancelledEmail
+marketing_drip_email! {
+    /// To someone who paid and lost the plan: a code to come back
+    /// (`App\Mail\Drip\SubscriptionCancelledEmail`).
+    SubscriptionCancelledEmail => "App\\Mail\\Drip\\SubscriptionCancelledEmail"
+}
+
+impl Mailable for SubscriptionCancelledEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let body = views::drip_subscription_cancelled(&lines, &self.user.name, &app_link("/subscribe"));
+
+        Ok(marketing_message(
+            &self.unsubscribe,
+            &lines,
+            lines.get("We're sorry to see you go"),
+            body,
+            true,
+        ))
+    }
+}
+
+// @parity mailable:App\Mail\Drip\CancelledBeforePayingEmail
+marketing_drip_email! {
+    /// To someone who left before the first payment (`App\Mail\Drip\CancelledBeforePayingEmail`).
+    CancelledBeforePayingEmail => "App\\Mail\\Drip\\CancelledBeforePayingEmail"
+}
+
+impl Mailable for CancelledBeforePayingEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        Ok(what_was_missing(
+            &self.user,
+            &self.unsubscribe,
+            "Hi! It's Víctor and Álvaro, the founders of Whisper Money. We saw your subscription ended before your first payment, and we wanted to ask you personally: what was missing?",
+            "Thank you for giving Whisper Money a try.",
+        ))
+    }
+}
+
+// @parity mailable:App\Mail\Drip\CancelledAfterPayingEmail
+marketing_drip_email! {
+    /// To someone who paid and left by their own choice (`App\Mail\Drip\CancelledAfterPayingEmail`).
+    CancelledAfterPayingEmail => "App\\Mail\\Drip\\CancelledAfterPayingEmail"
+}
+
+impl Mailable for CancelledAfterPayingEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        Ok(what_was_missing(
+            &self.user,
+            &self.unsubscribe,
+            "Hi! It's Víctor and Álvaro, the founders of Whisper Money. We saw you cancelled your subscription, and we wanted to ask you personally: what was missing?",
+            "Thank you for the time you spent with Whisper Money, and for supporting it while you did.",
+        ))
+    }
+}
+
+/// `WhatWasMissingEmail`: the question both share, between an opening and a thanks of their own.
+fn what_was_missing(user: &User, unsubscribe: &MarketingUnsubscribe, intro: &str, thanks: &str) -> Message {
+    let lines = Translations::of(user.preferred_locale());
+    let body = views::drip_what_was_missing(&lines, &user.name, intro, thanks);
+
+    marketing_message(unsubscribe, &lines, lines.get("What was missing?"), body, true)
 }
