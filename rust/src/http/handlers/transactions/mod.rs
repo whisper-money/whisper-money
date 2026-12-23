@@ -35,9 +35,8 @@ use crate::support::money::php_json_float;
 /// list, the deferred summary of every matching row. Serving rows newer than the last visit moves
 /// the visit's marker up to them. The "Recurring charges"
 /// panel, deferred once per visit, whose charges nobody classified yet go to the AI.
-// Missing: listing only the banks of the user's accounts.
-// @parity route:GET /transactions partial
-// @parity inertia:transactions/index partial
+// @parity route:GET /transactions
+// @parity inertia:transactions/index
 pub async fn index(request: Request) -> laravel::Result<Page> {
     let mut user: User = request.user().await?.or_abort(401)?;
     let ListQuery { filters, per_page } = ListQuery::from_request(&request, user.id).await?;
@@ -193,7 +192,7 @@ pub(crate) fn without_account_detail(row: &mut serde_json::Map<String, Value>) {
 }
 
 /// What both pages list for the pickers: the user's categories, accounts (with their bank), the
-/// banks they can pick and their labels, each by name.
+/// banks of those accounts and their labels, each by name.
 pub(crate) struct Lists {
     pub categories: Vec<Category>,
     pub accounts: Vec<Value>,
@@ -214,11 +213,6 @@ impl Lists {
             .order_by(Account::name)
             .get()
             .await?;
-        let banks = Bank::query()
-            .filter(Bank::available_for(user) & Bank::not_deleted())
-            .order_by(Bank::name)
-            .get()
-            .await?;
         let labels = Label::query()
             .filter(Label::user_id.eq(user.id) & Label::not_deleted())
             .order_by(Label::name)
@@ -228,10 +222,24 @@ impl Lists {
         Ok(Self {
             categories,
             accounts: accounts.iter().map(accounts::listed).collect::<laravel::Result<_>>()?,
-            banks,
+            banks: banks_of(&accounts),
             labels,
         })
     }
+}
+
+/// The banks behind the accounts, each once: the pages look no other up, and the public ones run to
+/// thousands.
+fn banks_of(accounts: &[Account]) -> Vec<Bank> {
+    let mut banks: Vec<Bank> = Vec::new();
+    for bank in accounts.iter().filter_map(|account| account.bank.as_ref()) {
+        if !banks.iter().any(|known| known.id == bank.id) {
+            banks.push(bank.clone());
+        }
+    }
+    banks.sort_by(|left, right| left.name.cmp(&right.name));
+
+    banks
 }
 
 /// Which of `ids` are rows of the user's in `table`, deleted ones included (the `exists` rule).

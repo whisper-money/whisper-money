@@ -106,9 +106,9 @@ fn schedule(schedule: &mut Schedule) {
     in_timezone(schedule.command("email:user-emails-report"), "5 9 1 * *", MADRID);
 
     // The press account keeps itself alive: every reset re-derives its year of data from today,
-    // and provisions it on the first run.
+    // and provisions it on the first run, once its password is set.
     // @parity schedule:demo:reset --press
-    in_timezone(schedule.command("demo:reset --press"), "0 4 * * *", MADRID);
+    in_timezone(schedule.command("demo:reset --press"), "0 4 * * *", MADRID).when(demo::press_account_configured);
 
     // The reviewer account needs the same refresh, once its password is set.
     // @parity schedule:demo:reset --review

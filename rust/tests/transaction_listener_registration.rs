@@ -70,6 +70,14 @@ async fn it_registers_each_transaction_listener_exactly_once_deleted_dispatches_
     Ok(())
 }
 
+#[test]
+fn the_budget_unassignment_is_retried_after_a_deadlock() {
+    let options = Queued::<unassign_transaction_from_budget>::options();
+
+    assert_eq!(options.tries, Some(3));
+    assert_eq!(options.backoff, [1.seconds(), 5.seconds()]);
+}
+
 async fn forecast_audience_transaction() -> laravel::Result<Transaction> {
     let (user, transaction) = a_transaction().await?;
     user.features().activate(app::features::forecast).await?;

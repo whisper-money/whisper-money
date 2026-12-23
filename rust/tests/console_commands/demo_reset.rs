@@ -504,11 +504,23 @@ async fn a_named_account_gets_its_own_subscription_beside_the_demo(app: Applicat
 #[cfg(feature = "test-hooks")]
 #[laravel::test(app = app_with_config_overrides)]
 async fn an_unconfigured_press_account_fails_whatever_the_demo_switch(app: Application) -> laravel::Result<()> {
-    for demo_enabled in [true, false] {
+    for (missing, demo_enabled) in [
+        (serde_json::json!({ "app.press.email": null }), true),
+        (serde_json::json!({ "app.press.password": null }), true),
+        (serde_json::json!({ "app.press.password": "" }), true),
+        (serde_json::json!({ "app.press.password": null }), false),
+    ] {
         demo_config().await?;
-        set_config(serde_json::json!({ "app.press.email": null, "app.demo.enabled": demo_enabled })).await?;
+        set_config(serde_json::json!({ "app.demo.enabled": demo_enabled })).await?;
+        set_config(missing).await?;
 
-        app.command("demo:reset --press").await.assert_failed();
+        let output = app
+            .command("demo:reset --press")
+            .await
+            .assert_failed()
+            .output()
+            .to_owned();
+        assert!(output.contains("PRESS_PASSWORD"), "{output}");
 
         assert!(!user_exists(PRESS).await?);
     }
@@ -787,6 +799,26 @@ async fn the_reviewer_account_has_what_the_stored_cases_ask_about(app: Applicati
     assert_eq!(owned("accounts", "name = 'Cash'", REVIEWER).await?, 1);
     assert!(owned("transactions", "description = 'Amazon.com Purchase'", REVIEWER).await? > 0);
     assert_eq!(owned("transactions", "source <> 'enablebanking'", REVIEWER).await?, 0);
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_config_overrides)]
+async fn the_press_account_is_reset_daily_once_its_password_is_set(app: Application) -> laravel::Result<()> {
+    let output = app
+        .command("schedule:list")
+        .await
+        .assert_successful()
+        .output()
+        .to_owned();
+    // The list shows the UTC minute it wakes at; a filter checks 04:00 in Madrid.
+    let entry = output.lines().find(|line| line.starts_with("demo:reset --press"));
+    assert!(entry.is_some_and(|line| line.contains("0 * * * *")), "{output}");
+
+    demo_config().await?;
+    assert!(app::console::demo::press_account_configured().await?);
+    set_config(serde_json::json!({ "app.press.password": null })).await?;
+    assert!(!app::console::demo::press_account_configured().await?);
     Ok(())
 }
 
