@@ -240,6 +240,71 @@ async fn a_job_php_queued_fails_with_the_cutover_message_instead_of_vanishing(ap
 }
 
 #[laravel::test(app = production_queue)]
+async fn a_retried_job_starts_over(app: Application) -> laravel::Result<()> {
+    app.freeze_second();
+    let id = AlwaysFails.dispatch().await?.to_string();
+    for wait in [10, 30, 0] {
+        work(&app).await;
+        app.travel(wait.seconds());
+    }
+    assert_eq!(failed_rows().await?.len(), 1);
+    app.travel(1.hours());
+
+    app.command(&format!("queue:retry {id}")).await.assert_successful();
+
+    assert!(failed_rows().await?.is_empty());
+    let (_, queue, payload, attempts, reserved_at, available_at, _) = job_rows().await?.remove(0);
+    assert_eq!(
+        (queue.as_str(), attempts, reserved_at, available_at),
+        ("default", 0, None, unix_now())
+    );
+    assert!(
+        payload.contains(&format!("\"dispatched_at\":{}", unix_now())),
+        "{payload}"
+    );
+
+    for wait in [10, 30, 0] {
+        assert!(failed_rows().await?.is_empty());
+        work(&app).await;
+        app.travel(wait.seconds());
+    }
+    assert_eq!(failed_rows().await?[0].0, id);
+
+    Ok(())
+}
+
+#[laravel::test(app = production_queue)]
+async fn retrying_every_job_leaves_the_ones_php_queued_to_php(app: Application) -> laravel::Result<()> {
+    app.freeze_second();
+    let payload = r#"{"uuid":"0b6f1c9e-5f3e-4d7a-9f1e-2c3d4e5f6a7b","displayName":"App\\Jobs\\SyncBankingConnectionJob","job":"Illuminate\\Queue\\CallQueuedHandler@call","data":{"command":"O:32:\"App\\Jobs\\SyncBankingConnectionJob\":0:{}"}}"#;
+    let now = unix_now();
+    db::table("jobs")
+        .insert(values! { queue: "default", payload: payload, attempts: 0, available_at: now, created_at: now })
+        .await?;
+    AlwaysFails.dispatch().await?;
+    for wait in [10, 30, 0] {
+        work(&app).await;
+        app.travel(wait.seconds());
+    }
+    assert_eq!(failed_rows().await?.len(), 2);
+
+    let ran = app.command("queue:retry all").await;
+    ran.assert_exit_code(1);
+
+    assert!(
+        ran.output()
+            .contains("Failed job [0b6f1c9e-5f3e-4d7a-9f1e-2c3d4e5f6a7b] was queued by the PHP app"),
+        "{}",
+        ran.output()
+    );
+    assert_eq!(job_rows().await?.len(), 1);
+    let left = failed_rows().await?;
+    assert_eq!((left.len(), left[0].3.as_str()), (1, payload));
+
+    Ok(())
+}
+
+#[laravel::test(app = production_queue)]
 async fn a_reservation_older_than_retry_after_goes_to_another_worker(app: Application) -> laravel::Result<()> {
     app.freeze_second();
     Succeeds { id: 1 }.dispatch().await?;
