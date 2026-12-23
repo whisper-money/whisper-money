@@ -12602,8 +12602,8 @@
                     "App\\Models\\Transaction"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/transaction.rs"
         },
         {
             "id": "observer:App\\Models\\Transaction::updated",
@@ -12626,8 +12626,8 @@
                     "App\\Models\\Transaction"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/transaction.rs"
         },
         {
             "id": "observer:App\\Models\\Transaction::updating#2",

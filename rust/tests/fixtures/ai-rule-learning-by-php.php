@@ -250,6 +250,10 @@ for ($index = 0; $index < 40; $index++) {
             if ($maybe(10)) {
                 $ids[] = $pick($transactionIds);
             }
+            // One row that teaches at most: with more, what is learned depends on the order MySQL
+            // gives the rows in, and neither backend asks for one.
+            $teaching = array_slice(array_values(array_intersect($ids, $labelled)), 0, 1);
+            $ids = [...$teaching, ...array_diff($ids, $labelled)];
             $body = ['transaction_ids' => array_values(array_unique($ids)), 'category_id' => $maybe(85) ? $pick($categories)->id : null];
             [$status, $json] = $patch($user, '/transactions/bulk', $body);
             $steps[] = ['op' => 'bulk', 'body' => $body, 'result' => ['status' => $status, 'count' => $json['count'] ?? null]];
