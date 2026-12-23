@@ -22,7 +22,7 @@ pub use api_v1::{
     throttle_api_requests_by_ip, throttle_api_v1, throttle_by_ip,
 };
 pub use appearance::{APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, appearance, handle_appearance};
-pub use assets::cache_fingerprinted_assets;
+pub use assets::{cache_fingerprinted_assets, gzip};
 pub use auth::{
     CONFIRMED_AT, authenticate, ensure_email_is_verified, redirect_if_authenticated, require_password,
     seconds_since_confirmed, throttle_api, throttle_converted_amounts, throttle_import_column_suggestions,

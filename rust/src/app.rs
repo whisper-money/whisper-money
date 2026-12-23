@@ -3,19 +3,19 @@ use std::error::Error;
 use laravel::cookie::EncryptCookies;
 use laravel::foundation::ApplicationBuilder;
 use laravel::http::layer;
-use laravel::http::middleware::TokenMismatch;
+use laravel::http::middleware::{LimitBody, Timeout, TokenMismatch};
+use laravel::time::ToSpan;
 use laravel::view::minijinja::Value;
 use laravel::view::minijinja::value::Rest;
 use laravel::{Application, inertia, model};
-use tower_http::compression::CompressionLayer;
 
 use crate::config::proxies::Proxies;
 use crate::config::sentry::Sentry;
 use crate::features::PennantStore;
 use crate::http::middleware::{
     APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE, block_shared_account_hijacks,
-    cache_fingerprinted_assets, handle_appearance, match_php_api_responses, reject_unrouted_paths, set_locale, set_sentry_request,
-    set_sentry_route, set_sentry_user, track_last_active_at,
+    cache_fingerprinted_assets, gzip, handle_appearance, match_php_api_responses, reject_unrouted_paths, set_locale,
+    set_sentry_request, set_sentry_route, set_sentry_user, track_last_active_at,
 };
 use crate::mail::transport;
 use crate::models::User;
@@ -131,9 +131,12 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, config| {
             middleware.prepend(match_php_api_responses);
             middleware.prepend(set_sentry_request);
+            // PHP's `post_max_size` and nginx's timeout: the framework's defaults are 2 MB and 30 seconds.
+            middleware.append(LimitBody::megabytes(8));
+            middleware.append(Timeout::after(60.seconds()));
             // What nginx does in front of the PHP app; in Rust's image nothing sits in front.
             middleware.append(cache_fingerprinted_assets);
-            middleware.append(layer(CompressionLayer::new()));
+            middleware.append(layer(gzip()));
             middleware.trust_proxies(&config.section::<Proxies>().trusted);
 
             // The frontend writes these itself and the root view reads them before any script runs.

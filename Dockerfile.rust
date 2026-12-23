@@ -16,11 +16,13 @@ COPY rust rust
 # The theme of the mails, compiled in from the PHP app's views.
 COPY resources/views/vendor/mail resources/views/vendor/mail
 
-# The caches live outside the image, so the binary is copied out of them.
+# The caches live outside the image, so the binary is copied out of them. Every checkout shares them,
+# and cargo tells what changed by date: the app itself is always compiled again.
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/app/rust/target \
     cd rust \
     && export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-$(nproc)}" \
+    && cargo clean --release --locked -p whisper-money \
     && cargo build --release --locked \
     && cp target/release/whisper-money /usr/local/bin/whisper-money
 
@@ -40,8 +42,8 @@ ARG SENTRY_UPLOAD_REQUIRED=false
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 
 COPY package.json bun.lock ./
-COPY scripts scripts
-RUN bun install --frozen-lockfile
+# No scripts: the app's own `postinstall` patches the release tool and needs npm.
+RUN bun install --frozen-lockfile --ignore-scripts
 
 COPY --from=server /usr/local/bin/whisper-money /usr/local/bin/whisper-money
 COPY lang lang
@@ -59,15 +61,17 @@ RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
 
 # What runs in production: the packages the SSR bundle and the widget compiler import, and
 # Playwright, which only the browser tests declare.
-RUN mkdir /runtime && cp -r package.json bun.lock scripts /runtime/ \
-    && cd /runtime && bun install --frozen-lockfile --production \
+RUN mkdir /runtime && cp package.json bun.lock /runtime/ \
+    && cd /runtime && bun install --frozen-lockfile --ignore-scripts --production \
     && cp -r /app/node_modules/playwright /app/node_modules/playwright-core node_modules/
 
 FROM base AS runtime
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl openssl supervisor tzdata \
+    && apt-get install -y --no-install-recommends ca-certificates curl default-mysql-client openssl supervisor tzdata \
     && rm -rf /var/lib/apt/lists/*
+# `migrate` loads the schema dump into an empty database with the MySQL client.
+COPY docker/mysql/client.cnf /etc/mysql/conf.d/whisper-client.cnf
 
 COPY --from=assets /runtime/node_modules node_modules
 
@@ -83,6 +87,8 @@ COPY rust/resources/views rust/resources/views
 COPY scripts scripts
 COPY --from=assets /app/public public
 COPY --from=assets /app/bootstrap/ssr bootstrap/ssr
+# PHP's `storage:link`: `banks:check-logos` looks for the uploaded logos under public/.
+RUN ln -s /app/storage/app/public public/storage
 COPY docker/rust/supervisord.conf /etc/supervisor/supervisord.conf
 COPY docker/rust/entrypoint.sh /entrypoint.sh
 

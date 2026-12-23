@@ -29,6 +29,9 @@ async fn pages_and_files_are_gzipped_for_the_clients_that_take_it(app: Applicati
             .await
             .assert_ok()
             .assert_header("content-encoding", "gzip");
-        app.get(path).await.assert_ok().assert_header_missing("content-encoding");
+        app.get(path)
+            .await
+            .assert_ok()
+            .assert_header_missing("content-encoding");
     }
 }

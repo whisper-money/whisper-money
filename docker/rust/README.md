@@ -12,6 +12,15 @@ docker build -f Dockerfile.rust -t whisper-money-rust .
 `--build-arg CARGO_BUILD_JOBS=6` compiles fewer crates at once on a machine short of memory. The
 Sentry arguments and the `sentry_auth_token` secret are the ones of `Dockerfile.production`.
 
+## Not yet
+
+Don't swap the images while these are missing from Rust. Each list is in the code, and shrinks as
+they're ported:
+
+- pages, the landing page `/` among them: "Still to port" in `rust/src/services/wayfinder/routes.rs`;
+- MCP tools: `tools::ALL` in `rust/src/mcp`, see "MCP server" in `rust/README.md`;
+- scheduled commands: the table under "The schedule" in `rust/README.md`.
+
 ## What runs
 
 One container, as with PHP. `entrypoint.sh` checks the settings, waits for MySQL and migrates; then
@@ -40,11 +49,13 @@ PHP's values:
 | `CACHE_STORE` | `redis` | `database` | No Redis support is compiled in, and the processes share their locks in the cache. |
 | `QUEUE_CONNECTION` | `database` | `database` | |
 
-The image sets Rust's values, so removing the variables works too. It also sets `SERVER_PORT=80`,
+The image sets Rust's values, so removing the variables works too. `templates/coolify/whisper-money.yaml`
+has Redis's in the compose file itself: with it, edit the file. It also sets `SERVER_PORT=80`,
 `SERVER_HOST=0.0.0.0` and `INERTIA_SSR=true`.
 
 - In production, Rust answers `400` to hosts that aren't `APP_URL`'s or its subdomains (`/up` aside).
 - `REDIS_HOST` and `REDIS_PORT` aren't read, nor are nginx's and php-fpm's settings.
+- A request may take 60 seconds and a JSON or form body 8 MB, as on PHP; an upload, 16 MB.
 - `TRUSTED_PROXIES` means the same: nothing sits between the platform's proxy and the app.
 
 ## At the cutover

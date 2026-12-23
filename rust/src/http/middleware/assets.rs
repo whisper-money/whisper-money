@@ -1,5 +1,20 @@
 use laravel::http::{HeaderValue, Next, header, middleware};
 use laravel::prelude::*;
+use tower_http::compression::CompressionLayer;
+use tower_http::compression::predicate::{DefaultPredicate, NotForContentType, Predicate};
+
+/// Gzips what nginx's `gzip_types` do for PHP: text, so not the pictures (the default), nor the fonts,
+/// videos and downloads, which are already compressed.
+#[must_use]
+pub fn gzip() -> CompressionLayer<impl Predicate> {
+    CompressionLayer::new().compress_when(
+        DefaultPredicate::new()
+            .and(NotForContentType::const_new("font/"))
+            .and(NotForContentType::const_new("video/"))
+            .and(NotForContentType::const_new("application/zip"))
+            .and(NotForContentType::const_new("application/vnd.")),
+    )
+}
 
 /// Where Vite writes the files it fingerprints; the manifest is one level up.
 const FINGERPRINTED: &str = "/build/assets/";

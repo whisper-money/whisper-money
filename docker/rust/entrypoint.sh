@@ -1,8 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 
-# Files the commands below create as root stay writable for the www-data processes.
-umask 0002
+# What runs in the container runs as www-data, so every file it creates (daily logs) stays writable.
+app() {
+    setpriv --reuid=www-data --regid=www-data --init-groups env HOME=/tmp whisper-money "$@"
+}
 
 fail() {
     echo "ERROR: $1" >&2
@@ -48,7 +50,7 @@ done
 
 echo "Waiting for the database..."
 for attempt in $(seq 30); do
-    if error=$(whisper-money db:show 2>&1); then
+    if error=$(app migrate:status 2>&1); then
         break
     fi
     [ "$attempt" -lt 30 ] || fail "The database didn't answer: $error"
@@ -56,6 +58,6 @@ for attempt in $(seq 30); do
 done
 
 echo "Running migrations..."
-whisper-money migrate --force
+app migrate --force
 
 exec supervisord -c /etc/supervisor/supervisord.conf
