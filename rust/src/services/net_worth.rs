@@ -4,7 +4,7 @@
 //! `report()` is the public API's net worth.
 
 use laravel::db::Condition;
-use laravel::time::ToSpan;
+use laravel::time::Timestamp;
 use laravel::time::civil::{Date, DateTime};
 use serde_json::{Value, json};
 
@@ -47,8 +47,8 @@ fn excluded_types(setting: Option<&UserSetting>) -> Vec<AccountType> {
 /// Whether the account is part of the net worth at `at`: of a type that counts, not left out by
 /// the user, and not archived yet (`countsOn`).
 #[must_use]
-pub fn counts_on(account: &Account, excluded: &[AccountType], at: DateTime) -> bool {
-    account.r#type.counts_in_net_worth() && !excluded.contains(&account.r#type) && !account.is_archived_on(utc(at))
+pub fn counts_on(account: &Account, excluded: &[AccountType], at: Timestamp) -> bool {
+    account.r#type.counts_in_net_worth() && !excluded.contains(&account.r#type) && !account.is_archived_on(at)
 }
 
 /// What the account adds to the total, in the user's currency: a liability always subtracts, an
@@ -60,11 +60,10 @@ pub fn counts_on(account: &Account, excluded: &[AccountType], at: DateTime) -> b
 pub async fn contribution_of(
     account: &Account,
     lookup: &BalanceLookup,
-    at: DateTime,
+    day: Date,
     user_currency: &str,
     rates: &mut ExchangeRates,
 ) -> laravel::Result<i64> {
-    let day = at.date();
     let converted = rates
         .convert(
             &account.currency_code,
@@ -81,7 +80,7 @@ pub async fn contribution_of(
     })
 }
 
-/// The net worth at `at`: the contributions of the accounts that count then (`at()`).
+/// The net worth at `at`, in the app's timezone: the contributions of the accounts that count then (`at()`).
 ///
 /// # Errors
 ///
@@ -94,9 +93,23 @@ pub async fn total_at(
     excluded: &[AccountType],
     rates: &mut ExchangeRates,
 ) -> laravel::Result<i64> {
+    total_on(accounts, lookup, at.date(), utc(at), user_currency, excluded, rates).await
+}
+
+/// The balances of `day`, of the accounts that count at `at`: an instant of that day wherever its
+/// clock is.
+async fn total_on(
+    accounts: &[Account],
+    lookup: &BalanceLookup,
+    day: Date,
+    at: Timestamp,
+    user_currency: &str,
+    excluded: &[AccountType],
+    rates: &mut ExchangeRates,
+) -> laravel::Result<i64> {
     let mut total = 0;
     for account in accounts.iter().filter(|account| counts_on(account, excluded, at)) {
-        total += contribution_of(account, lookup, at, user_currency, rates).await?;
+        total += contribution_of(account, lookup, day, user_currency, rates).await?;
     }
 
     Ok(total)
@@ -121,27 +134,23 @@ pub async fn totals(user: &User, period: Period) -> laravel::Result<Value> {
     let mut rates = ExchangeRates::default();
     let currency = &user.currency_code;
 
-    Ok(json!({
-        "current": total_at(&accounts, &lookup, period.to, currency, &excluded, &mut rates).await?,
-        "previous": total_at(&accounts, &lookup, previous.to, currency, &excluded, &mut rates).await?,
-        "currency_code": currency,
-    }))
+    let mut ends = [0; 2];
+    for (total, period) in ends.iter_mut().zip([period, previous]) {
+        let (day, at) = (period.to.date(), period.ends_at());
+        *total = total_on(&accounts, &lookup, day, at, currency, &excluded, &mut rates).await?;
+    }
+
+    Ok(json!({ "current": ends[0], "previous": ends[1], "currency_code": currency }))
 }
 
-/// Every account's balance at the end of each month (each day, when `daily`) from `from` to `to`,
+/// Every account's balance at the end of each month (each day, when `daily`) of the period,
 /// in the user's currency (`evolution`). With `unknown_as_null`, a period an account has no figure
 /// for reads `null`, as the dashboard chart draws it.
 ///
 /// # Errors
 ///
 /// Fails when the accounts, balances or exchange rates can't be read.
-pub async fn evolution(
-    user: &User,
-    from: Date,
-    to: Date,
-    daily: bool,
-    unknown_as_null: bool,
-) -> laravel::Result<Value> {
+pub async fn evolution(user: &User, period: Period, daily: bool, unknown_as_null: bool) -> laravel::Result<Value> {
     // PHP's `get()` has no order: MySQL reads the rows in the `user_id` index's order, the id's.
     let accounts = Account::query()
         .filter(accounts_of(user))
@@ -152,9 +161,9 @@ pub async fn evolution(
     let currency = &user.currency_code;
 
     if daily {
-        account_metrics::net_worth_daily_evolution(currency, &accounts, from, to, unknown_as_null).await
+        account_metrics::net_worth_daily_evolution(currency, &accounts, period, unknown_as_null).await
     } else {
-        account_metrics::net_worth_evolution(currency, &accounts, from, to, user.local_today(), unknown_as_null).await
+        account_metrics::net_worth_evolution(currency, &accounts, period, user.local_today(), unknown_as_null).await
     }
 }
 
@@ -164,24 +173,10 @@ pub async fn evolution(
 ///
 /// Fails when the accounts, balances or exchange rates can't be read.
 pub async fn for_range(user: &User, period: Period, daily: bool, unknown_as_null: bool) -> laravel::Result<Value> {
-    let last = match period.to.date() {
-        _ if daily => period.last_whole_day(),
-        // `to`'s month starts, on its own clock, before it does on `from`'s.
-        last if period.ahead() < 0 => last.first_of_month().saturating_sub(1.day()),
-        last => last,
-    };
-    let mut evolution = evolution(user, period.from.date(), last, daily, unknown_as_null).await?;
-    for point in evolution["data"].as_array_mut().into_iter().flatten() {
-        // Each point ends its day or month on `from`'s clock.
-        if let Some(ends_at) = point["timestamp"].as_i64().filter(|_| period.offset() != 0) {
-            point["timestamp"] = json!(ends_at - period.offset());
-        }
-    }
-
     Ok(json!({
         "granularity": if daily { "daily" } else { "monthly" },
         "current": totals(user, period).await?,
-        "evolution": evolution,
+        "evolution": evolution(user, period, daily, unknown_as_null).await?,
     }))
 }
 
@@ -199,7 +194,7 @@ pub async fn report(user: &User, period: Period, daily: bool) -> laravel::Result
         .get()
         .await?
         .iter()
-        .filter(|account| counts_on(account, &excluded, period.to))
+        .filter(|account| counts_on(account, &excluded, period.ends_at()))
         .map(|account| account.id)
         .collect();
 

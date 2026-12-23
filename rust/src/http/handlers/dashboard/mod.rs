@@ -13,45 +13,42 @@ pub mod spending;
 
 pub use show::show;
 
-use laravel::time::civil::Date;
-use serde_json::Value;
+use laravel::str::Uuid;
 
-use crate::rules::RawInput;
+use super::api_v1::input::{ApiInput, Rule, Validator, carbon_moment, date, uuid_value};
+use crate::services::period::Period;
 
-/// The `from`/`to` range every action takes, as the query string holds it.
-#[laravel::query]
-pub struct Range {
-    from: Option<String>,
-    to: Option<String>,
+/// `PeriodComparator::rules()` with the action's own `rules`, then `fromRequest()`: any text
+/// `strtotime` reads as a day will do, and its time of day and timezone count.
+///
+/// # Errors
+///
+/// Fails, as a `422`, when a rule does, or for a year no date holds.
+pub(crate) fn validated_period(input: &ApiInput, rules: impl FnOnce(&mut Validator<'_>)) -> laravel::Result<Period> {
+    let mut validator = Validator::new(input);
+    for bound in ["from", "to"] {
+        validator.field(bound, &[Rule::Required, Rule::Check(&date)]);
+    }
+    rules(&mut validator);
+    validator.finish()?;
+
+    let bound = |field: &str| input.get(field).and_then(carbon_moment);
+
+    bound("from")
+        .zip(bound("to"))
+        .and_then(|(from, to)| Period::between(&from, &to))
+        .ok_or_else(|| laravel::abort(422))
 }
 
-impl Range {
-    #[must_use]
-    pub fn new(from: Option<String>, to: Option<String>) -> Self {
-        Self { from, to }
-    }
+/// The category an action drills into, once validated. PHP looks it up among the category ids as a
+/// string, so an id not written as PHP stores ids (lower case) matches no category: the nil id, which
+/// no category has, stands in for it.
+pub(crate) fn drill_parent(input: &ApiInput) -> Option<Uuid> {
+    let id = input.get("parent").and_then(uuid_value)?;
 
-    /// `PeriodComparator::rules()`: both `required|date`.
-    ///
-    /// # Errors
-    ///
-    /// Fails, as a `422`, when either bound is missing or not a date.
-    pub fn validated(&self) -> laravel::Result<(Date, Date)> {
-        self.validated_with(|_| {})
-    }
-
-    /// [`validated`](Self::validated), with the caller's own checks of the other fields.
-    ///
-    /// # Errors
-    ///
-    /// Fails, as a `422`, when a bound or a check of the caller's fails.
-    pub fn validated_with(&self, check: impl FnOnce(&mut RawInput)) -> laravel::Result<(Date, Date)> {
-        let (from, to) = (self.from.clone().map(Value::String), self.to.clone().map(Value::String));
-        let mut input = RawInput::default();
-        let from = input.date("from", from.as_ref());
-        let to = input.date("to", to.as_ref());
-        check(&mut input);
-
-        Ok(input.validated(from.zip(to))?)
-    }
+    Some(if input.text("parent") == Some(id.to_string().as_str()) {
+        id
+    } else {
+        Uuid::nil()
+    })
 }

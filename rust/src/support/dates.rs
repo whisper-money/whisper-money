@@ -72,6 +72,24 @@ pub fn utc(at: DateTime) -> Timestamp {
         .timestamp()
 }
 
+/// Carbon's `timestamp`: whole seconds since 1970, rounded down before it too.
+#[must_use]
+pub fn unix_seconds(at: Timestamp) -> i64 {
+    floor_seconds(at.as_nanosecond())
+}
+
+/// The whole seconds in `nanoseconds`, rounded down.
+#[must_use]
+pub fn floor_seconds(nanoseconds: i128) -> i64 {
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "the seconds of a calendar year fit an i64"
+    )]
+    let seconds = nanoseconds.div_euclid(1_000_000_000) as i64;
+
+    seconds
+}
+
 /// The day an instant falls on in the app's timezone (UTC): Carbon's `toDateString()` on a stored
 /// timestamp.
 #[must_use]

@@ -6,7 +6,6 @@ use std::collections::HashMap;
 
 use laravel::str::Uuid;
 use laravel::time::ToSpan;
-use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use crate::enums::CategoryType;
@@ -66,20 +65,10 @@ impl Row {
 ///
 /// Fails when the transactions, budgets or exchange rates can't be read.
 pub async fn for_range(user: &User, period: Period) -> laravel::Result<Value> {
-    let (first, last) = (period.from.date().first_of_month(), period.to.date().last_of_month());
-
-    let mut trend = trend(user, first, last, None).await?;
-    let next = last.saturating_add(1.day());
-    if period.ahead() > 0 && first <= next {
-        // The month after the last starts, on `from`'s clock, before the last ends on `to`'s.
-        let month = year_month(next);
-        trend.push(json!({ "month": month, "income": 0, "expense": 0, "net": 0 }));
-    }
-
     Ok(json!({
         "summary": summary(user, period).await?,
         "sankey": sankey(user, period, None, None).await?,
-        "trend": { "data": trend },
+        "trend": { "data": trend(user, period, None).await? },
     }))
 }
 
@@ -166,20 +155,29 @@ pub async fn sankey(
     }))
 }
 
-/// Income, expense and net per month from `start`'s month to `end`'s, at most the last
-/// [`MAX_TREND_MONTHS`] of them (`trend`). Signed, so a refund lowers its month's bar. `start`
-/// must be a 1st.
+/// Income, expense and net of each month the period touches, at most the last
+/// [`MAX_TREND_MONTHS`] of them (`trend`). Signed, so a refund lowers its month's bar.
 ///
 /// # Errors
 ///
 /// Fails when the rows or the rates can't be read.
-pub async fn trend(user: &User, start: Date, end: Date, isolated: Option<Uuid>) -> laravel::Result<Vec<Value>> {
-    let earliest = end
+pub async fn trend(user: &User, period: Period, isolated: Option<Uuid>) -> laravel::Result<Vec<Value>> {
+    let first = period.from.date().first_of_month();
+    let last = period.to.date().last_of_month();
+    let earliest = last
         .first_of_month()
         .saturating_sub(i64::from(MAX_TREND_MONTHS - 1).months());
-    let start = start.max(earliest);
+    let start = first.max(earliest);
+    // The month after the last starts, on `from`'s clock, before the last ends on `to`'s. A trend cut
+    // to its most recent months counts them all on `to`'s clock.
+    let next = last.saturating_add(1.day());
+    let end = if period.ahead() > 0 && first > earliest && first <= next {
+        next
+    } else {
+        last
+    };
 
-    let window = owned_within(user, Period::new(start, end), isolated_ids(user, isolated).await?);
+    let window = owned_within(user, Period::new(start, last), isolated_ids(user, isolated).await?);
     let mut months = cashflow_aggregate::by_month(window, &user.currency_code).await?;
 
     Ok(month_starts(start, end)

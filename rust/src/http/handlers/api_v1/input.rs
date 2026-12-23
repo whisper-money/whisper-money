@@ -1005,6 +1005,13 @@ pub(crate) fn is_empty(value: &Value) -> bool {
     }
 }
 
+/// Laravel's `uuid`, for a [`Rule::Check`].
+pub fn uuid(value: &Value) -> Option<String> {
+    uuid_value(value)
+        .is_none()
+        .then(|| "The :attribute field must be a valid UUID.".to_owned())
+}
+
 /// Laravel's `date`, for a [`Rule::Check`]: a string, or a number, that `strtotime` reads and
 /// whose day `date_parse` reads as a real one (`10 September 2026`, `2026-01-05 +1 week`; not
 /// `tomorrow`, which names no day).

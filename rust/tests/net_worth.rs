@@ -7,6 +7,7 @@ use app::models::{
     Account, AccountBalance, ExchangeRate, LoanDetail, RealEstateDetail, Transaction, User, UserSetting,
 };
 use app::services::net_worth;
+use app::services::period::Period;
 use laravel::http::client;
 use laravel::model::create;
 use laravel::numeric::Decimal;
@@ -73,8 +74,9 @@ async fn it_keeps_every_period_an_integer_for_the_api_and_mcp_readers(app: Appli
     })
     .await?;
 
+    let year = Period::new(date(2025, 11, 1), date(2026, 11, 24));
     for daily in [false, true] {
-        let evolution = net_worth::evolution(&user, date(2025, 11, 1), date(2026, 11, 24), daily, false).await?;
+        let evolution = net_worth::evolution(&user, year, daily, false).await?;
         let points = evolution["data"].as_array().expect("the points");
 
         assert!(!points.is_empty());
