@@ -1178,8 +1178,8 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/console/test_emails.rs"
         },
         {
             "id": "command:email:test-scheduled-drip",
@@ -1655,8 +1655,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/subscription_funnel.rs"
         },
         {
             "id": "command:stripe:ensure-launch-coupons",
@@ -1670,8 +1670,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/stripe.rs"
         },
         {
             "id": "command:stripe:generate-promotion-codes",
@@ -1700,8 +1700,8 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/stripe.rs"
         },
         {
             "id": "command:stripe:sync-prices",
@@ -1715,8 +1715,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/stripe.rs"
         },
         {
             "id": "command:user:delete",
@@ -2414,8 +2414,8 @@
             "signature": {
                 "files": 4
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/subscriptions.rs"
         },
         {
             "id": "config:currencies.by_region",
@@ -2894,8 +2894,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/handle_inertia_requests.rs"
         },
         {
             "id": "config:subscriptions.default_plan",
@@ -2904,8 +2904,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/subscriptions.rs"
         },
         {
             "id": "config:subscriptions.enabled",
@@ -2914,8 +2914,8 @@
             "signature": {
                 "files": 17
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/subscriptions.rs"
         },
         {
             "id": "config:subscriptions.free_plan_escape_delay_hours",
@@ -2924,8 +2924,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/subscriptions.rs"
         },
         {
             "id": "config:subscriptions.latam_pricing",
@@ -2934,8 +2934,8 @@
             "signature": {
                 "files": 4
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/subscriptions.rs"
         },
         {
             "id": "config:subscriptions.plans",
@@ -2944,8 +2944,8 @@
             "signature": {
                 "files": 7
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/pricing.rs"
         },
         {
             "id": "config:subscriptions.plans.monthly.stripe_lookup_key",
@@ -2954,8 +2954,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/pricing.rs"
         },
         {
             "id": "config:subscriptions.plans.yearly.stripe_lookup_key",
@@ -2964,8 +2964,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/pricing.rs"
         },
         {
             "id": "config:subscriptions.products.pro",
@@ -2974,8 +2974,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/subscriptions.rs"
         },
         {
             "id": "config:subscriptions.promo",
@@ -2984,8 +2984,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/handle_inertia_requests.rs"
         },
         {
             "id": "config:subscriptions.retention_coupon.duration_in_months",
@@ -2994,8 +2994,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/pricing.rs"
         },
         {
             "id": "config:subscriptions.retention_coupon.id",
@@ -3004,8 +3004,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/subscriptions.rs"
         },
         {
             "id": "config:subscriptions.retention_coupon.percent_off",
@@ -3014,8 +3014,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/pricing.rs"
         },
         {
             "id": "config:subscriptions.second_offer",
@@ -3024,8 +3024,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/subscriptions.rs"
         },
         {
             "id": "config:subscriptions.second_offer_coupon.duration_in_months",
@@ -3034,8 +3034,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/pricing.rs"
         },
         {
             "id": "config:subscriptions.second_offer_coupon.eligible_days",
@@ -3044,8 +3044,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/checkout.rs"
         },
         {
             "id": "config:subscriptions.second_offer_coupon.id",
@@ -3054,8 +3054,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/subscriptions.rs"
         },
         {
             "id": "config:subscriptions.second_offer_coupon.percent_off",
@@ -3064,8 +3064,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/pricing.rs"
         },
         {
             "id": "config:subscriptions.tax_rates",
@@ -3074,8 +3074,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/subscriptions.rs"
         },
         {
             "id": "config:widgets.compiler.bun_binary",

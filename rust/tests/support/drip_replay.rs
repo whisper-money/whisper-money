@@ -41,27 +41,39 @@ pub fn normalized(text: &str) -> String {
         .into_owned()
 }
 
+/// Emails as the generator records them, whether the fake kept them as queued or as sent.
+macro_rules! recorded_as {
+    ($emails:expr, $class:expr, $into:expr) => {
+        for email in $emails {
+            let address = |address: &laravel::mail::Address| json!([address.email(), address.name()]);
+            let mut headers = serde_json::Map::new();
+            for (name, value) in email.headers() {
+                if name.starts_with("List-Unsubscribe") {
+                    headers.insert(name.clone(), json!(normalized(value)));
+                }
+            }
+            $into.push(json!({
+                "class": $class,
+                "to": email.to().first().map(address),
+                "from": address(email.from()),
+                "reply_to": email.reply_to().iter().map(address).collect::<Vec<_>>(),
+                "subject": email.subject(),
+                "headers": headers,
+                "html": normalized(email.html().unwrap_or_default()),
+                "text": normalized(email.text().unwrap_or_default()),
+            }));
+        }
+    };
+}
+
 /// Every `M` the step queued, as the generator records a mail.
 pub fn mails_of<M: Mailable + PortOf>(fake: &MailFake, into: &mut Vec<Value>) {
-    for queued in fake.queued::<M>() {
-        let address = |address: &laravel::mail::Address| json!([address.email(), address.name()]);
-        let mut headers = serde_json::Map::new();
-        for (name, value) in queued.headers() {
-            if name.starts_with("List-Unsubscribe") {
-                headers.insert(name.clone(), json!(normalized(value)));
-            }
-        }
-        into.push(json!({
-            "class": M::PHP_CLASS,
-            "to": queued.to().first().map(address),
-            "from": address(queued.from()),
-            "reply_to": queued.reply_to().iter().map(address).collect::<Vec<_>>(),
-            "subject": queued.subject(),
-            "headers": headers,
-            "html": normalized(queued.html().unwrap_or_default()),
-            "text": normalized(queued.text().unwrap_or_default()),
-        }));
-    }
+    recorded_as!(fake.queued::<M>(), M::PHP_CLASS, into);
+}
+
+/// Every `M` the step sent without queueing it.
+pub fn sent_mails_of<M: Mailable + PortOf>(fake: &MailFake, into: &mut Vec<Value>) {
+    recorded_as!(fake.sent::<M>(), M::PHP_CLASS, into);
 }
 
 /// A mail PHP recorded, in the form `mails_of` gives Rust's.

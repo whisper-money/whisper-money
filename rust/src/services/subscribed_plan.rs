@@ -133,6 +133,15 @@ pub async fn tier_and_plan(
         .and_then(|(_, lookup_key)| pricing::plan_of_lookup_key(&lookup_key)))
 }
 
+/// `forgetLookupKeys()`: Stripe is asked again for the prices on the next read.
+///
+/// # Errors
+///
+/// Fails when the cache can't be written.
+pub async fn forget_lookup_keys() -> laravel::Result<()> {
+    PhpValues::database()?.release(CACHE_KEY).await
+}
+
 async fn lookup_keys_by_price_id() -> laravel::Result<Vec<(String, String)>> {
     let cache = PhpValues::database()?;
     if let Some(cached) = cache.string_map(CACHE_KEY).await? {

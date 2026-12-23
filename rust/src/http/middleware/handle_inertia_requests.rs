@@ -317,7 +317,9 @@ fn pricing(user: Option<&User>, subscriptions: &Subscriptions) -> Value {
     let mut pricing = json!({
         "plans": pricing::plans(pricing::DEFAULT_TIER),
         "defaultPlan": subscriptions.default_plan,
+        // @parity config:subscriptions.best_value_plan
         "bestValuePlan": "yearly",
+        // @parity config:subscriptions.promo
         "promo": {
             "enabled": subscriptions.promo_enabled,
             "code": "FOUNDER",

@@ -182,7 +182,7 @@ pub async fn send_stuck_cohort_report(
 }
 
 /// The webhook the weekly reports post to: their own channel, or the admin one.
-async fn report_webhook_url() -> laravel::Result<Option<String>> {
+pub(super) async fn report_webhook_url() -> laravel::Result<Option<String>> {
     let services = Services::current().await?;
 
     Ok(services
@@ -263,7 +263,7 @@ fn summary_payload(report: &Report) -> Value {
 
 /// A rate as PHP's `$count / $eligible` gives it: an integer when the division is exact (`1`, not
 /// `1.0`), which is how the model sees it.
-fn php_ratio(rate: Option<f64>, count: i64, eligible: i64) -> Value {
+pub(super) fn php_ratio(rate: Option<f64>, count: i64, eligible: i64) -> Value {
     match rate {
         Some(_) if eligible != 0 && count % eligible == 0 => json!(count / eligible),
         Some(rate) => json!(rate),
@@ -353,7 +353,7 @@ fn ai_cell(row: &Week) -> String {
 }
 
 /// `((int) round($rate * 100)).'%'`: PHP rounds half away from zero, as `f64::round` does.
-fn percent(rate: f64) -> String {
+pub(super) fn percent(rate: f64) -> String {
     #[allow(clippy::cast_possible_truncation, reason = "a share between 0 and 100")]
     let percent = (rate * 100.0).round() as i64;
     format!("{percent}%")
@@ -374,12 +374,12 @@ fn spanish_day(day: Date) -> String {
 
 /// `sprintf('%5s')`, which pads to a width in bytes, not characters: `—` takes three of them, so
 /// the columns line up as PHP's do.
-fn pad_left(text: &str, width: usize) -> String {
+pub(super) fn pad_left(text: &str, width: usize) -> String {
     format!("{}{text}", " ".repeat(width.saturating_sub(text.len())))
 }
 
 /// `sprintf('%-9s')`, in bytes as [`pad_left`].
-fn pad_right(text: &str, width: usize) -> String {
+pub(super) fn pad_right(text: &str, width: usize) -> String {
     format!("{text}{}", " ".repeat(width.saturating_sub(text.len())))
 }
 
