@@ -12,7 +12,7 @@ async fn a_fingerprinted_asset_is_cached_for_good_and_a_missing_one_is_not(app: 
     std::fs::create_dir_all(&assets).unwrap();
     std::fs::write(assets.join(&name), "a { color: red }").unwrap();
 
-    let found = app.get(&format!("/build/assets/{name}")).await;
+    let found = app.get(format!("/build/assets/{name}")).await;
     let missing = app.get("/build/assets/missing.css").await;
     std::fs::remove_file(assets.join(&name)).unwrap();
 
