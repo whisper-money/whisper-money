@@ -1,0 +1,272 @@
+//! The MCP server AI assistants connect to: `App\Mcp\Servers\WhisperMoneyServer` and the part of
+//! laravel/mcp it runs on, over streamable HTTP. A message is a JSON-RPC request answered on its
+//! own; the server keeps no session between two of them.
+//!
+//! Two protocol generations are served at once. A message whose `_meta` names its protocol version
+//! follows 2026-07-28; one that doesn't is [legacy](message::Call::is_legacy), and starts with
+//! `initialize`.
+
+pub mod header_value;
+pub mod message;
+mod pagination;
+pub mod tool;
+pub mod tools;
+
+use laravel::http::StatusCode;
+use serde_json::{Map, Value, json};
+
+use crate::http::handlers::api_v1::input::{ApiInput, Rule, Validator};
+use crate::models::User;
+use crate::support::php_json::{self, Flags};
+use message::{Call, INVALID_PARAMS, METHOD_NOT_FOUND, Message, RpcError};
+use tool::Tool;
+
+const INSTRUCTIONS: &str = include_str!("../../resources/mcp/instructions.md");
+const SUBSCRIPTION_ID: &str = "io.modelcontextprotocol/subscriptionId";
+const SERVER_INFO: &str = "io.modelcontextprotocol/serverInfo";
+
+/// The methods whose answer a client may cache, which say for how long.
+const CACHEABLE_METHODS: [&str; 6] = [
+    "server/discover",
+    "tools/list",
+    "prompts/list",
+    "resources/list",
+    "resources/templates/list",
+    "resources/read",
+];
+
+const OTHER_METHODS: [&str; 5] = ["initialize", "ping", "tools/call", "prompts/get", "completion/complete"];
+
+/// What the endpoint answers a message with.
+#[derive(Debug)]
+pub enum Reply {
+    /// A notification, which has no answer.
+    Accepted,
+    Json(StatusCode, String),
+    /// Messages sent as server-sent events.
+    Stream(String),
+}
+
+/// Answers a message sent by `user`'s assistant.
+pub async fn answer(raw: &[u8], user: &User) -> Reply {
+    let call = match message::parse(raw) {
+        Ok(Message::Notification) => return Reply::Accepted,
+        Ok(Message::Call(call)) => call,
+        Err(error) => return refused(&error),
+    };
+    if call.method == "subscriptions/listen" && call.supported().is_ok() {
+        return match call.arguments() {
+            Ok(_) => listen(&call),
+            Err(error) => refused(&error),
+        };
+    }
+
+    match result(&call, user).await {
+        Ok(result) => Reply::Json(StatusCode::OK, encode(&envelope(&call, result))),
+        Err(error) => refused(&error),
+    }
+}
+
+async fn result(call: &Call, user: &User) -> Result<Value, RpcError> {
+    call.supported()?;
+    let not_found = || call.error(METHOD_NOT_FOUND, format!("The method [{}] was not found.", call.method));
+    if !call.is_legacy() && matches!(call.method.as_str(), "initialize" | "ping") {
+        return Err(not_found());
+    }
+
+    let method = call.method.as_str();
+    if !CACHEABLE_METHODS.contains(&method) && !OTHER_METHODS.contains(&method) {
+        return Err(not_found());
+    }
+    let arguments = call.arguments()?;
+
+    match method {
+        "initialize" => Ok(json!({
+            "protocolVersion": message::handshake_version(call.params.get("protocolVersion")),
+            "capabilities": capabilities(),
+            "serverInfo": server_info(),
+            "instructions": INSTRUCTIONS.trim_end(),
+        })),
+        "server/discover" => Ok(json!({
+            "supportedVersions": message::SUPPORTED_VERSIONS,
+            "capabilities": capabilities(),
+            "instructions": INSTRUCTIONS.trim_end(),
+        })),
+        "tools/list" => {
+            let tools = tools::ALL.iter().map(|tool| tool.definition()).collect();
+
+            pagination::page(call, "tools", tools)
+        }
+        "tools/call" => Ok(tool_named(call)?.call(user, arguments).await),
+        "resources/list" => pagination::page(call, "resources", Vec::new()),
+        "resources/templates/list" => pagination::page(call, "resourceTemplates", Vec::new()),
+        "resources/read" => Err(unknown_resource(call)?),
+        "prompts/list" => pagination::page(call, "prompts", Vec::new()),
+        "prompts/get" => Err(unknown_prompt(call)?),
+        "completion/complete" => Err(call.error(METHOD_NOT_FOUND, "Server does not support completions capability.")),
+        "ping" => Ok(json!({})),
+        _ => Err(not_found()),
+    }
+}
+
+fn capabilities() -> Value {
+    json!({
+        "tools": { "listChanged": false },
+        "resources": { "listChanged": false },
+        "prompts": { "listChanged": false },
+    })
+}
+
+fn server_info() -> Value {
+    json!({ "name": "Whisper Money", "version": "1.0.0" })
+}
+
+fn tool_named(call: &Call) -> Result<&'static Tool, RpcError> {
+    let name = text_param(call, "name")?.ok_or_else(|| call.error(INVALID_PARAMS, "Missing [name] parameter."))?;
+
+    tools::ALL
+        .iter()
+        .copied()
+        .find(|tool| tool.name == name)
+        .ok_or_else(|| call.error(INVALID_PARAMS, format!("Tool [{name}] not found.")))
+}
+
+/// Why a resource can't be read: none is ported.
+///
+/// Partial: `ui://whisper-money/widget-preview`, which comes with the widget tools.
+fn unknown_resource(call: &Call) -> Result<RpcError, RpcError> {
+    let uri = text_param(call, "uri")?.unwrap_or_default();
+    let message = if php_falsy(uri) {
+        "Missing [uri] parameter.".to_owned()
+    } else {
+        format!("Resource [{uri}] not found.")
+    };
+    let error = call.error(INVALID_PARAMS, message);
+
+    Ok(if uri.is_empty() {
+        error
+    } else {
+        error.with_data(json!({ "uri": uri }))
+    })
+}
+
+/// The server has no prompts.
+fn unknown_prompt(call: &Call) -> Result<RpcError, RpcError> {
+    let name = text_param(call, "name")?.unwrap_or_default();
+
+    Ok(if php_falsy(name) {
+        call.error(INVALID_PARAMS, "Missing [name] parameter.")
+    } else {
+        call.error(INVALID_PARAMS, format!("Prompt [{name}] not found."))
+    })
+}
+
+fn php_falsy(text: &str) -> bool {
+    text.is_empty() || text == "0"
+}
+
+/// A parameter validated as `['nullable', 'string']`.
+fn text_param<'a>(call: &'a Call, name: &'static str) -> Result<Option<&'a str>, RpcError> {
+    validate(call, |validator| {
+        validator.field(name, &[Rule::Nullable, Rule::String]);
+    })?;
+
+    Ok(call.params.get(name).and_then(Value::as_str))
+}
+
+/// Checks the parameters of `call`, whose messages laravel/mcp joins in one.
+fn validate(call: &Call, rules: impl FnOnce(&mut Validator<'_>)) -> Result<(), RpcError> {
+    let input = ApiInput::from_fields(call.params.clone());
+    let mut validator = Validator::new(&input);
+    rules(&mut validator);
+
+    validator.finish().map_err(|error| {
+        call.error(
+            INVALID_PARAMS,
+            tool::validation_messages(&error).unwrap_or_else(|| "The given data was invalid.".to_owned()),
+        )
+    })
+}
+
+/// `subscriptions/listen`: the server never notifies anything, so the stream is acknowledged and
+/// closed.
+fn listen(call: &Call) -> Reply {
+    let meta = json!({ SUBSCRIPTION_ID: call.id });
+    let acknowledged = json!({
+        "jsonrpc": "2.0",
+        "method": "notifications/subscriptions/acknowledged",
+        "params": { "_meta": meta, "notifications": {} },
+    });
+    let closed = envelope(call, json!({ "_meta": meta }));
+
+    Reply::Stream(
+        [acknowledged, closed]
+            .iter()
+            .map(|message| format!("data: {}\n\n", encode(message)))
+            .collect(),
+    )
+}
+
+/// The answer to a call that worked. Since 2026-07-28 it also says that it is whole, how long to
+/// cache it and which server gave it.
+fn envelope(call: &Call, result: Value) -> Value {
+    if call.is_legacy() {
+        return json!({ "jsonrpc": "2.0", "id": call.id, "result": result });
+    }
+
+    let mut whole = Map::from_iter([("resultType".to_owned(), json!("complete"))]);
+    let sent = |name: &str| call.params.get(name).is_some_and(|value| !value.is_null());
+    if CACHEABLE_METHODS.contains(&call.method.as_str()) && !sent("inputResponses") && !sent("requestState") {
+        whole.insert("ttlMs".to_owned(), json!(0));
+        whole.insert("cacheScope".to_owned(), json!("private"));
+    }
+    if let Value::Object(result) = result {
+        whole.extend(result);
+    }
+    whole.entry("_meta").or_insert_with(|| json!({}))[SERVER_INFO] = server_info();
+
+    json!({ "jsonrpc": "2.0", "id": call.id, "result": whole })
+}
+
+fn refused(error: &RpcError) -> Reply {
+    Reply::Json(error.status(), encode(&error.body))
+}
+
+/// `json_encode($message, JSON_UNESCAPED_UNICODE)`.
+fn encode(message: &Value) -> String {
+    php_json::encode_with(
+        message,
+        Flags {
+            unescaped_unicode: true,
+            ..Flags::default()
+        },
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_instructions_are_the_ones_php_gives() {
+        let php = include_str!("../../../app/Mcp/Servers/WhisperMoneyServer.php");
+        let heredoc = php
+            .split_once("#[Instructions(<<<'MARKDOWN'\n")
+            .and_then(|(_, rest)| rest.split_once("\nMARKDOWN"))
+            .map(|(heredoc, _)| heredoc);
+
+        assert_eq!(heredoc, Some(INSTRUCTIONS.trim_end()));
+    }
+
+    #[test]
+    fn each_tool_is_described_as_in_php() {
+        for tool in tools::ALL {
+            let class = tool.title().replace(' ', "");
+            let path = format!("{}/../app/Mcp/Tools/{class}.php", env!("CARGO_MANIFEST_DIR"));
+            let php = std::fs::read_to_string(&path).expect(&path);
+            let description = format!("#[Description('{}')]", tool.description.replace('\'', "\\'"));
+
+            assert!(php.contains(&description), "{}", tool.name);
+        }
+    }
+}

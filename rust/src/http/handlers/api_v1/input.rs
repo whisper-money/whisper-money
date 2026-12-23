@@ -52,6 +52,15 @@ impl ApiInput {
         Ok(Self { fields })
     }
 
+    /// Input that didn't come as a form or an API body: the parameters or the arguments of an MCP
+    /// call.
+    #[must_use]
+    pub fn from_fields(fields: serde_json::Map<String, Value>) -> Self {
+        Self {
+            fields: fields.into_iter().collect(),
+        }
+    }
+
     /// A field as sent, `null` included: what a write sets, or clears.
     pub fn sent<T>(&self, field: &str, read: impl Fn(&Value) -> Option<T>) -> Sometimes<Option<T>> {
         match self.get(field) {
@@ -354,6 +363,8 @@ pub enum Rule<'a> {
     Bail,
     String,
     Integer,
+    /// `integer:strict`: a whole number, never text or a flag that reads as one.
+    StrictInteger,
     /// `numeric`: a number, or text `is_numeric` reads as one.
     Numeric,
     Boolean,
@@ -407,7 +418,7 @@ impl Rule<'_> {
             Self::Nullable => "nullable",
             Self::Bail => "bail",
             Self::String => "string",
-            Self::Integer => "integer",
+            Self::Integer | Self::StrictInteger => "integer",
             Self::Numeric => "numeric",
             Self::Boolean => "boolean",
             Self::RequiredWith(_) => "required_with",
@@ -730,6 +741,7 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, unit: Unit) 
         }
         Rule::String => (!value.is_string()).then(|| format!("The {attribute} field must be a string.")),
         Rule::Integer => (!is_integer(value)).then(|| format!("The {attribute} field must be an integer.")),
+        Rule::StrictInteger => (!value.is_i64()).then(|| format!("The {attribute} field must be an integer.")),
         Rule::Boolean => (!is_boolean(value)).then(|| format!("The {attribute} field must be true or false.")),
         Rule::Max(max) => {
             let size = size(value, unit);
@@ -1172,7 +1184,10 @@ enum Unit {
 
 impl Unit {
     fn of(rules: &[Rule<'_>]) -> Self {
-        if rules.iter().any(|rule| matches!(rule, Rule::Integer | Rule::Numeric)) {
+        if rules
+            .iter()
+            .any(|rule| matches!(rule, Rule::Integer | Rule::StrictInteger | Rule::Numeric))
+        {
             Self::Number
         } else if rules.iter().any(|rule| matches!(rule, Rule::Array)) {
             Self::Items

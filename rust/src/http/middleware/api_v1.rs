@@ -114,7 +114,7 @@ async fn caller(request: &Request) -> laravel::Result<Option<ApiCaller>> {
 }
 
 /// The live personal access token the bearer names, with its owner.
-async fn personal_access_token(bearer: &str) -> laravel::Result<Option<(PersonalAccessToken, User)>> {
+pub(super) async fn personal_access_token(bearer: &str) -> laravel::Result<Option<(PersonalAccessToken, User)>> {
     let Some(token) = PersonalAccessToken::find_token(bearer)
         .await?
         .filter(|token| !token.is_expired())
@@ -438,7 +438,7 @@ fn route_not_found(path: &str) -> laravel::Error {
 }
 
 /// PHP's default `post_max_size`.
-const MAX_JSON_BODY: usize = 8 * 1024 * 1024;
+pub(super) const MAX_JSON_BODY: usize = 8 * 1024 * 1024;
 
 /// A JSON body as PHP's `(array) json_decode($content, true)` reads it, which is what
 /// `$request->all()` sees: an object as sent, a list keyed by position, a scalar as field `0`, and

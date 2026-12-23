@@ -112,8 +112,8 @@ cutover, check that the Rust process can read it (`docker/entrypoint.sh` leaves 
 `600`) by calling `/api/v1` with a live OAuth token. `src/services/oauth/` holds the
 code, and `tests/oauth_access_tokens_parity.rs` checks it against tokens Passport minted.
 
-A token with `api:use` alone opens `/api/v1`, and one with `mcp:use` opens `/mcp/oauth`, which
-answers `501` past the token check until the MCP server is ported. The discovery documents
+A token with `api:use` alone opens `/api/v1`, and one with `mcp:use` opens `/mcp/oauth` (see "MCP
+server"). The discovery documents
 (`/.well-known/oauth-*`) are served, and apps register themselves at `/oauth/register`, whose allowlist
 of redirect hosts is in `src/services/oauth/registration.rs`: a host added to `mcp.redirect_domains`
 in `config/mcp.php` before the cutover has to be added there too.
@@ -129,6 +129,22 @@ A consent screen left open across the cutover has to be opened again: the pendin
 the session, which each backend writes its own way. `tests/oauth_server_parity.rs` replays what PHP
 answered to random requests (`tests/fixtures/oauth-server-by-php.php` writes them), and checks that
 Rust writes the same bytes as PHP for the same payload.
+
+## MCP server
+
+`src/mcp/` is the server AI assistants connect to, ported from laravel/mcp and `app/Mcp`: `/mcp` takes
+a personal access token with `mcp:read` and `/mcp/oauth` an OAuth one. `message.rs` reads a JSON-RPC
+message, `mod.rs` answers each method, `tool.rs` holds the gates every tool shares and `tools/` the
+tools. The instructions the assistant reads are `resources/mcp/instructions.md`, a copy of the
+`#[Instructions]` of `WhisperMoneyServer`: change both until the cutover.
+
+Not every tool is ported: `tools::ALL` lists the ones that are, and any other is answered "not found".
+The `ui://whisper-money/widget-preview` resource is missing too, and with it the `extensions` capability. **MCP
+traffic must stay on PHP until they are all here.**
+
+`tests/mcp_parity.rs` replays the random messages PHP answered (`tests/fixtures/mcp-by-php.php`
+writes them), whole and spoiled, of both protocol generations. A tool ported goes in the generator's
+`$ported` list.
 
 ## Exchange rates
 
