@@ -344,7 +344,7 @@ function UserMenuSheetBody({
                                 onNavigate={close}
                             />
 
-                            {/* Account keeps its group even when a shared
+                            {/* The group stays even when a shared
                                 account has no profile or plan: the
                                 preferences below are in it too. */}
                             <div>

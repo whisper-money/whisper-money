@@ -24,9 +24,7 @@ export default function CategorizationLayout({ children }: PropsWithChildren) {
         <div className="mx-auto flex w-full max-w-page flex-col gap-6 p-4 sm:p-6">
             <PageHeader
                 title={__('Categories, labels & rules')}
-                description={__(
-                    'Categories, labels and the rules that file your transactions',
-                )}
+                description={__('How your transactions get sorted')}
             />
 
             <nav

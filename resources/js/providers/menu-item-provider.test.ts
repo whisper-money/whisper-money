@@ -172,6 +172,12 @@ describe('menu item provider', () => {
         expect(isNavItemActive('/settings/connections?x=1', connections)).toBe(
             true,
         );
+        expect(
+            isNavItemActive(
+                '/open-banking/connections/1/accounts',
+                connections,
+            ),
+        ).toBe(true);
         expect(isNavItemActive('/settings/appearance', connections)).toBe(
             false,
         );

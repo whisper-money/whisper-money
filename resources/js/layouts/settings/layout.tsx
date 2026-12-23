@@ -1,68 +1,22 @@
-import { index as apiTokensIndex } from '@/actions/App/Http/Controllers/Settings/ApiTokenController';
-import { index as fullImportIndex } from '@/actions/App/Http/Controllers/Settings/FullImportController';
-import { index as mcpIndex } from '@/actions/App/Http/Controllers/Settings/McpTokenController';
-import { index as notificationsIndex } from '@/actions/App/Http/Controllers/Settings/NotificationPreferenceController';
 import { PageHeader } from '@/components/page-header';
 import { SectionNav, type SectionNavEntry } from '@/components/section-nav';
 import {
-    settingsVisibility,
-    type SettingsVisibility,
-} from '@/lib/settings-visibility';
-import { edit as editAccount } from '@/routes/account';
-import { edit as editAppearance } from '@/routes/appearance';
-import { edit as editDeleteAccount } from '@/routes/delete-account';
-import { billing } from '@/routes/settings';
-import { SharedData, type NavItem } from '@/types';
+    useSettingsNav,
+    type SettingsNavGroup,
+} from '@/hooks/use-settings-nav';
 import { __ } from '@/utils/i18n';
-import { usePage } from '@inertiajs/react';
 import { type PropsWithChildren } from 'react';
 
-const navItem = (
-    title: string,
-    href: NavItem['href'],
-): NavItem & { type: 'nav-item' } => ({
-    type: 'nav-item' as const,
-    title,
-    href,
-    icon: null,
-});
-
-/**
- * Preferences only: what the app looks like, tells you and integrates with.
- * The pages you organize your money with (categorization, monthly summaries)
- * live in the user menu's Organize group instead, and Connections in the main
- * navigation.
- */
-const getNavItems = (visibility: SettingsVisibility): SectionNavEntry[] => [
-    navItem('Appearance', editAppearance()),
-    ...(visibility.notifications
-        ? [navItem('Notifications', notificationsIndex())]
-        : []),
-    ...(visibility.aiConnector ? [navItem('AI Connector', mcpIndex())] : []),
-    ...(visibility.api ? [navItem('API', apiTokensIndex())] : []),
-    ...(visibility.fullImport
-        ? [navItem('Import from another app', fullImportIndex())]
-        : []),
-    ...(visibility.userAccount ||
-    visibility.managePlan ||
-    visibility.deleteAccount
-        ? [
-              { type: 'divider' as const },
-              { type: 'section-header' as const, title: 'Account' },
-          ]
-        : []),
-    ...(visibility.userAccount ? [navItem('Profile', editAccount())] : []),
-    ...(visibility.managePlan ? [navItem('Plan and billing', billing())] : []),
-    ...(visibility.deleteAccount
-        ? [navItem('Delete Account', editDeleteAccount())]
-        : []),
-];
+/** The shared settings list as the section navigation draws it. */
+const toSectionNav = (groups: SettingsNavGroup[]): SectionNavEntry[] =>
+    groups.flatMap(({ title, items }, index) => [
+        ...(index > 0 ? [{ type: 'divider' as const }] : []),
+        { type: 'section-header' as const, title },
+        ...items,
+    ]);
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
-    const { subscriptionsEnabled, auth, features } =
-        usePage<SharedData>().props;
-    const isDemoAccount = auth?.isDemoAccount ?? false;
-    const isSharedAccount = auth?.isSharedAccount ?? false;
+    const settingsNav = useSettingsNav();
 
     // When server-side rendering, we only render the layout on the client...
     if (typeof window === 'undefined') {
@@ -70,14 +24,6 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     }
 
     const currentPath = window.location.pathname;
-    const sidebarNavItems = getNavItems(
-        settingsVisibility({
-            subscriptionsEnabled,
-            isDemoAccount,
-            isSharedAccount,
-            showFullImport: features?.fullImportSettings ?? false,
-        }),
-    );
 
     return (
         <div className="flex flex-col gap-8 p-6">
@@ -88,7 +34,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
             <div className="flex flex-col lg:flex-row lg:space-x-12">
                 <SectionNav
-                    items={sidebarNavItems}
+                    items={toSectionNav(settingsNav)}
                     currentPath={currentPath}
                     testIdPrefix="settings"
                 />

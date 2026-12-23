@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useConnectionsNeedingAction } from '@/hooks/use-connections-needing-action';
 import { useWebHaptics } from '@/hooks/use-web-haptics';
-import { resolveUrl } from '@/lib/utils';
+import { isNavItemActive } from '@/providers/menu-item-provider';
 import { type NavItem } from '@/types';
 import { __ } from '@/utils/i18n';
 import { Link, usePage } from '@inertiajs/react';
@@ -31,9 +31,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                         <SidebarMenuItem key={item.title}>
                             <SidebarMenuButton
                                 asChild
-                                isActive={page.url.startsWith(
-                                    resolveUrl(item.href),
-                                )}
+                                isActive={isNavItemActive(page.url, item)}
                                 tooltip={{
                                     children: actionRequired
                                         ? `${__(item.title)} · ${actionRequired.label}`

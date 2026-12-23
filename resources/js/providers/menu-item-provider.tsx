@@ -74,6 +74,8 @@ const connectionsNavItem: NavItem = {
     href: connectionsIndex(),
     icon: Landmark,
     description: 'Synced banks and brokers',
+    // A connection's synced accounts, opened from its card.
+    activePaths: ['/open-banking/connections'],
     // The bar is full: Connections opens More.
     mobile: false,
 };
@@ -182,8 +184,7 @@ export function getOrganizeNavItems(): NavItem[] {
             title: 'Categories, labels & rules',
             href: categoriesIndex(),
             icon: Layers,
-            description:
-                'Categories, labels and the rules that file your transactions',
+            description: 'How your transactions get sorted',
             children: [
                 {
                     type: 'nav-item',
@@ -211,6 +212,7 @@ export function getOrganizeNavItems(): NavItem[] {
             title: 'Monthly summaries',
             href: monthlySummariesIndex(),
             icon: FileText,
+            description: "Each month's figures, with a card to share",
         },
     ];
 }
@@ -218,9 +220,12 @@ export function getOrganizeNavItems(): NavItem[] {
 /** Whether the page at `url` is the item's page or one under it. */
 export function isNavItemActive(url: string, item: NavItem): boolean {
     const path = url.split(/[?#]/)[0];
-    const candidates = [item, ...(item.children ?? [])].map((candidate) =>
-        resolveUrl(candidate.href),
-    );
+    const candidates = [
+        ...[item, ...(item.children ?? [])].map((candidate) =>
+            resolveUrl(candidate.href),
+        ),
+        ...(item.activePaths ?? []),
+    ];
 
     return candidates.some(
         (href) => path === href || path.startsWith(`${href}/`),
