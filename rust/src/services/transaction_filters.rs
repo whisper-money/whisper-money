@@ -18,6 +18,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, Label, Transaction};
 use crate::rules::{TransactionShare, parse_day};
 use crate::services::cashflow_block;
+use crate::services::period::Period;
 
 /// The `filters.*` of `BulkReEvaluateRulesRequest`, which `ReEvaluateTransactionRulesJob` applies
 /// as sent: lists are arrays, ids aren't checked against the user's rows, and a `category_source`
@@ -341,7 +342,9 @@ impl TransactionFilters {
                     "The cashflow block filter needs user_id, date_from and date_to.",
                 ));
             };
-            conditions.push(Some(cashflow_block::condition(block, self.user_id, from, to).await?));
+            conditions.push(Some(
+                cashflow_block::condition(block, self.user_id, Period::new(from, to)).await?,
+            ));
         }
 
         Ok(db::all(conditions))

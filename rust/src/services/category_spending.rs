@@ -54,7 +54,7 @@ pub async fn compared_expense(
     let previous_period = period.previous();
     let window = Transaction::user_id.eq(user.id)
         & Transaction::without_estimates()
-        & Transaction::transaction_date.between(previous_period.from.date(), period.to.date());
+        & Transaction::transaction_date.between(previous_period.transaction_days().0, period.transaction_days().1);
     let compared = cashflow_aggregate::compared(window, &user.currency_code, period, previous_period).await?;
 
     let current: Vec<&CashflowAggregate> = compared
@@ -133,7 +133,7 @@ pub async fn for_period(user_id: Uuid, period: Period, drill_parent_id: Option<U
         .filter(
             Transaction::user_id.eq(user_id)
                 & Transaction::not_deleted()
-                & Transaction::transaction_date.between(period.from.date(), period.to.date())
+                & period.transactions()
                 & Transaction::without_archived_account_activity(),
         )
         .select((
@@ -161,7 +161,7 @@ pub async fn uncategorized_expense_count(user: &User, period: Period) -> laravel
             Transaction::user_id.eq(user.id)
                 & Transaction::not_deleted()
                 & Transaction::without_estimates()
-                & Transaction::transaction_date.between(period.from.date(), period.to.date())
+                & period.transactions()
                 & Transaction::without_archived_account_activity()
                 & Transaction::category_id.is_null()
                 & Transaction::amount.lt(0),
@@ -181,7 +181,7 @@ pub async fn has_estimates(user: &User, period: Period) -> laravel::Result<bool>
         .filter(
             Transaction::user_id.eq(user.id)
                 & Transaction::not_deleted()
-                & Transaction::transaction_date.between(period.from.date(), period.to.date())
+                & period.transactions()
                 & Transaction::estimates(),
         )
         .exists()
@@ -201,7 +201,7 @@ pub async fn expense_total(user: &User, period: Period) -> laravel::Result<i64> 
         .filter(
             Transaction::user_id.eq(user.id)
                 & Transaction::not_deleted()
-                & Transaction::transaction_date.between(period.from.date(), period.to.date())
+                & period.transactions()
                 & Transaction::without_archived_account_activity()
                 & col("categories.type").eq(CategoryType::Expense)
                 & col("categories.deleted_at").is_null(),

@@ -23,6 +23,7 @@ const SCREEN: Screen = Screen {
 
 /// `StoreMcpTokenRequest`: a name, the access (`read` or `read_write`) and the current password.
 /// Any plan may create one: each tool checks the plan when it runs.
+// @parity form-request:App\Http\Requests\Settings\StoreMcpTokenRequest
 #[laravel::input]
 #[validate(authenticated)]
 pub struct StoreMcpToken {

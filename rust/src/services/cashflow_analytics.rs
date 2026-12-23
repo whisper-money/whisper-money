@@ -68,10 +68,18 @@ impl Row {
 pub async fn for_range(user: &User, period: Period) -> laravel::Result<Value> {
     let (first, last) = (period.from.date().first_of_month(), period.to.date().last_of_month());
 
+    let mut trend = trend(user, first, last, None).await?;
+    let next = last.saturating_add(1.day());
+    if period.ahead() > 0 && first <= next {
+        // The month after the last starts, on `from`'s clock, before the last ends on `to`'s.
+        let month = year_month(next);
+        trend.push(json!({ "month": month, "income": 0, "expense": 0, "net": 0 }));
+    }
+
     Ok(json!({
         "summary": summary(user, period).await?,
         "sankey": sankey(user, period, None, None).await?,
-        "trend": { "data": trend(user, first, last, None).await? },
+        "trend": { "data": trend },
     }))
 }
 
@@ -335,8 +343,7 @@ async fn aggregates_for_period(
 
 /// The user's rows dated in the period, in those categories when given (`ownedWithin`).
 fn owned_within(user: &User, period: Period, category_ids: Option<Vec<Uuid>>) -> laravel::db::Condition {
-    let mut window =
-        Transaction::user_id.eq(user.id) & Transaction::transaction_date.between(period.from.date(), period.to.date());
+    let mut window = Transaction::user_id.eq(user.id) & period.transactions();
     if let Some(ids) = category_ids {
         window &= Transaction::category_id.is_in(ids);
     }

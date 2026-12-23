@@ -10,6 +10,7 @@ use laravel::time::civil::Date;
 use crate::enums::{AccountType, BudgetExpenseType, CashflowBlock, CategoryType};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Budget, BudgetPeriod, Category, Label, Transaction};
+use crate::services::period::Period;
 
 /// The categories (children included) and labels some budgets track.
 #[derive(Default)]
@@ -30,8 +31,9 @@ struct Tracked {
 /// # Errors
 ///
 /// Fails when the budgets or the categories under them can't be read.
-pub async fn condition(block: CashflowBlock, user_id: Uuid, from: Date, to: Date) -> laravel::Result<Condition> {
-    let in_period = Transaction::user_id.eq(user_id) & Transaction::transaction_date.between(from, to);
+pub async fn condition(block: CashflowBlock, user_id: Uuid, period: Period) -> laravel::Result<Condition> {
+    let (from, to) = (period.from.date(), period.to.date());
+    let in_period = Transaction::user_id.eq(user_id) & period.transactions();
     let rows = db::table("transactions")
         .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
         .filter(in_period.clone() & Transaction::not_deleted() & Transaction::without_archived_account_activity())

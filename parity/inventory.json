@@ -5892,7 +5892,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/services/transaction_filters.rs:117"
+            "rust_ref": "rust/src/services/transaction_filters.rs:118"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ConnectBinanceRequest",
@@ -6351,8 +6351,8 @@
                     "scope"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:27"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\TwoFactorAuthenticationRequest",
@@ -7738,7 +7738,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:43"
+            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:44"
         },
         {
             "id": "inertia:settings/notifications",
@@ -10733,8 +10733,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/mcp/tools/analytics.rs:153"
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/analytics.rs:152"
         },
         {
             "id": "mcp:tool:get_credit_card_usage",
@@ -10755,7 +10755,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/analytics.rs:202"
+            "rust_ref": "rust/src/mcp/tools/analytics.rs:204"
         },
         {
             "id": "mcp:tool:get_forecast",
@@ -10815,7 +10815,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/analytics.rs:233"
+            "rust_ref": "rust/src/mcp/tools/analytics.rs:235"
         },
         {
             "id": "mcp:tool:get_net_worth",
@@ -10856,8 +10856,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/mcp/tools/analytics.rs:176"
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/analytics.rs:174"
         },
         {
             "id": "mcp:tool:get_widget",
@@ -11495,8 +11495,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/mcp/tools/analytics.rs:52"
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/analytics.rs:51"
         },
         {
             "id": "mcp:tool:spending_by_label",
@@ -13732,7 +13732,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:109"
+            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:110"
         },
         {
             "id": "route:DELETE /settings/mcp/tokens/{token}",
@@ -13754,7 +13754,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:84"
+            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:85"
         },
         {
             "id": "route:DELETE /settings/profile",
@@ -16932,7 +16932,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:43"
+            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:44"
         },
         {
             "id": "route:GET /settings/notifications",
@@ -21200,7 +21200,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:70"
+            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:71"
         },
         {
             "id": "route:POST /settings/mcp/tokens/{token}/rotate",
@@ -21223,7 +21223,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:94"
+            "rust_ref": "rust/src/http/handlers/settings/mcp_tokens.rs:95"
         },
         {
             "id": "route:POST /stripe/webhook",

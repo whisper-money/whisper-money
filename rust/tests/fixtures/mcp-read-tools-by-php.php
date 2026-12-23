@@ -7,9 +7,6 @@
  * tool with random arguments, some of them spoiled. `mcp-by-php.php` covers the protocol around
  * them.
  *
- * Dates carry no time of day where a tool reads them with `Carbon::parse` alone: Rust reads those
- * as midnight (`mcp/tools/analytics.rs`).
- *
  * Regenerate from the repository root, against a migrated scratch database:
  *
  *     APP_ENV=testing DB_DATABASE=<scratch> php rust/tests/fixtures/mcp-read-tools-by-php.php \
@@ -263,6 +260,19 @@ for ($index = 0; $index < 17; $index++) {
 
         return $range;
     };
+    $busyDay = substr((string) DB::table('transactions')->where(['user_id' => $user->id, 'space_id' => $personalId])->whereNull('deleted_at')
+        ->whereBetween('transaction_date', [ForecastCalendar::monthStart($start, -2), $start])->orderBy('id')->value('transaction_date'), 0, 10);
+    // Bounds that carry a time of day, or a timezone, half of the times.
+    $anyHour = function () use ($range, $pick, $maybe, $busyDay): array {
+        $asked = [...$range(false), ...($maybe(25) ? ['from' => $busyDay] : [])];
+        foreach ($maybe(50) ? ['from', 'to'] : [] as $bound) {
+            if ($maybe(65) && preg_match('/^\d{4}-\d\d-\d\d$/', (string) (is_string($asked[$bound] ?? null) ? $asked[$bound] : '')) === 1) {
+                $asked[$bound] .= $pick([' 00:00:00', ' 00:00:00.5', ' 00:00:01', ' 09:15:00', 'T18:30:00Z', 'T23:59:59', 'T23:30:00-05:00', 'T01:00:00+02:00']);
+            }
+        }
+
+        return $asked;
+    };
     $sometimes = fn (int $percent, string $key, Closure $value): array => $maybe($percent) ? [$key => $value()] : [];
     $texts = ['Movement', 'ñ/1', 'acme', '100%', 'a_b', '', null, 5, 1.5, 2.0, true, ['x']];
     $list = fn (array $values): mixed => $maybe(90) ? ($maybe(94) ? array_slice(collect($values)->shuffle(mt_rand())->all(), 0, mt_rand(1, 2)) : [$values[0], $values[0]]) : $pick([[], null, $pick($values), implode(',', [$pick($values), $pick($values)]), ['k' => $pick($values)], ['nope'], [5]]);
@@ -276,7 +286,7 @@ for ($index = 0; $index < 17; $index++) {
             'limit' => $maybe(80) ? mt_rand(1, 12) : $pick([1, 200, 0, 201, '7', 2.0, 2.5, 'x', '', null, [3], true]),
             ...$sometimes(4, 'account_ids', fn () => [$id('accounts'), $id('accounts')]), ...$sometimes(4, 'category_ids', fn () => [$id('categories')]),
         ]],
-        'spending_by_category' => [5, fn (): array => [...$range(false), ...$sometimes(40, 'parent_category_id', fn () => $maybe(90) ? $id('categories') : $pick([null, ['a'], true, strtoupper($pick($ids['categories']))]))]],
+        'spending_by_category' => [4, fn (): array => [...$anyHour(), ...$sometimes(40, 'parent_category_id', fn () => $maybe(90) ? $id('categories') : $pick([null, ['a'], true, strtoupper($pick($ids['categories']))]))]],
         'spending_by_label' => [5, fn (): array => $maybe(94) ? $range(false, true) : ['from' => '2015-01-01', 'to' => $start]],
         'aggregate_transactions' => [10, fn (): array => $maybe(4) ? ['from' => '2015-01-01', 'to' => $start, 'group_by' => ['day']] : [
             ...$space(), ...$range(false, true), ...$sometimes(80, 'group_by', fn () => $list(['day', 'week', 'month', 'year', 'category', 'label', 'account', 'type'])),
@@ -285,8 +295,9 @@ for ($index = 0; $index < 17; $index++) {
             ...$sometimes(30, 'include_subcategories', fn () => $pick([true, false, false, 'false', '1', 0, 'x'])), ...$sometimes(25, 'types', fn () => $list(['income', 'expense', 'transfer', 'savings', 'investment'])),
             ...$sometimes(20, 'query', fn () => $pick($maybe(85) ? array_slice($texts, 0, 6) : $texts)),
         ]],
-        'get_cashflow' => [5, fn (): array => $range(false)],
-        'get_net_worth' => [5, fn (): array => [...$range(false), ...$sometimes(70, 'granularity', fn () => $maybe(75) ? 'daily' : $pick(['monthly', 'weekly', null, '', ['daily']]))]],
+        'get_cashflow' => [5, $anyHour],
+        // 20270101 is a day of 1970, and every day since would fill the fixture.
+        'get_net_worth' => [5, fn (): array => [...array_map(fn (mixed $bound): mixed => $bound === 20270101 ? '2027/3/4' : $bound, $anyHour()), ...$sometimes(70, 'granularity', fn () => $maybe(75) ? 'daily' : $pick(['monthly', 'weekly', null, '', ['daily']]))]],
         'get_forecast' => [7, fn (): array => [
             ...$space(), ...$sometimes(45, 'account', fn () => $maybe(85) ? $id('accounts') : $pick([null, ['a'], true])),
             ...$sometimes(60, 'horizon', fn () => $maybe(85) ? $pick([3, 6, 12]) : $pick(['6', 24, 3.0, null, 'x', [3], true])),
@@ -304,11 +315,11 @@ for ($index = 0; $index < 17; $index++) {
     }
     // What chance reaches too seldom: a day's own transactions between bounds with a time of day, a
     // parent category with what is under it, and another member's rows of the space they share.
-    $busyDay = substr((string) DB::table('transactions')->where(['user_id' => $user->id, 'space_id' => $personalId])->whereNull('deleted_at')
-        ->whereBetween('transaction_date', [ForecastCalendar::monthStart($start, -2), $start])->orderBy('id')->value('transaction_date'), 0, 10);
     foreach ([[' 18:30:00', ' 09:15:00'], ['T18:30:00Z', 'T09:15:00Z'], ['T23:30:00-05:00', 'T23:30:00-05:00']] as [$from, $to]) {
         $asked[] = $ask($token, 'search_transactions', ['from' => $busyDay.$from, 'to' => $busyDay.$to]);
     }
+    // Days written as numbers.
+    $asked[] = $ask($token, 'spending_by_category', ['from' => (int) str_replace('-', '', ForecastCalendar::monthStart($start, -3)), 'to' => (int) str_replace('-', '', $start)]);
     $parent = DB::table('categories as child')->join('categories as parent', 'parent.id', '=', 'child.parent_id')->join('transactions', 'transactions.category_id', '=', 'child.id')
         ->where('child.user_id', $user->id)->whereNull(['child.deleted_at', 'parent.deleted_at', 'transactions.deleted_at'])->orderBy('parent.id')->value('parent.id');
     $asked[] = $ask($token, 'aggregate_transactions', ['from' => ForecastCalendar::monthStart($start, -5), 'to' => $start, 'category_ids' => [$parent ?? $ids['categories'][0]]]);

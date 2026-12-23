@@ -69,14 +69,8 @@ async fn spending_change(user: &User) -> laravel::Result<Option<f64>> {
 
     // `subMonthNoOverflow()`: the 31st of March is the 28th (or 29th) of February.
     let last_month = today.saturating_sub(1.month());
-    let current = Period {
-        from: today.first_of_month().into(),
-        to: end_of_day(today),
-    };
-    let previous = Period {
-        from: last_month.first_of_month().into(),
-        to: end_of_day(last_month),
-    };
+    let current = Period::at(today.first_of_month().into(), end_of_day(today));
+    let previous = Period::at(last_month.first_of_month().into(), end_of_day(last_month));
     let summary = cashflow_aggregate::summary(user.id, &user.currency_code, current, previous).await?;
 
     let expense = |which: &str| summary[which]["expense"].as_f64().unwrap_or_default();

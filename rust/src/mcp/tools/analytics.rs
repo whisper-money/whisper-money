@@ -7,19 +7,21 @@ use serde_json::{Map, Value, json};
 use crate::http::handlers::api_v1::analytics::{
     DEFAULT_MAX_MONTHS, current_month_savings, range_rules, validated_period,
 };
-use crate::http::handlers::api_v1::input::{Rule, Validator, date, lenient_day, php_string};
+use crate::http::handlers::api_v1::input::{Rule, Validator, carbon_moment, date, php_string};
 use crate::mcp::tool::{READ, Tool, ToolCall};
 use crate::services::credit_cards::CreditCardStatements;
 use crate::services::period::Period;
 use crate::services::{cashflow_analytics, category_spending, label_spending, net_worth};
 use crate::support::money;
+use crate::support::php_time::Moment;
 
 /// `PeriodComparator::rules` and `fromRequest`, with the tool's own `rules`: any text `strtotime`
-/// reads as a day will do.
-///
-/// Partial: `Carbon::parse` keeps a time of day this reads as midnight, so PHP leaves the first day
-/// out of a range that starts at any other hour.
-fn period_of(call: &ToolCall, rules: impl FnOnce(&mut Validator<'_>)) -> laravel::Result<Period> {
+/// reads as a day will do, and it keeps the time of day in it.
+fn period_of(
+    call: &ToolCall,
+    rules: impl FnOnce(&mut Validator<'_>),
+    moment: fn(&Value) -> Option<Moment>,
+) -> laravel::Result<Period> {
     let mut validator = Validator::new(&call.arguments);
     for bound in ["from", "to"] {
         validator.field(bound, &[Rule::Required, Rule::Check(&date)]);
@@ -27,14 +29,12 @@ fn period_of(call: &ToolCall, rules: impl FnOnce(&mut Validator<'_>)) -> laravel
     rules(&mut validator);
     validator.finish()?;
 
-    let day = |bound: &str| {
-        call.arguments
-            .get(bound)
-            .and_then(lenient_day)
-            .ok_or_else(|| laravel::Error::msg(format!("The `{bound}` day is out of range.")))
-    };
+    let bound = |field: &str| call.arguments.get(field).and_then(moment);
 
-    Ok(Period::new(day("from")?, day("to")?))
+    bound("from")
+        .zip(bound("to"))
+        .and_then(|(from, to)| Period::between(&from, &to))
+        .ok_or_else(|| laravel::Error::msg("The `from` or `to` day is out of range."))
 }
 
 /// The user's currency, then the figures in it.
@@ -47,8 +47,7 @@ fn with_currency(call: &ToolCall, figures: Value) -> Value {
     Value::Object(answer)
 }
 
-// Partial: see [`period_of`].
-// @parity mcp:tool:spending_by_category partial
+// @parity mcp:tool:spending_by_category
 pub static SPENDING_BY_CATEGORY: Tool = Tool {
     name: "spending_by_category",
     description: "Expense spending rolled up by category for a date range, across the user's whole account. Without parent_category_id it returns root categories; pass one to drill into its children.",
@@ -65,7 +64,8 @@ pub static SPENDING_BY_CATEGORY: Tool = Tool {
 };
 
 async fn spending_by_category(call: ToolCall) -> laravel::Result<Value> {
-    let period = period_of(&call, |_| {})?;
+    // Read as text, so the number 20270101 is that day and not a timestamp.
+    let period = period_of(&call, |_| {}, |bound| carbon_moment(&php_string(bound).into()))?;
     call.refuse_lists(&["parent_category_id"])?;
     let parent = call
         .arguments
@@ -148,8 +148,7 @@ async fn spending_by_label(call: ToolCall) -> laravel::Result<Value> {
     ))
 }
 
-// Partial: see [`period_of`].
-// @parity mcp:tool:get_cashflow partial
+// @parity mcp:tool:get_cashflow
 pub static CASHFLOW: Tool = Tool {
     name: "get_cashflow",
     description: "Full cashflow for a date range: income/expense/savings/investment summary (current vs previous, both with expense split fixed/variable/general), category sankey and monthly trend. Whole account.",
@@ -165,14 +164,13 @@ pub static CASHFLOW: Tool = Tool {
 };
 
 async fn cashflow(call: ToolCall) -> laravel::Result<Value> {
-    let period = period_of(&call, |_| {})?;
+    let period = period_of(&call, |_| {}, carbon_moment)?;
     let figures = cashflow_analytics::for_range(&call.user, period).await?;
 
     Ok(with_currency(&call, figures))
 }
 
-// Partial: see [`period_of`].
-// @parity mcp:tool:get_net_worth partial
+// @parity mcp:tool:get_net_worth
 pub static NET_WORTH: Tool = Tool {
     name: "get_net_worth",
     description: "Net worth for a date range: the current total vs the previous period, plus each account's balance evolution. Set granularity to \"monthly\" (default) or \"daily\". Covers the whole account.",
@@ -189,9 +187,13 @@ pub static NET_WORTH: Tool = Tool {
 };
 
 async fn net_worth_over_time(call: ToolCall) -> laravel::Result<Value> {
-    let period = period_of(&call, |validator| {
-        validator.field("granularity", &[Rule::Sometimes, Rule::OneOf(&["monthly", "daily"])]);
-    })?;
+    let period = period_of(
+        &call,
+        |validator| {
+            validator.field("granularity", &[Rule::Sometimes, Rule::OneOf(&["monthly", "daily"])]);
+        },
+        carbon_moment,
+    )?;
     let daily = call.arguments.text("granularity") == Some("daily");
     let figures = net_worth::for_range(&call.user, period, daily, true).await?;
 
