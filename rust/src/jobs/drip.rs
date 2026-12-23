@@ -1,7 +1,8 @@
 //! The drip email jobs (`App\Jobs\Drip`): [`deliver`] is what `SendDripEmailJob::handle()` does for
 //! every one of them, and below it the onboarding campaign, the paywall follow-up, the inactive
 //! readers' two, the bank consent warning, the AI consent follow-up, the monthly summary's two,
-//! the day's medals and the two about a payment that failed.
+//! the day's medals, the two about a payment that failed, and those about a trial, a renewal, a pause or a
+//! subscription that ends.
 //!
 //! The queue reads a job's models again when it runs, as PHP's `SerializesModels` does, so a
 //! summary whose analysis was written in between is sent with it; one whose row is gone fails the
@@ -12,27 +13,29 @@ use laravel::model::{create, update};
 use laravel::notification;
 use laravel::queue::{Attempt, Job, Queueable, job};
 use laravel::str::Uuid;
-use laravel::time::ToSpan;
 use laravel::time::civil::Date;
+use laravel::time::{Timestamp, ToSpan};
 use serde::Serialize;
 
 use crate::enums::{DripEmailType, DunningStep};
 use crate::mail::drip::{
-    AchievementsEmail, AiConsentFollowUpEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail,
-    InactiveBankedEmail, InactiveNoBankEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail,
-    OnboardingReminderEmail, PaymentActionRequiredEmail, PaymentFailedEmail, PaywallFollowUpEmail, PromoCodeEmail,
-    WelcomeEmail,
+    AchievementsEmail, AiConsentFollowUpEmail, AnnualRenewalEmail, CancelledAfterPayingEmail,
+    CancelledBeforePayingEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail, InactiveBankedEmail,
+    InactiveNoBankEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail, OnboardingReminderEmail,
+    PaymentActionRequiredEmail, PaymentFailedEmail, PaywallFollowUpEmail, PromoCodeEmail, SubscriptionCancelledEmail,
+    SubscriptionResumingEmail, TrialEndingCanceledEmail, TrialEndingEmail, WelcomeEmail,
 };
 use crate::models::concerns::SoftDeletes;
 use crate::models::subscription::stripe_status;
 use crate::models::{
-    Achievement, BankingConnection, FailedInvoice, MonthlySummary, Space, Transaction, User, UserMailLog,
+    Achievement, BankingConnection, FailedInvoice, MonthlySummary, Space, Subscription, Transaction, User, UserMailLog,
 };
 use crate::notifications::MonthlySummaryReady;
 use crate::parity::PortOf;
 use crate::queue::EMAILS;
 use crate::services::ai::client;
 use crate::services::monthly_summary::{analysis, analysis_eligible, card};
+use crate::services::stripe::Stripe;
 use crate::services::while_away_recap;
 use crate::support::dates::app_date;
 
@@ -63,6 +66,20 @@ pub(crate) trait DripEmail {
     /// The mail to send. It may do the email's own side effects too, as PHP's `buildMail()` does:
     /// it runs once every guard has passed, just before the mail is queued.
     async fn build_mail(&self, user: &User) -> laravel::Result<Self::Mail>;
+
+    /// Queues the mail. Only an email that has several to choose from says otherwise.
+    async fn queue_mail(&self, user: &User) -> laravel::Result<()> {
+        queue_to(user, self.build_mail(user).await?).await
+    }
+}
+
+async fn queue_to(user: &User, mail: impl Mailable + Serialize) -> laravel::Result<()> {
+    mail::to((user.email.as_str(), user.name.as_str()))
+        .queue(mail)
+        .on_queue(EMAILS)
+        .await?;
+
+    Ok(())
 }
 
 /// `SendDripEmailJob::handle()`: the email, unless the reader can't receive it, already has it, was
@@ -87,11 +104,7 @@ pub(crate) async fn deliver(user: &User, email: &impl DripEmail, attempt: &Attem
         return Ok(());
     }
 
-    let mail = email.build_mail(user).await?;
-    mail::to((user.email.as_str(), user.name.as_str()))
-        .queue(mail)
-        .on_queue(EMAILS)
-        .await?;
+    email.queue_mail(user).await?;
 
     create!(UserMailLog {
         user_id: user.id,
@@ -135,14 +148,18 @@ async fn muted_by_another_nudge(user: &User, email_type: DripEmailType) -> larav
         .await
 }
 
-/// A drip job that carries nothing but its reader: the struct, its `handle()` through [`deliver`]
-/// and the PHP class it ports. Its [`DripEmail`] says the rest.
+/// A drip job: the struct, with its reader and whatever else its email needs, its `handle()` through
+/// [`deliver`] and the PHP class it ports. Its [`DripEmail`] says the rest.
 macro_rules! drip_job {
-    ($(#[$attribute:meta])* $name:ident => $php_class:literal) => {
+    (
+        $(#[$attribute:meta])*
+        $name:ident $({ $($(#[$field_attribute:meta])* $field:ident: $type:ty),+ $(,)? })? => $php_class:literal
+    ) => {
         $(#[$attribute])*
         #[derive(Queueable, Serialize)]
         pub struct $name {
             pub user: User,
+            $($($(#[$field_attribute])* pub $field: $type,)+)?
         }
 
         // The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
@@ -748,31 +765,6 @@ impl PortOf for SendAchievementsEmailJob {
     const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendAchievementsEmailJob";
 }
 
-/// A drip job about a failed invoice (`SendDunningEmailJob`): one email per invoice and step.
-macro_rules! dunning_job {
-    ($(#[$attribute:meta])* $name:ident => $php_class:literal) => {
-        $(#[$attribute])*
-        #[derive(Queueable, Serialize)]
-        pub struct $name {
-            pub user: User,
-            pub invoice: FailedInvoice,
-            pub step: DunningStep,
-        }
-
-        // The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
-        #[job(queue = "emails", tries = 5, fail_when_missing_models)]
-        impl $name {
-            async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
-                deliver(&self.user, &self, attempt).await
-            }
-        }
-
-        impl PortOf for $name {
-            const PHP_CLASS: &'static str = $php_class;
-        }
-    };
-}
-
 fn dunning_identifier(invoice: &FailedInvoice, step: DunningStep) -> String {
     format!("{}:{}", invoice.stripe_invoice_id, step.as_str())
 }
@@ -800,9 +792,9 @@ async fn is_still_dunned(
 }
 
 // @parity job:App\Jobs\Drip\SendPaymentFailedEmailJob
-dunning_job! {
+drip_job! {
     /// The card was declined (`App\Jobs\Drip\SendPaymentFailedEmailJob`).
-    SendPaymentFailedEmailJob => "App\\Jobs\\Drip\\SendPaymentFailedEmailJob"
+    SendPaymentFailedEmailJob { invoice: FailedInvoice, step: DunningStep } => "App\\Jobs\\Drip\\SendPaymentFailedEmailJob"
 }
 
 impl DripEmail for SendPaymentFailedEmailJob {
@@ -836,10 +828,10 @@ impl DripEmail for SendPaymentFailedEmailJob {
 }
 
 // @parity job:App\Jobs\Drip\SendPaymentActionRequiredEmailJob
-dunning_job! {
+drip_job! {
     /// The bank holds the payment for a 3D Secure confirmation
     /// (`App\Jobs\Drip\SendPaymentActionRequiredEmailJob`).
-    SendPaymentActionRequiredEmailJob => "App\\Jobs\\Drip\\SendPaymentActionRequiredEmailJob"
+    SendPaymentActionRequiredEmailJob { invoice: FailedInvoice, step: DunningStep } => "App\\Jobs\\Drip\\SendPaymentActionRequiredEmailJob"
 }
 
 impl DripEmail for SendPaymentActionRequiredEmailJob {
@@ -868,4 +860,290 @@ impl DripEmail for SendPaymentActionRequiredEmailJob {
             step: self.step,
         })
     }
+}
+
+// @parity job:App\Jobs\Drip\SendTrialEndingEmailJob
+drip_job! {
+    /// The trial ends in three days and the first charge follows
+    /// (`App\Jobs\Drip\SendTrialEndingEmailJob`).
+    SendTrialEndingEmailJob {
+        #[serde(rename = "trialEndsAt")]
+        trial_ends_at: Timestamp,
+        #[serde(rename = "amountInCents")]
+        amount_in_cents: i64,
+        currency: String,
+    } => "App\\Jobs\\Drip\\SendTrialEndingEmailJob"
+}
+
+impl DripEmail for SendTrialEndingEmailJob {
+    type Mail = TrialEndingEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::TrialEnding
+    }
+
+    /// One warning per trial, however many times Stripe delivers the webhook.
+    fn email_identifier(&self) -> String {
+        app_date(self.trial_ends_at).to_string()
+    }
+
+    async fn should_send(&self, _user: &User) -> laravel::Result<bool> {
+        Ok(true)
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<TrialEndingEmail> {
+        TrialEndingEmail::new(
+            user.clone(),
+            self.trial_ends_at,
+            self.amount_in_cents,
+            self.currency.clone(),
+        )
+        .await
+    }
+}
+
+// @parity job:App\Jobs\Drip\SendTrialEndingCanceledEmailJob
+drip_job! {
+    /// The trial ends in three days and nothing follows, since it is set to cancel
+    /// (`App\Jobs\Drip\SendTrialEndingCanceledEmailJob`).
+    SendTrialEndingCanceledEmailJob {
+        #[serde(rename = "trialEndsAt")]
+        trial_ends_at: Timestamp,
+    } => "App\\Jobs\\Drip\\SendTrialEndingCanceledEmailJob"
+}
+
+impl DripEmail for SendTrialEndingCanceledEmailJob {
+    type Mail = TrialEndingCanceledEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::TrialEndingCanceled
+    }
+
+    fn email_identifier(&self) -> String {
+        app_date(self.trial_ends_at).to_string()
+    }
+
+    /// Someone who took the cancellation back before the queue got here is paying now: asking them to
+    /// keep the plan would read as if the click hadn't worked.
+    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
+        Ok(user
+            .default_subscription()
+            .await?
+            .is_some_and(|subscription| subscription.on_trial() && subscription.on_grace_period()))
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<TrialEndingCanceledEmail> {
+        TrialEndingCanceledEmail::new(user.clone(), self.trial_ends_at).await
+    }
+}
+
+// @parity job:App\Jobs\Drip\SendAnnualRenewalEmailJob
+drip_job! {
+    /// The yearly plan is about to renew (`App\Jobs\Drip\SendAnnualRenewalEmailJob`).
+    SendAnnualRenewalEmailJob {
+        #[serde(rename = "renewsAt")]
+        renews_at: Timestamp,
+        #[serde(rename = "amountInCents")]
+        amount_in_cents: i64,
+        currency: String,
+    } => "App\\Jobs\\Drip\\SendAnnualRenewalEmailJob"
+}
+
+impl DripEmail for SendAnnualRenewalEmailJob {
+    type Mail = AnnualRenewalEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::AnnualRenewal
+    }
+
+    /// Every year gets its reminder, and one renewal only one.
+    fn email_identifier(&self) -> String {
+        app_date(self.renews_at).to_string()
+    }
+
+    async fn should_send(&self, _user: &User) -> laravel::Result<bool> {
+        Ok(true)
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<AnnualRenewalEmail> {
+        AnnualRenewalEmail::new(
+            user.clone(),
+            self.renews_at,
+            self.amount_in_cents,
+            self.currency.clone(),
+        )
+        .await
+    }
+}
+
+// @parity job:App\Jobs\Drip\SendSubscriptionResumingEmailJob
+drip_job! {
+    /// The pause is about to end and the plan's price is charged again
+    /// (`App\Jobs\Drip\SendSubscriptionResumingEmailJob`).
+    SendSubscriptionResumingEmailJob {
+        subscription: Subscription,
+        #[serde(rename = "resumesAt")]
+        resumes_at: Timestamp,
+        #[serde(rename = "amountInCents")]
+        amount_in_cents: i64,
+        currency: String,
+    } => "App\\Jobs\\Drip\\SendSubscriptionResumingEmailJob"
+}
+
+impl DripEmail for SendSubscriptionResumingEmailJob {
+    type Mail = SubscriptionResumingEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::SubscriptionResuming
+    }
+
+    /// One warning per pause, so the daily command may queue it again through the whole window.
+    fn email_identifier(&self) -> String {
+        format!("{}:{}", self.subscription.stripe_id, app_date(self.resumes_at))
+    }
+
+    /// The queue read the subscription again: the user may have resumed already, cancelled, or moved
+    /// the end of the pause since the command ran.
+    async fn should_send(&self, _user: &User) -> laravel::Result<bool> {
+        let subscription = &self.subscription;
+
+        Ok(subscription.is_valid()
+            && !subscription.is_canceled()
+            && subscription.has_pause()
+            && subscription.pause_resumes_at == Some(self.resumes_at))
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<SubscriptionResumingEmail> {
+        Ok(SubscriptionResumingEmail {
+            user: user.clone(),
+            resumes_at: self.resumes_at,
+            amount_in_cents: self.amount_in_cents,
+            currency: self.currency.clone(),
+        })
+    }
+}
+
+/// The `cancellation_details.reason` Stripe gives a subscription ended on request, by the customer or
+/// by us, rather than by a failed or disputed payment.
+const CANCELLED_BY_CUSTOMER: &str = "cancellation_requested";
+
+/// An hour after a subscription is over (`App\Jobs\Drip\SendSubscriptionCancelledEmailJob`): the offer
+/// to come back for someone who paid and lost the plan, and a question without a discount for whoever
+/// left before paying or by their own choice. Which one is asked of Stripe, so an outage is waited out
+/// rather than guessed around.
+// @parity job:App\Jobs\Drip\SendSubscriptionCancelledEmailJob
+#[derive(Queueable, Serialize)]
+pub struct SendSubscriptionCancelledEmailJob {
+    pub user: User,
+}
+
+#[job(
+    queue = "emails",
+    tries = 5,
+    backoff = [1.minutes(), 5.minutes(), 15.minutes(), 60.minutes()],
+    fail_when_missing_models
+)]
+impl SendSubscriptionCancelledEmailJob {
+    async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+        deliver(&self.user, &self, attempt).await
+    }
+}
+
+impl PortOf for SendSubscriptionCancelledEmailJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendSubscriptionCancelledEmailJob";
+}
+
+impl SendSubscriptionCancelledEmailJob {
+    /// Why `user`, whose settings are loaded, must not get the email, or none when they may: nobody
+    /// still on a plan hears they left (nor one cancelled but inside its paid period), and the shared
+    /// accounts are never written to. The command that sends it by hand says it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the user's subscription, mail logs or a setting can't be read.
+    pub async fn ineligibility_reason(user: &User) -> laravel::Result<Option<&'static str>> {
+        if user.cannot_use_stripe().await? {
+            return Ok(Some("Shared account"));
+        }
+        let is_subscribed = user
+            .default_subscription()
+            .await?
+            .is_some_and(|subscription| subscription.is_valid());
+        if is_subscribed || user.has_active_subscription_or_trial().await? {
+            return Ok(Some("Still subscribed"));
+        }
+        if user.has_received_email(DripEmailType::SubscriptionCancelled).await? {
+            return Ok(Some("Already sent"));
+        }
+
+        Ok((!user.wants_marketing_emails()).then_some("Opted out of news and offers"))
+    }
+}
+
+impl DripEmail for SendSubscriptionCancelledEmailJob {
+    type Mail = SubscriptionCancelledEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::SubscriptionCancelled
+    }
+
+    async fn should_send(&self, user: &User) -> laravel::Result<bool> {
+        Ok(Self::ineligibility_reason(user).await?.is_none())
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<SubscriptionCancelledEmail> {
+        SubscriptionCancelledEmail::new(user.clone())
+    }
+
+    async fn queue_mail(&self, user: &User) -> laravel::Result<()> {
+        let Some(customer) = paying_customer(user).await? else {
+            return queue_to(user, CancelledBeforePayingEmail::new(user.clone())?).await;
+        };
+        if last_cancellation_reason(customer).await?.as_deref() == Some(CANCELLED_BY_CUSTOMER) {
+            return queue_to(user, CancelledAfterPayingEmail::new(user.clone())?).await;
+        }
+
+        queue_to(user, self.build_mail(user).await?).await
+    }
+}
+
+/// The user's Stripe id if Stripe ever collected money from them. The local subscription can't tell: it
+/// knows only the latest one and not whether its invoices were paid. A trial opens with a paid invoice
+/// for zero, which doesn't count.
+async fn paying_customer(user: &User) -> laravel::Result<Option<&str>> {
+    let Some(customer) = user.stripe_id.as_deref() else {
+        return Ok(None);
+    };
+
+    let mut after: Option<String> = None;
+    loop {
+        let mut params = vec![("customer", customer), ("status", "paid"), ("limit", "100")];
+        params.extend(after.as_deref().map(|id| ("starting_after", id)));
+        let page = Stripe::new().get("/v1/invoices", &params).await?;
+        let invoices = page["data"].as_array().map(Vec::as_slice).unwrap_or_default();
+        if invoices
+            .iter()
+            .any(|invoice| invoice["amount_paid"].as_i64().is_some_and(|paid| paid > 0))
+        {
+            return Ok(Some(customer));
+        }
+
+        let last = invoices.last().and_then(|invoice| invoice["id"].as_str());
+        match last.filter(|_| page["has_more"] == true) {
+            Some(last) => after = Some(last.to_owned()),
+            None => return Ok(None),
+        }
+    }
+}
+
+/// Why the customer's latest cancelled subscription was cancelled, as Stripe records it. Stripe lists
+/// the newest first, and a customer holds one plan at a time. Asked rather than read off the webhook,
+/// so that the command, which has none, picks the same email.
+async fn last_cancellation_reason(customer: &str) -> laravel::Result<Option<String>> {
+    let params = [("customer", customer), ("status", "canceled"), ("limit", "1")];
+    let subscriptions = Stripe::new().get("/v1/subscriptions", &params).await?;
+
+    Ok(subscriptions["data"][0]["cancellation_details"]["reason"]
+        .as_str()
+        .map(str::to_owned))
 }

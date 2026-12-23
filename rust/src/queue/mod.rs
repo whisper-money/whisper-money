@@ -18,7 +18,7 @@ pub const CARDS: &str = "cards";
 pub const AI: &str = "ai";
 
 /// How many attempts PHP's worker gives a job that doesn't declare `$tries`: its `--tries`. Rust's
-/// worker takes no such option, so a ported job without `$tries` declares
+/// worker takes no such option, so a ported job or queued listener without `$tries` declares
 /// `#[job(tries = …)]` with this value for the queue it runs on.
 #[must_use]
 pub fn worker_tries(queue: &str) -> u32 {

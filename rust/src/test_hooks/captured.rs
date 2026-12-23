@@ -32,11 +32,12 @@ use crate::jobs::banking::{
     SyncBankingConnectionJob, SyncBinanceHistoricalBalancesJob,
 };
 use crate::jobs::drip::{
-    SendAchievementsEmailJob, SendAiConsentFollowUpEmailJob, SendConnectionExpiringEmailJob, SendFeedbackEmailJob,
-    SendImportHelpEmailJob, SendInactiveBankedEmailJob, SendInactiveNoBankEmailJob, SendMonthlySummaryEmailJob,
-    SendMonthlySummaryReminderEmailJob, SendOnboardingReminderEmailJob, SendPaymentActionRequiredEmailJob,
-    SendPaymentFailedEmailJob, SendPaywallFollowUpEmailJob, SendPromoCodeEmailJob, SendWelcomeEmailJob,
-    WarmMonthlySummaryCardsJob,
+    SendAchievementsEmailJob, SendAiConsentFollowUpEmailJob, SendAnnualRenewalEmailJob, SendConnectionExpiringEmailJob,
+    SendFeedbackEmailJob, SendImportHelpEmailJob, SendInactiveBankedEmailJob, SendInactiveNoBankEmailJob,
+    SendMonthlySummaryEmailJob, SendMonthlySummaryReminderEmailJob, SendOnboardingReminderEmailJob,
+    SendPaymentActionRequiredEmailJob, SendPaymentFailedEmailJob, SendPaywallFollowUpEmailJob, SendPromoCodeEmailJob,
+    SendSubscriptionCancelledEmailJob, SendSubscriptionResumingEmailJob, SendTrialEndingCanceledEmailJob,
+    SendTrialEndingEmailJob, SendWelcomeEmailJob, WarmMonthlySummaryCardsJob,
 };
 use crate::jobs::newsletters::{DispatchNewsletterJob, SendNewsletterJob};
 use crate::jobs::updates::SendUpdateEmailJob;
@@ -56,10 +57,11 @@ use crate::mail::banking::{
     BrokenBankLogosReportEmail, EnableBankingConnectionsCancelledEmail,
 };
 use crate::mail::drip::{
-    AchievementsEmail, AiConsentFollowUpEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail,
-    InactiveBankedEmail, InactiveNoBankEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail,
-    OnboardingReminderEmail, PaymentActionRequiredEmail, PaymentFailedEmail, PaywallFollowUpEmail, PromoCodeEmail,
-    WelcomeEmail,
+    AchievementsEmail, AiConsentFollowUpEmail, AnnualRenewalEmail, CancelledAfterPayingEmail,
+    CancelledBeforePayingEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail, InactiveBankedEmail,
+    InactiveNoBankEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail, OnboardingReminderEmail,
+    PaymentActionRequiredEmail, PaymentFailedEmail, PaywallFollowUpEmail, PromoCodeEmail, SubscriptionCancelledEmail,
+    SubscriptionResumingEmail, TrialEndingCanceledEmail, TrialEndingEmail, WelcomeEmail,
 };
 use crate::mail::updates::UpdateEmail;
 use crate::mail::{
@@ -135,6 +137,13 @@ fn mail(fake: &MailFake) -> Vec<Value> {
         mail_of::<ConnectionExpiringEmail>(fake),
         mail_of::<PaymentFailedEmail>(fake),
         mail_of::<PaymentActionRequiredEmail>(fake),
+        mail_of::<TrialEndingEmail>(fake),
+        mail_of::<TrialEndingCanceledEmail>(fake),
+        mail_of::<AnnualRenewalEmail>(fake),
+        mail_of::<SubscriptionResumingEmail>(fake),
+        mail_of::<SubscriptionCancelledEmail>(fake),
+        mail_of::<CancelledBeforePayingEmail>(fake),
+        mail_of::<CancelledAfterPayingEmail>(fake),
         mail_of::<MonthlySavingsGoalReminderEmail>(fake),
         mail_of::<NewsletterMail>(fake),
     ]
@@ -182,6 +191,11 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<SendConnectionExpiringEmailJob>(fake),
         jobs_of::<SendPaymentFailedEmailJob>(fake),
         jobs_of::<SendPaymentActionRequiredEmailJob>(fake),
+        jobs_of::<SendTrialEndingEmailJob>(fake),
+        jobs_of::<SendTrialEndingCanceledEmailJob>(fake),
+        jobs_of::<SendAnnualRenewalEmailJob>(fake),
+        jobs_of::<SendSubscriptionResumingEmailJob>(fake),
+        jobs_of::<SendSubscriptionCancelledEmailJob>(fake),
         jobs_of::<CategorizeUncategorizedTransactionsJob>(fake),
         jobs_of::<CategorizeImportedTransactionsJob>(fake),
         jobs_of::<CategorizeOnboardingTransactionsJob>(fake),

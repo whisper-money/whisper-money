@@ -40,7 +40,7 @@ use crate::services::resend::ResendService;
 use crate::services::stripe::Stripe;
 use crate::services::stripe_invoice::InvoicePayload;
 use crate::services::stripe_subscription::{filled, timestamp};
-use crate::services::{discord, dunning, stripe_announcement};
+use crate::services::{billing_notices, discord, dunning, stripe_announcement};
 use crate::support::php_cache::PhpValues;
 
 /// Reports each failed attempt of a job, as PHP's worker does. The framework reports only the one a
@@ -132,7 +132,7 @@ pub async fn schedule_drip_emails(event: Event<Registered>) -> laravel::Result<(
 /// `SerializesModels` restores them: one who has since left is not added (PHP's job fails
 /// on the missing model instead).
 // @parity listener:App\Listeners\SyncUserToResendListener@handle
-#[listener(queued)]
+#[listener(queued, tries = 3)]
 pub async fn sync_user_to_resend(event: Event<Verified>) -> laravel::Result<()> {
     let Some(resend) = ResendService::configured().await? else {
         tracing::warn!("Resend API key not configured, skipping contact sync");
@@ -156,7 +156,7 @@ pub async fn sync_user_to_resend(event: Event<Verified>) -> laravel::Result<()> 
 // @parity listener:App\Listeners\AssignTransactionToBudget@handle
 pub struct AssignTransactionToBudget;
 
-#[listener(queued)]
+#[listener(queued, tries = 3)]
 impl AssignTransactionToBudget {
     fn should_queue(event: &TransactionCreated) -> bool {
         event.transaction.import_id.is_none()
@@ -168,7 +168,7 @@ impl AssignTransactionToBudget {
 }
 
 /// [`AssignTransactionToBudget`] for an edit, which is assigned whatever created the row.
-#[listener(queued)]
+#[listener(queued, tries = 3)]
 pub async fn reassign_updated_transaction_to_budget(event: Event<TransactionUpdated>) -> laravel::Result<()> {
     assign_to_budgets(event.transaction.clone()).await
 }
@@ -193,7 +193,7 @@ async fn assign_to_budgets(transaction: Transaction) -> laravel::Result<()> {
 /// Takes a deleted transaction out of its budgets, on the queue:
 /// `App\Listeners\UnassignTransactionFromBudget`.
 // @parity listener:App\Listeners\UnassignTransactionFromBudget@handle
-#[listener(queued)]
+#[listener(queued, tries = 3)]
 pub async fn unassign_transaction_from_budget(event: Event<TransactionDeleted>) -> laravel::Result<()> {
     let mut transaction = event.transaction.clone();
     transaction.load_missing(Transaction::user).await?;
@@ -459,6 +459,41 @@ pub async fn persist_checkout_attribution_from_stripe(event: Event<WebhookHandle
     }
 
     Ok(())
+}
+
+/// Warns a user whose trial is about to end, once per event: `App\Listeners\SendTrialEndingEmail`.
+// @parity listener:App\Listeners\SendTrialEndingEmail@handle
+#[listener]
+pub async fn send_trial_ending_email(event: Event<WebhookReceived>) -> laravel::Result<()> {
+    if event.payload["type"] != "customer.subscription.trial_will_end" {
+        return Ok(());
+    }
+
+    billing_notices::trial_will_end(&event.payload).await
+}
+
+/// Warns a yearly subscriber that their plan is about to renew:
+/// `App\Listeners\SendAnnualRenewalReminder`.
+// @parity listener:App\Listeners\SendAnnualRenewalReminder@handle
+#[listener]
+pub async fn send_annual_renewal_reminder(event: Event<WebhookReceived>) -> laravel::Result<()> {
+    if event.payload["type"] != "invoice.upcoming" {
+        return Ok(());
+    }
+
+    billing_notices::renewal_upcoming(&event.payload).await
+}
+
+/// Asks someone whose subscription is over what was missing, once Cashier's part has ended it here:
+/// `App\Listeners\SendSubscriptionCancelledEmail`.
+// @parity listener:App\Listeners\SendSubscriptionCancelledEmail@handle
+#[listener]
+pub async fn send_subscription_cancelled_email(event: Event<WebhookHandled>) -> laravel::Result<()> {
+    if event.payload["type"] != "customer.subscription.deleted" {
+        return Ok(());
+    }
+
+    billing_notices::subscription_deleted(&event.payload).await
 }
 
 /// The statuses that turn a user who answered the free-plan survey into a converted one.

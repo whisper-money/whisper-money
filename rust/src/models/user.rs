@@ -34,7 +34,7 @@ use laravel::time::{Dates, SignedDuration, Timestamp, ToSpan, ZonedDateTime, civ
 use crate::config::accounts::Accounts;
 use crate::config::full_import::FullImport;
 use crate::config::subscriptions::Subscriptions;
-use crate::enums::PaywallGate;
+use crate::enums::{DripEmailType, PaywallGate};
 use crate::models::concerns::SoftDeletes;
 use crate::models::subscription::SubscriptionCreate;
 use crate::models::{
@@ -323,9 +323,12 @@ impl User {
     /// A day as the user's calendar has it, written out in the app's language, for a sentence that names
     /// it: `localDate()`.
     pub fn local_date(&self, at: Timestamp) -> String {
-        let day = at.to_zoned_datetime(self.local_timezone()).date();
+        self.local_date_in(at, &crate::http::middleware::current_language())
+    }
 
-        crate::support::dates::long_date(day, &crate::http::middleware::current_language())
+    /// [`Self::local_date`] in another language, such as the one an email is written in.
+    pub fn local_date_in(&self, at: Timestamp, language: &str) -> String {
+        crate::support::dates::long_date(at.to_zoned_datetime(self.local_timezone()).date(), language)
     }
 
     /// The current instant on the user's wall clock.
@@ -389,6 +392,18 @@ impl User {
     /// Product news and offers. It only ever silences those: account, bank and billing mail ignore it.
     pub fn wants_marketing_emails(&self) -> bool {
         self.wants(|setting| setting.notify_marketing)
+    }
+
+    /// Whether an email of this type ever went out to the user, whatever it was about.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the mail logs can't be read.
+    pub async fn has_received_email(&self, email_type: DripEmailType) -> laravel::Result<bool> {
+        self.mail_logs()
+            .filter(UserMailLog::email_type.eq(email_type))
+            .exists()
+            .await
     }
 
     /// Whether mail may reach the user: not deleted, and the mailbox never bounced or complained.
