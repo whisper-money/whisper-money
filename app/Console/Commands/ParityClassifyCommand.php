@@ -25,8 +25,10 @@ class ParityClassifyCommand extends Command
     {
         $root = rtrim($this->option('root') ?: base_path(), '/') ?: '/';
 
+        $overridesPath = $this->path($root, $this->option('overrides'));
+
         try {
-            $overrides = ClassificationOverrides::fromFile($this->path($root, $this->option('overrides')));
+            $overrides = ClassificationOverrides::fromFile($overridesPath);
             $result = $catalog->build($root, $overrides);
         } catch (InvalidArgumentException $exception) {
             $this->components->error($exception->getMessage());
@@ -38,7 +40,7 @@ class ParityClassifyCommand extends Command
         $json = JsonFile::encode($result['tests']);
 
         if ($this->option('check')) {
-            return $this->check($output, $json);
+            return $this->check($output, $json, $overridesPath, $overrides);
         }
 
         File::ensureDirectoryExists(dirname($output));
@@ -49,6 +51,10 @@ class ParityClassifyCommand extends Command
             return static::FAILURE;
         }
 
+        if (! $overrides->isSortedIn($overridesPath)) {
+            JsonFile::put($overridesPath, $overrides->encode());
+        }
+
         $this->summary($result['tests']);
         $this->warnAbout('Tests whose name is not a literal string (their ID cannot match JUnit)', $result['dynamic_names']);
         $this->warnAbout('Tests sharing an ID (only the first one is kept)', $result['duplicate_ids']);
@@ -56,13 +62,17 @@ class ParityClassifyCommand extends Command
 
         $this->components->info(sprintf('Wrote %d tests to %s.', count($result['tests']), $this->option('output')));
 
-        return $this->option('root')
-            ? static::SUCCESS
-            : ParityProgressCommand::refreshFrom($this, ['tests' => (string) $this->option('output')]);
+        return static::SUCCESS;
     }
 
-    private function check(string $output, string $json): int
+    private function check(string $output, string $json, string $overridesPath, ClassificationOverrides $overrides): int
     {
+        if (! $overrides->isSortedIn($overridesPath)) {
+            $this->components->error("{$this->option('overrides')} is not sorted by test ID: run `php artisan parity:classify` and commit the result.");
+
+            return static::FAILURE;
+        }
+
         if (is_file($output) && File::get($output) === $json) {
             $this->components->info('The test classification is up to date.');
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Parity\Tests;
 
+use App\Services\Parity\JsonFile;
 use InvalidArgumentException;
 
 /**
@@ -115,6 +116,26 @@ final readonly class ClassificationOverrides
     public function coveredBy(string $id): ?string
     {
         return $this->overrides[$id]['covered_by'] ?? null;
+    }
+
+    /**
+     * Whether the file is as {@see self::encode()} writes it, or there is none.
+     */
+    public function isSortedIn(string $path): bool
+    {
+        return ! is_file($path) || file_get_contents($path) === $this->encode();
+    }
+
+    /**
+     * The overrides file sorted by test ID: were new entries appended, any two PRs adding some
+     * would conflict on its last lines.
+     */
+    public function encode(): string
+    {
+        $overrides = $this->overrides;
+        ksort($overrides, SORT_STRING);
+
+        return JsonFile::encode((object) $overrides);
     }
 
     /**

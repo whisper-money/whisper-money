@@ -937,22 +937,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           if ! php artisan parity:classify --check; then
-            echo "::error::parity/tests.json is stale: rebase on $BASE_REF, run php artisan parity:classify and commit it."
+            echo "::error::parity/tests.json is stale or the overrides unsorted: rebase on $BASE_REF, run php artisan parity:classify and commit what it writes."
             echo "failed=true" >> "$GITHUB_OUTPUT"
           fi
         env:
           BASE_REF: ${{ github.base_ref }}
-
-      # The README's "Rust migration progress" block, made from the committed
-      # parity files, must match them.
-      - name: Migration Progress
-        id: progress
-        if: ${{ !cancelled() }}
-        run: |
-          if ! php artisan parity:progress --check; then
-            echo "::error::The Rust migration progress in README.md is stale: run php artisan parity:progress and commit README.md."
-            echo "failed=true" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Upload Scorecard
         if: ${{ !cancelled() && (steps.check.outputs.status == '0' || steps.check.outputs.status == '1') }}
@@ -999,7 +988,6 @@ jobs:
         run: |
           [ "${{ steps.removals.outputs.failed }}" != true ] || exit 1
           [ "${{ steps.classification.outputs.failed }}" != true ] || exit 1
-          [ "${{ steps.progress.outputs.failed }}" != true ] || exit 1
           exit "${{ steps.check.outputs.status || 1 }}"
 
   changes:

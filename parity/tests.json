@@ -50201,6 +50201,17 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it sorts the overrides by test ID, and --check fails until they are",
+        "file": "tests/Feature/Parity/ParityClassifyCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/ParityClassifyCommandTest.php::it warns about tests whose ID cannot be derived statically",
         "file": "tests/Feature/Parity/ParityClassifyCommandTest.php",
         "suite": "Feature",
@@ -50413,17 +50424,6 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
-        ],
-        "rust_port": null
-    },
-    {
-        "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::the other parity commands refresh the progress only when they work on the committed files",
-        "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
-        "suite": "Feature",
-        "class": "in-process",
-        "reasons": [
-            "mocks",
             "no-http-call"
         ],
         "rust_port": null
