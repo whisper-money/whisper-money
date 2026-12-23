@@ -26,6 +26,13 @@ pub struct Subscriptions {
     /// `subscriptions.second_offer_coupon.id`: the second offer quotes no discount without one.
     #[env("STRIPE_SECOND_OFFER_COUPON_ID", default = "wm_second_offer_30_3m")]
     pub second_offer_coupon: String,
+    /// `subscriptions.free_plan_escape_delay_hours`: how long after onboarding the paywall holds back
+    /// the way down to the free plan.
+    #[env("SUBSCRIPTIONS_FREE_PLAN_ESCAPE_DELAY_HOURS", default = 3)]
+    pub free_plan_escape_delay_hours: i64,
+    /// `subscriptions.tax_rates`: the Stripe tax rates every subscription starts with.
+    #[env(with = tax_rates_from_env, default = vec!["txr_1TPfzrLRCmKA3oWMNWmkQeq2".to_owned()])]
+    pub tax_rates: Vec<String>,
     /// `cashier.currency`, lowercase as Cashier keeps it.
     #[env("CASHIER_CURRENCY", default = "eur")]
     pub currency: String,
@@ -39,6 +46,38 @@ fn default_plan_from_env(env: &Env) -> Option<String> {
     } else {
         "yearly".to_owned()
     })
+}
+
+/// `array_filter(explode(',', env('STRIPE_TAX_RATES')))`.
+fn tax_rates_from_env(env: &Env) -> Option<Vec<String>> {
+    let rates = env.get::<String>("STRIPE_TAX_RATES")?;
+
+    Some(
+        rates
+            .split(',')
+            .filter(|rate| !matches!(rate.trim(), "" | "0"))
+            .map(str::to_owned)
+            .collect(),
+    )
+}
+
+/// Whether the variable is set to nothing (or `null`, `empty`…), which turns off what it names in
+/// PHP. The framework's `Env` reads it as unset, and would charge the default tax rate, apply the
+/// default coupon or hold the free plan back.
+fn is_cleared(variable: &str) -> bool {
+    std::env::var(variable).is_ok_and(|value| is_blank(&value))
+}
+
+fn is_blank(value: &str) -> bool {
+    let value = ['"', '\'']
+        .into_iter()
+        .find_map(|quote| value.strip_prefix(quote)?.strip_suffix(quote))
+        .unwrap_or(value);
+
+    matches!(
+        value.to_ascii_lowercase().as_str(),
+        "" | "null" | "(null)" | "empty" | "(empty)"
+    )
 }
 
 impl Subscriptions {
@@ -57,11 +96,63 @@ impl Subscriptions {
             promo_enabled: env.promo_enabled,
             second_offer: parity::config("subscriptions.second_offer", || env.second_offer).await?,
             second_offer_coupon: parity::config::<Option<String>>("subscriptions.second_offer_coupon.id", || {
-                Some(env.second_offer_coupon.clone())
+                (!is_cleared("STRIPE_SECOND_OFFER_COUPON_ID")).then(|| env.second_offer_coupon.clone())
             })
             .await?
             .unwrap_or_default(),
+            free_plan_escape_delay_hours: parity::config("subscriptions.free_plan_escape_delay_hours", || {
+                if is_cleared("SUBSCRIPTIONS_FREE_PLAN_ESCAPE_DELAY_HOURS") {
+                    0
+                } else {
+                    env.free_plan_escape_delay_hours
+                }
+            })
+            .await?,
+            tax_rates: parity::config("subscriptions.tax_rates", || {
+                if is_cleared("STRIPE_TAX_RATES") {
+                    Vec::new()
+                } else {
+                    env.tax_rates.clone()
+                }
+            })
+            .await?,
             currency: parity::config("cashier.currency", || env.currency.clone()).await?,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{default_plan_from_env, is_blank};
+    use laravel::config::Env;
+
+    #[test]
+    fn a_variable_set_to_nothing_is_not_an_unset_one() {
+        for value in ["", "\"\"", "''", "null", "(null)", "EMPTY", "(empty)"] {
+            assert!(is_blank(value), "{value}");
+        }
+        for value in ["txr_1", "0", " "] {
+            assert!(!is_blank(value), "{value}");
+        }
+    }
+
+    #[test]
+    fn the_switch_preselects_a_plan_that_exists() {
+        for (value, expected) in [
+            ("monthly", "monthly"),
+            ("yearly", "yearly"),
+            (" Monthly ", "monthly"),
+            ("weekly", "yearly"),
+            ("lifetime", "yearly"),
+        ] {
+            let env = Env::from_iter([("SUBSCRIPTIONS_DEFAULT_PLAN", value)]);
+            assert_eq!(default_plan_from_env(&env).as_deref(), Some(expected), "{value}");
+        }
+        // Absent or empty: the config's own default, `yearly`.
+        assert_eq!(default_plan_from_env(&Env::default()), None);
+        assert_eq!(
+            default_plan_from_env(&Env::from_iter([("SUBSCRIPTIONS_DEFAULT_PLAN", "")])),
+            None
+        );
     }
 }

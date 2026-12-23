@@ -8,7 +8,7 @@ use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::enums::{BankingConnectionStatus, BankingProvider};
+use crate::enums::{BankingConnectionStatus, BankingProvider, PlanFeature};
 use crate::models::concerns::{self, BelongsToSpace, SoftDeletes};
 use crate::models::{Account, BankingSyncLog, Space, User, php_date};
 
@@ -329,14 +329,15 @@ impl BankingConnection {
     }
 
     /// Whether the owner's paid plan leaves this connection out right now: an owner who paused
-    /// their plan. Neither synced nor reconnected; it syncs again once the pause ends.
+    /// their plan, or a bank through the
+    /// aggregator owned by someone paying the latam price. Neither synced nor reconnected; it syncs again once the pause ends.
     ///
     /// # Errors
     ///
     /// Fails when the owner's subscription can't be read.
-    // TODO(D6): a bank through the aggregator owned by someone paying the latam price is left out too.
     pub async fn is_off_owners_plan(&self, owner: &User) -> laravel::Result<bool> {
-        owner.has_paused_subscription().await
+        Ok(owner.has_paused_subscription().await?
+            || (self.provider.plan_feature() == PlanFeature::BankAggregator && owner.pays_latam_price().await?))
     }
 
     #[must_use]

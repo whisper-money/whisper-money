@@ -3373,7 +3373,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/exit_survey.rs:52"
+            "rust_ref": "rust/src/enums/exit_survey.rs:53"
         },
         {
             "id": "enum:App\\Enums\\CancellationOutcome",
@@ -3387,7 +3387,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/exit_survey.rs:65"
+            "rust_ref": "rust/src/enums/exit_survey.rs:66"
         },
         {
             "id": "enum:App\\Enums\\CancellationReason",
@@ -3408,7 +3408,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/exit_survey.rs:8"
+            "rust_ref": "rust/src/enums/exit_survey.rs:9"
         },
         {
             "id": "enum:App\\Enums\\CardFormat",
@@ -3798,7 +3798,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/exit_survey.rs:74"
+            "rust_ref": "rust/src/enums/exit_survey.rs:75"
         },
         {
             "id": "enum:App\\Enums\\ImportAccountAction",
@@ -4131,7 +4131,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/exit_survey.rs:99"
+            "rust_ref": "rust/src/enums/exit_survey.rs:100"
         },
         {
             "id": "enum:App\\Enums\\PlanFeature",
@@ -4404,8 +4404,8 @@
                     "Forecast": "forecast"
                 }
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/enums/exit_survey.rs:117"
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/exit_survey.rs:116"
         },
         {
             "id": "enum:App\\Enums\\WidgetDevice",
@@ -5459,8 +5459,8 @@
             "signature": {
                 "rules": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/free_plan.rs:64"
         },
         {
             "id": "form-request:App\\Http\\Requests\\ContinueCancellationFlowRequest",
@@ -6542,8 +6542,8 @@
                     "reason"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/free_plan.rs:88"
         },
         {
             "id": "form-request:App\\Http\\Requests\\StoreIntegrationRequestRequest",
@@ -7753,8 +7753,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/free_plan.rs:24"
         },
         {
             "id": "inertia:subscription/paused",
@@ -7767,8 +7767,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/mod.rs:21"
         },
         {
             "id": "inertia:subscription/paywall",
@@ -7784,8 +7784,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/mod.rs:21"
         },
         {
             "id": "inertia:subscription/success",
@@ -7798,8 +7798,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/checkout.rs:225"
         },
         {
             "id": "inertia:terms",
@@ -8460,7 +8460,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:986"
+            "rust_ref": "rust/src/jobs/banking.rs:984"
         },
         {
             "id": "job:App\\Jobs\\RetryTransientAiCategorizationJob",
@@ -8493,7 +8493,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:814"
+            "rust_ref": "rust/src/jobs/banking.rs:812"
         },
         {
             "id": "job:App\\Jobs\\SendNewsletterJob",
@@ -8541,8 +8541,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/jobs/banking.rs:684"
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/banking.rs:682"
         },
         {
             "id": "job:App\\Jobs\\SyncBankingConnectionJob",
@@ -8576,7 +8576,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:743"
+            "rust_ref": "rust/src/jobs/banking.rs:741"
         },
         {
             "id": "job:App\\Jobs\\UndoImportJob",
@@ -8874,7 +8874,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:802"
+            "rust_ref": "rust/src/models/user.rs:946"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -16878,8 +16878,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/mod.rs:21"
         },
         {
             "id": "route:GET /subscribe/cancel",
@@ -16900,8 +16900,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/checkout.rs:234"
         },
         {
             "id": "route:GET /subscribe/checkout",
@@ -16922,8 +16922,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/checkout.rs:35"
         },
         {
             "id": "route:GET /subscribe/free-plan",
@@ -16944,8 +16944,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/free_plan.rs:24"
         },
         {
             "id": "route:GET /subscribe/success",
@@ -16966,8 +16966,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/checkout.rs:225"
         },
         {
             "id": "route:GET /summaries",
@@ -20892,8 +20892,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/free_plan.rs:64"
         },
         {
             "id": "route:POST /subscribe/free-plan/survey",
@@ -20915,8 +20915,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/free_plan.rs:117"
         },
         {
             "id": "route:POST /subscribe/second-offer/shown",
@@ -20938,8 +20938,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/second_offer.rs:10"
         },
         {
             "id": "route:POST /summaries/{summary}/dismiss",

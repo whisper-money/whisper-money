@@ -29,6 +29,7 @@ pub use deleted_rows::{
     hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels, hide_deleted_savings_goals,
     hide_deleted_transactions,
 };
+pub(crate) use gates::to_paywall;
 pub use gates::{
     deny_framing, ensure_forecast_is_active, ensure_onboarding_complete, ensure_open_banking_configured,
     ensure_recurring_charges_are_active, ensure_user_is_admin, ensure_user_is_subscribed,

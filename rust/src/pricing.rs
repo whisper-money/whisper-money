@@ -14,6 +14,13 @@ pub const DEFAULT_TIER: &str = "high";
 /// The regional price, offered to users detected in Latin America while it is on.
 pub const LATAM_TIER: &str = "latam";
 
+/// The price before the current one. Never offered: it is only here so the subscriptions still
+/// paying it are recognised, and apart from latam's since those keep their bank connections.
+const LOW_TIER: &str = "low";
+
+/// Every tier a subscription may be paying: `PriceTiers::names()`.
+const TIERS: [&str; 3] = [DEFAULT_TIER, LOW_TIER, LATAM_TIER];
+
 /// The plan feature line the latam price doesn't include.
 const BANK_CONNECTION_FEATURE: &str = "Connect bank accounts";
 
@@ -204,23 +211,82 @@ pub fn second_offer_discount(subscriptions: &Subscriptions) -> Option<Value> {
 /// 'stripe_lookup_key')`.
 #[must_use]
 pub fn lookup_keys(tier: &str) -> [&'static str; 2] {
-    ["monthly", "yearly"].map(|plan| tier_price(plan, tier).stripe_lookup_key)
+    ["monthly", "yearly"].map(|plan| lookup_key(plan, tier))
+}
+
+/// The plan `key` names, or none.
+#[must_use]
+pub fn known_plan(key: &str) -> Option<&'static str> {
+    PLANS.iter().copied().find(|plan| *plan == key)
+}
+
+/// The Stripe lookup key a plan charges at a tier.
+#[must_use]
+pub fn lookup_key(plan: &str, tier: &str) -> &'static str {
+    tier_price(plan, tier).stripe_lookup_key
+}
+
+/// The Stripe lookup keys of every tier's plans.
+#[must_use]
+pub fn every_lookup_key() -> Vec<&'static str> {
+    TIERS.into_iter().flat_map(lookup_keys).collect()
+}
+
+/// The tier and the plan a Stripe lookup key charges, or none for one no tier declares:
+/// `PriceTiers::tierOfLookupKey()`.
+#[must_use]
+pub fn plan_of_lookup_key(lookup_key: &str) -> Option<(&'static str, &'static str)> {
+    TIERS
+        .into_iter()
+        .flat_map(|tier| PLANS.iter().map(move |plan| (tier, *plan)))
+        .find(|(tier, plan)| tier_price(plan, tier).stripe_lookup_key == lookup_key)
+}
+
+/// What a plan charges at a tier and how often, as the billing screens show it.
+#[must_use]
+pub fn quote(plan: &str, tier: &str) -> Value {
+    json!({ "price": tier_price(plan, tier).price, "billing_period": terms(plan).billing_period })
+}
+
+/// The days of trial a checkout of the plan starts with.
+#[must_use]
+pub fn trial_days(plan: &str) -> i64 {
+    terms(plan).trial_days
+}
+
+/// What a plan is whatever its price.
+struct Terms {
+    name: &'static str,
+    billing_period: &'static str,
+    trial_days: i64,
+}
+
+fn terms(plan: &str) -> Terms {
+    match plan {
+        "monthly" => Terms {
+            name: "Standard Monthly",
+            billing_period: "month",
+            trial_days: 7,
+        },
+        _ => Terms {
+            name: "Standard Yearly",
+            billing_period: "year",
+            trial_days: 14,
+        },
+    }
 }
 
 fn plan_at(plan: &str, tier: &str) -> Value {
-    let (name, billing_period, trial_days) = match plan {
-        "monthly" => ("Standard Monthly", "month", 7),
-        _ => ("Standard Yearly", "year", 14),
-    };
+    let terms = terms(plan);
     let price = tier_price(plan, tier);
 
     json!({
-        "name": name,
+        "name": terms.name,
         "price": price.price,
         "original_price": price.original_price,
         "stripe_lookup_key": price.stripe_lookup_key,
-        "billing_period": billing_period,
-        "trial_days": trial_days,
+        "billing_period": terms.billing_period,
+        "trial_days": terms.trial_days,
         "features": FEATURES,
     })
 }
@@ -237,6 +303,16 @@ fn tier_price(plan: &str, tier: &str) -> TierPrice {
             original_price: Some(47.88),
             stripe_lookup_key: "whisper_pro_latam_yearly",
         },
+        (LOW_TIER, "monthly") => TierPrice {
+            price: 3.99,
+            original_price: None,
+            stripe_lookup_key: "whisper_pro_monthly",
+        },
+        (LOW_TIER, _) => TierPrice {
+            price: 23.88,
+            original_price: Some(47.88),
+            stripe_lookup_key: "whisper_pro_yearly",
+        },
         (_, "monthly") => TierPrice {
             price: 8.99,
             original_price: None,
@@ -247,5 +323,42 @@ fn tier_price(plan: &str, tier: &str) -> TierPrice {
             original_price: Some(107.88),
             stripe_lookup_key: "whisper_pro_yearly_high",
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{DEFAULT_TIER, LATAM_TIER, LOW_TIER, plan_of_lookup_key, plans, quote};
+    use serde_json::json;
+
+    #[test]
+    fn a_lookup_key_tells_the_tier_and_the_plan() {
+        for (key, expected) in [
+            ("whisper_pro_monthly_high", Some((DEFAULT_TIER, "monthly"))),
+            ("whisper_pro_yearly_high", Some((DEFAULT_TIER, "yearly"))),
+            ("whisper_pro_monthly", Some((LOW_TIER, "monthly"))),
+            ("whisper_pro_yearly", Some((LOW_TIER, "yearly"))),
+            ("whisper_pro_latam_monthly", Some((LATAM_TIER, "monthly"))),
+            ("whisper_pro_latam_yearly", Some((LATAM_TIER, "yearly"))),
+            ("whisper_unknown", None),
+        ] {
+            assert_eq!(plan_of_lookup_key(key), expected, "{key}");
+        }
+    }
+
+    #[test]
+    fn a_tier_keeps_the_plans_terms_and_brings_its_own_prices() {
+        let (standard, latam) = (plans(DEFAULT_TIER), plans(LATAM_TIER));
+
+        assert_eq!(latam["yearly"]["price"], json!(23.88));
+        assert_eq!(latam["yearly"]["original_price"], json!(47.88));
+        assert_eq!(latam["yearly"]["stripe_lookup_key"], "whisper_pro_latam_yearly");
+        for field in ["name", "billing_period", "trial_days", "features"] {
+            assert_eq!(latam["yearly"][field], standard["yearly"][field], "{field}");
+        }
+        assert_eq!(
+            quote("monthly", LOW_TIER),
+            json!({ "price": 3.99, "billing_period": "month" })
+        );
     }
 }

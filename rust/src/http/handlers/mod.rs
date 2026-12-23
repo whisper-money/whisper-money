@@ -34,6 +34,7 @@ pub mod ses_feedback;
 pub mod settings;
 pub mod sitemap;
 pub mod stripe_webhook;
+pub mod subscribe;
 #[cfg(feature = "test-hooks")]
 pub mod test_hooks;
 pub mod transaction_sync;

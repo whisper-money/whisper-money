@@ -75,6 +75,8 @@ mod integration_requests;
 mod interactive_brokers;
 #[path = "../kraken.rs"]
 mod kraken;
+#[path = "../latam_plan.rs"]
+mod latam_plan;
 #[path = "../open_banking_authorization.rs"]
 mod open_banking_authorization;
 #[path = "../open_banking_authorization_parity.rs"]

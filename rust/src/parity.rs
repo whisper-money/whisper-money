@@ -82,9 +82,11 @@ pub const CONFIG_KEYS: &[&str] = &[
     "services.typesafe.key",
     "subscriptions.default_plan",
     "subscriptions.enabled",
+    "subscriptions.free_plan_escape_delay_hours",
     "subscriptions.latam_pricing",
     "subscriptions.second_offer",
     "subscriptions.second_offer_coupon.id",
+    "subscriptions.tax_rates",
     "widgets.gateway.calls_per_minute",
     "widgets.gateway.max_rows",
 ];

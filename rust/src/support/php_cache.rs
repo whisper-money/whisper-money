@@ -18,7 +18,9 @@ use laravel::config::DriverSettings;
 use laravel::config::cache::{Cache, StoreConfig};
 use laravel::db::{self, Builder, Values, col, values};
 
-use crate::support::php_serialize::{serialize_string, unserialize_string};
+use crate::support::php_serialize::{
+    serialize_string, serialize_string_map, unserialize_string, unserialize_string_map,
+};
 
 /// The latest expiry PHP's signed `int` column holds (2038), where a longer lifetime is cut.
 const MAX_EXPIRATION: i64 = i32::MAX as i64;
@@ -119,6 +121,29 @@ impl PhpValues {
     pub async fn put_string(&self, key: &str, value: Option<&str>, ttl: Duration) -> laravel::Result<()> {
         let serialized = value.map_or_else(|| "N;".to_owned(), serialize_string);
         self.store.put(&self.key(key), serialized, ttl).await
+    }
+
+    /// `Cache::get($key)` of an array of strings by string key: none as in [`Self::string`].
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be read.
+    pub async fn string_map(&self, key: &str) -> laravel::Result<Option<Vec<(String, String)>>> {
+        Ok(self
+            .store
+            .get(&self.key(key))
+            .await?
+            .as_deref()
+            .and_then(unserialize_string_map))
+    }
+
+    /// `Cache::put($key, $values, $ttl)` of an array of strings by string key.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be written.
+    pub async fn put_string_map(&self, key: &str, values: &[(String, String)], ttl: Duration) -> laravel::Result<()> {
+        self.store.put(&self.key(key), serialize_string_map(values), ttl).await
     }
 
     fn key(&self, key: &str) -> String {
