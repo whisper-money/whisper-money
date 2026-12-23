@@ -77,6 +77,7 @@ pub const CONFIG_KEYS: &[&str] = &[
     "services.enablebanking.enabled",
     "services.enablebanking.private_key_path",
     "services.enablebanking.redirect_url",
+    "services.openai.apps_challenge",
     "services.resend.key",
     "services.ses.topic_arn",
     "services.typesafe.enabled",

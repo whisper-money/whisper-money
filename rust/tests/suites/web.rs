@@ -87,6 +87,8 @@ mod php_time_parity;
 mod policies;
 #[path = "../public_files.rs"]
 mod public_files;
+#[path = "../public_pages_parity.rs"]
+mod public_pages_parity;
 #[path = "../schema.rs"]
 mod schema;
 #[path = "../set_locale.rs"]

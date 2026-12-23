@@ -2726,7 +2726,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/services.rs:75"
+            "rust_ref": "rust/src/config/services.rs:82"
         },
         {
             "id": "config:services.enablebanking.enabled",
@@ -2746,7 +2746,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/services.rs:78"
+            "rust_ref": "rust/src/config/services.rs:85"
         },
         {
             "id": "config:services.enablebanking.redirect_url",
@@ -2756,7 +2756,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/services.rs:81"
+            "rust_ref": "rust/src/config/services.rs:88"
         },
         {
             "id": "config:services.resend.key",
@@ -2766,7 +2766,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/services.rs:110"
+            "rust_ref": "rust/src/config/services.rs:117"
         },
         {
             "id": "config:services.ses.topic_arn",
@@ -7183,7 +7183,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/budgets.rs:101"
+            "rust_ref": "rust/src/http/handlers/budgets.rs:108"
         },
         {
             "id": "inertia:budgets/show",
@@ -7205,7 +7205,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/budgets.rs:219"
+            "rust_ref": "rust/src/http/handlers/budgets.rs:226"
         },
         {
             "id": "inertia:cashflow/index",
@@ -7279,8 +7279,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/pages.rs:32"
         },
         {
             "id": "inertia:documentation/show",
@@ -7468,7 +7468,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/pages.rs:6"
+            "rust_ref": "rust/src/http/handlers/pages.rs:53"
         },
         {
             "id": "inertia:savings-goals/show",
@@ -7811,7 +7811,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/pages.rs:11"
+            "rust_ref": "rust/src/http/handlers/pages.rs:58"
         },
         {
             "id": "inertia:transactions/categorize",
@@ -7871,8 +7871,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/pages.rs:13"
         },
         {
             "id": "job:App\\Jobs\\ApplySingleAutomationRuleJob",
@@ -12341,7 +12341,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/app.rs:154"
+            "rust_ref": "rust/src/app.rs:160"
         },
         {
             "id": "notification:App\\Notifications\\AchievementUnlocked",
@@ -13155,7 +13155,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/budgets.rs:296"
+            "rust_ref": "rust/src/http/handlers/budgets.rs:303"
         },
         {
             "id": "route:DELETE /dashboards/{dashboard}",
@@ -13686,8 +13686,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/pages.rs:13"
         },
         {
             "id": "route:GET /.well-known/oauth-authorization-server",
@@ -13778,8 +13778,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/pages.rs:41"
         },
         {
             "id": "route:GET /accounts",
@@ -15225,7 +15225,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/budgets.rs:101"
+            "rust_ref": "rust/src/http/handlers/budgets.rs:108"
         },
         {
             "id": "route:GET /budgets/{budget}",
@@ -15249,7 +15249,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/budgets.rs:219"
+            "rust_ref": "rust/src/http/handlers/budgets.rs:226"
         },
         {
             "id": "route:GET /cashflow",
@@ -15420,8 +15420,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/pages.rs:32"
         },
         {
             "id": "route:GET /documentation",
@@ -16200,7 +16200,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:44"
+            "rust_ref": "rust/src/routes/web.rs:47"
         },
         {
             "id": "route:GET /progress",
@@ -16308,7 +16308,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/pages.rs:17"
+            "rust_ref": "rust/src/http/handlers/pages.rs:64"
         },
         {
             "id": "route:GET /s/{token}",
@@ -17059,7 +17059,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:46"
+            "rust_ref": "rust/src/routes/web.rs:49"
         },
         {
             "id": "route:GET /transactions",
@@ -17170,7 +17170,7 @@
                 "vendor": "laravel/framework"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/app.rs:122"
+            "rust_ref": "rust/src/app.rs:128"
         },
         {
             "id": "route:GET /user/confirm-password",
@@ -17440,8 +17440,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/appearance.rs:15"
         },
         {
             "id": "route:GET|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /settings/budgets",
@@ -17467,8 +17467,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/budgets.rs:100"
         },
         {
             "id": "route:PATCH /accounts/reorder",
@@ -17891,7 +17891,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/budgets.rs:273"
+            "rust_ref": "rust/src/http/handlers/budgets.rs:280"
         },
         {
             "id": "route:PATCH /dashboards/reorder",
@@ -19232,7 +19232,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/budgets.rs:170"
+            "rust_ref": "rust/src/http/handlers/budgets.rs:177"
         },
         {
             "id": "route:POST /budgets/{budget}/archive",
@@ -19256,7 +19256,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/budgets.rs:305"
+            "rust_ref": "rust/src/http/handlers/budgets.rs:312"
         },
         {
             "id": "route:POST /dashboard/setup/dismiss",

@@ -27,6 +27,9 @@ pub struct Services {
     // @parity config:services.discord.ai_cohort_webhook_url
     #[env("DISCORD_AI_COHORT_WEBHOOK_URL")]
     pub discord_ai_cohort_webhook_url: Option<String>,
+    /// `services.openai.apps_challenge`: what `/.well-known/openai-apps-challenge` answers.
+    #[env("OPENAI_APPS_CHALLENGE")]
+    pub openai_apps_challenge: Option<String>,
 }
 
 fn open_banking_from_env(env: &Env) -> Option<bool> {
@@ -61,6 +64,10 @@ impl Services {
                 .await?,
             discord_ai_cohort_webhook_url: parity::config("services.discord.ai_cohort_webhook_url", || {
                 env.discord_ai_cohort_webhook_url.clone()
+            })
+            .await?,
+            openai_apps_challenge: parity::config("services.openai.apps_challenge", || {
+                env.openai_apps_challenge.clone()
             })
             .await?,
         })
