@@ -1,43 +1,47 @@
-use laravel::config::Section;
+use crate::config::php_env::PhpEnv;
 
 use crate::parity;
 
 /// `config/ai_monthly_summary.php`: the model that writes the analysis opening a reader's monthly
 /// summary, and how hard the send tries to reach it.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct AiMonthlySummary {
     /// `ai_monthly_summary.enabled`: off, no model is asked about anyone and the email drops the
     /// analysis block, unless one was already written.
     // @parity config:ai_monthly_summary.enabled
-    #[env("AI_MONTHLY_SUMMARY_ENABLED", default = true)]
     pub enabled: bool,
     /// `ai_monthly_summary.provider`: a laravel/ai provider name. `AI_PROVIDER` is the shared fallback.
     // @parity config:ai_monthly_summary.provider
-    #[env(with = provider, default = "gemini")]
     pub provider: String,
     // @parity config:ai_monthly_summary.model
-    #[env("AI_MONTHLY_SUMMARY_MODEL", default = "gemini-flash-latest")]
     pub model: String,
     /// Seconds one attempt waits for the model.
     // @parity config:ai_monthly_summary.timeout
-    #[env("AI_MONTHLY_SUMMARY_TIMEOUT", default = 30)]
     pub timeout: i64,
     /// Attempts inside one send, with a growing pause between them.
     // @parity config:ai_monthly_summary.attempts
-    #[env("AI_MONTHLY_SUMMARY_ATTEMPTS", default = 3)]
     pub attempts: i64,
     /// The longest analysis kept, ellipsis included.
     // @parity config:ai_monthly_summary.max_length
-    #[env("AI_MONTHLY_SUMMARY_MAX_LENGTH", default = 900)]
     pub max_length: i64,
 }
 
-fn provider(env: &laravel::config::Env) -> Option<String> {
-    env.get::<String>("AI_MONTHLY_SUMMARY_PROVIDER")
-        .or_else(|| env.get::<String>("AI_PROVIDER"))
-}
-
 impl AiMonthlySummary {
+    /// `config/ai_monthly_summary.php`.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        Self {
+            enabled: env.value("AI_MONTHLY_SUMMARY_ENABLED", true).to_bool(),
+            provider: env
+                .first("AI_MONTHLY_SUMMARY_PROVIDER", "AI_PROVIDER", "gemini")
+                .to_text(),
+            model: env.value("AI_MONTHLY_SUMMARY_MODEL", "gemini-flash-latest").to_text(),
+            timeout: env.value("AI_MONTHLY_SUMMARY_TIMEOUT", "30").to_int(),
+            attempts: env.value("AI_MONTHLY_SUMMARY_ATTEMPTS", "3").to_int(),
+            max_length: env.value("AI_MONTHLY_SUMMARY_MAX_LENGTH", "900").to_int(),
+        }
+    }
+
     /// `AnalysisWriter::enabled()`, with a PHP test's override when the test hooks are on.
     ///
     /// # Errors

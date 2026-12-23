@@ -1,12 +1,20 @@
-use laravel::config::Section;
-
+use crate::config::php_env::PhpEnv;
 use crate::parity;
 
 /// `auth.password_timeout`, the only one of [`Passwords`] the PHP app reads from its environment.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct PasswordTimeout {
-    #[env("AUTH_PASSWORD_TIMEOUT", default = 10800)]
     pub seconds: i64,
+}
+
+impl PasswordTimeout {
+    /// `env('AUTH_PASSWORD_TIMEOUT', 10800)`, which Laravel reads as a number of seconds.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        Self {
+            seconds: env.value("AUTH_PASSWORD_TIMEOUT", "10800").to_int(),
+        }
+    }
 }
 
 /// How long password confirmations and the reset and verification links last: `config/auth.php`'s

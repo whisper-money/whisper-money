@@ -1,50 +1,48 @@
-use laravel::config::{Env, Section};
-
+use crate::config::php_env::PhpEnv;
 use crate::parity;
 
 /// The PHP app's `config/services.php` and `config/ai_categorization.php` values the shared
 /// Inertia props and the SES feedback webhook read.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct Services {
     /// `services.enablebanking.enabled`: open banking is offered only with all of its credentials.
     // @parity config:services.enablebanking.enabled
-    #[env(with = open_banking_from_env, default = false)]
     pub open_banking_enabled: bool,
     /// `ai_categorization.upsell_sample_rate`.
     // @parity config:ai_categorization.upsell_sample_rate
-    #[env("AI_CATEGORIZATION_UPSELL_SAMPLE_RATE", default = 40)]
     pub ai_categorization_upsell_rate: i64,
     /// The SNS topic SES publishes bounce and complaint feedback to; the webhook rejects anything
     /// published by another topic.
     // @parity config:services.ses.topic_arn
-    #[env("AWS_SES_TOPIC_ARN")]
     pub ses_topic_arn: Option<String>,
     /// `services.discord.webhook_url`: the admin channel the stats reports are posted to.
     // @parity config:services.discord.webhook_url
-    #[env("DISCORD_WEBHOOK_URL")]
     pub discord_webhook_url: Option<String>,
     /// `services.discord.ai_cohort_webhook_url`: the AI cohort report's own channel, when it has one.
     // @parity config:services.discord.ai_cohort_webhook_url
-    #[env("DISCORD_AI_COHORT_WEBHOOK_URL")]
     pub discord_ai_cohort_webhook_url: Option<String>,
     /// `services.openai.apps_challenge`: what `/.well-known/openai-apps-challenge` answers.
-    #[env("OPENAI_APPS_CHALLENGE")]
     pub openai_apps_challenge: Option<String>,
 }
 
-fn open_banking_from_env(env: &Env) -> Option<bool> {
-    Some(
-        [
-            "ENABLEBANKING_APP_ID",
-            "ENABLEBANKING_PRIVATE_KEY_PATH",
-            "ENABLEBANKING_REDIRECT_URL",
-        ]
-        .iter()
-        .all(|key| env.get::<String>(key).is_some_and(|value| !value.trim().is_empty())),
-    )
-}
-
 impl Services {
+    /// `config/services.php` and `ai_categorization.upsell_sample_rate`.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        let filled = |key| env.get(key).is_some_and(|value| value.is_filled());
+
+        Self {
+            open_banking_enabled: filled("ENABLEBANKING_APP_ID")
+                && filled("ENABLEBANKING_PRIVATE_KEY_PATH")
+                && filled("ENABLEBANKING_REDIRECT_URL"),
+            ai_categorization_upsell_rate: env.value("AI_CATEGORIZATION_UPSELL_SAMPLE_RATE", "40").to_int(),
+            ses_topic_arn: optional(env, "AWS_SES_TOPIC_ARN"),
+            discord_webhook_url: optional(env, "DISCORD_WEBHOOK_URL"),
+            discord_ai_cohort_webhook_url: optional(env, "DISCORD_AI_COHORT_WEBHOOK_URL"),
+            openai_apps_challenge: optional(env, "OPENAI_APPS_CHALLENGE"),
+        }
+    }
+
     /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
     ///
     /// # Errors
@@ -76,20 +74,27 @@ impl Services {
 
 /// `services.enablebanking`: the application Enable Banking knows us by, the key it signs our
 /// requests with, and where the bank sends the user back.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct EnableBanking {
     // @parity config:services.enablebanking.app_id
-    #[env("ENABLEBANKING_APP_ID")]
     pub app_id: Option<String>,
     // @parity config:services.enablebanking.private_key_path
-    #[env("ENABLEBANKING_PRIVATE_KEY_PATH")]
     pub private_key_path: Option<String>,
     // @parity config:services.enablebanking.redirect_url
-    #[env("ENABLEBANKING_REDIRECT_URL")]
     pub redirect_url: Option<String>,
 }
 
 impl EnableBanking {
+    /// `services.enablebanking`.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        Self {
+            app_id: optional(env, "ENABLEBANKING_APP_ID"),
+            private_key_path: optional(env, "ENABLEBANKING_PRIVATE_KEY_PATH"),
+            redirect_url: optional(env, "ENABLEBANKING_REDIRECT_URL"),
+        }
+    }
+
     /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
     ///
     /// # Errors
@@ -111,16 +116,23 @@ impl EnableBanking {
 
 /// `services.resend`: the key the Resend API knows us by, and the address of that API, which the
 /// Resend SDK reads from `RESEND_BASE_URL` and which points at a stand-in when one is set.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct Resend {
     // @parity config:services.resend.key
-    #[env("RESEND_API_KEY")]
     pub key: Option<String>,
-    #[env("RESEND_BASE_URL")]
     pub base_url: Option<String>,
 }
 
 impl Resend {
+    /// `services.resend.key`, and `RESEND_BASE_URL` as the SDK reads it.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        Self {
+            key: optional(env, "RESEND_API_KEY"),
+            base_url: optional(env, "RESEND_BASE_URL"),
+        }
+    }
+
     /// The key, with a PHP test's override when the test hooks are on; none when it is empty, as
     /// PHP's `! config('services.resend.key')` reads an empty one.
     ///
@@ -135,4 +147,9 @@ impl Resend {
 
         Ok(key.filter(|key| !key.is_empty() && key != "0"))
     }
+}
+
+/// `env($key)` where Rust holds a nullable string.
+fn optional(env: &PhpEnv, key: &str) -> Option<String> {
+    env.get(key).and_then(|value| value.to_optional_text())
 }

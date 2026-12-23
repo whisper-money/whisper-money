@@ -1,5 +1,6 @@
-use laravel::config::{Env, Section};
+use laravel::config::Section;
 
+use crate::config::php_env::{PhpEnv, Value};
 use crate::parity;
 use crate::support::php_str;
 
@@ -9,41 +10,29 @@ use crate::support::php_str;
 pub struct Accounts {
     /// `app.demo.enabled`.
     // @parity config:app.demo.enabled
-    #[env("DEMO_ENABLED", default = true)]
     pub demo_enabled: bool,
     /// `app.demo.email`.
     // @parity config:app.demo.email
-    #[env("DEMO_EMAIL", default = "demo@whisper.money")]
     pub demo_email: String,
     /// `app.demo.password`, public by design: the login page prefills it.
     // @parity config:app.demo.password
-    #[env("DEMO_PASSWORD", default = "demo")]
     pub demo_password: String,
     /// `app.press.email`: the press login, and the account `email:monthly-summary-preview` builds
     /// from by default. Read through [`Accounts::current`], where a PHP test may set it.
     // @parity config:app.press.email
-    #[env("PRESS_EMAIL", default = "prensa@whisper.money")]
     pub press_email: String,
     /// `app.press.password`: only the environment sets it, and the daily reset skips the account
     /// until it does.
-    #[env("PRESS_PASSWORD")]
     pub press_password: Option<String>,
     /// `app.review.email`: the app-store reviewer's login, which no newsletter goes to.
     // @parity config:app.review.email
-    #[env("REVIEW_EMAIL", default = "openai-review@whisper.money")]
     pub review_email: String,
     /// `app.review.password`: not public, so only the environment sets it, and the daily reset
     /// skips the account until it does.
-    #[env("REVIEW_PASSWORD")]
     pub review_password: Option<String>,
     /// `app.admin_email`: the admins' addresses, comma-separated, trimmed and lowercased.
     // @parity config:app.admin_email
-    #[env(with = admin_emails_from_env, default = Vec::new())]
     pub admin_emails: Vec<String>,
-}
-
-fn admin_emails_from_env(env: &Env) -> Option<Vec<String>> {
-    Some(parse_admin_emails(&env.get::<String>("ADMIN_EMAIL")?))
 }
 
 /// `User::adminEmails()`: the addresses in `ADMIN_EMAIL`, trimmed and lowercased, blanks dropped.
@@ -57,6 +46,25 @@ pub fn parse_admin_emails(emails: &str) -> Vec<String> {
 }
 
 impl Accounts {
+    /// `config/app.php`'s accounts. `app.demo.enabled` is read for its truth, as PHP tests it.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        Self {
+            demo_enabled: env.value("DEMO_ENABLED", true).to_bool(),
+            demo_email: env.value("DEMO_EMAIL", "demo@whisper.money").to_text(),
+            demo_password: env.value("DEMO_PASSWORD", "demo").to_text(),
+            press_email: env.value("PRESS_EMAIL", "prensa@whisper.money").to_text(),
+            press_password: env
+                .get("PRESS_PASSWORD")
+                .and_then(|password| password.to_optional_text()),
+            review_email: env.value("REVIEW_EMAIL", "openai-review@whisper.money").to_text(),
+            review_password: env
+                .get("REVIEW_PASSWORD")
+                .and_then(|password| password.to_optional_text()),
+            admin_emails: parse_admin_emails(&env.value("ADMIN_EMAIL", Value::Null).to_text()),
+        }
+    }
+
     /// The addresses of the shared accounts, the demo and the press one, leaving out an unset one:
     /// `User::sharedAccountEmails()`.
     #[must_use]
