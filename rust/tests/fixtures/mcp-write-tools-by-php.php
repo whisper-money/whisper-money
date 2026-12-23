@@ -1,8 +1,8 @@
 <?php
 
 /*
- * What the MCP tools that write (all but the dashboard and widget ones) answer and leave in the
- * database, for `mcp_write_tools_parity.rs`: random users with rows of their own and of
+ * What the MCP tools that write (the dashboard and widget ones are in
+ * `mcp-dashboard-tools-by-php.php`) answer and leave in the database, for `mcp_write_tools_parity.rs`: random users with rows of their own and of
  * another member in a space they share, whose assistant calls each tool with random arguments, some
  * of them spoiled. Jobs run at once, so what a write sets off is compared too.
  *

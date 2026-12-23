@@ -10,8 +10,9 @@ use serde_json::{Map, Value};
 use super::state::WidgetStateSchema;
 use super::{InvalidWidget, WidgetProblem, compiler, manifest};
 use crate::enums::{SystemWidget, WidgetHeight, WidgetOrigin, WidgetWidth};
-use crate::models::{Dashboard, DashboardWidget, WidgetDefinition, WidgetRevision};
+use crate::models::{Dashboard, DashboardWidget, User, WidgetDefinition, WidgetRevision};
 use crate::support::money::number_format;
+use crate::support::php_json;
 
 /// The largest TSX a widget may have, in bytes. The compiler refuses anything over 60,000
 /// characters too; this stops it before Bun starts.
@@ -147,6 +148,12 @@ struct WidgetContent {
     js: String,
 }
 
+impl WidgetContent {
+    fn name(&self) -> String {
+        self.manifest["name"].as_str().unwrap_or_default().to_owned()
+    }
+}
+
 /// Goes back to revision `number` by saving its content as a new revision (`revert()`). It is
 /// validated and compiled again: a rule added since it was saved applies to it too.
 ///
@@ -189,11 +196,90 @@ pub async fn revert(
         Ok(content) => content,
         Err(invalid) => return Ok(Err(invalid)),
     };
-    let saved =
-        db::transaction(async |_| save_revision(widget.id, &content, origin, Some(revision.number)).await).await?;
-    log_saved(origin, Some(revision.number), saved);
+    save(widget.id, &content, origin, Some(revision.number)).await.map(Ok)
+}
 
-    Ok(Ok(WidgetDefinition::find(widget.id).await?.or_abort(404)?))
+/// A new widget of the user's, at its first revision (`create()`).
+///
+/// # Errors
+///
+/// Fails when the database can't be read or written; answers [`InvalidWidget`] when the user keeps
+/// too many widgets or the content doesn't pass.
+pub async fn create(
+    user: &User,
+    manifest: &Value,
+    source: &str,
+    origin: WidgetOrigin,
+) -> laravel::Result<Result<WidgetDefinition, InvalidWidget>> {
+    let owned = WidgetDefinition::query()
+        .filter(WidgetDefinition::user_id.eq(user.id))
+        .count()
+        .await?;
+    if usize::try_from(owned)? >= WidgetDefinition::MAX_PER_USER {
+        return Ok(Err(InvalidWidget::at(
+            "widget",
+            format!(
+                "You already have {} widgets, the most you can keep.",
+                WidgetDefinition::MAX_PER_USER
+            ),
+            Some("Update one of them instead of creating another."),
+        )));
+    }
+    let content = match check(manifest, source).await {
+        Ok(content) => content,
+        Err(invalid) => return Ok(Err(invalid)),
+    };
+
+    let id = db::transaction(async |_| {
+        let widget = create!(WidgetDefinition {
+            user_id: user.id,
+            name: content.name(),
+            manifest: content.manifest.clone(),
+            source: content.source.clone(),
+            compiled_js: content.js.clone(),
+            created_via: origin,
+            revision: 0,
+        })
+        .await?;
+        save_revision(widget.id, &content, origin, None).await?;
+
+        laravel::Result::Ok(widget.id)
+    })
+    .await?;
+    log_saved(origin, None, 1);
+
+    Ok(Ok(WidgetDefinition::find(id).await?.or_abort(404)?))
+}
+
+/// Saves a new revision of `widget` (`update()`).
+///
+/// # Errors
+///
+/// Fails when the database can't be read or written; answers [`InvalidWidget`] when the content
+/// doesn't pass.
+pub async fn update(
+    widget: &WidgetDefinition,
+    manifest: &Value,
+    source: &str,
+    origin: WidgetOrigin,
+) -> laravel::Result<Result<WidgetDefinition, InvalidWidget>> {
+    match check(manifest, source).await {
+        Ok(content) => save(widget.id, &content, origin, None).await.map(Ok),
+        Err(invalid) => Ok(Err(invalid)),
+    }
+}
+
+/// The widget once `content` is its next revision.
+async fn save(
+    widget_id: Uuid,
+    content: &WidgetContent,
+    origin: WidgetOrigin,
+    restored_from: Option<u32>,
+) -> laravel::Result<WidgetDefinition> {
+    let saved = db::transaction(async |_| save_revision(widget_id, content, origin, restored_from).await).await?;
+    log_saved(origin, restored_from, saved);
+
+    WidgetDefinition::find(widget_id).await?.or_abort(404)
 }
 
 /// The manifest once valid and the compiled module, or every reason why not (`check()`).
@@ -238,7 +324,7 @@ async fn check(manifest: &Value, source: &str) -> Result<WidgetContent, InvalidW
 
     match (validated, compilation.js) {
         (Some(manifest), Some(js)) if errors.is_empty() => Ok(WidgetContent {
-            manifest,
+            manifest: php_json::stored(&manifest),
             source: source.to_owned(),
             js,
         }),
@@ -262,13 +348,12 @@ async fn save_revision(
         .await?
         .or_abort(404)?;
     let number = widget.revision + 1;
-    let name = content.manifest["name"].as_str().unwrap_or_default().to_owned();
     // What the user wrote survives a new manifest where it still fits.
     let kept = WidgetStateSchema::of(&content.manifest).keep(widget.state.as_ref());
     let state = (!kept.is_empty()).then_some(Value::Object(kept));
 
     update!(widget {
-        name: name,
+        name: content.name(),
         manifest: content.manifest.clone(),
         source: content.source.clone(),
         compiled_js: content.js.clone(),

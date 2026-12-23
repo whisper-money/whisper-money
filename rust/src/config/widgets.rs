@@ -25,4 +25,12 @@ pub struct Widgets {
     // @parity config:widgets.gateway.max_rows
     #[env("WIDGET_GATEWAY_MAX_ROWS", default = 10_000)]
     pub gateway_max_rows: u32,
+    /// `widgets.renderer.timeout`, in seconds: past it the browser answers with what it has.
+    // @parity config:widgets.renderer.timeout
+    #[env("WIDGETS_RENDER_TIMEOUT", default = 20)]
+    pub render_timeout: i64,
+    /// `widgets.renderer.concurrency`: how many widgets the server draws at once.
+    // @parity config:widgets.renderer.concurrency
+    #[env("WIDGETS_RENDER_CONCURRENCY", default = 3)]
+    pub render_concurrency: u32,
 }

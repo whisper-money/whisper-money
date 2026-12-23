@@ -164,20 +164,29 @@ message, `mod.rs` answers each method, `tool.rs` holds the gates every tool shar
 tools. The instructions the assistant reads are `resources/mcp/instructions.md`, a copy of the
 `#[Instructions]` of `WhisperMoneyServer`: change both until the cutover.
 
-Every tool is ported but the ones of custom dashboards and widgets (`list_dashboards`, `create_widget`,
-`render_widget`…): `tools::ALL` lists the ones that are, and any other is answered "not found".
-The `ui://whisper-money/widget-preview` resource is missing too, and with it the `extensions` capability. **MCP
-traffic must stay on PHP until they are all here.**
+Every tool is ported, and so is the `ui://whisper-money/widget-preview` resource, the page chat
+clients draw a widget in after `create_widget`, `update_widget` and `get_widget`. The MCP traffic still
+goes to PHP: moving it is a routing change of its own. What the widget tools need:
+
+- The preview is PHP's build, `public/build/widget-preview` under `APP_BASE_PATH` (`bun run build`).
+  Without it the page says the preview is not available, and `render_widget` answers an error of ours.
+- `render_widget` runs `scripts/render-widget.mjs` in headless Chromium, as the cards do
+  (`src/services/browser.rs`, `MONTHLY_SUMMARY_NODE_BINARY`): one render at a time per user, and
+  `WIDGETS_RENDER_CONCURRENCY` in all.
+- `get_widget_sdk` reads its lists from `resources/js/widgets/*.json` as it is compiled, and its prose
+  from `resources/mcp/widget-sdk.json`, a copy of the one in `WidgetSdkReference`: change both until the
+  cutover. `resources/mcp/mcp-sdk.min.js` is a copy of laravel/mcp's.
 
 `tests/mcp_parity.rs` replays the random messages PHP answered (`tests/fixtures/mcp-by-php.php`
-writes them), whole and spoiled, of both protocol generations. A tool ported goes in the generator's
-`$ported` list.
+writes them), whole and spoiled, of both protocol generations.
 `tests/mcp_read_tools_parity.rs` does the same with the tools that work out a figure, over whole
 random accounts (`tests/fixtures/mcp-read-tools-by-php.php`). They share their services with the web
 screens and `/api/v1`, and only `get_forecast` needs the user's `Forecast` flag.
 `tests/mcp_write_tools_parity.rs` does it with the tools that write, and compares the rows each call
 leaves too (`tests/fixtures/mcp-write-tools-by-php.php`). They write through the functions of the
-`/api/v1` handlers. A write tool needs a token with `mcp:write`, or any OAuth one.
+`/api/v1` handlers. `tests/fixtures/mcp-dashboard-tools-by-php.php` writes the calls of the dashboard and
+widget tools, compiled for real and drawn by a stand-in of the browser. A write tool
+needs a token with `mcp:write`, or any OAuth one.
 
 ## Exchange rates
 

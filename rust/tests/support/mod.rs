@@ -9,6 +9,9 @@ pub mod logs;
 pub mod provider_replay;
 pub mod stripe_replay;
 
+use std::os::unix::fs::symlink;
+use std::path::{Path, PathBuf};
+
 use laravel::db;
 use serde_json::{Value, json};
 
@@ -142,4 +145,26 @@ pub fn with_enable_banking(
         .with_env("ENABLEBANKING_APP_ID", "test-app-id")
         .with_env("ENABLEBANKING_PRIVATE_KEY_PATH", relative)
         .with_env("ENABLEBANKING_REDIRECT_URL", "https://example.com/callback")
+}
+
+/// A folder that stands for the PHP app's root with nothing built in it: a link to everything but
+/// `public`. The caller removes it.
+///
+/// # Panics
+///
+/// When it can't be written.
+pub fn root_without_a_build() -> PathBuf {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .canonicalize()
+        .expect("the root");
+    let base = std::env::temp_dir().join(format!("wm-root-{}", laravel::str::uuid()));
+    std::fs::create_dir_all(base.join("public")).expect("a folder");
+    for entry in std::fs::read_dir(&root).expect("the root").flatten() {
+        if entry.file_name() != "public" {
+            symlink(entry.path(), base.join(entry.file_name())).expect("a link");
+        }
+    }
+
+    base
 }

@@ -15,6 +15,8 @@ WORKDIR /app
 COPY rust rust
 # The theme of the mails, compiled in from the PHP app's views.
 COPY resources/views/vendor/mail resources/views/vendor/mail
+# What the widget tools tell an assistant it may use, shared with the frontend.
+COPY resources/js/widgets/widget-sdk-reference.json resources/js/widgets/widget-classes.json resources/js/widgets/
 
 # The caches live outside the image, so the binary is copied out of them. Every checkout shares them,
 # and cargo tells what changed by date: the app itself is always compiled again.

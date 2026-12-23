@@ -19,10 +19,17 @@ use crate::http::handlers::api_v1::{Owned, find_owned, id_values, sent_ids};
 use crate::mcp::Caller;
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Account, AutomationRule, Category, Label, McpToolCall, SavingsGoal, Space, Transaction, User};
+use crate::services::widgets::preview;
 use crate::space_resolver;
 use crate::support::php_json;
 
-type Answer = Pin<Box<dyn Future<Output = laravel::Result<Value>> + Send>>;
+type Answer<T = Value> = Pin<Box<dyn Future<Output = laravel::Result<T>> + Send>>;
+
+/// The answer of a tool the widget preview draws: what the agent reads, and the preview's payload.
+pub struct Previewed {
+    pub answer: Value,
+    pub preview: Value,
+}
 
 /// What a call does to the user's data. The client reads it to decide whether to ask first.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -38,13 +45,20 @@ pub struct Tool {
     /// At most 200 characters, the limit of `ChatGPT`'s submission form.
     pub description: &'static str,
     pub effect: Effect,
+    /// Declared when calling it twice does no more than once.
+    pub idempotent: bool,
     /// The JSON Schema of each argument.
     pub arguments: fn() -> Value,
     /// The arguments a call can't leave out.
     pub required: &'static [&'static str],
     /// Neither listed nor callable without the `Forecast` flag (`shouldRegister`).
     pub needs_forecast: bool,
+    /// Part of the custom dashboards, whose own gate comes first (`GuardsCustomDashboards`).
+    pub needs_dashboards: bool,
     pub respond: fn(ToolCall) -> Answer,
+    /// In place of [`Self::respond`], for a tool the chat client draws the widget preview after
+    /// (`RendersApp`).
+    pub respond_previewed: Option<fn(ToolCall) -> Answer<Previewed>>,
 }
 
 /// What a tool that only reads leaves unsaid: `Tool { …, ..READ }`.
@@ -52,10 +66,13 @@ pub const READ: Tool = Tool {
     name: "",
     description: "",
     effect: Effect::Reads,
+    idempotent: false,
     arguments: || json!({}),
     required: &[],
     needs_forecast: false,
+    needs_dashboards: false,
     respond: |_| Box::pin(async { Err(laravel::Error::msg("The tool has no answer.")) }),
+    respond_previewed: None,
 };
 
 /// [`READ`] for a tool that creates or annotates.
@@ -86,7 +103,7 @@ impl Tool {
             schema["required"] = json!(self.required);
         }
 
-        json!({
+        let mut definition = json!({
             "name": self.name,
             "title": title,
             "description": self.description,
@@ -98,7 +115,15 @@ impl Tool {
                 // `OpenAI` holds a write tool that says false.
                 "openWorldHint": self.effect != Effect::Reads,
             },
-        })
+        });
+        if self.idempotent {
+            definition["annotations"]["idempotentHint"] = json!(true);
+        }
+        if self.respond_previewed.is_some() {
+            definition["_meta"] = json!({ "ui": { "resourceUri": preview::URI, "visibility": ["model", "app"] } });
+        }
+
+        definition
     }
 
     /// `list_spaces` as `List Spaces`.
@@ -117,17 +142,33 @@ impl Tool {
     /// Runs the tool. What it refuses, or fails at (a panic too), is an answer the assistant reads,
     /// not a protocol error.
     pub async fn call(&self, caller: &Caller, arguments: Map<String, Value>) -> Value {
-        let (text, is_error) = match caught(self.run(caller, arguments)).await {
-            Ok(Ok(answer)) => (php_json::encode_unescaped(&answer), false),
-            Ok(Err(refusal)) => (refusal, true),
-            Err(error) => (failure(error), true),
+        let (text, preview) = match caught(self.run(caller, arguments)).await {
+            Ok(Ok((answer, preview))) => (Ok(php_json::encode_unescaped(&answer)), preview),
+            Ok(Err(refusal)) => (Err(refusal), None),
+            Err(error) => (Err(failure(error)), None),
         };
+        let is_error = text.is_err();
+        let text = text.unwrap_or_else(|refusal| refusal);
 
-        json!({ "content": [{ "type": "text", "text": text }], "isError": is_error })
+        let mut result = json!({ "content": [{ "type": "text", "text": text }], "isError": is_error });
+        if let Some(preview) = preview {
+            result["_meta"] = json!({ preview::META_KEY: preview });
+        }
+
+        result
     }
 
-    async fn run(&self, caller: &Caller, arguments: Map<String, Value>) -> laravel::Result<Result<Value, String>> {
+    async fn run(
+        &self,
+        caller: &Caller,
+        arguments: Map<String, Value>,
+    ) -> laravel::Result<Result<(Value, Option<Value>), String>> {
         let user = &caller.user;
+        if self.needs_dashboards
+            && let Some(refusal) = dashboards_refusal(user).await?
+        {
+            return Ok(Err(refusal));
+        }
         if let Some(refusal) = refusal(user).await? {
             return Ok(Err(refusal));
         }
@@ -141,7 +182,14 @@ impl Tool {
             user: user.clone(),
             arguments: ApiInput::from_fields(arguments),
         };
-        let answer = (self.respond)(call).await?;
+        let answer = match self.respond_previewed {
+            Some(respond) => {
+                let Previewed { answer, preview } = respond(call).await?;
+
+                (answer, Some(preview))
+            }
+            None => ((self.respond)(call).await?, None),
+        };
         // The usage metric (`stats:mcp-usage`), which never breaks a call that worked.
         if let Err(error) = create!(McpToolCall {
             user_id: user.id,
@@ -189,6 +237,24 @@ async fn refusal(user: &User) -> laravel::Result<Option<String>> {
     if !user.can_use_feature(PlanFeature::McpAccess).await? {
         return Ok(Some(format!(
             "A paid (Standard) plan is required to use the Whisper Money MCP. Upgrade your account at {}",
+            laravel::url::to("/subscribe")
+        )));
+    }
+
+    Ok(None)
+}
+
+/// Why the dashboard and widget tools don't run for this user: a paid plan, and none of the accounts
+/// whose credentials are public.
+async fn dashboards_refusal(user: &User) -> laravel::Result<Option<String>> {
+    if user.is_restricted_shared_account(&Accounts::current().await?) {
+        return Ok(Some(
+            "Custom dashboards and widgets are not available on the shared demo and press accounts.".to_owned(),
+        ));
+    }
+    if !user.has_pro_plan().await? {
+        return Ok(Some(format!(
+            "Custom dashboards and widgets are part of the paid Standard plan, and this user is not on it. Tell the user they can upgrade at {} and ask again afterwards.",
             laravel::url::to("/subscribe")
         )));
     }
@@ -365,6 +431,20 @@ impl ToolCall {
             if matches!(self.arguments.get(field), Some(Value::Array(_) | Value::Object(_))) {
                 return Err(laravel::Error::msg(format!("The `{field}` argument is no text.")));
             }
+        }
+
+        Ok(())
+    }
+
+    /// Blank text passes the rules of a date, an enum and a boolean, but is none of them: PHP fails
+    /// on it later.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the field holds it.
+    pub fn refuse_blank(&self, field: &str) -> laravel::Result<()> {
+        if self.arguments.text(field).is_some_and(|text| text.trim().is_empty()) {
+            return Err(laravel::Error::msg(format!("The `{field}` argument is blank.")));
         }
 
         Ok(())

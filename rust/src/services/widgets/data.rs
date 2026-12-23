@@ -23,11 +23,38 @@ pub async fn data(
     variables: &DashboardVariables,
     origin: WidgetOrigin,
 ) -> laravel::Result<Vec<Vec<(String, Answer)>>> {
+    resolve_calls(user, widgets, variables, origin, false).await
+}
+
+/// What every lazy call of `widget` answers with its manifest's own params, as the agent's preview
+/// hands them to `useLazyWidgetData()` (`lazyData()`).
+///
+/// # Errors
+///
+/// Fails when the gateway's limiter can't be read.
+pub async fn lazy_data(
+    user: &User,
+    widget: &WidgetDefinition,
+    variables: &DashboardVariables,
+    origin: WidgetOrigin,
+) -> laravel::Result<Vec<(String, Answer)>> {
+    let answers = resolve_calls(user, std::slice::from_ref(widget), variables, origin, true).await?;
+
+    Ok(answers.into_iter().flatten().collect())
+}
+
+async fn resolve_calls(
+    user: &User,
+    widgets: &[WidgetDefinition],
+    variables: &DashboardVariables,
+    origin: WidgetOrigin,
+    lazy: bool,
+) -> laravel::Result<Vec<Vec<(String, Answer)>>> {
     // Keyed `{position}.{key}`, as PHP keys them `{id}.{key}`, so the gateway dedupes across widgets.
     let mut calls = Vec::new();
     for (position, widget) in widgets.iter().enumerate() {
         for (key, call) in widget.manifest["data"].as_object().into_iter().flatten() {
-            if !is_lazy(call) {
+            if is_lazy(call) == lazy {
                 calls.push((format!("{position}.{key}"), call.clone()));
             }
         }

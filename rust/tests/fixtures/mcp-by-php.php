@@ -7,7 +7,7 @@
  * generations; the rest are spoiled in the body, the headers, the origin or the token. Headers stay
  * in ASCII, all Rust's test client sends.
  *
- * The server offers here only the tools in `$ported`, and no resource: what Rust serves so far.
+ * The widget preview hasn't been built here: its page says so.
  *
  * Regenerate from the repository root, against a migrated scratch database:
  *
@@ -17,8 +17,6 @@
 
 use App\Enums\AccountType;
 use App\Features\Forecast;
-use App\Mcp\Servers\WhisperMoneyServer;
-use App\Mcp\Tools;
 use App\Models\Account;
 use App\Models\Achievement;
 use App\Models\AutomationRule;
@@ -34,6 +32,7 @@ use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 
@@ -47,26 +46,12 @@ const CAPABILITIES_KEY = 'io.modelcontextprotocol/clientCapabilities';
 
 config(['app.debug' => false, 'app.url' => ORIGIN, 'cache.default' => 'array', 'subscriptions.enabled' => false]);
 
-$ported = [
-    Tools\SearchTransactions::class, Tools\SpendingByCategory::class, Tools\SpendingByLabel::class, Tools\AggregateTransactions::class,
-    Tools\GetCashflow::class, Tools\GetNetWorth::class, Tools\GetForecast::class, Tools\GetCreditCardUsage::class, Tools\GetMonthlySavings::class,
-    Tools\ListAccounts::class, Tools\ListCategories::class, Tools\ListLabels::class, Tools\ListBudgets::class, Tools\ListSavingsGoals::class,
-    Tools\ListAutomationRules::class, Tools\ListSpaces::class, Tools\ListAchievements::class,
-    Tools\CreateAccount::class, Tools\UpdateAccount::class, Tools\CreateTransaction::class, Tools\UpdateTransaction::class, Tools\DeleteTransaction::class,
-    Tools\SplitTransaction::class, Tools\MergeTransactionSplits::class, Tools\CategorizeTransaction::class, Tools\LabelTransaction::class, Tools\CreateBalance::class,
-    Tools\CreateCategory::class, Tools\UpdateCategory::class, Tools\DeleteCategory::class, Tools\CreateLabel::class, Tools\UpdateLabel::class, Tools\DeleteLabel::class,
-    Tools\CreateAutomationRule::class, Tools\UpdateAutomationRule::class, Tools\DeleteAutomationRule::class, Tools\ApplyAutomationRule::class,
-    Tools\CreateBudget::class, Tools\UpdateBudget::class, Tools\DeleteBudget::class, Tools\CreateSavingsGoal::class, Tools\UpdateSavingsGoal::class,
-];
 // The figures of the others are in `mcp-read-tools-by-php.php`, and what the writes do in
-// `mcp-write-tools-by-php.php`: `delete_label` is here for who may write, and finds no label.
+// `mcp-write-tools-by-php.php` and `mcp-dashboard-tools-by-php.php`: `delete_label` is here for who may write, and finds no label.
 $toolNames = ['list_accounts', 'list_categories', 'list_labels', 'list_automation_rules', 'list_spaces', 'list_achievements', 'get_forecast', 'delete_label'];
-app()->afterResolving(WhisperMoneyServer::class, function (WhisperMoneyServer $server) use ($ported): void {
-    (function () use ($ported): void {
-        $this->tools = $ported;
-        $this->resources = [];
-    })->call($server);
-});
+$public = sys_get_temp_dir().'/wm-widget-preview-'.Str::random(8);
+File::ensureDirectoryExists($public);
+app()->usePublicPath($public);
 
 /** Rows of `$user` in `$space`, some deleted or archived, with names no two of which sort alike. */
 $seed = function (User $user, Space $space) use ($pick, $maybe): void {
@@ -165,7 +150,7 @@ $message = function (array $spaceIds) use ($pick, $maybe, $toolNames): array {
             ...($maybe(50) ? ['cursor' => $cursor()] : []),
             ...($maybe(50) ? ['per_page' => $pick([1, 2, 3, 4, 50, 51, 900, 0, -1, '2', '0', 'x', '', 2.0, 2.5, true, false, null, [], [1]])] : []),
         ],
-        'resources/read' => $pick([['uri' => 'ui://whisper-money/nope'], ['uri' => ''], ['uri' => '0'], ['uri' => null], ['uri' => 4], []]),
+        'resources/read' => $pick([['uri' => 'ui://whisper-money/widget-preview'], ['uri' => 'ui://whisper-money/widget-preview'], ['uri' => 'ui://whisper-money/nope'], ['uri' => ''], ['uri' => '0'], ['uri' => null], ['uri' => 4], []]),
         'prompts/get' => $pick([['name' => 'nope'], ['name' => ''], ['name' => '0'], ['name' => null], ['name' => ['a']], []]),
         default => [],
     };
@@ -321,5 +306,7 @@ for ($index = 0; $index < 25; $index++) {
     $worlds[] = ['at' => $now->toIso8601ZuluString(), 'inserts' => array_values(array_filter($inserts)), 'user' => $user->id, 'calls' => $calls];
     DB::rollBack();
 }
+
+File::deleteDirectory($public);
 
 echo json_encode($worlds, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n";

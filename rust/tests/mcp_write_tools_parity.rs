@@ -1,5 +1,7 @@
-//! The MCP tools that write (all but the dashboard and widget ones), against PHP: the calls `fixtures/mcp-write-tools-by-php.php` made as random users, made again over the same
-//! rows. Each must say the same and leave the same rows, with an id the call made up as `new`.
+//! The MCP tools that write, and the dashboard and widget ones, against PHP: the calls
+//! `fixtures/mcp-write-tools-by-php.php` and `fixtures/mcp-dashboard-tools-by-php.php` made as random
+//! users, made again over the same rows. Each must say the same and leave the same rows, with an id
+//! the call made up as `new`.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
@@ -11,7 +13,7 @@ use laravel::time::Timestamp;
 use regex::Regex;
 use serde_json::Value;
 
-use crate::support::{first_difference, replay};
+use crate::support::{first_difference, replay, root_without_a_build};
 
 fn as_the_fixture() -> Application {
     app::testing::configure()
@@ -111,11 +113,32 @@ fn forget_ruled_category(rust: &mut Value, php: &Value) {
     }
 }
 
-#[laravel::test(app = as_the_fixture)]
-async fn the_write_tools_answer_and_write_as_php_does(app: Application) -> laravel::Result<()> {
+/// The PHP app's root with a preview build of its own, `mcp-dashboard-tools-by-php.php`'s, and that
+/// fixture's browser.
+fn with_a_preview_build() -> Application {
+    let base = root_without_a_build();
+    let build = base.join("public/build/widget-preview");
+    std::fs::create_dir_all(&build).expect("a folder");
+    std::fs::write(build.join("widget-preview.js"), "const end = \"</script>\";").expect("a script");
+    std::fs::write(build.join("widget-preview.css"), ".wm-widget{}").expect("a stylesheet");
+
+    app::testing::configure()
+        .with_env("APP_URL", "http://localhost")
+        .with_env("APP_BASE_PATH", base.to_string_lossy())
+        .with_env(
+            "MONTHLY_SUMMARY_NODE_BINARY",
+            concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/fake-widget-browser.mjs"),
+        )
+        .with_env("SUBSCRIPTIONS_ENABLED", "true")
+        .with_env("FEATURE_STORE", "database")
+        .create()
+}
+
+/// Makes the calls of `worlds` again. How many times each tool did its work, once every call said
+/// and wrote what it did in PHP.
+async fn replay_calls<'a>(app: &Application, worlds: &'a [Value]) -> laravel::Result<BTreeMap<&'a str, usize>> {
     let _mail = laravel::mail::fake();
     let _http = http::fake().with("*", http::response().status(404));
-    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/mcp-write-tools-by-php.json"))?;
     let mut mismatches = Vec::new();
     let mut done: BTreeMap<&str, usize> = BTreeMap::new();
 
@@ -165,8 +188,22 @@ async fn the_write_tools_answer_and_write_as_php_does(app: Application) -> larav
             forget_ruled_category(&mut rust, &php);
             let mut differences = Vec::new();
             let (rust_text, php_text) = (rust.to_string(), php.to_string());
-            if rust_text != php_text || result["isError"] != call["failed"] {
-                differences.push(first_difference("", &rust, &php).unwrap_or_else(|| "in another order".to_owned()));
+            // PHP answers a saved manifest in the order it was sent; Rust in the stored one.
+            let is_same = if call.get("meta").is_some() {
+                rust == php
+            } else {
+                rust_text == php_text
+            };
+            if !is_same || result["isError"] != call["failed"] {
+                differences.push(
+                    first_difference("", &rust, &php)
+                        .unwrap_or_else(|| format!("in another order\n    rust {rust_text}\n    php  {php_text}")),
+                );
+            }
+            if let Some(meta) = call.get("meta") {
+                let rust: Value = serde_json::from_str(&known.settle(&result["_meta"].to_string()))?;
+                let php: Value = serde_json::from_str(meta.as_str().unwrap_or_default())?;
+                differences.extend(first_difference("_meta", &rust, &php));
             }
             differences.extend(wrote.difference(&php_wrote).map(|row| format!("only rust wrote {row}")));
             differences.extend(php_wrote.difference(&wrote).map(|row| format!("only php wrote {row}")));
@@ -182,7 +219,7 @@ async fn the_write_tools_answer_and_write_as_php_does(app: Application) -> larav
                 mismatches.push(format!(
                     "#{index}.{number} {}\n    {}",
                     text(call, "body"),
-                    differences.join("\n    ").chars().take(2500).collect::<String>()
+                    differences.join("\n    ").chars().take(12000).collect::<String>()
                 ));
             }
             before = after;
@@ -190,14 +227,41 @@ async fn the_write_tools_answer_and_write_as_php_does(app: Application) -> larav
     }
 
     assert!(
-        done.len() == 25 && done.values().all(|times| *times >= 8),
-        "too few writes to compare: {done:?}"
-    );
-    assert!(
         mismatches.is_empty(),
         "{} mismatches:\n{}",
         mismatches.len(),
-        mismatches.iter().take(30).cloned().collect::<Vec<_>>().join("\n")
+        mismatches.iter().take(400).cloned().collect::<Vec<_>>().join("\n")
+    );
+
+    Ok(done)
+}
+
+#[laravel::test(app = as_the_fixture)]
+async fn the_write_tools_answer_and_write_as_php_does(app: Application) -> laravel::Result<()> {
+    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/mcp-write-tools-by-php.json"))?;
+    let done = replay_calls(&app, &worlds).await?;
+
+    assert!(
+        done.len() == 25 && done.values().all(|times| *times >= 8),
+        "too few writes to compare: {done:?}"
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = with_a_preview_build)]
+async fn the_dashboard_and_widget_tools_answer_and_write_as_php_does(app: Application) -> laravel::Result<()> {
+    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/mcp-dashboard-tools-by-php.json"))?;
+    let done = replay_calls(&app, &worlds).await;
+    std::fs::remove_dir_all(&laravel::config().app.base_path)?;
+    let done = done?;
+
+    assert!(
+        done.len() == 10
+            && done
+                .iter()
+                .all(|(tool, times)| *times >= 4 || *tool == "get_widget_sdk"),
+        "too few calls to compare: {done:?}"
     );
 
     Ok(())
