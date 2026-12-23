@@ -310,7 +310,7 @@ pub async fn sync_subscription_pause_from_stripe(event: Event<WebhookHandled>) -
     }
 
     let stripe = Stripe::new().retrying(cashier_webhooks::NETWORK_RETRIES);
-    let current = match stripe.subscription(&subscription.stripe_id).await {
+    let current = match stripe.subscription(&subscription.stripe_id, &[]).await {
         Ok(current) => current,
         Err(error) => {
             laravel::report(error);

@@ -7,6 +7,7 @@ pub mod chromium;
 pub mod drip_replay;
 pub mod logs;
 pub mod provider_replay;
+pub mod stripe_replay;
 
 use laravel::db;
 use serde_json::{Value, json};

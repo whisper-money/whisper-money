@@ -9,9 +9,15 @@ use crate::parity;
 /// (`Cashier::$apiBaseUrl`) instead.
 #[derive(Clone, Debug, Section)]
 pub struct Cashier {
+    /// `cashier.key`: the one Stripe's scripts take in the browser.
+    #[env("STRIPE_KEY")]
+    pub key: Option<String>,
     /// `cashier.secret`.
     #[env("STRIPE_SECRET")]
     pub secret: Option<String>,
+    /// `cashier.currency_locale`: how the payment page writes its amount.
+    #[env("CASHIER_CURRENCY_LOCALE", default = "es".to_owned())]
+    pub currency_locale: String,
     #[env("STRIPE_API_BASE", default = "https://api.stripe.com".to_owned())]
     pub api_base: String,
     /// `cashier.webhook.secret`: without one, Cashier takes any webhook unchecked.
@@ -32,6 +38,7 @@ impl Cashier {
         let env = laravel::config().section::<Self>().clone();
 
         Ok(Self {
+            key: parity::config("cashier.key", || env.key.clone()).await?,
             webhook_secret: parity::config("cashier.webhook.secret", || env.webhook_secret.clone())
                 .await?
                 .filter(|secret| !secret.is_empty()),

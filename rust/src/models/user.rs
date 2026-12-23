@@ -12,7 +12,6 @@
 //!
 //! Left to the tasks that port the models they need (TODO):
 //! - relations: `monthlySummaries`, `imports`, Sanctum's `tokens`;
-//! - subscriptions (D6): `hasPastDueSubscription`, `paymentAwaitingConfirmation`;
 //! - imports (D1b): `fullImportWindowEndsAt`, `imports` (`addsTransactionsByHand` is a query of
 //!   A10's `shared_queries`);
 //! - mail (E2/E3): `hasReceivedEmail`, `hasReceivedNudgeSince`, `sendEmailVerificationNotification`;
@@ -41,9 +40,9 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::subscription::SubscriptionCreate;
 use crate::models::{
     Account, Achievement, AiConsent, AutomationRule, Bank, BankingConnection, Budget, CancellationSurveyResponse,
-    Category, Dashboard, FreePlanSurveyResponse, Import, IntegrationRequest, IntegrationRequestVote, Label,
-    SavingsGoal, Space, SpaceMembership, Subscription, SuggestionRun, SuppressedEmailAddress, Transaction, UserMailLog,
-    UserSetting, WidgetDefinition, php_date, subscription,
+    Category, Dashboard, FailedInvoice, FreePlanSurveyResponse, Import, IntegrationRequest, IntegrationRequestVote,
+    Label, SavingsGoal, Space, SpaceMembership, Subscription, SuggestionRun, SuppressedEmailAddress, Transaction,
+    UserMailLog, UserSetting, WidgetDefinition, php_date, subscription,
 };
 use crate::services::subscribed_plan;
 
@@ -627,6 +626,41 @@ impl User {
             .collectable_subscription()
             .await?
             .filter(|subscription| subscription::UNPAID_STATUSES.contains(&subscription.stripe_status.as_str())))
+    }
+
+    /// The failed invoice of the unpaid subscription that waits on the bank's confirmation (3D
+    /// Secure), read off the rows the webhooks keep: `paymentAwaitingConfirmation()`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a setting, the subscription or the invoices can't be read.
+    pub async fn payment_awaiting_confirmation(&self) -> laravel::Result<Option<FailedInvoice>> {
+        let Some(subscription) = self.unpaid_subscription().await? else {
+            return Ok(None);
+        };
+
+        FailedInvoice::query()
+            .filter(
+                FailedInvoice::open()
+                    & FailedInvoice::awaiting_confirmation()
+                    & FailedInvoice::stripe_subscription_id.eq(&subscription.stripe_id),
+            )
+            .order_by(FailedInvoice::action_required_at.desc())
+            .first()
+            .await
+    }
+
+    /// `hasPastDueSubscription()`: Stripe is still retrying the last charge of a plan the user keeps.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a setting or the subscription can't be read.
+    pub async fn has_past_due_subscription(&self) -> laravel::Result<bool> {
+        Ok(Subscriptions::current().await?.enabled
+            && self
+                .default_subscription()
+                .await?
+                .is_some_and(|subscription| subscription.is_past_due() && !subscription.has_ended()))
     }
 
     /// Whether the user has a bank connected: `bankingConnections()->exists()`.

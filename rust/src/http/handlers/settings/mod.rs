@@ -7,6 +7,7 @@ pub mod appearance;
 pub mod automation_rule_application;
 pub mod automation_rules;
 pub mod banks;
+pub mod billing;
 pub mod categories;
 pub mod chart_color_scheme;
 pub mod full_import;

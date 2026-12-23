@@ -13,8 +13,8 @@ use crate::http::handlers::{
     account_balances, accounts, achievements, admin, ai, budgets, cashflow, category_monthly_breakdown,
     converted_amounts, dashboard, documentation, email_unsubscribe, exchange_rate, forecast, full_imports,
     import_configs, import_data, integration_requests, marketing, monthly_summaries, newsletter_opens, notifications,
-    oauth, onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings, sitemap, stripe_webhook,
-    subscribe, transaction_sync, transactions, uncategorized_prompt, widgets,
+    oauth, onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings, sitemap, stripe_payment,
+    stripe_webhook, subscribe, transaction_sync, transactions, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
     HandleInertiaRequests, authenticate, bind_personal_access_token, block_demo, block_shared,
@@ -23,9 +23,10 @@ use crate::http::middleware::{
     ensure_user_is_admin, ensure_user_is_subscribed, handle_appearance, hide_deleted_accounts,
     hide_deleted_automation_rules, hide_deleted_banking_connections, hide_deleted_budgets, hide_deleted_categories,
     hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated,
-    require_password, set_locale, throttle_api, throttle_converted_amounts, throttle_import_column_suggestions,
-    throttle_login, throttle_onboarding_import_link, throttle_password_confirmation, throttle_transaction_export,
-    throttle_two_factor, throttle_widget_errors, throttle_widget_state, track_last_active_at,
+    require_password, run_to_the_end, set_locale, throttle_api, throttle_converted_amounts,
+    throttle_import_column_suggestions, throttle_login, throttle_onboarding_import_link,
+    throttle_password_confirmation, throttle_transaction_export, throttle_two_factor, throttle_widget_errors,
+    throttle_widget_state, track_last_active_at,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
@@ -118,6 +119,7 @@ pub fn routes(route: &mut Router) {
             .middleware(block_shared);
         route
             .delete("/settings/profile", settings::profile::destroy)
+            .middleware(run_to_the_end)
             .middleware(block_shared);
         route.get("/settings/delete-account", settings::profile::delete_account);
         route.patch("/settings/timezone", settings::timezone::update);
@@ -149,6 +151,34 @@ pub fn routes(route: &mut Router) {
             "/settings/net-worth-chart-real-estate-preference",
             settings::net_worth_chart_real_estate_preference::update,
         );
+
+        route.get("/settings/billing", settings::billing::show);
+        route
+            .get("/settings/billing/portal", settings::billing::portal::show)
+            .middleware(run_to_the_end);
+        route
+            .post(
+                "/settings/billing/cancel-unpaid",
+                settings::billing::unpaid_subscription::destroy,
+            )
+            .middleware(run_to_the_end)
+            .middleware(Throttle::per_minute(6))
+            .middleware(block_shared);
+        route
+            .post("/settings/billing/resume", settings::billing::resumption::store)
+            .middleware(run_to_the_end)
+            .middleware(Throttle::per_minute(6))
+            .middleware(block_demo)
+            .middleware(block_shared);
+        route
+            .post(
+                "/settings/billing/swap-to-standard",
+                settings::billing::standard_plan::store,
+            )
+            .middleware(run_to_the_end)
+            .middleware(Throttle::per_minute(6))
+            .middleware(block_demo)
+            .middleware(block_shared);
 
         route.get("/settings/accounts", settings::accounts::index);
         route.post("/settings/accounts", settings::accounts::store);
@@ -509,7 +539,9 @@ pub fn routes(route: &mut Router) {
         .middleware(ensure_email_is_verified)
         .group(|route| {
             route.get("/subscribe", subscribe::index);
-            route.get("/subscribe/checkout", subscribe::checkout::show);
+            route
+                .get("/subscribe/checkout", subscribe::checkout::show)
+                .middleware(run_to_the_end);
             route.get("/subscribe/success", subscribe::checkout::success);
             route.get("/subscribe/cancel", subscribe::checkout::cancel);
             route.get("/subscribe/free-plan", subscribe::free_plan::show);
@@ -809,10 +841,11 @@ pub fn routes(route: &mut Router) {
         .without_middleware::<block_shared_account_hijacks>()
         .without_middleware::<HandleInertiaRequests>();
 
-    // Stripe's webhook: Cashier registers it outside every middleware group, and the signature on
-    // each call is the authorisation, so it runs without the session, the CSRF check or the rest.
+    // Cashier registers its routes outside every middleware group, so they run without the session, the
+    // CSRF check or the rest: the signature on each webhook is its authorisation, and a payment's id is
+    // the key to its page.
     route
-        .post("/stripe/webhook", stripe_webhook::store)
+        .prefix("/stripe")
         .without_middleware::<EncryptCookies>()
         .without_middleware::<StartSession>()
         .without_middleware::<PreventRequestForgery>()
@@ -820,7 +853,11 @@ pub fn routes(route: &mut Router) {
         .without_middleware::<set_locale>()
         .without_middleware::<track_last_active_at>()
         .without_middleware::<block_shared_account_hijacks>()
-        .without_middleware::<HandleInertiaRequests>();
+        .without_middleware::<HandleInertiaRequests>()
+        .group(|route| {
+            route.post("/webhook", stripe_webhook::store);
+            route.get("/payment/{id}", stripe_payment::show);
+        });
 
     route.fallback(async || laravel::abort(404));
 }

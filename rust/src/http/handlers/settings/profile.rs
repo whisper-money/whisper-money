@@ -105,10 +105,7 @@ pub async fn update(
 
 /// Deletes the account and signs the user out. A trial or a paid-up plan has to be cancelled by
 /// the user first; an unpaid subscription is cancelled here, with it.
-///
-/// Partial: an unpaid subscription Stripe knows can't be cancelled in Stripe yet (see
-/// [`subscriptions::cancel_now`]), so its owner is asked to retry and the account is kept.
-// @parity route:DELETE /settings/profile partial
+// @parity route:DELETE /settings/profile
 pub async fn destroy(
     auth: Auth<User>,
     Authenticated(mut user): Authenticated<User>,
@@ -124,8 +121,10 @@ pub async fn destroy(
     let _: Deletion = request.validate().await?;
 
     if let Some(mut subscription) = user.unpaid_subscription().await?
-        && !subscriptions::cancel_now(&user, &mut subscription).await?
+        && let Err(error) = subscriptions::cancel_now(&user, &mut subscription).await
     {
+        subscriptions::report_stripe_error(error)?;
+
         return Ok(subscription_error(
             &request,
             "We could not cancel your subscription. Please try again in a few minutes.",

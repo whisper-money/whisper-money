@@ -13939,9 +13939,10 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_stripe_outage_is_asked_about_again_a_few_minutes_later"
     },
     {
         "id": "tests/Feature/BillingSubscriptionStateTest.php::a paid-up subscription is not flagged as unpaid",
@@ -13950,9 +13951,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the billing page of active and trialing subscribers"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/BillingSubscriptionStateTest.php::a seeded subscription never reaches Stripe",
@@ -13961,9 +13964,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the billing page of seeded subscriptions, with no request sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/BillingSubscriptionStateTest.php::a subscriber from an older price tier sees the price they signed up at",
@@ -13972,9 +13977,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the billing page of subscribers on the low tier"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/BillingSubscriptionStateTest.php::a subscription whose charge failed is flagged so the page can offer the billing portal",
@@ -13983,9 +13990,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the billing page of past_due, unpaid and incomplete subscribers"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/BillingSubscriptionStateTest.php::a trial canceled before it ends is on its grace period",
@@ -13994,9 +14003,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the billing page of trials ending on their cancellation"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/BillingSubscriptionStateTest.php::a trialing subscriber gets the trial end and the plan they will be charged for",
@@ -14005,9 +14016,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the billing page of trialing subscribers"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/BillingSubscriptionStateTest.php::a user without a subscription gets no subscription state",
@@ -14026,9 +14039,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the billing page of active subscribers on every price"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/BillingSubscriptionStateTest.php::an unknown price leaves the plan unresolved",
@@ -14037,9 +14052,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the billing page of subscribers on an unknown price"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/BillingSubscriptionStateTest.php::the price lookup is cached across visits",
@@ -14048,9 +14065,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the billing page opened again, with no request sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/BlackFriday2026CampaignTest.php::it has a translation for every line of the email, its offer and its subject",
@@ -15954,9 +15973,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; cancelling an unpaid plan with Stripe down"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/CancelUnpaidSubscriptionTest.php::a shared account cannot cancel the seeded subscription",
@@ -15965,9 +15986,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; cancelling as the demo account"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/CancelUnpaidSubscriptionTest.php::a subscription Stripe no longer has is cancelled locally",
@@ -15977,9 +16000,11 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_parity.rs; cancelling an unpaid plan Stripe answers resource_missing to"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/CancelUnpaidSubscriptionTest.php::a subscription Stripe still has is cancelled there",
@@ -15989,9 +16014,11 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_parity.rs; cancelling an unpaid plan, with the exact request"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/CancelUnpaidSubscriptionTest.php::a subscription whose payment failed can be cancelled from the billing page",
@@ -16000,9 +16027,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; cancelling past_due, unpaid and incomplete plans"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/CancelUnpaidSubscriptionTest.php::an unpaid subscription without a Stripe customer is cancelled locally",
@@ -16022,9 +16051,11 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_parity.rs; cancelling an unpaid plan Stripe refuses to"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/CancelUnpaidSubscriptionTest.php::guests cannot cancel a subscription",
@@ -16043,9 +16074,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; cancelling with no plan or one in any other status"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/CancelUnpaidSubscriptionTest.php::nothing is cancelled while subscriptions are disabled",
@@ -16054,9 +16087,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; cancelling unpaid plans with subscriptions off"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_without_subscriptions_does_what_php_does"
     },
     {
         "id": "tests/Feature/Cards/CardBrowserTest.php::it clears up the scratch files it wrote",
@@ -24785,9 +24820,11 @@
         "id": "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php::a logged-out reader is asked to log in, not to sign up, and lands back on the flow",
         "file": "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php",
         "suite": "Feature",
-        "class": "portable",
-        "reasons": [],
-        "rust_port": null
+        "class": "in-process",
+        "reasons": [
+            "override: compares an address in the answer with route(), which names the test's host and not the Rust server's; ported to cargo test"
+        ],
+        "rust_port": "a_logged_out_reader_is_asked_to_log_in_and_lands_back_on_the_portal"
     },
     {
         "id": "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php::a portal configuration that refuses the flow falls back to the portal home",
@@ -24795,9 +24832,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: covered by another test: rust/tests/billing_parity.rs; the portal with the flow refused, with both requests"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php::email:test sends the dunning emails",
@@ -24815,9 +24854,11 @@
         "id": "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php::logging in on the way to the portal leaves Inertia with a full page visit",
         "file": "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php",
         "suite": "Feature",
-        "class": "portable",
-        "reasons": [],
-        "rust_port": null
+        "class": "in-process",
+        "reasons": [
+            "override: seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session"
+        ],
+        "rust_port": "logging_in_on_the_way_to_the_portal_leaves_inertia_with_a_full_page_visit"
     },
     {
         "id": "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php::the payment method flow opens the portal straight on updating the card",
@@ -24825,9 +24866,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: covered by another test: rust/tests/billing_parity.rs; the portal with the flow, with the exact request"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::a missed run sends only the latest step due",
@@ -31434,11 +31477,12 @@
         "id": "tests/Feature/InertiaSharedDataTest.php::a payment the bank holds for 3D Secure asks to confirm it on the payment page",
         "file": "tests/Feature/InertiaSharedDataTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: compares an address in the answer with route(), which names the test's host and not the Rust server's; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_payment_held_for_3d_secure_asks_to_confirm_it_on_the_payment_page"
     },
     {
         "id": "tests/Feature/InertiaSharedDataTest.php::an errored bank connection whose consent has also lapsed reads as expired",
@@ -31470,11 +31514,12 @@
         "id": "tests/Feature/InertiaSharedDataTest.php::authenticated users receive subscription payment issue when subscription is past due",
         "file": "tests/Feature/InertiaSharedDataTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: compares an address in the answer with route(), which names the test's host and not the Rust server's; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_past_due_plan_asks_for_another_card"
     },
     {
         "id": "tests/Feature/InertiaSharedDataTest.php::authenticated users receive their banking connections in shared props",
@@ -51699,9 +51744,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; taking back a cancellation with Stripe failing"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/ResumeSubscriptionTest.php::a paid plan set to cancel is resumed",
@@ -51710,9 +51757,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; taking back the cancellation of a paid plan, with the exact request"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/ResumeSubscriptionTest.php::a seeded subscription is never sent to Stripe",
@@ -51721,9 +51770,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; taking back the cancellation of a seeded plan"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/ResumeSubscriptionTest.php::a trial set to cancel is resumed and keeps its trial end",
@@ -51732,9 +51783,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; taking back the cancellation of a trial, with the exact request"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/ResumeSubscriptionTest.php::guests cannot resume a subscription",
@@ -51753,9 +51806,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; taking back a cancellation there is none of"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/ResumeSubscriptionTest.php::only the signed-in user's own subscription can be resumed",
@@ -51764,9 +51819,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_the_users_own_subscription_is_resumed"
     },
     {
         "id": "tests/Feature/RoadmapTest.php::nothing public points at the roadmap page any more",
@@ -57425,9 +57481,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the portal of users Stripe does not know"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionTest.php::billing portal skips stripe customer creation when user already has a stripe id",
@@ -57436,9 +57494,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the portal of users Stripe knows"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionTest.php::cancel route redirects to paywall",
@@ -57951,9 +58011,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: covered by another test: rust/tests/billing_parity.rs; the page of a payment Stripe does not have"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Subscriptions/CashierPaymentPageTest.php::it is open to guests and signed-in users alike",
@@ -57961,9 +58023,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_payment_page_never_leads_out_of_the_app"
     },
     {
         "id": "tests/Feature/Subscriptions/CashierPaymentPageTest.php::it preselects the source type the redirect names when the intent allows it",
@@ -57971,9 +58034,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: covered by another test: rust/tests/billing_parity.rs; the page with every source type"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Subscriptions/CashierPaymentPageTest.php::it refuses a redirect to another host or scheme",
@@ -57981,9 +58046,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: covered by another test: rust/tests/billing_parity.rs; the page with redirects to other hosts and schemes"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Subscriptions/CashierPaymentPageTest.php::it says the last attempt failed when Stripe redirects back with a failure",
@@ -57991,9 +58058,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: covered by another test: rust/tests/billing_parity.rs; the page with redirect_status"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Subscriptions/CashierPaymentPageTest.php::it sends the back button to a same-host redirect",
@@ -58001,9 +58070,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "mocks"
+            "mocks",
+            "override: covered by another test: rust/tests/billing_parity.rs; the page with redirects to the app"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Subscriptions/CashierPaymentPageTest.php::it shows the payment with its amount and the intent the page needs",
@@ -58012,9 +58083,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the whole page, what its script is given and its amount"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Subscriptions/LatamCheckoutTest.php::a latam checkout does not apply the lead promotion code issued for the standard price",
@@ -58049,9 +58122,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the move to standard of monthly and yearly subscribers"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Subscriptions/LatamCheckoutTest.php::a signed-in user gets the tier they were assigned, not a timezone list",
@@ -58070,9 +58145,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the move to standard with the payment left to confirm"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Subscriptions/LatamCheckoutTest.php::a user offered latam can still buy the standard price",
@@ -58114,11 +58191,12 @@
         "id": "tests/Feature/Subscriptions/LatamCheckoutTest.php::billing offers the standard plan only to a latam subscriber",
         "file": "tests/Feature/Subscriptions/LatamCheckoutTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: warms PHP's in-memory cache with Stripe's price map, which never reaches the Rust server; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "billing_offers_the_standard_plan_only_to_a_latam_subscriber"
     },
     {
         "id": "tests/Feature/Subscriptions/LatamCheckoutTest.php::nothing about latam is shared while the switch is off",
@@ -58151,9 +58229,11 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_parity.rs; the move to standard, with the exact requests"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Subscriptions/LatamCheckoutTest.php::the swap is refused to a user with no subscription",
@@ -58162,9 +58242,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the move to standard without a subscription"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Subscriptions/LatamCheckoutTest.php::the swap is refused to anyone not on latam",
@@ -58173,9 +58255,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the move to standard from any other price or status"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Subscriptions/LatamCheckoutTest.php::with the switch off everyone checks out at the standard price",

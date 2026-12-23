@@ -34,6 +34,21 @@ pub async fn price_id(lookup_key: &str) -> laravel::Result<Option<String>> {
     Ok(id)
 }
 
+/// [`price_id`], failing for a key without a price: charging something else instead is never the
+/// right fallback.
+///
+/// # Errors
+///
+/// As [`price_id`], and with a 500 when Stripe has no such price.
+pub async fn price_id_or_fail(lookup_key: &str) -> laravel::Result<String> {
+    price_id(lookup_key).await?.ok_or_else(|| {
+        laravel::abort_with(
+            500,
+            format!("Stripe price not found for lookup key '{lookup_key}'. Run `php artisan stripe:sync-prices`."),
+        )
+    })
+}
+
 /// `Cashier::stripe()->prices->all(['lookup_keys' => [$key], 'limit' => 1])->data[0]->id ?? null`.
 async fn fetch_price_id(lookup_key: &str) -> laravel::Result<Option<String>> {
     let prices = Stripe::new()

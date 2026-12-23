@@ -5,11 +5,10 @@ use laravel::time::{Dates, Timestamp, ToSpan};
 
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Subscription, User, php_date};
+use crate::services::stripe_checkout::payment_page_url;
 
 /// A row of `failed_invoices`: a subscription invoice Stripe could not collect, as the dunning
 /// emails and the in-app payment banner need it, kept in step from Stripe's webhooks.
-///
-/// TODO(D6): `confirmationUrl`, which needs Cashier's payment route.
 #[model]
 pub struct FailedInvoice {
     pub id: Uuid,
@@ -61,6 +60,15 @@ impl FailedInvoice {
     #[must_use]
     pub fn awaiting_confirmation() -> Condition {
         Self::action_required_at.is_not_null() & Self::payment_intent_id.is_not_null()
+    }
+
+    /// The page where the user confirms the payment with their bank, which sends them back to the
+    /// billing settings: `confirmationUrl()`. None without a payment to confirm.
+    #[must_use]
+    pub fn confirmation_url(&self) -> Option<String> {
+        self.payment_intent_id
+            .as_deref()
+            .map(|id| payment_page_url(id, &laravel::url::to("/settings/billing")))
     }
 }
 

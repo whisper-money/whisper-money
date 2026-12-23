@@ -62,14 +62,7 @@ pub async fn show(
         laravel::abort!(400, "Invalid plan selected");
     };
 
-    let lookup_key = pricing::lookup_key(plan, tier);
-    // Charging something else instead is never the right fallback.
-    let Some(price_id) = stripe_prices::price_id(lookup_key).await? else {
-        laravel::abort!(
-            500,
-            "Stripe price not found for lookup key '{lookup_key}'. Run `php artisan stripe:sync-prices`."
-        );
-    };
+    let price_id = stripe_prices::price_id_or_fail(pricing::lookup_key(plan, tier)).await?;
 
     // A return left by an earlier checkout must not send this one, if canceled, into the wizard.
     session.forget(RETURN_SESSION_KEY);
