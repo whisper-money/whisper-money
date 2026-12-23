@@ -40,7 +40,8 @@ pub use gates::{
 pub use handle_inertia_requests::{HandleInertiaRequests, SIDEBAR_COOKIE, pin_language};
 pub use language::{current_language, set_locale};
 pub use last_active::track_last_active_at;
-pub use mcp::{authenticate_mcp_oauth, throttle_mcp};
-
+pub use mcp::{
+    authenticate_mcp_oauth, authenticate_mcp_token, throttle_mcp, validate_mcp_headers, validate_mcp_origin,
+};
 pub use shared_accounts::{block_demo, block_shared, block_shared_account_hijacks};
 pub use unrouted_paths::reject_unrouted_paths;

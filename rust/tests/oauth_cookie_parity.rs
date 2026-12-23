@@ -24,7 +24,7 @@ fn with_phps_key() -> Application {
         .create()
 }
 
-/// Rust's answer as the fixture records PHP's. Past the guard, the MCP server isn't ported: a `501`.
+/// Rust's answer as the fixture records PHP's.
 async fn seen(request: laravel::testing::TestRequest, scenario: &Value) -> Value {
     let mut request = request;
     for (name, value) in scenario["headers"].as_object().expect("headers") {
@@ -36,7 +36,7 @@ async fn seen(request: laravel::testing::TestRequest, scenario: &Value) -> Value
     let response = request.await;
 
     match response.status().as_u16() {
-        200 | 501 => json!({ "status": 200 }),
+        200 => json!({ "status": 200 }),
         status => json!({
             "status": status,
             "challenge": response.header("www-authenticate"),
@@ -109,11 +109,12 @@ async fn the_cookie_rust_sets_opens_the_mcp_server_with_its_csrf_token(app: Appl
     let csrf = sent("XSRF-TOKEN").replace("%3D", "=");
     let ping = || {
         app.post("/mcp/oauth")
+            .body(r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#)
             .header("Accept", "application/json")
             .header("Cookie", cookie.as_str())
     };
 
-    ping().header("X-XSRF-TOKEN", csrf).await.assert_status(501);
+    ping().header("X-XSRF-TOKEN", csrf).await.assert_ok();
     ping().await.assert_unauthorized();
 
     Ok(())

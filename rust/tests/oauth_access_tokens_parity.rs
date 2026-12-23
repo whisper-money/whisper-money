@@ -74,8 +74,8 @@ async fn call_api(app: &Application, scenario: &Value, ip: Ipv4Addr) -> laravel:
     Ok(seen)
 }
 
-/// Rust's answer as the fixture records PHP's: past the token check it is the MCP server's (which
-/// isn't ported, a `501`), and a `403` for a client that doesn't take JSON is a page.
+/// Rust's answer as the fixture records PHP's: past the token check it is the MCP server's
+/// (`mcp_parity.rs`), and a `403` for a client that doesn't take JSON is a page.
 async fn call_mcp(app: &Application, scenario: &Value) -> Value {
     let response = app
         .post("/mcp/oauth")
@@ -84,7 +84,7 @@ async fn call_mcp(app: &Application, scenario: &Value) -> Value {
         .header("Content-Type", "application/json")
         .body(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#)
         .await;
-    if response.status().as_u16() == 501 {
+    if response.status().as_u16() == 200 {
         return json!({ "status": 200 });
     }
     let mut seen = seen(&response);

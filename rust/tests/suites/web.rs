@@ -47,6 +47,10 @@ mod encryption;
 mod features;
 #[path = "../hashing.rs"]
 mod hashing;
+#[path = "../mcp.rs"]
+mod mcp;
+#[path = "../mcp_parity.rs"]
+mod mcp_parity;
 #[path = "../mysql_date_parity.rs"]
 mod mysql_date_parity;
 #[path = "../oauth_access_tokens_parity.rs"]
