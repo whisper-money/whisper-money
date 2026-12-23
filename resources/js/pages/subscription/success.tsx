@@ -114,7 +114,7 @@ export default function Success() {
                         back in the wizard, which sets it up. */}
                     {continueUrl
                         ? __(
-                              'Nothing to sync yet — the wizard sets that up from here, so there’s no need to go looking in Settings.',
+                              'Nothing to sync yet — the wizard sets that up from here, so there’s no need to go looking in Connections.',
                           )
                         : __(
                               'Banks sync a few times a day. To pull yours in right now, go to Connections.',

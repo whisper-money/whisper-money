@@ -1,4 +1,3 @@
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import {
     Drawer,
@@ -85,9 +84,9 @@ function EntryRow({
             )}
             <UserMenuEntryMeta entry={entry} className={META_CLASS} />
             {actionRequired && (
-                <Badge variant="warning" className="ml-auto tabular-nums">
+                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-warning px-1 text-xs font-medium text-warning-foreground tabular-nums">
                     {actionRequired}
-                </Badge>
+                </span>
             )}
         </UserMenuEntryElement>
     );

@@ -14,7 +14,7 @@
 
 {{ __('If the button does not work, open Connections in Whisper Money and reconnect :provider from there.', ['provider' => $providerName]) }}
 @else
-{{ __('To fix this, generate a new API token from your :provider account and update it in your connection settings.', ['provider' => $providerName]) }}
+{{ __('To fix this, generate a new API token from your :provider account and update it in Connections.', ['provider' => $providerName]) }}
 
 <x-mail::button :url="$actionUrl">
 {{ __('Update Credentials') }}

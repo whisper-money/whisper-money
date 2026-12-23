@@ -64,7 +64,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                 // corner instead of hiding with the title.
                                 <SidebarMenuBadge
                                     aria-hidden="true"
-                                    className="rounded-full bg-warning text-warning-foreground group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:text-[10px] peer-hover/menu-button:text-warning-foreground peer-data-[active=true]/menu-button:text-warning-foreground"
+                                    className="rounded-full bg-warning text-warning-foreground group-data-[collapsible=icon]:-top-1! group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:text-[10px] peer-hover/menu-button:text-warning-foreground peer-data-[active=true]/menu-button:text-warning-foreground"
                                     data-test="connections-action-required"
                                 >
                                     {actionRequired.count}
