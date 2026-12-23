@@ -60,6 +60,18 @@ the prefix, PHP's workers take the web's jobs and fail them.
 
 After deploying PHP migrations, the container goes on with the schema it checked when it started.
 
+## Rehearsing on a copy of a database
+
+`rust/scripts/f4-local-rehearsal.sh up <dump.gz> [env-file]` loads a gzipped mysqldump of one
+database into a MySQL 8.0 of its own and runs this image against it. It runs `schema:check` and
+`migrate:status`, starts the server with the start-up migrations on (workers and scheduler off),
+and fails if that `migrate` changed the schema or the recorded migrations. Mail goes to the log,
+the Stripe, bank, AI, mail provider, Discord and Sentry keys are blank, and both containers sit on
+an internal Docker network, so the server reaches nothing outside the machine. The dump and the
+env file (`~/.cache/wm-qa/f4/prod.env` by default, mode `600`, with production's `APP_KEY` and
+`PASSPORT_*` keys) stay in `~/.cache/wm-qa/f4`, never in the repository. `down` removes the
+containers with their data and deletes the dump (`--keep-dump` keeps it for another `up`).
+
 ## Settings
 
 The variables are the PHP app's. These have to change, and the container refuses to start with
