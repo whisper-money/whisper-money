@@ -55,6 +55,8 @@ mod hashing;
 mod mcp;
 #[path = "../mcp_parity.rs"]
 mod mcp_parity;
+#[path = "../mcp_read_tools_parity.rs"]
+mod mcp_read_tools_parity;
 #[path = "../mysql_date_parity.rs"]
 mod mysql_date_parity;
 #[path = "../oauth_access_tokens_parity.rs"]

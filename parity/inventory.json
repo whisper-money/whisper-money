@@ -122,7 +122,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/services/transaction_aggregator.rs:484"
+            "rust_ref": "rust/src/http/handlers/api_v1/transaction_aggregates.rs:61"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\AutomationRuleResource",
@@ -163,7 +163,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:444"
+            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:445"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\BudgetResource",
@@ -208,7 +208,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:375"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:391"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CashflowPeriodResource",
@@ -230,7 +230,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:351"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:367"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CashflowResource",
@@ -245,7 +245,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:351"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:367"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CategoryAmountResource",
@@ -264,7 +264,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:419"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:435"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CategoryResource",
@@ -304,7 +304,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:215"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:213"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\LabelAmountResource",
@@ -320,7 +320,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:184"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:182"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\LabelResource",
@@ -357,7 +357,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:237"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:234"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\NetWorthPointResource",
@@ -370,7 +370,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:66"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:64"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\NetWorthResource",
@@ -387,7 +387,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:66"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:64"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\RuleApplicationResource",
@@ -434,7 +434,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:603"
+            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:611"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\SpaceResource",
@@ -464,7 +464,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:149"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:147"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\SpendingByLabelResource",
@@ -480,7 +480,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:184"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:182"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\TransactionAggregateResource",
@@ -523,7 +523,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:303"
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:312"
         },
         {
             "id": "command:achievements:sweep",
@@ -4907,7 +4907,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:184"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:182"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\ApplyAutomationRuleRequest",
@@ -5011,7 +5011,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:66"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:64"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\ReplaceTransactionLabelsRequest",
@@ -5058,7 +5058,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:149"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:147"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\SplitTransactionRequest",
@@ -9638,8 +9638,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/transactions.rs:134"
         },
         {
             "id": "mcp:tool:apply_automation_rule",
@@ -10629,8 +10629,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/mcp/tools/analytics.rs:153"
         },
         {
             "id": "mcp:tool:get_credit_card_usage",
@@ -10650,8 +10650,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/analytics.rs:202"
         },
         {
             "id": "mcp:tool:get_forecast",
@@ -10689,8 +10689,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/forecast.rs:21"
         },
         {
             "id": "mcp:tool:get_monthly_savings",
@@ -10710,8 +10710,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/analytics.rs:233"
         },
         {
             "id": "mcp:tool:get_net_worth",
@@ -10752,8 +10752,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/mcp/tools/analytics.rs:176"
         },
         {
             "id": "mcp:tool:get_widget",
@@ -10876,7 +10876,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/listings.rs:57"
+            "rust_ref": "rust/src/mcp/tools/listings.rs:52"
         },
         {
             "id": "mcp:tool:list_achievements",
@@ -10897,7 +10897,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/listings.rs:213"
+            "rust_ref": "rust/src/mcp/tools/listings.rs:208"
         },
         {
             "id": "mcp:tool:list_automation_rules",
@@ -10923,7 +10923,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/listings.rs:166"
+            "rust_ref": "rust/src/mcp/tools/listings.rs:161"
         },
         {
             "id": "mcp:tool:list_budgets",
@@ -10943,8 +10943,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/planning.rs:15"
         },
         {
             "id": "mcp:tool:list_categories",
@@ -10970,7 +10970,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/listings.rs:104"
+            "rust_ref": "rust/src/mcp/tools/listings.rs:99"
         },
         {
             "id": "mcp:tool:list_dashboards",
@@ -11017,7 +11017,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/listings.rs:135"
+            "rust_ref": "rust/src/mcp/tools/listings.rs:130"
         },
         {
             "id": "mcp:tool:list_savings_goals",
@@ -11042,8 +11042,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/planning.rs:58"
         },
         {
             "id": "mcp:tool:list_spaces",
@@ -11064,7 +11064,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/listings.rs:29"
+            "rust_ref": "rust/src/mcp/tools/listings.rs:25"
         },
         {
             "id": "mcp:tool:merge_transaction_splits",
@@ -11318,8 +11318,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/transactions.rs:27"
         },
         {
             "id": "mcp:tool:set_widget_state",
@@ -11391,8 +11391,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/mcp/tools/analytics.rs:52"
         },
         {
             "id": "mcp:tool:spending_by_label",
@@ -11425,8 +11425,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/analytics.rs:102"
         },
         {
             "id": "mcp:tool:split_transaction",
@@ -14841,7 +14841,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:215"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:213"
         },
         {
             "id": "route:GET /api/v1/analytics/monthly-savings",
@@ -14861,7 +14861,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:237"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:234"
         },
         {
             "id": "route:GET /api/v1/analytics/net-worth",
@@ -14881,7 +14881,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:66"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:64"
         },
         {
             "id": "route:GET /api/v1/analytics/spending-by-category",
@@ -14901,7 +14901,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:149"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:147"
         },
         {
             "id": "route:GET /api/v1/analytics/spending-by-label",
@@ -14921,7 +14921,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:184"
+            "rust_ref": "rust/src/http/handlers/api_v1/analytics.rs:182"
         },
         {
             "id": "route:GET /api/v1/automation-rules",

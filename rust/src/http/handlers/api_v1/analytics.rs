@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::input::{ApiInput, Rule, Validator, date, date_format, on_or_after_from, uuid_value};
 use super::savings_goals::current_month;
@@ -23,7 +23,7 @@ use crate::services::savings_goals::monthly;
 use crate::support::dates::year_month;
 
 /// `AnalyticsRangeRequest::DEFAULT_MAX_MONTHS`: every month a range touches is walked through.
-const DEFAULT_MAX_MONTHS: i32 = 120;
+pub(crate) const DEFAULT_MAX_MONTHS: i32 = 120;
 
 /// The period's income and expenses next to the period before, where the money came from and went,
 /// and the monthly trend. The range can touch at most 24 months, one trend row each.
@@ -34,10 +34,8 @@ pub async fn cashflow(Authenticated(user): Authenticated<User>, request: Request
     let mut validator = range_rules(&input);
     let period = validated_period(&mut validator, &input, MAX_TREND_MONTHS)?;
 
-    let summary = cashflow_analytics::summary(&user, period).await?;
-    let sankey = cashflow_analytics::sankey(&user, period, None, None).await?;
-    let (from, to) = (period.from.date(), period.to.date());
-    let trend = cashflow_analytics::trend(&user, from.first_of_month(), to.last_of_month(), None).await?;
+    let cashflow = cashflow_analytics::for_range(&user, period).await?;
+    let (summary, sankey) = (&cashflow["summary"], &cashflow["sankey"]);
 
     Ok(Json(json!({
         "data": {
@@ -52,7 +50,7 @@ pub async fn cashflow(Authenticated(user): Authenticated<User>, request: Request
                 "total_income": sankey["total_income"],
                 "total_expense": sankey["total_expense"],
             },
-            "trend": trend,
+            "trend": cashflow["trend"]["data"],
         },
     })))
 }
@@ -230,13 +228,20 @@ pub async fn credit_card_usage(Authenticated(user): Authenticated<User>) -> lara
     })))
 }
 
-/// This month's saving across the running monthly goals, and how last month went
-/// (`CurrentMonthSavings::forUser`).
+/// This month's saving across the running monthly goals, and how last month went.
 // @parity route:GET /api/v1/analytics/monthly-savings
 // @parity api-resource:App\Http\Resources\V1\MonthlySavingsResource
 pub async fn monthly_savings(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
+    let mut data = Map::from_iter([("currency".to_owned(), json!(user.currency_code))]);
+    data.extend(current_month_savings(&user).await?);
+
+    Ok(Json(json!({ "data": data })))
+}
+
+/// `CurrentMonthSavings::forUser`: `{month, saved, target, days_left, goals, last_month}`.
+pub(crate) async fn current_month_savings(user: &User) -> laravel::Result<Map<String, Value>> {
     let today = user.local_today();
-    let goals = monthly::running_goals(&user).await?;
+    let goals = monthly::running_goals(user).await?;
     let added_up: Vec<&Value> = goals
         .iter()
         .map(|goal| &goal["monthly"]["current"])
@@ -249,21 +254,28 @@ pub async fn monthly_savings(Authenticated(user): Authenticated<User>) -> larave
             .sum::<i64>()
     };
 
-    Ok(Json(json!({
-        "data": {
-            "currency": user.currency_code,
-            "month": year_month(today),
-            "saved": sum("saved"),
-            "target": sum("target"),
-            "days_left": i32::from(today.days_in_month()) - i32::from(today.day()) + 1,
-            "goals": goals.iter().map(|goal| json!({
+    let goals: Vec<Value> = goals
+        .iter()
+        .map(|goal| {
+            json!({
                 "id": goal["id"],
                 "name": goal["name"],
                 "current": current_month(&goal["monthly"]["current"]),
-            })).collect::<Vec<_>>(),
-            "last_month": monthly::last_month(&user).await?,
-        },
-    })))
+            })
+        })
+        .collect();
+
+    Ok(Map::from_iter([
+        ("month".to_owned(), json!(year_month(today))),
+        ("saved".to_owned(), json!(sum("saved"))),
+        ("target".to_owned(), json!(sum("target"))),
+        (
+            "days_left".to_owned(),
+            json!(i32::from(today.days_in_month()) - i32::from(today.day()) + 1),
+        ),
+        ("goals".to_owned(), json!(goals)),
+        ("last_month".to_owned(), json!(monthly::last_month(user).await?)),
+    ]))
 }
 
 /// A partial or archived month is shown, never added up.
@@ -275,7 +287,7 @@ fn is_unjudged(status: &Value) -> bool {
 }
 
 /// `AnalyticsRangeRequest::rules`: a `from` and a `to`, written `Y-m-d`, in order.
-fn range_rules<'a>(input: &'a ApiInput) -> Validator<'a> {
+pub(crate) fn range_rules<'a>(input: &'a ApiInput) -> Validator<'a> {
     let mut validator = Validator::new(input);
     validator
         .field("from", &[Rule::Required, Rule::Check(&date), Rule::Check(&date_format)])
@@ -294,7 +306,11 @@ fn range_rules<'a>(input: &'a ApiInput) -> Validator<'a> {
 
 /// The rules' verdict, then the `after` hook's refusal of a range touching more than `max_months`
 /// calendar months, under `to`; the period on success.
-fn validated_period(validator: &mut Validator<'_>, input: &ApiInput, max_months: i32) -> laravel::Result<Period> {
+pub(crate) fn validated_period(
+    validator: &mut Validator<'_>,
+    input: &ApiInput,
+    max_months: i32,
+) -> laravel::Result<Period> {
     if validator.passes()
         && let Some((from, to)) = range_of(input)
         && months_touched(from, to) > max_months

@@ -187,6 +187,62 @@ pub async fn present(
     })
 }
 
+/// The forecast for readers without the page (`overview`): what the MCP's `get_forecast` answers
+/// from.
+pub struct ForecastOverview {
+    pub today: Date,
+    pub is_pro: bool,
+    /// `None` when the forecast includes no account.
+    pub context: Option<ForecastContext>,
+    /// The accounts to show: every one included, or the one asked for.
+    pub accounts: Vec<Account>,
+    /// The accounts' total, when none was asked for ([`all_accounts::present`]).
+    pub all: Option<Value>,
+}
+
+/// Every account the forecast includes, or `account` alone, over the months the user sees. `None`
+/// when `account` is not one of them.
+///
+/// # Errors
+///
+/// Fails when the plan, the rates or the history can't be read.
+pub async fn overview(
+    user: &User,
+    space_id: Uuid,
+    account: Option<&str>,
+    horizon: i32,
+) -> laravel::Result<Option<ForecastOverview>> {
+    let today = user.local_today();
+    let is_pro = user.has_pro_plan().await?;
+    let settings = plan::settings(user.id, space_id).await?;
+    let included = plan::included(user.id, space_id, &settings).await?;
+    let mut accounts = included.clone();
+    if let Some(id) = account {
+        accounts.retain(|account| account.id.to_string() == id);
+        if accounts.is_empty() {
+            return Ok(None);
+        }
+    }
+
+    let context = if accounts.is_empty() {
+        None
+    } else {
+        Some(ForecastContext::build(user, space_id, today, included, horizon, is_pro).await?)
+    };
+    let all = match &context {
+        Some(context) if account.is_none() => Some(all_accounts::present(context).await?),
+        _ => None,
+    };
+
+    Ok(Some(ForecastOverview {
+        today,
+        is_pro,
+        context,
+        accounts,
+        all,
+    }))
+}
+
 /// Which view the page shows. Asked for, `all`, `mine` (`all` in its place when no account is
 /// day-to-day money) or one account. By default the day-to-day money: the only such account,
 /// "Available money" when it leaves projection-only accounts out, else every account together;

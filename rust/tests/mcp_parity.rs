@@ -5,6 +5,7 @@
 use app::models::McpToolCall;
 use base64::Engine as _;
 use laravel::http::Method;
+use laravel::http::client as http;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -18,6 +19,7 @@ fn as_the_fixture() -> Application {
     app::testing::configure()
         .with_env("APP_URL", "https://app.whisper.test")
         .with_env("SUBSCRIPTIONS_ENABLED", "false")
+        .with_env("FEATURE_STORE", "database")
         .create()
 }
 
@@ -72,6 +74,8 @@ async fn send(app: &Application, call: &Value) -> Value {
 
 #[laravel::test(app = as_the_fixture)]
 async fn the_server_answers_each_message_as_laravel_mcp_does(app: Application) -> laravel::Result<()> {
+    // The forecast converts between currencies, and PHP had no rate.
+    let _rates = http::fake().with("*", http::response().status(404));
     let worlds: Vec<Value> = serde_json::from_str(FIXTURE).expect("the fixture");
     let mut mismatches = Vec::new();
     let mut compared = 0;

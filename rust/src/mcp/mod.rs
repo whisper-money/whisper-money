@@ -17,8 +17,9 @@ use serde_json::{Map, Value, json};
 
 use crate::http::handlers::api_v1::input::{ApiInput, Rule, Validator};
 use crate::models::User;
+use crate::services::forecast::audience;
 use crate::support::php_json::{self, Flags};
-use message::{Call, INVALID_PARAMS, METHOD_NOT_FOUND, Message, RpcError};
+use message::{Call, INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, Message, RpcError};
 use tool::Tool;
 
 const INSTRUCTIONS: &str = include_str!("../../resources/mcp/instructions.md");
@@ -93,11 +94,16 @@ async fn result(call: &Call, user: &User) -> Result<Value, RpcError> {
             "instructions": INSTRUCTIONS.trim_end(),
         })),
         "tools/list" => {
-            let tools = tools::ALL.iter().map(|tool| tool.definition()).collect();
+            let forecasts = forecasts(call, user).await?;
+            let tools = tools::ALL
+                .iter()
+                .filter(|tool| forecasts || !tool.needs_forecast)
+                .map(|tool| tool.definition())
+                .collect();
 
             pagination::page(call, "tools", tools)
         }
-        "tools/call" => Ok(tool_named(call)?.call(user, arguments).await),
+        "tools/call" => Ok(tool_named(call, user).await?.call(user, arguments).await),
         "resources/list" => pagination::page(call, "resources", Vec::new()),
         "resources/templates/list" => pagination::page(call, "resourceTemplates", Vec::new()),
         "resources/read" => Err(unknown_resource(call)?),
@@ -121,14 +127,23 @@ fn server_info() -> Value {
     json!({ "name": "Whisper Money", "version": "1.0.0" })
 }
 
-fn tool_named(call: &Call) -> Result<&'static Tool, RpcError> {
+async fn tool_named(call: &Call, user: &User) -> Result<&'static Tool, RpcError> {
     let name = text_param(call, "name")?.ok_or_else(|| call.error(INVALID_PARAMS, "Missing [name] parameter."))?;
+    let tool = tools::ALL.iter().copied().find(|tool| tool.name == name);
 
-    tools::ALL
-        .iter()
-        .copied()
-        .find(|tool| tool.name == name)
-        .ok_or_else(|| call.error(INVALID_PARAMS, format!("Tool [{name}] not found.")))
+    match tool {
+        Some(tool) if !tool.needs_forecast || forecasts(call, user).await? => Ok(tool),
+        _ => Err(call.error(INVALID_PARAMS, format!("Tool [{name}] not found."))),
+    }
+}
+
+/// Whether the user has the forecast.
+async fn forecasts(call: &Call, user: &User) -> Result<bool, RpcError> {
+    audience::is_active(user).await.map_err(|error| {
+        laravel::report(error);
+
+        call.error(INTERNAL_ERROR, "Something went wrong while processing the request.")
+    })
 }
 
 /// Why a resource can't be read: none is ported.
