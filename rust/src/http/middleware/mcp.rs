@@ -191,6 +191,7 @@ fn refused(status: StatusCode, body: &Value) -> Response {
 
 /// Lets a request through as the user of its personal access token, which must carry `mcp:read`: an
 /// API token gets a `403`.
+// @parity middleware:alias:abilities
 #[middleware]
 pub async fn authenticate_mcp_token(mut request: Request, next: Next) -> laravel::Result<Response> {
     let token = match request.bearer_token() {
