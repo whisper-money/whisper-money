@@ -43,6 +43,10 @@ pub const UNPAID_STATUSES: [&str; 3] = [
     stripe_status::INCOMPLETE,
 ];
 
+/// The statuses of a subscription still billed for its renewals: `past_due` while Stripe retries one,
+/// `active` otherwise.
+pub const BILLING_STATUSES: [&str; 2] = [stripe_status::PAST_DUE, stripe_status::ACTIVE];
+
 /// The `stripe_id` prefixes of the subscriptions the seeders make up (demo, press, e2e), which
 /// Stripe has never heard of.
 pub const SEEDED_PREFIXES: [&str; 3] = ["sub_demo_", "sub_press_", "sub_e2e_"];
@@ -52,6 +56,8 @@ pub const SEEDED_PREFIXES: [&str; 3] = ["sub_demo_", "sub_press_", "sub_e2e_"];
 /// Stripe pauses with `pause_collection`: the subscription stays `active` and the invoices of the
 /// paused months are voided, so whether the plan is on right now is read from the window stored
 /// here, never from the Stripe status. `pause_resumes_at` is the renewal that ends the pause.
+///
+/// `switches_to_monthly_at` is the renewal on which a yearly plan moves to the monthly price.
 ///
 /// Cashier eager-loads `items` on every query (`$with`), so PHP's `toArray()` always holds them:
 /// load [`Subscription::items`] before serializing one for the wire.
@@ -84,6 +90,8 @@ pub struct Subscription {
     pub pause_starts_at: Option<Timestamp>,
     #[serde(serialize_with = "php_date::serialize")]
     pub pause_resumes_at: Option<Timestamp>,
+    #[serde(serialize_with = "php_date::serialize")]
+    pub switches_to_monthly_at: Option<Timestamp>,
     /// No cast in PHP: it serializes as the database string, `2026-12-09 10:00:00`.
     #[serde(serialize_with = "php_date::serialize_raw")]
     pub refunded_at: Option<Timestamp>,
@@ -234,6 +242,19 @@ impl Subscription {
     #[must_use]
     pub fn has_pause(&self) -> bool {
         self.is_paused() || self.has_scheduled_pause()
+    }
+
+    /// Whether a switch to monthly is on record: still to come, or in its first monthly month, when its
+    /// schedule is still attached and Stripe refuses some changes to the subscription.
+    #[must_use]
+    pub const fn has_monthly_switch(&self) -> bool {
+        self.switches_to_monthly_at.is_some()
+    }
+
+    /// Whether the plan is set to move from yearly to monthly at a renewal still to come.
+    #[must_use]
+    pub fn has_scheduled_monthly_switch(&self) -> bool {
+        self.switches_to_monthly_at.is_some_and(|switches| switches.is_future())
     }
 
     /// The renewal a pause of `months` months starting at `starts_at` ends on, the way Stripe bills

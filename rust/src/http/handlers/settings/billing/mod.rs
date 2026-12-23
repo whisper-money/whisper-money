@@ -2,6 +2,7 @@
 //! what they can do about it.
 
 pub mod cancellation;
+pub mod monthly_switch;
 pub mod pause;
 pub mod portal;
 pub mod resumption;
@@ -17,7 +18,7 @@ use serde_json::{Value, json};
 use crate::config::subscriptions::Subscriptions;
 use crate::models::{Subscription, User, php_date};
 use crate::pricing;
-use crate::services::subscribed_plan;
+use crate::services::{cancellation_offers, subscribed_plan};
 
 // @parity route:GET /settings/billing
 // @parity inertia:settings/billing
@@ -62,6 +63,7 @@ async fn state(user: &User, subscription: &Subscription) -> laravel::Result<Valu
         "standardUpgrade": standard_upgrade.map(|plan| pricing::quote(plan, pricing::DEFAULT_TIER)),
         "canCancel": subscribed_plan::takes_changes(user, subscription).await?,
         "pause": subscribed_plan::pause_details(user).await?,
+        "monthlySwitch": cancellation_offers::scheduled_monthly_switch(user, subscription).await?,
     }))
 }
 

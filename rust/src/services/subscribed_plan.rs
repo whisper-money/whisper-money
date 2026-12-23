@@ -33,17 +33,6 @@ pub async fn of(user: &User, subscription: &Subscription) -> laravel::Result<Opt
         .map(|(tier, plan)| pricing::quote(plan, tier)))
 }
 
-/// What the user's subscription pays each period, or none when Stripe can't tell.
-///
-/// # Errors
-///
-/// Fails when the cache or a setting can't be read.
-pub async fn price_of(user: &User, subscription: &Subscription) -> laravel::Result<Option<f64>> {
-    Ok(tier_and_plan(user, subscription)
-        .await?
-        .map(|(tier, plan)| pricing::price(plan, tier)))
-}
-
 /// Whether the user's subscription pays the regional latam price.
 ///
 /// # Errors
@@ -71,13 +60,14 @@ pub async fn takes_changes(user: &User, subscription: &Subscription) -> laravel:
 
 /// The plan a latam subscriber moves up to at the standard price, which bills over the same period,
 /// or none for anyone else: `SwapLatamToStandard::standardPlanFor()`. Whether latam is still offered
-/// doesn't matter: someone paying it can always leave it.
+/// doesn't matter: someone paying it can always leave it. Not with a switch to monthly on record, whose
+/// schedule would put the latam price back at the renewal.
 ///
 /// # Errors
 ///
 /// Fails when the subscription, the cache or a setting can't be read.
 pub async fn standard_upgrade(user: &User, subscription: &Subscription) -> laravel::Result<Option<&'static str>> {
-    if !takes_changes(user, subscription).await? {
+    if subscription.has_monthly_switch() || !takes_changes(user, subscription).await? {
         return Ok(None);
     }
 

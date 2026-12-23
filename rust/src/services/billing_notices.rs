@@ -37,7 +37,7 @@ const CANCELLED_CLAIMED_FOR: Duration = Duration::from_mins(120);
 
 /// `customer.subscription.trial_will_end`, three days ahead: the date and the first charge, or, for a
 /// trial already set to cancel, what stops that day and how to keep the plan. Nothing for a customer we
-/// don't know or a payload without what the email quotes.
+/// don't know or a payload without the trial's end.
 ///
 /// # Errors
 ///
@@ -60,23 +60,7 @@ pub async fn trial_will_end(payload: &Value) -> laravel::Result<()> {
         return queue_once(claim, EVENT_CLAIMED_FOR, job.dispatch()).await;
     }
 
-    let item_price = &subscription["items"]["data"][0]["price"];
-    let price = if item_price.is_null() {
-        &subscription["plan"]
-    } else {
-        item_price
-    };
-    let amount_in_cents = price["unit_amount"].as_i64().or(price["amount"].as_i64()).unwrap_or(0);
-    if amount_in_cents <= 0 {
-        return Ok(());
-    }
-
-    let job = SendTrialEndingEmailJob {
-        user,
-        trial_ends_at,
-        amount_in_cents,
-        currency: price["currency"].as_str().unwrap_or("eur").to_owned(),
-    };
+    let job = SendTrialEndingEmailJob { user, trial_ends_at };
     queue_once(claim, EVENT_CLAIMED_FOR, job.dispatch()).await
 }
 

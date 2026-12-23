@@ -98,6 +98,7 @@ $stripe = new class($pick, $maybe) implements ClientInterface
         }
         $json = match (true) {
             ($this->maybe)(8) => null,
+            $path === '/v1/invoices/create_preview' => ['id' => 'upcoming_in_1', 'object' => 'invoice', 'customer' => $params['customer'], 'amount_due' => ($this->pick)([599, 359, 5394, 1234567, 0]), 'currency' => ($this->pick)(['eur', 'eur', 'usd', 'gbp', 'jpy', 'brl', 'cop'])],
             $path === '/v1/invoices' => $this->invoices($params),
             $path === '/v1/subscriptions' => ['object' => 'list', 'url' => $path, 'has_more' => ($this->maybe)(50), 'data' => ($this->maybe)(8) ? [] : [[
                 'id' => 'sub_gone', 'object' => 'subscription', 'status' => 'canceled',

@@ -75,18 +75,6 @@ fn drip_off() -> Application {
     app_with(false)
 }
 
-/// PHP had no French for the trial's end when this was recorded. It came with the discounted amounts
-/// (#1653), whose port records this again.
-fn without_french_trial_text(mut mail: Value) -> Value {
-    let subject = mail["subject"].as_str().unwrap_or_default();
-    if subject.starts_with("Votre essai gratuit se termine le") {
-        mail["html"] = Value::Null;
-        mail["text"] = Value::Null;
-    }
-
-    mail
-}
-
 /// The billing emails a step queued, as the fixture names them.
 fn pushed(fake: &QueueFake) -> Vec<Value> {
     macro_rules! pushed_of {
@@ -102,32 +90,26 @@ fn pushed(fake: &QueueFake) -> Vec<Value> {
             })
         };
     }
-    let charge = |at: Timestamp, amount: i64, currency: &str, subscription: Option<&str>| json!({ "at": at.as_second(), "amount": amount, "currency": currency, "subscription": subscription });
     let quiet = |at: Option<Timestamp>| json!({ "at": at.map(Timestamp::as_second), "amount": null, "currency": null, "subscription": null });
 
-    pushed_of!(SendTrialEndingEmailJob, |job| charge(
-        job.trial_ends_at,
-        job.amount_in_cents,
-        &job.currency,
-        None
-    ))
-    .chain(pushed_of!(SendTrialEndingCanceledEmailJob, |job| quiet(Some(
-        job.trial_ends_at
-    ))))
-    .chain(pushed_of!(SendAnnualRenewalEmailJob, |job| charge(
-        job.renews_at,
-        job.amount_in_cents,
-        &job.currency,
-        None
-    )))
-    .chain(pushed_of!(SendSubscriptionResumingEmailJob, |job| charge(
-        job.resumes_at,
-        job.amount_in_cents,
-        &job.currency,
-        Some(&job.subscription.stripe_id)
-    )))
-    .chain(pushed_of!(SendSubscriptionCancelledEmailJob, |job| quiet(None)))
-    .collect()
+    pushed_of!(SendTrialEndingEmailJob, |job| quiet(Some(job.trial_ends_at)))
+        .chain(pushed_of!(SendTrialEndingCanceledEmailJob, |job| quiet(Some(
+            job.trial_ends_at
+        ))))
+        .chain(pushed_of!(SendAnnualRenewalEmailJob, |job| json!({
+            "at": job.renews_at.as_second(),
+            "amount": job.amount_in_cents,
+            "currency": job.currency,
+            "subscription": null,
+        })))
+        .chain(pushed_of!(SendSubscriptionResumingEmailJob, |job| json!({
+            "at": job.resumes_at.as_second(),
+            "amount": null,
+            "currency": null,
+            "subscription": job.subscription.stripe_id,
+        })))
+        .chain(pushed_of!(SendSubscriptionCancelledEmailJob, |job| quiet(None)))
+        .collect()
 }
 
 /// Runs a queued email from the rows as they are now, as the queue reads them again. It `goes_well`
@@ -142,13 +124,7 @@ async fn run(app: &Application, job: &Value, goes_well: bool) -> laravel::Result
 
     let result = if class == SendTrialEndingEmailJob::PHP_CLASS {
         let trial_ends_at = at();
-        let job = SendTrialEndingEmailJob {
-            user,
-            trial_ends_at,
-            amount_in_cents,
-            currency,
-        };
-        app.job(job).await
+        app.job(SendTrialEndingEmailJob { user, trial_ends_at }).await
     } else if class == SendTrialEndingCanceledEmailJob::PHP_CLASS {
         let trial_ends_at = at();
         app.job(SendTrialEndingCanceledEmailJob { user, trial_ends_at }).await
@@ -173,8 +149,6 @@ async fn run(app: &Application, job: &Value, goes_well: bool) -> laravel::Result
             user,
             subscription,
             resumes_at,
-            amount_in_cents,
-            currency,
         };
         app.job(job).await
     } else {
@@ -268,7 +242,7 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
                 "said": said,
                 "sent": asked.iter().map(seen).collect::<Vec<_>>(),
                 "pushed": sorted(pushed(&queue)),
-                "mails": sorted(mails.into_iter().map(without_french_trial_text).collect()),
+                "mails": sorted(mails),
                 "logs": logs(user_id).await?,
             });
 
@@ -280,7 +254,7 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
                     request
                 }).collect::<Vec<_>>(),
                 "pushed": sorted(list("pushed")),
-                "mails": sorted(list("mails").into_iter().map(php_mail).map(without_french_trial_text).collect()),
+                "mails": sorted(list("mails").into_iter().map(php_mail).collect()),
                 "logs": step["logs"],
             });
             let label = format!("scenario {number}, step {index} ({})", step["kind"]);

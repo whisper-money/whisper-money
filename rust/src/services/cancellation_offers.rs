@@ -57,6 +57,29 @@ pub async fn extendable_canceled_trial(user: &User) -> laravel::Result<Option<Su
     }
 }
 
+/// A switch to monthly still to come, as the billing page shows it: the renewal it happens on, and the
+/// monthly price of the tier (null when it is unknown): `scheduledMonthlySwitch()`.
+///
+/// # Errors
+///
+/// Fails when the cache or a setting can't be read.
+pub async fn scheduled_monthly_switch(user: &User, subscription: &Subscription) -> laravel::Result<Option<Value>> {
+    let Some(switches_at) = subscription.switches_to_monthly_at.filter(Timestamp::is_future) else {
+        return Ok(None);
+    };
+    if subscription.on_grace_period() {
+        return Ok(None);
+    }
+    let yearly = subscribed_plan::tier_and_plan(user, subscription)
+        .await?
+        .filter(|(_, plan)| *plan == YEARLY);
+
+    Ok(Some(json!({
+        "switchesAt": php_date::iso8601(switches_at),
+        "price": yearly.map(|(tier, _)| php_json_float(pricing::price(MONTHLY, tier))),
+    })))
+}
+
 /// The offers one request makes a user on their subscription, which Stripe is asked about once.
 pub struct CancellationOffers<'a> {
     user: &'a User,
@@ -83,8 +106,9 @@ impl<'a> CancellationOffers<'a> {
     /// what it would have to confirm isn't offered.
     pub async fn matching(&self, reason: CancellationReason) -> laravel::Result<Vec<Value>> {
         // With a pause set, Stripe voids every invoice until it ends: the yearly switch would hand out
-        // a free year, and a discount would be spent on voided months.
-        if self.subscription.has_pause() {
+        // a free year, and a discount would be spent on voided months. With a switch to monthly on record a
+        // schedule manages the subscription: Stripe refuses some changes, and it would undo others.
+        if self.subscription.has_pause() || self.subscription.has_monthly_switch() {
             return Ok(Vec::new());
         }
 
@@ -96,10 +120,13 @@ impl<'a> CancellationOffers<'a> {
             CancellationReason::MissingFeature
             | CancellationReason::BankConnectionProblems
             | CancellationReason::TooComplex => vec![json!({ "offer": CancellationOffer::Support })],
-            // A trial gets more time, a paid plan a pause: at most one of the two applies.
+            // A trial gets more time, a paid monthly plan a pause, a paid yearly one the way out of
+            // another year: at most one of the three applies.
             CancellationReason::NotUsingEnough => {
                 let extension = self.trial_extension().await?;
-                extension.into_iter().chain(self.pause().await?).collect()
+                let pause = self.pause().await?;
+                let monthly = self.switch_to_monthly().await?;
+                extension.into_iter().chain(pause).chain(monthly).collect()
             }
             // Not something an offer answers: straight on to the confirmation.
             CancellationReason::JustTrying
@@ -267,6 +294,51 @@ impl<'a> CancellationOffers<'a> {
         Ok((pricing::price(YEARLY, tier) < pricing::price(MONTHLY, tier) * 12.0).then_some(tier))
     }
 
+    /// The move from the yearly plan to the monthly one at the next renewal, for someone who isn't using
+    /// the app enough to commit to another year.
+    async fn switch_to_monthly(&self) -> laravel::Result<Option<Value>> {
+        let Some((tier, switches_at)) = self.monthly_switch().await? else {
+            return Ok(None);
+        };
+
+        Ok(Some(json!({
+            "offer": CancellationOffer::SwitchToMonthly,
+            "switchesAt": php_date::iso8601(switches_at),
+            "price": php_json_float(pricing::price(MONTHLY, tier)),
+            "yearlyPrice": php_json_float(pricing::price(YEARLY, tier)),
+        })))
+    }
+
+    /// The tier whose monthly plan a paid yearly subscriber can move to, the one they pay, and the renewal
+    /// it would happen on: `monthlyPlanFor()`. None when there is no honest switch to schedule:
+    ///
+    /// - a trial has paid for nothing yet;
+    /// - the subscription isn't yearly, or its tier is unknown;
+    /// - a pause or a switch is already set, here or in Stripe;
+    /// - the subscription has a discount, which the schedule's next phase wouldn't carry over;
+    /// - Stripe can't tell when it renews, or that has passed.
+    ///
+    /// # Errors
+    ///
+    /// As [`matching`](Self::matching).
+    pub async fn monthly_switch(&self) -> laravel::Result<Option<(&'static str, Timestamp)>> {
+        if self.subscription.on_trial() || self.subscription.has_pause() || self.subscription.has_monthly_switch() {
+            return Ok(None);
+        }
+        let Some((tier, YEARLY)) = subscribed_plan::tier_and_plan(self.user, self.subscription).await? else {
+            return Ok(None);
+        };
+        if !self.is_plain_in_stripe().await? {
+            return Ok(None);
+        }
+
+        Ok(self
+            .next_charge_at()
+            .await?
+            .filter(|renewal| renewal.is_future())
+            .map(|renewal| (tier, renewal)))
+    }
+
     /// The day the plan would stop if cancelled now: today inside a pause, else the trial's end or the
     /// paid period's. None when Stripe can't say.
     ///
@@ -316,11 +388,14 @@ impl<'a> CancellationOffers<'a> {
         Ok(invoices)
     }
 
-    /// Whether Stripe has neither a pause nor a discount on the subscription. Unknown counts as having
-    /// one: an offer that can't be checked isn't made.
+    /// Whether Stripe has no pause, no discount and no schedule on the subscription, which would put its
+    /// own phases back over a change. Unknown counts as having one: an offer that can't be checked isn't
+    /// made.
     async fn is_plain_in_stripe(&self) -> laravel::Result<bool> {
         Ok(self.in_stripe().await?.is_some_and(|subscription| {
-            php_empty(&subscription["pause_collection"]) && php_empty(&subscription["discounts"])
+            ["pause_collection", "schedule", "discounts"]
+                .iter()
+                .all(|field| php_empty(&subscription[*field]))
         }))
     }
 

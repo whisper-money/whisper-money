@@ -8,9 +8,10 @@ use serde_json::Value;
 
 use crate::config::subscriptions::Subscriptions;
 use crate::http::handlers::api_v1::enum_value;
+use crate::models::subscription::BILLING_STATUSES;
 use crate::models::{CancellationSurveyResponse, Subscription, User};
 use crate::services::stripe::{Stripe, StripeError, borrowed};
-use crate::services::stripe_subscription::{Price, current_period_end, items, required, sync_items};
+use crate::services::stripe_subscription::{Price, current_period_end, items, required, sync_items, timestamp};
 use crate::support::dates;
 
 /// The statuses of a payment that waits on the user: `Payment::validate()`.
@@ -187,7 +188,8 @@ fn is_unfinished(payment: &Value) -> bool {
 /// Cancels the way the cancel flow promises: the plan runs to the end of the trial or of the paid
 /// period, and can be taken back until then ([`resume`]): `CancelAtPeriodEnd`.
 ///
-/// Inside a pause there is no plan left to run and the period running now was voided, so it ends today.
+/// Inside a pause there is no plan left to run and the period running now was voided, so it ends today. A
+/// switch to monthly on record goes first: its schedule would make Stripe refuse the cancellation.
 ///
 /// # Errors
 ///
@@ -197,6 +199,8 @@ pub async fn cancel_at_period_end(
     subscription: &mut Subscription,
     response: &CancellationSurveyResponse,
 ) -> laravel::Result<()> {
+    release_monthly_switch(subscription).await?;
+
     let stripe = Stripe::new();
     if subscription.is_paused() {
         // Stripe refuses to update a subscription once it has ended, so the reason goes on first.
@@ -426,6 +430,172 @@ async fn clear_pause(subscription: &mut Subscription) -> laravel::Result<()> {
         pause_resumes_at: None,
     })
     .await
+}
+
+/// Moves a yearly subscriber onto the monthly price at their next renewal, and answers when that is:
+/// `ScheduleSwitchToMonthly`. The year already paid for runs out untouched, with nothing invoiced now.
+///
+/// Stripe changes a price at the period's end through a schedule built from the subscription: the phase
+/// running now, then one month at the monthly price, after which it releases the subscription and that
+/// simply carries on. While it is attached Stripe refuses to change the cancellation, so whatever does
+/// calls [`release_monthly_switch`] first.
+///
+/// # Errors
+///
+/// Fails with a [`StripeError`] when Stripe can't be asked or refuses, and when the subscription can't be
+/// written. The schedule is taken off again: one the app has no record of would block a cancellation.
+pub async fn schedule_monthly_switch(
+    subscription: &mut Subscription,
+    monthly_price: &str,
+) -> laravel::Result<Timestamp> {
+    let stripe = Stripe::new();
+    let schedule = stripe
+        .post(
+            "/v1/subscription_schedules",
+            &[("from_subscription", &subscription.stripe_id)],
+        )
+        .await?;
+    let id = required(&schedule, "id")?;
+
+    let switched = switch_at_renewal(&stripe, subscription, &schedule, monthly_price).await;
+    if switched.is_err()
+        && let Err(error) = stripe.release_schedule(id).await
+    {
+        laravel::report(error);
+    }
+
+    switched
+}
+
+async fn switch_at_renewal(
+    stripe: &Stripe,
+    subscription: &mut Subscription,
+    schedule: &Value,
+    monthly_price: &str,
+) -> laravel::Result<Timestamp> {
+    let running = &schedule["phases"][0];
+    let (Some(starts_at), Some(switches_at)) = (timestamp(&running["start_date"]), timestamp(&running["end_date"]))
+    else {
+        return Err(laravel::Error::msg("Stripe made a schedule without its phase."));
+    };
+
+    let mut params = vec![
+        ("end_behavior".to_owned(), "release".to_owned()),
+        ("phases[0][start_date]".to_owned(), starts_at.as_second().to_string()),
+        ("phases[0][end_date]".to_owned(), switches_at.as_second().to_string()),
+        ("phases[1][duration][interval]".to_owned(), "month".to_owned()),
+        ("phases[1][duration][interval_count]".to_owned(), "1".to_owned()),
+        ("phases[1][proration_behavior]".to_owned(), "none".to_owned()),
+    ];
+    params.extend(phase_billing("phases[0]", running, None)?);
+    params.extend(phase_billing("phases[1]", running, Some(monthly_price))?);
+    stripe
+        .update_schedule(required(schedule, "id")?, &borrowed(&params))
+        .await?;
+
+    update!(subscription {
+        switches_to_monthly_at: switches_at
+    })
+    .await?;
+
+    Ok(switches_at)
+}
+
+/// What a phase bills, copied from the one running now: the phases sent replace the schedule's, and
+/// anything left out (the tax rates above all) would be dropped from the renewal. With a price, every
+/// item moves to it.
+fn phase_billing(phase: &str, running: &Value, price: Option<&str>) -> laravel::Result<Vec<(String, String)>> {
+    let mut params = Vec::new();
+    let running_items = running["items"]
+        .as_array()
+        .ok_or_else(|| laravel::Error::msg("Stripe made a schedule whose phase bills nothing."))?;
+    for (index, item) in running_items.iter().enumerate() {
+        let name = format!("{phase}[items][{index}]");
+        let price = match price {
+            Some(price) => price,
+            None => id_of(&item["price"])?,
+        };
+        params.push((format!("{name}[price]"), price.to_owned()));
+        params.push((
+            format!("{name}[quantity]"),
+            item["quantity"].as_i64().unwrap_or(1).to_string(),
+        ));
+        params.extend(tax_rates(&format!("{name}[tax_rates]"), &item["tax_rates"])?);
+    }
+    params.extend(tax_rates(
+        &format!("{phase}[default_tax_rates]"),
+        &running["default_tax_rates"],
+    )?);
+    if running["automatic_tax"]["enabled"] == true {
+        params.push((format!("{phase}[automatic_tax][enabled]"), "true".to_owned()));
+    }
+
+    Ok(params)
+}
+
+fn tax_rates(name: &str, rates: &Value) -> laravel::Result<Vec<(String, String)>> {
+    rates
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .map(|(index, rate)| Ok((format!("{name}[{index}]"), id_of(rate)?.to_owned())))
+        .collect()
+}
+
+/// The id of a Stripe reference, expanded or not.
+fn id_of(reference: &Value) -> laravel::Result<&str> {
+    match reference.as_str() {
+        Some(id) => Ok(id),
+        None => required(reference, "id"),
+    }
+}
+
+/// Takes off the schedule a switch to monthly put on the subscription, which stays as it is now:
+/// `ReleaseMonthlySwitch`. The schedule stays attached through the first monthly month too, so this runs
+/// for any switch on record, past or still to come.
+///
+/// # Errors
+///
+/// Fails with a [`StripeError`] when Stripe can't be asked or refuses, and when the subscription can't be
+/// written.
+pub async fn release_monthly_switch(subscription: &mut Subscription) -> laravel::Result<()> {
+    if !subscription.has_monthly_switch() {
+        return Ok(());
+    }
+
+    let stripe = Stripe::new();
+    let current = stripe.subscription(&subscription.stripe_id, &[]).await?;
+    if !current["schedule"].is_null() {
+        stripe.release_schedule(id_of(&current["schedule"])?).await?;
+    }
+
+    update!(subscription {
+        switches_to_monthly_at: None
+    })
+    .await
+}
+
+/// Takes `past_due` or `active` from Stripe as it stands now: `syncBillingStatusFromStripe()`.
+///
+/// The webhooks copy the status of every update in the order they arrive, which isn't the order Stripe
+/// made them in: one from before a renewal failed, landing late, sets the subscription back to `active`.
+/// Any other status is left to the event that brings it, so a cancellation is never half written here.
+///
+/// # Errors
+///
+/// Fails with a [`StripeError`] when Stripe can't be asked or refuses, and when the subscription can't be
+/// written.
+pub async fn sync_billing_status(stripe: &Stripe, subscription: &mut Subscription) -> laravel::Result<()> {
+    let current = stripe.subscription(&subscription.stripe_id, &[]).await?;
+    let Some(status) = current["status"]
+        .as_str()
+        .filter(|status| BILLING_STATUSES.contains(status) && *status != subscription.stripe_status)
+    else {
+        return Ok(());
+    };
+
+    update!(subscription { stripe_status: status }).await
 }
 
 /// The end of the trial a change to the subscription keeps, or `now` without one.

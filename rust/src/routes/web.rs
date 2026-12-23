@@ -180,6 +180,15 @@ pub fn routes(route: &mut Router) {
             .middleware(block_demo)
             .middleware(block_shared);
         route
+            .delete(
+                "/settings/billing/monthly-switch",
+                settings::billing::monthly_switch::destroy,
+            )
+            .middleware(run_to_the_end)
+            .middleware(Throttle::per_minute(6))
+            .middleware(block_demo)
+            .middleware(block_shared);
+        route
             .middleware(run_to_the_end)
             .middleware(Throttle::per_minute(10))
             .middleware(block_demo)
@@ -191,6 +200,7 @@ pub fn routes(route: &mut Router) {
                 route.post("/", cancellation::store);
                 route.post("/{answer}/retention-coupon", cancellation::retention_coupon::store);
                 route.post("/{answer}/switch-to-yearly", cancellation::yearly_plan::store);
+                route.post("/{answer}/switch-to-monthly", cancellation::monthly_plan::store);
                 route.post("/{answer}/pause", cancellation::pause::store);
                 route.post("/{answer}/extend-trial", cancellation::trial_extension::store);
                 route.post("/{answer}/cancel", cancellation::confirmation::store);
@@ -609,7 +619,8 @@ pub fn routes(route: &mut Router) {
             route.post("/notifications/read-all", notifications::read_all);
             route.get("/notifications/{notification}", notifications::show);
 
-            // The second Pro offer, drawn by the app shell like the prompt above.
+            // The second Pro offer, a row on the transactions list seen once after the first import.
+            route.get("/subscribe/second-offer/backlog", subscribe::second_offer::show);
             route.post("/subscribe/second-offer/shown", subscribe::second_offer::store);
             route
                 .post("/trial-banner/dismiss", trial_banner_dismissal::store)

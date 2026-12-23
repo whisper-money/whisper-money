@@ -3,6 +3,7 @@
 //! cancellation at the end of the period. Every run is kept as a `CancellationSurveyResponse`.
 
 pub mod confirmation;
+pub mod monthly_plan;
 pub mod pause;
 pub mod retention_coupon;
 pub mod trial_extension;

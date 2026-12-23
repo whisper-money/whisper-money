@@ -57,8 +57,10 @@ pub enum CancellationOffer {
     SwitchToYearly,
     Pause,
     ExtendTrial,
+    /// No longer offered; answers recorded before then hold it.
     Roadmap,
     Support,
+    SwitchToMonthly,
 }
 
 /// How a cancellation flow ended: the subscriber left, or took an offer and stayed.
@@ -128,9 +130,21 @@ pub enum UpsellSource {
     Api,
     Mcp,
     Forecast,
+    CustomDashboard,
 }
 
 impl UpsellSource {
+    /// The point a checkout started on the paywall is credited to: `forPaywall()`. A prompt elsewhere
+    /// that links to the paywall passes its own point along as `?source=`, which only the ones listed
+    /// here may do; anything else is the paywall itself.
+    #[must_use]
+    pub fn for_paywall(origin: Option<&Value>) -> Self {
+        match origin.and_then(|origin| serde_json::from_value(origin.clone()).ok()) {
+            Some(Self::CustomDashboard) => Self::CustomDashboard,
+            _ => Self::Paywall,
+        }
+    }
+
     /// Where a checkout started from this point sends the user back to, as the onboarding's query:
     /// the three gates interrupt a step, so they return to it with the picker reopened.
     #[must_use]
@@ -160,7 +174,22 @@ impl UpsellSource {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::UpsellSource;
+
+    #[test]
+    fn the_paywall_is_credited_to_the_prompt_that_sent_the_user_there_only_when_it_may() {
+        for (origin, credited) in [
+            (Some(json!("custom_dashboard")), UpsellSource::CustomDashboard),
+            (Some(json!("forecast")), UpsellSource::Paywall),
+            (Some(json!("nonsense")), UpsellSource::Paywall),
+            (Some(json!(["custom_dashboard"])), UpsellSource::Paywall),
+            (None, UpsellSource::Paywall),
+        ] {
+            assert_eq!(UpsellSource::for_paywall(origin.as_ref()), credited, "{origin:?}");
+        }
+    }
 
     #[test]
     fn only_the_screens_that_disclose_it_switch_the_ai_consent_on() {
@@ -170,6 +199,7 @@ mod tests {
             UpsellSource::Api,
             UpsellSource::Mcp,
             UpsellSource::Forecast,
+            UpsellSource::CustomDashboard,
         ] {
             assert!(
                 source.onboarding_return().is_none() && !source.grants_ai_consent(),

@@ -141,8 +141,7 @@ async fn a_coupon_stripe_does_not_have_never_costs_the_sale(app: Application) ->
     Ok(())
 }
 
-/// Every page of the app asks: a user ruled out for good must not cost a query each time, nor must the
-/// backlog of one the offer isn't shown to.
+/// Every page of the app asks: a user ruled out for good must not cost a query each time.
 #[laravel::test(app = with_stripe)]
 async fn a_user_out_of_the_second_offer_costs_no_more_queries(app: Application) -> laravel::Result<()> {
     let now = laravel::now().timestamp();
@@ -177,17 +176,7 @@ async fn a_user_out_of_the_second_offer_costs_no_more_queries(app: Application) 
         .await
         .assert_ok()
         .assert_inertia()
-        .equals("showSecondOffer", false)
-        .equals("secondOfferBacklog", json!(null));
-    // The header's own uncategorized count bounds the dates; the backlog's doesn't.
-    let backlog: Vec<String> = queries
-        .lock()
-        .expect("the queries")
-        .iter()
-        .filter(|sql| sql.to_lowercase().contains("`category_id` is null") && !sql.contains("transaction_date"))
-        .cloned()
-        .collect();
-    assert_eq!(backlog, Vec::<String>::new());
+        .equals("showSecondOffer", false);
 
     Ok(())
 }

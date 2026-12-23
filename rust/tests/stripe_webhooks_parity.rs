@@ -123,7 +123,7 @@ async fn effects(users: &Value) -> laravel::Result<Value> {
             &[
                 plain("user_id"), plain("type"), plain("stripe_id"), plain("stripe_status"), plain("stripe_price"),
                 plain("upsell_source"), plain("preselected_plan"), plain("quantity"), timed("trial_ends_at"),
-                timed("ends_at"), timed("pause_starts_at"), timed("pause_resumes_at"), timed("refunded_at"),
+                timed("ends_at"), timed("pause_starts_at"), timed("pause_resumes_at"), timed("switches_to_monthly_at"), timed("refunded_at"),
                 timed("created_at"), timed("updated_at"),
             ],
             "stripe_id",

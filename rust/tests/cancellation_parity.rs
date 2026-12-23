@@ -1,4 +1,4 @@
-//! The in-app cancel flow and "Resume now" against PHP: what `fixtures/cancellation-by-php.php` had
+//! The in-app cancel flow, "Resume now" and "Keep yearly" against PHP: what `fixtures/cancellation-by-php.php` had
 //! random users do, done again here from the same rows with Stripe giving the same answers, comparing
 //! each response, what the session is left holding, the exact requests sent to Stripe and the rows
 //! afterwards. Stripe is never reached.
@@ -62,11 +62,12 @@ async fn effects(user: &str) -> laravel::Result<Value> {
         "subscriptions": read(
             &format!("subscriptions WHERE user_id = '{user}' ORDER BY id"),
             format!(
-                "'id', id, 'stripe_id', stripe_id, 'stripe_status', stripe_status, 'stripe_price', stripe_price, 'quantity', quantity, {}, {}, {}, {}",
+                "'id', id, 'stripe_id', stripe_id, 'stripe_status', stripe_status, 'stripe_price', stripe_price, 'quantity', quantity, {}, {}, {}, {}, {}",
                 time("trial_ends_at"),
                 time("ends_at"),
                 time("pause_starts_at"),
                 time("pause_resumes_at"),
+                time("switches_to_monthly_at"),
             ),
         )
         .await?,
@@ -127,19 +128,23 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
                 .expect("the user");
             let stripe = stripe_answering(&step["sent"]);
 
-            let mut request = app
-                .post(uri.replace("{answer}", &latest))
-                .json(&step["input"])
-                .header(
-                    "Accept",
-                    if sent_as == "json" {
-                        "application/json"
-                    } else {
-                        "text/html"
-                    },
-                )
-                .from("http://localhost/settings/billing")
-                .acting_as(&user);
+            let path = uri.replace("{answer}", &latest);
+            let mut request = if step["method"] == "DELETE" {
+                app.delete(path)
+            } else {
+                app.post(path)
+            }
+            .json(&step["input"])
+            .header(
+                "Accept",
+                if sent_as == "json" {
+                    "application/json"
+                } else {
+                    "text/html"
+                },
+            )
+            .from("http://localhost/settings/billing")
+            .acting_as(&user);
             if sent_as == "inertia" {
                 request = request.header("X-Inertia", "true");
             }

@@ -69,6 +69,7 @@ pub mod transaction_splitter;
 pub mod transaction_totals;
 pub mod trial_ending_banner;
 pub mod trial_progress;
+pub mod upcoming_charge;
 pub mod user_collection_versions;
 pub mod wayfinder;
 pub mod weekly_cohorts;

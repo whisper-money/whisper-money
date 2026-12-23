@@ -20,6 +20,7 @@
  */
 
 use App\Enums\UpsellSource;
+use App\Models\FailedInvoice;
 use App\Models\FreePlanSurveyResponse;
 use App\Models\User;
 use Illuminate\Contracts\Http\Kernel;
@@ -185,6 +186,7 @@ for ($index = 0; $index < 300; $index++) {
             'ends_at' => $maybe(15) ? Carbon::createFromTimestamp($moment(-10, 10)) : null,
         ]);
         DB::table('subscriptions')->where('id', $subscription->id)->update([
+            'switches_to_monthly_at' => $maybe(30) ? Carbon::createFromTimestamp($moment(-20, 60)) : null,
             'pause_starts_at' => $paused ? Carbon::createFromTimestamp($startsAt) : null,
             'pause_resumes_at' => $paused && $maybe(85) ? Carbon::createFromTimestamp($startsAt + mt_rand(5, 60) * $day) : null,
             'upsell_source' => $maybe(25) ? 'accounts' : null,
@@ -197,6 +199,9 @@ for ($index = 0; $index < 300; $index++) {
         }
         DB::table('subscription_items')->where('subscription_id', $subscription->id)
             ->update(['created_at' => '2026-10-01 08:00:00', 'updated_at' => '2026-11-01 08:00:00']);
+        if ($maybe(35)) {
+            FailedInvoice::factory()->for($user)->create(['stripe_subscription_id' => $stripeId, 'resolved_at' => $maybe(30) ? now() : null]);
+        }
         $known[] = $stripeId;
     }
     $responses = $maybe(50)
@@ -207,12 +212,14 @@ for ($index = 0; $index < 300; $index++) {
     FreePlanSurveyResponse::query()->whereIn('user_id', $userIds)->toBase()->update(['updated_at' => '2026-11-01 08:00:00']);
     if ($maybe(6)) {
         DB::table('users')->where('id', $user->id)->update(['deleted_at' => '2026-11-20 08:00:00']);
-        DB::table('subscriptions')->where('user_id', $user->id)->update(['pause_starts_at' => null, 'pause_resumes_at' => null]);
+        DB::table('subscriptions')->where('user_id', $user->id)->update(['pause_starts_at' => null, 'pause_resumes_at' => null, 'switches_to_monthly_at' => null]);
+        FailedInvoice::query()->where('user_id', $user->id)->delete();
     }
     $sql = array_values(array_filter([
         $insert('users', 'id', $userIds),
         $insert('subscriptions', 'user_id', $userIds),
         $insert('subscription_items', 'subscription_id', DB::table('subscriptions')->whereIn('user_id', $userIds)->pluck('id')->all()),
+        $insert('failed_invoices', 'user_id', $userIds),
         $insert('free_plan_survey_responses', 'id', $responses->pluck('id')->all()),
     ]));
     $isDeleted = DB::table('users')->where('id', $user->id)->value('deleted_at') !== null;
@@ -253,6 +260,7 @@ for ($index = 0; $index < 300; $index++) {
                 'cancel_at_period_end' => $maybe(25),
                 'cancel_at' => $maybe(10) ? $moment(1, 40) : null,
                 'canceled_at' => $maybe(15) ? $moment(-10, -1) : null,
+                ...($maybe(70) ? ['schedule' => $maybe(25) ? 'sub_sched_1' : null] : []),
             ];
             if ($maybe(85)) {
                 $object['trial_end'] = $maybe(45) ? $moment(-10, 14) : null;
@@ -273,6 +281,8 @@ for ($index = 0; $index < 300; $index++) {
                 $stripe->answers["get /v1/subscriptions/{$id}"] = ['status' => 200, 'json' => [
                     'id' => $id,
                     'object' => 'subscription',
+                    'status' => $maybe(50) ? $status : $pick($statuses),
+                    'schedule' => $maybe(30) ? 'sub_sched_1' : null,
                     'pause_collection' => $maybe(70) ? $payloadPause : $pause($row?->pause_resumes_at),
                     'items' => ['object' => 'list', 'data' => [['id' => 'si_x', 'object' => 'subscription_item', 'current_period_end' => $moment(1, 40)]]],
                 ]];

@@ -204,3 +204,35 @@ async fn a_plan_cancelled_inside_its_pause_has_ended_by_the_next_page(app: Appli
 
     Ok(())
 }
+
+/// A schedule the app has no record of would make Stripe refuse a later cancellation.
+#[laravel::test(app = with_stripe)]
+async fn a_switch_to_monthly_that_cannot_be_written_is_taken_off_in_stripe(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().subscribed("active").create().await?;
+    let mut subscription = user.default_subscription().await?.expect("a subscription");
+    // Past 2038, which the column can't hold.
+    let schedule = json!({
+        "id": "sub_sched_1",
+        "phases": [{ "start_date": 1, "end_date": 4_000_000_000_i64, "items": [{ "price": "price_yearly", "quantity": 1 }] }],
+    });
+    let stripe = http::fake()
+        .prevent_stray_requests()
+        .with("https://api.stripe.com/v1/subscription_schedules*", schedule);
+
+    let switched = subscriptions::schedule_monthly_switch(&mut subscription, "price_monthly").await;
+
+    assert!(switched.is_err());
+    let asked: Vec<String> = stripe.sent().iter().map(|request| request.url().to_owned()).collect();
+    assert_eq!(
+        asked,
+        [
+            "https://api.stripe.com/v1/subscription_schedules",
+            "https://api.stripe.com/v1/subscription_schedules/sub_sched_1",
+            "https://api.stripe.com/v1/subscription_schedules/sub_sched_1/release",
+        ]
+    );
+    let kept = user.default_subscription().await?.expect("a subscription");
+    assert!(!kept.has_monthly_switch());
+
+    Ok(())
+}

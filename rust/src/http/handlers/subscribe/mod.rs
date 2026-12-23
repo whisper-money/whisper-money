@@ -11,14 +11,24 @@ use laravel::prelude::*;
 use laravel::session::Session;
 use serde_json::{Value, json};
 
+use crate::enums::UpsellSource;
 use crate::models::{Account, Transaction, User, php_date};
 use crate::services::subscribed_plan;
+
+#[laravel::query]
+pub struct PaywallQuery {
+    source: Option<Value>,
+}
 
 /// The paywall, or the paused screen: a paused plan is resumed, never sold again.
 // @parity route:GET /subscribe
 // @parity inertia:subscription/paywall
 // @parity inertia:subscription/paused
-pub async fn index(Authenticated(mut user): Authenticated<User>, session: Session) -> laravel::Result<Response> {
+pub async fn index(
+    Authenticated(mut user): Authenticated<User>,
+    session: Session,
+    Query(query): Query<PaywallQuery>,
+) -> laravel::Result<Response> {
     if user.has_pro_plan().await? {
         // Kept for the dashboard: "Resume now" on the paused screen comes back here with its
         // confirmation.
@@ -49,6 +59,7 @@ pub async fn index(Authenticated(mut user): Authenticated<User>, session: Sessio
             canUseFreePlan => can_use_free_plan,
             canEscapeToFreePlan => user.can_escape_to_free_plan().await?,
             canManageConnectionsForFreePlan => is_former_subscriber_with_banks(&user).await?,
+            source => UpsellSource::for_paywall(query.source.as_ref()),
         },
     )
     .into_response())

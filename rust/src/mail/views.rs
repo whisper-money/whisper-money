@@ -652,7 +652,8 @@ pub struct TrialEnding<'a> {
     pub user_name: &'a str,
     /// The day the trial ends, written out.
     pub date: &'a str,
-    pub amount: &'a str,
+    /// The first charge, when it is known.
+    pub amount: Option<&'a str>,
     /// How many movements the bank brought in, written out, when they are enough to say.
     pub synced: Option<String>,
     /// How many of those carry a category; left out at zero.
@@ -666,15 +667,22 @@ pub struct TrialEnding<'a> {
 pub fn drip_trial_ending(lines: &Translations, trial: &TrialEnding<'_>) -> MarkdownMail {
     let date = [("date", trial.date)];
     let choice = |title: &str, line: &str| (lines.get(title), lines.get(line));
+    let charge = match trial.amount {
+        Some(amount) => lines.line_with(
+            "Hi! It's Víctor and Álvaro, the founders of Whisper Money. A quick heads-up so nothing catches you by surprise: your free trial ends on :date, and we'll charge :amount to the card you signed up with.",
+            &[("date", trial.date), ("amount", amount)],
+        ),
+        None => lines.line_with(
+            "Hi! It's Víctor and Álvaro, the founders of Whisper Money. A quick heads-up so nothing catches you by surprise: your free trial ends on :date, and that day we'll charge your plan to the card you signed up with.",
+            &date,
+        ),
+    };
     let mut mail = MarkdownMail::new()
         .heading(&lines.line_with(
             "Your free trial ends on :date, :name",
             &[("date", trial.date), ("name", trial.user_name)],
         ))
-        .line(&lines.line_with(
-            "Hi! It's Víctor and Álvaro, the founders of Whisper Money. A quick heads-up so nothing catches you by surprise: your free trial ends on :date, and we'll charge :amount to the card you signed up with.",
-            &[("date", trial.date), ("amount", trial.amount)],
-        ));
+        .line(&charge);
     if let Some(synced) = &trial.synced {
         let title = lines.get("In your trial so far");
         let mut done = vec![lines.line_with(":count transactions synced from your bank", &[("count", synced)])];
@@ -800,19 +808,27 @@ pub fn drip_subscription_resuming(
     lines: &Translations,
     user_name: &str,
     date: &str,
-    amount: &str,
+    amount: Option<&str>,
     billing_url: &str,
 ) -> MarkdownMail {
+    let charge = match amount {
+        Some(amount) => lines.line_with(
+            "Hi! It's Víctor and Álvaro, the founders of Whisper Money. You paused your plan, and the pause ends on :date. That day Standard comes back on its own, and we'll charge :amount to your card.",
+            &[("date", date), ("amount", amount)],
+        ),
+        None => lines.line_with(
+            "Hi! It's Víctor and Álvaro, the founders of Whisper Money. You paused your plan, and the pause ends on :date. That day Standard comes back on its own, and we'll charge your plan to your card.",
+            &[("date", date)],
+        ),
+    };
+
     billing_closing(
         MarkdownMail::new()
             .heading(&lines.line_with(
                 "Your plan resumes on :date, :name",
                 &[("date", date), ("name", user_name)],
             ))
-            .line(&lines.line_with(
-                "Hi! It's Víctor and Álvaro, the founders of Whisper Money. You paused your plan, and the pause ends on :date. That day Standard comes back on its own, and we'll charge :amount to your card.",
-                &[("date", date), ("amount", amount)],
-            ))
+            .line(&charge)
             .line(&lines.get("Bank sync picks up where it left off, and everything you set up is still there."))
             .line(&lines.line_with(
                 "If you would rather not carry on, you can cancel from your billing page before :date and nothing will be charged.",

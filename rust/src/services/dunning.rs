@@ -22,8 +22,8 @@ use crate::support::dates::now_seconds;
 
 /// The first email waits this long, for two reasons: Stripe sends `invoice.payment_action_required`
 /// alongside the failure when the bank wants a confirmation, which must replace the "declined"
-/// email; and the subscription's own update to `past_due`, which the email requires, may land after
-/// the invoice's event.
+/// email; and the subscription's own update to `past_due` may land after the invoice's event, and a late
+/// `invoice.paid` with it.
 const FIRST_EMAIL_DELAY: Duration = Duration::from_mins(10);
 
 const DUNNED_BILLING_REASONS: [&str; 2] = ["subscription_cycle", "subscription_create"];
