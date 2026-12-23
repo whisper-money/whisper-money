@@ -117,6 +117,8 @@ answers `501` past the token check until the MCP server is ported. The discovery
 (`/.well-known/oauth-*`) are served, and apps register themselves at `/oauth/register`, whose allowlist
 of redirect hosts is in `src/services/oauth/registration.rs`: a host added to `mcp.redirect_domains`
 in `config/mcp.php` before the cutover has to be added there too.
+Without a bearer token, `/mcp/oauth` also takes the `laravel_token` cookie `/oauth/token/refresh`
+sets, with its CSRF token; `/api/v1` refuses it, as PHP's does.
 
 `/oauth/authorize` and `/oauth/token` issue codes and tokens in Passport's own format, so a code or
 a refresh token from one backend works on the other. That takes the same private key

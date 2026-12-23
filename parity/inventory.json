@@ -2616,7 +2616,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:188"
+            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:191"
         },
         {
             "id": "config:monthly_summary.fallback_timezone",
@@ -2676,7 +2676,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:37"
+            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:38"
         },
         {
             "id": "config:pennant.stores.database",
@@ -6169,7 +6169,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:22"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:23"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\RotateAccessTokenRequest",
@@ -7108,7 +7108,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/auth/session.rs:36"
+            "rust_ref": "rust/src/http/handlers/auth/session.rs:37"
         },
         {
             "id": "inertia:auth/register",
@@ -7510,7 +7510,7 @@
                 "renders": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:69"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:70"
         },
         {
             "id": "inertia:settings/api",
@@ -7612,7 +7612,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:149"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:152"
         },
         {
             "id": "inertia:settings/full-import",
@@ -13314,7 +13314,7 @@
                 "vendor": "laravel/passport"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:153"
+            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:156"
         },
         {
             "id": "route:DELETE /savings-goals/{savingsGoal}",
@@ -13575,7 +13575,7 @@
                 "vendor": null
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:111"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:112"
         },
         {
             "id": "route:DELETE /summaries/{summary}/share",
@@ -15823,7 +15823,7 @@
                 "vendor": "laravel/fortify"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/auth/session.rs:36"
+            "rust_ref": "rust/src/http/handlers/auth/session.rs:37"
         },
         {
             "id": "route:GET /mcp",
@@ -15950,7 +15950,7 @@
                 "vendor": "laravel/passport"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:37"
+            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:38"
         },
         {
             "id": "route:GET /onboarding",
@@ -16373,7 +16373,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:69"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:70"
         },
         {
             "id": "route:GET /settings/accounts",
@@ -16647,7 +16647,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:149"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:152"
         },
         {
             "id": "route:GET /settings/import",
@@ -16795,7 +16795,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:83"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:84"
         },
         {
             "id": "route:GET /settings/two-factor",
@@ -18387,7 +18387,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:89"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:90"
         },
         {
             "id": "route:PATCH /settings/timezone",
@@ -19640,7 +19640,7 @@
                 "vendor": "laravel/fortify"
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/auth/session.rs:55"
+            "rust_ref": "rust/src/http/handlers/auth/session.rs:56"
         },
         {
             "id": "route:POST /logout",
@@ -19661,7 +19661,7 @@
                 "vendor": "laravel/fortify"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/auth/session.rs:87"
+            "rust_ref": "rust/src/http/handlers/auth/session.rs:88"
         },
         {
             "id": "route:POST /mcp",
@@ -19758,7 +19758,7 @@
                 "vendor": "laravel/passport"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:135"
+            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:138"
         },
         {
             "id": "route:POST /oauth/register",
@@ -19818,8 +19818,8 @@
                 ],
                 "vendor": "laravel/passport"
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/oauth/transient_token.rs:11"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/oauth/transient_token.rs:9"
         },
         {
             "id": "route:POST /onboarding/answers",

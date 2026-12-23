@@ -48,8 +48,11 @@ async fn an_app_that_asks_for_a_new_sign_in_gets_it_once(app: Application) -> la
     let user = User::factory().create().await?;
     let url = authorize_url("&prompt=login");
 
-    let turned_away = app.get(&url).acting_as(&user).await;
-    turned_away.assert_redirect_to("/login").assert_guest();
+    let turned_away = app.get(&url).acting_as(&user).cookie("laravel_token", "a token").await;
+    turned_away
+        .assert_redirect_to("/login")
+        .assert_guest()
+        .assert_cookie_expired("laravel_token");
 
     app.get(&url)
         .acting_as(&user)

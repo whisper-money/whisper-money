@@ -17,6 +17,7 @@ use crate::http::middleware::current_language;
 use crate::locale;
 use crate::models::User;
 use crate::models::concerns::SoftDeletes;
+use crate::services::oauth::transient_token;
 
 /// Fortify's `LoginRequest`. Fortify lowercases the email before it looks the user up.
 #[laravel::input]
@@ -87,11 +88,13 @@ pub async fn store(auth: Auth<User>, session: Session, input: ValidRequest<Crede
 pub async fn destroy(auth: Auth<User>, request: Request) -> laravel::Result<Response> {
     auth.logout().await?;
 
-    if request.wants_json() {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
+    let response = if request.wants_json() {
+        StatusCode::NO_CONTENT.into_response()
+    } else {
+        Redirect::to(laravel::url::to("/")).into_response()
+    };
 
-    Ok(Redirect::to(laravel::url::to("/")).into_response())
+    Ok(transient_token::forget(&request, response))
 }
 
 /// The PHP app's `Fortify::authenticateUsing`: the user with that email and password, unless they

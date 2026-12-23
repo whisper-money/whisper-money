@@ -21,6 +21,7 @@ use crate::http::api_v1::{ApiV1Error, TOO_MANY_ATTEMPTS};
 use crate::http::current_user;
 use crate::models::{ApiRequest, PersonalAccessToken, User};
 use crate::services::oauth::access_token::AccessToken;
+use crate::services::oauth::transient_token;
 use crate::support;
 use crate::support::rate_limiter::{self, Hit};
 
@@ -65,7 +66,7 @@ pub async fn throttle_api_requests_by_ip(request: Request, next: Next) -> larave
 /// `AuthenticateApiRequest`: a bearer token, either a Sanctum personal access token carrying
 /// `api:read`, plus `api:write` for any method but `GET`, `HEAD` and `OPTIONS`, or an OAuth access
 /// token carrying `api:use`, which reads and writes. A session never authenticates here, nor does
-/// an MCP or wildcard token.
+/// the `laravel_token` cookie, nor an MCP or wildcard token.
 #[middleware]
 pub async fn authenticate_api_request(mut request: Request, next: Next) -> laravel::Result<Response> {
     let Some(caller) = caller(&request).await? else {
@@ -79,7 +80,10 @@ pub async fn authenticate_api_request(mut request: Request, next: Next) -> larav
 /// Who the request's bearer token authenticates, once it may make the request.
 async fn caller(request: &Request) -> laravel::Result<Option<ApiCaller>> {
     let Some(bearer) = request.bearer_token() else {
-        return Ok(None);
+        return match transient_token::authenticate(request).await? {
+            Some(_) => Err(ApiV1Error::unauthenticated("Authenticate with a bearer token.")),
+            None => Ok(None),
+        };
     };
 
     if let Some((mut token, user)) = personal_access_token(bearer).await? {
