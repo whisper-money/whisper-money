@@ -1,5 +1,4 @@
-use laravel::config::Section;
-
+use crate::config::php_env::PhpEnv;
 use crate::parity;
 
 /// `config/cashier.php`: the key Stripe knows us by, where its API is, and how its webhooks are
@@ -7,28 +6,44 @@ use crate::parity;
 ///
 /// `STRIPE_API_BASE` points the Rust app at a stand-in, which PHP sets in code
 /// (`Cashier::$apiBaseUrl`) instead.
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct Cashier {
     /// `cashier.key`: the one Stripe's scripts take in the browser.
-    #[env("STRIPE_KEY")]
     pub key: Option<String>,
     /// `cashier.secret`.
-    #[env("STRIPE_SECRET")]
     pub secret: Option<String>,
     /// `cashier.currency_locale`: how the payment page writes its amount.
-    #[env("CASHIER_CURRENCY_LOCALE", default = "es".to_owned())]
     pub currency_locale: String,
-    #[env("STRIPE_API_BASE", default = "https://api.stripe.com".to_owned())]
     pub api_base: String,
-    /// `cashier.webhook.secret`: without one, Cashier takes any webhook unchecked.
-    #[env("STRIPE_WEBHOOK_SECRET")]
+    /// `cashier.webhook.secret`: without one (or with a falsy one), Cashier takes any webhook
+    /// unchecked.
     pub webhook_secret: Option<String>,
-    /// `cashier.webhook.tolerance`: how many seconds a signature stays good for, or 0 for ever.
-    #[env("STRIPE_WEBHOOK_TOLERANCE", default = 300)]
+    /// `cashier.webhook.tolerance`: how many seconds a signature stays good for, or 0 for ever. PHP
+    /// hands Stripe the string, which compares a non-numeric one so that no signature expires: 0.
     pub webhook_tolerance: i64,
 }
 
 impl Cashier {
+    /// `config/cashier.php`, and the Rust app's own `STRIPE_API_BASE`.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        Self {
+            key: env
+                .value("STRIPE_KEY", "")
+                .to_optional_text()
+                .filter(|key| !key.is_empty()),
+            secret: env
+                .value("STRIPE_SECRET", "")
+                .to_optional_text()
+                .filter(|secret| !secret.is_empty()),
+            currency_locale: env.value("CASHIER_CURRENCY_LOCALE", "es").to_text(),
+            api_base: env.value("STRIPE_API_BASE", "https://api.stripe.com").to_text(),
+            webhook_secret: Some(env.value("STRIPE_WEBHOOK_SECRET", "").to_text())
+                .filter(|secret| !(secret.is_empty() || secret == "0")),
+            webhook_tolerance: env.value("STRIPE_WEBHOOK_TOLERANCE", "300").to_int(),
+        }
+    }
+
     /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
     ///
     /// # Errors
@@ -41,7 +56,7 @@ impl Cashier {
             key: parity::config("cashier.key", || env.key.clone()).await?,
             webhook_secret: parity::config("cashier.webhook.secret", || env.webhook_secret.clone())
                 .await?
-                .filter(|secret| !secret.is_empty()),
+                .filter(|secret| !(secret.is_empty() || secret == "0")),
             webhook_tolerance: parity::config("cashier.webhook.tolerance", || env.webhook_tolerance).await?,
             ..env
         })

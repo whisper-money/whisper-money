@@ -1,15 +1,25 @@
-use laravel::config::{Env, Section};
+use crate::config::php_env::{PhpEnv, Value};
 
 /// The proxies whose `X-Forwarded-*` headers describe the client (`bootstrap/app.php`).
-#[derive(Clone, Debug, Section)]
+#[derive(Clone, Debug)]
 pub struct Proxies {
-    /// `TRUSTED_PROXIES`, comma-separated, or whichever proxy calls the app (`*`) when it's unset.
-    #[env(with = trusted_from_env, default = vec!["*".to_owned()])]
+    /// `TRUSTED_PROXIES`, comma-separated and trimmed, or whichever proxy calls the app (`*`) when
+    /// it isn't a string. A blank one is a single empty address, which trusts no proxy.
     pub trusted: Vec<String>,
 }
 
-fn trusted_from_env(env: &Env) -> Option<Vec<String>> {
-    let proxies = env.get::<String>("TRUSTED_PROXIES")?;
+impl Proxies {
+    /// `is_string($trustedProxies) ? array_map('trim', explode(',', $trustedProxies)) : '*'`.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        let trusted = match env.get("TRUSTED_PROXIES") {
+            Some(Value::Text(proxies)) => proxies
+                .split(',')
+                .map(|proxy| crate::support::php_str::trim(proxy).to_owned())
+                .collect(),
+            _ => vec!["*".to_owned()],
+        };
 
-    Some(proxies.split(',').map(|proxy| proxy.trim().to_owned()).collect())
+        Self { trusted }
+    }
 }

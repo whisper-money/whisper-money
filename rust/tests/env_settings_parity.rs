@@ -9,16 +9,24 @@ use app::config::ai::{AiCategorization, AiProviders, AiReports, AiSuggestions, T
 use app::config::ai_import_mapping::AiImportMapping;
 use app::config::ai_monthly_summary::AiMonthlySummary;
 use app::config::assets::Assets;
+use app::config::cashier::Cashier;
 use app::config::full_import::FullImport;
-use app::config::mail::{DripEmails, DripFrom, NewsletterSenders, ReportRecipients, sender};
+use app::config::mail::{
+    DripEmails, DripFrom, NewsletterSenders, ReportRecipients, configure_ses, delivery, sender, smtp,
+};
 use app::config::monthly_summary::MonthlySummary;
+use app::config::oauth::OAuth;
 use app::config::passwords::PasswordTimeout;
 use app::config::php_env::{PhpEnv, apply_app, apply_session_cookie};
+use app::config::proxies::Proxies;
 use app::config::registration::Registration;
+use app::config::sentry::Sentry;
 use app::config::services::{EnableBanking, Resend, Services};
+use app::config::subscriptions::Subscriptions;
 use app::config::widgets::Widgets;
 use laravel::config::Env;
 use laravel::config::app::App;
+use laravel::config::mail::Ses;
 use laravel::config::session::Session;
 use laravel::cookie::SameSite;
 use laravel::testing::prelude::*;
@@ -28,7 +36,8 @@ const FIXTURE: &str = include_str!("fixtures/env-settings-by-php.json");
 
 /// The settings Rust holds in narrower integers than PHP's, clamped to their bounds: a value
 /// outside them (a negative count, a day past 127) means as little to PHP's code as the bound.
-const CLAMPED: [(&str, i64, i64); 8] = [
+const CLAMPED: [(&str, i64, i64); 9] = [
+    ("mail.mailers.smtp.port", 0, u16::MAX as i64),
     ("achievements.rarity_floor", 0, i64::MAX),
     ("monthly_summary.first_day", i8::MIN as i64, i8::MAX as i64),
     ("monthly_summary.last_day", i8::MIN as i64, i8::MAX as i64),
@@ -77,6 +86,9 @@ fn app_with_values_only_php_reads() -> Application {
         .with_env("REGISTRATION_ENABLED", "no")
         .with_env("AI_CATEGORIZATION_RETRY_DELAY", "abc")
         .with_env("SESSION_SECURE_COOKIE", "off")
+        .with_env("SUBSCRIPTIONS_ENABLED", "abc")
+        .with_env("STRIPE_WEBHOOK_TOLERANCE", "abc")
+        .with_env("SENTRY_SAMPLE_RATE", "abc")
         .create()
 }
 
@@ -89,6 +101,9 @@ async fn the_app_reads_its_environment_as_php_does(_app: Application) -> laravel
     assert!(config.section::<Registration>().enabled);
     assert_eq!(config.section::<AiCategorization>().retry_delay, 0);
     assert_eq!(config.session.secure, Some(true));
+    assert!(config.section::<Subscriptions>().enabled);
+    assert_eq!(config.section::<Cashier>().webhook_tolerance, 0);
+    assert!(config.section::<Sentry>().sample_rate.abs() < f32::EPSILON);
     Ok(())
 }
 
@@ -109,6 +124,13 @@ fn same(ours: &Value, theirs: &Value) -> bool {
 
 fn settings(env: &PhpEnv) -> Map<String, Value> {
     let accounts = Accounts::from_php_env(env);
+    let subscriptions = Subscriptions::from_php_env(env);
+    let cashier = Cashier::from_php_env(env);
+    let oauth = OAuth::from_php_env(env);
+    let sentry = Sentry::from_php_env(env);
+    let smtp = smtp(env);
+    let mut ses = Ses::new();
+    configure_ses(&mut ses, env);
     let achievements = Achievements::from_php_env(env);
     let categorization = AiCategorization::from_php_env(env);
     let suggestions = AiSuggestions::from_php_env(env);
@@ -321,6 +343,58 @@ fn settings(env: &PhpEnv) -> Map<String, Value> {
         ("session.domain", json!(session.domain)),
         ("session.secure", json!(session.secure)),
         ("session.same_site", json!(same_site)),
+        ("subscriptions.enabled", subscriptions.enabled_as_set.clone()),
+        ("subscriptions.enabled.truth", json!(subscriptions.enabled)),
+        ("subscriptions.latam_pricing", json!(subscriptions.latam_pricing)),
+        ("subscriptions.default_plan", json!(subscriptions.default_plan)),
+        ("subscriptions.promo.enabled", subscriptions.promo_enabled.clone()),
+        ("subscriptions.second_offer", json!(subscriptions.second_offer)),
+        (
+            "subscriptions.second_offer_coupon.id",
+            json!(subscriptions.second_offer_coupon),
+        ),
+        (
+            "subscriptions.retention_coupon.id",
+            json!(subscriptions.retention_coupon),
+        ),
+        (
+            "subscriptions.free_plan_escape_delay_hours",
+            json!(subscriptions.free_plan_escape_delay_hours),
+        ),
+        ("subscriptions.tax_rates", json!(subscriptions.tax_rates)),
+        ("subscriptions.products.pro", json!(subscriptions.pro_product)),
+        ("cashier.currency", json!(subscriptions.currency)),
+        ("cashier.currency_locale", json!(cashier.currency_locale)),
+        ("cashier.key", json!(cashier.key)),
+        ("cashier.secret", json!(cashier.secret)),
+        ("cashier.webhook.secret", json!(cashier.webhook_secret)),
+        ("cashier.webhook.tolerance", json!(cashier.webhook_tolerance)),
+        ("passport.public_key", json!(oauth.public_key)),
+        ("passport.private_key", json!(oauth.private_key)),
+        ("mcp.authorization_server", json!(oauth.authorization_server)),
+        ("trusted_proxies", json!(Proxies::from_php_env(env).trusted)),
+        ("sentry.dsn", json!(sentry.dsn.map(|dsn| dsn.to_string()))),
+        ("sentry.release", json!(sentry.release)),
+        ("sentry.environment", json!(sentry.environment)),
+        ("sentry.sample_rate", json!(sentry.sample_rate)),
+        ("sentry.traces_sample_rate", json!(sentry.traces_sample_rate)),
+        ("sentry.enable_logs", json!(sentry.enable_logs)),
+        ("mail.default", json!(delivery(env))),
+        ("mail.mailers.smtp.scheme", json!(smtp.scheme)),
+        ("mail.mailers.smtp.host", json!(smtp.host)),
+        ("mail.mailers.smtp.port", json!(smtp.port)),
+        ("mail.mailers.smtp.username", json!(smtp.username)),
+        ("mail.mailers.smtp.password", json!(smtp.password)),
+        ("mail.mailers.smtp.local_domain", json!(smtp.local_domain)),
+        ("services.ses.region", json!(ses.region)),
+        (
+            "services.ses.credentials",
+            json!(ses.credentials.map(|credentials| json!({
+                "key": credentials.key,
+                "secret": credentials.secret,
+                "token": credentials.token,
+            }))),
+        ),
     ]
     .into_iter()
     .map(|(key, value)| (key.to_owned(), value))

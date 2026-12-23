@@ -56,6 +56,16 @@ $variables = [
     'ENABLEBANKING_APP_ID', 'ENABLEBANKING_PRIVATE_KEY_PATH', 'ENABLEBANKING_REDIRECT_URL',
     'AWS_SES_TOPIC_ARN', 'DISCORD_WEBHOOK_URL', 'DISCORD_AI_COHORT_WEBHOOK_URL', 'OPENAI_APPS_CHALLENGE', 'RESEND_API_KEY',
     'SESSION_DOMAIN', 'SESSION_SECURE_COOKIE', 'SESSION_SAME_SITE',
+    'SUBSCRIPTIONS_ENABLED', 'SUBSCRIPTION_LATAM_PRICING', 'SUBSCRIPTIONS_DEFAULT_PLAN', 'PROMO_ENABLED',
+    'SUBSCRIPTION_SECOND_OFFER', 'STRIPE_SECOND_OFFER_COUPON_ID', 'STRIPE_RETENTION_COUPON_ID',
+    'SUBSCRIPTIONS_FREE_PLAN_ESCAPE_DELAY_HOURS', 'STRIPE_TAX_RATES', 'STRIPE_PRO_PRODUCT_ID',
+    'CASHIER_CURRENCY', 'CASHIER_CURRENCY_LOCALE', 'STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET',
+    'STRIPE_WEBHOOK_TOLERANCE',
+    'PASSPORT_PUBLIC_KEY', 'PASSPORT_PRIVATE_KEY', 'MCP_AUTHORIZATION_SERVER', 'TRUSTED_PROXIES',
+    'APP_ENV', 'SENTRY_LARAVEL_DSN', 'SENTRY_DSN', 'SENTRY_RELEASE', 'SENTRY_ENVIRONMENT', 'SENTRY_SAMPLE_RATE',
+    'SENTRY_TRACES_SAMPLE_RATE', 'SENTRY_ENABLE_LOGS',
+    'MAIL_MAILER', 'MAIL_SCHEME', 'MAIL_HOST', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_EHLO_DOMAIN',
+    'AWS_DEFAULT_REGION', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN',
 ];
 
 $raw = [
@@ -64,6 +74,8 @@ $raw = [
     'on', 'off', 'yes', 'no', '"true"', '"null"', "'single'", '"quoted value"', '""', "''", '"a',
     'gemini', 'ollama', 'lax', 'Strict', 'none', 'NONE', 'example.com', 'https://whisper.test/', 'https://whisper.test',
     'a@b.test', ' A@B.test , c@d.test,,0, ', 'x@y.test,', 'Europe/Lisbon', 'Name With Spaces', 'Álvaro',
+    'production', 'staging', 'https://public@sentry.invalid/1', 'monthly', ' Monthly ', 'txr_1, txr_2,,0', 'usd',
+    'smtp', 'log', 'ses', '10.0.0.1, 10.0.0.2', '465', '70000',
 ];
 
 $pick = fn (array $from): mixed => $from[mt_rand(0, count($from) - 1)];
@@ -83,19 +95,37 @@ $set = function (string $name, ?string $value): void {
 $read = function (): array {
     $configs = [];
     foreach (['app', 'auth', 'mail', 'services', 'session', 'achievements', 'ai_categorization', 'ai_suggestions',
-        'ai_reports', 'ai_import_mapping', 'ai_monthly_summary', 'full_import', 'monthly_summary', 'widgets'] as $file) {
+        'ai_reports', 'ai_import_mapping', 'ai_monthly_summary', 'full_import', 'monthly_summary', 'widgets',
+        'subscriptions', 'cashier', 'passport', 'mcp', 'sentry'] as $file) {
         $configs[$file] = require config_path("{$file}.php");
     }
     $configs['ai'] = require base_path('vendor/laravel/ai/config/ai.php');
     $configs['framework_app'] = require base_path('vendor/laravel/framework/config/app.php');
+    // `bootstrap/app.php`'s.
+    $trustedProxies = env('TRUSTED_PROXIES');
+    $configs['proxies'] = is_string($trustedProxies) ? array_map('trim', explode(',', $trustedProxies)) : ['*'];
 
     return $configs;
 };
 
 $text = fn (mixed $value): string => (string) $value;
 $nullable = fn (mixed $value): ?string => $value === null ? null : (string) $value;
+// What a consumer that tests the value for its truth (`if (config(…))`, `?:`) is left with.
+$truthy = fn (mixed $value): ?string => $value ? (string) $value : null;
+// Sentry's `Dsn`: the SDK refuses to start on one it can't parse, Rust starts without it.
+$dsn = function (mixed $value): ?string {
+    try {
+        return $value ? (string) \Sentry\Dsn::createFromString((string) $value) : null;
+    } catch (Throwable) {
+        return null;
+    }
+};
+// `MailManager::addSesCredentials()`.
+$sesCredentials = fn (array $ses): ?array => ! empty($ses['key']) && ! empty($ses['secret'])
+    ? ['key' => (string) $ses['key'], 'secret' => (string) $ses['secret'], 'token' => empty($ses['token']) ? null : (string) $ses['token']]
+    : null;
 
-$settings = function (array $c) use ($text, $nullable): array {
+$settings = function (array $c) use ($text, $nullable, $truthy, $dsn, $sesCredentials): array {
     config(['app.admin_email' => $c['app']['admin_email']]);
     $cat = $c['ai_categorization'];
     $sug = $c['ai_suggestions'];
@@ -216,6 +246,46 @@ $settings = function (array $c) use ($text, $nullable): array {
         'session.domain' => in_array($text($c['session']['domain']), ['', '0'], true) ? null : $text($c['session']['domain']),
         'session.secure' => $c['session']['secure'] === null ? null : (bool) $c['session']['secure'],
         'session.same_site' => $text($sameSite) === '' ? 'lax' : strtolower($text($sameSite)),
+        // Handed to the frontend as set, and tested for its truth on the server.
+        'subscriptions.enabled' => $c['subscriptions']['enabled'],
+        'subscriptions.enabled.truth' => (bool) $c['subscriptions']['enabled'],
+        'subscriptions.latam_pricing' => $c['subscriptions']['latam_pricing'],
+        'subscriptions.default_plan' => $c['subscriptions']['default_plan'],
+        'subscriptions.promo.enabled' => $c['subscriptions']['promo']['enabled'],
+        'subscriptions.second_offer' => $c['subscriptions']['second_offer'],
+        'subscriptions.second_offer_coupon.id' => $text($c['subscriptions']['second_offer_coupon']['id']),
+        'subscriptions.retention_coupon.id' => $text($c['subscriptions']['retention_coupon']['id']),
+        'subscriptions.free_plan_escape_delay_hours' => $c['subscriptions']['free_plan_escape_delay_hours'],
+        'subscriptions.tax_rates' => $c['subscriptions']['tax_rates'],
+        'subscriptions.products.pro' => $text($c['subscriptions']['products']['pro']),
+        // `config('cashier.currency', 'eur')`.
+        'cashier.currency' => $text($c['cashier']['currency'] ?? 'eur'),
+        'cashier.currency_locale' => $text($c['cashier']['currency_locale']),
+        'cashier.key' => $truthy($c['cashier']['key']) ?? ($c['cashier']['key'] === '0' ? '0' : null),
+        'cashier.secret' => $truthy($c['cashier']['secret']) ?? ($c['cashier']['secret'] === '0' ? '0' : null),
+        'cashier.webhook.secret' => $truthy($c['cashier']['webhook']['secret']),
+        'cashier.webhook.tolerance' => (int) $c['cashier']['webhook']['tolerance'],
+        // `makeCryptKey()`: a falsy key is read from its file.
+        'passport.public_key' => $truthy($c['passport']['public_key']),
+        'passport.private_key' => $truthy($c['passport']['private_key']),
+        'mcp.authorization_server' => $nullable($c['mcp']['authorization_server']),
+        'trusted_proxies' => $c['proxies'],
+        'sentry.dsn' => $dsn($c['sentry']['dsn']),
+        'sentry.release' => $nullable($c['sentry']['release']),
+        // `empty($options['environment'])` takes `app()->environment()`.
+        'sentry.environment' => empty($c['sentry']['environment']) ? $text($c['app']['env']) : $text($c['sentry']['environment']),
+        'sentry.sample_rate' => $c['sentry']['sample_rate'],
+        'sentry.traces_sample_rate' => $c['sentry']['traces_sample_rate'] ?? 0.0,
+        'sentry.enable_logs' => $c['sentry']['enable_logs'] === true,
+        'mail.default' => $text($c['mail']['default']),
+        'mail.mailers.smtp.scheme' => $nullable($c['mail']['mailers']['smtp']['scheme']),
+        'mail.mailers.smtp.host' => $text($c['mail']['mailers']['smtp']['host']),
+        'mail.mailers.smtp.port' => (int) $c['mail']['mailers']['smtp']['port'],
+        'mail.mailers.smtp.username' => $nullable($c['mail']['mailers']['smtp']['username']),
+        'mail.mailers.smtp.password' => $nullable($c['mail']['mailers']['smtp']['password']),
+        'mail.mailers.smtp.local_domain' => $nullable($c['mail']['mailers']['smtp']['local_domain']),
+        'services.ses.region' => $text($c['services']['ses']['region']),
+        'services.ses.credentials' => $sesCredentials($c['services']['ses']),
     ];
 };
 
