@@ -95,6 +95,8 @@ mod recurring_charges;
 mod savings_goal_notifications;
 #[path = "../savings_goal_pages.rs"]
 mod savings_goal_pages;
+#[path = "../savings_goal_pages_parity.rs"]
+mod savings_goal_pages_parity;
 #[path = "../savings_goals.rs"]
 mod savings_goals;
 #[path = "../spike_detector.rs"]

@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 use self::form::Form;
 use crate::enums::SavingsGoalKind;
 use crate::http::handlers::list_items;
-use crate::http::handlers::transactions::{Lists, without_account_detail};
+use crate::http::handlers::transactions::{Lists, with_split_sibling_columns, without_account_detail};
 use crate::jobs::ReassignTransactionsToBudgets;
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, Label, SavingsGoal, SavingsGoalPolicy, Space, Transaction, User, php_date};
@@ -155,7 +155,7 @@ fn goal_array(goal: &SavingsGoal) -> laravel::Result<Value> {
 }
 
 /// The transactions carrying the goal's label, oldest first, each with its join
-/// row as `pivot` and what a row renders.
+/// row as `pivot`, what a row renders and, for a part of a split, its other parts.
 async fn tagged_transactions(goal: &SavingsGoal) -> laravel::Result<Vec<Value>> {
     let Some(label_id) = goal.label_id else {
         return Ok(Vec::new());
@@ -177,11 +177,13 @@ async fn tagged_transactions(goal: &SavingsGoal) -> laravel::Result<Vec<Value>> 
         return Ok(Vec::new());
     }
 
-    let transactions =
+    let mut transactions =
         with_row_relations(Transaction::query().filter(Transaction::id.is_in(ids) & Transaction::not_deleted()))
             .order_by(Transaction::transaction_date)
             .get()
             .await?;
+    // Without them, merging a part back from this page would offer "0 splits" of nothing.
+    Transaction::load_split_siblings(&mut transactions).await?;
 
     transactions
         .iter()
@@ -201,6 +203,7 @@ async fn tagged_transactions(goal: &SavingsGoal) -> laravel::Result<Vec<Value>> 
                     .collect();
                 fields.insert("pivot".to_owned(), pivot);
                 fields.extend(relations);
+                with_split_sibling_columns(fields, transaction);
             }
             Ok(row)
         })
