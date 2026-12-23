@@ -1,5 +1,5 @@
 //! `App\Services\Concerns\ConvertsTransactionCurrency`: loaded transactions' amounts in the user's
-//! currency, reduced to the owner's share of the account, for whoever adds them up row by row.
+//! currency, reduced to the user's share of the row, for whoever adds them up row by row.
 
 use laravel::time::civil::Date;
 

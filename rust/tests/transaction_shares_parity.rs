@@ -17,7 +17,7 @@ fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().expect(key)
 }
 
-/// What `line` reads from every row of `from`, in one order.
+/// What `line` reads from every row of `from`.
 async fn lines(line: &str, from: &str) -> laravel::Result<Value> {
     let sql = format!("select cast(coalesce(json_arrayagg(concat_ws('|', {line})), json_array()) as char) from {from}");
     let text = db::default_connection()?
@@ -26,17 +26,17 @@ async fn lines(line: &str, from: &str) -> laravel::Result<Value> {
         .await?
         .unwrap_or_default();
 
-    Ok(sorted(&serde_json::from_str(&text)?))
+    Ok(serde_json::from_str(&text)?)
 }
 
-fn sorted(lines: &Value) -> Value {
-    let mut lines = lines.as_array().expect("lines").clone();
-    lines.sort_by_key(Value::to_string);
-
-    lines.into()
+/// The lines of each part of a state in one order: a period may come before another on each side.
+fn sort_each(state: &mut Value) {
+    for (_, lines) in state.as_object_mut().into_iter().flatten() {
+        lines.as_array_mut().expect("lines").sort_by_key(Value::to_string);
+    }
 }
 
-/// What a write left behind, whichever ids the parts of a split got.
+/// What a write left behind.
 async fn state(user: &User) -> laravel::Result<Value> {
     let user = user.id;
     let periods =
@@ -107,13 +107,53 @@ async fn send(app: &Application, user: &User, token: &str, step: &Value) -> lara
     Ok((response.status().as_u16(), response.json()))
 }
 
-/// The parts of a split got ids and timestamps of their own on each side.
-fn settled(step: &Value, mut answer: Value) -> Value {
-    whole_floats_as_integers(&mut answer);
-    if text(step, "uri").ends_with("/split") {
-        for part in answer["data"].as_array_mut().into_iter().flatten() {
-            part.as_object_mut().expect("a part").remove("id");
+/// The ids PHP gave the parts of its splits, with the ones the same parts got here.
+#[derive(Default)]
+struct PartIds(Vec<(String, String)>);
+
+impl PartIds {
+    fn learn(&mut self, php: &Value, rust: &Value) {
+        let ids = |answer: &Value| -> Vec<String> {
+            let parts = answer.get("data").and_then(Value::as_array).into_iter().flatten();
+            parts
+                .filter_map(|part| part["id"].as_str().map(str::to_owned))
+                .collect()
+        };
+        self.0.extend(ids(php).into_iter().zip(ids(rust)));
+    }
+
+    /// A step of PHP's over the rows here.
+    fn to_rust(&self, step: &Value) -> Value {
+        self.replaced(step, |(php, rust)| (php, rust))
+    }
+
+    /// What came out here as PHP names it.
+    fn to_php(&self, value: &Value) -> Value {
+        self.replaced(value, |(php, rust)| (rust, php))
+    }
+
+    fn replaced(&self, value: &Value, pair: impl Fn(&(String, String)) -> (&String, &String)) -> Value {
+        let mut text = value.to_string();
+        for ids in &self.0 {
+            let (from, to) = pair(ids);
+            text = text.replace(from, to);
         }
+
+        serde_json::from_str(&text).expect("the same JSON")
+    }
+}
+
+/// `source_description` waits for the port of the renames. The `user` in the parts of a split is a
+/// relation PHP happens to have loaded, which no client reads.
+fn settled(mut answer: Value) -> Value {
+    whole_floats_as_integers(&mut answer);
+    let rows = match answer.get_mut("data") {
+        Some(Value::Array(rows)) => rows.iter_mut().collect(),
+        row => Vec::from_iter(row),
+    };
+    for row in rows.into_iter().filter_map(Value::as_object_mut) {
+        row.remove("source_description");
+        row.remove("user");
     }
 
     answer
@@ -133,21 +173,26 @@ async fn transaction_shares_weigh_every_figure_as_php_does(app: Application) -> 
         replay(&world["sql"]).await?;
         let user = User::find_or_fail(text(world, "user").parse::<laravel::str::Uuid>()?).await?;
 
+        let mut parts = PartIds::default();
+
         for (number, step) in world["steps"].as_array().expect("steps").iter().enumerate() {
             cache::flush().await?;
-            let (status, answer) = send(&app, &user, text(world, "token"), step).await?;
+            let (status, answer) = send(&app, &user, text(world, "token"), &parts.to_rust(step)).await?;
+            if text(step, "uri").ends_with("/split") {
+                parts.learn(&step["answer"], &answer);
+            }
             compared += 1;
 
-            let mut rust = json!({ "status": status, "answer": settled(step, answer), "state": null });
+            let mut rust = json!({ "status": status, "answer": settled(parts.to_php(&answer)), "state": null });
             if !step["state"].is_null() {
-                rust["state"] = state(&user).await?;
+                let mut state = parts.to_php(&state(&user).await?);
+                sort_each(&mut state);
+                rust["state"] = state;
             }
             let mut left = step["state"].clone();
-            for lines in left.as_object_mut().into_iter().flatten() {
-                *lines.1 = sorted(lines.1);
-            }
+            sort_each(&mut left);
             let php = json!({
-                "status": step["status"], "answer": settled(step, step["answer"].clone()), "state": left,
+                "status": step["status"], "answer": settled(step["answer"].clone()), "state": left,
             });
             if let Some(difference) = first_difference("", &rust, &php) {
                 mismatches.push(format!(

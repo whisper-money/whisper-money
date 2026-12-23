@@ -228,6 +228,7 @@ async fn transactions_serialize_as_the_php_model_does(_app: Application) -> lara
             "transaction_date",
             "source_date",
             "amount",
+            "ownership_percentage",
             "currency_code",
             "notes",
             "source",

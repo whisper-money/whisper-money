@@ -307,7 +307,7 @@ impl BudgetTransactions {
     ///
     /// Fails when the snapshots can't be read or written.
     pub async fn reweigh_account_snapshots(&mut self, account: &Account) -> laravel::Result<u64> {
-        self.reweigh_snapshots(&SnapshotScope::Account(account.id)).await
+        self.reweigh_snapshots(Some(account.id), Vec::new()).await
     }
 
     /// Rewrites every snapshot of these transactions after their own share changed, or was reset to
@@ -321,21 +321,26 @@ impl BudgetTransactions {
             return Ok(0);
         }
 
-        self.reweigh_snapshots(&SnapshotScope::Transactions(transaction_ids))
-            .await
+        self.reweigh_snapshots(None, transaction_ids).await
     }
 
-    /// Rewrites the snapshots in `scope`, then clears the limit alerts of the periods they count
+    /// Rewrites the snapshots of an account's transactions, or else of the ones given, then clears the limit alerts of the periods they count
     /// towards. Rows booked in the owner's currency are rewritten in one SQL update, rounding as
     /// [`Transaction::owner_share_of`] does; the others need a rate per day and are re-snapshotted
     /// one by one.
-    async fn reweigh_snapshots(&mut self, scope: &SnapshotScope) -> laravel::Result<u64> {
-        // A joined update takes no built condition: the scope not asked for matches nothing.
-        let (account_id, ids) = match scope {
-            SnapshotScope::Account(account_id) => (Some(*account_id), vec![Uuid::nil()]),
-            SnapshotScope::Transactions(ids) => (None, ids.clone()),
-            SnapshotScope::User(_) => return Ok(0),
+    async fn reweigh_snapshots(
+        &mut self,
+        account_id: Option<Uuid>,
+        transaction_ids: Vec<Uuid>,
+    ) -> laravel::Result<u64> {
+        // A joined update takes no built condition, and `in ()` isn't SQL: the nil id matches nothing.
+        let ids = if transaction_ids.is_empty() {
+            vec![Uuid::nil()]
+        } else {
+            transaction_ids.clone()
         };
+        let scope = account_id.map_or(SnapshotScope::Transactions(transaction_ids), SnapshotScope::Account);
+        // `OWNED_AMOUNT_SQL`, which a query with bindings can't splice in.
         let mut reweighed = db::query!(
             "update budget_transactions
              join transactions on transactions.id = budget_transactions.transaction_id
@@ -349,7 +354,7 @@ impl BudgetTransactions {
         .update()
         .await?;
 
-        let foreign = foreign_currency_snapshot_ids(scope).await?;
+        let foreign = foreign_currency_snapshot_ids(&scope).await?;
         reweighed += self.resnapshot(&foreign).await?;
 
         if reweighed > 0 {

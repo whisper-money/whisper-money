@@ -63,14 +63,9 @@ impl TransactionShare {
         match self {
             Self::Numeric => number.is_none().then_some("The :attribute field must be a number."),
             Self::Between => {
+                // What isn't a number is sized as text or a list.
                 #[allow(clippy::cast_precision_loss, reason = "a length far below 2^52")]
-                let size = number.unwrap_or_else(|| match value {
-                    // What isn't a number is sized as text or a list.
-                    Value::String(text) => text.chars().count() as f64,
-                    Value::Array(items) => items.len() as f64,
-                    Value::Object(fields) => fields.len() as f64,
-                    _ => 0.0,
-                });
+                let size = number.unwrap_or_else(|| laravel_size(value) as f64);
                 (!(0.0..=100.0).contains(&size)).then_some("The :attribute field must be between 0 and 100.")
             }
             Self::Decimals => (number.is_none() || !has_two_decimals_at_most(value))

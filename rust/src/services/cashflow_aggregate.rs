@@ -3,7 +3,7 @@
 //! rules read (account, category, currency and, for uncategorized rows, the sign).
 //!
 //! The totals match the row-by-row path to the cent: a row that needs a currency conversion or the
-//! owner's share of a partly owned account keeps its own date and amount in the group key, so
+//! user's share of it (its own, else its account's) keeps its own date and amount in the group key, so
 //! identical rows collapse into one group whose single conversion is multiplied by the count.
 //!
 use std::collections::HashMap;
@@ -317,9 +317,10 @@ async fn grouped_rows(window: Condition, currency: &str, bucket: Bucket) -> lara
             )
         }
     };
-    // A row is exact as a sum only when it is in the user's currency and the user owns all of it (its
-    // own share, else its account's); compared as binary so MySQL's collation can't call two codes equal that PHP's `!==` tells
-    // apart.
+    // A row is exact as a sum only when it is in the user's currency and the user owns all of it
+    // (its own share, else its account's); compared as binary so MySQL's collation can't call two
+    // codes equal that PHP's `!==` tells apart. The three conditions must stay the same: a raw
+    // fragment with bindings can't be shared.
     let row_date = db::raw!(
         "case when coalesce(transactions.ownership_percentage, accounts.ownership_percentage, 100) < 100 \
          or cast(lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), '')) as binary) \

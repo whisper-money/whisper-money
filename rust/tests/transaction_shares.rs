@@ -230,7 +230,7 @@ async fn budget_snapshots_and_their_email_hold_the_transaction_share(app: Applic
             transaction_ids: vec![transaction.id],
             notify: false,
         }
-        .handle()
+        .dispatch()
         .await?;
         assert_eq!(snapshot(&period).await?, expected, "reassigned");
 
@@ -320,7 +320,7 @@ async fn a_deleted_accounts_share_still_weighs_its_snapshots(app: Application) -
         transaction_ids: vec![transaction.id],
         notify: true,
     }
-    .handle()
+    .dispatch()
     .await?;
 
     assert_eq!(snapshot(&period).await?, 40_000);
