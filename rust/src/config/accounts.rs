@@ -1,6 +1,7 @@
 use laravel::config::{Env, Section};
 
 use crate::parity;
+use crate::support::php_str;
 
 /// The accounts the PHP app's `config/app.php` names: the shared demo and press logins, whose
 /// credentials are public, and the admins.
@@ -48,8 +49,9 @@ fn admin_emails_from_env(env: &Env) -> Option<Vec<String>> {
 pub fn parse_admin_emails(emails: &str) -> Vec<String> {
     emails
         .split(',')
-        .map(|email| crate::support::php_str::trim(email).to_lowercase())
-        .filter(|email| !email.is_empty())
+        .map(|email| php_str::trim(email).to_lowercase())
+        // A bare `filter()`: PHP drops "0" too.
+        .filter(|email| !email.is_empty() && email != "0")
         .collect()
 }
 

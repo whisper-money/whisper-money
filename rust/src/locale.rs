@@ -2,12 +2,15 @@
 //! translated into (`App\Enums\Locale`, two letters, `lang/<language>.json`), and the region
 //! amounts and dates are written in (`App\Services\FormatLocaleOptions`, such as `es-MX`).
 
+use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::UNIX_EPOCH;
 
 use serde_json::{Map, Value};
+
+use crate::rules::php_float_cast;
 
 /// The languages the app is translated into, as `App\Enums\Locale` lists them.
 // @parity enum:App\Enums\Locale
@@ -84,25 +87,21 @@ pub fn requested_format_locale(accept_language: Option<&str>) -> Option<&'static
 /// a tag with any other parameter (`es-GT;level=1`) keeps it in its key and names no region, and a
 /// repeated tag takes the place and quality of its last copy. Quoted values aren't read.
 fn preferred_tags(header: &str) -> Vec<&str> {
-    let mut tags: Vec<(&str, f64, usize)> = Vec::new();
+    let mut tags: Vec<(&str, f64)> = Vec::new();
 
-    for (index, item) in header
-        .split(',')
-        .map(str::trim)
-        .filter(|item| !item.is_empty())
-        .enumerate()
-    {
-        let mut parts = item.split(';').map(str::trim);
-        let tag = parts.next().unwrap_or_default();
-        let tag = tag.split('=').next().unwrap_or_default().trim();
+    for item in header.split(',') {
+        let mut parts = item.split(';').map(str::trim).filter(|part| !part.is_empty());
+        let Some(tag) = parts.next().and_then(|tag| tag.split('=').next()).map(str::trim) else {
+            continue;
+        };
         let mut quality = 1.0;
         let mut has_other_parameters = false;
-        for parameter in parts.filter(|parameter| !parameter.is_empty()) {
+        for parameter in parts {
             let (name, value) = parameter
                 .split_once('=')
                 .map_or((parameter, None), |(name, value)| (name.trim(), Some(value.trim())));
             if name.eq_ignore_ascii_case("q") {
-                quality = value.map_or(1.0, crate::rules::php_float_cast);
+                quality = value.map_or(1.0, php_float_cast);
             } else {
                 has_other_parameters = true;
             }
@@ -111,15 +110,15 @@ fn preferred_tags(header: &str) -> Vec<&str> {
             continue;
         }
 
-        tags.retain(|(seen, _, _)| *seen != tag);
-        tags.push((tag, quality, index));
+        // A repeated tag moves to its last copy, so the list stays in the order PHP ties on.
+        tags.retain(|(seen, _)| *seen != tag);
+        tags.push((tag, quality));
     }
 
-    tags.sort_by(|(_, first, first_index), (_, second, second_index)| {
-        second.total_cmp(first).then(first_index.cmp(second_index))
-    });
+    // PHP's `<=>`: -0 and 0 tie. `php_float_cast` never gives NaN.
+    tags.sort_by(|(_, first), (_, second)| second.partial_cmp(first).unwrap_or(Ordering::Equal));
 
-    tags.into_iter().map(|(tag, _, _)| tag).collect()
+    tags.into_iter().map(|(tag, _)| tag).collect()
 }
 
 /// `lang/<language>/auth.php`'s `failed` line, which Fortify gives a refused login with

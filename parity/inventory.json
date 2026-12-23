@@ -2265,7 +2265,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/accounts.rs:39"
+            "rust_ref": "rust/src/config/accounts.rs:40"
         },
         {
             "id": "config:app.demo.email",
@@ -2275,7 +2275,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/accounts.rs:15"
+            "rust_ref": "rust/src/config/accounts.rs:16"
         },
         {
             "id": "config:app.demo.enabled",
@@ -2285,7 +2285,7 @@
                 "files": 3
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/accounts.rs:11"
+            "rust_ref": "rust/src/config/accounts.rs:12"
         },
         {
             "id": "config:app.demo.password",
@@ -2295,7 +2295,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/accounts.rs:19"
+            "rust_ref": "rust/src/config/accounts.rs:20"
         },
         {
             "id": "config:app.name",
@@ -2315,7 +2315,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/accounts.rs:24"
+            "rust_ref": "rust/src/config/accounts.rs:25"
         },
         {
             "id": "config:app.review.email",
@@ -2325,7 +2325,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/accounts.rs:31"
+            "rust_ref": "rust/src/config/accounts.rs:32"
         },
         {
             "id": "config:app.timezone",
@@ -2515,7 +2515,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/locale.rs:59"
+            "rust_ref": "rust/src/locale.rs:62"
         },
         {
             "id": "config:format_locales.fallbacks",
@@ -2525,7 +2525,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/locale.rs:59"
+            "rust_ref": "rust/src/locale.rs:62"
         },
         {
             "id": "config:format_locales.options",
@@ -2535,7 +2535,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/locale.rs:21"
+            "rust_ref": "rust/src/locale.rs:24"
         },
         {
             "id": "config:full_import.enabled",
@@ -4098,7 +4098,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/locale.rs:14"
+            "rust_ref": "rust/src/locale.rs:17"
         },
         {
             "id": "enum:App\\Enums\\MonthlySummaryCard",

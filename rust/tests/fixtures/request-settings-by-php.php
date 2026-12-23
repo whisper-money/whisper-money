@@ -51,7 +51,8 @@ $languages = [null, 'en', 'es', 'fr', 'de', '', 'ES', 'es-MX', 'fr_CA', 'e', 'é
 $locales = [];
 foreach (['', 'es', 'fr', 'ES', 'es-MX', 'es,en', 'es;q=0.5', 'fr-CA,fr;q=0.9', 'en-US,es;q=0.9', 'esp', 'french', 'es-',
     'es-MX;q = 0.5, en-GB;q=0.4', 'es-MX;Q=0.1, en-GB;q=0.4', 'es-MX;q=, en-GB;q=0.4', 'es-MX;q, en-GB', 'es-MX;q=0.9, en-GB;q=0.5, es-MX;q=0.1',
-    'es-MX;q=-1, en-GB;q=0', 'es-MX;q=1e-1, en-GB;q=0.05', 'es-MX;;q=0.2, en-GB;q=0.3', '  en-gb  ;  q=0.3 ,  es-mx '] as $fixed) {
+    'es-MX;q=-1, en-GB;q=0', 'es-MX;q=1e-1, en-GB;q=0.05', 'es-MX;;q=0.2, en-GB;q=0.3', '  en-gb  ;  q=0.3 ,  es-mx ',
+    ';es-MX', 'en-GB;q=0.5, ;es-MX;q=0.9', 'es-MX;q=-0, en-GB;q=0', '=es-MX, en-GB;q=0.5'] as $fixed) {
     $locales[] = ['header' => $fixed, 'language' => null];
 }
 for ($i = 0; $i < 300; $i++) {
@@ -74,6 +75,10 @@ foreach (['free', 'paid', 'Free', 'PAID', ' free', 'paid ', '', 'pro', 'freee', 
 $spaces = [' ', "\t", "\n", "\r", "\0", "\x0B", "\x0C", "\u{A0}", "\u{2003}", ''];
 $names = ['Ana', 'ÁLVARO', 'İrem', 'ΣΟΦΙΑ', 'straße', 'JOSÉ', 'ǅemal', 'Admin', 'ops'];
 $admins = [];
+foreach (['0', '0, Ana@example.com', ' 0 ,,00'] as $value) {
+    config(['app.admin_email' => $value]);
+    $admins[] = ['value' => $value, 'emails' => User::adminEmails()];
+}
 for ($i = 0; $i < 120; $i++) {
     $emails = [];
     for ($j = mt_rand(0, 4); $j > 0; $j--) {
