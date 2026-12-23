@@ -1,0 +1,37 @@
+//! What nginx does in front of the PHP app and Rust does itself: gzip, and the browser cache of the
+//! files Vite fingerprints (`docker/nginx/nginx.conf`).
+
+use laravel::testing::prelude::*;
+
+const IMMUTABLE: &str = "public, max-age=31536000, immutable";
+
+#[laravel::test]
+async fn a_fingerprinted_asset_is_cached_for_good_and_a_missing_one_is_not(app: Application) {
+    let assets = laravel::config().app.public_path("build/assets");
+    let name = format!("test-{}.css", laravel::str::uuid());
+    std::fs::create_dir_all(&assets).unwrap();
+    std::fs::write(assets.join(&name), "a { color: red }").unwrap();
+
+    let found = app.get(format!("/build/assets/{name}")).await;
+    let missing = app.get("/build/assets/missing.css").await;
+    std::fs::remove_file(assets.join(&name)).unwrap();
+
+    found.assert_ok().assert_header("cache-control", IMMUTABLE);
+    missing.assert_not_found();
+    assert_ne!(missing.header("cache-control"), Some(IMMUTABLE));
+}
+
+#[laravel::test]
+async fn pages_and_files_are_gzipped_for_the_clients_that_take_it(app: Application) {
+    for path in ["/privacy", "/sw.js"] {
+        app.get(path)
+            .header("accept-encoding", "gzip")
+            .await
+            .assert_ok()
+            .assert_header("content-encoding", "gzip");
+        app.get(path)
+            .await
+            .assert_ok()
+            .assert_header_missing("content-encoding");
+    }
+}
