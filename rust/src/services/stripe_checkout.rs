@@ -1,12 +1,10 @@
 //! Cashier's `newSubscription('default', $price)->checkout()`: the Stripe page a subscription is
 //! bought on, with the parameters Cashier sends.
 
-use laravel::model::update;
-
 use crate::config::subscriptions::Subscriptions;
 use crate::models::User;
 use crate::services::stripe::{Stripe, StripeError, borrowed};
-use crate::support::php_str::rawurlencode;
+use crate::services::stripe_customer::customer_id;
 
 /// The one discount Stripe takes on a checkout, or the box to type a code in.
 pub enum Discount {
@@ -71,56 +69,6 @@ impl Checkout {
             .map(str::to_owned)
             .ok_or_else(|| laravel::Error::msg("Stripe opened a checkout without an address"))
     }
-}
-
-/// `createOrGetStripeCustomer()->id`: a user Stripe already knows is asked for there.
-async fn customer_id(user: &mut User) -> laravel::Result<String> {
-    if let Some(id) = &user.stripe_id {
-        let customer = Stripe::new().customer(id, &[]).await?;
-
-        return id_of(&customer);
-    }
-
-    create_customer(user).await
-}
-
-/// `createAsStripeCustomer()->id`: tells Stripe about a user it doesn't know.
-///
-/// # Errors
-///
-/// Fails with a [`StripeError`] when Stripe can't be asked or refuses, and when the user can't be
-/// written.
-pub async fn create_customer(user: &mut User) -> laravel::Result<String> {
-    let details = [("name", user.name.as_str()), ("email", user.email.as_str())];
-    let known: Vec<(&str, &str)> = details
-        .into_iter()
-        .filter(|(_, value)| !matches!(*value, "" | "0"))
-        .collect();
-    let customer = Stripe::new().post("/v1/customers", &known).await?;
-    let id = id_of(&customer)?;
-    update!(user {
-        stripe_id: Some(id.clone())
-    })
-    .await?;
-
-    Ok(id)
-}
-
-/// Cashier's page to finish the payment `id`, going to `redirect` afterwards: `route('cashier.payment')`.
-#[must_use]
-pub fn payment_page_url(id: &str, redirect: &str) -> String {
-    laravel::url::to(&format!(
-        "/stripe/payment/{}?redirect={}",
-        rawurlencode(id),
-        rawurlencode(redirect)
-    ))
-}
-
-fn id_of(customer: &serde_json::Value) -> laravel::Result<String> {
-    customer["id"]
-        .as_str()
-        .map(str::to_owned)
-        .ok_or_else(|| laravel::Error::msg("Stripe answered with a customer without an id"))
 }
 
 /// Whether Stripe refused because it knows no object by an id it was given.

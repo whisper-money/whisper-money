@@ -57,6 +57,12 @@ impl StripeError {
         matches!(self, Self::Api { status: 400 | 404, .. })
     }
 
+    /// Whether the card was declined, or needs its owner to confirm: `CardException`.
+    #[must_use]
+    pub fn is_card_refusal(&self) -> bool {
+        matches!(self, Self::Api { status: 402, .. })
+    }
+
     /// Whether Stripe refused because it knows no object by an id it was given.
     #[must_use]
     pub fn is_missing_resource(&self) -> bool {

@@ -1,6 +1,8 @@
 //! `App\Http\Controllers\SubscriptionController`, the billing settings: the plan the user is on, and
 //! what they can do about it.
 
+pub mod cancellation;
+pub mod pause;
 pub mod portal;
 pub mod resumption;
 pub mod standard_plan;

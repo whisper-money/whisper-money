@@ -9,6 +9,7 @@ use laravel::time::{Dates, SignedDuration, Timestamp, ToSpan, tz};
 
 use crate::models::concerns::SoftDeletes;
 use crate::models::{User, php_date};
+use crate::support::dates::now_seconds;
 
 /// The Stripe statuses Cashier compares against.
 pub mod stripe_status {
@@ -116,7 +117,8 @@ impl Subscription {
     pub async fn mark_as_canceled(&mut self) -> laravel::Result<()> {
         update!(self {
             stripe_status: stripe_status::CANCELED,
-            ends_at: laravel::now().timestamp(),
+            // Never a moment ahead, or the plan would still be on its grace period.
+            ends_at: now_seconds()?,
         })
         .await
     }

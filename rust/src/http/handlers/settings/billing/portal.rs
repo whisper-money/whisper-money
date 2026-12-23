@@ -6,7 +6,7 @@ use serde_json::Value;
 use super::refused;
 use crate::models::User;
 use crate::services::stripe::{Stripe, StripeError};
-use crate::services::stripe_checkout::create_customer;
+use crate::services::stripe_customer::create_customer;
 
 #[laravel::query]
 pub struct PortalQuery {

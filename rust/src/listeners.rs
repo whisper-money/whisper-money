@@ -31,6 +31,7 @@ use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::forecast::{audience, matcher};
 use crate::services::resend::ResendService;
 use crate::services::stripe::Stripe;
+use crate::services::stripe_subscription::timestamp;
 
 /// Records when the user last signed in, without firing model events:
 /// `App\Listeners\UpdateLastLoggedInAt`.
@@ -335,7 +336,7 @@ fn pause_window(subscription: &Subscription, current: &Value) -> (Option<Timesta
         return (None, None);
     }
 
-    let resumes_at = cashier_webhooks::timestamp(&pause["resumes_at"]);
+    let resumes_at = timestamp(&pause["resumes_at"]);
     let stored = subscription.pause_resumes_at;
     if resumes_at.is_some() && stored.map(Subscription::stripe_resumes_at) == resumes_at {
         return (subscription.pause_starts_at, stored);
@@ -345,7 +346,7 @@ fn pause_window(subscription: &Subscription, current: &Value) -> (Option<Timesta
     }
 
     let now = laravel::now().timestamp();
-    let starts_at = cashier_webhooks::timestamp(&current["items"]["data"][0]["current_period_end"])
+    let starts_at = timestamp(&current["items"]["data"][0]["current_period_end"])
         .filter(|period_end| resumes_at.is_none_or(|resumes_at| *period_end < resumes_at))
         .unwrap_or(now);
 

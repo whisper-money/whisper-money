@@ -10235,5 +10235,295 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/console_commands/daily_stats.rs; signups a second either side of both midnights in Madrid, clock changes included",
         "covered_by": "daily_stats::the_daily_report_matches_php_over_random_days"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::another user's flow is unreachable": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::billing says whether the flow can run on the plan": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_parity.rs; every plan and status, `subscription.canCancel` compared",
+        "covered_by": "billing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the cancellation > a Stripe failure keeps the plan and tells the user": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the cancellation > a flow that has ended cannot be replayed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the cancellation > a step already running for the same answer is refused": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation.rs; the answer locked, then let go",
+        "covered_by": "a_step_already_running_for_the_same_answer_is_refused"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the cancellation > cancels a paid plan at the end of its period, not now": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the cancellation > cancels a trial at its end, with the reason for Stripe": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the cancellation > is refused once the subscription is already set to cancel": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the retention discount > a Stripe failure gives the discount back to the user": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the retention discount > is applied only once per user": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the retention discount > is applied to the subscription and recorded": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the survey > a latam monthly subscriber is offered the latam yearly price": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the survey > a monthly plan renewing in two months has two discounted invoices left in the window": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the survey > a yearly subscriber gets the discount saving of one invoice and no yearly switch": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the survey > matches each reason to its offer": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the survey > no discount is offered to a yearly plan that does not renew within its months": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the survey > no discount is offered to someone who already had it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the survey > nothing is offered on top of a discount the subscription already has": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the survey > quotes a trial its end date, a paid plan the end of its period": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the survey > still reads answers recorded when the roadmap was offered": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/user_records.rs; the same offer stored and read",
+        "covered_by": "exit_surveys_record_how_the_flow_ended"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the survey > stores the answer and returns the offers for the reason": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension > a Stripe failure gives the extension back to the user": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension > is given only once per user": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension > is not offered for another reason": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension > is not offered when it does not apply": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension > is refused on a paid plan": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension > is what \"not using it enough\" gets on a trial, with the day it would end": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension > moves the trial end in Stripe and here, and records the save": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension > the action leaves the user's one extension untouched outside a trial": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the yearly switch > a card that needs confirming goes to the payment page": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the yearly switch > invoices the swap right away": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the yearly switch > is refused to a yearly subscriber": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the yearly switch > moves a monthly subscriber onto the yearly price of their tier": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::access while paused > a pause with no end lasts until it is lifted": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/policies.rs; a pause with no end",
+        "covered_by": "a_paused_subscriber_is_off_the_plan"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::access while paused > a paused owner's banks are not synced, and come back once the pause ends": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_sync_sweep_parity.rs; paused owners and pauses to come, the jobs queued compared",
+        "covered_by": "the_sweep_and_banking_sync_queue_what_php_queues"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::access while paused > a paused user is not a free user to the free-user mail": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/drip_parity.rs; paused users, the mails queued compared",
+        "covered_by": "the_drip_campaign_runs_as_php_runs_it"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::access while paused > the billing page shows the pause, running or still to come": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_parity.rs; pauses running and to come, `subscription.pause` compared",
+        "covered_by": "billing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::access while paused > the gated pages send a paused user to the paused screen, not the checkout": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe.rs; the paused screen and its props",
+        "covered_by": "a_paused_user_is_shown_the_pause_and_never_the_way_down"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::access while paused > the plan stays on until the pause starts": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscriptions.rs; a pause still to come",
+        "covered_by": "the_model_reads_the_pause_window"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::access while paused > there is no plan inside the pause, and it comes back once the pause ends": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscriptions.rs; a pause running and one that ended",
+        "covered_by": "the_model_reads_the_pause_window"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::cancelling while paused > ends the plan today, since nothing was paid for the month running": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::resuming early > a declined card leaves the plan paused": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::resuming early > before the pause starts only drops it, with nothing charged": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::resuming early > from the paused screen, the confirmation follows the user to the dashboard": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation.rs; back to the paused screen, whose flash `subscribe.rs` follows",
+        "covered_by": "a_plan_resumed_from_the_paused_screen_goes_back_there"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::resuming early > inside the pause restarts the billing cycle today, charged now": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::resuming early > there is nothing to resume without a pause": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::taking the pause > a Stripe failure leaves the plan and the answer as they were": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::taking the pause > is blocked on the demo account": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::taking the pause > pauses collection in Stripe from the end of the paid period, and records the save": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::taking the pause > refuses a plan that can no longer be paused": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::taking the pause > refuses any other length": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the pause offer > is not offered for \"just trying it out\"": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the pause offer > is not offered over a discount, whose months a pause would spend": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the pause offer > is not offered when there is nothing to pause": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the pause offer > is what \"not using it enough\" gets on a paid monthly plan, from the end of the paid period": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the pause offer > nothing is offered to a paused plan, whose invoices Stripe voids": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the pause offer > resumes on the billing anchor day, as Stripe renews": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the pause offer > the cancel flow does not run on a plan in its grace period or past due": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
+        "covered_by": "the_cancel_flow_does_what_php_does"
     }
 }

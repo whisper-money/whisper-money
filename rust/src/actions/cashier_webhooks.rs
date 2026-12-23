@@ -9,13 +9,17 @@
 
 use laravel::db;
 use laravel::model::{create, update};
-use laravel::time::{Dates, Timestamp};
+use laravel::time::Dates;
 use serde_json::Value;
 
 use crate::http::handlers::php_empty;
 use crate::models::subscription::stripe_status;
-use crate::models::{Subscription, SubscriptionItem, User};
+use crate::models::{Subscription, User};
 use crate::services::stripe::Stripe;
+use crate::services::stripe_customer::billable;
+use crate::services::stripe_subscription::{
+    Price, current_period_end, required, save_items, sync_items, text, timestamp,
+};
 
 /// `setMaxNetworkRetries()`: how often a request made for a webhook is sent again.
 pub const NETWORK_RETRIES: u32 = 3;
@@ -53,20 +57,6 @@ pub async fn handle(event: &str, object: &Value) -> laravel::Result<Outcome> {
     }
 
     Ok(Outcome::Handled)
-}
-
-/// `Cashier::findBillable()`: the user Stripe knows as `customer`, one who deleted their account
-/// included.
-///
-/// # Errors
-///
-/// Fails when the user can't be read.
-pub async fn billable(customer: &Value) -> laravel::Result<Option<User>> {
-    let Some(customer) = customer.as_str().filter(|customer| !customer.is_empty()) else {
-        return Ok(None);
-    };
-
-    User::query().filter(User::stripe_id.eq(customer)).first().await
 }
 
 /// `handleCustomerSubscriptionCreated`. A subscription already here is left as it is: the event may
@@ -142,7 +132,10 @@ async fn subscription_updated(object: &Value) -> laravel::Result<Outcome> {
     let ends_at = if !php_empty(&object["cancel_at_period_end"]) {
         match trial_ends_at.filter(|ends| ends.is_future()) {
             Some(trial_ends_at) => Some(trial_ends_at),
-            None => current_period_end(subscription.as_ref()).await?,
+            None => match &subscription {
+                Some(subscription) => current_period_end(&stripe(), subscription).await?,
+                None => None,
+            },
         }
     } else {
         timestamp(&object["cancel_at"]).or_else(|| timestamp(&object["canceled_at"]))
@@ -299,77 +292,6 @@ async fn invoice_paid(object: &Value) -> laravel::Result<()> {
     Ok(())
 }
 
-/// The price and quantity a subscription's row keeps, which one with several prices leaves out.
-pub(super) struct Price {
-    pub(super) id: Option<String>,
-    pub(super) quantity: Option<i32>,
-}
-
-impl Price {
-    pub(super) fn of(object: &Value) -> laravel::Result<Self> {
-        Ok(match items(object)?.as_slice() {
-            [item] => Self {
-                id: text(&item["price"]["id"]),
-                quantity: quantity(item),
-            },
-            _ => Self {
-                id: None,
-                quantity: None,
-            },
-        })
-    }
-}
-
-/// Leaves the subscription with the payload's items and no others.
-pub(super) async fn sync_items(subscription: &Subscription, object: &Value) -> laravel::Result<()> {
-    let kept = save_items(subscription, object).await?;
-    subscription
-        .items()
-        .filter(SubscriptionItem::stripe_id.is_not_in(kept))
-        .delete()
-        .await?;
-
-    Ok(())
-}
-
-/// Writes the payload's items over the subscription's own, and answers their ids.
-async fn save_items(subscription: &Subscription, object: &Value) -> laravel::Result<Vec<String>> {
-    let mut saved = Vec::new();
-    for item in items(object)? {
-        let stripe_id = required(item, "id")?;
-        SubscriptionItem::update_or_create(
-            SubscriptionItem::subscription_id.eq(subscription.id) & SubscriptionItem::stripe_id.eq(stripe_id),
-            create!(SubscriptionItem {
-                stripe_product: required(&item["price"], "product")?,
-                stripe_price: required(&item["price"], "id")?,
-                quantity: quantity(item),
-                ..
-            }),
-        )
-        .await?;
-        saved.push(stripe_id.to_owned());
-    }
-
-    Ok(saved)
-}
-
-/// `currentPeriodEnd()`: the latest end among the items we hold, which only Stripe knows. PHP asks
-/// through the subscription's owner, and fails when they deleted their account.
-async fn current_period_end(subscription: Option<&Subscription>) -> laravel::Result<Option<Timestamp>> {
-    let Some(subscription) = subscription else {
-        return Ok(None);
-    };
-
-    let stripe = stripe();
-    let mut latest = None;
-    for item in subscription.items().get().await? {
-        let item = stripe.subscription_item(&item.stripe_id).await?;
-        latest = latest.max(timestamp(&item["current_period_end"]));
-    }
-
-    Ok(latest)
-}
-
 fn stripe() -> Stripe {
     Stripe::new().retrying(NETWORK_RETRIES)
 }
@@ -386,30 +308,4 @@ fn subscription_type(object: &Value) -> String {
     text(&object["metadata"]["type"])
         .or_else(|| text(&object["metadata"]["name"]))
         .unwrap_or_else(|| "default".to_owned())
-}
-
-pub(super) fn items(object: &Value) -> laravel::Result<&Vec<Value>> {
-    object["items"]["data"]
-        .as_array()
-        .filter(|items| !items.is_empty())
-        .ok_or_else(|| laravel::Error::msg("The Stripe subscription has no items."))
-}
-
-fn quantity(item: &Value) -> Option<i32> {
-    item["quantity"].as_i64().and_then(|quantity| quantity.try_into().ok())
-}
-
-pub(super) fn required<'a>(object: &'a Value, field: &str) -> laravel::Result<&'a str> {
-    object[field]
-        .as_str()
-        .ok_or_else(|| laravel::Error::msg(format!("The Stripe object has no `{field}`.")))
-}
-
-fn text(value: &Value) -> Option<String> {
-    value.as_str().map(str::to_owned)
-}
-
-/// A Unix time of Stripe's, none when there is none.
-pub fn timestamp(value: &Value) -> Option<Timestamp> {
-    value.as_i64().and_then(|seconds| Timestamp::from_second(seconds).ok())
 }
