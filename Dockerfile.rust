@@ -1,0 +1,106 @@
+# syntax=docker/dockerfile:1
+# The production image of the Rust backend (docker/rust/README.md). The PHP app's is
+# Dockerfile.production.
+
+FROM rust:1.100.1-slim-trixie AS server
+
+# How many crates compile at once; every core unless set.
+ARG CARGO_BUILD_JOBS
+# The image has the toolchain rust/rust-toolchain.toml pins, without its rustfmt and clippy.
+ENV RUSTUP_TOOLCHAIN=1.100.1
+
+RUN apt-get update && apt-get install -y --no-install-recommends cmake g++ make pkg-config && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY rust rust
+# The theme of the mails, compiled in from the PHP app's views.
+COPY resources/views/vendor/mail resources/views/vendor/mail
+
+# The caches live outside the image, so the binary is copied out of them.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/app/rust/target \
+    cd rust \
+    && export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-$(nproc)}" \
+    && cargo build --release --locked \
+    && cp target/release/whisper-money /usr/local/bin/whisper-money
+
+FROM debian:trixie-slim AS base
+
+COPY --from=oven/bun:1.4.5 /usr/local/bin/bun /usr/local/bin/bun
+# The packages' scripts and binaries ask for Node.
+RUN ln -s bun /usr/local/bin/node && ln -s bun /usr/local/bin/bunx
+WORKDIR /app
+
+FROM base AS assets
+
+ARG SENTRY_RELEASE
+# Fails the build when the source maps can't be uploaded (vite.config.ts).
+ARG SENTRY_UPLOAD_REQUIRED=false
+
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+
+COPY package.json bun.lock ./
+COPY scripts scripts
+RUN bun install --frozen-lockfile
+
+COPY --from=server /usr/local/bin/whisper-money /usr/local/bin/whisper-money
+COPY lang lang
+COPY public public
+COPY resources resources
+COPY tsconfig.json vite.config.ts vite.widget-preview.config.ts ./
+
+# The Sentry token is a BuildKit secret (`--secret id=sentry_auth_token`), so no layer keeps it.
+# The `find` is a guard: no source map may be served, even when an upload fails half way.
+RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
+    WAYFINDER_COMMAND="whisper-money wayfinder:generate" bun run build:ssr \
+    && find public/build bootstrap/ssr -name '*.map' -delete \
+    # Rust looks for the bundle under this name before it asks the SSR server for a page.
+    && ln -s ssr.js bootstrap/ssr/app.js
+
+# What runs in production: the packages the SSR bundle and the widget compiler import, and
+# Playwright, which only the browser tests declare.
+RUN mkdir /runtime && cp -r package.json bun.lock scripts /runtime/ \
+    && cd /runtime && bun install --frozen-lockfile --production \
+    && cp -r /app/node_modules/playwright /app/node_modules/playwright-core node_modules/
+
+FROM base AS runtime
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl openssl supervisor tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=assets /runtime/node_modules node_modules
+
+# Chromium draws the cards of the monthly summary and the medals, in a path www-data can read.
+ENV PLAYWRIGHT_BROWSERS_PATH=/usr/local/playwright
+RUN bun node_modules/playwright/cli.js install --with-deps chromium && rm -rf /var/lib/apt/lists/*
+
+COPY --from=server /usr/local/bin/whisper-money /usr/local/bin/whisper-money
+COPY package.json ./
+COPY lang lang
+COPY resources resources
+COPY rust/resources/views rust/resources/views
+COPY scripts scripts
+COPY --from=assets /app/public public
+COPY --from=assets /app/bootstrap/ssr bootstrap/ssr
+COPY docker/rust/supervisord.conf /etc/supervisor/supervisord.conf
+COPY docker/rust/entrypoint.sh /entrypoint.sh
+
+ARG SENTRY_RELEASE
+ENV SENTRY_RELEASE=${SENTRY_RELEASE} \
+    APP_ENV=production \
+    APP_BASE_PATH=/app \
+    SERVER_HOST=0.0.0.0 \
+    SERVER_PORT=80 \
+    INERTIA_SSR=true \
+    LOG_CHANNEL=stderr \
+    SESSION_DRIVER=file \
+    CACHE_STORE=database \
+    QUEUE_CONNECTION=database
+
+EXPOSE 80
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+  CMD curl -fsS -o /dev/null "http://127.0.0.1:${SERVER_PORT}/up" || exit 1
+
+CMD ["/entrypoint.sh"]

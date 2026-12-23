@@ -318,8 +318,8 @@ the other without a migration:
 
 ### Running the workers and the scheduler
 
-The binary runs the same workers as `docker/supervisor/supervisord.conf` (F2 wires them into the
-image), with `QUEUE_CONNECTION=database` and `CACHE_STORE=database`:
+The binary runs the same workers as `docker/supervisor/supervisord.conf` (`docker/rust/supervisord.conf`
+in the image, [The production image](../docker/rust/README.md)), with `QUEUE_CONNECTION=database` and `CACHE_STORE=database`:
 
 ```sh
 whisper-money queue:work database --queue=emails --sleep=1 --max-time=3600

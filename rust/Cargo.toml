@@ -70,6 +70,7 @@ sha2 = "0.11"
 sha1 = "0.11"
 subtle = "2"
 tokio = { version = "1", default-features = false, features = ["rt", "sync"] }  # `task_local!`, for the token meter of ai:categorization-eval, `spawn_blocking`, and the answer of `run_to_the_end`
+tower-http = { version = "0.7", default-features = false, features = ["compression-gzip"] }  # gzips the responses, as nginx does for PHP; already in the tree
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry"] }  # the layers Sentry's logs and traces go through
 twox-hash = { version = "2", default-features = false, features = ["xxhash3_64", "xxhash3_128"] }

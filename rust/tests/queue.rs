@@ -423,6 +423,29 @@ async fn a_production_worker_reads_the_budget_backfill_queue() {
     }
 }
 
+/// The Rust image runs the PHP one's workers: the same queues, in as many processes.
+#[test]
+fn the_rust_image_runs_the_workers_of_the_php_one() {
+    let workers = |file: &str| {
+        let config = std::fs::read_to_string(format!("{}/../docker/{file}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let mut workers: Vec<(String, String)> = config
+            .split("\n[program:")
+            .filter_map(|program| {
+                let setting = |name: &str| program.lines().find_map(|line| line.strip_prefix(name));
+                let work = setting("command=")?.split_once("queue:work ")?.1;
+                let queues = work.split_whitespace().find(|option| option.starts_with("--queue="))?;
+                Some((queues.to_owned(), setting("numprocs=").unwrap_or("1").to_owned()))
+            })
+            .collect();
+        workers.sort();
+        workers
+    };
+
+    let php = workers("supervisor/supervisord.conf");
+    assert_eq!(php.len(), 4);
+    assert_eq!(workers("rust/supervisord.conf"), php);
+}
+
 /// A ported job without `$tries` takes the `--tries` of the worker that reads its queue.
 #[laravel::test]
 async fn the_tries_of_each_queue_follow_its_production_worker() {

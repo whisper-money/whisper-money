@@ -85,6 +85,8 @@ mod php_cache_store;
 mod php_time_parity;
 #[path = "../policies.rs"]
 mod policies;
+#[path = "../public_files.rs"]
+mod public_files;
 #[path = "../schema.rs"]
 mod schema;
 #[path = "../set_locale.rs"]
