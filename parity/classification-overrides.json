@@ -9409,17 +9409,17 @@
     "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::it falls back to yearly when the switch names no plan": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "the_switch_preselects_a_plan_that_exists"
+        "rust_port": "config::subscriptions::tests::the_switch_preselects_a_plan_that_exists"
     },
     "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::it preselects the plan the switch names": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "the_switch_preselects_a_plan_that_exists"
+        "rust_port": "config::subscriptions::tests::the_switch_preselects_a_plan_that_exists"
     },
     "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::it preselects the yearly plan while the switch is absent": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "the_switch_preselects_a_plan_that_exists"
+        "rust_port": "config::subscriptions::tests::the_switch_preselects_a_plan_that_exists"
     },
     "tests/Feature/SubscriptionTest.php::checkout applies each plan its own trial days": {
         "class": "in-process",
@@ -9529,12 +9529,12 @@
     "tests/Feature/Subscriptions/LatamPriceTierTest.php::a latam user is offered the configured plans at the latam prices": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
+        "rust_port": "pricing::tests::a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
     },
     "tests/Feature/Subscriptions/LatamPriceTierTest.php::a user offered the high price gets the configured plans untouched": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
+        "rust_port": "pricing::tests::a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
     },
     "tests/Feature/Subscriptions/LatamPriceTierTest.php::a user placed in latam at signup is offered the latam tier only while it is offered": {
         "class": "in-process",
@@ -9664,27 +9664,27 @@
     "tests/Unit/Enums/UpsellSourceTest.php::it sends a checkout started outside the wizard nowhere special and asks for no AI consent": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "only_the_screens_that_disclose_it_switch_the_ai_consent_on"
+        "rust_port": "enums::exit_survey::tests::only_the_screens_that_disclose_it_switch_the_ai_consent_on"
     },
     "tests/Unit/Enums/UpsellSourceTest.php::it switches the AI consent on from the in-app dialogs that disclose it, without a way back into the wizard": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "only_the_screens_that_disclose_it_switch_the_ai_consent_on"
+        "rust_port": "enums::exit_survey::tests::only_the_screens_that_disclose_it_switch_the_ai_consent_on"
     },
     "tests/Unit/Support/PriceTiersTest.php::it finds the tier a lookup key belongs to": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "a_lookup_key_tells_the_tier_and_the_plan"
+        "rust_port": "pricing::tests::a_lookup_key_tells_the_tier_and_the_plan"
     },
     "tests/Unit/Support/PriceTiersTest.php::it gives the latam tier Stripe prices of its own": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "a_lookup_key_tells_the_tier_and_the_plan"
+        "rust_port": "pricing::tests::a_lookup_key_tells_the_tier_and_the_plan"
     },
     "tests/Unit/Support/PriceTiersTest.php::it gives a tier its own prices and its own Stripe lookup keys": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
+        "rust_port": "pricing::tests::a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
     },
     "tests/Feature/OpenBanking/LatamPlanBankAggregatorTest.php::a latam subscriber cannot reauthorize, reconnect or sync a bank": {
         "class": "in-process",

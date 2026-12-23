@@ -56715,7 +56715,7 @@
             "no-http-call",
             "override: ported to cargo test"
         ],
-        "rust_port": "the_switch_preselects_a_plan_that_exists"
+        "rust_port": "config::subscriptions::tests::the_switch_preselects_a_plan_that_exists"
     },
     {
         "id": "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::it preselects the plan the switch names",
@@ -56726,7 +56726,7 @@
             "no-http-call",
             "override: ported to cargo test"
         ],
-        "rust_port": "the_switch_preselects_a_plan_that_exists"
+        "rust_port": "config::subscriptions::tests::the_switch_preselects_a_plan_that_exists"
     },
     {
         "id": "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::it preselects the yearly plan while the switch is absent",
@@ -56737,7 +56737,7 @@
             "no-http-call",
             "override: ported to cargo test"
         ],
-        "rust_port": "the_switch_preselects_a_plan_that_exists"
+        "rust_port": "config::subscriptions::tests::the_switch_preselects_a_plan_that_exists"
     },
     {
         "id": "tests/Feature/SubscriptionDefaultPlanSwitchTest.php::it shares the configured default plan with every page",
@@ -58141,7 +58141,7 @@
             "no-http-call",
             "override: ported to cargo test"
         ],
-        "rust_port": "a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
+        "rust_port": "pricing::tests::a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
     },
     {
         "id": "tests/Feature/Subscriptions/LatamPriceTierTest.php::a seeded subscription has no tier, and never reaches Stripe",
@@ -58177,7 +58177,7 @@
             "no-http-call",
             "override: ported to cargo test"
         ],
-        "rust_port": "a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
+        "rust_port": "pricing::tests::a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
     },
     {
         "id": "tests/Feature/Subscriptions/LatamPriceTierTest.php::a user placed in latam at signup is offered the latam tier only while it is offered",
@@ -62795,7 +62795,7 @@
             "unit-suite",
             "override: ported to cargo test"
         ],
-        "rust_port": "only_the_screens_that_disclose_it_switch_the_ai_consent_on"
+        "rust_port": "enums::exit_survey::tests::only_the_screens_that_disclose_it_switch_the_ai_consent_on"
     },
     {
         "id": "tests/Unit/Enums/UpsellSourceTest.php::it switches the AI consent on from the in-app dialogs that disclose it, without a way back into the wizard",
@@ -62806,7 +62806,7 @@
             "unit-suite",
             "override: ported to cargo test"
         ],
-        "rust_port": "only_the_screens_that_disclose_it_switch_the_ai_consent_on"
+        "rust_port": "enums::exit_survey::tests::only_the_screens_that_disclose_it_switch_the_ai_consent_on"
     },
     {
         "id": "tests/Unit/Forecast/BalanceTrendFitterTest.php::it draws no line through fewer than four month ends, so the balance stays flat",
@@ -64450,7 +64450,7 @@
             "unit-suite",
             "override: ported to cargo test"
         ],
-        "rust_port": "a_lookup_key_tells_the_tier_and_the_plan"
+        "rust_port": "pricing::tests::a_lookup_key_tells_the_tier_and_the_plan"
     },
     {
         "id": "tests/Unit/Support/PriceTiersTest.php::it gives a tier its own prices and its own Stripe lookup keys",
@@ -64461,7 +64461,7 @@
             "unit-suite",
             "override: ported to cargo test"
         ],
-        "rust_port": "a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
+        "rust_port": "pricing::tests::a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
     },
     {
         "id": "tests/Unit/Support/PriceTiersTest.php::it gives the latam tier Stripe prices of its own",
@@ -64472,7 +64472,7 @@
             "unit-suite",
             "override: ported to cargo test"
         ],
-        "rust_port": "a_lookup_key_tells_the_tier_and_the_plan"
+        "rust_port": "pricing::tests::a_lookup_key_tells_the_tier_and_the_plan"
     },
     {
         "id": "tests/Unit/Support/PriceTiersTest.php::it refuses a tier it does not declare",

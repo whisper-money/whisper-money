@@ -348,13 +348,23 @@ mod tests {
 
     #[test]
     fn a_tier_keeps_the_plans_terms_and_brings_its_own_prices() {
-        let (standard, latam) = (plans(DEFAULT_TIER), plans(LATAM_TIER));
+        let standard = plans(DEFAULT_TIER);
 
-        assert_eq!(latam["yearly"]["price"], json!(23.88));
-        assert_eq!(latam["yearly"]["original_price"], json!(47.88));
-        assert_eq!(latam["yearly"]["stripe_lookup_key"], "whisper_pro_latam_yearly");
-        for field in ["name", "billing_period", "trial_days", "features"] {
-            assert_eq!(latam["yearly"][field], standard["yearly"][field], "{field}");
+        for (tier, plan, price, original_price, lookup_key) in [
+            (DEFAULT_TIER, "monthly", 8.99, None, "whisper_pro_monthly_high"),
+            (DEFAULT_TIER, "yearly", 53.94, Some(107.88), "whisper_pro_yearly_high"),
+            (LOW_TIER, "monthly", 3.99, None, "whisper_pro_monthly"),
+            (LOW_TIER, "yearly", 23.88, Some(47.88), "whisper_pro_yearly"),
+            (LATAM_TIER, "monthly", 3.99, None, "whisper_pro_latam_monthly"),
+            (LATAM_TIER, "yearly", 23.88, Some(47.88), "whisper_pro_latam_yearly"),
+        ] {
+            let offered = &plans(tier)[plan];
+            assert_eq!(offered["price"], json!(price), "{tier} {plan}");
+            assert_eq!(offered["original_price"], json!(original_price), "{tier} {plan}");
+            assert_eq!(offered["stripe_lookup_key"], lookup_key, "{tier} {plan}");
+            for field in ["name", "billing_period", "trial_days", "features"] {
+                assert_eq!(offered[field], standard[plan][field], "{tier} {plan} {field}");
+            }
         }
         assert_eq!(
             quote("monthly", LOW_TIER),
