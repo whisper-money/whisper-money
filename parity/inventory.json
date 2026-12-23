@@ -2264,8 +2264,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/accounts.rs:39"
         },
         {
             "id": "config:app.demo.email",
@@ -2274,8 +2274,8 @@
             "signature": {
                 "files": 2
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/accounts.rs:15"
         },
         {
             "id": "config:app.demo.enabled",
@@ -2284,8 +2284,8 @@
             "signature": {
                 "files": 3
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/accounts.rs:11"
         },
         {
             "id": "config:app.demo.password",
@@ -2294,8 +2294,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/accounts.rs:19"
         },
         {
             "id": "config:app.name",
@@ -2304,8 +2304,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/handle_inertia_requests.rs:82"
         },
         {
             "id": "config:app.press.email",
@@ -2315,7 +2315,7 @@
                 "files": 2
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/accounts.rs:21"
+            "rust_ref": "rust/src/config/accounts.rs:24"
         },
         {
             "id": "config:app.review.email",
@@ -2325,7 +2325,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/config/accounts.rs:28"
+            "rust_ref": "rust/src/config/accounts.rs:31"
         },
         {
             "id": "config:app.timezone",
@@ -2334,8 +2334,8 @@
             "signature": {
                 "files": 5
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/user.rs:320"
         },
         {
             "id": "config:app.url",
@@ -2344,8 +2344,8 @@
             "signature": {
                 "files": 9
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/mod.rs:34"
         },
         {
             "id": "config:app.version",
@@ -2354,8 +2354,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/handle_inertia_requests.rs:252"
         },
         {
             "id": "config:auth.registration_enabled",
@@ -2364,8 +2364,8 @@
             "signature": {
                 "files": 5
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/registration.rs:11"
         },
         {
             "id": "config:auth.verification.expire",
@@ -2374,8 +2374,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/passwords.rs:26"
         },
         {
             "id": "config:banking.beta_banks",
@@ -2514,8 +2514,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/locale.rs:59"
         },
         {
             "id": "config:format_locales.fallbacks",
@@ -2524,8 +2524,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/locale.rs:59"
         },
         {
             "id": "config:format_locales.options",
@@ -2534,8 +2534,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/locale.rs:21"
         },
         {
             "id": "config:full_import.enabled",
@@ -2584,8 +2584,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/registration.rs:15"
         },
         {
             "id": "config:mail.from.address",
@@ -2724,8 +2724,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/services/forecast/audience.rs:89"
         },
         {
             "id": "config:scramble.api_path",
@@ -2734,8 +2734,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/open_api.rs:14"
         },
         {
             "id": "config:services.discord.ai_cohort_webhook_url",
@@ -2864,8 +2864,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/auth_entry_point.rs:111"
         },
         {
             "id": "config:session.same_site",
@@ -2874,8 +2874,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/auth_entry_point.rs:111"
         },
         {
             "id": "config:session.secure",
@@ -2884,8 +2884,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/auth_entry_point.rs:111"
         },
         {
             "id": "config:subscriptions.best_value_plan",
@@ -4097,8 +4097,8 @@
                     "French": "fr"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/locale.rs:14"
         },
         {
             "id": "enum:App\\Enums\\MonthlySummaryCard",
@@ -4376,8 +4376,8 @@
                     "Paid": "paid"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/actions/create_new_user.rs:72"
         },
         {
             "id": "enum:App\\Enums\\StatementFrequency",
@@ -8978,7 +8978,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:1002"
+            "rust_ref": "rust/src/models/user.rs:1003"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -12360,8 +12360,8 @@
             "signature": {
                 "class": "Illuminate\\Routing\\Middleware\\ValidateSignature"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/routes/api.rs:15"
         },
         {
             "id": "middleware:alias:subscribed",
@@ -12402,8 +12402,8 @@
                     "Illuminate\\Routing\\Middleware\\SubstituteBindings"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/routes/api.rs:11"
         },
         {
             "id": "middleware:group:api-v1",
@@ -15302,7 +15302,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/open_api.rs:12"
+            "rust_ref": "rust/src/http/handlers/api_v1/open_api.rs:14"
         },
         {
             "id": "route:GET /api/v1/savings-goals",

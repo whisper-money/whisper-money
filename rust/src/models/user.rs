@@ -316,6 +316,7 @@ impl User {
 
     /// The timezone the user's calendar runs in: their own, or the app's (UTC, `config/app.php`)
     /// when it is unknown or invalid.
+    // @parity config:app.timezone
     pub fn local_timezone(&self) -> tz::TimeZone {
         self.valid_timezone().unwrap_or(tz::TimeZone::UTC)
     }

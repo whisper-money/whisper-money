@@ -7,12 +7,15 @@ use crate::parity;
 #[derive(Clone, Debug, Section)]
 pub struct Accounts {
     /// `app.demo.enabled`.
+    // @parity config:app.demo.enabled
     #[env("DEMO_ENABLED", default = true)]
     pub demo_enabled: bool,
     /// `app.demo.email`.
+    // @parity config:app.demo.email
     #[env("DEMO_EMAIL", default = "demo@whisper.money")]
     pub demo_email: String,
     /// `app.demo.password`, public by design: the login page prefills it.
+    // @parity config:app.demo.password
     #[env("DEMO_PASSWORD", default = "demo")]
     pub demo_password: String,
     /// `app.press.email`: the press login, and the account `email:monthly-summary-preview` builds
@@ -32,6 +35,7 @@ pub struct Accounts {
     #[env("REVIEW_PASSWORD")]
     pub review_password: Option<String>,
     /// `app.admin_email`: the admins' addresses, comma-separated, trimmed and lowercased.
+    // @parity config:app.admin_email
     #[env(with = admin_emails_from_env, default = Vec::new())]
     pub admin_emails: Vec<String>,
 }
@@ -40,10 +44,11 @@ fn admin_emails_from_env(env: &Env) -> Option<Vec<String>> {
     Some(parse_admin_emails(&env.get::<String>("ADMIN_EMAIL")?))
 }
 
-fn parse_admin_emails(emails: &str) -> Vec<String> {
+/// `User::adminEmails()`: the addresses in `ADMIN_EMAIL`, trimmed and lowercased, blanks dropped.
+pub fn parse_admin_emails(emails: &str) -> Vec<String> {
     emails
         .split(',')
-        .map(|email| email.trim().to_lowercase())
+        .map(|email| crate::support::php_str::trim(email).to_lowercase())
         .filter(|email| !email.is_empty())
         .collect()
 }

@@ -78,6 +78,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             .iter()
             .map(|key| ((*key).to_owned(), session.get::<Value>(key).unwrap_or(Value::Null)))
             .collect();
+        // @parity config:app.name
         let name: String = parity::config("app.name", || config.app.name.clone()).await?;
         let url: String = parity::config("app.url", || config.app.url.clone()).await?;
         let chart_settings = match &user {
@@ -246,6 +247,7 @@ fn xxh128(bytes: &[u8]) -> String {
 }
 
 /// The `version` of the root `package.json`, as `config('app.version')` reads it.
+// @parity config:app.version
 fn app_version() -> &'static str {
     static VERSION: OnceLock<String> = OnceLock::new();
 

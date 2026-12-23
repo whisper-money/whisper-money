@@ -68,6 +68,7 @@ pub async fn create_new_user(form: &NewUser, accept_language: Option<&str>) -> l
 }
 
 /// Which landing pricing card the user came from: `SignupPlan::fromRequest()`.
+// @parity enum:App\Enums\SignupPlan
 pub fn signup_plan(value: Option<&str>) -> Option<&'static str> {
     match value {
         Some("free") => Some("free"),

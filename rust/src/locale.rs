@@ -10,12 +10,14 @@ use std::time::UNIX_EPOCH;
 use serde_json::{Map, Value};
 
 /// The languages the app is translated into, as `App\Enums\Locale` lists them.
+// @parity enum:App\Enums\Locale
 pub const LANGUAGES: &[&str] = &["en", "es", "fr"];
 
 /// The language nothing else names: `app.locale` and `app.fallback_locale`.
 pub const DEFAULT_LANGUAGE: &str = "en";
 
 /// The regions amounts and dates may be written in: `config/format_locales.php`'s `options`.
+// @parity config:format_locales.options
 pub const FORMAT_LOCALES: &[&str] = &[
     "ar-KW", "ar-SA", "cs-CZ", "da-DK", "de-CH", "de-DE", "en-AU", "en-CA", "en-GB", "en-GH", "en-IE", "en-IN",
     "en-NG", "en-NZ", "en-PK", "en-SG", "en-US", "es-419", "es-AR", "es-BO", "es-CL", "es-CO", "es-DO", "es-ES",
@@ -52,6 +54,8 @@ pub fn format_locale_from_header(accept_language: Option<&str>, language: Option
 }
 
 /// What a language formatted like before regions existed: `FormatLocaleOptions::fallbackFor()`.
+// @parity config:format_locales.fallbacks
+// @parity config:format_locales.default
 pub fn fallback_format_locale(language: Option<&str>) -> &'static str {
     match language.and_then(|language| language.get(..2)) {
         Some("es") => "es-ES",
@@ -75,26 +79,47 @@ pub fn requested_format_locale(accept_language: Option<&str>) -> Option<&'static
         })
 }
 
-/// The header's tags sorted by quality, highest first, keeping their order on ties: the order
-/// Symfony's `AcceptHeader` gives them in.
+/// The header's tags sorted by quality, highest first, keeping their order on ties: the keys of
+/// Symfony's `AcceptHeader::all()`. Its quality is PHP's `(float)` of the last `q` (`q=abc` is 0);
+/// a tag with any other parameter (`es-GT;level=1`) keeps it in its key and names no region, and a
+/// repeated tag takes the place and quality of its last copy. Quoted values aren't read.
 fn preferred_tags(header: &str) -> Vec<&str> {
-    let mut tags: Vec<(&str, f64)> = header
+    let mut tags: Vec<(&str, f64, usize)> = Vec::new();
+
+    for (index, item) in header
         .split(',')
-        .filter_map(|item| {
-            let mut parts = item.split(';').map(str::trim);
-            let tag = parts.next().filter(|tag| !tag.is_empty())?;
-            let quality = parts
-                .find_map(|parameter| parameter.strip_prefix("q="))
-                .and_then(|quality| quality.parse().ok())
-                .unwrap_or(1.0);
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+        .enumerate()
+    {
+        let mut parts = item.split(';').map(str::trim);
+        let tag = parts.next().unwrap_or_default();
+        let tag = tag.split('=').next().unwrap_or_default().trim();
+        let mut quality = 1.0;
+        let mut has_other_parameters = false;
+        for parameter in parts.filter(|parameter| !parameter.is_empty()) {
+            let (name, value) = parameter
+                .split_once('=')
+                .map_or((parameter, None), |(name, value)| (name.trim(), Some(value.trim())));
+            if name.eq_ignore_ascii_case("q") {
+                quality = value.map_or(1.0, crate::rules::php_float_cast);
+            } else {
+                has_other_parameters = true;
+            }
+        }
+        if has_other_parameters || tag.is_empty() {
+            continue;
+        }
 
-            Some((tag, quality))
-        })
-        .collect();
+        tags.retain(|(seen, _, _)| *seen != tag);
+        tags.push((tag, quality, index));
+    }
 
-    tags.sort_by(|(_, first), (_, second)| second.total_cmp(first));
+    tags.sort_by(|(_, first, first_index), (_, second, second_index)| {
+        second.total_cmp(first).then(first_index.cmp(second_index))
+    });
 
-    tags.into_iter().map(|(tag, _)| tag).collect()
+    tags.into_iter().map(|(tag, _, _)| tag).collect()
 }
 
 /// `lang/<language>/auth.php`'s `failed` line, which Fortify gives a refused login with

@@ -105,6 +105,9 @@ pub fn redirect_to_intended_or(session: &Session, fallback: &str) -> laravel::Re
 
 /// `AuthEntryPointService::queueReturningUserCookie()`'s cookie. It takes the session cookie's
 /// domain, `Secure` and `SameSite` and is `HttpOnly`, as the PHP one is.
+// @parity config:session.domain
+// @parity config:session.secure
+// @parity config:session.same_site
 pub fn returning_user_cookie() -> Cookie {
     Cookie::new(RETURNING_USER_COOKIE, "1").max_age(RETURNING_USER_COOKIE_DAYS.days())
 }

@@ -89,6 +89,8 @@ mod policies;
 mod public_files;
 #[path = "../public_pages_parity.rs"]
 mod public_pages_parity;
+#[path = "../request_settings_parity.rs"]
+mod request_settings_parity;
 #[path = "../schema.rs"]
 mod schema;
 #[path = "../set_locale.rs"]
