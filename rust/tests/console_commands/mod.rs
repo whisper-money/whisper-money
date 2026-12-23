@@ -1,5 +1,6 @@
 //! The artisan commands the scheduler and support run.
 
+mod bank_health;
 mod bank_notices;
 mod banks;
 mod demo_reset;
