@@ -7,8 +7,8 @@
  * it with the key it has, an older one or none, and open and take the two more weeks the email to someone
  * who cancelled offers, with Stripe answering anything it may, refusals and outages included.
  *
- * What a refused input says is recorded as the fields it is about: the framework's own messages are
- * English in Rust, whatever the language.
+ * What a refused input says is recorded as the fields it is about: what it says is compared, in every
+ * language, in `validation_messages_parity.rs`.
  *
  * Recorded per step: when it was taken, the response (status, where it redirects, the page and its own
  * props), what the session is left holding, every request sent to Stripe with the answer it got, and the

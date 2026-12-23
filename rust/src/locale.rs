@@ -121,50 +121,115 @@ fn preferred_tags(header: &str) -> Vec<&str> {
     tags.into_iter().map(|(tag, _)| tag).collect()
 }
 
-/// `lang/<language>/auth.php`'s `failed` line, which Fortify gives a refused login with
-/// `trans('auth.failed')`. The PHP files aren't JSON, so the lines are copied here.
-pub fn failed_login_message(language: &str) -> &'static str {
-    match language {
-        "es" => "Estas credenciales no coinciden con nuestros registros.",
-        "fr" => "Aucun compte enregistré avec les identifiants fournis.",
-        _ => "These credentials do not match our records.",
-    }
+/// The lines of `lang/<language>/<file>.php`, nested keys joined with a dot (`min.string`).
+pub type PhpLines = HashMap<String, String>;
+
+/// `trans('<file>.<key>')` for the lines Laravel keeps in PHP files (`auth`, `pagination`,
+/// `passwords`, `validation`): the language's own, else English's, else the key itself.
+#[must_use]
+pub fn php_line(language: &str, key: &str) -> String {
+    let (file, line) = key.split_once('.').unwrap_or((key, ""));
+
+    [language, DEFAULT_LANGUAGE]
+        .into_iter()
+        .find_map(|language| php_lines(language, file).get(line).cloned())
+        .unwrap_or_else(|| key.to_owned())
 }
 
-/// `lang/<language>/pagination.php`'s `previous` or `next` line, the labels a paginator's first
-/// and last links carry. Copied here, as [`failed_login_message`]'s.
-pub fn pagination_line(key: &str, language: &str) -> &'static str {
-    match (language, key) {
-        ("es", "previous") => "&laquo; Anterior",
-        ("es", _) => "Siguiente &raquo;",
-        ("fr", "previous") => "&laquo; précèdent",
-        ("fr", _) => "Suivant &raquo;",
-        (_, "previous") => "&laquo; Previous",
-        _ => "Next &raquo;",
-    }
+/// Every line of `lang/<language>/<file>.php`, read once: a deploy restarts the app.
+#[must_use]
+pub fn php_lines(language: &str, file: &str) -> Arc<PhpLines> {
+    static READ: OnceLock<Mutex<HashMap<String, Arc<PhpLines>>>> = OnceLock::new();
+
+    let mut read = READ
+        .get_or_init(Mutex::default)
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+    Arc::clone(read.entry(format!("{language}/{file}")).or_insert_with(|| {
+        // A session's language is only ever one of `LANGUAGES`, but it names a path here.
+        let source = is_language(language)
+            .then(|| {
+                laravel::config()
+                    .app
+                    .base_path
+                    .join(format!("lang/{language}/{file}.php"))
+            })
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .unwrap_or_default();
+
+        Arc::new(parse_php_lines(&source))
+    }))
 }
 
-/// `lang/<language>/passwords.php`'s line for one of the password broker's statuses (`sent`,
-/// `reset`, `throttled`, `token`, `user`), which Fortify answers with `trans($status)`. Copied
-/// here, as [`failed_login_message`]'s.
-pub fn password_broker_line(key: &str, language: &str) -> &'static str {
-    match (language, key) {
-        ("es", "reset") => "Tu contraseña ha sido restablecida.",
-        ("es", "sent") => "Te hemos enviado por correo electrónico el enlace para restablecer tu contraseña.",
-        ("es", "throttled") => "Por favor espera antes de intentar de nuevo.",
-        ("es", "token") => "Este token de restablecimiento de contraseña es inválido.",
-        ("es", _) => "No podemos encontrar un usuario con esa dirección de correo electrónico.",
-        ("fr", "reset") => "Votre mot de passe a été réinitialisé.",
-        ("fr", "sent") => "Nous vous avons envoyé par e-mail le lien de réinitialisation de votre mot de passe.",
-        ("fr", "throttled") => "Veuillez patienter avant de réessayer.",
-        ("fr", "token") => "Ce jeton de réinitialisation de mot de passe n'est pas valide.",
-        ("fr", _) => "Aucun utilisateur ne correspond à cette adresse e-mail.",
-        (_, "reset") => "Your password has been reset.",
-        (_, "sent") => "We have emailed your password reset link.",
-        (_, "throttled") => "Please wait before retrying.",
-        (_, "token") => "This password reset token is invalid.",
-        _ => "We can't find a user with that email address.",
+/// The strings of a file that returns an array of strings and arrays of them, all Laravel's
+/// language files are.
+fn parse_php_lines(source: &str) -> PhpLines {
+    let mut lines = PhpLines::new();
+    let mut path: Vec<String> = Vec::new();
+    let mut key: Option<String> = None;
+    let mut last: Option<String> = None;
+    let mut rest = source;
+
+    while let Some(character) = rest.chars().next() {
+        if let Some(comment) = rest.strip_prefix("/*") {
+            rest = comment.split_once("*/").map_or("", |(_, after)| after);
+            continue;
+        }
+        if rest.starts_with("//") {
+            rest = rest.split_once('\n').map_or("", |(_, after)| after);
+            continue;
+        }
+        if let Some(value) = rest.strip_prefix("=>") {
+            key = last.take();
+            rest = value;
+            continue;
+        }
+
+        rest = &rest[character.len_utf8()..];
+        match character {
+            '\'' | '"' => {
+                let (text, after) = php_string(rest, character);
+                rest = after;
+                last = Some(text);
+            }
+            '[' => path.push(key.take().unwrap_or_default()),
+            ',' | ']' => {
+                if let (Some(key), Some(text)) = (key.take(), last.take()) {
+                    let names = path.iter().skip(1).chain([&key]).map(String::as_str);
+                    lines.insert(names.collect::<Vec<_>>().join("."), text);
+                }
+                if character == ']' {
+                    path.pop();
+                }
+            }
+            _ => {}
+        }
     }
+
+    lines
+}
+
+/// The PHP string that ends at the next bare `quote`, and what follows it.
+fn php_string(source: &str, quote: char) -> (String, &str) {
+    let mut text = String::new();
+    let mut characters = source.char_indices();
+    while let Some((at, character)) = characters.next() {
+        if character == quote {
+            return (text, &source[at + 1..]);
+        }
+        if character == '\\' {
+            match characters.next() {
+                Some((_, escaped)) if escaped == quote || escaped == '\\' => text.push(escaped),
+                Some((_, other)) => text.extend(['\\', other]),
+                None => {}
+            }
+        } else {
+            text.push(character);
+        }
+    }
+
+    (text, "")
 }
 
 /// A translation file's lines, flat, keyed as written.
@@ -379,48 +444,34 @@ mod tests {
     }
 
     #[test]
-    fn the_failed_login_message_is_the_php_translation() {
-        for language in LANGUAGES {
-            let path = format!("{}/../lang/{language}/auth.php", env!("CARGO_MANIFEST_DIR"));
-            let translations = std::fs::read_to_string(&path).unwrap();
-            let line = format!("'failed' => '{}'", failed_login_message(language).replace('\'', "\\'"));
+    fn a_php_language_file_is_read_as_php_reads_it() {
+        let lines = parse_php_lines(
+            r#"<?php
+            /* 'commented' => 'out', */
+            return [
+                // It's a comment.
+                'plain' => 'L\'adresse, [:attribute] => no',
+                'double' => "C'est \"tout\"",
+                'min' => [
+                    'string' => 'Short.',
+                    'array' => 'Few.'
+                ],
+                'last' => 'End',
+            ];"#,
+        );
 
-            assert!(translations.contains(&line), "{path} has no {line}");
-        }
-    }
-
-    #[test]
-    fn the_pagination_lines_are_the_php_translations() {
-        for language in LANGUAGES {
-            let path = format!("{}/../lang/{language}/pagination.php", env!("CARGO_MANIFEST_DIR"));
-            let translations = std::fs::read_to_string(&path).unwrap();
-
-            for key in ["previous", "next"] {
-                let line = format!("'{key}' => '{}'", pagination_line(key, language));
-                assert!(translations.contains(&line), "{path} has no {line}");
-            }
-        }
-    }
-
-    #[test]
-    fn the_password_broker_lines_are_the_php_translations() {
-        for language in LANGUAGES {
-            let path = format!("{}/../lang/{language}/passwords.php", env!("CARGO_MANIFEST_DIR"));
-            let translations = std::fs::read_to_string(&path).unwrap();
-
-            for key in ["reset", "sent", "throttled", "token", "user"] {
-                let line = password_broker_line(key, language);
-                let php_line = [
-                    format!("'{key}' => '{}'", line.replace('\'', "\\'")),
-                    format!("'{key}' => \"{line}\""),
-                ];
-
-                assert!(
-                    php_line.iter().any(|php_line| translations.contains(php_line)),
-                    "{path} has no {key} line {line}"
-                );
-            }
-        }
+        let mut read: Vec<_> = lines.iter().map(|(key, line)| (key.as_str(), line.as_str())).collect();
+        read.sort_unstable();
+        assert_eq!(
+            read,
+            [
+                ("double", r#"C'est "tout""#),
+                ("last", "End"),
+                ("min.array", "Few."),
+                ("min.string", "Short."),
+                ("plain", "L'adresse, [:attribute] => no"),
+            ]
+        );
     }
 
     #[test]

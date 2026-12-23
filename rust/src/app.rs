@@ -120,6 +120,7 @@ pub fn configure() -> ApplicationBuilder {
             // Laravel answers a CSRF failure with 419 (`TokenMismatchException`), which the frontend
             // reads as an expired session (`session-expiry-recovery.ts`).
             errors.status::<TokenMismatch>(419);
+            crate::http::validation_errors::register(errors);
             crate::http::api_v1::register(errors);
         })
         .with_auth(|auth, _| {

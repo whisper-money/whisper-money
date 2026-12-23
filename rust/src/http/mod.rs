@@ -4,6 +4,7 @@ pub mod handlers;
 pub mod middleware;
 pub mod redirects;
 pub mod seo;
+pub mod validation_errors;
 
 use laravel::prelude::*;
 

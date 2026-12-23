@@ -24,6 +24,8 @@ use crate::http::handlers::api_v1::{
     accounts, achievements, analytics, automation_rules, balances, budgets, categories, labels, savings_goals, spaces,
     transaction_aggregates, transactions,
 };
+use crate::http::middleware::current_language;
+use crate::http::validation_errors;
 use crate::models::{ApiRequest, User};
 use crate::rules::laravel_uuid;
 use crate::support::rate_limiter::{self, Hit};
@@ -317,6 +319,7 @@ async fn throttle(user: &User) -> laravel::Result<Option<Answer>> {
 fn failure(error: laravel::Error) -> Answer {
     let status = error.status();
     if let Some(invalid) = error.downcast_ref::<laravel::validation::InvalidInput>() {
+        let invalid = validation_errors::translated(invalid, &current_language());
         return Answer {
             status: status.as_u16(),
             body: json!({ "message": invalid.to_string(), "errors": invalid.errors() }),

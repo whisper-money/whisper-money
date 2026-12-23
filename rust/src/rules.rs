@@ -6,6 +6,7 @@ use laravel::time::civil::{Date, DateTime};
 use laravel::validation::{Field, InvalidInput, Message, Rule, RuleError, ValidationRule};
 use serde_json::{Map, Value};
 
+use crate::locale::translate;
 use crate::support::money::php_float_string;
 
 const MIN_YEAR: i16 = 1900;
@@ -30,7 +31,7 @@ impl ValidationRule for StorableDate {
 
         if !(MIN_YEAR..=MAX_YEAR).contains(&date.year()) {
             return Err(field.reject(
-                Message::new("The :attribute must be a date between :min and :max.")
+                Message::new(translate("The :attribute must be a date between :min and :max."))
                     .with("min", MIN_YEAR.to_string())
                     .with("max", MAX_YEAR.to_string()),
             ));
@@ -290,7 +291,7 @@ impl RawInput {
             return None;
         };
         if !(MIN_YEAR..=MAX_YEAR).contains(&day.year()) {
-            let message = crate::http::handlers::translate("The :attribute must be a date between :min and :max.")
+            let message = translate("The :attribute must be a date between :min and :max.")
                 .replace(":attribute", &self.name(field))
                 .replace(":min", &MIN_YEAR.to_string())
                 .replace(":max", &MAX_YEAR.to_string());

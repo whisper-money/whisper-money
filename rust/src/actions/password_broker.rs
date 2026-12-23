@@ -33,7 +33,7 @@ pub enum Status {
 
 impl Status {
     /// What `trans($status)` says about it, in `language`.
-    pub fn message(self, language: &str) -> &'static str {
+    pub fn message(self, language: &str) -> String {
         let key = match self {
             Self::ResetLinkSent => "sent",
             Self::PasswordReset => "reset",
@@ -42,7 +42,7 @@ impl Status {
             Self::ResetThrottled => "throttled",
         };
 
-        locale::password_broker_line(key, language)
+        locale::php_line(language, &format!("passwords.{key}"))
     }
 }
 

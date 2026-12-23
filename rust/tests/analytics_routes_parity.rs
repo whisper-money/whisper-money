@@ -1,9 +1,7 @@
 //! `/api/cashflow/*` and `/api/dashboard/*` against PHP: the requests
 //! `fixtures/analytics-routes-by-php.php` sent as random users, sent again over the same rows. Every
-//! status, redirect, error and figure must be the same, but for the texts that differ all over the app:
-//! Laravel's own rule messages are English in Rust (it has no `lang/*/validation.php`), so another
-//! language is compared by the fields refused and how many times, and a refusal that is no
-//! validation error (403, 404, 500) by its status.
+//! status, redirect, error and figure must be the same, but for the text of a refusal that is no validation
+//! error (403, 404, 500), which is compared by its status.
 
 use std::collections::BTreeMap;
 
@@ -31,23 +29,11 @@ fn route(uri: &str) -> String {
         .join("/")
 }
 
-/// An answer without the texts that aren't compared.
-fn settled(mut answer: Value, in_english: bool) -> Value {
+/// An answer without the text of a refusal that is no validation error, worded apart all over the app.
+fn settled(mut answer: Value) -> Value {
     let status = answer["status"].as_u64().unwrap_or_default();
     if status >= 400 && status != 422 {
         answer["body"] = Value::Null;
-    }
-    if in_english {
-        return answer;
-    }
-    if status == 422 {
-        answer["body"]["message"] = Value::Null;
-    }
-    for errors in ["/errors", "/body/errors"] {
-        let fields = answer.pointer_mut(errors).and_then(Value::as_object_mut);
-        for messages in fields.into_iter().flat_map(|fields| fields.values_mut()) {
-            *messages = json!(messages.as_array().map(Vec::len));
-        }
     }
 
     answer
@@ -68,7 +54,6 @@ async fn the_analytics_routes_answer_as_php_does(app: Application) -> laravel::R
         let user = User::find(text(world, "user").parse::<Uuid>()?)
             .await?
             .expect("the user");
-        let in_english = user.locale.as_deref() == Some("en");
 
         for (number, call) in world["calls"].as_array().expect("calls").iter().enumerate() {
             let uri = text(call, "uri");
@@ -104,7 +89,7 @@ async fn the_analytics_routes_answer_as_php_does(app: Application) -> laravel::R
                 "never_cached": text(call, "cache").contains("no-store"),
                 "location": call["location"], "errors": call["errors"], "body": call["body"],
             });
-            let (rust, php) = (settled(rust, in_english), settled(php, in_english));
+            let (rust, php) = (settled(rust), settled(php));
             if call["status"] == 200 {
                 *answered.entry(route(uri)).or_default() += 1;
             }

@@ -182,8 +182,8 @@ foreach ($groups as $group) {
             Cache::flush();
             $sent = [];
             $pushedBefore = count(Queue::pushed(SyncBankingConnectionJob::class));
-            // Laravel's own rule messages are English in Rust (it has no `lang/*/validation.php`),
-            // so a user reading another language only sends credentials shaped right.
+            // A user reading another language only sends credentials shaped right: the refusals are
+            // compared in every language in `validation_messages_parity.rs`.
             $translated = in_array($user->locale, ['es', 'fr'], true);
             $key = coinbaseKey($pick, $index * 10 + $count);
             $body = array_filter([

@@ -70,9 +70,8 @@ for ($case = 0; $case < CASES; $case++) {
         $user = User::factory()->create([
             'email' => $index === 0 ? ADMIN_EMAIL : 'user'.$index.'@whisper.test',
             'name' => 'User '.$index,
-            // The admin reads English: Laravel's own rule messages are English-only in the Rust
-            // port, so this compares every message whole. The translated one the app adds is
-            // tested in Spanish in `integration_requests.rs`.
+            // The admin reads English; the other languages are compared in
+            // `validation_messages_parity.rs`.
             'locale' => $index === 0 ? 'en' : $pick(['es', 'en']),
             'currency_code' => 'EUR',
             'created_at' => $createdAt,

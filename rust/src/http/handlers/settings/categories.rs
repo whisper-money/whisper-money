@@ -12,6 +12,8 @@ use laravel::validation::{
 
 use crate::enums::{CategoryCashflowDirection, CategoryDeletionStrategy, CategoryType, PALETTE};
 use crate::http::handlers::translate;
+use crate::http::middleware::current_language;
+use crate::locale::php_line;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, CategoryPolicy, Misplacement, User};
 
@@ -238,7 +240,8 @@ fn to_index() -> Redirect {
 fn reject_duplicate_name<T>(result: laravel::Result<T>) -> laravel::Result<T> {
     match result {
         Err(error) if db::is_unique_violation(&error) && error.to_string().contains(UNIQUE_NAME_INDEX) => {
-            invalid!(name => "The name has already been taken.")
+            // PHP names the field itself here, so it stays `name` in every language.
+            invalid!(name => php_line(&current_language(), "validation.unique").replace(":attribute", "name"))
         }
         result => result,
     }
