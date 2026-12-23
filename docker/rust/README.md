@@ -12,14 +12,6 @@ docker build -f Dockerfile.rust -t whisper-money-rust .
 `--build-arg CARGO_BUILD_JOBS=6` compiles fewer crates at once on a machine short of memory. The
 Sentry arguments and the `sentry_auth_token` secret are the ones of `Dockerfile.production`.
 
-## Not yet
-
-Don't swap the images while these are missing from Rust. Each list is in the code, and shrinks as
-they're ported:
-
-- MCP tools: `tools::ALL` in `rust/src/mcp`, see "MCP server" in `rust/README.md`;
-- scheduled commands: the table under "The schedule" in `rust/README.md`.
-
 ## What runs
 
 One container, as with PHP. `entrypoint.sh` checks the settings, waits for MySQL and migrates; then
@@ -51,7 +43,8 @@ The server and `inertia-ssr` always run. A container beside a running PHP app, o
 ```sh
 RUN_MIGRATIONS=false
 RUN_SCHEDULER=false
-DB_QUEUE_PREFIX=beta-
+DB_QUEUE_PREFIX=rust-
+CACHE_PREFIX=rust-cache-
 ```
 
 PHP keeps migrating the database and running the schedule. With the prefix, the container's workers
@@ -98,27 +91,24 @@ sets `SERVER_PORT=80`, `SERVER_HOST=0.0.0.0` and `INERTIA_SSR=true`.
 A Rust container that shares the database with a running PHP app needs queues of its own: a job is
 JSON in Rust and `serialize()`d in PHP, and each backend's workers fail the other's.
 
-Set `DB_QUEUE_PREFIX=beta-` on the Rust container. Its jobs then go to `beta-emails`,
-`beta-default` and so on in the `jobs` table, which PHP's workers don't read, and its own workers read
+Set `DB_QUEUE_PREFIX=rust-` on the Rust container. Its jobs then go to `rust-emails`,
+`rust-default` and so on in the `jobs` table, which PHP's workers don't read, and its own workers read
 only those. The prefix is added in the database alone: the `--queue` options of `supervisord.conf`
-and of `queue:work` keep the plain names. Leave the variable out, as at the cutover, and the names are PHP's.
+and of `queue:work` keep the plain names. Without the variable, the names are PHP's.
 
 - Every Rust process on that database takes the same prefix. Jobs under a prefix no worker has wait
   for ever.
 - `failed_jobs`, which both share, records the prefixed name.
 - Before you change or remove the prefix, wait until no row of `jobs` has it: nothing would read
   what is left.
-- The prefix only covers the queue. The container also runs the scheduler and migrates the database
+- The cache needs a prefix too, `CACHE_PREFIX=rust-cache-`. With PHP's `CACHE_STORE` on `database`, both
+  write the `cache` table under the same keys, each in a format the other can't read: PHP answers
+  `500`. The locks are then each app's own.
+- The prefixes cover nothing else. The container also runs the scheduler and migrates the database
   when it starts: beside PHP, the scheduler has to be off, or every scheduled task runs twice.
 
 ## At the cutover
 
-The steps are in `rust/README.md` ("Queue cutover", "Signing in", "OAuth access tokens"). For the
-settings:
-
-- **Before it**, set `CACHE_STORE=database` on PHP. Some keys are read by both backends (Stripe's
-  price ids and lookup keys, the trial banner's figures) and so are the locks; with PHP on Redis,
-  each has its own.
-- Everyone signs in again once: neither backend reads the other's sessions.
-- Keep `APP_KEY` and the OAuth keys. With another `APP_KEY`, the bank credentials and two-factor
-  secrets can't be read; without the keys, the container makes new ones and every token is refused.
+The steps, from the beta to the rollback, are in [`rust/README.md`](../../rust/README.md#cutover).
+Keep `APP_KEY` and the OAuth keys: with another `APP_KEY`, the bank credentials and two-factor secrets
+can't be read; without the keys, the container makes new ones and every token is refused.
