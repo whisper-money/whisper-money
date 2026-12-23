@@ -94,6 +94,13 @@ pub struct PeriodQuery {
     period: Option<String>,
 }
 
+/// `Route::redirect('settings/budgets', '/budgets')`, where the budgets used to be: a `302` for
+/// every method the router takes (not `QUERY`).
+// @parity route:GET|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /settings/budgets
+pub async fn from_settings() -> Redirect {
+    Redirect::to(laravel::url::to("/budgets"))
+}
+
 /// The Planning list: every budget (archived ones too) with the period covering today and its
 /// rows, and the savings goals of both kinds.
 // @parity route:GET /budgets

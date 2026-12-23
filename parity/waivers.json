@@ -68,6 +68,7 @@
     "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php::it hides moving a charge to a kind from a user without the panel's flag, Forecast or not": "The PHP suite no longer has this test: removed or renamed on main (#1546).",
     "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php::it leaves the Transactions page alone with the flag off": "The PHP suite no longer has this test: removed or renamed on main (#1546).",
     "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php::it opens moving a charge to a kind with the panel's flag alone": "The PHP suite no longer has this test: removed or renamed on main (#1546).",
+    "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php::it shares the flag as off with guests": "The PHP suite no longer has this test: removed or renamed on main (#1546).",
     "tests/Feature/Forecast/RecurringChargesInTransactionsTest.php::it shows the panel with or without the forecast": "The PHP suite no longer has this test: removed or renamed on main (#1546).",
     "tests/Feature/FullImport/FullImportEligibilityTest.php::it shares both answers with the frontend, the Settings one only where the Settings menu reads it": "The PHP suite no longer has this test: removed or renamed on main (#1774).",
     "tests/Feature/FullImport/FullImportEligibilityTest.php::it shares the Settings answer on every page behind the Forecast flag, for the user menu": "The PHP suite no longer has this test: removed or renamed on main (#1774).",

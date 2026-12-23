@@ -81,11 +81,12 @@ final class RustClient
     }
 
     /**
-     * Stops the server's clock at `$now` (an ISO 8601 time), or lets it run again with `null`.
+     * Stops the server's clock at `$now` (an ISO 8601 time), or lets it run again with `null`. A
+     * session the test already has goes along, to be renewed at that time instead of expiring.
      */
     public function setClock(?string $now): void
     {
-        $this->hook('/_test/clock', ['now' => $now]);
+        $this->hook('/_test/clock', ['now' => $now], cookies: $this->cookies->count() > 0 ? $this->cookies : null);
     }
 
     /**
@@ -147,7 +148,7 @@ final class RustClient
      */
     public function loginAs(string $userId): void
     {
-        $this->hook('/_test/login-as', ['user_id' => $userId]);
+        $this->hook('/_test/login-as', ['user_id' => $userId], cookies: $this->cookies);
     }
 
     /**
@@ -182,13 +183,16 @@ final class RustClient
     }
 
     /**
+     * Most hooks go without the test's cookies: any answer sets a session that remembers a language,
+     * which the test's first visit would then be read in, whatever browser it says it is.
+     *
      * @param  array<string, mixed>  $payload
      * @return array<array-key, mixed> the decoded JSON response
      */
-    private function hook(string $path, array $payload = [], string $method = 'POST'): array
+    private function hook(string $path, array $payload = [], string $method = 'POST', ?CookieJar $cookies = null): array
     {
         $response = $this->http->request($method, $this->baseUrl.$path, [
-            RequestOptions::COOKIES => $this->cookies,
+            RequestOptions::COOKIES => $cookies ?? new CookieJar,
             RequestOptions::HEADERS => ['Accept' => 'application/json'],
             ...($method === 'GET' ? [] : [RequestOptions::JSON => (object) $payload]),
         ]);

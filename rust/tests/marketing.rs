@@ -1,6 +1,9 @@
 //! The public marketing pages, `llms.txt` and the sitemap, ported from the PHP app's
 //! `tests/Feature/ComparisonPageTest.php`, `IntegrationsPageTest.php` and `SitemapTest.php`.
 
+use app::models::{Bank, User};
+use laravel::db::{self, col, values};
+use laravel::model::create;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
@@ -144,4 +147,64 @@ async fn the_sitemap_lists_every_public_page_with_its_languages(app: Application
         .assert_see("/documentation/getting-started?lang=es</loc>")
         .assert_dont_see("/documentation/api/reference/spaces?lang=es</loc>")
         .assert_dont_see(".md</loc>");
+}
+
+/// Both backends read the entry: PHP's `unserialize()` fails on anything it didn't write.
+#[laravel::test]
+async fn the_landing_page_shares_its_banks_with_php_through_the_cache(app: Application) -> laravel::Result<()> {
+    let entry = || db::table("cache").filter(col("key").like("%popular-banks"));
+    let by_php = r#"a:1:{i:0;a:2:{s:4:"name";s:7:"Bankéa";s:4:"logo";s:6:"/a.png";}}"#;
+    create!(Bank::factory() { name: "Bankéa", logo: Some("/a.png".to_owned()) }).await?;
+
+    app.get("/").await.assert_ok();
+    assert_eq!(entry().value::<String>("value").await?.as_deref(), Some(by_php));
+
+    entry()
+        .update(values! { value: by_php.replace("/a.png", "/b.png") })
+        .await?;
+    app.get("/")
+        .await
+        .assert_inertia()
+        .equals("popularBanks.0.logo", "/b.png")
+        .has_count("popularBanks", 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_old_budgets_settings_lead_to_the_budgets(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.get("/settings/budgets")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/budgets");
+    app.delete("/settings/budgets")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/budgets");
+    app.get("/settings/budgets").await.assert_redirect_to("/register");
+
+    Ok(())
+}
+
+fn app_with_an_openai_token() -> Application {
+    app::testing::configure()
+        .with_env("OPENAI_APPS_CHALLENGE", "token-123")
+        .create()
+}
+
+#[laravel::test(app = app_with_an_openai_token)]
+async fn the_chatgpt_directory_reads_the_bare_token(app: Application) {
+    let response = app.get("/.well-known/openai-apps-challenge").await;
+
+    response
+        .assert_ok()
+        .assert_header("content-type", "text/plain; charset=UTF-8");
+    assert_eq!(response.text(), "token-123");
+}
+
+#[laravel::test]
+async fn without_a_token_the_chatgpt_directory_finds_nothing(app: Application) {
+    app.get("/.well-known/openai-apps-challenge").await.assert_not_found();
 }

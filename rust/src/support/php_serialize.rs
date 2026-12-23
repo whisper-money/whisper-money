@@ -1,6 +1,6 @@
 //! PHP's `serialize()` and `unserialize()` of the shapes both backends write where the other reads: a
 //! string, `s:<length in bytes>:"<value>";`, an array of strings by string key,
-//! `a:<count>:{<key><value>…}`, and arrays by string key of those, integers, booleans and `null`.
+//! `a:<count>:{<key><value>…}`, and lists and arrays by string key of those, integers, booleans and `null`.
 
 use serde_json::{Map, Value};
 
@@ -49,7 +49,7 @@ pub fn unserialize_string_map(serialized: &str) -> Option<Vec<(String, String)>>
     (count.parse() == Ok(values.len())).then_some(values)
 }
 
-/// `serialize($value)` of a value made of arrays by string key, strings, integers, booleans and
+/// `serialize($value)` of a value made of lists, arrays by string key, strings, integers, booleans and
 /// `null`, or none when it holds anything else.
 #[must_use]
 pub fn serialize_value(value: &Value) -> Option<String> {
@@ -66,11 +66,20 @@ pub fn serialize_value(value: &Value) -> Option<String> {
 
             format!("a:{}:{{{entries}}}", values.len())
         }
-        Value::Array(_) => return None,
+        Value::Array(values) => {
+            let entries: String = values
+                .iter()
+                .enumerate()
+                .map(|(index, value)| Some(format!("i:{index};") + &serialize_value(value)?))
+                .collect::<Option<_>>()?;
+
+            format!("a:{}:{{{entries}}}", values.len())
+        }
     })
 }
 
-/// The value `serialized` holds, or none when it isn't one [`serialize_value`] writes.
+/// The value `serialized` holds, or none when it isn't one [`serialize_value`] writes. PHP writes an
+/// empty list and an empty array by string key alike: both read as the latter.
 #[must_use]
 pub fn unserialize_value(serialized: &str) -> Option<Value> {
     leading_value(serialized)
@@ -88,8 +97,12 @@ fn leading_value(serialized: &str) -> Option<(Value, &str)> {
     }
     if let Some(entries) = serialized.strip_prefix("a:") {
         let (count, mut rest) = entries.split_once(":{")?;
+        let count = count.parse::<usize>().ok()?;
+        if rest.starts_with("i:") {
+            return leading_list(rest, count);
+        }
         let mut values = Map::new();
-        for _ in 0..count.parse::<usize>().ok()? {
+        for _ in 0..count {
             let (key, after) = leading_string(rest)?;
             let (value, after) = leading_value(after)?;
             values.insert(key.to_owned(), value);
@@ -107,6 +120,20 @@ fn leading_value(serialized: &str) -> Option<(Value, &str)> {
     };
 
     Some((value, rest))
+}
+
+/// The list whose `count` entries `entries` starts with, its keys counting up from zero, and what
+/// follows it.
+fn leading_list(entries: &str, count: usize) -> Option<(Value, &str)> {
+    let mut rest = entries;
+    let mut values = Vec::new();
+    for index in 0..count {
+        let (value, after) = leading_value(rest.strip_prefix(&format!("i:{index};"))?)?;
+        values.push(value);
+        rest = after;
+    }
+
+    Some((values.into(), rest.strip_prefix('}')?))
 }
 
 /// The serialized string `serialized` starts with, and what follows it.
@@ -134,6 +161,10 @@ mod tests {
                 json!({ "invoice": { "amount": -3599, "currency": "é\";}", "paid": true }, "last": {} }),
                 r#"a:2:{s:7:"invoice";a:3:{s:6:"amount";i:-3599;s:8:"currency";s:5:"é";}";s:4:"paid";b:1;}s:4:"last";a:0:{}}"#,
             ),
+            (
+                json!([{ "name": "Ñ", "logo": "/a.png" }, [1, null]]),
+                r#"a:2:{i:0;a:2:{s:4:"name";s:2:"Ñ";s:4:"logo";s:6:"/a.png";}i:1;a:2:{i:0;i:1;i:1;N;}}"#,
+            ),
         ] {
             assert_eq!(serialize_value(&value).as_deref(), Some(serialized));
             assert_eq!(unserialize_value(serialized), Some(value));
@@ -145,7 +176,9 @@ mod tests {
         for other in [
             "",
             "d:1.5;",
-            "a:1:{i:0;N;}",
+            "a:1:{i:1;N;}",
+            "a:2:{i:0;N;}",
+            "a:2:{i:0;N;s:1:\"a\";N;}",
             "a:2:{s:1:\"a\";N;}",
             "N;N;",
             "{\"a\":1}",
@@ -153,7 +186,7 @@ mod tests {
         ] {
             assert_eq!(unserialize_value(other), None, "{other}");
         }
-        assert_eq!(serialize_value(&json!([1])), None);
+        assert_eq!(serialize_value(&json!([1.5])), None);
         assert_eq!(serialize_value(&json!({ "a": 1.5 })), None);
     }
 
