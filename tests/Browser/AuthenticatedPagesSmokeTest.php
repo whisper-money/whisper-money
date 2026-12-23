@@ -203,7 +203,7 @@ dataset('authenticated pages (smoke)', [
     'automation rule settings' => ['/settings/automation-rules', 'Categories, labels & rules'],
     'billing settings' => ['/settings/billing', 'Your Standard plan'],
     'category settings' => ['/settings/categories', 'Categories, labels & rules'],
-    'connection settings' => ['/settings/connections', 'Bank Connections'],
+    'connections' => ['/settings/connections', 'Manage your connected bank accounts'],
     'label settings' => ['/settings/labels', 'Categories, labels & rules'],
     'mcp settings' => ['/settings/mcp', 'AI Connector'],
     'notification settings' => ['/settings/notifications', 'Email notifications'],

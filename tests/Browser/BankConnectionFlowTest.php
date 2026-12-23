@@ -79,7 +79,7 @@ it('connects a bank from settings and maps accounts', function () {
 
     $page = visit('/settings/connections');
 
-    $page->assertSee('Bank Connections')
+    $page->assertSee('Manage your connected bank accounts')
         ->click('[data-slot="page-header"] button:has-text("Connect Bank")')
         ->waitForText('Select the country', 5)
         ->click('[role="dialog"] [role="combobox"]')

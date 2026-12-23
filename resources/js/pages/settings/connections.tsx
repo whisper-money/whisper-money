@@ -379,11 +379,7 @@ export default function ConnectionsPage({ connections }: Props) {
 
             <div className="mx-auto flex w-full max-w-page flex-col gap-6 p-4">
                 <PageHeader
-                    title={
-                        openBankingEnabled
-                            ? __('Bank Connections')
-                            : __('Connections')
-                    }
+                    title={__('Connections')}
                     description={
                         openBankingEnabled
                             ? __(
