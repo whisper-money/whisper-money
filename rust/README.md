@@ -510,7 +510,7 @@ PHP still runs its own for that user, and the two don't share locks: keep away f
 (every six hours, at 00, 06, 12 and 18 UTC), or both may sync a connection at once. Don't run by hand
 the commands that mail every user: PHP sends those too.
 
-### 4. One-off backfills in PHP
+### 4. One-off backfills to run in PHP before the cutover
 
 Three PHP commands bring old rows in line with a change that shipped. Both backends write new rows
 that way, so Rust doesn't have them (`parity/out-of-scope.json`): run each in PHP against
@@ -546,7 +546,7 @@ a batched `email:update`, longer).
 - Both apps have the same schedule: compare the commands of `whisper-money schedule:list` and
   `php artisan schedule:list` (not the times: Rust checks Madrid's hour apart, so its list doesn't show
   it). Work missing from Rust's would silently stop.
-- The [backfills](#4-one-off-backfills-in-php) are done.
+- The [backfills](#4-one-off-backfills-to-run-in-php-before-the-cutover) are done.
 - `config/mcp.php`'s `redirect_domains` are in `src/services/oauth/registration.rs` too.
 - Write down the PHP image's tag and variables: the rollback needs both.
 - Tell users they'll have to sign in again once ([Signing in](#signing-in)).
@@ -993,7 +993,7 @@ passing in it are listed in the scorecard.
 **Out of scope.** `parity/out-of-scope.json` lists what Rust will never do, each entry with a reason
 reviewed in the PR that adds it: PHP dev tooling that goes away at the cutover (the `parity:*`
 commands and their tests, `crap`, the e2e fixture), the
-[one-off backfills](#4-one-off-backfills-in-php) to run in PHP before it,
+[one-off backfills](#4-one-off-backfills-to-run-in-php-before-the-cutover) to run in PHP before it,
 operator tools production doesn't depend on, and code nothing calls. Its `tests` are test files or single test IDs and its `inventory` item ids, always
 spelled out: there are no patterns, and an entry matching nothing is an error. They leave the
 denominators and show on a line of their own. A baseline test put there is a regression until it is
