@@ -27,7 +27,7 @@ const OWN_PROPS: &[&str] = &[
     "gate",
     "continueUrl",
     "showSecondOffer",
-    "secondOfferBacklog",
+    "source",
     "subscriptionsEnabled",
 ];
 
@@ -97,11 +97,12 @@ fn page(html: &str) -> Option<Value> {
         .collect();
     let mut auth = page["props"]["auth"].clone();
     auth.as_object_mut()?.shift_remove("user");
+    // Without the reason, whose new values (#1658) come with the banking port.
     let issues: Vec<Value> = page["props"]["bankConnectionIssues"]
         .as_array()
         .into_iter()
         .flatten()
-        .map(|issue| json!({ "id": issue["id"], "reason": issue["reason"] }))
+        .map(|issue| issue["id"].clone())
         .collect();
 
     Some(json!({ "component": page["component"], "props": props, "auth": auth, "issues": issues }))
@@ -219,6 +220,8 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
                 answer["location"] = json!(location);
             } else if status == 422 {
                 answer["errors"] = serde_json::from_str::<Value>(&response.text())?["errors"].clone();
+            } else if status == 200 && uri == "/subscribe/second-offer/backlog" {
+                answer["json"] = serde_json::from_str(&response.text())?;
             } else if let Some(page) = page(&response.text()) {
                 answer["page"] = page;
             }

@@ -30,6 +30,7 @@ use crate::services::achievements::card::{self, Card};
 use crate::services::achievements::{catalog, progress};
 use crate::services::cancellation_offers::extendable_canceled_trial;
 use crate::services::monthly_summary::email::{Presented, Tile, Tone, present};
+use crate::services::upcoming_charge::Charge;
 use crate::services::while_away_recap::Recap;
 use crate::services::{trial_progress, year_in_review};
 use crate::support::dates::{add_months_overflowing, app_date, long_date, month_name, utc};
@@ -951,6 +952,10 @@ impl PortOf for PaymentActionRequiredEmail {
     const PHP_CLASS: &'static str = "App\\Mail\\Drip\\PaymentActionRequiredEmail";
 }
 
+fn written_out(charge: Option<&Charge>) -> Option<String> {
+    charge.map(|charge| money::format(charge.amount, &charge.currency))
+}
+
 /// The trial is about to end and the first charge follows (`App\Mail\Drip\TrialEndingEmail`).
 // @parity mailable:App\Mail\Drip\TrialEndingEmail
 #[derive(Clone, Debug, Serialize)]
@@ -958,9 +963,8 @@ pub struct TrialEndingEmail {
     pub user: User,
     #[serde(rename = "trialEndsAt")]
     pub trial_ends_at: Timestamp,
-    #[serde(rename = "amountInCents")]
-    pub amount_in_cents: i64,
-    pub currency: String,
+    /// What Stripe will charge, or none to name the date without a figure.
+    pub charge: Option<Charge>,
     /// What `TrialProgress` counts, or null.
     #[serde(skip)]
     progress: Value,
@@ -970,12 +974,7 @@ impl TrialEndingEmail {
     /// # Errors
     ///
     /// Fails when the trial's progress can't be counted.
-    pub async fn new(
-        user: User,
-        trial_ends_at: Timestamp,
-        amount_in_cents: i64,
-        currency: String,
-    ) -> laravel::Result<Self> {
+    pub async fn new(user: User, trial_ends_at: Timestamp, charge: Option<Charge>) -> laravel::Result<Self> {
         let progress = match user.default_subscription().await? {
             Some(subscription) => trial_progress::count(&user, &subscription).await?,
             None => Value::Null,
@@ -984,8 +983,7 @@ impl TrialEndingEmail {
         Ok(Self {
             user,
             trial_ends_at,
-            amount_in_cents,
-            currency,
+            charge,
             progress,
         })
     }
@@ -1004,7 +1002,7 @@ impl Mailable for TrialEndingEmail {
             &views::TrialEnding {
                 user_name: &self.user.name,
                 date: &date,
-                amount: &money::format(self.amount_in_cents, &self.currency),
+                amount: written_out(self.charge.as_ref()).as_deref(),
                 synced: self.progress["synced"]
                     .as_i64()
                     .map(|synced| figures::count(synced, language)),
@@ -1174,9 +1172,8 @@ pub struct SubscriptionResumingEmail {
     pub user: User,
     #[serde(rename = "resumesAt")]
     pub resumes_at: Timestamp,
-    #[serde(rename = "amountInCents")]
-    pub amount_in_cents: i64,
-    pub currency: String,
+    /// What Stripe will charge, or none to name the date without a figure.
+    pub charge: Option<Charge>,
 }
 
 impl Mailable for SubscriptionResumingEmail {
@@ -1187,7 +1184,7 @@ impl Mailable for SubscriptionResumingEmail {
             &lines,
             &self.user.name,
             &date,
-            &money::format(self.amount_in_cents, &self.currency),
+            written_out(self.charge.as_ref()).as_deref(),
             &with_utm(
                 &laravel::url::to("/settings/billing"),
                 "subscription-resuming",

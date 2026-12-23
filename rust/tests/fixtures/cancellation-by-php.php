@@ -1,11 +1,11 @@
 <?php
 
 /*
- * What PHP makes of the in-app cancel flow and of "Resume now", for `cancellation_parity.rs`: random
- * users (on any plan, tier and status, on trial, cancelled, paused now or later, with the discount or
+ * What PHP makes of the in-app cancel flow, of "Resume now" and of "Keep yearly", for `cancellation_parity.rs`: random
+ * users (on any plan, tier and status, on trial, cancelled, paused now or later, set to move to monthly, with the discount or
  * the trial extension already had, seeded, the demo account, without a subscription) say why they
  * leave, with any reason and any input, and take any step on their answer, on one that has ended, on
- * someone else's or on none, with Stripe answering anything it may: discounts, pauses set there,
+ * someone else's or on none, with Stripe answering anything it may: discounts, pauses and schedules set there,
  * unknown period ends, cards refused or waiting on their bank, refusals and outages.
  *
  * What a refused input says is recorded as the fields it is about: the framework's own messages are
@@ -91,7 +91,7 @@ $prices = [
     ...array_fill(0, 4, 'price_whisper_pro_monthly_high'), ...array_fill(0, 3, 'price_whisper_pro_latam_monthly'), ...array_fill(0, 2, 'price_whisper_pro_monthly'),
     ...array_fill(0, 2, 'price_whisper_pro_yearly_high'), 'price_whisper_pro_latam_yearly', 'price_whisper_pro_yearly', 'price_unknown',
 ];
-/** The subscription as Stripe has it in this scenario, the same however often it is read. */
+/** The subscription as Stripe has it in this scenario, where only a switch to monthly changes it. */
 $inStripe = [];
 $stripe->answer = function (string $request, array $params) use ($pick, $maybe, &$inStripe, &$counter): array {
     $counter++;
@@ -105,12 +105,37 @@ $stripe->answer = function (string $request, array $params) use ($pick, $maybe, 
         return $maybe(50) ? $error(500, 'api_down') : $error($pick([401, 403, 429]), 'refused');
     }
     $id = basename($request);
+    $scheduled = function (?string $attached, string $id) use (&$inStripe): array {
+        $inStripe['schedule'] = $attached;
+
+        return ['id' => $id, 'object' => 'subscription_schedule'];
+    };
 
     return match (true) {
         $request === 'get /v1/prices' => $ok(['object' => 'list', 'data' => $maybe(3) ? [] : array_values(array_map(
             fn (string $key): array => ['id' => "price_{$key}", 'object' => 'price', 'lookup_key' => $key],
             array_filter($params, fn (string $name): bool => str_starts_with($name, 'lookup_keys'), ARRAY_FILTER_USE_KEY),
         ))]),
+        $request === 'post /v1/subscription_schedules' => $maybe(12) ? $error(400, 'resource_already_exists') : $ok([
+            'id' => "sub_sched_{$counter}", 'object' => 'subscription_schedule',
+            'phases' => [[
+                'start_date' => now()->subDays(300)->getTimestamp(),
+                'end_date' => $inStripe['items']['data'][0]['current_period_end'] ?? now()->addDays(65)->getTimestamp(),
+                'items' => array_map(fn (int $item): array => [
+                    'price' => $pick(["price_yearly_{$item}", "price_yearly_{$item}", ['id' => "price_expanded_{$item}", 'object' => 'price']]),
+                    ...($maybe(90) ? ['quantity' => $pick([1, 1, 2])] : []),
+                    ...$pick([[], ['tax_rates' => null], ['tax_rates' => []], ['tax_rates' => ['txr_item']], ['tax_rates' => [['id' => 'txr_1', 'object' => 'tax_rate'], 'txr_2']]]),
+                ], range(1, $pick([1, 1, 1, 2]))),
+                ...$pick([[], ['default_tax_rates' => null], ['default_tax_rates' => []], ['default_tax_rates' => [['id' => 'txr_default', 'object' => 'tax_rate']]], ['default_tax_rates' => ['txr_a', 'txr_b']]]),
+                ...$pick([[], ['automatic_tax' => null], ['automatic_tax' => ['enabled' => false]], ['automatic_tax' => ['enabled' => true, 'liability' => ['type' => 'self']]]]),
+            ]],
+        ]),
+        str_starts_with($request, 'post /v1/subscription_schedules/') && str_ends_with($request, '/release') => $maybe(12)
+            ? $error(400, 'resource_missing')
+            : $ok($scheduled(null, basename(dirname($request)))),
+        str_starts_with($request, 'post /v1/subscription_schedules/') => $maybe(15)
+            ? $error($pick([400, 402]), 'parameter_invalid')
+            : $ok($scheduled($id, $id)),
         str_starts_with($request, 'delete /v1/subscriptions/') => $maybe(12)
             ? $error($pick([400, 404]), 'resource_missing')
             : $ok(['id' => $id, 'object' => 'subscription', 'status' => 'canceled']),
@@ -145,7 +170,7 @@ $stripe->answer = function (string $request, array $params) use ($pick, $maybe, 
 $kernel = app(Kernel::class);
 
 /** One call through the HTTP kernel, as the user: what comes of it. */
-$call = function (string $userId, string $uri, array $input, string $as) use ($kernel): array {
+$call = function (string $userId, string $method, string $uri, array $input, string $as) use ($kernel): array {
     app('auth')->forgetGuards();
     app('auth')->guard('web')->setUser(User::query()->findOrFail($userId));
     app('auth')->shouldUse('web');
@@ -160,7 +185,7 @@ $call = function (string $userId, string $uri, array $input, string $as) use ($k
     $store->flush();
     $store->save();
     $cookie = config('session.cookie');
-    $request = Request::create($uri, 'POST', [], [$cookie => app('encrypter')->encrypt(CookieValuePrefix::create($cookie, app('encrypter')->getKey()).$id, false)], [], [
+    $request = Request::create($uri, $method, [], [$cookie => app('encrypter')->encrypt(CookieValuePrefix::create($cookie, app('encrypter')->getKey()).$id, false)], [], [
         'HTTP_ACCEPT' => $as === 'json' ? 'application/json' : 'text/html',
         'CONTENT_TYPE' => 'application/json',
         'HTTP_SEC_FETCH_SITE' => 'same-origin',
@@ -194,7 +219,7 @@ $call = function (string $userId, string $uri, array $input, string $as) use ($k
 $effects = fn (string $userId): array => [
     'user' => (array) DB::table('users')->where('id', $userId)->first(['retention_coupon_redeemed_at', 'trial_extended_at']),
     'subscriptions' => DB::table('subscriptions')->where('user_id', $userId)->orderBy('id')
-        ->get(['id', 'stripe_id', 'stripe_status', 'stripe_price', 'quantity', 'trial_ends_at', 'ends_at', 'pause_starts_at', 'pause_resumes_at'])->map(fn ($row) => (array) $row)->all(),
+        ->get(['id', 'stripe_id', 'stripe_status', 'stripe_price', 'quantity', 'trial_ends_at', 'ends_at', 'pause_starts_at', 'pause_resumes_at', 'switches_to_monthly_at'])->map(fn ($row) => (array) $row)->all(),
     'items' => DB::table('subscription_items')->whereIn('subscription_id', DB::table('subscriptions')->where('user_id', $userId)->select('id'))->orderBy('stripe_id')
         ->get(['subscription_id', 'stripe_id', 'stripe_product', 'stripe_price', 'quantity'])->map(fn ($row) => (array) $row)->all(),
     'answers' => DB::table('cancellation_survey_responses')->orderByRaw('details, reason, offer_shown, offer_accepted, outcome, stripe_subscription_id')
@@ -204,7 +229,7 @@ $effects = fn (string $userId): array => [
 $around = fn (array $days): Carbon => now()->addDays($pick($days))->addMinutes(mt_rand(-700, 700));
 $reasons = array_column(CancellationReason::cases(), 'value');
 $likely = ['too_expensive', 'too_expensive', 'not_using_enough', 'not_using_enough', 'not_using_enough'];
-$steps = ['retention-coupon', 'switch-to-yearly', 'pause', 'extend-trial', 'cancel'];
+$steps = ['retention-coupon', 'switch-to-yearly', 'switch-to-monthly', 'pause', 'extend-trial', 'cancel'];
 
 $groups = [
     ['config' => ['subscriptions.enabled' => true, 'subscriptions.retention_coupon.id' => 'wm_retention_30_3m'], 'scenarios' => 420],
@@ -233,25 +258,30 @@ foreach ($groups as $number => $group) {
         ]);
         $stripeId = ($maybe(4) ? $pick(['sub_demo_', 'sub_press_', 'sub_e2e_']) : 'sub_')."{$number}_{$index}";
         $trialEndsAt = null;
-        if ($maybe(96)) {
-            [$status, $trialEndsAt, $endsAt] = $pick([
+        // On a yearly plan, where moving to monthly is on offer, or already set.
+        $movesToMonthly = $maybe(20);
+        $isYearly = $movesToMonthly || $maybe(25);
+        $switches = ! $movesToMonthly && $maybe($isYearly ? 40 : 5);
+        if ($movesToMonthly || $maybe(96)) {
+            [$status, $trialEndsAt, $endsAt] = $movesToMonthly ? ['active', null, null] : $pick([
                 ...array_fill(0, 5, ['active', null, null]), ['active', $around([-5]), null],
                 ...array_fill(0, 4, ['trialing', $around([1, 6, 12]), null]),
                 ['active', null, $around([3])], ['trialing', $trial = $around([4]), $trial], ['past_due', null, null], ['canceled', null, $around([-3])],
             ]);
             $startsAt = $around([-5, -5, 5, -60]);
-            $paused = $maybe(22);
+            $paused = ! $movesToMonthly && $maybe(22);
             $subscriptionId = DB::table('subscriptions')->insertGetId([
                 'user_id' => $user->id,
                 'type' => $maybe(97) ? 'default' : 'side',
                 'stripe_id' => $stripeId,
                 'stripe_status' => $status,
-                'stripe_price' => $price = $pick($prices),
+                'stripe_price' => $price = $pick($isYearly ? ['price_whisper_pro_yearly_high', 'price_whisper_pro_yearly_high', 'price_whisper_pro_latam_yearly'] : $prices),
                 'quantity' => 1,
                 'trial_ends_at' => $trialEndsAt,
                 'ends_at' => $endsAt,
                 'pause_starts_at' => $paused ? $startsAt : null,
                 'pause_resumes_at' => $paused && $maybe(85) ? $startsAt->copy()->addDays(31) : null,
+                'switches_to_monthly_at' => $switches ? $around([5, 40, 40, 200, -10]) : null,
                 'created_at' => '2026-07-01 08:00:00',
                 'updated_at' => '2026-07-01 08:00:00',
             ]);
@@ -273,8 +303,9 @@ foreach ($groups as $number => $group) {
         $inStripe = [
             'object' => 'subscription', 'status' => 'active',
             'billing_cycle_anchor' => $maybe(92) ? $end->copy()->subMonths(3)->addDays($pick([0, 0, 2]))->getTimestamp() : null,
-            'pause_collection' => $maybe(8) ? ['behavior' => 'void', 'resumes_at' => null] : null,
-            'discounts' => $maybe(10) ? ['di_1'] : [],
+            'pause_collection' => ! $movesToMonthly && $maybe(8) ? ['behavior' => 'void', 'resumes_at' => null] : null,
+            'schedule' => ! $movesToMonthly && $maybe($switches ? 85 : 6) ? $pick(['sub_sched_set', 'sub_sched_set', ['id' => 'sub_sched_set', 'object' => 'subscription_schedule']]) : null,
+            'discounts' => ! $movesToMonthly && $maybe(10) ? ['di_1'] : [],
             'items' => ['object' => 'list', 'data' => [[
                 'id' => 'si_stripe', 'object' => 'subscription_item', 'quantity' => 1,
                 'price' => ['id' => 'price_1', 'object' => 'price', 'product' => 'prod_pro', 'recurring' => ['usage_type' => 'licensed']],
@@ -293,16 +324,28 @@ foreach ($groups as $number => $group) {
         $taken = [];
         $latest = null;
         foreach (range(1, mt_rand(2, 6)) as $count) {
-            $input = [];
-            if ($count === 1 && $maybe(70) || $maybe(25)) {
+            [$method, $input] = ['POST', []];
+            // They ask to leave, move to monthly instead, and then change their mind one way or the other.
+            if ($movesToMonthly && $count <= 3 && $maybe(85)) {
+                [$method, $uri, $as, $input] = match ($count) {
+                    1 => ['POST', '/settings/billing/cancellation', 'json', ['reason' => 'not_using_enough']],
+                    2 => ['POST', '/settings/billing/cancellation/'.($latest === null ? $earlier->id : '{answer}').'/switch-to-monthly', $pick(['html', 'inertia']), []],
+                    3 => $pick([
+                        ['DELETE', '/settings/billing/monthly-switch', $pick(['html', 'inertia']), []],
+                        ['POST', '/settings/billing/cancellation/'.($latest === null ? $earlier->id : '{answer}').'/cancel', $pick(['html', 'inertia']), []],
+                    ]),
+                };
+            } elseif ($count === 1 && $maybe(70) || $maybe(25)) {
                 [$uri, $as] = ['/settings/billing/cancellation', 'json'];
                 $input = $maybe(90) ? ['reason' => $maybe(60) ? $pick($likely) : $pick($reasons)] : $pick([[], ['reason' => 'nonsense'], ['reason' => ''], ['reason' => ['too_expensive']], ['reason' => 3]]);
                 $input += $pick([[], [], ['details' => "  Too many tabs, ñ € \n "], ['details' => '   '], ['details' => null], ['details' => str_repeat('ñ', 1000)], ['details' => str_repeat('a', 1001)], ['details' => 7], ['details' => 'My own words']]);
+            } elseif ($maybe($switches ? 30 : 6)) {
+                [$method, $uri, $as] = ['DELETE', '/settings/billing/monthly-switch', $pick(['html', 'inertia'])];
             } elseif ($maybe(18)) {
                 [$uri, $as] = ['/settings/billing/pause/resume', $pick(['html', 'inertia'])];
             } else {
                 $answer = $latest !== null && $maybe(90) ? '{answer}' : $pick([...array_fill(0, 12, $earlier->id), $theirs->id, (string) Str::uuid()]);
-                $step = $pick([...$steps, ...($trialEndsAt?->isFuture() ? ['extend-trial', 'extend-trial'] : ['pause', 'pause', 'pause'])]);
+                $step = $pick([...$steps, ...($isYearly ? array_fill(0, 6, 'switch-to-monthly') : []), ...($trialEndsAt?->isFuture() ? ['extend-trial', 'extend-trial'] : ['pause', 'pause', 'pause'])]);
                 [$uri, $as] = ["/settings/billing/cancellation/{$answer}/{$step}", $pick(['html', 'inertia'])];
                 if ($step === 'pause') {
                     $input = $maybe(85) ? ['months' => $pick([1, 2, 3, '2'])] : $pick([[], ['months' => 0], ['months' => 4], ['months' => 'one'], ['months' => null], ['months' => 1.5], ['months' => [1]]]);
@@ -310,9 +353,9 @@ foreach ($groups as $number => $group) {
             }
             $stripe->sent = [];
             $known = DB::table('cancellation_survey_responses')->pluck('id');
-            $response = $call($user->id, str_replace('{answer}', (string) $latest, $uri), $input, $as);
+            $response = $call($user->id, $method, str_replace('{answer}', (string) $latest, $uri), $input, $as);
             $latest = DB::table('cancellation_survey_responses')->whereNotIn('id', $known)->value('id') ?? $latest;
-            $taken[] = ['uri' => $uri, 'as' => $as, 'input' => (object) $input, 'response' => $response, 'sent' => $stripe->sent, 'effects' => $effects($user->id)];
+            $taken[] = ['method' => $method, 'uri' => $uri, 'as' => $as, 'input' => (object) $input, 'response' => $response, 'sent' => $stripe->sent, 'effects' => $effects($user->id)];
         }
         $scenarios[] = ['now' => str_replace(' ', 'T', $now).'Z', 'user' => $user->id, 'sql' => $sql, 'steps' => $taken];
         DB::rollBack();

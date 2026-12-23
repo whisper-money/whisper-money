@@ -130,6 +130,34 @@ impl Stripe {
             .await
     }
 
+    /// `invoices->retrieve($id)`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Stripe can't be asked or refuses.
+    pub async fn invoice(&self, id: &str) -> Result<Value, StripeError> {
+        self.retrieve("invoices", id, &[]).await
+    }
+
+    /// `subscriptionSchedules->update($id, $params)`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Stripe can't be asked or refuses.
+    pub async fn update_schedule(&self, id: &str, params: &[(&str, &str)]) -> Result<Value, StripeError> {
+        self.post(&resource("subscription_schedules", id), params).await
+    }
+
+    /// `subscriptionSchedules->release($id)`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Stripe can't be asked or refuses.
+    pub async fn release_schedule(&self, id: &str) -> Result<Value, StripeError> {
+        self.post(&format!("{}/release", resource("subscription_schedules", id)), &[])
+            .await
+    }
+
     /// `subscriptionItems->retrieve($id)`.
     ///
     /// # Errors

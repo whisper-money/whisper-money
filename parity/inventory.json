@@ -8881,8 +8881,8 @@
                     "Laravel\\Cashier\\Events\\WebhookHandled"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/listeners.rs"
         },
         {
             "id": "listener:App\\Listeners\\SyncSubscriptionPauseFromStripe@handle",
@@ -8905,8 +8905,8 @@
                     "Laravel\\Cashier\\Events\\WebhookHandled"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/listeners.rs"
         },
         {
             "id": "listener:App\\Listeners\\SyncUserToResendListener@handle",
@@ -13624,8 +13624,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/monthly_switch.rs"
         },
         {
             "id": "route:DELETE /settings/categories/{category}",
@@ -17167,8 +17167,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/subscribe/second_offer.rs"
         },
         {
             "id": "route:GET /subscribe/success",
@@ -20993,8 +20993,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/cancellation/monthly_plan.rs"
         },
         {
             "id": "route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/switch-to-yearly",

@@ -162,8 +162,13 @@ async fn act(app: &Application, step: &Value, body: &str) -> laravel::Result<Val
                 };
                 app.job(job).await
             };
-            result.assert_succeeded();
-            Value::Null
+            // It fails only when Stripe can't be asked.
+            if step["said"] == true {
+                result.assert_succeeded();
+            } else {
+                result.assert_failed();
+            }
+            step["said"].clone()
         }
         "command" => {
             let result = app.command("email:payment-failed-reminders").await;

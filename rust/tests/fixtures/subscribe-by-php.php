@@ -125,7 +125,7 @@ $stripe->answer = function (string $request, array $params) use ($pick, $maybe, 
 
 $kernel = app(Kernel::class);
 /** What each page is about, and what every page shares of the plan. */
-$ownProps = ['stats', 'canUseFreePlan', 'canEscapeToFreePlan', 'canManageConnectionsForFreePlan', 'pause', 'banks', 'transactionsCount', 'hasAiConsent', 'gate', 'continueUrl', 'showSecondOffer', 'secondOfferBacklog', 'subscriptionsEnabled'];
+$ownProps = ['stats', 'canUseFreePlan', 'canEscapeToFreePlan', 'canManageConnectionsForFreePlan', 'pause', 'banks', 'transactionsCount', 'hasAiConsent', 'gate', 'continueUrl', 'showSecondOffer', 'source', 'subscriptionsEnabled'];
 
 /** One call through the HTTP kernel, as the user, with a session holding `$return`: what comes of it. */
 $call = function (string $userId, string $method, string $uri, ?array $body, ?array $return) use ($kernel, $ownProps): array {
@@ -157,13 +157,16 @@ $call = function (string $userId, string $method, string $uri, ?array $body, ?ar
         $seen['location'] = $response->headers->get('Location');
     } elseif ($status === 422) {
         $seen['errors'] = json_decode($content, true)['errors'];
+    } elseif ($uri === '/subscribe/second-offer/backlog' && $status === 200) {
+        $seen['json'] = json_decode($content, true);
     } elseif ($response->headers->has('X-Inertia')) {
         $page = json_decode($content, true);
         $seen['page'] = [
             'component' => $page['component'],
             'props' => array_intersect_key($page['props'], array_flip($ownProps)),
             'auth' => array_diff_key($page['props']['auth'] ?? [], ['user' => true]),
-            'issues' => array_map(fn (array $issue): array => ['id' => $issue['id'], 'reason' => $issue['reason']], $page['props']['bankConnectionIssues'] ?? []),
+            // Without the reason, whose new values (#1658) come with the banking port.
+            'issues' => array_column($page['props']['bankConnectionIssues'] ?? [], 'id'),
         ];
     }
     if ($status < 500) {
@@ -321,7 +324,7 @@ foreach ($groups as $number => $config) {
         $steps = [];
         foreach (range(1, mt_rand(3, 6)) as $count) {
             [$method, $uri, $body] = $pick([
-                ['GET', '/subscribe', null], ['GET', '/subscribe', null],
+                ['GET', '/subscribe', null], ['GET', '/subscribe?'.$pick(['source=custom_dashboard', 'source=custom_dashboard', 'source[]=custom_dashboard', 'source=', 'source='.$pick($sources), 'source=bogus']), null],
                 ['GET', '/subscribe/free-plan', null], ['GET', '/subscribe/free-plan', null],
                 ...array_fill(0, 5, ['GET', '/subscribe/checkout?'.$query(), null]),
                 ...array_fill(0, 2, ['GET', '/subscribe/checkout?source=second_offer&plan='.$pick(['monthly', 'yearly']), null]),
@@ -332,7 +335,7 @@ foreach ($groups as $number => $config) {
                     'reason' => $maybe(90) ? $pick([...array_column(FreePlanSurveyReason::cases(), 'value'), 'other', 'other', 'other', 'too_shiny', 7]) : null,
                     'details' => $maybe(70) ? $pick(['  Only cash  ', '   ', str_repeat('ñ', 1000), str_repeat('ñ', 1001), 12, '']) : null,
                 ], fn (mixed $value): bool => $value !== null)],
-                ['POST', '/subscribe/second-offer/shown', null],
+                ['POST', '/subscribe/second-offer/shown', null], ...array_fill(0, $eligible ? 6 : 1, ['GET', '/subscribe/second-offer/backlog', null]),
                 ['GET', '/settings/appearance', null], ['GET', '/settings/appearance', null],
             ]);
             $return = $maybe(str_contains($uri, 'success') || str_contains($uri, 'cancel') ? 70 : 30)

@@ -13,7 +13,6 @@ use laravel::time::ToSpan;
 
 use crate::config::accounts::Accounts;
 use crate::config::mail::DripEmails;
-use crate::config::subscriptions::Subscriptions;
 use crate::enums::{BankingConnectionStatus, BankingProvider, DripEmailType, DunningStep};
 use crate::jobs::drip::{
     SendConnectionExpiringEmailJob, SendFeedbackEmailJob, SendImportHelpEmailJob, SendInactiveBankedEmailJob,
@@ -21,11 +20,10 @@ use crate::jobs::drip::{
     SendSubscriptionCancelledEmailJob, SendSubscriptionResumingEmailJob, SendWelcomeEmailJob,
 };
 use crate::models::concerns::SoftDeletes;
-use crate::models::subscription::stripe_status;
+use crate::models::subscription::{BILLING_STATUSES, stripe_status};
 use crate::models::{BankingConnection, EXPIRY_WARNING_DAYS, FailedInvoice, Subscription, User, UserMailLog};
-use crate::services::{dunning, subscribed_plan};
+use crate::services::dunning;
 use crate::support::dates::{app_date, utc};
-use crate::support::money::php_round;
 use crate::support::{email, php_str};
 
 /// The onboarding campaign's emails, which `--force` forgets were sent.
@@ -337,7 +335,7 @@ pub async fn send_payment_failed_reminders(console: &mut Console) -> laravel::Re
                 & FailedInvoice::first_failed_at.lt(failed_before)
                 & FailedInvoice::first_failed_at.gt(now - (DUNNING_GIVES_UP_AFTER_DAYS * 24).hours())
                 & FailedInvoice::subscription.exists_where(
-                    Subscription::stripe_status.eq(stripe_status::PAST_DUE) & Subscription::ends_at.is_null(),
+                    Subscription::stripe_status.is_in(BILLING_STATUSES) & Subscription::ends_at.is_null(),
                 )
                 & FailedInvoice::user.exists_where(readers),
         )
@@ -396,7 +394,6 @@ pub async fn send_subscription_resuming_emails(console: &mut Console) -> laravel
         .order_by(Subscription::id)
         .get()
         .await?;
-    let currency = Subscriptions::current().await?.currency;
 
     let mut queued = 0;
     for subscription in resuming {
@@ -404,18 +401,15 @@ pub async fn send_subscription_resuming_emails(console: &mut Console) -> laravel
         else {
             continue;
         };
-        // The email quotes the price of the plan they pay, so one we can't match gets no email rather
-        // than a wrong figure.
-        let Some(price) = subscribed_plan::price_of(&user, &subscription).await? else {
+        // A seeded subscription has nothing in Stripe to charge.
+        if user.cannot_use_stripe().await? {
             continue;
-        };
+        }
 
         SendSubscriptionResumingEmailJob {
             user,
             subscription,
             resumes_at,
-            amount_in_cents: to_cents(price),
-            currency: currency.clone(),
         }
         .dispatch()
         .await?;
@@ -425,12 +419,6 @@ pub async fn send_subscription_resuming_emails(console: &mut Console) -> laravel
     console.info(format!("Queued {queued} subscription-resuming email(s)."));
 
     Ok(())
-}
-
-/// `(int) round($price * 100)`.
-#[allow(clippy::cast_possible_truncation, reason = "a plan's price fits")]
-fn to_cents(price: f64) -> i64 {
-    php_round(price * 100.0) as i64
 }
 
 /// Send the subscription cancellation email to one or more users (the win-back offer if they ever paid, the no-discount note otherwise)

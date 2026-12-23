@@ -16,7 +16,7 @@ use crate::http::middleware::language::current_language;
 use crate::http::middleware::shared_collections::SharedCollections;
 use crate::http::middleware::shared_queries;
 use crate::locale::{self, TranslationFile, Translations};
-use crate::models::{Subscription, Transaction, User, UserSetting, php_date};
+use crate::models::{Subscription, User, UserSetting, php_date};
 use crate::services::achievements::{catalog, challenges};
 use crate::services::ai::gate;
 use crate::services::user_collection_versions::CollectionVersions;
@@ -100,12 +100,6 @@ impl inertia::Middleware for HandleInertiaRequests {
             Some(user) if renders_page(request) => Some(CollectionVersions::of(user.id).await?),
             _ => None,
         };
-        let shows_second_offer = match &user {
-            Some(user) if renders_page(request) && user.is_onboarded() && !is_subscription_flow => {
-                user.is_eligible_for_second_offer().await?
-            }
-            _ => false,
-        };
         let collections = SharedCollections::of(user.as_ref(), collection_versions.as_ref());
 
         Ok(props! {
@@ -126,12 +120,12 @@ impl inertia::Middleware for HandleInertiaRequests {
             demoCredentials => (accounts.demo_enabled && wants_demo)
                 .then(|| json!({ "email": accounts.demo_email, "password": accounts.demo_password })),
             subscriptionsEnabled => subscriptions.enabled,
-            showSecondOffer => shows_second_offer,
-            secondOfferBacklog => {
-                let reader = user.clone().filter(|_| shows_second_offer);
+            showSecondOffer => {
+                // Away from the paywall's own pages, where the offer would argue with the screen it sits on.
+                let reader = user.clone().filter(|user| user.is_onboarded() && !is_subscription_flow);
                 inertia::lazy(async move || match reader {
-                    Some(user) => uncategorized_backlog(&user).await,
-                    None => Ok(Value::Null),
+                    Some(user) => user.is_eligible_for_second_offer().await.map(Value::from),
+                    None => Ok(Value::Bool(false)),
                 })
             },
             trialEndingBanner => {
@@ -283,31 +277,6 @@ async fn auth(user: Option<&User>, accounts: &Accounts, subscriptions: &Subscrip
         "isDemoAccount": user.is_some_and(|user| user.is_restricted_demo_account(accounts)),
         "isSharedAccount": user.is_some_and(|user| user.is_restricted_shared_account(accounts)),
         "isAdmin": user.is_some_and(|user| user.is_admin(accounts)),
-    }))
-}
-
-/// What the second offer argues with: how many of the user's movements still have no category,
-/// and the three latest of them.
-async fn uncategorized_backlog(user: &User) -> laravel::Result<Value> {
-    let uncategorized = || user.transactions().filter(Transaction::pending_ai_categorization());
-    let recent: Vec<Transaction> = uncategorized()
-        .order_by(Transaction::transaction_date.desc())
-        .order_by(Transaction::created_at.desc())
-        .limit(3)
-        .get()
-        .await?;
-
-    Ok(json!({
-        "count": uncategorized().count().await?,
-        "recent": recent
-            .iter()
-            .map(|transaction| json!({
-                "id": transaction.id,
-                "description": transaction.description,
-                "amount": transaction.amount,
-                "currency_code": transaction.currency_code,
-            }))
-            .collect::<Vec<_>>(),
     }))
 }
 

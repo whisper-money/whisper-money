@@ -42,7 +42,9 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use Laravel\Cashier\Events\WebhookReceived;
 use Stripe\ApiRequestor;
+use Stripe\Exception\ApiErrorException;
 use Stripe\HttpClient\ClientInterface;
+use Stripe\Stripe;
 use Stripe\Util\Util;
 
 require __DIR__.'/../../../vendor/autoload.php';
@@ -92,7 +94,7 @@ $stripe = new class($pick, $maybe) implements ClientInterface
             $named[strtolower($name)] = $value;
         }
         $json = match (true) {
-            ($this->maybe)(12) => null,
+            ($this->maybe)(str_starts_with($path, '/v1/invoices/') ? 40 : 12) => null,
             str_starts_with($path, '/v1/customers/') => [
                 'id' => basename($path),
                 'object' => 'customer',
@@ -100,7 +102,8 @@ $stripe = new class($pick, $maybe) implements ClientInterface
                 'email' => ($this->pick)([null, '', 'jane@example.com', ' jane@example.com']),
             ],
             $path === '/v1/invoice_payments' => ['object' => 'list', 'url' => $path, 'has_more' => false, 'data' => $this->payments()],
-            str_starts_with($path, '/v1/subscriptions/') => ['id' => basename($path), 'object' => 'subscription', 'items' => ['object' => 'list', 'data' => []]],
+            str_starts_with($path, '/v1/invoices/') => ['id' => basename($path), 'object' => 'invoice', 'status' => ($this->pick)(['open', 'open', 'open', 'paid', 'void'])],
+            str_starts_with($path, '/v1/subscriptions/') => ['id' => basename($path), 'object' => 'subscription', 'status' => ($this->pick)(['past_due', 'past_due', 'active', 'canceled']), 'items' => ['object' => 'list', 'data' => []]],
             default => null,
         };
         // The stand-in replaces the SDK's retries too, so a request it would retry never gets a 500.
@@ -235,7 +238,7 @@ for ($index = 0; $index < (int) ($argv[1] ?? 100); $index++) {
     $user->subscriptions()->create([
         'type' => 'default',
         'stripe_id' => $subscriptionId,
-        'stripe_status' => $pick(['past_due', 'past_due', 'past_due', 'past_due', 'active', 'incomplete']),
+        'stripe_status' => $pick(['past_due', 'past_due', 'active', 'active', 'active', 'incomplete']),
         'stripe_price' => 'price_monthly',
         'quantity' => 1,
         'trial_ends_at' => $trialEnd,
@@ -252,6 +255,8 @@ for ($index = 0; $index < (int) ($argv[1] ?? 100); $index++) {
         Queue::fake();
         Mail::fake();
         $stripe->sent = [];
+        // Cashier's webhook handler sets it for the whole process, and a queue worker is another.
+        Stripe::setMaxNetworkRetries(0);
         $said = $act();
         $steps[] = [...$step, 'now' => now()->toIso8601String(), 'said' => $said, ...$effects($user->id)];
         foreach ($jobs() as $job) {
@@ -368,11 +373,11 @@ for ($index = 0; $index < (int) ($argv[1] ?? 100); $index++) {
         // Every other time Stripe is still retrying; now and then something else happened.
         $change = match (true) {
             $maybe(20) => $pick([
-                ['stripe_status' => 'past_due', 'ends_at' => null], ['stripe_status' => 'active', 'ends_at' => null],
+                ['stripe_status' => 'active', 'ends_at' => null], ['stripe_status' => 'active', 'ends_at' => now()->addDays(3)->toDateTimeString()],
                 ['stripe_status' => 'incomplete', 'ends_at' => null], ['stripe_status' => 'past_due', 'ends_at' => now()->addDays(3)->toDateTimeString()],
                 ['stripe_status' => 'past_due', 'ends_at' => now()->subDay()->toDateTimeString()],
             ]),
-            $maybe(50) => ['stripe_status' => 'past_due', 'ends_at' => null],
+            $maybe(60) => ['stripe_status' => $pick(['past_due', 'past_due', 'active']), 'ends_at' => null],
             default => null,
         };
         if ($change !== null) {
@@ -384,10 +389,14 @@ for ($index = 0; $index < (int) ($argv[1] ?? 100); $index++) {
         $pending = array_diff_key($pending, $due);
         foreach ($due as $entry) {
             $job = unserialize($entry['job']);
-            $run(['kind' => 'job', 'job' => $named($job)], function () use ($job): null {
-                app()->call([$job, 'handle']);
+            $run(['kind' => 'job', 'job' => $named($job)], function () use ($job): bool {
+                try {
+                    app()->call([$job, 'handle']);
+                } catch (ApiErrorException) {
+                    return false;
+                }
 
-                return null;
+                return true;
             });
         }
         if ($maybe(45)) {

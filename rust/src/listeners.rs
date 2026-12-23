@@ -11,8 +11,8 @@ use laravel::time::{Timestamp, ToSpan};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::actions::cashier_webhooks;
 use crate::actions::default_categories::create_default_categories;
+use crate::actions::{cashier_webhooks, subscriptions};
 use crate::config::mail::DripEmails;
 use crate::config::services::Services;
 use crate::enums::{CategorySource, UpsellSource};
@@ -29,7 +29,7 @@ use crate::jobs::drip::{
 };
 use crate::models::concerns::SoftDeletes;
 use crate::models::subscription::stripe_status;
-use crate::models::{FreePlanSurveyResponse, Subscription, Transaction, User};
+use crate::models::{FailedInvoice, FreePlanSurveyResponse, Subscription, Transaction, User};
 use crate::notifications::VerifyEmailNotification;
 use crate::pricing::PLANS;
 use crate::services::automation_rules::AutomationRuleService;
@@ -378,9 +378,8 @@ pub async fn sync_subscription_pause_from_stripe(event: Event<WebhookHandled>) -
     if php_empty(&object["pause_collection"]) && subscription.pause_starts_at.is_none() {
         return Ok(());
     }
-    match subscription.user().first().await? {
-        Some(owner) if !owner.cannot_use_stripe().await? => {}
-        _ => return Ok(()),
+    if !is_known_to_stripe(&subscription).await? {
+        return Ok(());
     }
 
     let stripe = Stripe::new().retrying(cashier_webhooks::NETWORK_RETRIES);
@@ -424,6 +423,80 @@ fn pause_window(subscription: &Subscription, current: &Value) -> (Option<Timesta
         .unwrap_or(now);
 
     (Some(starts_at), resumes_at)
+}
+
+/// Forgets a switch to monthly once the schedule carrying it is gone: released after its first monthly
+/// month as planned, taken off in Stripe's dashboard, or the subscription ended:
+/// `App\Listeners\SyncMonthlySwitchFromStripe`.
+///
+/// An event from before the schedule was attached carries none either, and may land late, so it is read
+/// from the subscription as Stripe has it now. When Stripe can't be asked the next event syncs it.
+// @parity listener:App\Listeners\SyncMonthlySwitchFromStripe@handle
+#[listener]
+pub async fn sync_monthly_switch_from_stripe(event: Event<WebhookHandled>) -> laravel::Result<()> {
+    let has_ended = match event.payload["type"].as_str() {
+        Some("customer.subscription.updated") => false,
+        Some("customer.subscription.deleted") => true,
+        _ => return Ok(()),
+    };
+    let object = &event.payload["data"]["object"];
+    let Some(mut subscription) = subscription_named_by(object).await? else {
+        return Ok(());
+    };
+    if !subscription.has_monthly_switch() || !php_empty(&object["schedule"]) {
+        return Ok(());
+    }
+
+    if !has_ended {
+        if !is_known_to_stripe(&subscription).await? {
+            return Ok(());
+        }
+        let stripe = Stripe::new().retrying(cashier_webhooks::NETWORK_RETRIES);
+        match stripe.subscription(&subscription.stripe_id, &[]).await {
+            Ok(current) if php_empty(&current["schedule"]) => {}
+            Ok(_) => return Ok(()),
+            Err(error) => {
+                laravel::report(error);
+                return Ok(());
+            }
+        }
+    }
+
+    update!(subscription {
+        switches_to_monthly_at: None
+    })
+    .await
+}
+
+/// Puts back the status of a subscription with a failed invoice open as Stripe has it now, after the
+/// webhook wrote the one in its event (see [`subscriptions::sync_billing_status`]): the payment banner and
+/// the dunning emails read that copy. `App\Listeners\SyncSubscriptionStatusFromStripe`.
+// @parity listener:App\Listeners\SyncSubscriptionStatusFromStripe@handle
+#[listener]
+pub async fn sync_subscription_status_from_stripe(event: Event<WebhookHandled>) -> laravel::Result<()> {
+    if event.payload["type"] != "customer.subscription.updated" {
+        return Ok(());
+    }
+    let Some(mut subscription) = subscription_named_by(&event.payload["data"]["object"]).await? else {
+        return Ok(());
+    };
+    let is_chased = FailedInvoice::query()
+        .filter(FailedInvoice::open() & FailedInvoice::stripe_subscription_id.eq(&subscription.stripe_id))
+        .exists()
+        .await?;
+    if !is_chased {
+        return Ok(());
+    }
+    if !is_known_to_stripe(&subscription).await? {
+        return Ok(());
+    }
+
+    let stripe = Stripe::new().retrying(cashier_webhooks::NETWORK_RETRIES);
+    match subscriptions::sync_billing_status(&stripe, &mut subscription).await {
+        // Left as the webhook wrote it: the next event, or the email's own check, gets another chance.
+        Err(error) => subscriptions::report_stripe_error(error),
+        synced => synced,
+    }
 }
 
 /// Copies the attribution the checkout put in the subscription's metadata onto its row, each column
@@ -554,4 +627,12 @@ async fn subscription_named_by(object: &Value) -> laravel::Result<Option<Subscri
         .filter(Subscription::stripe_id.eq(stripe_id))
         .first()
         .await
+}
+
+/// Whether Stripe can be asked about the subscription: its owner is still here, and isn't a seeded one.
+async fn is_known_to_stripe(subscription: &Subscription) -> laravel::Result<bool> {
+    match subscription.user().first().await? {
+        Some(owner) => Ok(!owner.cannot_use_stripe().await?),
+        None => Ok(false),
+    }
 }

@@ -12141,5 +12141,245 @@
         "class": "in-process",
         "reason": "covered by another test: rust/src/pricing.rs; the prices are constants, so no variable moves them",
         "covered_by": "pricing::tests::a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
+    },
+    "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::a reminder for an invoice Stripe already settled is dropped and the row closed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::a subscription our copy still has as active is reminded while Stripe still wants the money": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a Stripe outage leaves the first email to the queue's retries": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a failure arriving after the payment went through sends nothing and closes the row": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a past due subscription gets the first email without asking Stripe": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a payment held by the bank on a subscription our copy has as active asks for the confirmation": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a subscription our copy still has as active gets the first email while Stripe still wants the money": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::an invoice Stripe no longer has closes the row without an email": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::nothing is sent to a subscription that is cancelled or no longer running": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Dunning/SyncSubscriptionStatusFromStripeTest.php::a stale update landing after the move to past_due no longer leaves the subscription active": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with failed invoices open or not",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/Dunning/SyncSubscriptionStatusFromStripeTest.php::a status other than active or past due is left to the events that bring it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with failed invoices open or not",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/Dunning/SyncSubscriptionStatusFromStripeTest.php::a subscription Stripe cannot be read for is left as Cashier wrote it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with failed invoices open or not",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/Dunning/SyncSubscriptionStatusFromStripeTest.php::a subscription with no failed invoice open is left as Cashier wrote it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with failed invoices open or not",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/Dunning/SyncSubscriptionStatusFromStripeTest.php::other events are not re-read": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with failed invoices open or not",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/Dunning/SyncSubscriptionStatusFromStripeTest.php::the first email goes out and the status is put right when the stale update lands before the failure": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down",
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the email leaves the figure out when the subscription is not stored locally": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the email quotes what Stripe will charge, discount included, not the payload list price": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the email still goes out, without a figure, when there is no amount to quote": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the figure-less email reads in Spanish too": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the heads-up email > is queued even when the plan is not one we can match to a price": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the heads-up email > is queued for a pause ending within three days, with the date": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the heads-up email > leaves alone a seeded subscription, which has nothing in Stripe": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the heads-up email > quotes what Stripe will charge, discount included, not the plan list price": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the heads-up email > still goes out, without a figure, when there is no amount to quote": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the heads-up email > the figure-less email reads in Spanish too": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::keeping yearly > releases the schedule before the renewal, and the plan renews yearly as before": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::keeping yearly > there is nothing to undo once the renewal has passed, or without a switch": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::syncing from Stripe > a schedule gone from Stripe clears the switch": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with and without a schedule",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::syncing from Stripe > an ended subscription clears the switch without asking Stripe": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with and without a schedule",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::syncing from Stripe > an old event cannot clear a switch Stripe still has": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with and without a schedule",
+        "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::taking the switch to monthly > a Stripe failure takes the half-built schedule off and leaves the answer open": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::taking the switch to monthly > refuses a plan that can no longer switch": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::taking the switch to monthly > schedules the monthly price from the renewal, and records the save": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::the switch to monthly offer > is not offered for another reason": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::the switch to monthly offer > is not offered when there is no honest switch to make": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::the switch to monthly offer > is what \"not using it enough\" gets on a paid yearly plan, from the next renewal": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::the switch to monthly offer > nothing is offered while the schedule is attached, for any reason": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::the switch to monthly offer > quotes the monthly price of the tier they pay": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::with a switch on record > a latam subscriber is not offered the standard swap, which the schedule would undo": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_parity.rs; the same page props and answers for random subscriptions, some with a switch on record",
+        "covered_by": "billing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::with a switch on record > cancelling releases the schedule first, so Stripe accepts the cancellation": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::with a switch on record > the billing page says when the plan moves to monthly and at what price": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_parity.rs; the same page props and answers for random subscriptions, some with a switch on record",
+        "covered_by": "billing_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionSwitchToMonthlyTest.php::with a switch on record > the billing page shows no switch once the renewal has passed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_parity.rs; the same page props and answers for random subscriptions, some with a switch on record",
+        "covered_by": "billing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/SecondOfferTest.php::pages no longer carry the backlog, so no request pays for it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/subscribe_parity.rs; what every page shares, and the backlog the endpoint answers",
+        "covered_by": "subscribing_does_what_php_does"
+    },
+    "tests/Feature/Subscriptions/UpcomingChargeTest.php::a failed preview is no charge, and is not asked again right away": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/trial.rs; the same figures, kept and refreshed the same way",
+        "covered_by": "the_next_charge_is_kept_and_a_fresh_one_replaces_it"
+    },
+    "tests/Feature/Subscriptions/UpcomingChargeTest.php::a fresh figure skips the cached preview and refreshes it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/trial.rs; the same figures, kept and refreshed the same way",
+        "covered_by": "the_next_charge_is_kept_and_a_fresh_one_replaces_it"
+    },
+    "tests/Feature/Subscriptions/UpcomingChargeTest.php::it quotes the amount due on the upcoming invoice, and asks Stripe once": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/trial.rs; the same figures, kept and refreshed the same way",
+        "covered_by": "the_next_charge_is_kept_and_a_fresh_one_replaces_it"
+    },
+    "tests/Feature/Subscriptions/UpcomingChargeTest.php::nothing due is no charge to quote": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/trial.rs; the same figures, kept and refreshed the same way",
+        "covered_by": "the_next_charge_is_kept_and_a_fresh_one_replaces_it"
+    },
+    "tests/Unit/Enums/UpsellSourceTest.php::it credits the paywall to the prompt that sent the user there, and only to one allowed to": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/src/enums/exit_survey.rs; the same origins",
+        "covered_by": "enums::exit_survey::tests::the_paywall_is_credited_to_the_prompt_that_sent_the_user_there_only_when_it_may"
     }
 }

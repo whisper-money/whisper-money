@@ -17,6 +17,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use serde::Serialize;
 
+use crate::actions::subscriptions;
 use crate::enums::{DripEmailType, DunningStep};
 use crate::mail::drip::{
     AchievementsEmail, AiConsentFollowUpEmail, AnnualRenewalEmail, CancelledAfterPayingEmail,
@@ -26,7 +27,7 @@ use crate::mail::drip::{
     SubscriptionResumingEmail, TrialEndingCanceledEmail, TrialEndingEmail, WelcomeEmail,
 };
 use crate::models::concerns::SoftDeletes;
-use crate::models::subscription::stripe_status;
+use crate::models::subscription::{BILLING_STATUSES, stripe_status};
 use crate::models::{
     Achievement, BankingConnection, FailedInvoice, MonthlySummary, Space, Subscription, Transaction, User, UserMailLog,
 };
@@ -35,9 +36,9 @@ use crate::parity::PortOf;
 use crate::queue::EMAILS;
 use crate::services::ai::client;
 use crate::services::monthly_summary::{analysis, analysis_eligible, card};
-use crate::services::stripe::Stripe;
-use crate::services::while_away_recap;
-use crate::support::dates::app_date;
+use crate::services::stripe::{Stripe, StripeError};
+use crate::services::{upcoming_charge, while_away_recap};
+use crate::support::dates::{app_date, now_seconds};
 
 /// Days a nudge email silences the other nudges for.
 const NUDGE_COOLDOWN_DAYS: i64 = 5;
@@ -154,6 +155,7 @@ macro_rules! drip_job {
     (
         $(#[$attribute:meta])*
         $name:ident $({ $($(#[$field_attribute:meta])* $field:ident: $type:ty),+ $(,)? })? => $php_class:literal
+        $(, backoff = [$($wait:expr),+])?
     ) => {
         $(#[$attribute])*
         #[derive(Queueable, Serialize)]
@@ -163,7 +165,7 @@ macro_rules! drip_job {
         }
 
         // The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
-        #[job(queue = "emails", tries = 5, fail_when_missing_models)]
+        #[job(queue = "emails", tries = 5, $(backoff = [$($wait),+],)? fail_when_missing_models)]
         impl $name {
             async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
                 deliver(&self.user, &self, attempt).await
@@ -769,9 +771,9 @@ fn dunning_identifier(invoice: &FailedInvoice, step: DunningStep) -> String {
     format!("{}:{}", invoice.stripe_invoice_id, step.as_str())
 }
 
-/// Whether the invoice is still owed and its subscription still alive, checked at send time. The
-/// first email goes out in `first_email_statuses`; a reminder only while Stripe is still retrying,
-/// which is what `past_due` means, and not to someone who already chose to leave.
+/// Whether the invoice is still owed and its subscription still billed, checked at send time, and not to
+/// someone who already chose to leave. The first email goes out in `first_email_statuses`; a reminder only
+/// while the renewal is still owed.
 async fn is_still_dunned(
     invoice: &FailedInvoice,
     step: DunningStep,
@@ -783,18 +785,61 @@ async fn is_still_dunned(
     let Some(subscription) = invoice.subscription().first().await? else {
         return Ok(false);
     };
-
-    Ok(if step.is_reminder() {
-        subscription.is_past_due() && !subscription.is_canceled()
+    let statuses = if step.is_reminder() {
+        &BILLING_STATUSES
     } else {
-        !subscription.has_ended() && first_email_statuses.contains(&subscription.stripe_status.as_str())
-    })
+        first_email_statuses
+    };
+    if subscription.is_canceled() || !statuses.contains(&subscription.stripe_status.as_str()) {
+        return Ok(false);
+    }
+
+    if subscription.stripe_status == stripe_status::ACTIVE {
+        return confirm_owed_or_close(invoice.clone(), subscription).await;
+    }
+
+    Ok(true)
+}
+
+/// Settles with Stripe what a local `active` can't: our copy may have missed the move to `past_due` (see
+/// [`subscriptions::sync_billing_status`]), or the invoice may have been paid before its failure arrived.
+/// The copy is put right on the way, for the payment banner, and an invoice Stripe no longer has open closes
+/// its row, as does one Stripe refuses the request for. A Stripe that can't be asked fails the job, which
+/// the queue tries again.
+async fn confirm_owed_or_close(mut invoice: FailedInvoice, mut subscription: Subscription) -> laravel::Result<bool> {
+    let stripe = Stripe::new();
+    let asked = async {
+        subscriptions::sync_billing_status(&stripe, &mut subscription).await?;
+
+        Ok(stripe.invoice(&invoice.stripe_invoice_id).await?["status"] == "open")
+    }
+    .await;
+    let is_open = match asked {
+        Err(error) if is_invalid_request(&error) => false,
+        asked => asked?,
+    };
+
+    if !is_open {
+        update!(invoice {
+            resolved_at: Some(now_seconds()?)
+        })
+        .await?;
+    }
+
+    Ok(is_open)
+}
+
+fn is_invalid_request(error: &laravel::Error) -> bool {
+    error
+        .downcast_ref::<StripeError>()
+        .is_some_and(StripeError::is_invalid_request)
 }
 
 // @parity job:App\Jobs\Drip\SendPaymentFailedEmailJob
 drip_job! {
     /// The card was declined (`App\Jobs\Drip\SendPaymentFailedEmailJob`).
-    SendPaymentFailedEmailJob { invoice: FailedInvoice, step: DunningStep } => "App\\Jobs\\Drip\\SendPaymentFailedEmailJob"
+    SendPaymentFailedEmailJob { invoice: FailedInvoice, step: DunningStep } => "App\\Jobs\\Drip\\SendPaymentFailedEmailJob",
+    backoff = [1.minutes(), 5.minutes(), 15.minutes()]
 }
 
 impl DripEmail for SendPaymentFailedEmailJob {
@@ -809,13 +854,12 @@ impl DripEmail for SendPaymentFailedEmailJob {
     }
 
     /// Stripe reports a payment that needs the bank's confirmation as a failure too; the
-    /// confirmation email covers that one, so a card never declined is not called declined. The
-    /// first email waits for `past_due`, which also keeps it from a customer whose payment went
-    /// through before a late failure arrived, and from an `incomplete` subscription, whose checkout
-    /// shows the decline itself.
+    /// confirmation email covers that one, so a card never declined is not called declined. Nor
+    /// is an `incomplete` subscription written to, whose checkout shows the decline itself.
     async fn should_send(&self, _user: &User) -> laravel::Result<bool> {
-        Ok(self.invoice.action_required_at.is_none()
-            && is_still_dunned(&self.invoice, self.step, &[stripe_status::PAST_DUE]).await?)
+        // Asked first, as in PHP: it puts the status right even when the other email covers this one.
+        Ok(is_still_dunned(&self.invoice, self.step, &BILLING_STATUSES).await?
+            && self.invoice.action_required_at.is_none())
     }
 
     async fn build_mail(&self, user: &User) -> laravel::Result<PaymentFailedEmail> {
@@ -831,7 +875,8 @@ impl DripEmail for SendPaymentFailedEmailJob {
 drip_job! {
     /// The bank holds the payment for a 3D Secure confirmation
     /// (`App\Jobs\Drip\SendPaymentActionRequiredEmailJob`).
-    SendPaymentActionRequiredEmailJob { invoice: FailedInvoice, step: DunningStep } => "App\\Jobs\\Drip\\SendPaymentActionRequiredEmailJob"
+    SendPaymentActionRequiredEmailJob { invoice: FailedInvoice, step: DunningStep } => "App\\Jobs\\Drip\\SendPaymentActionRequiredEmailJob",
+    backoff = [1.minutes(), 5.minutes(), 15.minutes()]
 }
 
 impl DripEmail for SendPaymentActionRequiredEmailJob {
@@ -845,10 +890,14 @@ impl DripEmail for SendPaymentActionRequiredEmailJob {
         dunning_identifier(&self.invoice, self.step)
     }
 
-    /// A renewal the bank holds leaves the subscription `past_due`; a first payment held outside
-    /// checkout leaves it `incomplete`, and either way only the customer can release it.
+    /// A renewal the bank holds leaves the subscription `past_due` (or our copy still `active`); a first
+    /// payment held outside checkout leaves it `incomplete`, and either way only the customer can release it.
     async fn should_send(&self, _user: &User) -> laravel::Result<bool> {
-        let statuses = [stripe_status::PAST_DUE, stripe_status::INCOMPLETE];
+        let statuses = [
+            stripe_status::PAST_DUE,
+            stripe_status::ACTIVE,
+            stripe_status::INCOMPLETE,
+        ];
 
         is_still_dunned(&self.invoice, self.step, &statuses).await
     }
@@ -869,9 +918,6 @@ drip_job! {
     SendTrialEndingEmailJob {
         #[serde(rename = "trialEndsAt")]
         trial_ends_at: Timestamp,
-        #[serde(rename = "amountInCents")]
-        amount_in_cents: i64,
-        currency: String,
     } => "App\\Jobs\\Drip\\SendTrialEndingEmailJob"
 }
 
@@ -892,13 +938,13 @@ impl DripEmail for SendTrialEndingEmailJob {
     }
 
     async fn build_mail(&self, user: &User) -> laravel::Result<TrialEndingEmail> {
-        TrialEndingEmail::new(
-            user.clone(),
-            self.trial_ends_at,
-            self.amount_in_cents,
-            self.currency.clone(),
-        )
-        .await
+        // Asked now rather than read off the webhook, which carries only the list price.
+        let charge = match user.default_subscription().await? {
+            Some(subscription) => upcoming_charge::fresh(user, &subscription).await?,
+            None => None,
+        };
+
+        TrialEndingEmail::new(user.clone(), self.trial_ends_at, charge).await
     }
 }
 
@@ -978,15 +1024,12 @@ impl DripEmail for SendAnnualRenewalEmailJob {
 
 // @parity job:App\Jobs\Drip\SendSubscriptionResumingEmailJob
 drip_job! {
-    /// The pause is about to end and the plan's price is charged again
+    /// The pause is about to end and the plan is charged again
     /// (`App\Jobs\Drip\SendSubscriptionResumingEmailJob`).
     SendSubscriptionResumingEmailJob {
         subscription: Subscription,
         #[serde(rename = "resumesAt")]
         resumes_at: Timestamp,
-        #[serde(rename = "amountInCents")]
-        amount_in_cents: i64,
-        currency: String,
     } => "App\\Jobs\\Drip\\SendSubscriptionResumingEmailJob"
 }
 
@@ -1017,8 +1060,7 @@ impl DripEmail for SendSubscriptionResumingEmailJob {
         Ok(SubscriptionResumingEmail {
             user: user.clone(),
             resumes_at: self.resumes_at,
-            amount_in_cents: self.amount_in_cents,
-            currency: self.currency.clone(),
+            charge: upcoming_charge::fresh(user, &self.subscription).await?,
         })
     }
 }

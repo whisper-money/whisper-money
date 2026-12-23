@@ -276,6 +276,7 @@ foreach ($groups as $number => $config) {
                 'ends_at' => $endsAt,
                 'pause_starts_at' => $paused ? $startsAt : null,
                 'pause_resumes_at' => $paused && $maybe(80) ? $startsAt->copy()->addDays($pick([1, 30])) : null,
+                'switches_to_monthly_at' => $maybe(15) ? $around([-5, 5, 60]) : null,
                 'created_at' => Carbon::parse('2026-10-01 08:00:00')->addMinutes($count),
                 'updated_at' => '2026-11-01 08:00:00',
             ]);

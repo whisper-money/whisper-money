@@ -24925,9 +24925,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::a subscription our copy still has as active is reminded while Stripe still wants the money",
@@ -24940,9 +24942,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SendPaymentFailedRemindersCommandTest.php::days are counted on the calendar, not in hours since the failure",
@@ -25065,9 +25069,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a confirmation asked for during checkout sends nothing",
@@ -25120,9 +25126,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a first payment held by the bank outside checkout asks for the confirmation",
@@ -25175,9 +25183,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a payload of an invoice no longer open opens nothing",
@@ -25202,9 +25212,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::a payment needing 3D Secure sends the confirmation email instead of the declined one",
@@ -25257,9 +25269,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::an incomplete subscription is left to checkout, which shows the decline",
@@ -25284,9 +25298,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::an invoice first seen on a later retry keeps Stripe's calendar and gets the first email",
@@ -25339,9 +25355,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/Dunning/SyncFailedInvoicesFromStripeTest.php::the email is written in the reader's language",
@@ -25464,9 +25482,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with failed invoices open or not"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/Dunning/SyncSubscriptionStatusFromStripeTest.php::a status other than active or past due is left to the events that bring it",
@@ -25477,9 +25497,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with failed invoices open or not"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/Dunning/SyncSubscriptionStatusFromStripeTest.php::a subscription Stripe cannot be read for is left as Cashier wrote it",
@@ -25490,9 +25512,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with failed invoices open or not"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/Dunning/SyncSubscriptionStatusFromStripeTest.php::a subscription with no failed invoice open is left as Cashier wrote it",
@@ -25503,9 +25527,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with failed invoices open or not"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/Dunning/SyncSubscriptionStatusFromStripeTest.php::other events are not re-read",
@@ -25516,9 +25542,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with failed invoices open or not"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/Dunning/SyncSubscriptionStatusFromStripeTest.php::the first email goes out and the status is put right when the stale update lands before the failure",
@@ -25528,9 +25556,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/dunning_parity.rs; the exact emails, requests to Stripe and rows for the same webhooks, emails and reminders, with subscriptions stored as active and Stripe answering, refusing or down"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
     },
     {
         "id": "tests/Feature/EstimateTransactionsApiTest.php::it ignores estimates on another account",
@@ -34242,9 +34272,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
     },
     {
         "id": "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the email quotes what Stripe will charge, discount included, not the payload list price",
@@ -34256,9 +34288,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
     },
     {
         "id": "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the email shows what the bank synced during the trial, leaving out a 0%",
@@ -34300,9 +34334,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
     },
     {
         "id": "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the figure-less email reads in Spanish too",
@@ -34314,9 +34350,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
     },
     {
         "id": "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the keep-your-plan email leaves onboarding estimates out of what was set up",
@@ -58935,9 +58973,11 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::the heads-up email > is queued for a pause ending within three days, with the date",
@@ -58949,9 +58989,11 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::the heads-up email > leaves alone a seeded subscription, which has nothing in Stripe",
@@ -58963,9 +59005,11 @@
             "needs-hook:Bus::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::the heads-up email > leaves alone the pauses that end later, already ended, or are set to cancel",
@@ -58994,9 +59038,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::the heads-up email > renders the date and the amount",
@@ -59039,9 +59085,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::the heads-up email > the figure-less email reads in Spanish too",
@@ -59054,9 +59102,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::the model reads the window",
@@ -59177,9 +59227,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_cancel_flow_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::keeping yearly > there is nothing to undo once the renewal has passed, or without a switch",
@@ -59189,9 +59241,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_cancel_flow_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::syncing from Stripe > a schedule gone from Stripe clears the switch",
@@ -59202,9 +59256,11 @@
             "mocks",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with and without a schedule"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::syncing from Stripe > an ended subscription clears the switch without asking Stripe",
@@ -59214,9 +59270,11 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with and without a schedule"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::syncing from Stripe > an old event cannot clear a switch Stripe still has",
@@ -59227,9 +59285,11 @@
             "mocks",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; the exact requests to Stripe and rows for the same events, with and without a schedule"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::taking the switch to monthly > a Stripe failure takes the half-built schedule off and leaves the answer open",
@@ -59239,9 +59299,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_cancel_flow_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::taking the switch to monthly > refuses a plan that can no longer switch",
@@ -59251,9 +59313,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_cancel_flow_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::taking the switch to monthly > schedules the monthly price from the renewal, and records the save",
@@ -59263,9 +59327,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_cancel_flow_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::the switch to monthly offer > is not offered for another reason",
@@ -59275,9 +59341,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_cancel_flow_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::the switch to monthly offer > is not offered when there is no honest switch to make",
@@ -59287,9 +59355,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_cancel_flow_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::the switch to monthly offer > is what \"not using it enough\" gets on a paid yearly plan, from the next renewal",
@@ -59299,9 +59369,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_cancel_flow_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::the switch to monthly offer > nothing is offered while the schedule is attached, for any reason",
@@ -59311,9 +59383,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_cancel_flow_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::the switch to monthly offer > quotes the monthly price of the tier they pay",
@@ -59323,9 +59397,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_cancel_flow_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::with a switch on record > a latam subscriber is not offered the standard swap, which the schedule would undo",
@@ -59335,9 +59411,11 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_parity.rs; the same page props and answers for random subscriptions, some with a switch on record"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::with a switch on record > cancelling releases the schedule first, so Stripe accepts the cancellation",
@@ -59347,9 +59425,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/cancellation_parity.rs; the same offers, answers, requests to Stripe and rows for random users of the cancel flow"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_cancel_flow_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::with a switch on record > the billing page says when the plan moves to monthly and at what price",
@@ -59359,9 +59439,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the same page props and answers for random subscriptions, some with a switch on record"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionSwitchToMonthlyTest.php::with a switch on record > the billing page shows no switch once the renewal has passed",
@@ -59371,9 +59453,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/billing_parity.rs; the same page props and answers for random subscriptions, some with a switch on record"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "billing_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionTest.php::a subscriber cannot choose the free plan",
@@ -60584,9 +60668,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: covered by another test: rust/tests/subscribe_parity.rs; what every page shares, and the backlog the endpoint answers"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "subscribing_does_what_php_does"
     },
     {
         "id": "tests/Feature/Subscriptions/SecondOfferTest.php::the backlog endpoint answers nothing to a user the offer is not for",
@@ -60929,9 +61015,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/trial.rs; the same figures, kept and refreshed the same way"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_next_charge_is_kept_and_a_fresh_one_replaces_it"
     },
     {
         "id": "tests/Feature/Subscriptions/UpcomingChargeTest.php::a fresh figure skips the cached preview and refreshes it",
@@ -60940,9 +61028,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/trial.rs; the same figures, kept and refreshed the same way"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_next_charge_is_kept_and_a_fresh_one_replaces_it"
     },
     {
         "id": "tests/Feature/Subscriptions/UpcomingChargeTest.php::it quotes the amount due on the upcoming invoice, and asks Stripe once",
@@ -60951,9 +61041,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/trial.rs; the same figures, kept and refreshed the same way"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_next_charge_is_kept_and_a_fresh_one_replaces_it"
     },
     {
         "id": "tests/Feature/Subscriptions/UpcomingChargeTest.php::nothing due is no charge to quote",
@@ -60962,9 +61054,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/trial.rs; the same figures, kept and refreshed the same way"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_next_charge_is_kept_and_a_fresh_one_replaces_it"
     },
     {
         "id": "tests/Feature/SupervisorShutdownOrderTest.php::nginx and php-fpm stop gracefully",
@@ -65373,9 +65467,11 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: covered by another test: rust/src/enums/exit_survey.rs; the same origins"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "enums::exit_survey::tests::the_paywall_is_credited_to_the_prompt_that_sent_the_user_there_only_when_it_may"
     },
     {
         "id": "tests/Unit/Enums/UpsellSourceTest.php::it maps the paywall, billing, API and MCP points to their query values",

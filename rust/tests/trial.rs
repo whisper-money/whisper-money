@@ -3,7 +3,8 @@
 //! is always faked.
 
 use app::models::{Subscription, User};
-use app::services::trial_ending_banner;
+use app::services::upcoming_charge::Charge;
+use app::services::{trial_ending_banner, upcoming_charge};
 use app::support::php_cache::PhpValues;
 use laravel::config::cache::Cache;
 use laravel::http::client as http;
@@ -54,7 +55,7 @@ async fn the_banner_reads_the_figures_php_cached(app: Application) -> laravel::R
             r#"a:1:{s:12:"price_yearly";s:23:"whisper_pro_yearly_high";}"#,
         ),
         cached(
-            format!("trial-first-charge:{}", subscription.id),
+            format!("upcoming-charge:{}", subscription.id),
             r#"a:1:{s:7:"invoice";a:2:{s:6:"amount";i:3599;s:8:"currency";s:3:"eur";}}"#,
         ),
         cached(
@@ -137,7 +138,7 @@ async fn the_first_charge_is_kept_when_the_browser_leaves_halfway() -> laravel::
 
     leave_once_written(trial_ending_banner::shown_to(&user), &stripe).await;
 
-    let key = format!("trial-first-charge:{}", subscription.id);
+    let key = format!("upcoming-charge:{}", subscription.id);
     for _ in 0..2_000 {
         if PhpValues::database()?.array(&key).await? == Some(json!({ "invoice": null })) {
             return Ok(());
@@ -145,4 +146,44 @@ async fn the_first_charge_is_kept_when_the_browser_leaves_halfway() -> laravel::
     }
 
     panic!("the failed preview was never kept");
+}
+
+#[laravel::test(app = with_stripe)]
+async fn the_next_charge_is_kept_and_a_fresh_one_replaces_it() -> laravel::Result<()> {
+    let previewing = |answer: laravel::http::client::FakeResponse| {
+        http::fake()
+            .prevent_stray_requests()
+            .with("https://api.stripe.com/v1/invoices/create_preview", answer)
+    };
+    let due =
+        |amount: i64| http::response().json(json!({ "customer": "cus_mine", "amount_due": amount, "currency": "eur" }));
+    let charge = |amount: i64| {
+        Some(Charge {
+            amount,
+            currency: "eur".to_owned(),
+        })
+    };
+    let (mut user, subscription) = trialing_user().await?;
+    update!(user {
+        stripe_id: Some("cus_mine".to_owned())
+    })
+    .await?;
+
+    let down = previewing(http::response().status(500));
+    assert_eq!(upcoming_charge::of(&user, &subscription).await?, None);
+    assert_eq!(upcoming_charge::of(&user, &subscription).await?, None);
+    assert_eq!(down.sent().len(), 1, "a failed preview isn't asked again right away");
+
+    let _stripe = previewing(due(5394));
+    assert_eq!(upcoming_charge::fresh(&user, &subscription).await?, charge(5394));
+    let later = previewing(due(3236));
+    assert_eq!(upcoming_charge::of(&user, &subscription).await?, charge(5394));
+    assert!(later.sent().is_empty());
+    assert_eq!(upcoming_charge::fresh(&user, &subscription).await?, charge(3236));
+    assert_eq!(upcoming_charge::of(&user, &subscription).await?, charge(3236));
+
+    let _stripe = previewing(due(0));
+    assert_eq!(upcoming_charge::fresh(&user, &subscription).await?, None, "nothing due");
+
+    Ok(())
 }
