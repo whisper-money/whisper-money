@@ -49656,9 +49656,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mail.rs; names of several scripts on both sides of the limit, in To, Cc and Bcc"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "recipient_names_are_dropped_as_php_drops_them"
     },
     {
         "id": "tests/Feature/OverlongRecipientNameTest.php::it drops the name of a recipient whose encoded address is too long for SES",
@@ -49666,9 +49668,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mail.rs; names of several scripts on both sides of the limit, in To, Cc and Bcc"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "recipient_names_are_dropped_as_php_drops_them"
     },
     {
         "id": "tests/Feature/OverlongRecipientNameTest.php::it keeps an ascii name right at the limit",
@@ -49676,9 +49680,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mail.rs; names of several scripts on both sides of the limit, in To, Cc and Bcc"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "recipient_names_are_dropped_as_php_drops_them"
     },
     {
         "id": "tests/Feature/OverlongRecipientNameTest.php::it keeps the name of a recipient that fits",
@@ -49686,9 +49692,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mail.rs; names of several scripts on both sides of the limit, in To, Cc and Bcc"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "recipient_names_are_dropped_as_php_drops_them"
     },
     {
         "id": "tests/Feature/OverlongRecipientNameTest.php::it only shortens the overlong recipients in cc and bcc",
@@ -49696,9 +49704,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mail.rs; names of several scripts on both sides of the limit, in To, Cc and Bcc"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "recipient_names_are_dropped_as_php_drops_them"
     },
     {
         "id": "tests/Feature/OverlongRecipientNameTest.php::it still cancels a send to a suppressed address with an overlong name",
@@ -49706,9 +49716,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_suppressed_address_with_an_overlong_name_is_still_cancelled"
     },
     {
         "id": "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php::fails with a hint when there is no coverage file",
@@ -61566,9 +61577,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_hit_the_cache_cannot_count_is_let_through_and_logged"
     },
     {
         "id": "tests/Feature/ThrottleCacheFailoverTest.php::throttling still rejects once the limit is reached",

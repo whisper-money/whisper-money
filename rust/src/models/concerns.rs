@@ -30,10 +30,7 @@ pub trait BelongsToSpace: Model {
 /// # Errors
 ///
 /// Fails when the owner's space can't be read.
-// @parity observer:App\Models\Concerns\BelongsToSpace::creating partial
-// Partial: `Account`, `BankingConnection`, `Transaction` (which tries its account's space first),
-// `Category`, `Label`, `AutomationRule`, `SavedFilter`, `Budget`, `SavingsGoal` and the forecast models
-// are ported; `Import`, the last model with the trait, calls this from its own `creating` hook.
+// @parity observer:App\Models\Concerns\BelongsToSpace::creating
 pub async fn fill_default_space<M: BelongsToSpace>(draft: &mut Draft<M>) -> laravel::Result<()> {
     if draft.get(M::SPACE_ID).is_some_and(Option::is_some) {
         return Ok(());

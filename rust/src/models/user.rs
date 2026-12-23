@@ -1000,6 +1000,7 @@ impl ReceivesMail for User {
 /// inside the create, so a user is never left without one; the model the create returned still
 /// has no `current_space_id` until it is refreshed.
 // @parity listener:closure:eloquent.created: App\Models\User@app/Models/User.php
+// @parity observer:App\Models\User::created
 #[listener(at_dispatch)]
 pub async fn provision_personal_space(event: Event<Created<User>>) -> laravel::Result<()> {
     event.model.clone().provision_personal_space().await?;

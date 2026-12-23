@@ -350,7 +350,7 @@ pub async fn throttle_password_confirmation(mut request: Request, next: Next) ->
     };
     let key = format!("password-confirmation|{}", user.id);
     if let Hit::Throttled { retry_after, .. } =
-        rate_limiter::attempt(&key, per_minute, std::time::Duration::from_secs(60)).await?
+        rate_limiter::attempt(&key, per_minute, std::time::Duration::from_secs(60)).await
     {
         let seconds = retry_after.to_string();
         let message = translate("Too many attempts. Try again in :seconds seconds.").replace(":seconds", &seconds);

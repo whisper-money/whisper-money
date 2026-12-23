@@ -33,6 +33,8 @@ mod marketing;
 mod notification_center;
 #[path = "../queue.rs"]
 mod queue;
+#[path = "../rate_limiter.rs"]
+mod rate_limiter;
 #[path = "../schedule.rs"]
 mod schedule;
 #[path = "../stripe_commands_parity.rs"]

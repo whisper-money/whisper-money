@@ -10,6 +10,7 @@ pub mod drip;
 pub mod inline_css;
 pub mod markdown;
 mod newsletter;
+mod recipient_names;
 pub mod transport;
 pub mod updates;
 pub mod views;

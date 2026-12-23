@@ -326,8 +326,9 @@ the other without a migration:
   (`emails` 5, `cards` 1, the others 3): a job that declares none gets one attempt. The default
   `timeout` (60 seconds) and backoff (none) are PHP's worker defaults too. `tests/queue.rs` checks both against `docker/supervisor/supervisord.conf`.
 - **Mail** (`src/mail/`, `src/config/mail.rs`). The default mailer is `guarded`: it drops suppressed
-  recipients (`DropSuppressedRecipients`), waits for the `emails` limiter (10 a second) and hands
-  the message to `MAIL_MAILER` (`ses` by default; `smtp`, `resend`, `log`, `array`, `failover`).
+  recipients (`DropSuppressedRecipients`) and the names too long for SES
+  (`DropOverlongRecipientNames`), waits for the `emails` limiter (10 a second) and hands the message to
+  `MAIL_MAILER` (`ses` by default; `smtp`, `resend`, `log`, `array`, `failover`).
   Markdown mails render PHP's layout and theme byte for byte (`src/mail/markdown.rs`,
   `inline_css.rs`, checked against `tests/fixtures/mails-by-php.json`). The framework's queued-mail
   job has fixed tries (3, backing off 10 seconds then a minute), not the `emails` queue's 5.

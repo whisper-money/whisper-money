@@ -8736,8 +8736,8 @@
                     "Illuminate\\Mail\\Events\\MessageSending"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/recipient_names.rs"
         },
         {
             "id": "listener:App\\Listeners\\DropSuppressedRecipients@handle",
@@ -8760,8 +8760,8 @@
                     "Illuminate\\Cache\\Events\\CacheFailedOver"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/support/rate_limiter.rs"
         },
         {
             "id": "listener:App\\Listeners\\MarkFreePlanSurveyResponsesConverted@handle",
@@ -9001,8 +9001,8 @@
                     "eloquent.updated: App\\Models\\Account"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/actions/accounts.rs"
         },
         {
             "id": "mailable:App\\Mail\\BankConnectFailedEmail",
@@ -12536,8 +12536,8 @@
                     "App\\Models\\Account"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/actions/accounts.rs"
         },
         {
             "id": "observer:App\\Models\\BankingConnection::saving",
@@ -12578,7 +12578,7 @@
                     "App\\Models\\Transaction"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/models/concerns.rs"
         },
         {
@@ -12650,8 +12650,8 @@
                     "App\\Models\\User"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/user.rs"
         },
         {
             "id": "policy:App\\Policies\\AccountPolicy",

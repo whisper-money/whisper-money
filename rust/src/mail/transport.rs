@@ -4,7 +4,7 @@
 use std::time::{Duration, Instant};
 
 use laravel::mail::{self, Address, Email, Message, SentMessage, Transport};
-use laravel::rate_limit::{self, Limit};
+use laravel::rate_limit::Limit;
 use laravel::task;
 use laravel::time::ToSpan;
 use lettre::transport::smtp::client::{Tls, TlsParameters};
@@ -12,7 +12,9 @@ use lettre::transport::smtp::extension::ClientId;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
 
 use crate::config::mail::SES;
+use crate::mail::recipient_names::without_overlong_name;
 use crate::models::SuppressedEmailAddress;
+use crate::support::rate_limiter;
 
 /// The mailer the app sends through: it checks each message as PHP's `MessageSending` listeners
 /// do, then hands it to the mailer `MAIL_MAILER` names.
@@ -20,6 +22,8 @@ use crate::models::SuppressedEmailAddress;
 /// - `DropSuppressedRecipients`: a `To` address SES told us to stop mailing is dropped, and a
 ///   message left with nobody to go to is not sent. This covers mail that never asks
 ///   `User::canReceiveEmails()`, such as a verification email to an address typo'd at sign-up.
+/// - `DropOverlongRecipientNames`: a recipient too long for SES goes without their name
+///   ([`without_overlong_name`]).
 /// - `RateLimited('emails')`: SES allows 10 sends a second. PHP releases a job over the limit back
 ///   to the queue for a second; here the send waits for the next slot, which keeps the same pace
 ///   without spending a try. The wait is capped ([`MAX_WAIT_FOR_A_SLOT`]): a send made during a
@@ -50,9 +54,9 @@ impl Transport for Guarded {
             return Ok(SentMessage::default());
         }
 
-        wait_for_a_slot().await?;
+        wait_for_a_slot().await;
 
-        let sent = mail::mailer(&self.mailer).send(resend_to(email, kept)).await?;
+        let sent = mail::mailer(&self.mailer).send(resend_to(email, &kept)).await?;
 
         // PHP reads the message id off the `X-SES-Message-ID` header, which only its SES transport
         // writes: what any other provider calls its id never reaches the app. (PHP's `roundrobin`
@@ -65,30 +69,26 @@ impl Transport for Guarded {
     }
 }
 
-async fn wait_for_a_slot() -> laravel::Result<()> {
+async fn wait_for_a_slot() {
     let started = Instant::now();
-    while rate_limit::attempt("emails", Limit::per_second(EMAILS_PER_SECOND))
-        .await?
-        .is_err()
-    {
+    while !rate_limiter::has_slot("emails", Limit::per_second(EMAILS_PER_SECOND)).await {
         if started.elapsed() >= MAX_WAIT_FOR_A_SLOT {
             tracing::warn!("The emails limiter stayed full; sending anyway");
             break;
         }
         task::sleep(100.milliseconds()).await;
     }
-
-    Ok(())
 }
 
-/// The rendered email again, to the recipients that are left.
-fn resend_to(email: &Email, to: Vec<Address>) -> Message {
+/// The rendered email again, to the recipients that are left, named as SES takes them.
+fn resend_to(email: &Email, to: &[Address]) -> Message {
+    let named = |recipients: &[Address]| recipients.iter().map(without_overlong_name).collect::<Vec<_>>();
     let mut message = Message::new()
         .from(email.from().clone())
         .reply_to(email.reply_to().to_vec())
-        .to(to)
-        .cc(email.cc().to_vec())
-        .bcc(email.bcc().to_vec())
+        .to(named(to))
+        .cc(named(email.cc()))
+        .bcc(named(email.bcc()))
         .subject(email.subject());
     if let Some(html) = email.html() {
         message = message.html(html.to_owned());

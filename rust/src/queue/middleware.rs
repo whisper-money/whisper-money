@@ -10,9 +10,10 @@ use std::time::Duration;
 
 use laravel::cache;
 use laravel::queue::{self, Attempt, Job, JobId, Middleware, Next, PendingDispatch};
-use laravel::rate_limit::{self, Limit};
+use laravel::rate_limit::Limit;
 
 use crate::parity::PortOf;
+use crate::support::rate_limiter;
 
 /// How long a lock taken without a lifetime lasts: `DatabaseLock`'s `defaultTimeoutInSeconds`.
 const DEFAULT_LOCK_LIFETIME: Duration = Duration::from_secs(86_400);
@@ -63,7 +64,7 @@ impl Middleware for RateLimited {
             return next.run().await;
         };
 
-        if rate_limit::attempt(self.limiter, limit).await?.is_err() {
+        if !rate_limiter::has_slot(self.limiter, limit).await {
             attempt.release(self.release_after);
             return Ok(());
         }

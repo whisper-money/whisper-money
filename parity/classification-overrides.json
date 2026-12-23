@@ -10067,6 +10067,36 @@
         "reason": "ported to cargo test",
         "rust_port": "wise_auth_and_rate_limit_responses_stay_raw_so_the_sync_job_can_act_on_them"
     },
+    "tests/Feature/OverlongRecipientNameTest.php::it drops an ascii name that only crosses the limit once quoted by toString()": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mail.rs; names of several scripts on both sides of the limit, in To, Cc and Bcc",
+        "covered_by": "recipient_names_are_dropped_as_php_drops_them"
+    },
+    "tests/Feature/OverlongRecipientNameTest.php::it drops the name of a recipient whose encoded address is too long for SES": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mail.rs; names of several scripts on both sides of the limit, in To, Cc and Bcc",
+        "covered_by": "recipient_names_are_dropped_as_php_drops_them"
+    },
+    "tests/Feature/OverlongRecipientNameTest.php::it keeps an ascii name right at the limit": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mail.rs; names of several scripts on both sides of the limit, in To, Cc and Bcc",
+        "covered_by": "recipient_names_are_dropped_as_php_drops_them"
+    },
+    "tests/Feature/OverlongRecipientNameTest.php::it keeps the name of a recipient that fits": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mail.rs; names of several scripts on both sides of the limit, in To, Cc and Bcc",
+        "covered_by": "recipient_names_are_dropped_as_php_drops_them"
+    },
+    "tests/Feature/OverlongRecipientNameTest.php::it only shortens the overlong recipients in cc and bcc": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mail.rs; names of several scripts on both sides of the limit, in To, Cc and Bcc",
+        "covered_by": "recipient_names_are_dropped_as_php_drops_them"
+    },
+    "tests/Feature/OverlongRecipientNameTest.php::it still cancels a send to a suppressed address with an overlong name": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_suppressed_address_with_an_overlong_name_is_still_cancelled"
+    },
     "tests/Feature/PayNowGatesTest.php::it drops the return left by an abandoned onboarding checkout": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/subscribe_parity.rs; the return the session is left holding after a checkout from every upsell source, with and without an earlier one",
@@ -11991,6 +12021,11 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
         "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/ThrottleCacheFailoverTest.php::the deadlock is logged rather than degrading in silence": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_hit_the_cache_cannot_count_is_let_through_and_logged"
     },
     "tests/Feature/TransactionFilterTest.php::date range scope keeps the whole boundary day when a bound carries a time": {
         "class": "in-process",

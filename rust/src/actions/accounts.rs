@@ -138,6 +138,8 @@ pub async fn update(
     changes: AccountChanges,
     details: DetailChanges,
 ) -> laravel::Result<Vec<&'static str>> {
+    // @parity listener:closure:eloquent.updated: App\Models\Account@app/Models/Account.php
+    // @parity observer:App\Models\Account::updated
     let share_before = account.ownership_percentage;
     account.update().fill(changes).await?;
     if account.ownership_percentage != share_before {
