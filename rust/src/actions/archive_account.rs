@@ -1,4 +1,4 @@
-//! `App\Actions\SetAccountArchived`, with the part of `DisconnectBankingConnection` it calls.
+//! `App\Actions\SetAccountArchived`.
 //!
 //! Archiving records the moment it happened, so the account stops counting from then on without
 //! touching the history it already has; unarchiving clears it. A connected account also stops
@@ -9,7 +9,7 @@ use laravel::db;
 use laravel::model::update;
 use laravel::time::Timestamp;
 
-use crate::enums::BankingConnectionStatus;
+use crate::actions::open_banking::disconnect_banking_connection;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, BankingConnection};
 
@@ -34,8 +34,10 @@ pub async fn set_archived(account: &mut Account, archived: bool) -> laravel::Res
     })
     .await?;
 
-    if let Some(connection) = orphaned_connection {
-        disconnect(connection).await?;
+    // Revoking talks to the provider, so it stays outside the transaction: a slow bank would
+    // otherwise hold the connection row locked.
+    if let Some(mut connection) = orphaned_connection {
+        disconnect_banking_connection(&mut connection, false).await?;
     }
 
     Ok(())
@@ -68,24 +70,4 @@ async fn detach_from_bank(account: &mut Account) -> laravel::Result<Option<Banki
     let has_accounts = connection.accounts().exists().await?;
 
     Ok((!has_accounts).then_some(connection))
-}
-
-/// `DisconnectBankingConnection::handle` without deleting the accounts: detaches what is still
-/// attached, marks the connection revoked and deletes it.
-///
-/// Partial: the EnableBanking session isn't revoked at the provider, as the client isn't ported
-/// (TODO(D2)). It lapses when its consent expires.
-async fn disconnect(mut connection: BankingConnection) -> laravel::Result<()> {
-    Account::query()
-        .filter(Account::banking_connection_id.eq(connection.id) & Account::not_deleted())
-        .update()
-        .banking_connection_id(None::<laravel::str::Uuid>)
-        .external_account_id(None::<String>)
-        .await?;
-
-    update!(connection {
-        status: BankingConnectionStatus::Revoked,
-        deleted_at: laravel::now().timestamp(),
-    })
-    .await
 }

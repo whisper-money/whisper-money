@@ -3947,9 +3947,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:Http::fake"
+            "needs-hook:Http::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "archiving_a_connected_account_detaches_it_and_revokes_a_connection_nothing_else_uses"
     },
     {
         "id": "tests/Feature/AccountControllerTest.php::archiving a connected account keeps the connection alive for its other accounts",

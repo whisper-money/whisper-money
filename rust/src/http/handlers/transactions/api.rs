@@ -10,14 +10,14 @@ use laravel::pagination::SimplePaginator;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
-use laravel::validation::{InvalidInput, Sometimes, ValidatesRequest};
+use laravel::validation::{InvalidInput, Sometimes};
 use serde_json::{Value, json};
 
 use super::{row_json, with_row_relations};
+use crate::http::handlers::api_v1::input::{self, ApiInput, Rule, Validator, int_value, php_string};
 use crate::http::handlers::private;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Transaction, TransactionPolicy, User};
-use crate::rules::{StorableDate, parse_day};
 use crate::services::transaction_duplicates::{self, held_rows};
 use crate::services::transaction_filters::ListQuery;
 use crate::services::transaction_totals::summarize;
@@ -187,33 +187,48 @@ fn estimates_input(query: &EstimatesQuery) -> laravel::Result<(String, Vec<Date>
 }
 
 /// `CheckDuplicateTransactionsRequest`.
-///
-/// Partial: see [`StorableDate`] for the dates it refuses that PHP takes.
-// @parity form-request:App\Http\Requests\Api\CheckDuplicateTransactionsRequest partial
-#[laravel::input]
-pub struct CheckDuplicates {
-    #[validate(required, uuid)]
-    account_id: String,
-    #[validate(required, max_items(10000))]
-    transactions: Vec<IncomingRow>,
+// @parity form-request:App\Http\Requests\Api\CheckDuplicateTransactionsRequest
+fn validate_duplicates(input: &ApiInput) -> laravel::Result<()> {
+    Validator::new(input)
+        .field("account_id", &[Rule::Required, Rule::Check(&input::uuid)])
+        .field("transactions", &[Rule::Required, Rule::Array, Rule::Max(10_000)])
+        .wildcard(
+            "transactions.*.transaction_date",
+            &[
+                Rule::Required,
+                Rule::Check(&input::date),
+                Rule::Check(&input::storable_date),
+            ],
+        )
+        .wildcard("transactions.*.amount", &[Rule::Required, Rule::Integer])
+        .wildcard("transactions.*.description", &[Rule::Required, Rule::String])
+        .wildcard(
+            "transactions.*.external_id",
+            &[Rule::Nullable, Rule::String, Rule::Max(255)],
+        )
+        .finish()
 }
 
-/// One row of a file about to be imported.
-#[laravel::input]
-pub struct IncomingRow {
-    #[validate(required, StorableDate, label = "transaction date")]
-    transaction_date: String,
-    #[validate(required, invalid = "The amount field must be an integer.")]
+/// One row of a file about to be imported, as the matcher reads it.
+struct IncomingRow {
+    /// The first ten characters of the date sent, compared as text with the days held.
+    day: String,
     amount: i64,
-    #[validate(required)]
     description: String,
-    #[validate(max_length(255), label = "external id")]
     external_id: Option<String>,
 }
 
-impl ValidatesRequest for CheckDuplicates {
-    async fn authorize(request: &Request) -> laravel::Result<bool> {
-        request.authenticated().await
+impl IncomingRow {
+    fn of(row: &Value) -> Self {
+        let text = |field: &str| row.get(field).map(php_string).unwrap_or_default();
+        let date = text("transaction_date");
+
+        Self {
+            day: String::from_utf8_lossy(&date.as_bytes()[..date.len().min(10)]).into_owned(),
+            amount: row.get("amount").map(int_value).unwrap_or_default(),
+            description: text("description"),
+            external_id: Some(text("external_id")).filter(|id| !id.is_empty()),
+        }
     }
 }
 
@@ -224,29 +239,27 @@ impl ValidatesRequest for CheckDuplicates {
 // @parity route:POST /api/transactions/check-duplicates
 pub async fn check_duplicates(
     Authenticated(user): Authenticated<User>,
-    Valid(input): Valid<CheckDuplicates>,
+    mut request: Request,
 ) -> laravel::Result<Json<Value>> {
-    let account = owned_account(&user, &input.account_id).await?;
-    let days: Vec<Date> = input
-        .transactions
-        .iter()
-        .filter_map(|row| parse_day(&row.transaction_date))
-        .collect();
-    let held: HashSet<String> = match (days.iter().min(), days.iter().max()) {
-        (Some(from), Some(to)) => held_rows(account.id, None)
-            .filter(Transaction::transaction_date.between(*from, *to))
-            .get()
-            .await?
-            .iter()
-            .map(|row| transaction_duplicates::key(row.transaction_date, row.amount, row.source_text()))
-            .collect(),
+    let input = ApiInput::read(&mut request).await?;
+    validate_duplicates(&input)?;
+    let account = owned_account(&user, input.text("account_id").unwrap_or_default()).await?;
+    let rows: Vec<IncomingRow> = input.list("transactions").into_iter().map(IncomingRow::of).collect();
+    let days = || rows.iter().map(|row| row.day.as_str());
+    let held: HashSet<String> = match (days().min(), days().max()) {
+        (Some(from), Some(to)) => {
+            // PHP bounds its query with the text itself, and MySQL makes of it what it can.
+            held_rows(account.id, None)
+                .filter(col("transactions.transaction_date").between(from.to_owned(), to.to_owned()))
+                .get()
+                .await?
+                .iter()
+                .map(|row| transaction_duplicates::key(row.transaction_date, row.amount, row.source_text()))
+                .collect()
+        }
         _ => HashSet::new(),
     };
-    let external_ids: Vec<String> = input
-        .transactions
-        .iter()
-        .filter_map(|row| row.external_id.clone().filter(|id| !id.is_empty()))
-        .collect();
+    let external_ids: Vec<String> = rows.iter().filter_map(|row| row.external_id.clone()).collect();
     let held_external_ids: HashSet<String> = if external_ids.is_empty() {
         HashSet::new()
     } else {
@@ -259,17 +272,25 @@ pub async fn check_duplicates(
             .collect()
     };
 
-    let duplicates: Vec<bool> = input
-        .transactions
+    let duplicates: Vec<bool> = rows
         .iter()
         .map(|row| {
             row.external_id
                 .as_ref()
                 .is_some_and(|id| held_external_ids.contains(id))
-                || parse_day(&row.transaction_date)
-                    .is_some_and(|day| held.contains(&transaction_duplicates::key(day, row.amount, &row.description)))
+                || held.contains(&transaction_duplicates::key(&row.day, row.amount, &row.description))
         })
         .collect();
+
+    // Under the rows' own keys, as `array_map` keeps them.
+    let duplicates = match input.get("transactions") {
+        Some(Value::Object(sent)) => sent
+            .keys()
+            .cloned()
+            .zip(duplicates.into_iter().map(Value::from))
+            .collect(),
+        _ => json!(duplicates),
+    };
 
     Ok(Json(json!({ "duplicates": duplicates })))
 }

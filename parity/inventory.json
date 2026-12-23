@@ -4697,7 +4697,7 @@
                     "transactions.*.transaction_date"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/transactions/api.rs"
         },
         {
@@ -6543,7 +6543,7 @@
                     "invested_amount"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/account_balances.rs"
         },
         {
@@ -6558,7 +6558,7 @@
                     "balances.*.invested_amount"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/account_balances.rs"
         },
         {
@@ -6721,7 +6721,7 @@
                     "transaction_date"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/transactions/writes.rs"
         },
         {
@@ -6903,7 +6903,7 @@
                     "transaction_date"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/transactions/writes.rs"
         },
         {
@@ -17738,7 +17738,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/accounts/archive.rs"
         },
         {

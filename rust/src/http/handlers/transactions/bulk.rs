@@ -11,11 +11,11 @@ use laravel::validation::InvalidInput;
 use serde_json::{Map, Value, json};
 
 use super::owned_ids;
-use super::writes::check_labels;
+use super::writes::LABEL_NOT_OWNED;
 use crate::enums::{CategorySource, CategoryType};
 use crate::jobs::ReassignTransactionsToBudgets;
-use crate::models::concerns::SoftDeletes;
-use crate::models::{Transaction, User};
+use crate::models::concerns::{Archivable, SoftDeletes};
+use crate::models::{Label, Transaction, User};
 use crate::services::ai::override_handler::CategoryOverrideHandler;
 use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::transaction_filters::{Checker, Source, TransactionFilters};
@@ -60,9 +60,7 @@ pub async fn update(Authenticated(user): Authenticated<User>, request: Request) 
         (None, Vec::new())
     };
     let labels = match &form.label_ids {
-        Some(ids) => {
-            Some(check_labels(&mut errors, "label_ids", &user, ids, &labels_on_every_row(&rows), false).await?)
-        }
+        Some(ids) => Some(check_labels(&mut errors, &user, ids, &labels_on_every_row(&rows)).await?),
         None => None,
     };
     let Some(selection) = selection.filter(|_| errors.is_empty()) else {
@@ -389,4 +387,39 @@ fn labels_on_every_row(rows: &[Transaction]) -> Vec<Uuid> {
         .into_iter()
         .filter_map(|(id, count)| (count == rows.len()).then_some(id))
         .collect()
+}
+
+/// The labels `ids` name, refused one by one as PHP's `label_ids.*` rules do: each must be one of the
+/// user's (deleted ones included, as `exists` counts them), and not archived unless `carried`
+/// already holds it.
+async fn check_labels(
+    errors: &mut InvalidInput,
+    user: &User,
+    ids: &[String],
+    carried: &[Uuid],
+) -> laravel::Result<Vec<Uuid>> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let parsed: Vec<Option<Uuid>> = ids.iter().map(|id| id.parse().ok()).collect();
+    let owned = Label::query()
+        .filter(Label::user_id.eq(user.id) & Label::id.is_in(parsed.iter().flatten().copied().collect::<Vec<_>>()))
+        .get()
+        .await?;
+
+    let mut labels = Vec::with_capacity(ids.len());
+    for (index, id) in parsed.into_iter().enumerate() {
+        let field = format!("label_ids.{index}");
+        let Some(label) = id.and_then(|id| owned.iter().find(|label| label.id == id)) else {
+            errors.add(field, LABEL_NOT_OWNED);
+            continue;
+        };
+        if label.is_archived() && !carried.contains(&label.id) {
+            errors.add(field, label.archived_message());
+            continue;
+        }
+        labels.push(label.id);
+    }
+
+    Ok(labels)
 }

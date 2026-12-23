@@ -13,6 +13,7 @@ use laravel::time::civil::Date;
 use laravel::validation::{InvalidInput, Sometimes};
 use serde_json::Value;
 
+use crate::locale::translate;
 use crate::rules::strict_day;
 use crate::support::money::php_float_string;
 use crate::support::php_time;
@@ -25,6 +26,15 @@ pub struct ApiInput {
 }
 
 impl ApiInput {
+    /// The items of a list field, whatever they are keyed by.
+    pub fn list(&self, field: &str) -> Vec<&Value> {
+        match self.get(field) {
+            Some(Value::Array(items)) => items.iter().collect(),
+            Some(Value::Object(items)) => items.values().collect(),
+            _ => Vec::new(),
+        }
+    }
+
     /// Reads the body (JSON or form) and the query string.
     ///
     /// # Errors
@@ -387,6 +397,8 @@ pub enum Rule<'a> {
     Present,
     /// `array`: a list or an object.
     Array,
+    /// `list`: an array keyed `0`, `1`… in order.
+    List,
     /// `distinct`, on the items of a wildcard rule: no other item loosely equal to it, case aside
     /// too when `ignore_case`.
     Distinct {
@@ -398,6 +410,8 @@ pub enum Rule<'a> {
     Max(i64),
     /// `min:n`, sized as [`Rule::Max`].
     Min(i64),
+    /// `size:n`, sized as [`Rule::Max`].
+    Size(i64),
     /// `Rule::in` and `Rule::enum` of a string-backed enum: "The selected … is invalid."
     OneOf(&'a [&'a str]),
     /// A closure rule: the message (`:attribute` included) when the value fails.
@@ -434,9 +448,11 @@ impl Rule<'_> {
             Self::Decimal(..) => "decimal",
             Self::Present => "present",
             Self::Array => "array",
+            Self::List => "list",
             Self::Distinct { .. } => "distinct",
             Self::MaxNumber(_) | Self::Max(_) => "max",
             Self::Min(_) => "min",
+            Self::Size(_) => "size",
             Self::OneOf(_) => "in",
             Self::Check(_) | Self::Exists(_) => "closure",
         }
@@ -460,6 +476,7 @@ pub struct Validator<'a> {
     known: Vec<&'a str>,
     errors: IndexMap<String, Vec<String>>,
     messages: IndexMap<String, String>,
+    names: IndexMap<String, String>,
 }
 
 impl<'a> Validator<'a> {
@@ -470,7 +487,14 @@ impl<'a> Validator<'a> {
             known: vec!["space"],
             errors: IndexMap::new(),
             messages: IndexMap::new(),
+            names: IndexMap::new(),
         }
+    }
+
+    /// What the messages call a field, or each item a wildcard reaches (`attributes()`).
+    pub fn named(&mut self, field: impl Into<String>, name: impl Into<String>) -> &mut Self {
+        self.names.insert(field.into(), name.into());
+        self
     }
 
     /// A request's own message for a rule of a field (`messages()`, keyed `field.rule`), with
@@ -483,7 +507,8 @@ impl<'a> Validator<'a> {
     /// Validates one field with its rules, as `Validator::validateAttribute` does for each.
     pub fn field(&mut self, field: &'a str, rules: &[Rule<'_>]) -> &mut Self {
         self.known.push(field);
-        self.attribute(field, self.input.get(field), &[], rules);
+        let shown = self.shown(field);
+        self.attribute(field, &shown, self.input.get(field), &[], rules);
 
         self
     }
@@ -499,7 +524,8 @@ impl<'a> Validator<'a> {
     /// in the order they are written, so call this after the plain fields.
     pub fn wildcard(&mut self, pattern: &str, rules: &[Rule<'_>]) -> &mut Self {
         let Some((head, _)) = pattern.split_once(".*") else {
-            self.attribute(pattern, self.input.get(pattern), &[], rules);
+            let shown = self.shown(pattern);
+            self.attribute(pattern, &shown, self.input.get(pattern), &[], rules);
             return self;
         };
         let Some(root) = self.input.get(head) else {
@@ -507,10 +533,17 @@ impl<'a> Validator<'a> {
         };
         let master = Value::Object([(head.to_owned(), with_escaped_keys(root))].into_iter().collect());
         let exact = wildcard_regex(pattern, true);
-        let leaves: Vec<(String, Value)> = dotted(&master)
-            .into_iter()
-            .filter(|(key, _)| exact.is_match(key))
-            .collect();
+        // Only `distinct` looks at the other items, which a list of thousands has too many of.
+        let compared = rules.iter().any(|rule| matches!(rule, Rule::Distinct { .. }));
+        let leaves: Vec<(String, Value)> = if compared {
+            dotted(&master)
+                .into_iter()
+                .filter(|(key, _)| exact.is_match(key))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let name = self.names.get(pattern).cloned();
 
         for attribute in expanded_attributes(pattern, &master) {
             let siblings: Vec<&Value> = leaves
@@ -518,14 +551,20 @@ impl<'a> Validator<'a> {
                 .filter(|(key, _)| *key != attribute)
                 .map(|(_, value)| value)
                 .collect();
-            self.attribute(&unescaped(&attribute), value_at(&master, &attribute), &siblings, rules);
+            let field = unescaped(&attribute);
+            let shown = name.clone().unwrap_or_else(|| displayable(&field));
+            self.attribute(&field, &shown, value_at(&master, &attribute), &siblings, rules);
         }
 
         self
     }
 
-    fn attribute(&mut self, field: &str, value: Option<&Value>, siblings: &[&Value], rules: &[Rule<'_>]) {
-        let shown = displayable(field);
+    /// `getDisplayableAttribute` of a field that isn't an item of a list.
+    fn shown(&self, field: &str) -> String {
+        self.names.get(field).cloned().unwrap_or_else(|| displayable(field))
+    }
+
+    fn attribute(&mut self, field: &str, shown: &str, value: Option<&Value>, siblings: &[&Value], rules: &[Rule<'_>]) {
         let present = value.is_some();
         let blank = value.is_some_and(is_blank);
         let bail = rules.iter().any(|rule| matches!(rule, Rule::Bail));
@@ -560,10 +599,10 @@ impl<'a> Validator<'a> {
                 Rule::Present => (!present).then(|| format!("The {shown} field must be present.")),
                 Rule::Distinct { ignore_case } => duplicated(value, siblings, *ignore_case)
                     .then(|| format!("The {shown} field has a duplicate value.")),
-                _ => failure(rule, &shown, value, unit),
+                _ => failure(rule, shown, value, unit),
             };
             if let Some(message) = message {
-                let message = self.custom(field, rule, value).unwrap_or(message);
+                let message = self.custom(field, shown, rule, value).unwrap_or(message);
                 self.errors.entry(field.to_owned()).or_default().push(message);
                 if bail || implicit {
                     break;
@@ -573,13 +612,11 @@ impl<'a> Validator<'a> {
     }
 
     /// The request's own message for `rule` failing `field`, when it has one.
-    fn custom(&self, field: &str, rule: &Rule<'_>, value: Option<&Value>) -> Option<String> {
+    fn custom(&self, field: &str, shown: &str, rule: &Rule<'_>, value: Option<&Value>) -> Option<String> {
         let template = self.messages.get(&format!("{field}.{}", rule.name()))?;
         let input = value.map_or_else(String::new, php_string);
         // In `makeReplacements`' order: the attribute, the input, then the rule's own.
-        let mut message = template
-            .replace(":attribute", &displayable(field))
-            .replace(":input", &input);
+        let mut message = template.replace(":attribute", shown).replace(":input", &input);
         if let Some(bound) = rule.bound() {
             message = message.replace(":min", &bound).replace(":max", &bound);
         }
@@ -748,6 +785,7 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, unit: Unit) 
         }
         Rule::Array => (!matches!(value, Value::Array(_) | Value::Object(_)))
             .then(|| format!("The {attribute} field must be an array.")),
+        Rule::List => (!is_list(value)).then(|| format!("The {attribute} field must be a list.")),
         Rule::Numeric => php_numeric(value)
             .is_none()
             .then(|| format!("The {attribute} field must be a number.")),
@@ -775,6 +813,14 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, unit: Unit) 
                 Unit::Items => format!("The {attribute} field must have at least {min} items."),
             })
         }
+        Rule::Size(expected) => {
+            let size = size(value, unit);
+            (size != *expected as f64).then(|| match unit {
+                Unit::Characters => format!("The {attribute} field must be {expected} characters."),
+                Unit::Number => format!("The {attribute} field must be {expected}."),
+                Unit::Items => format!("The {attribute} field must contain {expected} items."),
+            })
+        }
         Rule::OneOf(choices) => {
             let fits = matches!(value, Value::String(_) | Value::Number(_) | Value::Bool(_))
                 && choices.contains(&php_string(value).as_str());
@@ -783,6 +829,15 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, unit: Unit) 
         Rule::Check(check) | Rule::Exists(check) => {
             check(value).map(|message| message.replace(":attribute", attribute))
         }
+    }
+}
+
+/// `array_is_list`: an object keyed `0`, `1`… in order decodes to one too.
+fn is_list(value: &Value) -> bool {
+    match value {
+        Value::Array(_) => true,
+        Value::Object(fields) => fields.keys().enumerate().all(|(index, key)| *key == index.to_string()),
+        _ => false,
     }
 }
 
@@ -1034,8 +1089,11 @@ pub fn storable_date(value: &Value) -> Option<String> {
 
     let year = php_time::storable_year(value.as_str()?)?;
 
-    (!(MIN_YEAR..=MAX_YEAR).contains(&year))
-        .then(|| format!("The :attribute must be a date between {MIN_YEAR} and {MAX_YEAR}."))
+    (!(MIN_YEAR..=MAX_YEAR).contains(&year)).then(|| {
+        translate("The :attribute must be a date between :min and :max.")
+            .replace(":min", &MIN_YEAR.to_string())
+            .replace(":max", &MAX_YEAR.to_string())
+    })
 }
 
 /// `date_format:Y-m-d`, for a [`Rule::Check`].
@@ -1179,7 +1237,13 @@ fn decimal_places(value: &Value) -> Option<u8> {
 fn is_integer(value: &Value) -> bool {
     match value {
         Value::Bool(flag) => *flag,
-        Value::Number(number) => number.is_i64() || number.as_f64().is_some_and(|float| float.fract() == 0.0),
+        // PHP writes a float of 15 digits or more with an exponent, which is no integer.
+        Value::Number(number) => {
+            number.is_i64()
+                || number
+                    .as_f64()
+                    .is_some_and(|float| float.fract() == 0.0 && float.abs() < 1e14)
+        }
         Value::String(text) => crate::rules::php_int(text).is_some(),
         Value::Null | Value::Array(_) | Value::Object(_) => false,
     }
