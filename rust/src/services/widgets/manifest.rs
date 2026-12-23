@@ -27,7 +27,7 @@ const ITEM_TYPES: [&str; 3] = ["string", "number", "boolean"];
 const MAX_CALLS: usize = 20;
 
 /// The most state keys one widget may declare.
-const MAX_STATE_KEYS: usize = 20;
+pub const MAX_STATE_KEYS: usize = 20;
 
 /// Identifiers a widget cannot destructure from `useWidgetData()`, or that would reach an
 /// object's prototype.

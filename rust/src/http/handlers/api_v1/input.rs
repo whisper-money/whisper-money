@@ -373,6 +373,8 @@ pub enum Rule<'a> {
     Boolean,
     /// `required_with:a,b`: required once any of these fields is filled. Implicit.
     RequiredWith(&'a [&'a str]),
+    /// `required_without:field`: required while that field is empty. Implicit.
+    RequiredWithout(&'a str),
     /// `required_if:field,value`: required while that field loosely equals the value. Implicit.
     RequiredIf(&'a str, &'a str),
     /// `prohibited`: sent empty, or not at all.
@@ -409,7 +411,7 @@ impl Rule<'_> {
     const fn is_implicit(&self) -> bool {
         matches!(
             self,
-            Self::Required | Self::RequiredWith(_) | Self::RequiredIf(..) | Self::Present
+            Self::Required | Self::RequiredWith(_) | Self::RequiredWithout(_) | Self::RequiredIf(..) | Self::Present
         )
     }
 
@@ -425,6 +427,7 @@ impl Rule<'_> {
             Self::Numeric => "numeric",
             Self::Boolean => "boolean",
             Self::RequiredWith(_) => "required_with",
+            Self::RequiredWithout(_) => "required_without",
             Self::RequiredIf(..) => "required_if",
             Self::Prohibited => "prohibited",
             Self::GreaterThan(_) => "gt",
@@ -545,6 +548,14 @@ impl<'a> Validator<'a> {
 
             let message = match rule {
                 Rule::RequiredWith(others) => self.required_with(field, value, others),
+                Rule::RequiredWithout(other) => {
+                    (value.is_none_or(is_empty) && self.input.get(other).is_none_or(is_empty)).then(|| {
+                        format!(
+                            "The {shown} field is required when {} is not present.",
+                            other.replace('_', " ")
+                        )
+                    })
+                }
                 Rule::RequiredIf(other, expected) => self.required_if(field, value, other, expected),
                 Rule::Present => (!present).then(|| format!("The {shown} field must be present.")),
                 Rule::Distinct { ignore_case } => duplicated(value, siblings, *ignore_case)
@@ -720,6 +731,7 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, unit: Unit) 
         | Rule::Nullable
         | Rule::Bail
         | Rule::RequiredWith(_)
+        | Rule::RequiredWithout(_)
         | Rule::RequiredIf(..)
         | Rule::Present
         | Rule::Distinct { .. } => None,

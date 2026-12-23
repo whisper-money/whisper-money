@@ -11206,5 +11206,280 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
         "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::dashboards > it creates a dashboard after the user's others": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::dashboards > it lists the user's dashboards, what is on them and every widget they have": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::dashboards > it refuses a dashboard past the cap or without a name": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::gate > it is closed to the shared demo and press accounts": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::gate > it tells the agent the user needs the Standard plan, with the upgrade link": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::gate > it works on the Standard plan with subscriptions on": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::permissions > it refuses a read-only token on the write tools": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::permissions > it treats another user's dashboards and widgets as ones that do not exist": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::preview app > it is linked from the widget tools": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; tools/list, every definition whole",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::preview app > it serves the whole preview inline, as an MCP App": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; resources/read, the page without its build; the built one was compared with PHP over HTTP",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it answers with the error the widget threw, its stack readable": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it draws every dialog open at each device's real size when asked, apart from the cell": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it draws it in another size and theme when asked, and tells the widget so": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it draws only the device asked for, with the whole markup budget": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it draws the user's widget on the desktop dashboard and on a phone by default, and answers with each": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it keeps each device's diagnostics apart and points at the phone's": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it leaves the dialogs out unless asked for": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it makes the stack of an error in a dialog readable": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it passes on what is wrong with the layout and how to go on": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it refuses a size, theme or device that does not exist": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it reports a broken browser to us and tells the agent it is on our side": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it reports a browser that answers dialogs it was not asked for, or none it was": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it reports a preview that was never built, without starting a browser": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp.rs; the same three refusals, with nothing run",
+        "covered_by": "a_widget_waits_for_a_free_browser_and_needs_the_preview_built"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it says the widget never finished drawing when the browser gave up waiting": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it says what went wrong with the dialogs open": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it tells the agent to try again when every browser slot is taken": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp.rs; the same three refusals, with nothing run",
+        "covered_by": "a_widget_waits_for_a_free_browser_and_needs_the_preview_built"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::render_widget > it tells the agent to wait while another render of the user holds the browser": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp.rs; the same three refusals, with nothing run",
+        "covered_by": "a_widget_waits_for_a_free_browser_and_needs_the_preview_built"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget reference > it documents <Dialog> and the interactive primitives: every Dialog prop, and an example that compiles": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the whole answer of get_widget_sdk",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget reference > it documents <TransactionList>: every prop it takes, and an example that compiles": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the whole answer of get_widget_sdk",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget reference > it documents the SDK, the closed lists, the classes, the endpoints and the rules": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the whole answer of get_widget_sdk",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget reference > it documents the dialogs wm.open opens: new transaction and import, on an optional account, saving nothing unconfirmed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the whole answer of get_widget_sdk",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget reference > it documents widget state as the save and the SDK take it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the whole answer of get_widget_sdk",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget reference > it documents wm.open: its destinations, and that it only works from a click": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the whole answer of get_widget_sdk",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget reference > it puts the phone first: every widget is drawn on the desktop grid and on a phone": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the whole answer of get_widget_sdk",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget reference > it shows a responsive widget that compiles: stacked on a phone, side by side from @xl": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the whole answer of get_widget_sdk",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget state > it answers an empty state as an object": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget state > it needs values to write": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget state > it refuses keys the manifest does not declare and values of another type, writing none": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget state > it returns every declared key with its value and when it was written": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget state > it says nothing about state when the update drops none": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget state > it tells the agent which stored keys a new manifest dropped": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widget state > it writes the keys it is given, leaves the rest and saves no revision": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widgets > it creates a widget from a manifest and TSX and hands its preview to the MCP App": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widgets > it hands back every reason a widget was not saved, where and why": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widgets > it hands the frame the manifest asks for to the preview": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widgets > it needs something to change": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widgets > it places a widget at its default size or one its manifest allows, never another": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widgets > it places a widget at the auto height only when its manifest allows it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widgets > it returns the last runtime error the dashboard caught, with its revision": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widgets > it saves a fix as a new revision, keeping what was not passed, and clears the old error": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widgets > it takes a widget off a dashboard and keeps the widget": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardToolsTest.php::widgets > it tells the agent which data calls the API refuses, which the dashboard would show instead of the widget": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls at random, with what they answer, hand to the preview and write",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Unit/Mcp/ToolAnnotationsTest.php::it declares all three MCP hints on every tool": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; tools/list, every definition whole",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Unit/Mcp/ToolAnnotationsTest.php::it keeps every tool description within the submission form limit": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; tools/list, every definition whole",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Unit/Mcp/ToolAnnotationsTest.php::it marks every update and delete tool as destructive": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; tools/list, every definition whole",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     }
 }

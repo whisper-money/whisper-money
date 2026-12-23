@@ -51,14 +51,7 @@ pub async fn create(
         .origin(RuleOrigin::User)
         .title(fields.title.unwrap_or_default())
         .priority(fields.priority.unwrap_or_default())
-        .rules_json(
-            fields
-                .rules_json
-                .as_ref()
-                .map(stored)
-                .transpose()?
-                .unwrap_or(Value::Null),
-        );
+        .rules_json(fields.rules_json.as_ref().map_or(Value::Null, php_json::stored));
     if let Some(category_id) = category_id {
         create = create.action_category_id(category_id);
     }
@@ -103,7 +96,7 @@ pub async fn update(
         Sometimes::Missing => rule.action_note.clone(),
     };
     let rules_json = match &fields.rules_json {
-        Some(conditions) => stored(conditions)?,
+        Some(conditions) => php_json::stored(conditions),
         None => rule.rules_json.clone(),
     };
     update!(rule {
@@ -120,11 +113,6 @@ pub async fn update(
     }
 
     AutomationRule::find_or_fail(rule.id).await
-}
-
-/// The conditions as PHP's `json_encode` saves them: `12.0` is stored as `12`.
-fn stored(conditions: &Value) -> laravel::Result<Value> {
-    Ok(serde_json::from_str(&php_json::encode(conditions))?)
 }
 
 /// Soft-deletes the rule, which stamps `updated_at` too, as Eloquent does.

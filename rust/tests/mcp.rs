@@ -2,11 +2,17 @@
 //! `mcp_parity.rs`.
 
 use app::jobs::ApplySingleAutomationRuleJob;
-use app::models::{Account, AutomationRule, Category, McpToolCall, PersonalAccessToken, Transaction, User};
+use app::models::{
+    Account, AutomationRule, Category, McpToolCall, PersonalAccessToken, Transaction, User, WidgetDefinition,
+};
+use laravel::cache;
 use laravel::model::create;
+use laravel::process;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
+
+use crate::support::root_without_a_build;
 
 fn with_subscriptions() -> Application {
     app::testing::configure()
@@ -133,6 +139,58 @@ async fn a_large_apply_goes_to_the_queue_instead_of_running_inline(app: Applicat
         .count()
         .await?;
     assert_eq!(categorized, 0);
+
+    Ok(())
+}
+
+fn drawing_one_widget_at_a_time() -> Application {
+    app::testing::configure()
+        .with_env("WIDGETS_RENDER_CONCURRENCY", "1")
+        .with_env("APP_BASE_PATH", root_without_a_build().to_string_lossy())
+        .create()
+}
+
+#[laravel::test(app = drawing_one_widget_at_a_time)]
+async fn a_widget_waits_for_a_free_browser_and_needs_the_preview_built(app: Application) -> laravel::Result<()> {
+    let browser = process::fake().with("*", process::result().output("{}"));
+    let user = User::factory().create().await?;
+    let widget = create!(WidgetDefinition::factory() { user_id: user.id }).await?;
+    let render = async || {
+        let params = json!({ "name": "render_widget", "arguments": { "widget_id": widget.id } });
+        let result = call_with(&app, &user, &["mcp:read"], params).await?;
+        assert_eq!(result["isError"], true);
+
+        Ok::<_, laravel::Error>(text(&result).to_owned())
+    };
+
+    assert!(render().await?.contains("an error on our side"), "it was never built");
+
+    let root = laravel::config().app.base_path.clone();
+    let build = root.join("public/build/widget-preview");
+    std::fs::create_dir_all(&build)?;
+    for file in ["widget-preview.js", "widget-preview.css"] {
+        std::fs::write(build.join(file), "")?;
+    }
+
+    let own = cache::lock(&format!("widget-render:user:{}", user.id), 60.seconds())?;
+    assert!(own.acquire().await?);
+    assert!(
+        render()
+            .await?
+            .contains("Another of this user's widgets is being drawn")
+    );
+    own.release().await?;
+
+    let slot = cache::lock("widget-render:slot:1", 60.seconds())?;
+    assert!(slot.acquire().await?);
+    assert!(render().await?.contains("Too many widgets are being drawn right now"));
+    slot.release().await?;
+    browser.assert_nothing_ran();
+
+    // The user's own lock went with the refusal: the next render reaches the browser.
+    assert!(render().await?.contains("an error on our side"));
+    browser.assert_ran_where(|_| true);
+    std::fs::remove_dir_all(&root)?;
 
     Ok(())
 }
