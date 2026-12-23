@@ -517,6 +517,13 @@ SCCACHE_CACHE_SIZE = "10G"  # in ~/.cache/sccache
 
 There is no need to set a linker: rustc already links with lld, and mold was no faster.
 
+## Comparing its speed with PHP's
+
+`rust/scripts/compare-performance/run.sh` runs both production images on one MySQL with the same seeded
+account, and prints a Markdown report: queries per page, and p50 and p95 under a short load. Its header
+has the commands that build the images. It takes about three minutes, in a Docker network with no way
+out. Run it with nothing else compiling: the p95 is the first figure a busy machine spoils.
+
 ## The database schema
 
 Rust owns its schema the way a Laravel app does after `schema:dump`: a baseline dump,
