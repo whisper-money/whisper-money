@@ -2,19 +2,19 @@
 //! backend left in the cache, a reader who has to log in first and a browser that leaves halfway. Stripe
 //! is always faked.
 
-use app::models::{Subscription, User};
+use app::models::{Subscription, Transaction, User};
 use app::services::upcoming_charge::Charge;
 use app::services::{trial_ending_banner, upcoming_charge};
 use app::support::php_cache::PhpValues;
 use laravel::config::cache::Cache;
 use laravel::http::client as http;
-use laravel::model::update;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 use serde_json::json;
 
-use crate::support::replay;
 use crate::support::stripe_replay::leave_once_written;
+use crate::support::{QueryLog, replay};
 
 const EXTENSION: &str = "/settings/billing/extend-trial";
 
@@ -79,6 +79,31 @@ async fn the_banner_reads_the_figures_php_cached(app: Application) -> laravel::R
             json!({ "synced": 41, "categorizedPercent": 66 }),
         );
     assert!(stripe.sent().is_empty());
+
+    Ok(())
+}
+
+/// How often a page counted the movements the banner's figures come from.
+async fn times_counted(app: &Application, user: &User) -> usize {
+    let queries = QueryLog::start();
+    app.get("/settings/appearance").acting_as(user).await.assert_ok();
+
+    queries
+        .take()
+        .iter()
+        .filter(|sql| sql.contains("count(category_id)"))
+        .count()
+}
+
+#[laravel::test(app = with_stripe)]
+async fn a_user_it_does_not_apply_to_costs_no_query_for_it(app: Application) -> laravel::Result<()> {
+    let _stripe = http::fake().prevent_stray_requests();
+    let paying = User::factory().onboarded().subscribed("active").create().await?;
+    create!(Transaction::factory() { user_id: paying.id }).await?;
+    let (trialing, _) = trialing_user().await?;
+
+    assert_eq!(times_counted(&app, &paying).await, 0);
+    assert_eq!(times_counted(&app, &trialing).await, 1);
 
     Ok(())
 }

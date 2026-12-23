@@ -1,5 +1,5 @@
 //! What a test reads of the logs, as PHP's `Log::spy()` and `Exceptions::fake()` let it: every
-//! warning and error logged on the test's thread while a capture is on, each as its fields. An
+//! line of `INFO` and up logged on the test's thread while a capture is on, each as its fields. An
 //! error passed to `laravel::report` is logged at `ERROR`, so its absence is how a test sees that
 //! nothing was reported.
 //!
@@ -100,7 +100,7 @@ struct Capture;
 
 impl Subscriber for Capture {
     fn register_callsite(&self, metadata: &'static Metadata<'static>) -> Interest {
-        if *metadata.level() <= Level::WARN {
+        if *metadata.level() <= Level::INFO {
             Interest::always()
         } else {
             Interest::never()
@@ -108,7 +108,7 @@ impl Subscriber for Capture {
     }
 
     fn enabled(&self, metadata: &Metadata<'_>) -> bool {
-        *metadata.level() <= Level::WARN
+        *metadata.level() <= Level::INFO
     }
 
     fn new_span(&self, _span: &Attributes<'_>) -> Id {

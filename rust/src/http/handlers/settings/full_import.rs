@@ -11,7 +11,7 @@ use crate::enums::ImportStatus;
 use crate::http::handlers::translate;
 use crate::jobs::UndoImportJob;
 use crate::models::{Import, ImportPolicy, User, php_date};
-use crate::services::imports::presenter;
+use crate::services::imports::{self, presenter};
 
 /// Where both pages send the user back to.
 const INDEX: &str = "/settings/import";
@@ -70,7 +70,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut import: Impor
         }}))
         .await?;
 
-    if let Err(error) = (UndoImportJob { import: import.clone() }).dispatch().await {
+    if let Err(error) = UndoImportJob::dispatch_for(import.clone()).await {
         // Claimed but never queued, the import would stay "undoing" for good: it goes back to how
         // it was, and the user can try again.
         tracing::error!(import_id = %import.id, %error, "The full import undo could not be queued");
@@ -83,10 +83,10 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut import: Impor
         return Ok(back_with_error("The undo could not be started. Try again."));
     }
 
-    tracing::info!(
-        import_id = %import.id,
-        user_id = %import.user_id,
-        previous_status = ?previous_status,
+    imports::log!(
+        info,
+        import,
+        previous_status = imports::text(previous_status),
         "Full import undo requested"
     );
 

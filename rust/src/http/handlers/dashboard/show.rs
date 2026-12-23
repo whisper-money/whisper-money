@@ -23,10 +23,8 @@ pub struct Selection {
 }
 
 /// The page and every prop PHP sends, deferred or lazy as PHP's are.
-///
-/// Partial: the shell's user collections are shared props (A10b).
-// @parity route:GET /dashboard partial
-// @parity inertia:dashboard partial
+// @parity route:GET /dashboard
+// @parity inertia:dashboard
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     Query(selection): Query<Selection>,

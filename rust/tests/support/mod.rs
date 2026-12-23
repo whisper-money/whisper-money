@@ -12,10 +12,36 @@ pub mod stripe_replay;
 use std::collections::HashMap;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use laravel::db;
 use laravel::process::{self, FakeResult, Invocation};
 use serde_json::{Value, json};
+
+/// Every query run from now on, as SQL: `DB::enableQueryLog()`.
+pub struct QueryLog(Arc<Mutex<Vec<String>>>);
+
+impl QueryLog {
+    pub fn start() -> Self {
+        let queries = Arc::new(Mutex::new(Vec::new()));
+        let log = Arc::clone(&queries);
+        db::listen(move |query| {
+            if let Ok(mut log) = log.lock() {
+                log.push(query.sql.clone());
+            }
+        });
+
+        Self(queries)
+    }
+
+    /// The queries run since the last call.
+    pub fn take(&self) -> Vec<String> {
+        self.0
+            .lock()
+            .map(|mut queries| std::mem::take(&mut *queries))
+            .unwrap_or_default()
+    }
+}
 
 /// Inserts a scenario's rows as PHP left them. Rates are shared by every user: each scenario
 /// brings its own.

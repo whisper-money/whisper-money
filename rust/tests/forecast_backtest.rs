@@ -304,6 +304,28 @@ async fn it_writes_nothing_and_stops_any_statement_that_would(app: Application) 
     Ok(())
 }
 
+/// The `database` cache over a table that isn't there: whatever read or wrote it would fail.
+fn app_with_a_broken_cache() -> Application {
+    app::testing::configure()
+        .with_env("CACHE_STORE", "database")
+        .with_env("DB_CACHE_TABLE", "missing_cache")
+        .create()
+}
+
+/// PHP keeps the cache in memory while it measures; here nothing the backtest runs touches it.
+#[laravel::test(app = app_with_a_broken_cache)]
+async fn it_measures_without_the_cache(app: Application) -> laravel::Result<()> {
+    today(&app)?;
+    steady_saver().await?;
+
+    app.command(FAST)
+        .await
+        .assert_successful()
+        .assert_output_contains("Spaces measured: 1 of 1");
+
+    Ok(())
+}
+
 #[derive(db::FromRow)]
 struct One {
     #[allow(dead_code, reason = "only read for the query to run")]

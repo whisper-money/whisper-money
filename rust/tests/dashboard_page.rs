@@ -13,6 +13,8 @@ use laravel::time::Timestamp;
 use laravel::time::civil::{Date, date};
 use serde_json::{Value, json};
 
+use crate::support::QueryLog;
+
 async fn onboarded_user() -> laravel::Result<User> {
     create!(User::factory().onboarded() { currency_code: "EUR", timezone: "UTC" }).await
 }
@@ -448,6 +450,59 @@ async fn the_cashflow_summary_splits_income_expense_and_savings(_app: Applicatio
         })
     );
     assert_eq!(summary["previous"]["savings_rate"], json!(0));
+
+    Ok(())
+}
+
+/// More of what `performanceSeedUser()` gives a user: accounts with their movements and balances.
+async fn seed_accounts(user: &User, category: &Category, accounts: usize) -> laravel::Result<()> {
+    for _ in 0..accounts {
+        let account = checking(user).await?;
+        for day in 1..=5 {
+            movement(user, &account, Some(category), -1_000, date(2026, 9, day)).await?;
+            create!(AccountBalance::factory() { account_id: account.id, balance_date: date(2026, 9, day) }).await?;
+        }
+    }
+
+    Ok(())
+}
+
+/// What `/dashboard` answers an Inertia visit holding these once props, with the queries it ran.
+async fn counted_visit(app: &Application, user: &User, held: &str) -> (Value, Vec<String>) {
+    let queries = QueryLog::start();
+    let response = app
+        .get("/dashboard")
+        .acting_as(user)
+        .header("x-inertia", "true")
+        .header("x-inertia-except-once-props", held)
+        .await;
+    response.assert_ok();
+
+    (response.json(), queries.take())
+}
+
+/// `PageQueryCountTest.php`, with the ceilings PHP's dashboard keeps to.
+#[laravel::test]
+async fn the_dashboard_keeps_to_phps_query_ceilings_however_many_accounts(app: Application) -> laravel::Result<()> {
+    let user = onboarded_user().await?;
+    let category = expense_category(&user, "Groceries").await?;
+    seed_accounts(&user, &category, 3).await?;
+
+    let (page, first) = counted_visit(&app, &user, "").await;
+    assert!(first.len() <= 22, "{}: {first:#?}", first.len());
+
+    let held = page["onceProps"].as_object().expect("the once props");
+    let held = held.keys().cloned().collect::<Vec<_>>().join(",");
+    // Seen a moment ago by now, so this visit isn't recorded again.
+    let user = user.fresh().await?.expect("the user");
+    let (page, again) = counted_visit(&app, &user, &held).await;
+    assert!(page["props"].get("categories").is_none());
+    assert!(again.len() <= 8, "{}: {again:#?}", again.len());
+
+    seed_accounts(&user, &category, 7).await?;
+    let (_, more) = counted_visit(&app, &user, "").await;
+    // The three queries that recorded the first visit don't run in this one.
+    assert_eq!(more.len(), first.len() - 3, "{more:#?}");
 
     Ok(())
 }

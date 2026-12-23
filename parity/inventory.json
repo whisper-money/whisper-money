@@ -1282,7 +1282,7 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/console/forecast_backtest.rs"
         },
         {
@@ -7332,7 +7332,7 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/dashboard/show.rs"
         },
         {
@@ -8671,7 +8671,7 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/jobs.rs"
         },
         {
@@ -9533,8 +9533,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs"
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/mod.rs"
         },
         {
             "id": "mailable:App\\Mail\\MonthlySavingsGoalReminderEmail",
@@ -9552,7 +9552,7 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/mail/mod.rs"
         },
         {
@@ -15577,7 +15577,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/dashboard/show.rs"
         },
         {
@@ -15919,7 +15919,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/integration_requests.rs"
         },
         {
@@ -18838,7 +18838,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/admin/commands.rs"
         },
         {

@@ -5,15 +5,19 @@ use app::enums::{AccountType, CategoryType, ImportAiStatus, ImportStatus};
 use app::jobs::ai::{CategorizeImportedTransactionsJob, CategorizeTransactionWithAi};
 use app::jobs::{ProcessFullImportJob, UndoImportJob};
 use app::models::{Account, AccountBalance, Category, Import, ImportChunk, Transaction, User};
+use app::queue::middleware::{release_unique_lock, unique_lock_key};
 use app::services::forecast::recurring;
 use app::services::imports::{self, undoer};
 use app::support::php_cache::PhpValues;
 use laravel::http::client as http;
 use laravel::model::create;
-use laravel::queue;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
+use laravel::{cache, db, queue};
 use serde_json::{Value, json};
+use tracing::Level;
+
+use crate::support::logs::{Logged, Logs};
 
 async fn importer() -> laravel::Result<User> {
     let onboarded_at = Some(laravel::now().timestamp() - (7 * 24).hours());
@@ -318,6 +322,9 @@ async fn it_puts_the_import_back_as_it_was_when_the_undo_fails(app: Application)
     assert!(import.is_undoable());
     assert_eq!(import.stats.as_ref().expect("the stats")["undo"]["failed"], true);
 
+    // The worker frees the job's lock when it fails; the fake never ran it.
+    release_unique_lock::<UndoImportJob>(import.id).await?;
+
     // The history says it broke off, without why, and it can be tried again.
     let page = app.get("/settings/import").acting_as(&user).await.assert_inertia();
     page.equals("imports.0.undoable", true)
@@ -328,6 +335,127 @@ async fn it_puts_the_import_back_as_it_was_when_the_undo_fails(app: Application)
         .await
         .assert_session_has("success", json!("The import is being undone."));
     queue.assert_pushed_times::<UndoImportJob>(2);
+
+    Ok(())
+}
+
+/// The one line logged with this message, which carries what every line about an import does.
+fn logged(logs: &Logs, level: Level, message: &str, import: &Import) -> Logged {
+    let line = logs
+        .at(level)
+        .into_iter()
+        .find(|line| line.field("message") == Some(message))
+        .unwrap_or_else(|| panic!("nothing logged as {message:?}"));
+    assert_eq!(line.field("import_id"), Some(import.id.to_string().as_str()));
+    assert_eq!(line.field("user_id"), Some(import.user_id.to_string().as_str()));
+    assert_eq!(
+        line.field("space_id"),
+        import.space_id.map(|id| id.to_string()).as_deref()
+    );
+    assert_eq!(line.field("source"), Some("banktrack"));
+    assert_eq!(line.field("mode"), Some("add"));
+
+    line
+}
+
+async fn undo_is_locked(import: &Import) -> laravel::Result<bool> {
+    let lock = cache::lock(&unique_lock_key::<UndoImportJob>(import.id), 60.seconds())?;
+    let free = lock.acquire().await?;
+    if free {
+        lock.force_release().await?;
+    }
+
+    Ok(!free)
+}
+
+fn app_with_a_queue() -> Application {
+    app::testing::configure()
+        .with_env("QUEUE_CONNECTION", "database")
+        .create()
+}
+
+#[laravel::test(app = app_with_a_queue)]
+async fn it_logs_an_undo_when_it_is_requested_and_when_it_is_done(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    let import = imported(&app, &user).await?;
+    let logs = Logs::capture();
+
+    app.delete(format!("/settings/import/{}", import.id))
+        .acting_as(&user)
+        .await
+        .assert_session_has("success", json!("The import is being undone."));
+
+    let requested = logged(&logs, Level::INFO, "Full import undo requested", &import);
+    assert_eq!(requested.field("previous_status"), Some("completed"));
+    assert!(undo_is_locked(&import).await?);
+
+    app.command("queue:work database --stop-when-empty")
+        .await
+        .assert_successful();
+
+    let done = logged(&logs, Level::INFO, "Full import undone", &import);
+    assert_eq!(done.field("transactions"), Some("1"));
+    assert_eq!(done.field("accounts_deleted"), Some("1"));
+    assert!(done.field("duration_seconds").is_some());
+    assert!(!undo_is_locked(&import).await?);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_a_queue)]
+async fn it_logs_a_failed_undo_and_frees_it_to_be_tried_again(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    let import = imported(&app, &user).await?;
+    app.delete(format!("/settings/import/{}", import.id))
+        .acting_as(&user)
+        .await;
+    // Out of attempts before it runs: the worker fails it.
+    db::table("jobs").update(db::values! { attempts: 9 }).await?;
+    let logs = Logs::capture();
+
+    app.command("queue:work database --stop-when-empty")
+        .await
+        .assert_successful();
+
+    let failed = logged(&logs, Level::ERROR, "Full import undo failed", &import);
+    assert!(failed.field("attempt").is_some());
+    assert_eq!(failed.field("exception"), Some("RuntimeException"));
+    // Never the error's own words, which could quote the user's file.
+    assert_eq!(
+        failed.field("error_message"),
+        Some("The import hit an unexpected error.")
+    );
+    let import = import.fresh().await?.expect("the import");
+    assert_eq!(import.status, ImportStatus::Completed);
+    assert!(!undo_is_locked(&import).await?);
+
+    Ok(())
+}
+
+fn app_with_a_broken_queue() -> Application {
+    app::testing::configure()
+        .with_env("QUEUE_CONNECTION", "database")
+        .with_env("DB_QUEUE_TABLE", "no_such_jobs_table")
+        .create()
+}
+
+#[laravel::test(app = app_with_a_broken_queue)]
+async fn it_puts_the_import_back_when_the_undo_cannot_be_queued(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    let import = create!(Import::factory() { user_id: user.id, status: ImportStatus::Completed }).await?;
+
+    app.delete(format!("/settings/import/{}", import.id))
+        .acting_as(&user)
+        .await
+        .assert_session_has(
+            "errors.default.import",
+            json!(["The undo could not be started. Try again."]),
+        );
+
+    let import = import.fresh().await?.expect("the import");
+    assert_eq!(import.status, ImportStatus::Completed);
+    assert!(import.is_undoable());
+    assert!(!undo_is_locked(&import).await?);
 
     Ok(())
 }

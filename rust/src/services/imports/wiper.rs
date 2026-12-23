@@ -28,7 +28,7 @@ pub async fn wipe(import: &Import) -> laravel::Result<Value> {
         .await?;
 
     let wiped = json!({ "accounts": account_ids.len(), "transactions": purge(&account_ids).await? });
-    tracing::info!(import_id = %import.id, user_id = %import.user_id, %wiped, "Full import wiped the manual accounts");
+    super::log!(info, import, accounts = %wiped["accounts"], transactions = %wiped["transactions"], "Full import wiped the manual accounts");
 
     Ok(wiped)
 }

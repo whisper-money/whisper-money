@@ -406,7 +406,8 @@
     },
     "tests/Feature/AdminTest.php::every curated command exists in the artisan registry": {
         "class": "in-process",
-        "reason": "reads PHP's Artisan registry in the test process; 11 of the 18 curated commands are not ported yet, so POST /admin/run is marked partial"
+        "reason": "reads PHP's Artisan registry in the test process; ported to cargo test",
+        "rust_port": "admin::commands::every_curated_command_exists"
     },
     "tests/Feature/AdminTest.php::pages outside admin do not count integration requests": {
         "class": "in-process",
@@ -5462,7 +5463,13 @@
     },
     "tests/Feature/FullImport/FullImportObservabilityTest.php::it logs a failed undo and keeps its reason away from the client": {
         "class": "in-process",
-        "reason": "runs UndoImportJob::failed() in PHP and reads PHP's log events"
+        "reason": "runs the job's failed() and reads PHP's log in the test process; ported to cargo test, where the kept reason is the fixed one failure_reason() gives any error but the importer's own",
+        "rust_port": "it_logs_a_failed_undo_and_frees_it_to_be_tried_again"
+    },
+    "tests/Feature/FullImport/FullImportObservabilityTest.php::it logs an undo when it is requested and when it is done": {
+        "class": "in-process",
+        "reason": "reads PHP's log in the test process; ported to cargo test",
+        "rust_port": "it_logs_an_undo_when_it_is_requested_and_when_it_is_done"
     },
     "tests/Feature/FullImport/FullImportRunTest.php::it archives the new accounts marked to, with their movements and balances": {
         "class": "portable",
@@ -5527,6 +5534,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_puts_the_import_back_as_it_was_when_the_undo_fails"
+    },
+    "tests/Feature/FullImport/FullImportUndoTest.php::it puts the import back when the undo cannot be queued": {
+        "class": "in-process",
+        "reason": "mocks the bus in the test process; ported to cargo test",
+        "rust_port": "it_puts_the_import_back_when_the_undo_cannot_be_queued"
     },
     "tests/Feature/FullImport/FullImportUndoTest.php::it tells the history an undo broke off, and lets it be tried again": {
         "class": "in-process",
@@ -12082,6 +12094,11 @@
         "reason": "warms PHP's in-memory cache with Stripe's invoice, which never reaches the Rust server; ported to cargo test, where the cross-check covers every threshold",
         "rust_port": "the_banner_reads_the_figures_php_cached"
     },
+    "tests/Feature/Subscriptions/TrialEndingBannerTest.php::a user it does not apply to costs no query for it": {
+        "class": "in-process",
+        "reason": "counts PHP's query log; ported to cargo test",
+        "rust_port": "a_user_it_does_not_apply_to_costs_no_query_for_it"
+    },
     "tests/Feature/Subscriptions/UpcomingChargeTest.php::a failed preview is no charge, and is not asked again right away": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/trial.rs; the same figures, kept and refreshed the same way",
@@ -12371,6 +12388,21 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/widget_writes_parity.rs compares last_error/last_error_at rows; widget-writes-by-php.php random revisions, 11 stale reports in fixture",
         "covered_by": "widget_error_reports_and_state_writes_answer_as_php_does"
+    },
+    "tests/Performance/PageQueryCountTest.php::a client-side visit holding the shared lists does not resolve them again": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dashboard_page.rs; the same test measures it too",
+        "covered_by": "the_dashboard_keeps_to_phps_query_ceilings_however_many_accounts"
+    },
+    "tests/Performance/PageQueryCountTest.php::dashboard page does not exceed query threshold": {
+        "class": "in-process",
+        "reason": "counts PHP's query log; ported to cargo test",
+        "rust_port": "the_dashboard_keeps_to_phps_query_ceilings_however_many_accounts"
+    },
+    "tests/Performance/PageQueryCountTest.php::dashboard query count does not scale with number of accounts": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/dashboard_page.rs; the same test measures it too",
+        "covered_by": "the_dashboard_keeps_to_phps_query_ceilings_however_many_accounts"
     },
     "tests/Unit/AccountNameFormatterTest.php::it falls back to the caller last of all": {
         "class": "in-process",

@@ -14,9 +14,7 @@ use crate::services::forecast::backtest::{percent, ratio, series};
 /// happened 1, 3 and 6 months later, next to two baselines (a flat balance and the 3-month
 /// average net flow). It only reads, so it can run against production, and prints aggregate
 /// figures only: a row with fewer than `--min-count` observations is left out.
-// @parity command:forecast:backtest partial
-// Missing: the cache stays on the configured store (the framework can't swap it at runtime: the
-// queue and mail are faked in memory). The progress bar is drawn on stderr.
+// @parity command:forecast:backtest
 #[command("forecast:backtest")]
 pub async fn backtest_forecast(
     /// The database connection to read; the default one when left out

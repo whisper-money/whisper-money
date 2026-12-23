@@ -73,9 +73,7 @@ struct Listed {
 }
 
 /// The dashboard with the board's drawer open on top of it.
-///
-/// Partial as the dashboard is (A10b).
-// @parity route:GET /integration-requests partial
+// @parity route:GET /integration-requests
 pub async fn index(user: Authenticated<User>, selection: Query<dashboard::show::Selection>) -> laravel::Result<Page> {
     Ok(dashboard::show(user, selection)
         .await?
