@@ -234,7 +234,7 @@ async fn groups(
 /// Fails when the rows or the rates can't be read.
 pub async fn summary(user_id: Uuid, currency: &str, period: Period, previous: Period) -> laravel::Result<Value> {
     let window = Transaction::user_id.eq(user_id)
-        & Transaction::transaction_date.between(previous.from.date(), period.to.date());
+        & Transaction::transaction_date.between(previous.transaction_days().0, period.transaction_days().1);
     let compared = compared(window, currency, period, previous).await?;
 
     Ok(json!({
@@ -309,8 +309,8 @@ async fn grouped_rows(window: Condition, currency: &str, bucket: Bucket) -> lara
         Bucket::Unsplit => db::raw!("null"),
         Bucket::Month => db::raw!("date_format(transactions.transaction_date, '%Y-%m')"),
         Bucket::Compared(period, previous) => {
-            let (current_from, current_to) = (period.from.date(), period.to.date());
-            let (previous_from, previous_to) = (previous.from.date(), previous.to.date());
+            let (current_from, current_to) = period.transaction_days();
+            let (previous_from, previous_to) = previous.transaction_days();
             db::raw!(
                 "case when transactions.transaction_date between {current_from} and {current_to} then 'current' \
                  when transactions.transaction_date between {previous_from} and {previous_to} then 'previous' end"

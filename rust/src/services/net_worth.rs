@@ -4,6 +4,7 @@
 //! `report()` is the public API's net worth.
 
 use laravel::db::Condition;
+use laravel::time::ToSpan;
 use laravel::time::civil::{Date, DateTime};
 use serde_json::{Value, json};
 
@@ -163,12 +164,24 @@ pub async fn evolution(
 ///
 /// Fails when the accounts, balances or exchange rates can't be read.
 pub async fn for_range(user: &User, period: Period, daily: bool, unknown_as_null: bool) -> laravel::Result<Value> {
-    let (from, to) = (period.from.date(), period.to.date());
+    let last = match period.to.date() {
+        _ if daily => period.last_whole_day(),
+        // `to`'s month starts, on its own clock, before it does on `from`'s.
+        last if period.ahead() < 0 => last.first_of_month().saturating_sub(1.day()),
+        last => last,
+    };
+    let mut evolution = evolution(user, period.from.date(), last, daily, unknown_as_null).await?;
+    for point in evolution["data"].as_array_mut().into_iter().flatten() {
+        // Each point ends its day or month on `from`'s clock.
+        if let Some(ends_at) = point["timestamp"].as_i64().filter(|_| period.offset() != 0) {
+            point["timestamp"] = json!(ends_at - period.offset());
+        }
+    }
 
     Ok(json!({
         "granularity": if daily { "daily" } else { "monthly" },
         "current": totals(user, period).await?,
-        "evolution": evolution(user, from, to, daily, unknown_as_null).await?,
+        "evolution": evolution,
     }))
 }
 

@@ -97,7 +97,7 @@ async fn for_period(user_id: Uuid, period: Period) -> laravel::Result<Vec<LabelS
         .filter(
             Transaction::user_id.eq(user_id)
                 & Transaction::not_deleted()
-                & Transaction::transaction_date.between(period.from.date(), period.to.date())
+                & period.transactions()
                 & Transaction::without_archived_account_activity()
                 & expense_side,
         )

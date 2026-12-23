@@ -76,6 +76,18 @@ impl Moment {
         laravel::time::civil::Date::new(year, i8::try_from(self.month).ok()?, i8::try_from(self.day).ok()?).ok()
     }
 
+    /// The wall clock alone, or `None` for a year [`date`](Self::date) can't hold.
+    pub fn wall(&self) -> Option<laravel::time::civil::DateTime> {
+        let time = laravel::time::civil::Time::new(
+            i8::try_from(self.hour).ok()?,
+            i8::try_from(self.minute).ok()?,
+            i8::try_from(self.second).ok()?,
+            i32::try_from(self.micros * 1000).ok()?,
+        );
+
+        Some(self.date()?.to_datetime(time.ok()?))
+    }
+
     /// `format('Y-m-d H:i:s')`.
     pub fn date_time_string(&self) -> String {
         format!(

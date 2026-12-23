@@ -4,7 +4,6 @@
 use laravel::db::{self, col};
 use laravel::model::Relation;
 use laravel::str::Uuid;
-use laravel::time::civil::Date;
 use serde_json::{Map, Value, json};
 
 use crate::enums::{BudgetPeriodType, CashflowBlock};
@@ -72,7 +71,7 @@ async fn open_budget_margins(user: &User, period: Period) -> laravel::Result<Vec
                 Budget::user_id.eq(user.id)
                     & Budget::not_deleted()
                     & Budget::archived_at.is_null()
-                    & Budget::period_type.is_in(period_types_for(from, to)),
+                    & Budget::period_type.is_in(period_types_for(period.days())),
             ) & BudgetPeriod::overlapping(from, to)
                 & BudgetPeriod::covering(user.local_today()),
         )
@@ -133,9 +132,7 @@ async fn spent_by_period(ids: Vec<Uuid>) -> laravel::Result<Vec<(Uuid, i64)>> {
 }
 
 /// The budget period types whose margins a range of this length reserves (`periodTypesFor`).
-fn period_types_for(from: Date, to: Date) -> Vec<BudgetPeriodType> {
-    // Carbon 3's `diffInDays` is signed: a backwards range reads as a short one.
-    let days = i64::from((to - from).get_days()) + 1;
+fn period_types_for(days: i64) -> Vec<BudgetPeriodType> {
     if days > MAX_QUARTER_DAYS {
         return vec![BudgetPeriodType::Yearly];
     }
@@ -156,7 +153,7 @@ fn period_types_for(from: Date, to: Date) -> Vec<BudgetPeriodType> {
 /// summary converts `expense`, so it is an exact part of it (`budgetedExpense`). The rows are the
 /// ones the transactions list shows for the block.
 async fn budgeted_expense(user: &User, period: Period, block: CashflowBlock) -> laravel::Result<i64> {
-    let rows = cashflow_block::condition(block, user.id, period.from.date(), period.to.date()).await?;
+    let rows = cashflow_block::condition(block, user.id, period).await?;
     let transactions = Transaction::query()
         .filter(rows & Transaction::not_deleted())
         .with(Transaction::account)
