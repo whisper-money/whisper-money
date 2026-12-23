@@ -21,7 +21,7 @@ const statusConfig: Record<
         variant: 'warning',
     },
     pending: {
-        label: 'Pending',
+        label: 'Not authorized',
         variant: 'secondary',
     },
     expired: {

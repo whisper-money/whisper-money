@@ -3,6 +3,7 @@ import { LucideIcon } from 'lucide-react';
 import { ReactNode } from 'react';
 import { CurrencyCode, CurrencyOption } from './account';
 import {
+    BankingConnection,
     BankingConnectionActionReason,
     BankingConnectionUserAction,
 } from './banking';
@@ -317,6 +318,10 @@ export interface SharedData {
     /** Whether the header offers its own add-transaction button. */
     showHeaderAddTransaction: boolean;
     bankConnectionIssues: BankConnectionIssue[];
+    bankingConnections: Pick<
+        BankingConnection,
+        'id' | 'aspsp_name' | 'provider' | 'status'
+    >[];
     locale: string;
     translations: Record<string, string>;
     currencies: {

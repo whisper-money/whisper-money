@@ -224,11 +224,13 @@ export default function AccountsIndex({
                     <EmptyState>
                         <EmptyStateHeader>
                             <EmptyStateTitle>
-                                {__('No accounts yet')}
+                                {archivedAccounts.length > 0
+                                    ? __('No active accounts')
+                                    : __('No accounts yet')}
                             </EmptyStateTitle>
                             <EmptyStateDescription>
                                 {__(
-                                    'Create your first account here: connect it to sync automatically, or add it by hand.',
+                                    'Create an account here: connect it to sync automatically, or add it by hand.',
                                 )}
                             </EmptyStateDescription>
                         </EmptyStateHeader>

@@ -1,11 +1,25 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { useAccountConnection } from '@/hooks/use-account-connection';
+import {
+    type AccountConnection,
+    useAccountConnection,
+} from '@/hooks/use-account-connection';
 import { index as connectionsIndex } from '@/routes/settings/connections';
 import type { Account } from '@/types/account';
 import { __ } from '@/utils/i18n';
 import { Link } from '@inertiajs/react';
 import { Link2, TriangleAlertIcon } from 'lucide-react';
+
+const stateBadges: Record<
+    AccountConnection['state'],
+    { label: string; variant: 'success' | 'warning' | 'secondary' } | null
+> = {
+    action_required: { label: 'Action required', variant: 'warning' },
+    active: { label: 'Active', variant: 'success' },
+    retrying: { label: 'Retrying', variant: 'secondary' },
+    not_syncing: { label: 'Not syncing', variant: 'secondary' },
+    unknown: null,
+};
 
 interface AccountConnectionProps {
     account: Pick<Account, 'banking_connection_id'>;
@@ -16,7 +30,9 @@ interface AccountConnectionProps {
  * user acts. Nothing otherwise, so a healthy list stays quiet.
  */
 export function AccountConnectionWarning({ account }: AccountConnectionProps) {
-    if (useAccountConnection(account)?.state !== 'action_required') {
+    const connection = useAccountConnection(account);
+
+    if (connection?.state !== 'action_required') {
         return null;
     }
 
@@ -28,7 +44,8 @@ export function AccountConnectionWarning({ account }: AccountConnectionProps) {
         >
             <Link href={connectionsIndex.url()}>
                 <TriangleAlertIcon />
-                {__('Action required')}
+                {__('Action required')}{' '}
+                <span className="sr-only">{connection.bankName}</span>
             </Link>
         </Button>
     );
@@ -42,6 +59,7 @@ export function AccountConnectionStatus({ account }: AccountConnectionProps) {
         return null;
     }
 
+    const badge = stateBadges[connection.state];
     const needsAction = connection.state === 'action_required';
 
     return (
@@ -50,17 +68,12 @@ export function AccountConnectionStatus({ account }: AccountConnectionProps) {
                 <Link2 className="size-4 shrink-0" />
                 {__('Connected to :bank', { bank: connection.bankName })}
             </span>
-            {needsAction && (
-                <Badge variant="warning">{__('Action required')}</Badge>
-            )}
-            {connection.state === 'active' && (
-                <Badge variant="success">{__('Active')}</Badge>
-            )}
+            {badge && <Badge variant={badge.variant}>{__(badge.label)}</Badge>}
             <Button
                 asChild
                 size="sm"
-                variant={needsAction ? 'default' : 'link'}
-                className={needsAction ? undefined : 'px-0'}
+                variant={needsAction ? 'outline' : 'link'}
+                className={needsAction ? 'text-foreground' : 'px-0'}
             >
                 <Link href={connectionsIndex.url()}>
                     {needsAction

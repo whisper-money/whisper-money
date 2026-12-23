@@ -4968,10 +4968,13 @@
     ":count accounts below their minimum": ":count cuentas por debajo de su mínimo",
     "It eases the warning on :account, but doesn't fix it": "Alivia el aviso de :account, pero no lo soluciona",
     "No accounts yet": "Aún no tienes cuentas",
-    "Create your first account here: connect it to sync automatically, or add it by hand.": "Crea aquí tu primera cuenta: conéctala para que se sincronice sola o añádela a mano.",
+    "No active accounts": "No tienes cuentas activas",
+    "Create an account here: connect it to sync automatically, or add it by hand.": "Crea aquí una cuenta: conéctala para que se sincronice sola o añádela a mano.",
     "Connected to :bank": "Conectada a :bank",
     "View connections": "Ver conexiones",
     "Active": "Activa",
+    "Not syncing": "Sin sincronizar",
+    "Not authorized": "Sin autorizar",
     "Setup Required": "Falta configurarla",
     "Revoked": "Revocada"
 }

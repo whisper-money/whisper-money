@@ -7,6 +7,7 @@ import AccountsIndex from './Index';
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
+    Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
     router: { reload: vi.fn(), patch: vi.fn() },
     usePage: () => ({
         props: { locale: 'en-US', auth: { user: { currency_code: 'EUR' } } },
@@ -35,6 +36,20 @@ describe('AccountsIndex', () => {
         expect(screen.getByText('No accounts yet')).toBeInTheDocument();
         expect(screen.queryByText(/Settings/)).not.toBeInTheDocument();
         expect(screen.getAllByText('Create Account')).toHaveLength(1);
+    });
+
+    it('does not claim there are no accounts when they are archived', () => {
+        render(
+            <AccountsIndex
+                accounts={[]}
+                archivedAccounts={[
+                    { id: 'a', name: 'Old', type: 'checking' } as Account,
+                ]}
+            />,
+        );
+
+        expect(screen.getByText('No active accounts')).toBeInTheDocument();
+        expect(screen.queryByText('No accounts yet')).not.toBeInTheDocument();
     });
 
     it('lists the accounts instead of the empty state', () => {

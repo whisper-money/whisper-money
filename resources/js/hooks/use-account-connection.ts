@@ -1,7 +1,6 @@
 import { isBankAggregatorProvider } from '@/components/subscription/standard-plan-notice';
-import type { SharedData } from '@/types';
+import type { Auth, BankConnectionIssue, SharedData } from '@/types';
 import type { Account } from '@/types/account';
-import type { BankingConnection } from '@/types/banking';
 import { usePage } from '@inertiajs/react';
 
 /** Mirrors `HandleInertiaRequests::BANK_CONNECTION_ISSUES_LIMIT`. */
@@ -14,7 +13,8 @@ export interface AccountConnection {
      * call it: `bankConnectionIssues` is capped and leaves out what the plan
      * does not sync, so missing from it is no proof of health.
      */
-    state: 'action_required' | 'active' | 'unknown';
+    state:
+        'action_required' | 'active' | 'retrying' | 'not_syncing' | 'unknown';
 }
 
 /** The connection behind an account and its state; null for a manual account. */
@@ -28,41 +28,49 @@ export function useAccountConnection(
         return null;
     }
 
-    const connection = (
-        bankingConnections as
-            | Pick<
-                  BankingConnection,
-                  'id' | 'aspsp_name' | 'provider' | 'status'
-              >[]
-            | undefined
-    )?.find(({ id }) => id === account.banking_connection_id);
+    const connection = bankingConnections?.find(
+        ({ id }) => id === account.banking_connection_id,
+    );
 
     if (!connection) {
         return null;
     }
 
-    const issues = bankConnectionIssues ?? [];
-    const syncedByPlan =
-        auth.hasProPlan &&
-        !(
-            auth.bankAggregatorLocked &&
-            isBankAggregatorProvider(connection.provider)
-        );
+    return {
+        bankName: connection.aspsp_name,
+        state: connectionState(connection, bankConnectionIssues ?? [], auth),
+    };
+}
 
-    let state: AccountConnection['state'] = 'unknown';
-
-    if (
-        issues.some(({ id }) => id === connection.id) ||
-        (syncedByPlan && connection.status === 'expired')
-    ) {
-        state = 'action_required';
-    } else if (
-        syncedByPlan &&
-        connection.status === 'active' &&
-        issues.length < ISSUES_LIMIT
-    ) {
-        state = 'active';
+function connectionState(
+    connection: SharedData['bankingConnections'][number],
+    issues: BankConnectionIssue[],
+    auth: Auth,
+): AccountConnection['state'] {
+    if (issues.some(({ id }) => id === connection.id)) {
+        return 'action_required';
     }
 
-    return { bankName: connection.aspsp_name, state };
+    const lockedByPlan =
+        !auth.hasProPlan ||
+        (auth.bankAggregatorLocked &&
+            isBankAggregatorProvider(connection.provider));
+
+    if (lockedByPlan) {
+        return 'not_syncing';
+    }
+
+    if (connection.status === 'expired') {
+        return 'action_required';
+    }
+
+    if (issues.length >= ISSUES_LIMIT) {
+        return 'unknown';
+    }
+
+    if (connection.status === 'error') {
+        return 'retrying';
+    }
+
+    return connection.status === 'active' ? 'active' : 'unknown';
 }

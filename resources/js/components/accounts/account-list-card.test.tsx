@@ -151,7 +151,7 @@ describe('AccountListCard connection', () => {
         );
 
         expect(
-            screen.getByRole('link', { name: 'Action required' }),
+            screen.getByRole('link', { name: 'Action required BBVA' }),
         ).toHaveAttribute('href', '/settings/connections');
     });
 
@@ -171,7 +171,7 @@ describe('AccountListCard connection', () => {
         );
 
         expect(
-            screen.queryByRole('link', { name: 'Action required' }),
+            screen.queryByRole('link', { name: /Action required/ }),
         ).not.toBeInTheDocument();
     });
 });

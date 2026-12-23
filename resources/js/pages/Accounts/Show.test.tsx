@@ -251,6 +251,9 @@ describe('AccountShow', () => {
             status: 'active',
         };
         const issue = { id: 'conn-1', aspsp_name: 'BBVA' };
+        const fullListOfIssues = Array.from({ length: 10 }, (_, index) => ({
+            id: `other-${index}`,
+        }));
         const connectedAccount = {
             ...baseAccount,
             banking_connection_id: 'conn-1',
@@ -286,29 +289,37 @@ describe('AccountShow', () => {
             expect(screen.queryByText('Active')).not.toBeInTheDocument();
         });
 
+        it('asks for action on an expired connection past the end of the list', () => {
+            renderConnected({
+                bankingConnections: [{ ...connection, status: 'expired' }],
+                bankConnectionIssues: fullListOfIssues,
+            });
+
+            expect(screen.getByText('Action required')).toBeInTheDocument();
+        });
+
         it.each([
             [
+                'Not syncing',
                 'the plan is off',
                 { auth: { hasProPlan: false, bankAggregatorLocked: false } },
             ],
             [
+                'Not syncing',
                 'the plan leaves banks out',
                 { auth: { hasProPlan: true, bankAggregatorLocked: true } },
             ],
             [
-                'the list of issues is full',
-                {
-                    bankConnectionIssues: Array.from(
-                        { length: 10 },
-                        (_, index) => ({ id: `other-${index}` }),
-                    ),
-                },
-            ],
-            [
+                'Retrying',
                 'the last sync failed',
                 { bankingConnections: [{ ...connection, status: 'error' }] },
             ],
-        ])('claims no state when %s', (_reason, props) => {
+            [
+                null,
+                'the list of issues is full',
+                { bankConnectionIssues: fullListOfIssues },
+            ],
+        ])('says %s rather than active when %s', (label, _reason, props) => {
             renderConnected(props);
 
             expect(screen.getByText('Connected to BBVA')).toBeInTheDocument();
@@ -316,6 +327,9 @@ describe('AccountShow', () => {
             expect(
                 screen.queryByText('Action required'),
             ).not.toBeInTheDocument();
+            if (label) {
+                expect(screen.getByText(label)).toBeInTheDocument();
+            }
         });
 
         it('says nothing about connections on a manual account', () => {
