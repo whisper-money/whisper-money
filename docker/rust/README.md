@@ -50,8 +50,8 @@ PHP's values:
 | `QUEUE_CONNECTION` | `database` | `database` | |
 
 The image sets Rust's values, so removing the variables works too. `templates/coolify/whisper-money.yaml`
-has Redis's in the compose file itself: with it, edit the file. It also sets `SERVER_PORT=80`,
-`SERVER_HOST=0.0.0.0` and `INERTIA_SSR=true`.
+has Redis's in the compose file itself: with it, edit the file. The image also
+sets `SERVER_PORT=80`, `SERVER_HOST=0.0.0.0` and `INERTIA_SSR=true`.
 
 - In production, Rust answers `400` to hosts that aren't `APP_URL`'s or its subdomains (`/up` aside).
 - `REDIS_HOST` and `REDIS_PORT` aren't read, nor are nginx's and php-fpm's settings.
