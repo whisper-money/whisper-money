@@ -69,6 +69,27 @@ impl<'a> Components<'a> {
         self.new_line();
     }
 
+    /// `$this->components->error()`: a red `ERROR` badge, as [`Self::info_badge`].
+    pub fn error_badge(&mut self, message: &str) {
+        if !self.ends_blank {
+            self.console.new_line();
+        }
+        self.console
+            .markup(format!("  <bg=red;fg=white> ERROR </> {}  ", escape_markup(message)));
+        self.new_line();
+    }
+
+    /// `$this->components->task()` once it's done, without the time PHP says it took.
+    pub fn done(&mut self, description: &str) {
+        let dots = self.width.saturating_sub(mb_strwidth(description) + 10);
+        self.console.markup(format!(
+            "  {} <fg=gray>{}</> <fg=green;options=bold>DONE</>",
+            escape_markup(description),
+            ".".repeat(dots)
+        ));
+        self.ends_blank = false;
+    }
+
     /// `$this->components->twoColumnDetail()`: `first` and `second` at either end of a dotted
     /// line as wide as the terminal.
     pub fn two_column_detail(&mut self, first: &str, second: &str) {

@@ -16,6 +16,7 @@ pub mod budgets;
 pub mod categories;
 pub mod demo;
 pub mod drip;
+pub mod failed_jobs;
 pub mod features;
 pub mod forecast;
 pub mod forecast_backtest;

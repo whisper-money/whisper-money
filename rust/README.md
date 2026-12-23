@@ -375,11 +375,16 @@ At the cutover:
    again from Rust (the command or action that queues it), never with `queue:retry`.
 
 Rolling back is the same in reverse: drain Rust's queue before PHP's workers start, since PHP can't
-run Rust's rows. PHP's `failed_jobs` rows stay where they are. Rust's `queue:failed`, `queue:retry`,
-`queue:forget` and `queue:flush` read the framework's columns, not PHP's, so they list nothing, and a
-job that failed on Rust is retried by dispatching it again: porting those commands over PHP's
-columns is left to the cutover preparation (F4). Until then, read the table with SQL. Job batches (`job_batches`) aren't used by
-the PHP app, and the framework's batch tables differ from PHP's, so there are none in Rust either.
+run Rust's rows. PHP's `failed_jobs` rows stay where they are.
+
+Rust's `queue:failed`, `queue:retry`, `queue:forget` and `queue:flush` (`src/console/failed_jobs.rs`)
+work over PHP's `failed_jobs` columns and answer as PHP's do, for the rows of both backends, except
+that `queue:retry` leaves a row PHP queued where it is, says so and exits with 1, as no Rust worker
+can run it. PHP's `queue:retry` has no such guard: don't give it a Rust row. `--range` isn't ported: it
+picks numeric ids, and failed jobs go by their `uuid`.
+
+Job batches (`job_batches`) aren't used by the PHP app, and the framework's batch tables differ from
+PHP's, so there are none in Rust either.
 
 ### The schedule
 

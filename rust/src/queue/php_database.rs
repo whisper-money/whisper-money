@@ -13,8 +13,12 @@
 
 use std::time::Duration;
 
+use laravel::config;
+use laravel::config::DriverSettings;
+use laravel::config::queue::{ConnectionConfig, Queue};
 use laravel::db::{self, Builder, Expr, Values, col, values};
 use laravel::queue::{Driver, Failed, QueueSizes, Reservation, ReservedJob};
+use laravel::time::Timestamp;
 use serde_json::Value;
 
 use crate::services::error_tracking::without_scope;
@@ -43,6 +47,124 @@ pub struct PhpDatabaseQueue {
 }
 
 impl PhpDatabaseQueue {
+    /// The connection `config/queue.php` names `name`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when no connection of this driver has that name.
+    ///
+    /// # Panics
+    ///
+    /// Panics outside an application context.
+    pub fn configured(name: &str) -> laravel::Result<Self> {
+        let config = config();
+        let queue = config.section::<Queue>();
+        let Some(ConnectionConfig::Custom(connection)) = queue.connections.get(name) else {
+            return Err(laravel::Error::msg(format!(
+                "the `{name}` queue connection doesn't keep its jobs in PHP's tables"
+            )));
+        };
+        let settings = DriverSettings::downcast::<Settings>(connection.settings.as_ref(), "the queue connection")?;
+
+        Ok(Self {
+            name: name.to_owned(),
+            settings: settings.clone(),
+        })
+    }
+
+    /// `DatabaseUuidFailedJobProvider::all`, the latest first, of one queue or of all.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be read.
+    pub async fn failed(&self, queue: Option<&str>) -> laravel::Result<Vec<FailedJob>> {
+        let rows: Vec<FailedColumns> = self
+            .failed_jobs()
+            .select(FAILED_COLUMNS)
+            .when_some(queue, |jobs, queue| jobs.filter(col("queue").eq(queue)))
+            .order_by(col("id").desc())
+            .get()
+            .await?;
+
+        Ok(rows.into_iter().map(FailedJob::from).collect())
+    }
+
+    /// `DatabaseUuidFailedJobProvider::ids`, the latest first.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be read.
+    pub async fn failed_ids(&self, queue: Option<&str>) -> laravel::Result<Vec<String>> {
+        self.failed_jobs()
+            .when_some(queue, |jobs, queue| jobs.filter(col("queue").eq(queue)))
+            .order_by(col("id").desc())
+            .pluck("uuid")
+            .await
+    }
+
+    /// `DatabaseUuidFailedJobProvider::find`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be read.
+    pub async fn find_failed(&self, uuid: &str) -> laravel::Result<Option<FailedJob>> {
+        let row: Option<FailedColumns> = self
+            .failed_jobs()
+            .select(FAILED_COLUMNS)
+            .filter(col("uuid").eq(uuid))
+            .first()
+            .await?;
+
+        Ok(row.map(FailedJob::from))
+    }
+
+    /// `DatabaseUuidFailedJobProvider::forget`: whether there was one.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be written.
+    pub async fn forget_failed(&self, uuid: &str) -> laravel::Result<bool> {
+        Ok(self.failed_jobs().filter(col("uuid").eq(uuid)).delete().await? > 0)
+    }
+
+    /// `DatabaseUuidFailedJobProvider::flush`: those that failed up to `until`, of one queue or of all.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be written.
+    pub async fn flush_failed(&self, until: Option<Timestamp>, queue: Option<&str>) -> laravel::Result<()> {
+        self.failed_jobs()
+            .when_some(until, |jobs, until| jobs.filter(col("failed_at").le(until)))
+            .when_some(queue, |jobs, queue| jobs.filter(col("queue").eq(queue)))
+            .delete()
+            .await?;
+
+        Ok(())
+    }
+
+    /// Queues a job this backend failed again, as `queue:retry` does: due now, its attempts and the
+    /// window of its `retry_until` starting over. The two writes are one transaction, so a job is
+    /// never queued twice or lost.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the payload isn't one Rust queued or the tables can't be written.
+    pub async fn retry(&self, job: &FailedJob) -> laravel::Result<()> {
+        let mut payload: Value = serde_json::from_str(&job.payload)?;
+        payload["dispatched_at"] = unix_now().into();
+
+        db::transaction(async |_| {
+            if self.forget_failed(&job.uuid).await? {
+                self.jobs()
+                    .insert(row(&job.queue, payload.to_string(), Duration::ZERO))
+                    .await?;
+            }
+
+            Ok(())
+        })
+        .await
+    }
+
     fn jobs(&self) -> Builder {
         db::table(self.settings.table.as_str()).when_some(self.settings.connection.clone(), Builder::connection)
     }
@@ -248,6 +370,59 @@ impl ReservedJob for ReservedRow {
             Ok(Failed::Kept)
         })
         .await
+    }
+}
+
+const FAILED_COLUMNS: [&str; 5] = ["uuid", "connection", "queue", "payload", "failed_at"];
+
+type FailedColumns = (String, String, String, String, Timestamp);
+
+/// A row of `failed_jobs`, whichever backend wrote it.
+pub struct FailedJob {
+    pub uuid: String,
+    pub connection: String,
+    pub queue: String,
+    pub payload: String,
+    pub failed_at: Timestamp,
+}
+
+impl From<FailedColumns> for FailedJob {
+    fn from((uuid, connection, queue, payload, failed_at): FailedColumns) -> Self {
+        Self {
+            uuid,
+            connection,
+            queue,
+            payload,
+            failed_at,
+        }
+    }
+}
+
+impl FailedJob {
+    /// `ListFailedCommand::extractJobName`: the job PHP's `displayName` names, or the payload's own
+    /// `job`, which is what a job queued by Rust has.
+    #[must_use]
+    pub fn class(&self) -> String {
+        let Ok(payload) = serde_json::from_str::<Value>(&self.payload) else {
+            return String::new();
+        };
+        let name = |field: &str| payload.get(field)?.as_str().filter(|name| !name.is_empty());
+        let command = payload.pointer("/data/command").and_then(Value::as_str);
+        let class = match command {
+            Some(command) => name("displayName")
+                .or_else(|| command.split('"').nth(1).filter(|class| !class.is_empty()))
+                .or_else(|| name("job")),
+            None => name("job"),
+        };
+
+        class.unwrap_or_default().to_owned()
+    }
+
+    /// Whether Rust queued it, and so its workers can run it.
+    #[must_use]
+    pub fn is_rusts(&self) -> bool {
+        serde_json::from_str::<Value>(&self.payload)
+            .is_ok_and(|payload| payload.get("dispatched_at").is_some() && php_job(Some(&payload)).is_none())
     }
 }
 
