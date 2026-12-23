@@ -17,9 +17,11 @@ pub struct RawMessage(pub Bytes);
 // @parity route:POST /mcp/oauth partial
 pub async fn store(request: Request) -> laravel::Result<Response> {
     let user = current_user(&request).await?.or_abort(401)?;
-    let raw = request.extension::<RawMessage>().map(|message| message.0.clone());
+    let RawMessage(raw) = request
+        .extension::<RawMessage>()
+        .ok_or_else(|| laravel::Error::msg("The route lacks `validate_mcp_headers`."))?;
 
-    Ok(match mcp::answer(&raw.unwrap_or_default(), &user).await {
+    Ok(match mcp::answer(raw, &user).await {
         Reply::Accepted => StatusCode::ACCEPTED
             .into_response()
             .with_header("content-type", "application/json"),

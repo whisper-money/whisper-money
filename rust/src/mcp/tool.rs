@@ -52,7 +52,7 @@ impl Tool {
     }
 
     /// `list_spaces` as `List Spaces`.
-    fn title(&self) -> String {
+    pub(super) fn title(&self) -> String {
         self.name
             .split('_')
             .map(|word| {

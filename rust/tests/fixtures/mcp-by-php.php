@@ -63,6 +63,14 @@ $seed = function (User $user, Space $space) use ($pick, $maybe): void {
     $name = fn (int $index): string => $pick(['Ábaco', 'zeta', 'Casa/Hogar', 'Ñu "x"', 'Coffee ☕', 'mid']).($space->personal ? ' ' : ' s').$index;
     $gone = fn (): array => ['deleted_at' => $maybe(12) ? now() : null];
 
+    $categories = [];
+    foreach (range(1, mt_rand(1, 6)) as $index) {
+        $categories[] = Category::factory()->create([
+            ...$owned, ...$gone(),
+            'name' => $name($index),
+            'parent_id' => $categories !== [] && $maybe(40) ? $pick($categories)->id : null,
+        ]);
+    }
     foreach (range(1, mt_rand(1, 5)) as $index) {
         $type = $maybe(45) ? AccountType::CreditCard : $pick(AccountType::cases());
         $account = Account::factory()->create([
@@ -85,20 +93,12 @@ $seed = function (User $user, Space $space) use ($pick, $maybe): void {
             Transaction::factory()->create([
                 ...$owned,
                 'account_id' => $account->id,
-                'category_id' => null,
+                'category_id' => $maybe(60) ? $pick($categories)->id : null,
                 'currency_code' => $account->currency_code,
                 'amount' => mt_rand(-90000, 20000),
                 'transaction_date' => now()->subDays(mt_rand(0, 60))->toDateString(),
             ]);
         }
-    }
-    $categories = [];
-    foreach (range(1, mt_rand(1, 6)) as $index) {
-        $categories[] = Category::factory()->create([
-            ...$owned, ...$gone(),
-            'name' => $name($index),
-            'parent_id' => $categories !== [] && $maybe(40) ? $pick($categories)->id : null,
-        ]);
     }
     $labels = [];
     foreach (range(1, mt_rand(1, 5)) as $index) {

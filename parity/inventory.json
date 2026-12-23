@@ -10875,8 +10875,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/listings.rs:57"
         },
         {
             "id": "mcp:tool:list_achievements",
@@ -10896,8 +10896,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/listings.rs:213"
         },
         {
             "id": "mcp:tool:list_automation_rules",
@@ -10922,8 +10922,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/listings.rs:166"
         },
         {
             "id": "mcp:tool:list_budgets",
@@ -10969,8 +10969,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/listings.rs:104"
         },
         {
             "id": "mcp:tool:list_dashboards",
@@ -11016,8 +11016,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/listings.rs:135"
         },
         {
             "id": "mcp:tool:list_savings_goals",
@@ -11063,8 +11063,8 @@
                     "openWorldHint": false
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/listings.rs:29"
         },
         {
             "id": "mcp:tool:merge_transaction_splits",
@@ -13271,8 +13271,8 @@
                 ],
                 "vendor": "laravel/mcp"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/mcp.rs:44"
         },
         {
             "id": "route:DELETE /mcp/oauth",
@@ -13291,8 +13291,8 @@
                 ],
                 "vendor": "laravel/mcp"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/mcp.rs:44"
         },
         {
             "id": "route:DELETE /oauth/authorize",
@@ -15842,8 +15842,8 @@
                 ],
                 "vendor": "laravel/mcp"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/mcp.rs:44"
         },
         {
             "id": "route:GET /mcp/oauth",
@@ -15862,8 +15862,8 @@
                 ],
                 "vendor": "laravel/mcp"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/mcp.rs:44"
         },
         {
             "id": "route:GET /newsletters/open/{recipientId}",
@@ -19686,8 +19686,8 @@
                 ],
                 "vendor": "laravel/mcp"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/mcp.rs:18"
         },
         {
             "id": "route:POST /mcp/oauth",
@@ -19713,7 +19713,7 @@
                 "vendor": "laravel/mcp"
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/mcp.rs:10"
+            "rust_ref": "rust/src/http/handlers/mcp.rs:18"
         },
         {
             "id": "route:POST /notifications/read-all",

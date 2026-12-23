@@ -10135,5 +10135,85 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/console_commands/bank_logo.rs; both questions asked and the logo stored",
         "covered_by": "bank_logo::asks_for_the_bank_and_the_url_it_is_not_given"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it allows read tools for a user on a paid plan": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; every tool answers with subscriptions off",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it rejects a space id the user cannot access": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; other people's space ids are refused",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it lists the user's accounts for the space": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; the same rows, byte for byte",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it presents the credit limit and what is left of it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; cards with a limit and no statement dates",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it lists the user's categories for the space": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; the same rows, byte for byte",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it tells the agent on the accounts tool that nothing moves money": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; tools/list compares every description",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it lists the user's automation rules with their actions": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; rules with a category, a priority and labels",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it never exposes another user's automation rules": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; another member's rules in a shared space",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it lists the medals a reader has earned alongside the ones still to come": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; earned, next and locked medals",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it names the next rung of a track and keeps the ones past it to itself": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; earned, next and locked medals",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it never exposes another user's medals": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; another member's medals",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpOwnRowsTest.php::it lists only the caller's own accounts of a shared space": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; both members have rows in the shared space",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpOwnRowsTest.php::it lists only the caller's own categories and labels of a shared space": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_parity.rs; both members have rows in the shared space",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it blocks read tools when subscriptions are enabled and the user has no paid plan": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "blocks_read_tools_when_subscriptions_are_enabled_and_the_user_has_no_paid_plan"
+    },
+    "tests/Feature/Mcp/McpUsageMetricsTest.php::it records a row per tool call, named after the tool": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "records_a_row_per_tool_call_named_after_the_tool"
+    },
+    "tests/Feature/Mcp/McpUsageMetricsTest.php::it does not record calls rejected by the plan gate": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp.rs; asserts no row is left",
+        "covered_by": "blocks_read_tools_when_subscriptions_are_enabled_and_the_user_has_no_paid_plan"
     }
 }

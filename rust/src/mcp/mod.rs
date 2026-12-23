@@ -35,6 +35,8 @@ const CACHEABLE_METHODS: [&str; 6] = [
     "resources/read",
 ];
 
+const OTHER_METHODS: [&str; 5] = ["initialize", "ping", "tools/call", "prompts/get", "completion/complete"];
+
 /// What the endpoint answers a message with.
 #[derive(Debug)]
 pub enum Reply {
@@ -73,12 +75,7 @@ async fn result(call: &Call, user: &User) -> Result<Value, RpcError> {
     }
 
     let method = call.method.as_str();
-    if !CACHEABLE_METHODS.contains(&method)
-        && !matches!(
-            method,
-            "initialize" | "ping" | "tools/call" | "prompts/get" | "completion/complete"
-        )
-    {
+    if !CACHEABLE_METHODS.contains(&method) && !OTHER_METHODS.contains(&method) {
         return Err(not_found());
     }
     let arguments = call.arguments()?;
@@ -107,7 +104,8 @@ async fn result(call: &Call, user: &User) -> Result<Value, RpcError> {
         "prompts/list" => pagination::page(call, "prompts", Vec::new()),
         "prompts/get" => Err(unknown_prompt(call)?),
         "completion/complete" => Err(call.error(METHOD_NOT_FOUND, "Server does not support completions capability.")),
-        _ => Ok(json!({})),
+        "ping" => Ok(json!({})),
+        _ => Err(not_found()),
     }
 }
 
@@ -243,4 +241,32 @@ fn encode(message: &Value) -> String {
             ..Flags::default()
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_instructions_are_the_ones_php_gives() {
+        let php = include_str!("../../../app/Mcp/Servers/WhisperMoneyServer.php");
+        let heredoc = php
+            .split_once("#[Instructions(<<<'MARKDOWN'\n")
+            .and_then(|(_, rest)| rest.split_once("\nMARKDOWN"))
+            .map(|(heredoc, _)| heredoc);
+
+        assert_eq!(heredoc, Some(INSTRUCTIONS.trim_end()));
+    }
+
+    #[test]
+    fn each_tool_is_described_as_in_php() {
+        for tool in tools::ALL {
+            let class = tool.title().replace(' ', "");
+            let path = format!("{}/../app/Mcp/Tools/{class}.php", env!("CARGO_MANIFEST_DIR"));
+            let php = std::fs::read_to_string(&path).expect(&path);
+            let description = format!("#[Description('{}')]", tool.description.replace('\'', "\\'"));
+
+            assert!(php.contains(&description), "{}", tool.name);
+        }
+    }
 }

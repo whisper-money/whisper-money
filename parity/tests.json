@@ -35624,9 +35624,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_parity.rs; both members have rows in the shared space"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/Mcp/McpOwnRowsTest.php::it lists only the caller's own categories and labels of a shared space",
@@ -35635,9 +35637,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_parity.rs; both members have rows in the shared space"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/Mcp/McpOwnRowsTest.php::it lists, changes, applies and deletes only the caller's own automation rules, with their own category and labels",
@@ -35938,9 +35942,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_parity.rs; every tool answers with subscriptions off"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it blocks read tools when subscriptions are enabled and the user has no paid plan",
@@ -35950,9 +35956,10 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "blocks_read_tools_when_subscriptions_are_enabled_and_the_user_has_no_paid_plan"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it filters transactions by label id",
@@ -36028,9 +36035,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_parity.rs; earned, next and locked medals"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it lists the user's accounts for the space",
@@ -36039,9 +36048,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_parity.rs; the same rows, byte for byte"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it lists the user's automation rules with their actions",
@@ -36050,9 +36061,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_parity.rs; rules with a category, a priority and labels"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it lists the user's categories for the space",
@@ -36061,9 +36074,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_parity.rs; the same rows, byte for byte"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it names the next rung of a track and keeps the ones past it to itself",
@@ -36072,9 +36087,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_parity.rs; earned, next and locked medals"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it never exposes another user's automation rules",
@@ -36083,9 +36100,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_parity.rs; another member's rules in a shared space"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it never exposes another user's budgets",
@@ -36105,9 +36124,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_parity.rs; another member's medals"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it never exposes another user's transactions",
@@ -36128,9 +36149,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_parity.rs; cards with a limit and no statement dates"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it presents the next credit card payment",
@@ -36163,9 +36186,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_parity.rs; other people's space ids are refused"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it reports the remaining amount the app shows, ignoring carry-over",
@@ -36229,9 +36254,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_parity.rs; tools/list compares every description"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/Mcp/McpUsageMetricsTest.php::it does not record a write rejected because the token is read-only",
@@ -36252,9 +36279,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp.rs; asserts no row is left"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "blocks_read_tools_when_subscriptions_are_enabled_and_the_user_has_no_paid_plan"
     },
     {
         "id": "tests/Feature/Mcp/McpUsageMetricsTest.php::it records a row per tool call, named after the tool",
@@ -36263,9 +36292,10 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "records_a_row_per_tool_call_named_after_the_tool"
     },
     {
         "id": "tests/Feature/Mcp/McpUsageMetricsTest.php::it reports nothing when there is no usage in the window",

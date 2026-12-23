@@ -52,7 +52,7 @@ async fn send(app: &Application, call: &Value) -> Value {
         .expect("the body");
     let method: Method = text(call, "method").parse().expect("a method");
     let mut request = app
-        .request(method, &format!("https://app.whisper.test{}", text(call, "path")))
+        .request(method, format!("https://app.whisper.test{}", text(call, "path")))
         .header("Content-Type", "application/json")
         .body(raw);
     for (name, value) in call["headers"].as_object().expect("headers") {

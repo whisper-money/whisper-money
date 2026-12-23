@@ -18,7 +18,7 @@ async fn call(app: &Application, user: &User, tool: &str) -> laravel::Result<Val
         .post("/mcp")
         .header("Accept", "application/json, text/event-stream")
         .header("Authorization", format!("Bearer {token}"))
-        .json(&json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": tool } }))
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": tool } }))
         .await;
     response.assert_ok();
     let answer: Value = serde_json::from_str(&response.text()).expect("JSON");
