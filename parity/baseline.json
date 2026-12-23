@@ -283,6 +283,7 @@
         "tests/Feature/AccountControllerTest.php::accounts index only shows user accounts",
         "tests/Feature/AccountControllerTest.php::accounts index returns accounts grouped by type",
         "tests/Feature/AccountControllerTest.php::accounts index serializes the standard account field set without sensitive columns",
+        "tests/Feature/AccountControllerTest.php::archiving a connected account detaches it and revokes a connection nothing else uses",
         "tests/Feature/AccountControllerTest.php::archiving a connected account keeps the connection alive for its other accounts",
         "tests/Feature/AccountControllerTest.php::archiving an account records the day it happened, and unarchiving clears it",
         "tests/Feature/AccountControllerTest.php::archiving leaves the dashboard visibility flag alone",

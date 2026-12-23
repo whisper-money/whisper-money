@@ -177,11 +177,7 @@ pub async fn update(
         edit.await?;
     }
 
-    let mut changed = changed_columns(&original, &transaction);
-    if day_rewritten && !changed.contains(&"transaction_date") {
-        changed.retain(|column| *column != "updated_at");
-        changed.extend(["transaction_date", "updated_at"]);
-    }
+    let changed = written_columns(&original, &transaction, day_rewritten);
     if !changed.is_empty() {
         TransactionUpdated {
             transaction: transaction.clone(),
@@ -191,17 +187,7 @@ pub async fn update(
         .await?;
     }
 
-    let (before, after) = (
-        BalanceContribution::from(&original),
-        BalanceContribution::from(&transaction),
-    );
-    let balance_updated = if update_balance && day_rewritten && before == after {
-        // PHP moves the balance whenever the date attribute changed, even within its day.
-        let reversed = manual_balance::reverse_deleted(&before).await?;
-        manual_balance::apply_created(&after).await? || reversed
-    } else {
-        update_balance && manual_balance::reapply(&before, &after).await?
-    };
+    let balance_updated = update_balance && move_balance(&original, &transaction, day_rewritten).await?;
 
     Ok((transaction, balance_updated))
 }
@@ -241,6 +227,34 @@ pub async fn categorize(mut transaction: Transaction, category_id: Option<Uuid>)
     .await?;
 
     Ok(transaction)
+}
+
+/// [`changed_columns`], with the date among them when it was written over within its own day.
+#[must_use]
+pub fn written_columns(before: &Transaction, after: &Transaction, day_rewritten: bool) -> Vec<&'static str> {
+    let mut changed = changed_columns(before, after);
+    if day_rewritten && !changed.contains(&"transaction_date") {
+        changed.retain(|column| *column != "updated_at");
+        changed.extend(["transaction_date", "updated_at"]);
+    }
+
+    changed
+}
+
+/// Moves a manual account's balance off the row as it was and onto the row as it is. PHP does it
+/// whenever the date attribute changed, even within its day (`day_rewritten`).
+///
+/// # Errors
+///
+/// Fails when the balances can't be read or written.
+pub async fn move_balance(before: &Transaction, after: &Transaction, day_rewritten: bool) -> laravel::Result<bool> {
+    let (before, after) = (BalanceContribution::from(before), BalanceContribution::from(after));
+    if !day_rewritten || before != after {
+        return manual_balance::reapply(&before, &after).await;
+    }
+    let reversed = manual_balance::reverse_deleted(&before).await?;
+
+    Ok(manual_balance::apply_created(&after).await? || reversed)
 }
 
 /// The columns an edit wrote, by name, `updated_at` with them (`wasChanged()`).

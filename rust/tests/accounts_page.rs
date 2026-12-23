@@ -6,6 +6,7 @@
 use app::enums::{AccountType, BankingConnectionStatus};
 use app::models::concerns::SoftDeletes;
 use app::models::{Account, AccountBalance, AiConsent, BankingConnection, Transaction, User};
+use laravel::http::client as http;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::civil::Date;
@@ -312,8 +313,15 @@ async fn archiving_records_the_moment_and_unarchiving_clears_it(app: Application
     Ok(())
 }
 
-#[laravel::test]
-async fn archiving_a_connected_account_closes_a_connection_nothing_else_uses(app: Application) -> laravel::Result<()> {
+fn app_with_enable_banking() -> Application {
+    crate::support::with_enable_banking(app::testing::configure()).create()
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn archiving_a_connected_account_detaches_it_and_revokes_a_connection_nothing_else_uses(
+    app: Application,
+) -> laravel::Result<()> {
+    let provider = http::fake().with("api.enablebanking.com/sessions/*", json!({}));
     let user = onboarded_user().await?;
     let connection = create!(BankingConnection::factory() { user_id: user.id }).await?;
     let account = create!(Account::factory() {
@@ -336,12 +344,26 @@ async fn archiving_a_connected_account_closes_a_connection_nothing_else_uses(app
     let connection = BankingConnection::find(connection.id).await?.expect("the connection");
     assert!(connection.is_deleted());
     assert_eq!(connection.status, BankingConnectionStatus::Revoked);
+    let sent = provider.sent();
+    let revoked: Vec<_> = sent
+        .iter()
+        .map(|request| (request.method().to_string(), request.url().to_string()))
+        .collect();
+    let session = connection.session_id.expect("a session");
+    assert_eq!(
+        revoked,
+        [(
+            "DELETE".to_owned(),
+            format!("https://api.enablebanking.com/sessions/{session}")
+        )]
+    );
 
     Ok(())
 }
 
 #[laravel::test]
 async fn archiving_a_connected_account_keeps_the_connection_for_its_siblings(app: Application) -> laravel::Result<()> {
+    let provider = http::fake();
     let user = onboarded_user().await?;
     let connection = create!(BankingConnection::factory() { user_id: user.id }).await?;
     let archived = create!(Account::factory() { user_id: user.id, banking_connection_id: connection.id }).await?;
@@ -352,6 +374,7 @@ async fn archiving_a_connected_account_keeps_the_connection_for_its_siblings(app
         .json(json!({ "archived": true }))
         .await
         .assert_redirect();
+    provider.assert_nothing_sent();
 
     assert_eq!(fresh(&archived).await?.banking_connection_id, None);
     assert_eq!(fresh(&sibling).await?.banking_connection_id, Some(connection.id));

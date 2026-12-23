@@ -581,7 +581,7 @@ pub(crate) fn locked_core_field_error(transaction: &Transaction, locked: &[&str]
 /// `transaction_date`. `TransactionWriter::create` hands the date sent to the model as it is:
 /// MySQL reads it into the row, while the model reads it as Eloquent's date cast does (a number
 /// is a Unix timestamp), and answers with that. A date MySQL refuses fails the insert.
-fn created_day(sent: &str) -> laravel::Result<(php_time::Moment, Date)> {
+pub(crate) fn created_day(sent: &str) -> laravel::Result<(php_time::Moment, Date)> {
     let held = php_time::eloquent_date(sent, laravel::now().timestamp()).or_abort(500)?;
 
     Ok((held, mysql_date::stored(sent).or_abort(500)?))

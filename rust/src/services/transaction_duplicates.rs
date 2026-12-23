@@ -4,7 +4,6 @@
 use laravel::db;
 use laravel::prelude::*;
 use laravel::str::Uuid;
-use laravel::time::civil::Date;
 
 use crate::models::Transaction;
 
@@ -25,7 +24,7 @@ pub fn held_rows(account_id: Uuid, except_import_id: Option<Uuid>) -> db::Builde
 /// A row's day, amount and description, lower-cased with every whitespace run (non-breaking
 /// spaces included, as JavaScript's `\s` reads them) collapsed to one space.
 #[must_use]
-pub fn key(day: Date, amount: i64, description: &str) -> String {
+pub fn key(day: impl std::fmt::Display, amount: i64, description: &str) -> String {
     let lowered = description.to_lowercase();
     let words: Vec<&str> = lowered
         .split(|char: char| (char.is_whitespace() && char != '\u{85}') || char == '\u{feff}')

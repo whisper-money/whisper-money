@@ -1,193 +1,289 @@
 //! `App\Http\Controllers\TransactionController`'s single-row writes: `store`, `update` and
 //! `destroy`, which the transactions page, the edit dialog and the importer call as JSON.
 
+use std::collections::HashSet;
+
 use laravel::prelude::*;
 use laravel::str::Uuid;
-use laravel::validation::{InvalidInput, Rule, Rules, Sometimes, ValidRequest, ValidatesRequest};
+use laravel::time::civil::Date;
+use laravel::validation::{Sometimes, ValidatesRequest};
 use serde_json::{Value, json};
 
 use crate::actions::transactions;
 use crate::enums::{CategorySource, TransactionSource};
 use crate::events::{TransactionCreated, TransactionUpdated};
+use crate::http::handlers::api_v1::input::{self, ApiInput, Rule, Validator, int_value, php_string};
+use crate::http::handlers::api_v1::transactions::{balance_asked, created_day};
+use crate::http::handlers::api_v1::{enum_from, enum_values};
 use crate::jobs::banking::RecalculateHistoricalBalancesJob;
-use crate::models::concerns::Archivable;
+use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, AccountBalance, Category, Label, Transaction, TransactionPolicy, User};
-use crate::rules::{StorableDate, TransactionShare, parse_day};
+use crate::rules::TransactionShare;
 use crate::services::ai::override_handler::CategoryOverrideHandler;
 use crate::services::banking::balance_sync;
 use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::forecast::recurring;
 use crate::services::manual_balance::{self, BalanceContribution};
+use crate::support::{mysql_date, php_time};
 
-/// `StoreTransactionRequest`.
-///
-/// Partial: see [`StorableDate`] for the dates it refuses that PHP takes.
-// @parity form-request:App\Http\Requests\StoreTransactionRequest partial
-#[laravel::input]
-pub struct StoreTransaction {
-    #[validate(uuid)]
-    id: Sometimes<String>,
-    #[validate(
-        required.message("The account is required."),
-        invalid = "The selected account does not exist or does not belong to you."
-    )]
-    account_id: Uuid,
-    #[validate(invalid = "The selected category does not exist or does not belong to you.")]
-    category_id: Sometimes<Option<Uuid>>,
-    #[validate(required.message("The description is required."))]
-    description: String,
-    #[validate(
-        required.message("The transaction date is required."),
-        StorableDate.message("The transaction date must be a valid date.")
-    )]
-    transaction_date: String,
-    #[validate(
-        required.message("The amount is required."),
-        invalid = "The amount must be an integer."
-    )]
-    amount: i64,
-    #[validate(
-        required.message("The currency code is required."),
-        min_length(3).message("The currency code must be exactly 3 characters."),
-        max_length(3).message("The currency code must be exactly 3 characters.")
-    )]
-    currency_code: String,
-    notes: Sometimes<Option<String>>,
-    #[validate(max_length(255))]
-    creditor_name: Sometimes<Option<String>>,
-    #[validate(max_length(255))]
-    debtor_name: Sometimes<Option<String>>,
-    /// Text rather than [`TransactionSource`]: a value outside the enum must not stop the
-    /// account and category checks of [`ValidatesRequest::rules`] from running, as PHP reports
-    /// every field at once.
-    #[validate(
-        required.message("The transaction source is required."),
-        one_of(["manually_created", "imported", "enablebanking", "wise"]).message("The selected source is invalid.")
-    )]
-    source: String,
-    #[validate(max_length(255))]
-    external_transaction_id: Option<String>,
-    #[validate(each(uuid))]
-    label_ids: Option<Vec<String>>,
-    update_balance: Option<Value>,
+/// The optional text of a transaction, each at most this long but the notes.
+const MAX_TEXT: i64 = 255;
+pub(super) const LABEL_NOT_OWNED: &str = "One or more selected labels do not exist or do not belong to you.";
+
+/// What the rules look up in the database, read before the fields are checked.
+struct Lookups {
+    account_owned: bool,
+    category_owned: bool,
+    /// The labels sent that are the user's, deleted ones included, as `exists` counts them.
+    labels_owned: HashSet<Uuid>,
+    /// The archived labels sent, whoever's they are, that the row doesn't carry already.
+    labels_archived: Vec<Label>,
 }
 
-impl ValidatesRequest for StoreTransaction {
-    async fn authorize(request: &Request) -> laravel::Result<bool> {
-        request.authenticated().await
+impl Lookups {
+    /// `carried` are the labels the row has before the edit, which it may keep once archived.
+    async fn read(user: &User, input: &ApiInput, carried: &[Uuid]) -> laravel::Result<Self> {
+        let account_owned = match input.get("account_id").and_then(input::uuid_value) {
+            Some(id) => {
+                Account::query()
+                    .filter(Account::id.eq(id) & Account::user_id.eq(user.id))
+                    .exists()
+                    .await?
+            }
+            None => false,
+        };
+        let category_owned = match input.get("category_id").and_then(input::uuid_value) {
+            Some(id) => {
+                Category::query()
+                    .filter(Category::id.eq(id) & Category::user_id.eq(user.id))
+                    .exists()
+                    .await?
+            }
+            None => false,
+        };
+        let label_ids = sent_labels(input);
+        let labels = if label_ids.is_empty() {
+            Vec::new()
+        } else {
+            Label::query().filter(Label::id.is_in(label_ids)).get().await?
+        };
+
+        Ok(Self {
+            account_owned,
+            category_owned,
+            labels_owned: labels
+                .iter()
+                .filter(|label| label.user_id == user.id)
+                .map(|label| label.id)
+                .collect(),
+            labels_archived: labels
+                .into_iter()
+                .filter(|label| label.is_archived() && !label.is_deleted() && !carried.contains(&label.id))
+                .collect(),
+        })
     }
 
-    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
-        let user: User = request.user().await?.or_abort(401)?;
+    /// `userOwned('labels')`.
+    fn label_refusal(&self, value: &Value) -> Option<String> {
+        let owned = input::uuid_value(value).is_some_and(|id| self.labels_owned.contains(&id));
 
-        Ok(rules
-            .field(
-                "account_id",
-                [Rule::exists(Account::id)
-                    .filter(Account::user_id.eq(user.id))
-                    .message("The selected account does not exist or does not belong to you.")],
-            )
-            .field(
-                "category_id",
-                [Rule::exists(Category::id)
-                    .filter(Category::user_id.eq(user.id))
-                    .message("The selected category does not exist or does not belong to you.")],
-            ))
+        (!owned).then(|| LABEL_NOT_OWNED.to_owned())
     }
+
+    /// `AssignableLabel`.
+    fn archived_refusal(&self, value: &Value) -> Option<String> {
+        let id = input::uuid_value(value)?;
+
+        self.labels_archived
+            .iter()
+            .find(|label| label.id == id)
+            .map(Label::archived_message)
+    }
+}
+
+/// The ids of the labels sent, those that are one.
+fn sent_labels(input: &ApiInput) -> Vec<Uuid> {
+    input
+        .list("label_ids")
+        .into_iter()
+        .filter_map(input::uuid_value)
+        .collect()
+}
+
+/// `exists` with its lookup already made, refused with `message`.
+fn owned(found: bool, message: &'static str) -> impl Fn(&Value) -> Option<String> {
+    move |_| (!found).then(|| message.to_owned())
+}
+
+/// A rule's own check under the request's message for it.
+fn worded(check: impl Fn(&Value) -> Option<String>, message: &'static str) -> impl Fn(&Value) -> Option<String> {
+    move |value| check(value).map(|_| message.to_owned())
+}
+
+/// `StoreTransactionRequest`.
+// @parity form-request:App\Http\Requests\StoreTransactionRequest
+async fn validate_store(user: &User, input: &ApiInput) -> laravel::Result<()> {
+    let lookups = Lookups::read(user, input, &[]).await?;
+    let sources = enum_values(&TransactionSource::ALL);
+    let sources: Vec<&str> = sources.iter().map(String::as_str).collect();
+    let account = owned(
+        lookups.account_owned,
+        "The selected account does not exist or does not belong to you.",
+    );
+    let category = owned(
+        lookups.category_owned,
+        "The selected category does not exist or does not belong to you.",
+    );
+    let date = worded(input::date, "The transaction date must be a valid date.");
+    let label = |value: &Value| lookups.label_refusal(value);
+    let archived = |value: &Value| lookups.archived_refusal(value);
+
+    let mut validator = Validator::new(input);
+    for (rule, message) in [
+        ("account_id.required", "The account is required."),
+        ("description.required", "The description is required."),
+        ("transaction_date.required", "The transaction date is required."),
+        ("amount.required", "The amount is required."),
+        ("amount.integer", "The amount must be an integer."),
+        ("currency_code.required", "The currency code is required."),
+        ("currency_code.size", "The currency code must be exactly 3 characters."),
+        ("source.required", "The transaction source is required."),
+    ] {
+        validator.message(rule, message);
+    }
+    validator
+        .field("id", &[Rule::Sometimes, Rule::Check(&input::uuid)])
+        .field("account_id", &[Rule::Required, Rule::Exists(&account)])
+        .field("category_id", &[Rule::Nullable, Rule::Exists(&category)])
+        .field("description", &[Rule::Required, Rule::String])
+        .field(
+            "transaction_date",
+            &[Rule::Required, Rule::Check(&date), Rule::Check(&input::storable_date)],
+        )
+        .field("amount", &[Rule::Required, Rule::Integer])
+        .field("currency_code", &[Rule::Required, Rule::String, Rule::Size(3)]);
+    text_rules(&mut validator);
+    validator
+        .field("source", &[Rule::Required, Rule::OneOf(&sources)])
+        .field(
+            "external_transaction_id",
+            &[Rule::Nullable, Rule::String, Rule::Max(MAX_TEXT)],
+        )
+        .field("label_ids", &[Rule::Nullable, Rule::Array]);
+    // A CSV import brings in history, so a label its rows carry is assigned even when it has been
+    // archived since.
+    let imported = input.text("source") == Some("imported");
+    let mut label_rules = vec![Rule::String, Rule::Check(&input::uuid), Rule::Exists(&label)];
+    if !imported {
+        label_rules.push(Rule::Check(&archived));
+    }
+    validator.items("label_ids", &label_rules).finish()
+}
+
+fn text_rules(validator: &mut Validator<'_>) {
+    validator
+        .field("notes", &[Rule::Nullable, Rule::String])
+        .field("creditor_name", &[Rule::Nullable, Rule::String, Rule::Max(MAX_TEXT)])
+        .field("debtor_name", &[Rule::Nullable, Rule::String, Rule::Max(MAX_TEXT)]);
 }
 
 /// `UpdateTransactionRequest`. The amount, account and currency only change on a row the user typed
-/// in, and the date on anything but a part of a split: [`update`] drops what the row locks, as
-/// PHP's rules leave those fields out.
-///
-/// Partial: a locked field is still type-checked here, where PHP ignores it whatever it holds; and
-/// see [`StorableDate`] for the dates it refuses that PHP takes.
-// @parity form-request:App\Http\Requests\UpdateTransactionRequest partial
-#[laravel::input]
-pub struct UpdateTransaction {
-    #[validate(invalid = "The selected category does not exist.")]
-    category_id: Sometimes<Option<Uuid>>,
-    description: Sometimes<String>,
-    notes: Sometimes<Option<String>>,
-    #[validate(max_length(255))]
-    creditor_name: Sometimes<Option<String>>,
-    #[validate(max_length(255))]
-    debtor_name: Sometimes<Option<String>>,
-    #[validate(each(required, uuid))]
-    label_ids: Sometimes<Option<Vec<String>>>,
-    #[validate(TransactionShare::Numeric, TransactionShare::Between, TransactionShare::Decimals)]
-    ownership_percentage: Sometimes<Option<Value>>,
-    #[validate(StorableDate)]
-    transaction_date: Sometimes<String>,
-    #[validate(invalid = "The selected account id is invalid.")]
-    account_id: Sometimes<Uuid>,
-    #[validate(invalid = "The amount field must be an integer.")]
-    amount: Sometimes<i64>,
-    #[validate(
-        min_length(3).message("The currency code field must be 3 characters."),
-        max_length(3).message("The currency code field must be 3 characters.")
-    )]
-    currency_code: Sometimes<String>,
-    update_balance: Option<Value>,
-}
+/// in, and the date on anything but a part of a split: what the row locks has no rule, so it is
+/// ignored whatever it holds.
+// @parity form-request:App\Http\Requests\UpdateTransactionRequest
+async fn validate_update(user: &User, transaction: &Transaction, input: &ApiInput) -> laravel::Result<()> {
+    let carried: Vec<Uuid> = if sent_labels(input).is_empty() {
+        Vec::new()
+    } else {
+        let carried = transaction.labels().get().await?;
+        carried.iter().map(|label| label.id).collect()
+    };
+    let lookups = Lookups::read(user, input, &carried).await?;
+    let account = owned(lookups.account_owned, "The selected :attribute is invalid.");
+    let category = owned(lookups.category_owned, "The selected category does not exist.");
+    let label = |value: &Value| lookups.label_refusal(value);
+    let archived = |value: &Value| lookups.archived_refusal(value);
+    let [numeric, between, decimals] =
+        TransactionShare::ALL.map(|rule| move |value: &Value| rule.refusal(value).map(str::to_owned));
 
-impl ValidatesRequest for UpdateTransaction {
-    async fn authorize(request: &Request) -> laravel::Result<bool> {
-        request.authenticated().await
-    }
-
-    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
-        let user: User = request.user().await?.or_abort(401)?;
-        let transaction: Transaction = request.model("transaction").await?;
-
-        let rules = rules.field(
-            "category_id",
-            [Rule::exists(Category::id)
-                .filter(Category::user_id.eq(user.id))
-                .message("The selected category does not exist.")],
+    let mut validator = Validator::new(input);
+    validator
+        .field("category_id", &[Rule::Nullable, Rule::Exists(&category)])
+        .field("description", &[Rule::Sometimes, Rule::String]);
+    text_rules(&mut validator);
+    validator.field("label_ids", &[Rule::Nullable, Rule::Array]).field(
+        "ownership_percentage",
+        &[
+            Rule::Nullable,
+            Rule::Check(&numeric),
+            Rule::Check(&between),
+            Rule::Check(&decimals),
+        ],
+    );
+    if !transaction.is_split_part() {
+        validator.field(
+            "transaction_date",
+            &[
+                Rule::Sometimes,
+                Rule::Check(&input::date),
+                Rule::Check(&input::storable_date),
+            ],
         );
-        if !is_manually_editable(&transaction) {
-            return Ok(rules);
-        }
-
-        Ok(rules.field(
-            "account_id",
-            [Rule::exists(Account::id).filter(Account::user_id.eq(user.id))],
-        ))
     }
+    if is_manually_editable(transaction) {
+        validator
+            .field("account_id", &[Rule::Sometimes, Rule::Exists(&account)])
+            .field("amount", &[Rule::Sometimes, Rule::Integer])
+            .field("currency_code", &[Rule::Sometimes, Rule::String, Rule::Size(3)]);
+    }
+    validator
+        .items(
+            "label_ids",
+            &[
+                Rule::Required,
+                Rule::String,
+                Rule::Check(&input::uuid),
+                Rule::Exists(&label),
+                Rule::Check(&archived),
+            ],
+        )
+        .finish()
 }
 
 /// Records a transaction, its labels and, when asked, its move of a manual account's balance. A
 /// row dated inside a connected account's walked balance history queues that walk again.
 // @parity route:POST /transactions
-pub async fn store(
-    Authenticated(user): Authenticated<User>,
-    input: ValidRequest<StoreTransaction>,
-) -> laravel::Result<Response> {
-    let (form, _request) = input.into_parts();
-    let label_ids = form.label_ids.clone().unwrap_or_default();
-    let source: TransactionSource = serde_json::from_value(json!(form.source))?;
-    let archived_allowed = source == TransactionSource::Imported;
-    let labels = owned_labels(&user, &label_ids, &[], archived_allowed).await?;
-    let date = parse_day(&form.transaction_date).or_abort(422)?;
+pub async fn store(Authenticated(user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
+    let input = ApiInput::read(&mut request).await?;
+    validate_store(&user, &input).await?;
+
+    let source: TransactionSource = input.text("source").and_then(enum_from).or_abort(422)?;
+    let sent_date = input.get("transaction_date").map(php_string).unwrap_or_default();
+    let (held, stored_date) = created_day(&sent_date)?;
+    let text = |field: &str| input.text(field).map(str::to_owned);
 
     let mut create = Transaction::create()
         .user_id(user.id)
-        .account_id(form.account_id)
-        .description(form.description.clone())
-        .transaction_date(date)
-        .amount(form.amount)
-        .currency_code(form.currency_code.clone())
+        .account_id(input.get("account_id").and_then(input::uuid_value).or_abort(422)?)
+        .description(text("description").unwrap_or_default())
+        .transaction_date(stored_date)
+        .amount(input.get("amount").map(int_value).unwrap_or_default())
+        .currency_code(text("currency_code").unwrap_or_default())
         .source(source)
-        .external_transaction_id(form.external_transaction_id.clone())
-        .category_id(form.category_id.present().cloned().flatten())
-        .notes(form.notes.present().cloned().flatten())
-        .creditor_name(form.creditor_name.present().cloned().flatten())
-        .debtor_name(form.debtor_name.present().cloned().flatten());
-    if let Some(id) = form.id.present().and_then(|id| id.parse::<Uuid>().ok()) {
+        .external_transaction_id(text("external_transaction_id"))
+        .category_id(input.get("category_id").and_then(input::uuid_value))
+        .notes(text("notes"))
+        .creditor_name(text("creditor_name"))
+        .debtor_name(text("debtor_name"));
+    if let Some(id) = input.get("id").and_then(input::uuid_value) {
         create = create.id(id);
     }
-    let transaction = create.await?;
+    let created = create.await?;
+    // PHP goes on with the model it saved, which reads the date sent as Eloquent does.
+    let transaction = Transaction {
+        transaction_date: held.date().unwrap_or(stored_date),
+        ..created
+    };
 
     TransactionCreated {
         transaction: transaction.clone(),
@@ -195,11 +291,11 @@ pub async fn store(
     .dispatch()
     .await?;
 
-    if form.label_ids.is_some() {
-        transaction.sync_labels(labels).await?;
+    if input.get("label_ids").is_some_and(|labels| !labels.is_null()) {
+        transaction.sync_labels(sent_labels(&input)).await?;
     }
 
-    if is_true(form.update_balance.as_ref()) {
+    if balance_asked(&input) {
         manual_balance::apply_created(&BalanceContribution::from(&transaction)).await?;
     }
     recalculate_balance_history_if_backdated(&transaction).await?;
@@ -220,7 +316,8 @@ pub async fn store(
         _ => false,
     };
     let ruled: Vec<String> = data.keys().filter(|key| ruled(key)).cloned().collect();
-    data.retain(|key, _| form.sent(key) || ruled.contains(key));
+    data.retain(|key, _| answers_with(&input, key) || ruled.contains(key));
+    data.insert("transaction_date".to_owned(), json!(held.date_string()));
 
     Ok((StatusCode::CREATED, Json(json!({ "data": written }))).into_response())
 }
@@ -248,19 +345,14 @@ async fn recalculate_balance_history_if_backdated(transaction: &Transaction) -> 
     Ok(())
 }
 
-impl StoreTransaction {
-    /// Whether the created row's array carries `key`. PHP answers with the model it just saved, so
-    /// only the columns it filled from the input, the owner and what the insert itself set.
-    fn sent(&self, key: &str) -> bool {
-        match key {
-            "id" | "user_id" | "account_id" | "description" | "source_description" | "transaction_date" | "amount"
-            | "currency_code" | "source" | "created_at" | "updated_at" | "labels" => true,
-            "category_id" => !self.category_id.is_missing(),
-            "notes" => !self.notes.is_missing(),
-            "creditor_name" => !self.creditor_name.is_missing(),
-            "debtor_name" => !self.debtor_name.is_missing(),
-            _ => false,
-        }
+/// Whether the created row's array carries `key`. PHP answers with the model it just saved, so only
+/// the columns it filled from the input, the owner and what the insert itself set.
+fn answers_with(input: &ApiInput, key: &str) -> bool {
+    match key {
+        "id" | "user_id" | "account_id" | "description" | "source_description" | "transaction_date" | "amount"
+        | "currency_code" | "source" | "created_at" | "updated_at" | "labels" => true,
+        "category_id" | "notes" | "creditor_name" | "debtor_name" => input.has(key),
+        _ => false,
     }
 }
 
@@ -271,23 +363,15 @@ impl StoreTransaction {
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut transaction: Transaction,
-    input: ValidRequest<UpdateTransaction>,
+    mut request: Request,
 ) -> laravel::Result<Response> {
-    let (form, _request) = input.into_parts();
+    let input = ApiInput::read(&mut request).await?;
+    validate_update(&user, &transaction, &input).await?;
     user.authorize(TransactionPolicy::update, &transaction).await?;
 
-    let label_ids = form.label_ids.present().cloned();
-    let labels = match &label_ids {
-        Some(ids) => {
-            let ids = ids.clone().unwrap_or_default();
-            let carried = transaction.labels_with_trashed().get().await?;
-            let carried: Vec<Uuid> = carried.iter().map(|label| label.id).collect();
-            Some(owned_labels(&user, &ids, &carried, false).await?)
-        }
-        None => None,
-    };
-    let new_category = form
-        .category_id
+    let labels = input.has("label_ids").then(|| sent_labels(&input));
+    let new_category = input
+        .sent("category_id", input::uuid_value)
         .present()
         .copied()
         .filter(|category_id| *category_id != transaction.category_id);
@@ -309,44 +393,56 @@ pub async fn update(
             .ai_confidence(None::<laravel::numeric::Decimal>)
             .categorized_by_rule_id(None::<Uuid>);
     }
-    if let Sometimes::Present(description) = form.description {
-        edit = edit.description(description);
+    if let Some(description) = input.text("description") {
+        edit = edit.description(description.to_owned());
     }
-    if let Sometimes::Present(notes) = form.notes {
+    if let Sometimes::Present(notes) = input.sent("notes", input::text_value) {
         edit = edit.notes(notes);
     }
-    if let Sometimes::Present(creditor_name) = form.creditor_name {
+    if let Sometimes::Present(creditor_name) = input.sent("creditor_name", input::text_value) {
         edit = edit.creditor_name(creditor_name);
     }
-    if let Sometimes::Present(debtor_name) = form.debtor_name {
+    if let Sometimes::Present(debtor_name) = input.sent("debtor_name", input::text_value) {
         edit = edit.debtor_name(debtor_name);
     }
-    if let Sometimes::Present(share) = form.ownership_percentage {
-        edit = edit.ownership_percentage(share.as_ref().and_then(TransactionShare::read));
+    if let Sometimes::Present(share) = input.sent("ownership_percentage", TransactionShare::read) {
+        edit = edit.ownership_percentage(share);
     }
-    if !original.is_split_part()
-        && let Some(date) = form.transaction_date.present().and_then(|date| parse_day(date))
-    {
-        edit = edit.transaction_date(date);
+    let new_day = match input.get("transaction_date").filter(|_| !original.is_split_part()) {
+        Some(date) => edited_day(&original, &php_string(date))?,
+        None => None,
+    };
+    if let Some(EditedDay { stored, .. }) = new_day {
+        // Written even within the same day, so the row is touched whatever the database stores.
+        edit = edit
+            .transaction_date(stored)
+            .updated_at(Some(laravel::now().timestamp()));
+        if original.source != TransactionSource::ManuallyCreated && original.source_date.is_none() {
+            edit = edit.source_date(Some(original.transaction_date));
+        }
     }
     if is_manually_editable(&original) {
-        if let Sometimes::Present(account_id) = form.account_id {
+        if let Some(account_id) = input.get("account_id").and_then(input::uuid_value) {
             edit = edit.account_id(account_id);
         }
-        if let Sometimes::Present(amount) = form.amount {
-            edit = edit.amount(amount);
+        if let Some(amount) = input.get("amount") {
+            edit = edit.amount(int_value(amount));
         }
-        if let Sometimes::Present(currency_code) = form.currency_code {
-            edit = edit.currency_code(currency_code);
+        if let Some(currency_code) = input.text("currency_code") {
+            edit = edit.currency_code(currency_code.to_owned());
         }
     }
     edit.await?;
+    // PHP goes on with the model it saved, as it does on a new row.
+    if let Some(EditedDay { held, .. }) = new_day {
+        transaction.transaction_date = held;
+    }
 
     if let Some(labels) = labels {
         transaction.sync_labels(labels).await?;
     }
-    let mut changed = transactions::changed_columns(&original, &transaction);
-    if changed.is_empty() && label_ids.is_some() {
+    let mut changed = transactions::written_columns(&original, &transaction, new_day.is_some());
+    if changed.is_empty() && input.has("label_ids") {
         transaction
             .update()
             .updated_at(Some(laravel::now().timestamp()))
@@ -371,12 +467,8 @@ pub async fn update(
             .await?;
     }
 
-    if is_true(form.update_balance.as_ref()) {
-        manual_balance::reapply(
-            &BalanceContribution::from(&original),
-            &BalanceContribution::from(&transaction),
-        )
-        .await?;
+    if balance_asked(&input) {
+        transactions::move_balance(&original, &transaction, new_day.is_some()).await?;
     }
 
     Ok(Json(json!({
@@ -388,6 +480,28 @@ pub async fn update(
         })),
     }))
     .into_response())
+}
+
+/// The day an edit of the date sets: the one its row gets, as the database reads the date sent, and
+/// the one the model holds, as Eloquent does.
+struct EditedDay {
+    stored: Date,
+    held: Date,
+}
+
+/// What a validated `transaction_date` changes, `None` when nothing: the attribute holds the date as
+/// sent, so a time of day changes it even when the day stays.
+fn edited_day(original: &Transaction, sent: &str) -> laravel::Result<Option<EditedDay>> {
+    let held = php_time::eloquent_date(sent, laravel::now().timestamp()).or_abort(500)?;
+    if held.date_time_string() == format!("{} 00:00:00", original.transaction_date) {
+        return Ok(None);
+    }
+    let stored = mysql_date::stored(sent).or_abort(500)?;
+
+    Ok(Some(EditedDay {
+        stored,
+        held: held.date().unwrap_or(stored),
+    }))
 }
 
 #[laravel::input]
@@ -430,63 +544,6 @@ pub async fn destroy(
 /// are theirs to change.
 fn is_manually_editable(transaction: &Transaction) -> bool {
     !transaction.is_split_part() && transaction.source == TransactionSource::ManuallyCreated
-}
-
-/// The labels `ids` name, refused one by one as PHP's `label_ids.*` rules do: each must be one of
-/// the user's (deleted ones included, as `exists` counts them), and not archived unless `carried`
-/// already holds it or `archived_allowed` (a CSV import brings in history).
-async fn owned_labels(
-    user: &User,
-    ids: &[String],
-    carried: &[Uuid],
-    archived_allowed: bool,
-) -> laravel::Result<Vec<Uuid>> {
-    let mut errors = InvalidInput::new();
-    let labels = check_labels(&mut errors, "label_ids", user, ids, carried, archived_allowed).await?;
-    if !errors.is_empty() {
-        return Err(errors.into());
-    }
-
-    Ok(labels)
-}
-
-/// [`owned_labels`], adding the errors under `{field}.{index}` to `errors` for the caller to report
-/// with its other fields.
-pub(super) async fn check_labels(
-    errors: &mut InvalidInput,
-    field: &str,
-    user: &User,
-    ids: &[String],
-    carried: &[Uuid],
-    archived_allowed: bool,
-) -> laravel::Result<Vec<Uuid>> {
-    if ids.is_empty() {
-        return Ok(Vec::new());
-    }
-    let parsed: Vec<Option<Uuid>> = ids.iter().map(|id| id.parse().ok()).collect();
-    let owned = Label::query()
-        .filter(Label::user_id.eq(user.id) & Label::id.is_in(parsed.iter().flatten().copied().collect::<Vec<_>>()))
-        .get()
-        .await?;
-
-    let mut labels = Vec::with_capacity(ids.len());
-    for (index, id) in parsed.into_iter().enumerate() {
-        let field = format!("{field}.{index}");
-        let Some(label) = id.and_then(|id| owned.iter().find(|label| label.id == id)) else {
-            errors.add(
-                field,
-                "One or more selected labels do not exist or do not belong to you.",
-            );
-            continue;
-        };
-        if label.is_archived() && !archived_allowed && !carried.contains(&label.id) {
-            errors.add(field, label.archived_message());
-            continue;
-        }
-        labels.push(label.id);
-    }
-
-    Ok(labels)
 }
 
 /// The row as PHP's `fresh()->load('labels')` serializes it.

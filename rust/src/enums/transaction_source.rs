@@ -16,6 +16,10 @@ pub enum TransactionSource {
     Wise,
 }
 
+impl TransactionSource {
+    pub const ALL: [Self; 4] = [Self::ManuallyCreated, Self::Imported, Self::EnableBanking, Self::Wise];
+}
+
 /// Who made a label and manages it. Stored in `labels.source`.
 // @parity enum:App\Enums\LabelSource
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]

@@ -7,42 +7,36 @@ use laravel::db;
 use laravel::model::row;
 use laravel::pagination::Paginator;
 use laravel::prelude::*;
-use laravel::validation::{Field, Rule, RuleError, Rules, Sometimes, ValidatesRequest, ValidationRule};
-use serde_json::json;
+use laravel::validation::{Field, RuleError, Rules, Sometimes, ValidatesRequest, ValidationRule};
+use serde_json::{Value, json};
 
 use crate::actions::account_balances::{self, Recorded};
 use crate::enums::AccountType;
+use crate::http::handlers::api_v1::input::{self, ApiInput, Rule, Validator, int_value, php_string};
 use crate::models::{Account, AccountBalance, AccountPolicy, User};
-use crate::rules::{StorableDate, parse_day};
+use crate::support::php_time;
 
 /// `StoreAccountBalanceRequest`.
-///
-/// Partial: see [`StorableDate`] for the dates it refuses that PHP takes.
-// @parity form-request:App\Http\Requests\StoreAccountBalanceRequest partial
-#[laravel::input]
-pub struct StoreBalance {
-    #[validate(
-        required.message("The balance date is required."),
-        StorableDate.message("The balance date must be a valid date.")
-    )]
-    balance_date: String,
-    #[validate(
-        required.message("The balance is required."),
-        invalid = "The balance must be an integer."
-    )]
-    balance: i64,
-    #[validate(invalid = "The invested amount field must be an integer.")]
-    invested_amount: Sometimes<Option<i64>>,
-}
+// @parity form-request:App\Http\Requests\StoreAccountBalanceRequest
+async fn validate_store(user: &User, account: &Account, input: &ApiInput) -> laravel::Result<()> {
+    let date = |value: &Value| input::date(value).map(|_| "The balance date must be a valid date.".to_owned());
 
-impl ValidatesRequest for StoreBalance {
-    async fn authorize(request: &Request) -> laravel::Result<bool> {
-        request.authenticated().await
+    let mut validator = Validator::new(input);
+    validator
+        .message("balance_date.required", "The balance date is required.")
+        .message("balance.required", "The balance is required.")
+        .message("balance.integer", "The balance must be an integer.")
+        .field(
+            "balance_date",
+            &[Rule::Required, Rule::Check(&date), Rule::Check(&input::storable_date)],
+        )
+        .field("balance", &[Rule::Required, Rule::Integer])
+        .field("invested_amount", &[Rule::Nullable, Rule::Integer]);
+    if refuses_balance(user, account).await? {
+        validator.add("balance", AccountType::NO_BALANCE_MESSAGE);
     }
 
-    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
-        refuse_credit_card(request, rules, "balance").await
-    }
+    validator.finish()
 }
 
 /// `UpdateCurrentAccountBalanceRequest`.
@@ -64,40 +58,35 @@ impl ValidatesRequest for CurrentBalance {
     }
 
     async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
-        refuse_credit_card(request, rules, "balance").await
+        refuse_credit_card(request, rules).await
     }
 }
 
 /// `StoreAccountBalancesBulkRequest`: a balance a day, for an import that carries one, at most
 /// 5,000 a request.
-///
-/// Partial: see [`StorableDate`] for the dates it refuses that PHP takes.
-// @parity form-request:App\Http\Requests\StoreAccountBalancesBulkRequest partial
-#[laravel::input]
-pub struct BulkBalances {
-    #[validate(required, max_items(5000))]
-    balances: Vec<BulkBalance>,
-}
-
-/// One day of [`BulkBalances`].
-#[laravel::input]
-pub struct BulkBalance {
-    #[validate(required, StorableDate, label = "balance date")]
-    balance_date: String,
-    #[validate(required, label = "balance", invalid = "The balance field must be an integer.")]
-    balance: i64,
-    #[validate(label = "invested amount", invalid = "The invested amount field must be an integer.")]
-    invested_amount: Option<i64>,
-}
-
-impl ValidatesRequest for BulkBalances {
-    async fn authorize(request: &Request) -> laravel::Result<bool> {
-        request.authenticated().await
+// @parity form-request:App\Http\Requests\StoreAccountBalancesBulkRequest
+async fn validate_store_many(user: &User, account: &Account, input: &ApiInput) -> laravel::Result<()> {
+    let mut validator = Validator::new(input);
+    validator
+        .named("balances.*.balance_date", "balance date")
+        .named("balances.*.balance", "balance")
+        .named("balances.*.invested_amount", "invested amount")
+        .field("balances", &[Rule::Required, Rule::Array, Rule::List, Rule::Max(5000)])
+        .wildcard(
+            "balances.*.balance_date",
+            &[
+                Rule::Required,
+                Rule::Check(&input::date),
+                Rule::Check(&input::storable_date),
+            ],
+        )
+        .wildcard("balances.*.balance", &[Rule::Required, Rule::Integer])
+        .wildcard("balances.*.invested_amount", &[Rule::Nullable, Rule::Integer]);
+    if refuses_balance(user, account).await? {
+        validator.add("balances", AccountType::NO_BALANCE_MESSAGE);
     }
 
-    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
-        refuse_credit_card(request, rules, "balances").await
-    }
+    validator.finish()
 }
 
 // @parity route:GET /api/accounts/{account}/balances
@@ -120,14 +109,32 @@ pub async fn index(
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     account: Account,
-    Valid(form): Valid<StoreBalance>,
+    mut request: Request,
 ) -> laravel::Result<Response> {
+    let input = ApiInput::read(&mut request).await?;
+    validate_store(&user, &account, &input).await?;
     user.authorize(AccountPolicy::update, &account).await?;
 
-    let date = parse_day(&form.balance_date).or_abort(422)?;
-    let Recorded { balance, .. } = account_balances::record(&account, date, form.balance, form.invested_amount).await?;
+    let sent = input.get("balance_date").map(php_string).unwrap_or_default();
+    let Recorded { balance, created } = account_balances::record_as_sent(
+        &account,
+        &sent,
+        input.get("balance").map(int_value).unwrap_or_default(),
+        input.sent("invested_amount", |value| Some(int_value(value))),
+    )
+    .await?;
+    let mut data = serde_json::to_value(balance)?;
+    // A new balance answers with the day Eloquent's date cast reads in the date sent (a number is
+    // a Unix timestamp to it), as the model isn't read back.
+    if created {
+        let held = php_time::eloquent_date(&sent, laravel::now().timestamp()).or_abort(500)?;
+        data["balance_date"] = json!(held.date_string());
+        if let Some(fields) = data.as_object_mut().filter(|_| !input.has("invested_amount")) {
+            fields.remove("invested_amount");
+        }
+    }
 
-    Ok((StatusCode::CREATED, Json(json!({ "data": balance }))).into_response())
+    Ok((StatusCode::CREATED, Json(json!({ "data": data }))).into_response())
 }
 
 /// Writes many days at once, each replacing the balance already on its day. A day that comes
@@ -136,17 +143,23 @@ pub async fn store(
 pub async fn store_many(
     Authenticated(user): Authenticated<User>,
     account: Account,
-    Valid(form): Valid<BulkBalances>,
+    mut request: Request,
 ) -> laravel::Result<Response> {
+    let input = ApiInput::read(&mut request).await?;
+    validate_store_many(&user, &account, &input).await?;
     user.authorize(AccountPolicy::update, &account).await?;
 
     let keeps_invested = account.r#type.supports_invested_amount();
     let mut by_day = BTreeMap::new();
-    for balance in form.balances {
-        let date = parse_day(&balance.balance_date).or_abort(422)?;
+    for balance in input.list("balances") {
+        let day = balance.get("balance_date").and_then(input::lenient_day).or_abort(500)?;
+        let figure = |field: &str| balance.get(field).filter(|value| !value.is_null()).map(int_value);
         by_day.insert(
-            date,
-            (balance.balance, balance.invested_amount.filter(|_| keeps_invested)),
+            day,
+            (
+                figure("balance").unwrap_or_default(),
+                figure("invested_amount").filter(|_| keeps_invested),
+            ),
         );
     }
     let written = by_day.len();
@@ -246,17 +259,24 @@ pub async fn destroy(
 /// error doesn't reveal its type first.
 ///
 /// Partial: a field that fails `required` gets only that error, where PHP adds this one too.
-async fn refuse_credit_card(request: &Request, rules: Rules, field: &'static str) -> laravel::Result<Rules> {
+async fn refuse_credit_card(request: &Request, rules: Rules) -> laravel::Result<Rules> {
     let account: Account = request.model("account").await?;
-    let owned = match request.user::<User>().await? {
-        Some(user) => user.can(AccountPolicy::update, &account).await?,
+    let refused = match request.user::<User>().await? {
+        Some(user) => refuses_balance(&user, &account).await?,
         None => false,
     };
-    if !owned || account.r#type.has_balance() {
-        return Ok(rules);
-    }
 
-    Ok(rules.field(field, [Rule::custom(NoBalance)]))
+    Ok(if refused {
+        rules.field("balance", [laravel::validation::Rule::custom(NoBalance)])
+    } else {
+        rules
+    })
+}
+
+/// Whether the account takes no balance, which only its owner is told: someone else's is the
+/// handler's 403 to give.
+async fn refuses_balance(user: &User, account: &Account) -> laravel::Result<bool> {
+    Ok(!account.r#type.has_balance() && user.can(AccountPolicy::update, account).await?)
 }
 
 struct NoBalance;

@@ -22,9 +22,7 @@ impl ValidatesRequest for ArchiveAccount {
     }
 }
 
-/// Partial: archiving the last account of a bank connection doesn't revoke its EnableBanking
-/// session at the provider (see [`archive_account`]).
-// @parity route:PATCH /accounts/{account}/archived partial
+// @parity route:PATCH /accounts/{account}/archived
 pub async fn update(mut account: Account, input: ValidRequest<ArchiveAccount>) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
     archive_account::set_archived(&mut account, form.archived).await?;
