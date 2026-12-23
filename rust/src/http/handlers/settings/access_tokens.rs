@@ -7,11 +7,12 @@ use laravel::db;
 use laravel::hash::Password;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
-use laravel::validation::{InvalidInput, ValidatesRequest};
+use laravel::validation::{InvalidInput, Rules, ValidatesRequest};
 use serde_json::{Value, json};
 
 use crate::enums::AccessTokenType;
 use crate::http::handlers::translate;
+use crate::http::session_users::CurrentPassword;
 use crate::models::{PersonalAccessToken, USER_MORPH_CLASS, User, php_date};
 use crate::services::connected_apps;
 
@@ -182,7 +183,7 @@ pub async fn reissue(
 // @parity form-request:App\Http\Requests\Settings\RotateAccessTokenRequest
 #[laravel::input]
 pub struct RotateAccessToken {
-    #[validate(required, current_password)]
+    #[validate(required)]
     #[allow(dead_code)]
     password: Password,
 }
@@ -190,5 +191,9 @@ pub struct RotateAccessToken {
 impl ValidatesRequest for RotateAccessToken {
     async fn authorize(request: &Request) -> laravel::Result<bool> {
         request.authenticated().await
+    }
+
+    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        Ok(rules.field("password", [CurrentPassword::of(request).await?]))
     }
 }

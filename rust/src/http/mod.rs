@@ -1,9 +1,11 @@
 pub mod api_v1;
 pub mod auth_entry_point;
+pub mod error_pages;
 pub mod handlers;
 pub mod middleware;
 pub mod redirects;
 pub mod seo;
+pub mod session_users;
 pub mod validation_errors;
 
 use laravel::prelude::*;

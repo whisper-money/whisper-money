@@ -43,20 +43,16 @@ pub async fn apply_created(transaction: &BalanceContribution) -> laravel::Result
     };
     let day = transaction.transaction_date;
 
-    let exists = account
-        .balances()
-        .filter(AccountBalance::balance_date.eq(day))
-        .exists()
-        .await?;
-    if !exists {
-        let carried_forward = carried_forward_balance(&account, day).await?;
+    let carried_forward = carried_forward_balance(&account, day).await?;
+    AccountBalance::first_or_create(
+        AccountBalance::account_id.eq(account.id) & AccountBalance::balance_date.eq(day),
         create!(AccountBalance {
             account_id: account.id,
             balance_date: day,
             balance: carried_forward,
-        })
-        .await?;
-    }
+        }),
+    )
+    .await?;
 
     shift_balances_from(&account, day, amount).await?;
 

@@ -6,12 +6,13 @@ use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::session::Session;
-use laravel::validation::ValidRequest;
+use laravel::validation::{Rules, ValidRequest, ValidatesRequest};
 use serde_json::Value;
 
 use super::access_tokens::{RotateAccessToken, Screen, reissue};
 use crate::config::accounts::Accounts;
 use crate::enums::AccessTokenType;
+use crate::http::session_users::CurrentPassword;
 use crate::models::{PersonalAccessToken, User};
 
 const SCREEN: Screen = Screen {
@@ -25,15 +26,24 @@ const SCREEN: Screen = Screen {
 /// Any plan may create one: each tool checks the plan when it runs.
 // @parity form-request:App\Http\Requests\Settings\StoreMcpTokenRequest
 #[laravel::input]
-#[validate(authenticated)]
 pub struct StoreMcpToken {
     #[validate(required, max_length(255))]
     name: String,
     #[validate(required, one_of(["read", "read_write"]))]
     scope: String,
-    #[validate(required, current_password)]
+    #[validate(required)]
     #[allow(dead_code)]
     password: Password,
+}
+
+impl ValidatesRequest for StoreMcpToken {
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        request.authenticated().await
+    }
+
+    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        Ok(rules.field("password", [CurrentPassword::of(request).await?]))
+    }
 }
 
 /// The tokens, the connected OAuth apps, the connection details and the one-time plaintext when a

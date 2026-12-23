@@ -13,6 +13,7 @@ use crate::actions::subscriptions;
 use crate::currencies;
 use crate::http::handlers::translate;
 use crate::http::redirects::back;
+use crate::http::session_users::CurrentPassword;
 use crate::locale::{FORMAT_LOCALES, LANGUAGES};
 use crate::models::User;
 use crate::services::oauth::transient_token;
@@ -50,17 +51,26 @@ impl ValidatesRequest for ProfileUpdate {
             return Ok(rules);
         }
 
-        Ok(rules.field("password", [Rule::required(), Rule::current_password()]))
+        Ok(rules.field("password", [Rule::required(), CurrentPassword::of(request).await?]))
     }
 }
 
 /// The password that confirms the account's deletion.
 #[laravel::input]
-#[validate(authenticated)]
 pub struct Deletion {
-    #[validate(required, current_password)]
+    #[validate(required)]
     #[allow(dead_code)]
     password: Password,
+}
+
+impl ValidatesRequest for Deletion {
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        request.authenticated().await
+    }
+
+    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        Ok(rules.field("password", [CurrentPassword::of(request).await?]))
+    }
 }
 
 /// `mustVerifyEmail` and `requiresConfirmation` are constants in PHP too, as the app configures it:

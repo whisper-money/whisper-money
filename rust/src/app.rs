@@ -8,7 +8,7 @@ use laravel::http::middleware::{LimitBody, Timeout, TokenMismatch};
 use laravel::time::ToSpan;
 use laravel::view::minijinja::Value;
 use laravel::view::minijinja::value::Rest;
-use laravel::{Application, inertia, model};
+use laravel::{Application, inertia};
 
 use crate::config::proxies::Proxies;
 use crate::config::sentry::Sentry;
@@ -16,11 +16,11 @@ use crate::features::PennantStore;
 use crate::http::middleware::{
     APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE,
     add_link_headers_for_preloaded_assets, block_shared_account_hijacks, cache_fingerprinted_assets, gzip,
-    handle_appearance, match_php_api_responses, reject_unrouted_paths, set_locale, set_sentry_request,
-    set_sentry_route, set_sentry_user, track_last_active_at,
+    handle_appearance, match_php_api_responses, reject_unreadable_paths, reject_unrouted_paths, set_locale,
+    set_sentry_request, set_sentry_route, set_sentry_user, track_last_active_at,
 };
+use crate::http::session_users::SessionUsers;
 use crate::mail::transport;
-use crate::models::User;
 use crate::queue::php_database::PhpDatabaseQueue;
 use crate::services::error_tracking::ErrorTracker;
 use crate::support::php_cache::{self, PhpDatabaseCache};
@@ -120,11 +120,12 @@ pub fn configure() -> ApplicationBuilder {
             // Laravel answers a CSRF failure with 419 (`TokenMismatchException`), which the frontend
             // reads as an expired session (`session-expiry-recovery.ts`).
             errors.status::<TokenMismatch>(419);
+            crate::http::error_pages::register(errors, config.app.debug);
             crate::http::validation_errors::register(errors);
             crate::http::api_v1::register(errors);
         })
         .with_auth(|auth, _| {
-            auth.session::<model::Users<User>>();
+            auth.session::<SessionUsers>();
         })
         .with_routing(|routing, _| {
             // @parity route:GET /up
@@ -146,6 +147,7 @@ pub fn configure() -> ApplicationBuilder {
             // What nginx does in front of the PHP app; in Rust's image nothing sits in front.
             middleware.append(cache_fingerprinted_assets);
             middleware.append(layer(gzip()));
+            middleware.append(reject_unreadable_paths);
             middleware.trust_proxies(config.section::<Proxies>().for_framework());
 
             // The frontend writes these itself and the root view reads them before any script runs.

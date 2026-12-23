@@ -17,7 +17,7 @@
 //! - mail (E2/E3): `hasReceivedEmail`, `hasReceivedNudgeSince`, `sendEmailVerificationNotification`;
 //! - API tokens (D7): `HasPrefixedApiTokens::createToken`.
 
-use laravel::auth::{Authenticatable, RememberToken};
+use laravel::auth::RememberToken;
 use laravel::cache;
 use laravel::db::{self, Condition, col};
 use laravel::event::{Event, listener};
@@ -55,7 +55,6 @@ pub const DEFAULT_LOCALE: &str = "en";
 ///
 /// The PHP model soft-deletes: a query must add [`SoftDeletes::not_deleted`] itself.
 #[model]
-#[derive(Authenticatable)]
 pub struct User {
     pub id: Uuid,
     pub name: String,

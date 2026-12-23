@@ -2,7 +2,7 @@
 //! `authenticateUsing` callback and `LoginResponse`.
 
 use laravel::auth::Auth;
-use laravel::hash::Password;
+use laravel::hash::{self, Password};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::session::Session;
@@ -54,7 +54,7 @@ pub async fn create(session: Session) -> laravel::Result<Page> {
 // @parity route:POST /login
 pub async fn store(auth: Auth<User>, session: Session, input: ValidRequest<Credentials>) -> laravel::Result<Response> {
     let (credentials, request) = input.into_parts();
-    let Some(user) = timebox::call(authenticate(&auth, &credentials), Option::is_some).await? else {
+    let Some(user) = timebox::call(authenticate(&credentials), Option::is_some).await? else {
         invalid!(email => locale::php_line(&current_language(), "auth.failed"));
     };
 
@@ -98,9 +98,18 @@ pub async fn destroy(auth: Auth<User>, request: Request) -> laravel::Result<Resp
 
 /// The PHP app's `Fortify::authenticateUsing`: the user with that email and password, unless they
 /// are deleted, or are the demo account while the demo is off.
-async fn authenticate(auth: &Auth<User>, credentials: &Credentials) -> laravel::Result<Option<User>> {
+async fn authenticate(credentials: &Credentials) -> laravel::Result<Option<User>> {
     let accounts = Accounts::current().await?;
-    let user = auth.validate(&credentials.email, &credentials.password).await?;
+    let user = User::query()
+        .filter(User::email.eq(&credentials.email) & User::not_deleted())
+        .first()
+        .await?;
+    let Some(user) = user else {
+        return Ok(None);
+    };
+    if !hash::check(&credentials.password, &user.password).await {
+        return Ok(None);
+    }
 
-    Ok(user.filter(|user| !user.is_deleted() && (accounts.demo_enabled || !user.is_demo_account(&accounts))))
+    Ok(Some(user).filter(|user| accounts.demo_enabled || !user.is_demo_account(&accounts)))
 }

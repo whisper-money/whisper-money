@@ -89,20 +89,22 @@ Until the pages behind them are ported, signing in, up or out ends on the 404 fa
 
 What carries over from PHP and what doesn't, for the cutover:
 
-- **Passwords** carry over: the session guard verifies PHP's `$2y$` bcrypt hashes
-  (`tests/hashing.rs`). It also rehashes one on login when `BCRYPT_ROUNDS` changes, which PHP's
-  `authenticateUsing` callback doesn't: harmless, the new hash is `$2y$` too.
+- **Passwords** carry over: signing in verifies PHP's `$2y$` bcrypt hashes
+  (`tests/hashing.rs`).
 - **Sessions don't.** PHP keeps them PHP-serialized in its session store (`SESSION_DRIVER`,
   `database` in production) under `login_web_<sha1>`; Laravel for Rust keeps its own JSON
-  session (`_auth.web`, with a fingerprint of the password hash) under the same cookie name.
+  session (`_auth.web`) under the same cookie name.
   Neither reads the other's.
 - **Remember-me cookies don't either.** PHP's is `remember_web_<sha1>` holding
-  `id|token|password hash`; Laravel for Rust's is `remember_web` holding JSON with a fingerprint.
+  `id|token|password hash`; Laravel for Rust's is `remember_web` holding JSON with a signature.
   Both use the `users.remember_token` column, so nothing in the database changes, but a PHP cookie
   logs nobody in on Rust.
 
 So every signed-in user signs in again once, at the cutover. Making the formats line up would
 mean patching the framework's session guard, which is not worth one sign-in.
+
+As in PHP, changing the password leaves the other devices' sessions signed in and ends their
+remember cookies (`src/http/session_users.rs`).
 
 ### Two-factor authentication
 
