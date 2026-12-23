@@ -6,6 +6,7 @@
 //! PHP app's own formatter. Rounding follows ICU's: half to even, on the shortest decimal that
 //! reads back as the same float.
 
+use crate::locale::Translations;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -123,6 +124,20 @@ pub fn percent(value: f64, locale: &str, signed: bool, decimals: u8) -> String {
 #[allow(clippy::cast_precision_loss, reason = "counts fit an f64")]
 pub fn count(value: i64, locale: &str) -> String {
     number(value as f64, locale, 0)
+}
+
+/// A line for each count that isn't zero, the number written as the language writes it:
+/// `trans_choice()` of each key.
+#[must_use]
+pub fn counted<const N: usize>(counts: [(&str, u64); N], lines: &Translations, language: &str) -> Vec<String> {
+    counts
+        .into_iter()
+        .filter(|(_, count)| *count > 0)
+        .map(|(key, count)| {
+            let count = i64::try_from(count).unwrap_or(i64::MAX);
+            lines.choice(key, count, &[("count", &self::count(count, language))])
+        })
+        .collect()
 }
 
 /// Whether the value is negative, and its digits laid out. ICU keeps the sign of a negative value

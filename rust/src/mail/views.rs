@@ -646,6 +646,222 @@ fn dunning_closing(mail: MarkdownMail, lines: &Translations) -> MarkdownMail {
     .lines(&signed_by(lines, "Víctor & Álvaro"))
 }
 
+/// What `mail.drip.trial-ending` shows.
+#[derive(Clone, Debug)]
+pub struct TrialEnding<'a> {
+    pub user_name: &'a str,
+    /// The day the trial ends, written out.
+    pub date: &'a str,
+    pub amount: &'a str,
+    /// How many movements the bank brought in, written out, when they are enough to say.
+    pub synced: Option<String>,
+    /// How many of those carry a category; left out at zero.
+    pub categorized_percent: i64,
+    pub app_url: &'a str,
+    pub portal_url: &'a str,
+}
+
+/// `mail.drip.trial-ending`.
+#[must_use]
+pub fn drip_trial_ending(lines: &Translations, trial: &TrialEnding<'_>) -> MarkdownMail {
+    let date = [("date", trial.date)];
+    let choice = |title: &str, line: &str| (lines.get(title), lines.get(line));
+    let mut mail = MarkdownMail::new()
+        .heading(&lines.line_with(
+            "Your free trial ends on :date, :name",
+            &[("date", trial.date), ("name", trial.user_name)],
+        ))
+        .line(&lines.line_with(
+            "Hi! It's Víctor and Álvaro, the founders of Whisper Money. A quick heads-up so nothing catches you by surprise: your free trial ends on :date, and we'll charge :amount to the card you signed up with.",
+            &[("date", trial.date), ("amount", trial.amount)],
+        ));
+    if let Some(synced) = &trial.synced {
+        let title = lines.get("In your trial so far");
+        let mut done = vec![lines.line_with(":count transactions synced from your bank", &[("count", synced)])];
+        if trial.categorized_percent > 0 {
+            done.push(lines.line_with(
+                ":percent% of them sorted into a category",
+                &[("percent", &trial.categorized_percent.to_string())],
+            ));
+        }
+        mail = mail
+            .paragraph(&format!("**{}**", escape(&title)), &format!("**{title}**"))
+            .bullets(&done);
+    }
+    for (title, line) in [
+        choice(
+            "If you keep it",
+            "Your bank keeps syncing and new transactions arrive sorted.",
+        ),
+        choice(
+            "If you cancel",
+            "You are not charged. Everything you imported stays yours; syncing and the AI stop.",
+        ),
+    ] {
+        mail = mail.paragraph(
+            &format!("**{}** — {}", escape(&title), escape(&line)),
+            &format!("**{title}** — {line}"),
+        );
+    }
+    let change = lines.get("Change or cancel your plan");
+    let before = lines.line_with(
+        "Cancel before :date and you will not be charged anything at all.",
+        &date,
+    );
+
+    mail.line(&lines.get("If you want to carry on, there is nothing to do. Just make sure the card has enough on it that day: a first charge that gets declined is by far the most common reason an account ends up cut off, and we would rather you never find out that way."))
+        .button(&lines.get("Open Whisper Money"), trial.app_url, ButtonColor::Primary)
+        .paragraph(
+            &format!("[{}]({}) · {}", escape(&change), escape(trial.portal_url), escape(&before)),
+            &format!("[{change}]({}) · {before}", trial.portal_url),
+        )
+        .line(&lines.get("If something didn't work for you, or you're not sure Whisper Money is worth it yet, reply to this email and tell us. We read every reply ourselves."))
+        .lines(&signed_by(lines, "Víctor & Álvaro"))
+}
+
+/// `mail.drip.trial-ending-canceled`: `set_up` is what the reader has in the app, a line each, and
+/// `extension` the days of trial still on offer and where to take them.
+#[must_use]
+pub fn drip_trial_ending_canceled(
+    lines: &Translations,
+    user_name: &str,
+    date: &str,
+    set_up: &[String],
+    keep_url: &str,
+    extension: Option<(i64, &str)>,
+) -> MarkdownMail {
+    let on = [("date", date)];
+    let mut mail = MarkdownMail::new()
+        .heading(&lines.line_with(
+            "Your Standard trial ends on :date, :name",
+            &[("date", date), ("name", user_name)],
+        ))
+        .line(&lines.line_with("Hi! It's Víctor and Álvaro, the founders of Whisper Money. You canceled your plan, so you won't be charged anything. We just wanted you to know what happens on :date, when your trial ends.", &on))
+        .line(&lines.get("From that day, bank sync, AI categorization and the rest of Standard stop. Your transactions no longer arrive on their own."));
+    if !set_up.is_empty() {
+        mail = mail
+            .line(&lines.get("Here's what you've set up so far, and it stays yours:"))
+            .bullets(set_up);
+    }
+    mail = mail
+        .line(&lines.line_with("If you canceled just to be safe, the button below takes you to your billing page, where one click keeps Standard. Your first charge would then be on :date.", &on))
+        .button(&lines.get("Keep my plan"), keep_url, ButtonColor::Primary);
+    if let Some((days, url)) = extension {
+        let days = days.to_string();
+        let days = [("days", days.as_str())];
+        mail = mail
+            .line(&lines.line_with("Need more time to try it? We can give you :days more days of trial and keep your plan: your first charge would then move to the end of those days. You can still cancel before then.", &days))
+            .button(
+                &lines.line_with("Give me :days more days and keep my plan", &days),
+                url,
+                ButtonColor::Primary,
+            );
+    }
+
+    billing_closing(mail, lines)
+}
+
+/// `mail.drip.annual-renewal`: `recap` is what the year left in the app, a line each.
+#[must_use]
+pub fn drip_annual_renewal(
+    lines: &Translations,
+    user_name: &str,
+    date: &str,
+    amount: &str,
+    recap: &[String],
+    billing_url: &str,
+) -> MarkdownMail {
+    let mut mail = MarkdownMail::new()
+        .heading(&lines.line_with("Your annual plan renews soon, :name", &[("name", user_name)]))
+        .line(&lines.line_with(
+            "Hi! It's Víctor and Álvaro, the founders of Whisper Money. A quick heads-up so nothing catches you by surprise: your annual plan renews on :date, and we'll charge :amount to your saved payment method.",
+            &[("date", date), ("amount", amount)],
+        ));
+    if !recap.is_empty() {
+        mail = mail
+            .subheading(&lines.get("Your year with Whisper Money"))
+            .line(&lines.get("Here's what you've built in Whisper Money so far:"))
+            .bullets(recap);
+    }
+
+    dunning_closing(
+        mail.line(&lines.line_with(
+            "If you want to carry on, there is nothing to do. To change your plan, update your card or cancel, head to your billing settings before :date.",
+            &[("date", date)],
+        ))
+        .button(&lines.get("Manage billing"), billing_url, ButtonColor::Primary),
+        lines,
+    )
+}
+
+/// `mail.drip.subscription-resuming`.
+#[must_use]
+pub fn drip_subscription_resuming(
+    lines: &Translations,
+    user_name: &str,
+    date: &str,
+    amount: &str,
+    billing_url: &str,
+) -> MarkdownMail {
+    billing_closing(
+        MarkdownMail::new()
+            .heading(&lines.line_with(
+                "Your plan resumes on :date, :name",
+                &[("date", date), ("name", user_name)],
+            ))
+            .line(&lines.line_with(
+                "Hi! It's Víctor and Álvaro, the founders of Whisper Money. You paused your plan, and the pause ends on :date. That day Standard comes back on its own, and we'll charge :amount to your card.",
+                &[("date", date), ("amount", amount)],
+            ))
+            .line(&lines.get("Bank sync picks up where it left off, and everything you set up is still there."))
+            .line(&lines.line_with(
+                "If you would rather not carry on, you can cancel from your billing page before :date and nothing will be charged.",
+                &[("date", date)],
+            ))
+            .button(&lines.get("Manage my plan"), billing_url, ButtonColor::Primary),
+        lines,
+    )
+}
+
+fn billing_closing(mail: MarkdownMail, lines: &Translations) -> MarkdownMail {
+    mail.line(
+        &lines.get("If something didn't work for you, reply to this email and tell us. We read every reply ourselves."),
+    )
+    .lines(&signed_by(lines, "Víctor & Álvaro"))
+}
+
+/// `mail.drip.subscription-cancelled`.
+#[must_use]
+pub fn drip_subscription_cancelled(lines: &Translations, user_name: &str, subscribe_url: &str) -> MarkdownMail {
+    let offer = lines.get("Use code **COMEBACK30** to get **30% off** all current and future payments - works for both monthly and yearly subscriptions.");
+
+    MarkdownMail::new()
+        .heading(&lines.line_with("We're sorry to see you go, :name", &[("name", user_name)]))
+        .line(&lines.get("Hi! It's Victor and Álvaro, the founders of Whisper Money. We noticed you've cancelled your subscription, and we wanted to reach out personally."))
+        .line(&lines.get("First, thank you for giving Whisper Money a try. We hope it helped you get a better handle on your finances while keeping your data private."))
+        .subheading(&lines.get("Before you go..."))
+        .line(&lines.get("If there's anything that didn't work well for you, or if you have suggestions for improvement, we'd genuinely love to hear about it. As the founders, your feedback is invaluable in making Whisper Money better."))
+        .line(&lines.get("If you'd like to come back, here's a special offer just for you:"))
+        .panel(&escape(&offer), &offer)
+        .button(&lines.get("Reactivate Your Subscription"), subscribe_url, ButtonColor::Primary)
+        .line(&lines.get("Your data and settings will be preserved, so you can pick up right where you left off."))
+        .line(&lines.get("If you have any questions or just want to chat, simply reply to this email. We read and respond to every message personally."))
+        .line(&lines.get("Thanks again for being part of this journey!"))
+        .lines(&founders_signature(lines))
+}
+
+/// `mail.drip.what-was-missing`, between the opening and the thanks of the email that asks.
+#[must_use]
+pub fn drip_what_was_missing(lines: &Translations, user_name: &str, intro: &str, thanks: &str) -> MarkdownMail {
+    MarkdownMail::new()
+        .heading(&lines.line_with("Hey :name, what was missing?", &[("name", user_name)]))
+        .line(&lines.get(intro))
+        .line(&lines.get("Was there a feature you needed? Did something not work the way you expected? Was it the price? Any reason helps us, even a short one."))
+        .line(&lines.get("Just reply to this email and tell us in a line or two. It comes straight to our inbox, and we read and answer every message ourselves."))
+        .line(&lines.get(thanks))
+        .lines(&founders_signature(lines))
+}
+
 /// What `mail.monthly-savings-goal-reminder` shows: how far along each goal is, never an amount.
 #[derive(Clone, Debug)]
 pub struct SavingsGoalReminder<'a> {

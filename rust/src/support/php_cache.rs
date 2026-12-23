@@ -183,6 +183,15 @@ impl PhpValues {
         self.store.add(&self.key(key), "b:1;".to_owned(), ttl).await
     }
 
+    /// `Cache::forget($key)` of a claim, so that `key` can be claimed again.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be written.
+    pub async fn release(&self, key: &str) -> laravel::Result<()> {
+        self.store.forget(&self.key(key)).await.map(|_| ())
+    }
+
     fn key(&self, key: &str) -> String {
         format!("{}{key}", self.prefix)
     }

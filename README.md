@@ -29,12 +29,12 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json, parity/baseline.json and parity/out-of-scope.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░` 86.4 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░` 87.7 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░` 82.2 % | 4,766 of the 5,795 tests in scope (`parity/tests.json`) are in the baseline: 2,548 pass against Rust, 1,629 are ported to `cargo test`, 589 are covered by a cross-check or another test |
-| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░` 88.2 % | 1,016 done, 45 partial and 116 missing of the 1,177 items in scope (`parity/inventory.json`; partial counts half) |
+| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░` 83.6 % | 4,847 of the 5,795 tests in scope (`parity/tests.json`) are in the baseline: 2,548 pass against Rust, 1,629 are ported to `cargo test`, 670 are covered by a cross-check or another test |
+| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░` 89.8 % | 1,034 done, 45 partial and 98 missing of the 1,177 items in scope (`parity/inventory.json`; partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 | Out of scope | not counted | 295 tests and 12 inventory items that go away with PHP or run once before the cutover, listed with a reason in `parity/out-of-scope.json` |
 
@@ -43,23 +43,23 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | Kind | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
 | api-resource | 27 | 27 | 0 | 0 | 100.0 % |
-| command | 65 | 54 | 1 | 10 | 83.8 % |
+| command | 65 | 56 | 1 | 8 | 86.9 % |
 | config | 138 | 97 | 0 | 41 | 70.3 % |
 | enum | 85 | 79 | 2 | 4 | 94.1 % |
 | event | 3 | 3 | 0 | 0 | 100.0 % |
 | feature | 2 | 2 | 0 | 0 | 100.0 % |
 | form-request | 151 | 137 | 10 | 4 | 94.0 % |
 | inertia | 59 | 55 | 2 | 2 | 94.9 % |
-| job | 46 | 39 | 1 | 6 | 85.9 % |
-| listener | 26 | 18 | 0 | 8 | 69.2 % |
-| mailable | 38 | 27 | 2 | 9 | 73.7 % |
+| job | 46 | 44 | 1 | 1 | 96.7 % |
+| listener | 26 | 21 | 0 | 5 | 80.8 % |
+| mailable | 38 | 34 | 2 | 2 | 92.1 % |
 | mcp | 53 | 50 | 3 | 0 | 97.2 % |
 | middleware | 24 | 12 | 2 | 10 | 54.2 % |
 | notification | 6 | 6 | 0 | 0 | 100.0 % |
 | observer | 9 | 2 | 1 | 6 | 27.8 % |
 | policy | 21 | 21 | 0 | 0 | 100.0 % |
 | route | 395 | 360 | 21 | 14 | 93.8 % |
-| schedule | 29 | 27 | 0 | 2 | 93.1 % |
+| schedule | 29 | 28 | 0 | 1 | 96.6 % |
 
 </details>
 
@@ -67,16 +67,16 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 
 | Domain | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
-| Console/Commands | 88 | 70 | 1 | 17 | 80.1 % |
+| Console/Commands | 88 | 72 | 1 | 15 | 82.4 % |
 | Models | 17 | 6 | 0 | 11 | 35.3 % |
-| routes | 45 | 36 | 0 | 9 | 80.0 % |
-| Mail/Drip | 23 | 15 | 0 | 8 | 65.2 % |
+| routes | 45 | 37 | 0 | 8 | 82.2 % |
 | Http/Middleware | 8 | 1 | 0 | 7 | 12.5 % |
-| Listeners | 22 | 15 | 0 | 7 | 68.2 % |
 | vendor/laravel/framework | 12 | 5 | 1 | 6 | 45.8 % |
 | Http/Controllers/Forecast | 18 | 12 | 0 | 6 | 66.7 % |
-| Jobs/Drip | 21 | 15 | 0 | 6 | 71.4 % |
 | Services | 8 | 2 | 0 | 6 | 25.0 % |
+| Services/Subscriptions | 6 | 0 | 0 | 6 | 0.0 % |
+| Http/Controllers | 159 | 147 | 7 | 5 | 94.7 % |
+| Enums | 86 | 80 | 2 | 4 | 94.2 % |
 
 </details>
 <!-- parity-progress:end -->

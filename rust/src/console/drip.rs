@@ -1,6 +1,7 @@
 //! The drip campaign's commands: the morning runs that write to readers stuck at the paywall, to
-//! inactive readers and to those whose bank consent runs out, and `email:test-scheduled-drip`,
-//! which queues the onboarding campaign for one user by hand.
+//! inactive readers and to those whose bank consent runs out, whose payment failed or whose pause ends,
+//! and the two that write to someone by hand: `email:test-scheduled-drip`, which queues the onboarding
+//! campaign, and `email:subscription-cancelled`.
 
 use std::time::Duration;
 
@@ -12,17 +13,20 @@ use laravel::time::ToSpan;
 
 use crate::config::accounts::Accounts;
 use crate::config::mail::DripEmails;
+use crate::config::subscriptions::Subscriptions;
 use crate::enums::{BankingConnectionStatus, BankingProvider, DripEmailType, DunningStep};
 use crate::jobs::drip::{
     SendConnectionExpiringEmailJob, SendFeedbackEmailJob, SendImportHelpEmailJob, SendInactiveBankedEmailJob,
     SendInactiveNoBankEmailJob, SendOnboardingReminderEmailJob, SendPaywallFollowUpEmailJob, SendPromoCodeEmailJob,
-    SendWelcomeEmailJob,
+    SendSubscriptionCancelledEmailJob, SendSubscriptionResumingEmailJob, SendWelcomeEmailJob,
 };
 use crate::models::concerns::SoftDeletes;
 use crate::models::subscription::stripe_status;
 use crate::models::{BankingConnection, EXPIRY_WARNING_DAYS, FailedInvoice, Subscription, User, UserMailLog};
-use crate::services::dunning;
+use crate::services::{dunning, subscribed_plan};
 use crate::support::dates::{app_date, utc};
+use crate::support::money::php_round;
+use crate::support::{email, php_str};
 
 /// The onboarding campaign's emails, which `--force` forgets were sent.
 const ONBOARDING_EMAILS: [DripEmailType; 5] = [
@@ -360,4 +364,116 @@ pub async fn send_payment_failed_reminders(console: &mut Console) -> laravel::Re
     console.info(format!("Queued {queued} payment-failed reminder(s)."));
 
     Ok(())
+}
+
+/// How long before a pause ends the user hears about the charge.
+const RESUMING_WARNING_DAYS: i32 = 3;
+
+/// Warn users whose paused plan resumes within three days, with the date and the amount charged
+///
+/// The whole window rather than the one day three days out, so that a missed run never costs the
+/// warning: the job sends one per pause. A plan set to cancel is left out, as nothing will be charged.
+// @parity command:email:subscription-resuming
+#[command("email:subscription-resuming")]
+pub async fn send_subscription_resuming_emails(console: &mut Console) -> laravel::Result<()> {
+    if !DripEmails::enabled().await? {
+        console.info("Drip emails are disabled. Nothing to do.");
+        return Ok(());
+    }
+
+    let now = laravel::now().timestamp();
+    let readers = User::excluding_shared_accounts(&Accounts::current().await?) & User::not_deleted();
+    let resuming = Subscription::query()
+        .filter(
+            Subscription::r#type.eq("default")
+                & Subscription::ends_at.is_null()
+                & Subscription::stripe_status.eq(stripe_status::ACTIVE)
+                & Subscription::pause_starts_at.is_not_null()
+                & Subscription::pause_resumes_at.gt(now)
+                & Subscription::pause_resumes_at.le(now + (RESUMING_WARNING_DAYS * 24).hours())
+                & Subscription::user.exists_where(readers),
+        )
+        .order_by(Subscription::id)
+        .get()
+        .await?;
+    let currency = Subscriptions::current().await?.currency;
+
+    let mut queued = 0;
+    for subscription in resuming {
+        let (Some(resumes_at), Some(user)) = (subscription.pause_resumes_at, User::find(subscription.user_id).await?)
+        else {
+            continue;
+        };
+        // The email quotes the price of the plan they pay, so one we can't match gets no email rather
+        // than a wrong figure.
+        let Some(price) = subscribed_plan::price_of(&user, &subscription).await? else {
+            continue;
+        };
+
+        SendSubscriptionResumingEmailJob {
+            user,
+            subscription,
+            resumes_at,
+            amount_in_cents: to_cents(price),
+            currency: currency.clone(),
+        }
+        .dispatch()
+        .await?;
+        queued += 1;
+    }
+
+    console.info(format!("Queued {queued} subscription-resuming email(s)."));
+
+    Ok(())
+}
+
+/// `(int) round($price * 100)`.
+#[allow(clippy::cast_possible_truncation, reason = "a plan's price fits")]
+fn to_cents(price: f64) -> i64 {
+    php_round(price * 100.0) as i64
+}
+
+/// Send the subscription cancellation email to one or more users (the win-back offer if they ever paid, the no-discount note otherwise)
+// @parity command:email:subscription-cancelled
+#[command("email:subscription-cancelled")]
+pub async fn send_subscription_cancelled_emails(
+    /// Comma-separated list of user emails
+    emails: String,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    let mut results = Vec::new();
+    for address in emails.split(',').map(php_str::trim) {
+        results.push([address.to_owned(), queue_cancelled_email(address).await?.to_owned()]);
+    }
+
+    let queued = results.iter().filter(|[_, status]| status == QUEUED).count();
+    console.table(["Email", "Status"], results);
+    console.new_line();
+    console.info(format!("Queued {queued} email(s) for sending."));
+
+    Ok(())
+}
+
+const QUEUED: &str = "Queued";
+
+/// Queues the email to the user at `address`, saying so or why not.
+async fn queue_cancelled_email(address: &str) -> laravel::Result<&'static str> {
+    if !email::is_valid(address) {
+        return Ok("Invalid email format");
+    }
+    let Some(user) = User::query()
+        .filter(User::email.eq(address) & User::not_deleted())
+        .with(User::setting)
+        .first()
+        .await?
+    else {
+        return Ok("User not found");
+    };
+    if let Some(reason) = SendSubscriptionCancelledEmailJob::ineligibility_reason(&user).await? {
+        return Ok(reason);
+    }
+
+    SendSubscriptionCancelledEmailJob { user }.dispatch().await?;
+
+    Ok(QUEUED)
 }

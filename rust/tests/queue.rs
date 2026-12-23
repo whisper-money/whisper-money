@@ -463,3 +463,20 @@ async fn the_tries_of_each_queue_follow_its_production_worker() {
         }
     }
 }
+
+/// PHP's queued listeners run on the `budgets,default` worker, which tries a job three times; one that
+/// declares no tries here gets a single attempt.
+#[test]
+fn every_queued_listener_is_tried_as_often_as_php_tries_it() {
+    let source = include_str!("../src/listeners.rs");
+    let queued: Vec<&str> = source
+        .split("#[listener(")
+        .skip(1)
+        .filter_map(|rest| rest.split(")]").next())
+        .filter(|options| options.contains("queued"))
+        .collect();
+    let tries = format!("tries = {}", queues::worker_tries(queues::DEFAULT));
+
+    assert!(!queued.is_empty());
+    assert!(queued.iter().all(|options| options.contains(&tries)), "{queued:?}");
+}

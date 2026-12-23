@@ -33,6 +33,17 @@ pub async fn of(user: &User, subscription: &Subscription) -> laravel::Result<Opt
         .map(|(tier, plan)| pricing::quote(plan, tier)))
 }
 
+/// What the user's subscription pays each period, or none when Stripe can't tell.
+///
+/// # Errors
+///
+/// Fails when the cache or a setting can't be read.
+pub async fn price_of(user: &User, subscription: &Subscription) -> laravel::Result<Option<f64>> {
+    Ok(tier_and_plan(user, subscription)
+        .await?
+        .map(|(tier, plan)| pricing::price(plan, tier)))
+}
+
 /// Whether the user's subscription pays the regional latam price.
 ///
 /// # Errors

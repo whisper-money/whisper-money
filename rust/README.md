@@ -302,7 +302,8 @@ the other without a migration:
   Stripe price ids under `stripe_price_id:*` that checkout and `email:update` cache for an hour, the
   `stripe_lookup_keys_by_price_id` map that tells which tier a subscriber pays, cached for a day,
   the two figures of the trial-ending banner (`trial-first-charge:*`, `trial-progress:*`), and the
-  Stripe events already announced on Discord (`discord:stripe-event:*`).
+  Stripe events already announced on Discord (`discord:stripe-event:*`) or answered with an email
+  (`trial-ending:stripe-event:*`, `annual-renewal:stripe-event:*`, `subscription-cancelled:user:*`).
   They are shared only while PHP's `CACHE_STORE` is `database` too: on Redis, PHP's
   `stripe:sync-prices` wouldn't clear Rust's map, which could miss a new price for up to a day.
 - **Job middleware** (`src/queue/middleware.rs`), with PHP's lock keys: `RateLimited`
@@ -317,7 +318,8 @@ the other without a migration:
   `RebuildCatchAllBudgetPeriods`' 600 seconds does); `ReleaseUniqueLock` must wrap any middleware
   that may release the job (such as `RateLimited`), or it would free the lock of a job still queued.
 - **Tries.** PHP's workers pass `--tries` to jobs that don't declare `$tries`; Rust's worker has no
-  such option, so a ported job declares `#[job(tries = …)]` with `queue::worker_tries` of its queue
+  such option, so a ported job declares `#[job(tries = …)]`, and a queued listener
+  `#[listener(queued, tries = …)]`, with `queue::worker_tries` of its queue
   (`emails` 5, `cards` 1, the others 3): a job that declares none gets one attempt. The default
   `timeout` (60 seconds) and backoff (none) are PHP's worker defaults too. `tests/queue.rs` checks both against `docker/supervisor/supervisord.conf`.
 - **Mail** (`src/mail/`, `src/config/mail.rs`). The default mailer is `guarded`: it drops suppressed
@@ -351,8 +353,8 @@ A row PHP queued holds a PHP-serialized job, which the Rust worker can't run, an
 holds JSON, which PHP's worker can't. The Rust worker doesn't drop a PHP row: it moves it to
 `failed_jobs` with an `exception` starting with `Queued by the PHP app (<class>)` and reports it.
 
-**Before the cutover**, the table under [The schedule](#the-schedule) must be empty: with an entry
-still unported, its work (periods, bank syncs, emails…) silently stops once PHP's scheduler does.
+**Before the cutover**, every entry of PHP's schedule must have its own in Rust's: with one missing,
+its work (periods, bank syncs, emails…) silently stops once PHP's scheduler does.
 Compare `whisper-money schedule:list` with `php artisan schedule:list`.
 
 At the cutover:
@@ -360,9 +362,10 @@ At the cutover:
 1. Stop PHP's scheduler and put the app in maintenance (or stop the web processes), so nothing
    queues more PHP jobs. Leave PHP's queue workers running, with their production flags
    (`docker/supervisor/supervisord.conf`), so jobs keep their `--tries`.
-2. Wait until `SELECT COUNT(*) FROM jobs` is 0. Delayed rows (backoffs, releases, the quiet-hours
-   delay of `SendDailyBankTransactionsSyncedEmailJob`, the onboarding drip's up to five days after a
-   sign-up, the first email about a failed payment's ten minutes) count: wait for them, or note what they are.
+2. Wait until `SELECT COUNT(*) FROM jobs` is 0. Delayed rows count (backoffs, releases, the
+   quiet-hours delay of `SendDailyBankTransactionsSyncedEmailJob`, the onboarding drip's up to five
+   days after a sign-up, the ten minutes the first email about a failed payment waits, the hour the
+   cancellation email waits): wait for them, or note what they are.
 3. Retry with PHP's `queue:retry <uuid>` any PHP `failed_jobs` row that should still run, while
    PHP's workers are up (a retried PHP row that a Rust worker picks up fails again), and wait for
    the table to drain again.
@@ -386,7 +389,7 @@ only), `without_overlapping_for(60.minutes())` for `->withoutOverlapping(60)`, a
 guards as `when` filters. `budgets:generate-periods`, `savings-goals:generate-periods` and `forecast:refresh` (hourly,
 without overlapping for 60 minutes),
 `achievements:sweep` (04:30 Madrid), `banking:health --email` (09:30 Madrid), `email:inactive-no-bank` (09:45 Madrid), `email:inactive-banked`
-(09:47 Madrid), `email:connection-expiring` (09:50 Madrid), `email:paywall-follow-up` (10:00 Madrid),
+(09:47 Madrid), `email:connection-expiring` (09:50 Madrid), `email:subscription-resuming` (09:55 Madrid), `email:paywall-follow-up` (10:00 Madrid),
 `email:payment-failed-reminders` (10:05 Madrid),
 `email:ai-consent-follow-up` (10:15 Madrid),
 `stats:daily-report` (09:00 Madrid), `stats:ai-cohort-report` (1st of the month, 09:00 Madrid), `email:user-emails-report` (1st of the month, 09:05
@@ -396,11 +399,7 @@ Madrid), `banking:sync` (every six hours), `banks:check-logos` (weekly), `bankin
 04:45 Madrid, `ApiRequest` at 04:50 Madrid), `real-estate:apply-revaluation` and
 `loans:generate-balances` (1st of the month, 00:00), `newsletters:send-scheduled` (every minute,
 without overlapping) and the two Black Friday `email:update` sends (27 November and 1 December 2026,
-09:00 Madrid) are ported; the others aren't yet:
-
-| Entry (`routes/console.php`) | When (PHP) | Ports with |
-| --- | --- | --- |
-| `email:subscription-resuming` | 09:55 Madrid | D6 |
+09:00 Madrid) are ported: every entry is.
 
 PHP's `lastDayOfMonth('18:00')` writes the current month's last day into the expression each time
 `schedule:run` reads the schedule (`0 18 31 * *` in December); Rust's `last_day_of_month("18:00")`
@@ -516,6 +515,13 @@ SCCACHE_CACHE_SIZE = "10G"  # in ~/.cache/sccache
 ```
 
 There is no need to set a linker: rustc already links with lld, and mold was no faster.
+
+## Comparing its speed with PHP's
+
+`rust/scripts/compare-performance/run.sh` runs both production images on one MySQL with the same seeded
+account, and prints a Markdown report: queries per page, and p50 and p95 under a short load. Its header
+has the commands that build the images. It takes about three minutes, in a Docker network with no way
+out. Run it with nothing else compiling: the p95 is the first figure a busy machine spoils.
 
 ## The database schema
 

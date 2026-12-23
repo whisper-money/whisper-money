@@ -11481,5 +11481,410 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/mcp_parity.rs; tools/list, every definition whole",
         "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Console/SendSubscriptionCancelledEmailCommandTest.php::command dispatches job for valid user email": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Console/SendSubscriptionCancelledEmailCommandTest.php::command dispatches jobs for multiple user emails": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Console/SendSubscriptionCancelledEmailCommandTest.php::command handles mixed valid and invalid emails": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Console/SendSubscriptionCancelledEmailCommandTest.php::command reports why it skips a user instead of claiming a send": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Console/SendSubscriptionCancelledEmailCommandTest.php::command skips an address that is no user": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Console/SendSubscriptionCancelledEmailCommandTest.php::the command sends the variant Stripe calls for, with no webhook to read the reason from": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/DripEmailJobsTest.php::the email is not sent if already received": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/DripEmailJobsTest.php::the email is not sent to subscribed users": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/DripEmailJobsTest.php::the email is sent from the founders and logged": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::a Stripe outage while reading the cancellation reason fails the attempt instead of guessing a variant": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::a customer who never paid gets the trial note even if they cancelled it themselves": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::a customer who paid and cancelled it themselves gets the no-discount note, having turned down the portal offer": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::a customer who paid and lost the plan some other way gets the win-back offer": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::a customer who paid gets the win-back offer when Stripe has no cancelled subscription to read a reason from": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::a customer whose only paid invoice is the zero-euro trial one gets the no-discount note": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::a customer with no paid invoice at all gets the no-discount note": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::a plan cancelled but still inside its paid period is not written to yet": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::a reader who switched off news and offers gets neither variant": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::a user Stripe has never seen gets the no-discount note without asking Stripe": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::every variant is translated to Spanish and French": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::nobody still on a plan is told they left": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::the no-discount note asks what was missing and offers no code": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::the note for a paying customer who cancelled asks what was missing, without the trial wording or a code": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::the send is logged once and never repeated, whichever variant went out": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::the shared accounts are never written to": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Jobs/Drip/SendSubscriptionCancelledEmailJobTest.php::the win-back email offers COMEBACK30 with an unsubscribe footer": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a failed dispatch hands the event back so Stripe can redeliver it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the claim is gone after the queue refuses the job, so the next delivery is taken",
+        "covered_by": "an_email_that_cannot_be_queued_hands_its_event_back"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a monthly price on the line sends nothing even with a long period": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a monthly renewal sends nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a past-due subscription sends nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a redelivery of the same event queues nothing more": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a renewal with nothing to charge sends nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a second event for the same renewal is deduped by the mail log": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a subscription set to cancel at period end sends nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a subscription still in its trial is left to the trial-ending email": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a subscription that is not the user's sends nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a yearly price on the line is recognised on older API versions": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::an unknown Stripe customer sends nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::an upcoming yearly renewal queues the reminder and logs it against the renewal date": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::nothing is sent while drip emails are switched off": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the same webhooks and commands with the drip off",
+        "covered_by": "no_billing_email_goes_out_with_the_drip_off_as_in_php"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::other Stripe events are ignored": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::the email is translated for a Spanish reader": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::the email states the date and amount and recaps the year without money amounts": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::the next year's renewal gets its own reminder": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::the recap leaves out archived records and broken bank connections": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::the renewal date comes from the yearly line, not a proration line listed first": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendSubscriptionCancelledEmailTest.php::a failed dispatch hands the claim back so a redelivery can try again": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the claim is gone after the queue refuses the job, so the next delivery is taken",
+        "covered_by": "an_email_that_cannot_be_queued_hands_its_event_back"
+    },
+    "tests/Feature/Listeners/SendSubscriptionCancelledEmailTest.php::a redelivery of the event queues nothing more": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendSubscriptionCancelledEmailTest.php::a replayed Stripe webhook ends the local subscription and sends the trial variant": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendSubscriptionCancelledEmailTest.php::a subscription.deleted webhook queues the email an hour later": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendSubscriptionCancelledEmailTest.php::a user who already got the email is not queued again": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendSubscriptionCancelledEmailTest.php::nothing is queued for an unknown or missing Stripe customer": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendSubscriptionCancelledEmailTest.php::nothing is queued while drip emails are switched off": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the same webhooks and commands with the drip off",
+        "covered_by": "no_billing_email_goes_out_with_the_drip_off_as_in_php"
+    },
+    "tests/Feature/Listeners/SendSubscriptionCancelledEmailTest.php::other Stripe events are ignored": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::a failed dispatch hands the event back so Stripe can redeliver it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the claim is gone after the queue refuses the job, so the next delivery is taken",
+        "covered_by": "an_email_that_cannot_be_queued_hands_its_event_back"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::a later trial for the same user is warned about again": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::a redelivered webhook for a trial set to cancel sends one email": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::a redelivery of the same Stripe event queues nothing more": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::a second delivery under a new event id is still deduped by the mail log": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::a trial already set to cancel gets the keep-your-plan email instead": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::a trial resumed before the email goes out is not asked to keep its plan": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::a trial set to cancel needs no amount in the payload": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::a trial_will_end webhook queues the warning email": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::nothing is sent for an unknown Stripe customer": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::nothing is sent to a user who cannot receive emails": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::nothing is sent while drip emails are switched off": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the same webhooks and commands with the drip off",
+        "covered_by": "no_billing_email_goes_out_with_the_drip_off_as_in_php"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::other Stripe events are ignored": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the email is titled by the trial end date and says what keeping or canceling means": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the email shows what the bank synced during the trial, leaving out a 0%": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the email states the trial end date in the reader timezone": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the keep-your-plan email leaves onboarding estimates out of what was set up": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the keep-your-plan email leaves the extension out once it no longer applies": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the keep-your-plan email offers two more weeks of trial with the plan back on": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the keep-your-plan email states the end date, what was set up and links to the billing page": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/MarketingEmailOptOutTest.php::it still sends billing mail once the category is off": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/MarketingEmailOptOutTest.php::it still warns a trial set to cancel once the category is off": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the heads-up email > goes out once per pause, however many days the command runs": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the heads-up email > is not sent when the pause was taken back before the queue got to it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the heads-up email > leaves alone the pauses that end later, already ended, or are set to cancel": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the heads-up email > renders the date and the amount": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::the heads-up email > respects the drip switch": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the same webhooks and commands with the drip off",
+        "covered_by": "no_billing_email_goes_out_with_the_drip_off_as_in_php"
     }
 }
