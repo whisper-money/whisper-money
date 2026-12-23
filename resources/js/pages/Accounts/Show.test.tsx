@@ -275,7 +275,7 @@ describe('AccountShow', () => {
             expect(screen.getByText('Connected to BBVA')).toBeInTheDocument();
             expect(screen.getByText('Active')).toBeInTheDocument();
             expect(
-                screen.getByRole('link', { name: 'View connections' }),
+                screen.getByRole('link', { name: 'View connections →' }),
             ).toHaveAttribute('href', '/settings/connections');
         });
 

@@ -78,7 +78,7 @@ export function AccountConnectionStatus({ account }: AccountConnectionProps) {
                 <Link href={connectionsIndex.url()}>
                     {needsAction
                         ? __('Review connections')
-                        : __('View connections')}
+                        : `${__('View connections')} →`}
                 </Link>
             </Button>
         </div>
