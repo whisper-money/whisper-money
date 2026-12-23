@@ -35,12 +35,17 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
         name: "Coinbase",
         logo: Some("https://whisper.money/storage/banks/logos/coinbase.png"),
         country: &credentials["country"],
-        credential_error: "Invalid API credentials or failed to connect to Coinbase. Use a view-only key with \"Opt-out of IP allowlisting\" ticked.",
+        credential_error: |_| "Invalid API credentials or failed to connect to Coinbase. Use a view-only key with \"Opt-out of IP allowlisting\" ticked.",
     };
     let fetched = async { client.accounts(None, 1).await.map(|_| Value::Null) };
 
-    connect::connect(&user, &coinbase, &credentials, fetched, |_| {
-        Ok(connect::crypto_portfolio(&user, BankingProvider::Coinbase))
-    })
+    connect::connect(
+        &user,
+        &coinbase,
+        &credentials,
+        fetched,
+        |_| None,
+        |_| Ok(connect::crypto_portfolio(&user, BankingProvider::Coinbase)),
+    )
     .await
 }

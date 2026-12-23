@@ -1,6 +1,6 @@
 //! Connecting an API-key provider against PHP: the posts to `/open-banking/{provider}/connect`
-//! the `fixtures/{wise,indexa,bitpanda,kraken,binance,coinbase}-connect-by-php.php` scripts made for random
-//! users, made again here from the same rows with the provider giving the same replies, comparing
+//! the `fixtures/{wise,indexa,bitpanda,kraken,binance,coinbase,ibkr}-connect-by-php.php` scripts made for
+//! random users, made again here from the same rows with the provider giving the same replies, comparing
 //! each response, what was sent to the provider (with its credential header or JWT), the user's
 //! connections (credentials decrypted) and accounts, the public banks and the sync jobs queued. No
 //! provider is reached.
@@ -24,6 +24,7 @@ const BITPANDA: &str = include_str!("fixtures/bitpanda-connect-by-php.json");
 const KRAKEN: &str = include_str!("fixtures/kraken-connect-by-php.json");
 const BINANCE: &str = include_str!("fixtures/binance-connect-by-php.json");
 const COINBASE: &str = include_str!("fixtures/coinbase-connect-by-php.json");
+const INTERACTIVE_BROKERS: &str = include_str!("fixtures/ibkr-connect-by-php.json");
 
 fn app_with(subscriptions: bool) -> Application {
     app::testing::configure()
@@ -187,7 +188,8 @@ async fn replay_group(app: &Application, fixture: &str, index: usize) -> laravel
             }
             compared(&label, &seen, &step["response"], &mut mismatches);
 
-            // Each provider's credential travels in its own header: the ones the fixture recorded.
+            // Each provider's credential travels in its own header, the ones the fixture recorded;
+            // Interactive Brokers' travels in the URL.
             let headers: Vec<String> = step["sent"][0]
                 .as_object()
                 .into_iter()
@@ -306,4 +308,17 @@ async fn connecting_coinbase_matches_php(app: Application) -> laravel::Result<()
 async fn connecting_coinbase_behind_the_plan_gate_matches_php(app: Application) -> laravel::Result<()> {
     let _pauses = sleep::fake();
     replay_group(&app, COINBASE, 1).await
+}
+
+#[laravel::test(app = without_subscriptions)]
+async fn connecting_interactive_brokers_matches_php(app: Application) -> laravel::Result<()> {
+    // PHP fakes `Sleep` too: IB's polls follow each other at once.
+    let _pauses = sleep::fake();
+    replay_group(&app, INTERACTIVE_BROKERS, 0).await
+}
+
+#[laravel::test(app = with_subscriptions)]
+async fn connecting_interactive_brokers_behind_the_plan_gate_matches_php(app: Application) -> laravel::Result<()> {
+    let _pauses = sleep::fake();
+    replay_group(&app, INTERACTIVE_BROKERS, 1).await
 }

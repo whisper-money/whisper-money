@@ -1,7 +1,7 @@
 //! The sync job against PHP: the runs the `fixtures/banking-sync-*-by-php.php` scripts made of
-//! `SyncBankingConnectionJob` over random Enable Banking, Wise, Indexa Capital, Bitpanda, Kraken
-//! and Binance connections (and, for Binance, of the historical job its first sync queues), made
-//! again here from the same rows with the provider giving the
+//! `SyncBankingConnectionJob` over random Enable Banking, Wise, Indexa Capital, Bitpanda, Kraken,
+//! Binance, Coinbase and Interactive Brokers connections (and, for Binance, of the historical job
+//! its first sync queues), made again here from the same rows with the provider giving the
 //! same replies, comparing how each run ended, what it sent to the provider, and the connection,
 //! sync logs, accounts, mails and daily digests it left behind (for Wise, every transaction too). A
 //! run that ended the job is followed by its `failed()` hook, as the worker does. No provider is
@@ -40,6 +40,7 @@ const BITPANDA: &str = include_str!("fixtures/banking-sync-bitpanda-by-php.json"
 const KRAKEN: &str = include_str!("fixtures/banking-sync-kraken-by-php.json");
 const BINANCE: &str = include_str!("fixtures/banking-sync-binance-by-php.json");
 const COINBASE: &str = include_str!("fixtures/banking-sync-coinbase-by-php.json");
+const INTERACTIVE_BROKERS: &str = include_str!("fixtures/banking-sync-ibkr-by-php.json");
 
 /// The Binance and Coinbase endpoint each of the fixture's reply lists answers.
 const ENDPOINTS: [(&str, &str); 6] = [
@@ -472,6 +473,15 @@ async fn running_the_sync_job_on_random_coinbase_connections_matches_php(app: Ap
     // Coinbase's 429s are retried after 10, 30 and 60 seconds; PHP's fixture skips them too.
     let _pauses = sleep::fake();
     assert_matches_php(&app, COINBASE).await
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn running_the_sync_job_on_random_interactive_brokers_connections_matches_php(
+    app: Application,
+) -> laravel::Result<()> {
+    // PHP fakes `Sleep` too: IB's polls follow each other at once.
+    let _pauses = sleep::fake();
+    assert_matches_php(&app, INTERACTIVE_BROKERS).await
 }
 
 #[laravel::test(app = app_with_enable_banking)]

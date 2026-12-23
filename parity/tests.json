@@ -45104,9 +45104,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "classifies_an_invalid_or_deleted_query_id_as_an_auth_error"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersBalanceSyncTest.php::distributes a multi-account statement to each account",
@@ -45115,9 +45116,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "distributes_a_multi_account_statement_to_each_account"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersBalanceSyncTest.php::parses the compact YYYYMMDD date format",
@@ -45126,9 +45128,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "parses_the_compact_yyyymmdd_date_format"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersBalanceSyncTest.php::polls GetStatement while the statement is still generating",
@@ -45138,9 +45141,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "polls_get_statement_while_the_statement_is_still_generating"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersBalanceSyncTest.php::skips NAV rows that have no total",
@@ -45149,9 +45153,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "skips_nav_rows_that_have_no_total"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersBalanceSyncTest.php::subsequent sync only processes entries since the last balance date",
@@ -45160,9 +45165,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "subsequent_sync_only_processes_entries_since_the_last_balance_date"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersBalanceSyncTest.php::syncs daily NAV balances and stores invested amount on the latest date",
@@ -45171,9 +45177,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "syncs_daily_nav_balances_and_stores_invested_amount_on_the_latest_date"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersBalanceSyncTest.php::throws a rate-limit error when IB throttles the query",
@@ -45182,9 +45189,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "throws_a_rate_limit_error_when_ib_throttles_the_query"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersBalanceSyncTest.php::throws an auth error for an invalid token",
@@ -45193,9 +45201,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "throws_an_auth_error_for_an_invalid_token"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersControllerTest.php::a valid but empty flex statement returns 422 without creating a connection or logging a warning",
@@ -45204,9 +45213,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:Http::fake"
+            "needs-hook:Http::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_valid_but_empty_flex_statement_returns_422_without_creating_a_connection"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersControllerTest.php::auto-creates accounts during onboarding",
@@ -45267,9 +45277,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_flex_4xx_stays_raw_so_the_sync_job_can_act_on_it"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersTransientErrorTest.php::a flex 5xx is reclassified as transient",
@@ -45278,9 +45289,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_flex_5xx_is_reclassified_as_transient"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersTransientErrorTest.php::a timeout on GetStatement is reclassified as transient",
@@ -45289,9 +45301,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_timeout_on_get_statement_is_reclassified_as_transient"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersTransientErrorTest.php::a timeout on SendRequest is reclassified as transient",
@@ -45300,9 +45313,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_timeout_on_send_request_is_reclassified_as_transient"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersTransientErrorTest.php::an IB timeout does not spend the connection scheduled-retry budget",
@@ -45312,9 +45326,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_ib_timeout_does_not_spend_the_connection_scheduled_retry_budget"
     },
     {
         "id": "tests/Feature/OpenBanking/KrakenBalanceSyncTest.php::a forced full sync walks the whole ledger again",
@@ -46367,9 +46382,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "interactive_brokers_sync_stores_nav_balances_through_the_real_factory"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::it sets sentry user and banking connection context for sync jobs",

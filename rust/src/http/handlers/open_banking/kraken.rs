@@ -24,12 +24,17 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
         name: "Kraken",
         logo: Some("/images/banks/logos/kraken.png"),
         country: &credentials["country"],
-        credential_error: "Invalid API key or failed to connect to Kraken.",
+        credential_error: |_| "Invalid API key or failed to connect to Kraken.",
     };
     let verified = async { client.verify_permissions().await.map(|()| Value::Null) };
 
-    connect::connect(&user, &kraken, &credentials, verified, |_| {
-        Ok(connect::crypto_portfolio(&user, BankingProvider::Kraken))
-    })
+    connect::connect(
+        &user,
+        &kraken,
+        &credentials,
+        verified,
+        |_| None,
+        |_| Ok(connect::crypto_portfolio(&user, BankingProvider::Kraken)),
+    )
     .await
 }

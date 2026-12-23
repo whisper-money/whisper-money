@@ -1,7 +1,5 @@
-//! `App\Http\Controllers\OpenBanking`: connecting a bank through Enable Banking, the
-//! connections page and choosing which of a connection's accounts sync.
-//!
-//! TODO(D3, D4): the API-key providers' connect routes and the credentials update.
+//! `App\Http\Controllers\OpenBanking`: connecting a bank through Enable Banking or a provider with
+//! an API key, the connections page and choosing which of a connection's accounts sync.
 
 pub mod account_mapping;
 pub mod authorization;
@@ -14,6 +12,7 @@ pub mod connection_accounts;
 pub mod connections;
 pub mod indexa_capital;
 pub mod institutions;
+pub mod interactive_brokers;
 pub mod kraken;
 pub mod wise;
 

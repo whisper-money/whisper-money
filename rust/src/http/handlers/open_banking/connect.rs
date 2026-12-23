@@ -168,24 +168,26 @@ pub struct Provider<'a> {
     pub name: &'static str,
     pub logo: Option<&'static str>,
     pub country: &'a str,
-    /// What the user reads when the provider refuses the credentials, unless the refusal names a
+    /// What the user reads when the credentials check failed, unless the failure names a
     /// permission the key lacks (`credentialErrorMessage()`).
-    pub credential_error: &'static str,
+    pub credential_error: fn(&BankingError) -> &'static str,
 }
 
 /// The shared connect flow: the plan gate, the credentials checked by `fetched` (the provider's
-/// answer, or why it failed), then the connection awaiting mapping with the pending accounts
-/// `pending_accounts` builds from that answer.
+/// answer, or why it failed), a 422 when `empty_data_message` finds the answer unusable, then the
+/// connection awaiting mapping with the pending accounts `pending_accounts` builds from that
+/// answer.
 ///
 /// # Errors
 ///
 /// Building the pending accounts failing as PHP does (a warning turned error), or the database.
-pub async fn connect(
+pub async fn connect<T>(
     user: &User,
     provider: &Provider<'_>,
     credentials: &HashMap<&'static str, String>,
-    fetched: impl Future<Output = Result<Value, BankingError>>,
-    pending_accounts: impl FnOnce(&Value) -> laravel::Result<Vec<Value>>,
+    fetched: impl Future<Output = Result<T, BankingError>>,
+    empty_data_message: impl FnOnce(&T) -> Option<&'static str>,
+    pending_accounts: impl FnOnce(&T) -> laravel::Result<Vec<Value>>,
 ) -> laravel::Result<Response> {
     if blocks_open_banking(user, provider.provider).await? {
         return subscribe_json(user).await;
@@ -197,11 +199,14 @@ pub async fn connect(
             tracing::warn!(provider = ?provider.provider, error = %error, "OpenBanking credential validation failed");
             let message = match error {
                 BankingError::MissingPermission(message) => message,
-                _ => translate(provider.credential_error),
+                error => translate((provider.credential_error)(&error)),
             };
             return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "message": message }))).into_response());
         }
     };
+    if let Some(message) = empty_data_message(&data) {
+        return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "message": message }))).into_response());
+    }
 
     let bank = public_bank_named(provider.name, provider.logo.map(ToOwned::to_owned)).await?;
     let columns: HashMap<&str, String> = provider

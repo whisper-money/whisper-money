@@ -26,7 +26,7 @@ use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique, dispatch_uniq
 use crate::services::banking::enable_banking::EnableBankingProvider;
 use crate::services::banking::{
     BankingError, FailedReply, balance_sync, binance, bitpanda, coinbase, enable_banking_syncer, indexa_capital,
-    kraken, wise,
+    interactive_brokers, kraken, wise,
 };
 use crate::services::currency_api::CurrencyApi;
 use crate::support::{php_str, php_value};
@@ -73,8 +73,6 @@ const EXHAUSTED_ALLOWANCE_WORDINGS: [&str; 6] = [
 /// scheduled retries), anything else fails the attempt and, on the last one, leaves the connection
 /// in Error, spending one of its scheduled retries unless the provider was only down.
 // @parity job:App\Jobs\SyncBankingConnectionJob partial
-// TODO(D3/D4): the syncer of Interactive Brokers; its connections
-// fail the job untouched.
 // TODO: the Sentry scope (connection tag and user) PHP sets for the run.
 #[derive(Queueable, Serialize)]
 pub struct SyncBankingConnectionJob {
@@ -202,21 +200,6 @@ impl SyncRun {
                 .log(BankingSyncLogStatus::Skipped, json!({ "reason": reason }))
                 .await;
         }
-        if !matches!(
-            self.connection.provider,
-            BankingProvider::EnableBanking
-                | BankingProvider::Wise
-                | BankingProvider::IndexaCapital
-                | BankingProvider::Bitpanda
-                | BankingProvider::Kraken
-                | BankingProvider::Binance
-                | BankingProvider::Coinbase
-        ) {
-            return Err(laravel::Error::msg(format!(
-                "the {:?} sync is not ported to Rust yet",
-                self.connection.provider
-            )));
-        }
         // Only Enable Banking's consent expires: `expires()`.
         if self.connection.provider == BankingProvider::EnableBanking && self.connection.is_expired() {
             return self.mark_expired().await;
@@ -249,7 +232,8 @@ impl SyncRun {
             BankingProvider::Kraken => kraken::sync(&self.connection, is_first_sync).await,
             BankingProvider::Binance => binance::sync(&self.connection, is_first_sync).await,
             BankingProvider::Coinbase => coinbase::sync(&self.connection, is_first_sync).await,
-            _ => {
+            BankingProvider::InteractiveBrokers => interactive_brokers::sync(&self.connection, is_first_sync).await,
+            BankingProvider::EnableBanking => {
                 let provider = EnableBankingProvider::configured().await?;
                 enable_banking_syncer::sync(&provider, &self.connection, is_first_sync).await
             }

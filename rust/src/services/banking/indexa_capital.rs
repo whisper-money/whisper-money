@@ -134,7 +134,12 @@ pub async fn sync_balances(
     is_first_sync: bool,
     rates: &mut CurrencyApi,
 ) -> laravel::Result<()> {
-    let Some(external_id) = account.external_account_id.as_deref().filter(|id| !id.is_empty()) else {
+    // PHP's `! $account->external_account_id`: "0" is as good as none.
+    let Some(external_id) = account
+        .external_account_id
+        .as_deref()
+        .filter(|id| !id.is_empty() && *id != "0")
+    else {
         return Ok(());
     };
     let performance = client.performance(external_id).await?;
