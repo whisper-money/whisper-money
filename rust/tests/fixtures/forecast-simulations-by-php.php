@@ -7,7 +7,8 @@
  * line or a change to one (fields the rules refuse included), keep it as simulated or as changed
  * since, discard it, and at times time passing, or the line changed being archived, under the
  * simulation. After each, the page's `simulation`, `forecast` and `projectionInput` for a random
- * view, and after a write the user's lines. A step's new line, if it stored one, is in `created`. It
+ * view, and after a write the user's lines. A step's new line, if it stored one, is in `created`. The
+ * last scenarios send their requests as a form does, every value as text (`form`). It
  * writes to a scratch database and rolls every scenario back. Regenerate from the repository root,
  * against a migrated scratch database:
  *
@@ -45,7 +46,8 @@ $client = new class($app)
 };
 
 $worlds = [];
-for ($index = 0; $index < 14; $index++) {
+for ($index = 0; $index < 20; $index++) {
+    $asForm = $index >= 14;
     DB::beginTransaction();
     fake()->unique(true);
     Carbon::setTestNow('2026-01-01 00:00:00');
@@ -166,11 +168,17 @@ for ($index = 0; $index < 14; $index++) {
         }
 
         $before = $lines()->modelKeys();
-        $send = function (string $method, string $uri, array $payload = [], array $headers = []) use ($client, $user) {
+        $send = function (string $method, string $uri, array $payload = [], array $headers = [], bool $form = false) use ($client, $user) {
             Cache::flush();
             app()->forgetInstance(ExchangeRateService::class);
             app('auth')->forgetGuards();
             $client->flushHeaders();
+
+            if ($form) {
+                parse_str(http_build_query($payload), $fields);
+
+                return $client->actingAs($user->fresh())->call($method, $uri, $fields, server: ['CONTENT_TYPE' => 'application/x-www-form-urlencoded', 'HTTP_ACCEPT' => 'application/json', 'HTTP_REFERER' => 'http://localhost/forecast']);
+            }
 
             return $client->actingAs($user->fresh())->json($method, $uri, $payload, ['Referer' => 'http://localhost/forecast', ...$headers]);
         };
@@ -178,7 +186,7 @@ for ($index = 0; $index < 14; $index++) {
         if ($method === 'SQL') {
             DB::statement($path);
         } elseif ($method !== 'WAIT') {
-            $response = $send($method, $path, $payload);
+            $response = $send($method, $path, $payload, form: $asForm);
             $answer = ['status' => $response->getStatusCode(), 'errors' => $response->getStatusCode() === 422 ? $response->json('errors') : null];
         }
 
@@ -186,7 +194,7 @@ for ($index = 0; $index < 14; $index++) {
         $view = '/forecast?'.http_build_query(array_filter(['account' => $account, 'horizon' => $pick([3, 6, 12])]));
         $page = $send('GET', $view, headers: ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) Inertia\Inertia::getVersion(), 'X-Inertia-Partial-Component' => 'forecast/index', 'X-Inertia-Partial-Data' => 'simulation,forecast,projectionInput']);
         $steps[] = [
-            'now' => $now->toIso8601ZuluString(), 'method' => $method, 'path' => $path, 'body' => json_encode((object) $payload, JSON_PRESERVE_ZERO_FRACTION | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            'now' => $now->toIso8601ZuluString(), 'method' => $method, 'path' => $path, 'form' => $asForm, 'body' => $asForm ? http_build_query($payload) : json_encode((object) $payload, JSON_PRESERVE_ZERO_FRACTION | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             'answer' => $answer, 'created' => array_values(array_diff($lines()->modelKeys(), $before))[0] ?? null,
             'view' => $view, 'pageStatus' => $page->getStatusCode(),
             'page' => $page->getStatusCode() === 200 ? array_intersect_key($page->json('props'), ['simulation' => 1, 'forecast' => 1, 'projectionInput' => 1]) : null,

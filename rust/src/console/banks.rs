@@ -247,3 +247,49 @@ fn collapsed_countries(countries: &Map<String, Value>) -> Vec<String> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+
+    use laravel::http::client as http;
+    use laravel::testing::prelude::*;
+
+    use super::{answered, asking};
+
+    /// Over a real socket: the HTTP fake never follows a redirect, whatever the client is told.
+    #[laravel::test(app = crate::testing::create)]
+    async fn a_logo_hosts_redirect_is_not_followed(_app: Application) -> laravel::Result<()> {
+        let host = TcpListener::bind("127.0.0.1:0")?;
+        let logo = format!("http://{}/logo.png", host.local_addr()?);
+        std::thread::spawn(move || {
+            for mut connection in host.incoming().map_while(Result::ok) {
+                let mut asked = String::new();
+                let mut lines = BufReader::new(&connection);
+                lines.read_line(&mut asked).expect("a request");
+                let mut header = String::new();
+                while lines.read_line(&mut header).is_ok_and(|read| read > 2) {
+                    header.clear();
+                }
+                let answer = if asked.contains("/logo.png") {
+                    "302 Found\r\nlocation: /elsewhere.png"
+                } else {
+                    "200 OK\r\ncontent-type: image/png"
+                };
+                write!(
+                    connection,
+                    "HTTP/1.1 {answer}\r\nconnection: close\r\ncontent-length: 0\r\n\r\n"
+                )
+                .expect("the answer");
+            }
+        });
+
+        for request in [http::head(&logo), http::get(&logo)] {
+            let response = answered(asking(request).send().await)?.expect("an answer");
+            assert_eq!(response.status().as_u16(), 302);
+        }
+
+        Ok(())
+    }
+}

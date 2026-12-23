@@ -202,25 +202,15 @@ async fn returns_empty_performance_when_indexa_capital_responds_404(_app: Applic
 }
 
 #[laravel::test]
-async fn handles_missing_portfolios_gracefully(_app: Application) -> laravel::Result<()> {
-    let account = indexa_account("EUR").await?;
-    let _indexa = http::fake().with(PERFORMANCE, json!({ "plan_expected_return": 0.046 }));
+async fn handles_missing_or_empty_portfolios_gracefully(_app: Application) -> laravel::Result<()> {
+    for performance in [json!({ "plan_expected_return": 0.046 }), portfolios(json!([]))] {
+        let account = indexa_account("EUR").await?;
+        let _indexa = http::fake().with(PERFORMANCE, performance);
 
-    sync(&account, true).await?;
+        sync(&account, true).await?;
 
-    assert!(balances_of(&account).await?.is_empty());
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn handles_empty_portfolios_array_gracefully(_app: Application) -> laravel::Result<()> {
-    let account = indexa_account("EUR").await?;
-    let _indexa = http::fake().with(PERFORMANCE, portfolios(json!([])));
-
-    sync(&account, true).await?;
-
-    assert!(balances_of(&account).await?.is_empty());
+        assert!(balances_of(&account).await?.is_empty());
+    }
 
     Ok(())
 }

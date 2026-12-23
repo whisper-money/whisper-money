@@ -144,9 +144,14 @@ async fn simulating_answers_as_php_does(app: Application) -> laravel::Result<()>
                 if let Some(last) = &last {
                     request = request.with_cookies_from(last);
                 }
+                let content_type = if step["form"] == true {
+                    "application/x-www-form-urlencoded"
+                } else {
+                    "application/json"
+                };
                 let response = request
                     .acting_as(&user)
-                    .header("content-type", "application/json")
+                    .header("content-type", content_type)
                     .header("accept", "application/json")
                     .header("referer", "http://localhost/forecast")
                     .body(created.to_rust(text(step, "body")))
@@ -207,7 +212,7 @@ async fn simulating_answers_as_php_does(app: Application) -> laravel::Result<()>
         }
     }
 
-    assert_eq!(compared, 280);
+    assert_eq!(compared, 400);
     assert!(
         mismatches.is_empty(),
         "{} mismatches:\n{}",

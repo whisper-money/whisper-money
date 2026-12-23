@@ -1049,6 +1049,11 @@
         "reason": "ported to cargo test",
         "rust_port": "the_generator_does_not_report_an_expected_transient_provider_failure"
     },
+    "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it keeps successful batches and reports the failure when one batch fails after retry": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_generator_reports_an_unexpected_batch_failure"
+    },
     "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it prompts the configured provider and model": {
         "class": "in-process",
         "reason": "ported to cargo test (the Gemini default row: the_generator_returns_the_structured_suggestions_produced_by_the_model)",
@@ -2387,6 +2392,11 @@
         "class": "in-process",
         "reason": "covered by another test: the same logos, requests and rows",
         "covered_by": "banks::checking_the_logos_does_what_php_does"
+    },
+    "tests/Feature/Console/CheckBankLogosCommandTest.php::command does not follow redirects from a logo host": {
+        "class": "in-process",
+        "reason": "ported to cargo test, over a real socket as the HTTP fake never follows a redirect; the logo cleared and the output: banks::checking_the_logos_does_what_php_does, whose hosts answer 302 too",
+        "rust_port": "console::banks::tests::a_logo_hosts_redirect_is_not_followed"
     },
     "tests/Feature/Console/CheckBankLogosCommandTest.php::command does not send report when no broken logos are found": {
         "class": "in-process",
@@ -4308,6 +4318,11 @@
         "reason": "ported to cargo test",
         "rust_port": "preloaded_missing_rates_do_not_trigger_per_date_database_lookups"
     },
+    "tests/Feature/Forecast/AnnualSuggesterTest.php::it does not suggest a yearly charge the user said is not recurring": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "annual_suggester_does_not_suggest_a_yearly_charge_the_user_said_is_not_recurring"
+    },
     "tests/Feature/Forecast/AnnualSuggesterTest.php::it does not suggest a yearly charge without a fingerprint": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -4782,6 +4797,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "forecast_lines_keep_their_accounts_on_the_owner"
+    },
+    "tests/Feature/Forecast/ForecastModelsTest.php::it keeps every forecast route behind the Forecast flag, and the recurring-charges ones open to every signed-in user (ForecastPageTest, ForecastEditingTest, RecurringChargesInTransactionsTest)": {
+        "class": "in-process",
+        "reason": "reads the PHP route table; ported to cargo test",
+        "rust_port": "every_forecast_route_is_behind_the_flag_and_the_recurring_charges_ones_only_need_a_login"
     },
     "tests/Feature/Forecast/ForecastModelsTest.php::it keeps one alert per account and month": {
         "class": "in-process",
@@ -9324,10 +9344,25 @@
         "reason": "ported to cargo test",
         "rust_port": "account_failures_are_classified_as_the_sync_expects"
     },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::non-ASPSP client errors stay reportable": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::our credentials being rejected is logged as an error with the endpoint it came from": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "our_credentials_being_rejected_is_logged_as_an_error_with_the_endpoint_it_came_from"
+    },
     "tests/Feature/OpenBanking/EnableBankingProviderTest.php::startAuthorization upgrades the authorization url the provider hands back to https": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "users_can_start_bank_authorization"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::the session refusals that are the user's stay request exceptions outside the account endpoints": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_our_refused_credentials_are_told_apart_on_the_session_and_account_details"
     },
     "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::falls back to total_amount minus return when net_amounts is missing": {
         "class": "in-process",
@@ -9338,6 +9373,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "full_sync_processes_all_entries_regardless_of_existing_balances"
+    },
+    "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::handles missing or empty portfolios gracefully": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "handles_missing_or_empty_portfolios_gracefully"
     },
     "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::returns empty performance when indexa capital responds 404": {
         "class": "in-process",
@@ -9373,6 +9413,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "distributes_a_multi_account_statement_to_each_account"
+    },
+    "tests/Feature/OpenBanking/InteractiveBrokersBalanceSyncTest.php::maps flex errors onto the statuses the sync job acts on": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "maps_flex_errors_onto_the_statuses_the_sync_job_acts_on"
     },
     "tests/Feature/OpenBanking/InteractiveBrokersBalanceSyncTest.php::parses the compact YYYYMMDD date format": {
         "class": "in-process",
@@ -9584,6 +9629,11 @@
         "reason": "covered by another test: connections a bank has rejected for hours and days, over several runs",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
+    "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::a manual retry the bank rejects again leaves the connection with its owner, without a second email": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_manual_retry_the_bank_rejects_again_leaves_the_connection_with_its_owner_without_a_second_email"
+    },
     "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::a sync that goes through after the flag brings the connection back": {
         "class": "in-process",
         "reason": "covered by another test: connections a bank has rejected for hours and days, over several runs",
@@ -9619,6 +9669,11 @@
         "reason": "covered by another test: rust/tests/banking_connections.rs; one mail per break",
         "covered_by": "a_break_mails_the_owner_once_until_the_connection_works_again"
     },
+    "tests/Feature/OpenBanking/RequireUserActionTest.php::a connection handed to the user leaves the scheduled rotation": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_reason_leaves_the_status_its_notices_read_and_the_syncs_it_should"
+    },
     "tests/Feature/OpenBanking/RequireUserActionTest.php::a connection that broke before reasons were recorded reads its reason off its state": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_connections.rs; same states",
@@ -9643,6 +9698,11 @@
         "class": "in-process",
         "reason": "covered by another test: random retry budgets, failures and suppressed owners",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/RequireUserActionTest.php::every reason leaves the connection in the status its notices read": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_reason_leaves_the_status_its_notices_read_and_the_syncs_it_should"
     },
     "tests/Feature/OpenBanking/RequireUserActionTest.php::the action asked of the user depends only on the provider": {
         "class": "in-process",
@@ -9964,6 +10024,11 @@
         "reason": "ported to cargo test",
         "rust_port": "a_second_sweep_right_after_the_first_queues_nothing_new"
     },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::an account the bank refuses is skipped and the rest of the connection still syncs": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_account_the_bank_refuses_is_skipped_and_the_rest_of_the_connection_still_syncs"
+    },
     "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::an out-of-band job death is recorded in the connection history": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -9977,6 +10042,11 @@
     "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::expired session marks the connection expired and emails the user instead of reporting an error": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 6.2 (expired on transactions: mail, skipped log, no throw)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::failed sync creates a failed log entry with the attempt number": {
+        "class": "in-process",
+        "reason": "covered by another test: failed runs on attempts 1 and 2, the log compared with its status, attempt, message and error class",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::scheduled sync dispatches expired active enablebanking connections even when they synced recently": {
@@ -11264,6 +11334,11 @@
         "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
         "covered_by": "the_cancel_flow_does_what_php_does"
     },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the cancellation > keeps the words typed with the reason through to the end of the flow": {
+        "class": "in-process",
+        "reason": "covered by another test: random cancel flows with words typed, the answers stored and the requests sent to Stripe compared after each step",
+        "covered_by": "the_cancel_flow_does_what_php_does"
+    },
     "tests/Feature/SubscriptionCancellationFlowTest.php::the retention discount > a Stripe failure gives the discount back to the user": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
@@ -12128,6 +12203,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "banking_sync_queues_the_matching_connections_that_can_sync_even_if_they_just_synced"
+    },
+    "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync dispatches the all-connections job when no filters are provided": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "banking_sync_without_filters_queues_the_sweep"
     },
     "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync fails when user email is not found": {
         "class": "in-process",

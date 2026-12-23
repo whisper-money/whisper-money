@@ -1,8 +1,10 @@
 //! The "Recurring charges" panel's routes: one charge's
 //! last months, its kind and the charges seen.
 
-use app::enums::{AccountType, RecurringChargeKind, RecurringChargeKindSource};
-use app::models::{Account, ForecastRecurringKind, ForecastRecurringView, Transaction, User};
+use app::enums::{AccountType, ForecastAlertLevel, RecurringChargeKind, RecurringChargeKindSource};
+use app::models::{
+    Account, ForecastAlert, ForecastItem, ForecastRecurringKind, ForecastRecurringView, Transaction, User,
+};
 use app::services::forecast::recurring;
 use app::support::php_cache::PhpValues;
 use laravel::http::Method;
@@ -10,7 +12,8 @@ use laravel::model::create;
 use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
-use serde_json::json;
+use laravel::time::civil::date;
+use serde_json::{Value, json};
 
 /// A user with the panel and a streaming subscription charged on the 5th of the last 4 months.
 async fn subscriber(app: &Application) -> laravel::Result<(User, String)> {
@@ -64,6 +67,67 @@ async fn a_charge_shows_its_last_twelve_months(app: Application) -> laravel::Res
         .acting_as(&user)
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+/// Every forecast route of the PHP app, with rows of the user's in its path, so a `404` can only be
+/// the flag's.
+#[laravel::test]
+async fn every_forecast_route_is_behind_the_flag_and_the_recurring_charges_ones_only_need_a_login(
+    app: Application,
+) -> laravel::Result<()> {
+    let (user, key) = subscriber(&app).await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let item = create!(ForecastItem::factory() { user_id: user.id, account_id: account.id }).await?;
+    let transaction = create!(Transaction::factory() { user_id: user.id, account_id: account.id }).await?;
+    let alert = create!(ForecastAlert {
+        user_id: user.id,
+        account_id: account.id,
+        month: date(2027, 1, 1),
+        level: ForecastAlertLevel::Strong,
+        first_seen_at: laravel::now().timestamp(),
+    })
+    .await?;
+    let inventory: Value = serde_json::from_str(include_str!("../../parity/inventory.json"))?;
+    let routes: Vec<(Method, String)> = inventory["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .filter_map(|entry| entry["id"].as_str()?.strip_prefix("route:")?.split_once(' '))
+        .filter(|(_, path)| path.starts_with("/forecast"))
+        .map(|(method, path)| {
+            let path = path
+                .replace("{key}", &key)
+                .replace("{item}", &item.id.to_string())
+                .replace("{account}", &account.id.to_string())
+                .replace("{transaction}", &transaction.id.to_string())
+                .replace("{alert}", &alert.id.to_string());
+            (method.parse().expect("a method"), path)
+        })
+        .collect();
+    assert!(routes.len() > 15, "{routes:?}");
+
+    for (method, path) in &routes {
+        app.request(method.clone(), path)
+            .await
+            .assert_redirect_to("http://localhost/register");
+    }
+    for flag in [false, true] {
+        if flag {
+            user.features().activate(app::features::forecast).await?;
+        }
+        for (method, path) in &routes {
+            // With the flag on it would take the line from the routes after it.
+            if flag && *method == Method::DELETE {
+                continue;
+            }
+            let response = app.request(method.clone(), path).acting_as(&user).await;
+            let status = response.status().as_u16();
+            let hidden = !flag && !path.starts_with("/forecast/recurring-charges/");
+            assert_eq!(status == 404, hidden, "{method} {path}, flag {flag}: {status}");
+        }
+    }
 
     Ok(())
 }
