@@ -12190,8 +12190,8 @@
             "signature": {
                 "class": "Laravel\\Sanctum\\Http\\Middleware\\CheckAbilities"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/middleware/mcp.rs"
         },
         {
             "id": "middleware:alias:ability",
