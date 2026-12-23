@@ -83,10 +83,14 @@ What carries over from PHP and what doesn't, for the cutover:
 
 - **Passwords** carry over: signing in verifies PHP's `$2y$` bcrypt hashes
   (`tests/hashing.rs`).
-- **Sessions don't.** PHP keeps them PHP-serialized in its session store (`SESSION_DRIVER`,
-  `database` in production) under `login_web_<sha1>`; Laravel for Rust keeps its own JSON
-  session (`_auth.web`), in a cookie of another name.
-  Neither reads the other's.
+- **Sessions don't.** PHP keeps them PHP-serialized under `login_web_<sha1>`; Laravel for Rust keeps
+  its own JSON session (`_auth.web`), in a cookie of another name (`whisper_money_session`, where
+  PHP's is `whisper-money-session`). Neither reads the other's.
+  They do share the table. Production runs both on `SESSION_DRIVER=database`, and Rust keeps PHP's
+  `sessions` as it is, `last_activity` in Unix seconds included (`src/support/php_sessions.rs`), so
+  there is no migration. Its payloads start with `rust:`, and it takes a row without that for no
+  session at all. Either app's cleanup deletes the expired rows of both, by its own `SESSION_LIFETIME`:
+  keep it the same in the two, and leave `SESSION_COOKIE` unset, which would give both cookies one name.
 - **Remember-me cookies don't either.** PHP's is `remember_web_<sha1>` holding
   `id|token|password hash`; Laravel for Rust's is `remember_web` holding JSON with a signature.
   Both use the `users.remember_token` column, so nothing in the database changes, but a PHP cookie
@@ -466,7 +470,8 @@ schedule, the migrations and Stripe's webhooks.
    | Variable | Value | Why |
    | --- | --- | --- |
    | `DB_QUEUE_PREFIX`, `CACHE_PREFIX` | As above | |
-   | `LOG_CHANNEL`, `SESSION_DRIVER`, `CACHE_STORE` | Unset, or [Rust's](../docker/rust/README.md#settings) | It doesn't start with PHP's. |
+   | `LOG_CHANNEL`, `CACHE_STORE` | Unset, or [Rust's](../docker/rust/README.md#settings) | It doesn't start with PHP's. |
+   | `SESSION_DRIVER` | `database` | PHP's table, which both use at once ([Signing in](#signing-in)). `SESSION_LIFETIME` stays PHP's. |
    | `RUN_MIGRATIONS`, `RUN_SCHEDULER` | `false` | They're PHP's until the switch. |
    | `APP_URL` | `https://<beta host>` | Any host but this one and its subdomains gets a `400`. The links in mails sent from the beta go to the beta. |
    | `SESSION_DOMAIN` | Unset | With a domain both hosts share, each app overwrites the other's `XSRF-TOKEN` cookie. If PHP's covers the beta host, use another domain. |

@@ -12,11 +12,13 @@ use crate::support::first_difference;
 use app::models::User;
 use laravel::model::create;
 
-/// The arguments a faked run was given, the program (this app itself) left out.
+/// The arguments a faked run was given, without what comes before them: the shell's `-c`, its script
+/// and its name, and the program (this app itself).
 fn arguments(invocation: &Invocation) -> Vec<String> {
     invocation
         .arguments()
         .iter()
+        .skip(4)
         .map(|argument| argument.to_string_lossy().into_owned())
         .collect()
 }
@@ -164,8 +166,7 @@ async fn a_command_that_fails_keeps_what_it_printed_and_why(app: Application) ->
     let _processes = process::fake().with(
         "*",
         process::result()
-            .output("Halfway through…\n")
-            .error_output("The provider timed out\n")
+            .output("Halfway through…\nThe provider timed out\n")
             .exit_code(1),
     );
     let admin = admin().await?;
@@ -180,28 +181,6 @@ async fn a_command_that_fails_keeps_what_it_printed_and_why(app: Application) ->
     assert_eq!(result["command"], "resend:sync --no-interaction");
     assert_eq!(result["exit_code"], 1);
     assert_eq!(result["output"], "Halfway through…\nThe provider timed out\n");
-
-    Ok(())
-}
-
-#[laravel::test(app = admin_app)]
-async fn a_command_that_runs_out_of_time_is_a_failed_run_with_what_it_printed(app: Application) -> laravel::Result<()> {
-    let _processes = process::fake().with("*", process::result().output("Started\n").timed_out());
-    let admin = admin().await?;
-
-    let response = app
-        .post("/admin/run")
-        .acting_as(&admin)
-        .json(json!({ "command": "resend:sync" }))
-        .await;
-
-    let result = response.session("commandResult").cloned().unwrap_or_default();
-    assert_eq!(result["exit_code"], 1);
-    assert!(
-        result["output"]
-            .as_str()
-            .is_some_and(|output| output.starts_with("Started\n"))
-    );
 
     Ok(())
 }

@@ -21,8 +21,8 @@ use crate::http::middleware::current_language;
 use crate::locale::{DEFAULT_LANGUAGE, PhpLines, php_lines};
 
 /// Renders validation errors as the framework does, translated, but for the old input of a page visit:
-/// the framework keeps the body a handler read to itself, and no page reads old input (React keeps
-/// what the reader typed).
+/// the framework keeps the body a handler read to itself, and React keeps what the reader typed. The
+/// one handler whose page reads it, `confirmed_two_factor_authentication`, flashes it itself.
 pub fn register(errors: &mut Errors) {
     errors.render(|invalid: &InvalidInput, request, status| {
         let language = current_language();

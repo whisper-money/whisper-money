@@ -10,6 +10,7 @@ use app::models::User;
 use app::totp::totp;
 use laravel::event;
 use laravel::http::Method;
+use laravel::model::update;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
@@ -381,6 +382,36 @@ async fn the_settings_page_turns_off_a_secret_left_unconfirmed(app: Application)
         .assert_ok()
         .assert_session_missing("two_factor_confirming_at");
     assert!(fresh(&user).await?.two_factor_secret.is_none());
+
+    Ok(())
+}
+
+/// A wrong code from the page leaves the pending secret in place for the next try, in any language.
+#[laravel::test]
+async fn a_wrong_code_can_be_retried_in_every_language(app: Application) -> laravel::Result<()> {
+    for locale in ["en", "es", "fr"] {
+        let mut user = user_without_two_factor(&app).await?;
+        update!(user {
+            locale: Some(locale.to_owned())
+        })
+        .await?;
+        let pending = enable(&app, &user).await?;
+        let mut session = password_confirmed();
+        session["two_factor_empty_at"] = json!(NOW);
+        session["two_factor_confirming_at"] = json!(NOW);
+
+        app.travel_to(Timestamp::from_second(NOW + 5)?);
+        app.post("/user/confirmed-two-factor-authentication")
+            .acting_as(&fresh(&user).await?)
+            .with_session(session)
+            .from("http://localhost/settings/two-factor")
+            .form([("code", "000000")])
+            .await
+            .assert_redirect_to("http://localhost/settings/two-factor")
+            .assert_invalid_in("confirmTwoFactorAuthentication", &["code"])
+            .assert_session_has("_old_input.code", "000000");
+        assert_eq!(secret(&fresh(&user).await?)?, Some(pending), "{locale}");
+    }
 
     Ok(())
 }

@@ -85,6 +85,8 @@ mod pages;
 mod passwords;
 #[path = "../php_cache_store.rs"]
 mod php_cache_store;
+#[path = "../php_sessions.rs"]
+mod php_sessions;
 #[path = "../php_time_parity.rs"]
 mod php_time_parity;
 #[path = "../policies.rs"]

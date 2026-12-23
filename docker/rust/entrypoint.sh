@@ -17,8 +17,8 @@ case "${LOG_CHANNEL:-}" in
     *stack* | *single*) fail "LOG_CHANNEL=$LOG_CHANNEL is PHP's. Use stderr (or daily)." ;;
 esac
 case "${SESSION_DRIVER:-}" in
-    file | cookie) ;;
-    *) fail "SESSION_DRIVER=${SESSION_DRIVER:-} doesn't work on Rust. Use file (or cookie)." ;;
+    database | file | cookie) ;;
+    *) fail "SESSION_DRIVER=${SESSION_DRIVER:-} doesn't work on Rust. Use database (or file, or cookie)." ;;
 esac
 [ "${CACHE_STORE:-}" = database ] || fail "CACHE_STORE must be database: the server, the workers and the scheduler share their locks there."
 [ "${QUEUE_CONNECTION:-}" = database ] || fail "QUEUE_CONNECTION must be database: it's the queue the workers read."
