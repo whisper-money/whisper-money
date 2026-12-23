@@ -241,7 +241,7 @@ function UserMenuSheetBody({
         label: string;
         meta?: string;
     }[] = [
-        // A shared account may be offered no settings at all.
+        // Shown by what the shared list holds, not by account type.
         ...(menu.settingsGroups.length > 0
             ? [{ id: 'settings' as const, label: __('Settings') }]
             : []),

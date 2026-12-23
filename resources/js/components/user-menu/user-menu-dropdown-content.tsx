@@ -271,7 +271,7 @@ export function UserMenuDropdownContent({
                     <UserMenuSwitch checked={menu.privacy.enabled} />
                 </DropdownMenuItem>
 
-                {/* A shared account may be offered none of them. */}
+                {/* Shown by what the shared list holds, not by account type. */}
                 {menu.settingsGroups.length > 0 && (
                     <Submenu icon={<Settings />} label={__('Settings')}>
                         <Groups
