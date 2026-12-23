@@ -11,7 +11,13 @@ import { CreateAccountDialog } from '@/components/accounts/create-account-dialog
 import { PageHeader } from '@/components/page-header';
 import { SortableGrid } from '@/components/sortable-grid';
 import { Card, CardContent } from '@/components/ui/card';
-import { EmptyState, EmptyStateDescription } from '@/components/ui/empty-state';
+import {
+    EmptyState,
+    EmptyStateContent,
+    EmptyStateDescription,
+    EmptyStateHeader,
+    EmptyStateTitle,
+} from '@/components/ui/empty-state';
 import {
     AccountWithMetrics,
     withCreditCardUsage,
@@ -63,6 +69,7 @@ export default function AccountsIndex({
     const { auth } = usePage<SharedData>().props;
     const locale = useLocale();
     const isLoading = !accountMetrics;
+    const isEmpty = accounts.length === 0;
 
     // Identify loan account IDs that are linked to a real estate account
     const linkedLoanAccountIds = useMemo(() => {
@@ -205,50 +212,66 @@ export default function AccountsIndex({
                     title={__('Accounts')}
                     description={__('View and manage your bank accounts')}
                     actions={
-                        <CreateAccountDialog onSuccess={handleAccountCreated} />
+                        !isEmpty && (
+                            <CreateAccountDialog
+                                onSuccess={handleAccountCreated}
+                            />
+                        )
                     }
                 />
 
-                <SortableGrid
-                    className="grid gap-4 lg:grid-cols-2"
-                    items={orderedAccounts}
-                    getId={(account) => account.id}
-                    onReorder={handleReorder}
-                    renderItem={(account, dragHandle) => (
-                        <AccountListCard
-                            account={account}
-                            dragHandle={dragHandle}
-                            loading={isLoading}
-                            onBalanceUpdated={handleBalanceUpdated}
-                            linkedLoanMetrics={linkedLoanMetricsMap[account.id]}
-                            displayCurrencyCode={auth.user.currency_code}
-                        />
-                    )}
-                    footer={
-                        <CreateAccountDialog
-                            onSuccess={handleAccountCreated}
-                            trigger={
-                                <Card className="cursor-pointer opacity-50 transition-opacity duration-200 hover:opacity-100">
-                                    <CardContent className="flex h-full items-center justify-center">
-                                        <div className="flex flex-row items-center justify-center gap-1">
-                                            <Plus className="mr-2 h-4 w-4" />
-                                            {__('Create Account')}
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            }
-                        />
-                    }
-                />
-
-                {accounts.length === 0 && !isLoading && (
-                    <EmptyState size="inline" className="h-[300px]">
-                        <EmptyStateDescription>
-                            {__(
-                                'No accounts found. Add your first account in Settings.',
-                            )}
-                        </EmptyStateDescription>
+                {isEmpty ? (
+                    <EmptyState>
+                        <EmptyStateHeader>
+                            <EmptyStateTitle>
+                                {__('No accounts yet')}
+                            </EmptyStateTitle>
+                            <EmptyStateDescription>
+                                {__(
+                                    'Create your first account here: connect it to sync automatically, or add it by hand.',
+                                )}
+                            </EmptyStateDescription>
+                        </EmptyStateHeader>
+                        <EmptyStateContent>
+                            <CreateAccountDialog
+                                onSuccess={handleAccountCreated}
+                            />
+                        </EmptyStateContent>
                     </EmptyState>
+                ) : (
+                    <SortableGrid
+                        className="grid gap-4 lg:grid-cols-2"
+                        items={orderedAccounts}
+                        getId={(account) => account.id}
+                        onReorder={handleReorder}
+                        renderItem={(account, dragHandle) => (
+                            <AccountListCard
+                                account={account}
+                                dragHandle={dragHandle}
+                                loading={isLoading}
+                                onBalanceUpdated={handleBalanceUpdated}
+                                linkedLoanMetrics={
+                                    linkedLoanMetricsMap[account.id]
+                                }
+                                displayCurrencyCode={auth.user.currency_code}
+                            />
+                        )}
+                        footer={
+                            <CreateAccountDialog
+                                onSuccess={handleAccountCreated}
+                                trigger={
+                                    <Card className="cursor-pointer opacity-50 transition-opacity duration-200 hover:opacity-100">
+                                        <CardContent className="flex h-full items-center justify-center">
+                                            <div className="flex flex-row items-center justify-center gap-1">
+                                                <Plus className="mr-2 h-4 w-4" />
+                                                {__('Create Account')}
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                }
+                            />
+                        }
+                    />
                 )}
 
                 <ArchivedAccountsSection accounts={archivedAccounts} />

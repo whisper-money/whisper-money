@@ -8,6 +8,7 @@ import {
     type BalanceDataPoint,
     type ChartComputedData,
 } from '@/components/accounts/account-balance-chart';
+import { AccountConnectionStatus } from '@/components/accounts/account-connection-status';
 import { ArchiveAccountDialog } from '@/components/accounts/archive-account-dialog';
 import { BalanceHeaderActions } from '@/components/accounts/balance-header-actions';
 import { BalancesModal } from '@/components/accounts/balances-modal';
@@ -308,6 +309,8 @@ export default function AccountShow({
                         )
                     }
                 />
+
+                <AccountConnectionStatus account={account} />
 
                 {isCreditCard && account.credit_card_usage ? (
                     <CreditCardUsageChart

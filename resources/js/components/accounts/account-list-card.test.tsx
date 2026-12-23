@@ -3,14 +3,22 @@ import { withCreditCardUsage } from '@/hooks/use-dashboard-data';
 import type { CreditCardUsage } from '@/types/account';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountBalanceCard } from '../dashboard/account-balance-card';
 import { AccountListCard } from './account-list-card';
 
+const { connectionProps } = vi.hoisted(() => ({
+    connectionProps: { current: {} as Record<string, unknown> },
+}));
+
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
-        props: { locale: 'en-US', auth: { user: { currency_code: 'EUR' } } },
+        props: {
+            locale: 'en-US',
+            auth: { user: { currency_code: 'EUR' }, hasProPlan: true },
+            ...connectionProps.current,
+        },
     }),
     Link: ({ children, href }: { children: ReactNode; href: string }) => (
         <a href={href}>{children}</a>
@@ -115,5 +123,55 @@ describe.each([
         expect(
             screen.getByRole('button', { name: '-€500.00' }),
         ).toBeInTheDocument();
+    });
+});
+
+describe('AccountListCard connection', () => {
+    const connection = {
+        id: 'conn-1',
+        aspsp_name: 'BBVA',
+        provider: 'enablebanking',
+        status: 'active',
+    };
+
+    afterEach(() => {
+        connectionProps.current = {};
+    });
+
+    it('links to the connections when the bank needs the user', () => {
+        connectionProps.current = {
+            bankingConnections: [connection],
+            bankConnectionIssues: [{ id: 'conn-1' }],
+        };
+
+        render(
+            <AccountListCard
+                account={account({ banking_connection_id: 'conn-1' })}
+            />,
+        );
+
+        expect(
+            screen.getByRole('link', { name: 'Action required' }),
+        ).toHaveAttribute('href', '/settings/connections');
+    });
+
+    it.each([
+        ['syncs fine', 'conn-1'],
+        ['is manual', null],
+    ])('adds nothing when the account %s', (_reason, connectionId) => {
+        connectionProps.current = {
+            bankingConnections: [connection],
+            bankConnectionIssues: [{ id: 'conn-2' }],
+        };
+
+        render(
+            <AccountListCard
+                account={account({ banking_connection_id: connectionId })}
+            />,
+        );
+
+        expect(
+            screen.queryByRole('link', { name: 'Action required' }),
+        ).not.toBeInTheDocument();
     });
 });

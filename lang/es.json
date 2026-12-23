@@ -1182,7 +1182,6 @@
     "No Uncategorized Transactions": "Sin Movimientos Sin Categorizar",
     "No account data available": "No hay datos de cuentas disponibles",
     "No accounts found.": "No se encontraron cuentas.",
-    "No accounts found. Add your first account in Settings.": "No se encontraron cuentas. Agrega tu primera cuenta en Configuración.",
     "No accounts found. Please create an account first.": "No se encontraron cuentas. Por favor crea una cuenta primero.",
     "No action set": "Sin acción establecida",
     "No active period": "Sin periodo activo",
@@ -4967,5 +4966,12 @@
     "the warning stays as it is": "el aviso sigue igual",
     "1 account below its minimum": "1 cuenta por debajo de su mínimo",
     ":count accounts below their minimum": ":count cuentas por debajo de su mínimo",
-    "It eases the warning on :account, but doesn't fix it": "Alivia el aviso de :account, pero no lo soluciona"
+    "It eases the warning on :account, but doesn't fix it": "Alivia el aviso de :account, pero no lo soluciona",
+    "No accounts yet": "Aún no tienes cuentas",
+    "Create your first account here: connect it to sync automatically, or add it by hand.": "Crea aquí tu primera cuenta: conéctala para que se sincronice sola o añádela a mano.",
+    "Connected to :bank": "Conectada a :bank",
+    "View connections": "Ver conexiones",
+    "Active": "Activa",
+    "Setup Required": "Falta configurarla",
+    "Revoked": "Revocada"
 }
