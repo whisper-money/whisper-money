@@ -1,12 +1,22 @@
-//! The bank connections' commands: `banking:sync`, which the scheduler runs every six hours.
+//! The bank connections' commands: `banking:sync`, which the scheduler runs every six hours,
+//! `banking:cancel-free-enablebanking`, at month end, and support's `banking:disconnect`.
 
+use indexmap::{IndexMap, IndexSet};
 use laravel::console::{Console, command};
+use laravel::mail;
 use laravel::str::Uuid;
+use laravel::time::ToSpan;
 
-use crate::enums::BankingSyncTrigger;
+use super::php_output;
+use crate::actions::open_banking::disconnect_banking_connection;
+use crate::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use crate::jobs::banking::{SyncAllBankingConnectionsJob, SyncBankingConnectionJob};
+use crate::mail::banking::EnableBankingConnectionsCancelledEmail;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{BankingConnection, User};
+use crate::queue::EMAILS;
+use crate::rules::laravel_uuid;
+use crate::support::php_str;
 
 /// Sync transactions and balances for all active banking connections
 // @parity command:banking:sync
@@ -90,4 +100,128 @@ pub async fn sync_banking_connections(
     ));
 
     Ok(0)
+}
+
+/// Close Enable Banking connections for free users at month end
+// @parity command:banking:cancel-free-enablebanking
+#[command("banking:cancel-free-enablebanking")]
+pub async fn cancel_free_enable_banking_connections(console: &mut Console) -> laravel::Result<u8> {
+    let cutoff = laravel::now().timestamp() - 6.hours();
+    let connections = BankingConnection::query()
+        .filter(
+            BankingConnection::owner_exists()
+                & BankingConnection::not_deleted()
+                & BankingConnection::provider.eq(BankingProvider::EnableBanking)
+                & BankingConnection::status.ne(BankingConnectionStatus::Revoked)
+                & BankingConnection::created_at.le(cutoff),
+        )
+        .with(BankingConnection::user)
+        .get()
+        .await?;
+    if connections.is_empty() {
+        php_output::info(console, "No eligible Enable Banking connections found for free users.");
+        return Ok(0);
+    }
+
+    let mut by_user: IndexMap<Uuid, Vec<BankingConnection>> = IndexMap::new();
+    for connection in connections {
+        by_user.entry(connection.user_id).or_default().push(connection);
+    }
+
+    let (mut revoked, mut skipped) = (0, 0);
+    for mut connections in by_user.into_values() {
+        let user = User::clone(&connections[0].user);
+        // A paused plan is not the free plan: the pause promised the banks would still be there
+        // when it ends.
+        if !user.is_on_free_plan().await? {
+            skipped += connections.len();
+            continue;
+        }
+
+        for connection in &mut connections {
+            disconnect_banking_connection(connection, false).await?;
+            revoked += 1;
+        }
+
+        if user.can_receive_emails().await? {
+            mail::to((user.email.as_str(), user.name.as_str()))
+                .queue(EnableBankingConnectionsCancelledEmail {
+                    user: user.clone(),
+                    removed_connections_count: i64::try_from(connections.len())?,
+                })
+                .on_queue(EMAILS)
+                .await?;
+        }
+    }
+
+    php_output::info(
+        console,
+        &format!("Revoked {revoked} Enable Banking connection(s). Skipped paid users: {skipped}."),
+    );
+
+    Ok(0)
+}
+
+/// Disconnect (soft-delete) banking connections and revoke their session on the provider
+// @parity command:banking:disconnect
+#[command("banking:disconnect")]
+pub async fn disconnect_banking_connections(
+    /// One or more banking connection IDs, comma-separated
+    ids: String,
+    /// Also delete linked accounts, transactions and balances
+    #[arg(long)]
+    delete_accounts: bool,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    let ids: IndexSet<&str> = ids
+        .split(',')
+        .map(php_str::trim)
+        .filter(|id| !id.is_empty() && *id != "0")
+        .collect();
+    if ids.is_empty() {
+        php_output::error(console, "No connection IDs provided.");
+        return Ok(1);
+    }
+
+    let mut connections = BankingConnection::query()
+        .filter(
+            BankingConnection::id.is_in(ids.iter().filter_map(|id| laravel_uuid(id)).collect::<Vec<Uuid>>())
+                & BankingConnection::not_deleted(),
+        )
+        .get()
+        .await?;
+
+    // As text, like PHP: an id typed in uppercase is found by the database and still reported.
+    let found: Vec<String> = connections.iter().map(|connection| connection.id.to_string()).collect();
+    let missing: Vec<&str> = ids
+        .into_iter()
+        .filter(|id| !found.iter().any(|found| found == id))
+        .collect();
+    for id in &missing {
+        php_output::warn(console, &format!("Connection not found: {id}"));
+    }
+    if connections.is_empty() {
+        php_output::error(console, "No matching banking connections found.");
+        return Ok(1);
+    }
+
+    let mut disconnected = 0;
+    for connection in &mut connections {
+        match disconnect_banking_connection(connection, delete_accounts).await {
+            Ok(()) => {
+                php_output::info(
+                    console,
+                    &format!("Disconnected connection {} ({}).", connection.id, connection.aspsp_name),
+                );
+                disconnected += 1;
+            }
+            Err(error) => php_output::error(console, &format!("Failed to disconnect {}: {error}", connection.id)),
+        }
+    }
+    php_output::info(
+        console,
+        &format!("Disconnected {disconnected} of {} connection(s).", connections.len()),
+    );
+
+    Ok(u8::from(!missing.is_empty() || disconnected != connections.len()))
 }

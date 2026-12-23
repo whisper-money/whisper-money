@@ -11,7 +11,10 @@ use super::content;
 use crate::support::money::number_format;
 
 /// `CATALOGUE`: the banks per country, committed and refreshed by `banks:sync-institutions`.
-const CATALOGUE: &str = "resources/data/bank-institutions.json";
+pub const CATALOGUE: &str = "resources/data/bank-institutions.json";
+
+/// `TEST_INSTITUTION`: the provider's sandbox bank, which its production catalogue lists too.
+pub const TEST_INSTITUTION: &str = "Mock ASPSP";
 
 /// The chrome labels the page uses, of the ones the comparison pages share.
 const LABELS: [&str; 4] = ["cta", "pricing", "back", "other_language"];
@@ -183,6 +186,15 @@ fn country_name(code: &str, locale: &str) -> String {
         .or_else(|| names.get("en"))
         .cloned()
         .unwrap_or_default()
+}
+
+/// `committedCounts()`: how many banks the committed catalogue has per country.
+#[must_use]
+pub fn committed_counts() -> IndexMap<String, usize> {
+    catalogue()
+        .iter()
+        .map(|(country, banks)| (country.clone(), banks.len()))
+        .collect()
 }
 
 type Banks = IndexMap<String, Vec<Bank>>;

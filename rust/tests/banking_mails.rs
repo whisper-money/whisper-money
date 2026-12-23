@@ -1,9 +1,10 @@
-//! The mails a bank connection's sync sends against PHP's (`BankingConnectionExpiredEmailTest.php`):
+//! The mails about bank connections and logos against PHP's (`BankingConnectionExpiredEmailTest.php`):
 //! the subject, the HTML and the text part of each, in every language, as
 //! `fixtures/banking-mails-by-php.php` rendered them.
 
 use app::mail::banking::{
     BankTransactionsSyncedEmail, BankingConnectionAuthFailedEmail, BankingConnectionExpiredEmail,
+    BrokenBankLogosReportEmail, ClearedLogo, EnableBankingConnectionsCancelledEmail,
 };
 use app::models::{BankingConnection, User};
 use laravel::mail::{self, Mailable};
@@ -37,7 +38,7 @@ async fn banking_mails_render_as_php_renders_them(app: Application) -> laravel::
     connection.id = fixture["connection_id"].as_str().expect("an id").parse()?;
     connection.aspsp_name = fixture["bank"].as_str().expect("a bank").to_owned();
     let cases = fixture["cases"].as_array().expect("cases");
-    assert_eq!(cases.len(), 12);
+    assert_eq!(cases.len(), 20);
 
     for case in cases {
         let locale = case["locale"].as_str().expect("a locale");
@@ -55,6 +56,25 @@ async fn banking_mails_render_as_php_renders_them(app: Application) -> laravel::
                 user: user.clone(),
                 banking_connection: connection.clone(),
             })?,
+            Some("cancelled") => rendered(EnableBankingConnectionsCancelledEmail {
+                user: user.clone(),
+                removed_connections_count: case["count"].as_i64().expect("a count"),
+            })?,
+            Some("broken_logos") => {
+                let text = |value: &Value| value.as_str().expect("text").to_owned();
+                rendered(BrokenBankLogosReportEmail {
+                    updated_banks: case["banks"]
+                        .as_array()
+                        .expect("banks")
+                        .iter()
+                        .map(|bank| ClearedLogo {
+                            id: text(&bank["id"]).parse().expect("an id"),
+                            name: text(&bank["name"]),
+                            previous_logo: text(&bank["previous_logo"]),
+                        })
+                        .collect(),
+                })?
+            }
             _ => {
                 let per_bank = case["per_bank"].as_object().expect("banks").clone();
                 rendered(BankTransactionsSyncedEmail {

@@ -157,7 +157,8 @@ impl SoftDeletes for BankingConnection {
 
 impl BankingConnection {
     /// Connections whose owner still exists (`whereHas('user')`, which leaves soft-deleted users out).
-    fn owner_exists() -> Condition {
+    #[must_use]
+    pub fn owner_exists() -> Condition {
         Self::user_id.is_in(db::table("users").select(["id"]).filter(col("deleted_at").is_null()))
     }
 

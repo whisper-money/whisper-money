@@ -8960,5 +8960,95 @@
         "class": "in-process",
         "reason": "ported to cargo test: the page links to the plans on the host the request came to, which is not the PHP app's when the test runs against the Rust server",
         "rust_port": "a_user_who_may_not_approve_never_skips_the_consent_screen"
+    },
+    "tests/Feature/CancelFreeEnableBankingConnectionsCommandTest.php::continues disconnect when enable banking revoke fails": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; revocations answering 401, 500 and a timeout, the rows and mails left compared",
+        "covered_by": "banks::cancelling_free_connections_does_what_php_does"
+    },
+    "tests/Feature/CancelFreeEnableBankingConnectionsCommandTest.php::leaves connections it must not cancel alone": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; connections under six hours old, of subscribed users and of other providers, with the output and rows compared",
+        "covered_by": "banks::cancelling_free_connections_does_what_php_does"
+    },
+    "tests/Feature/CancelFreeEnableBankingConnectionsCommandTest.php::revokes old enable banking connections for free users and keeps accounts manual": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; free users, with the revoked session, the connection, its accounts and the mail compared",
+        "covered_by": "banks::cancelling_free_connections_does_what_php_does"
+    },
+    "tests/Feature/CancelFreeEnableBankingConnectionsCommandTest.php::sends one email per user when multiple connections are removed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; users with several connections, the mails and their counts compared",
+        "covered_by": "banks::cancelling_free_connections_does_what_php_does"
+    },
+    "tests/Feature/Console/CheckBankLogosCommandTest.php::command clears broken logos and emails admin report": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; logos answering 404 beside good ones, the output, rows and report compared",
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
+    },
+    "tests/Feature/Console/CheckBankLogosCommandTest.php::command clears broken logos without emailing when ADMIN_EMAIL is missing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; no admin address, the output, rows and absent report compared",
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
+    },
+    "tests/Feature/Console/CheckBankLogosCommandTest.php::command clears locally hosted logos whose file is missing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; a missing local file, the rows and requests compared",
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
+    },
+    "tests/Feature/Console/CheckBankLogosCommandTest.php::command does not send report when no broken logos are found": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; banks whose logos all work, the output and absent report compared",
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
+    },
+    "tests/Feature/Console/CheckBankLogosCommandTest.php::command falls back to get request when head request is not allowed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; HEAD answering 405, both requests and the rows compared",
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
+    },
+    "tests/Feature/Console/CheckBankLogosCommandTest.php::command keeps locally hosted logos without making http requests": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; a local file that exists, the rows and requests compared",
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
+    },
+    "tests/Feature/Console/CheckBankLogosCommandTest.php::the broken logo report goes to every admin in ADMIN_EMAIL": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; two admin addresses, the recipients and output compared",
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
+    },
+    "tests/Feature/DisconnectBankingConnectionsCommandTest.php::disconnects multiple connections by comma-separated ids and revokes sessions": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; several ids, the output, requests and rows compared",
+        "covered_by": "banks::disconnecting_by_id_does_what_php_does"
+    },
+    "tests/Feature/DisconnectBankingConnectionsCommandTest.php::fails when no matching connections found": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; unknown ids only, the exit code, output and absent requests compared",
+        "covered_by": "banks::disconnecting_by_id_does_what_php_does"
+    },
+    "tests/Feature/DisconnectBankingConnectionsCommandTest.php::hard deletes linked accounts with delete-accounts flag": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; --delete-accounts, the accounts, transactions and balances left compared",
+        "covered_by": "banks::disconnecting_by_id_does_what_php_does"
+    },
+    "tests/Feature/DisconnectBankingConnectionsCommandTest.php::warns about missing ids and fails": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; known and unknown ids together, the exit code, output and rows compared",
+        "covered_by": "banks::disconnecting_by_id_does_what_php_does"
+    },
+    "tests/Feature/IntegrationsPageTest.php::the sync command deduplicates, drops the provider test bank and writes provenance": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; repeated names and the test bank, the written file compared byte for byte",
+        "covered_by": "banks::syncing_the_institutions_writes_what_php_writes"
+    },
+    "tests/Feature/IntegrationsPageTest.php::the sync command refuses to overwrite when a country loses most of its banks": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; one bank under half of a committed country: the refusal, the exit code and no file",
+        "covered_by": "banks::a_catalogue_that_lost_most_of_its_banks_is_not_written_without_force"
+    },
+    "tests/Feature/SubscriptionPauseTest.php::access while paused > the month-end sweep leaves a paused user's banks alone": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/banks.rs; paused users, the output, requests and rows compared",
+        "covered_by": "banks::cancelling_free_connections_does_what_php_does"
     }
 }

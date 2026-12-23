@@ -1,10 +1,12 @@
-//! The mails a bank connection's sync sends: the connection expired or its credentials stopped
-//! working, and the day's digest of the transactions the banks sent.
+//! The mails about bank connections: one expired or its credentials stopped working, the day's
+//! digest of the transactions the banks sent, the month-end notice to a free user whose connections
+//! were closed, and the admins' report of the bank logos that broke.
 //!
 //! Queued on [`crate::queue::EMAILS`] through the framework's delivery job, as every ported mail is
 //! (see [`super::OnboardingImportLinkEmail`]).
 
 use laravel::mail::{Mailable, Message};
+use laravel::str::Uuid;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -137,6 +139,101 @@ impl Mailable for BankTransactionsSyncedEmail {
             .subcopy_slot(&escape(&subcopy), &subcopy)
             .into_message(message, &lines))
     }
+}
+
+/// A free user's Enable Banking connections were closed at month end.
+// @parity mailable:App\Mail\EnableBankingConnectionsCancelledEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct EnableBankingConnectionsCancelledEmail {
+    pub user: User,
+    #[serde(rename = "removedConnectionsCount")]
+    pub removed_connections_count: i64,
+}
+
+impl Mailable for EnableBankingConnectionsCancelledEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of(self.user.preferred_locale());
+        let title = lines.get("Your bank connections were disconnected");
+
+        Ok(MarkdownMail::new()
+            .heading(&title)
+            .line(&lines.line_with("Hi :name,", &[("name", &self.user.name)]))
+            .line(&lines.choice(
+                "We disconnected your bank connection to keep your account on free access. Automatic bank sync is now paused, but all your accounts, transactions, and balances remain in Whisper Money.|We disconnected your :count bank connections to keep your account on free access. Automatic bank sync is now paused, but all your accounts, transactions, and balances remain in Whisper Money.",
+                self.removed_connections_count,
+                &[("count", &self.removed_connections_count.to_string())],
+            ))
+            .line(&lines.get(
+                "You can continue using the app on the free plan, and you can reconnect your bank later if you upgrade again.",
+            ))
+            .button(
+                &lines.get("Go to Dashboard"),
+                &laravel::url::to("/dashboard"),
+                ButtonColor::Primary,
+            )
+            .lines(&founders_signature(&lines))
+            .into_message(Message::new().subject(title), &lines))
+    }
+}
+
+/// A bank whose logo `banks:check-logos` cleared.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct ClearedLogo {
+    pub id: Uuid,
+    pub name: String,
+    pub previous_logo: String,
+}
+
+/// The logos the weekly check cleared, for the admins. In English: it is ours, not a reader's.
+// @parity mailable:App\Mail\BrokenBankLogosReportEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct BrokenBankLogosReportEmail {
+    #[serde(rename = "updatedBanks")]
+    pub updated_banks: Vec<ClearedLogo>,
+}
+
+impl Mailable for BrokenBankLogosReportEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let lines = Translations::of("en");
+        let count = self.updated_banks.len();
+        let plural = if count == 1 { "" } else { "s" };
+        let updated = format!("**Updated banks:** {count}");
+        let list = |shown: fn(&str) -> String| {
+            self.updated_banks
+                .iter()
+                .map(|bank| {
+                    format!(
+                        "- **{}** (ID: {})  \n  Previous logo: {}",
+                        shown(&bank.name),
+                        bank.id,
+                        shown(&bank.previous_logo)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let intro =
+            "The weekly logo validation command found broken bank logo links and replaced them with `logo = null`.";
+
+        Ok(MarkdownMail::new()
+            .heading("Weekly bank logo audit report")
+            .paragraph(intro, intro)
+            .paragraph(&updated, &updated)
+            .paragraph(&list(escape), &list(str::to_owned))
+            .lines(&["Thanks,", &laravel::config().app.name])
+            .into_message(
+                Message::new().subject(format!("Weekly bank logo audit: {count} broken logo{plural}")),
+                &lines,
+            ))
+    }
+}
+
+impl PortOf for EnableBankingConnectionsCancelledEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\EnableBankingConnectionsCancelledEmail";
+}
+
+impl PortOf for BrokenBankLogosReportEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\BrokenBankLogosReportEmail";
 }
 
 impl PortOf for BankingConnectionExpiredEmail {

@@ -4,7 +4,8 @@
  * The mails a bank connection's sync sends, as PHP renders them (subject, HTML with the theme
  * inlined, and the text part) in every language, for `banking_mails_render_as_php_renders_them` in
  * `rust/tests/banking_mails.rs`: the connection expired, an API key was refused, and the daily
- * digest over one bank (one transaction, so the singular) and several (sorted, one of them unnamed).
+ * digest over one bank (one transaction, so the singular) and several (sorted, one of them unnamed),
+ * the month-end notice for one and several closed connections, and the admins' report of broken logos.
  * Regenerate from the repository root:
  *
  *     php rust/tests/fixtures/banking-mails-by-php.php > rust/tests/fixtures/banking-mails-by-php.json
@@ -13,6 +14,8 @@
 use App\Mail\BankingConnectionAuthFailedEmail;
 use App\Mail\BankingConnectionExpiredEmail;
 use App\Mail\BankTransactionsSyncedEmail;
+use App\Mail\BrokenBankLogosReportEmail;
+use App\Mail\EnableBankingConnectionsCancelledEmail;
 use App\Models\BankingConnection;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
@@ -55,6 +58,23 @@ foreach (['en', 'es', 'fr'] as $locale) {
             ...$render(new BankTransactionsSyncedEmail($user, array_sum($perBank), $perBank), 'mail.bank-transactions-synced'),
         ];
     }
+    foreach ([1, 3] as $count) {
+        $cases[] = [
+            'mail' => 'cancelled', 'locale' => $locale, 'count' => $count,
+            ...$render(new EnableBankingConnectionsCancelledEmail($user, $count), 'mail.enable-banking-connections-cancelled'),
+        ];
+    }
+}
+
+app()->setLocale('en');
+$cleared = [
+    ['id' => $connectionId, 'name' => 'Banco & Uno', 'previous_logo' => 'https://logos.test/a_b.png?x=1&y=<2>'],
+    ['id' => '01a2a000-0000-7000-8000-000000000002', 'name' => 'Caixa *Geral*', 'previous_logo' => '/images/banks/logos/missing.png'],
+    ['id' => '01a2a000-0000-7000-8000-000000000003', 'name' => 'BBVA', 'previous_logo' => 'not a url'],
+];
+foreach ([1, 3] as $count) {
+    $banks = array_slice($cleared, 0, $count);
+    $cases[] = ['mail' => 'broken_logos', 'locale' => 'en', 'banks' => $banks, ...$render(new BrokenBankLogosReportEmail($banks), 'mail.broken-bank-logos-report')];
 }
 
 echo json_encode(['user_name' => 'Ana <López>', 'connection_id' => $connectionId, 'bank' => 'Banco & Uno', 'cases' => $cases], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n";

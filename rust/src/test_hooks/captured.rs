@@ -50,6 +50,7 @@ use crate::listeners::{
 };
 use crate::mail::banking::{
     BankTransactionsSyncedEmail, BankingConnectionAuthFailedEmail, BankingConnectionExpiredEmail,
+    BrokenBankLogosReportEmail, EnableBankingConnectionsCancelledEmail,
 };
 use crate::mail::drip::{
     AchievementsEmail, AiConsentFollowUpEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail,
@@ -106,6 +107,8 @@ fn mail(fake: &MailFake) -> Vec<Value> {
         mail_of::<BankingConnectionExpiredEmail>(fake),
         mail_of::<BankingConnectionAuthFailedEmail>(fake),
         mail_of::<BankTransactionsSyncedEmail>(fake),
+        mail_of::<EnableBankingConnectionsCancelledEmail>(fake),
+        mail_of::<BrokenBankLogosReportEmail>(fake),
         mail_of::<BudgetNotificationEmail>(fake),
         mail_of::<MonthlySummaryEmail>(fake),
         mail_of::<MonthlySummaryReminderEmail>(fake),
