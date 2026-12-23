@@ -168,14 +168,20 @@ impl BankingConnection {
     #[must_use]
     pub fn eligible_for_scheduled_sync() -> Condition {
         let now = laravel::now().timestamp();
+
+        Self::owner_exists()
+            & (Self::retried_with_valid_consent() | Self::consent_expired_while_active())
+            & (Self::rate_limited_until.is_null() | Self::rate_limited_until.le(now))
+    }
+
+    /// Active connections, and Error ones still inside their retry budget, with an unexpired consent.
+    #[must_use]
+    pub fn retried_with_valid_consent() -> Condition {
         let retrying = Self::status.eq(BankingConnectionStatus::Active)
             | (Self::status.eq(BankingConnectionStatus::Error)
                 & Self::consecutive_sync_failures.lt(MAX_SCHEDULED_RETRIES));
-        let consent_valid = Self::valid_until.is_null() | Self::valid_until.gt(now);
 
-        Self::owner_exists()
-            & ((retrying & consent_valid) | Self::consent_expired_while_active())
-            & (Self::rate_limited_until.is_null() | Self::rate_limited_until.le(now))
+        retrying & (Self::valid_until.is_null() | Self::valid_until.gt(laravel::now().timestamp()))
     }
 
     /// Active Enable Banking connections whose consent has run out. They are still dispatched so

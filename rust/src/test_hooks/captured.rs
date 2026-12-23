@@ -48,6 +48,7 @@ use crate::jobs::{
 use crate::listeners::{
     AssignTransactionToBudget, reassign_updated_transaction_to_budget, unassign_transaction_from_budget,
 };
+use crate::mail::bank_notices::{BankConnectFailedEmail, BankNoticeEmail, BankOutageEmail};
 use crate::mail::banking::{
     BankTransactionsSyncedEmail, BankingConnectionAuthFailedEmail, BankingConnectionExpiredEmail,
     BrokenBankLogosReportEmail, EnableBankingConnectionsCancelledEmail,
@@ -109,6 +110,9 @@ fn mail(fake: &MailFake) -> Vec<Value> {
         mail_of::<BankTransactionsSyncedEmail>(fake),
         mail_of::<EnableBankingConnectionsCancelledEmail>(fake),
         mail_of::<BrokenBankLogosReportEmail>(fake),
+        mail_of::<BankOutageEmail>(fake),
+        mail_of::<BankConnectFailedEmail>(fake),
+        mail_of::<BankNoticeEmail>(fake),
         mail_of::<BudgetNotificationEmail>(fake),
         mail_of::<MonthlySummaryEmail>(fake),
         mail_of::<MonthlySummaryReminderEmail>(fake),
