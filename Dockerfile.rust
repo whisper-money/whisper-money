@@ -80,10 +80,11 @@ COPY --from=packages /runtime/node_modules node_modules
 
 # Chromium draws the cards of the monthly summary and the medals, in a path www-data can read.
 ENV PLAYWRIGHT_BROWSERS_PATH=/usr/local/playwright
-RUN bun node_modules/playwright/cli.js install --with-deps chromium && rm -rf /var/lib/apt/lists/*
+RUN bun node_modules/playwright/cli.js install --with-deps --no-shell chromium && rm -rf /var/lib/apt/lists/*
 
 COPY --from=server /usr/local/bin/whisper-money /usr/local/bin/whisper-money
-COPY package.json ./
+# The widget compiler reads its import aliases from tsconfig.json.
+COPY package.json tsconfig.json ./
 COPY lang lang
 COPY resources resources
 COPY rust/resources/views rust/resources/views
