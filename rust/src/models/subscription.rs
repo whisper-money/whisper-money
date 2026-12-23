@@ -1,6 +1,6 @@
 //! Cashier's `subscriptions` and `subscription_items`: the data model only. The webhooks that keep
-//! these rows in step are in [`crate::actions::cashier_webhooks`]; the Stripe calls (`swap`,
-//! `cancel`, `pause`…) are still to be ported (D6).
+//! these rows in step are in [`crate::actions::cashier_webhooks`], and the calls that change a
+//! subscription in Stripe in [`crate::actions::subscriptions`].
 
 use laravel::db::Condition;
 use laravel::model::{BelongsTo, HasMany, model, update};
@@ -148,6 +148,12 @@ impl Subscription {
     #[must_use]
     pub fn is_past_due(&self) -> bool {
         self.stripe_status == stripe_status::PAST_DUE
+    }
+
+    /// `hasIncompletePayment()`: its last invoice waits on the user.
+    #[must_use]
+    pub fn has_incomplete_payment(&self) -> bool {
+        self.is_past_due() || self.is_incomplete()
     }
 
     /// Whether Stripe can still collect on it, whatever its payment state: not cancelled, in one

@@ -288,8 +288,55 @@ async fn leaves_an_already_cancelled_subscription_alone_instead_of_cutting_its_g
     Ok(())
 }
 
-#[laravel::test]
-async fn leaves_a_subscription_stripe_holds_and_the_user_alone(app: Application) -> laravel::Result<()> {
+#[laravel::test(app = app_with_stripe)]
+async fn cancels_a_subscription_stripe_holds_before_deleting_the_user(app: Application) -> laravel::Result<()> {
+    let stripe = http::fake().prevent_stray_requests().with(
+        "https://api.stripe.com/v1/subscriptions/*",
+        json!({ "status": "canceled" }),
+    );
+    let (user, subscription) = stripe_subscriber().await?;
+
+    app.command("user:delete test@example.com --force")
+        .await
+        .assert_successful()
+        .assert_output_contains("Cancelled Stripe subscription for 'test@example.com'.");
+
+    stripe.assert_sent_count(1);
+    stripe.assert_sent(|request| request.method().as_str() == "DELETE" && request.url().ends_with("?prorate=true"));
+    assert_eq!(subscription.fresh().await?.unwrap().stripe_status, "canceled");
+    assert!(user.fresh().await?.unwrap().is_deleted());
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_stripe)]
+async fn leaves_the_user_alone_when_stripe_can_not_cancel(app: Application) -> laravel::Result<()> {
+    let _stripe = http::fake().with(
+        "*",
+        http::response()
+            .status(500)
+            .json(json!({ "error": { "message": "Down" } })),
+    );
+    let (user, subscription) = stripe_subscriber().await?;
+
+    app.command("user:delete test@example.com --force")
+        .await
+        .assert_failed();
+
+    assert_eq!(subscription.fresh().await?.unwrap().stripe_status, "active");
+    assert!(!user.fresh().await?.unwrap().is_deleted());
+
+    Ok(())
+}
+
+fn app_with_stripe() -> Application {
+    app::testing::configure()
+        .with_env("STRIPE_SECRET", "sk_test_fake")
+        .with_env("STRIPE_API_BASE", "https://api.stripe.com")
+        .create()
+}
+
+async fn stripe_subscriber() -> laravel::Result<(User, Subscription)> {
     let mut user = test_user("test@example.com", "Test User").await?;
     update!(user {
         stripe_id: Some("cus_real".to_owned())
@@ -297,17 +344,7 @@ async fn leaves_a_subscription_stripe_holds_and_the_user_alone(app: Application)
     .await?;
     let subscription = subscription_of(&user, "active").await?;
 
-    app.command("user:delete test@example.com --force")
-        .await
-        .assert_failed()
-        .assert_output_contains(
-            "Cancelling a subscription in Stripe isn't ported yet: 'test@example.com' was left as it is.",
-        );
-
-    assert_eq!(subscription.fresh().await?.unwrap().stripe_status, "active");
-    assert!(!user.fresh().await?.unwrap().is_deleted());
-
-    Ok(())
+    Ok((user, subscription))
 }
 
 #[laravel::test(app = app_with_enable_banking)]

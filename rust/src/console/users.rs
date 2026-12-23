@@ -16,9 +16,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountBalance, BankingConnection, Subscription, Transaction, User};
 
 /// Mark a user as deleted while preserving their data
-// Partial until D6 ports cancelling in Stripe: a user with a subscription Stripe holds is left as
-// they are, and the command fails.
-// @parity command:user:delete partial
+// @parity command:user:delete
 #[command("user:delete")]
 pub async fn delete_user(
     /// The email address of the user to delete
@@ -58,18 +56,7 @@ pub async fn delete_user(
     }
 
     if let Some(mut subscription) = subscription {
-        // TODO(D6): `cancel_now` can't cancel in Stripe yet. PHP would throw on a Stripe error
-        // before touching anything else, so the user is left as they are and the command fails.
-        if !subscriptions::cancel_now(&user, &mut subscription).await? {
-            php_output::error(
-                console,
-                &format!(
-                    "Cancelling a subscription in Stripe isn't ported yet: '{}' was left as it is. Cancel it in Stripe, or run the PHP command.",
-                    user.email
-                ),
-            );
-            return Ok(1);
-        }
+        subscriptions::cancel_now(&user, &mut subscription).await?;
         php_output::info(console, &format!("Cancelled Stripe subscription for '{}'.", user.email));
     }
 

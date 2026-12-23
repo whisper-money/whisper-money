@@ -1,3 +1,4 @@
+mod abandoned_requests;
 mod api_v1;
 mod appearance;
 mod auth;
@@ -7,11 +8,13 @@ mod handle_inertia_requests;
 mod language;
 mod last_active;
 mod mcp;
+
 mod shared_accounts;
 pub(crate) mod shared_collections;
 mod shared_queries;
 mod unrouted_paths;
 
+pub use abandoned_requests::run_to_the_end;
 pub use api_v1::{
     ApiCaller, authenticate_api_request, ensure_api_access, handle_idempotency_key, match_php_api_responses,
     read_json_bodies_as_php, record_api_request, reject_malformed_api_ids, required_ability,
@@ -38,5 +41,6 @@ pub use handle_inertia_requests::{HandleInertiaRequests, SIDEBAR_COOKIE, pin_lan
 pub use language::{current_language, set_locale};
 pub use last_active::track_last_active_at;
 pub use mcp::{authenticate_mcp_oauth, throttle_mcp};
+
 pub use shared_accounts::{block_demo, block_shared, block_shared_account_hijacks};
 pub use unrouted_paths::reject_unrouted_paths;

@@ -146,6 +146,21 @@ async fn effects(users: &Value) -> laravel::Result<Value> {
     }))
 }
 
+/// The requests with the ones for a subscription's items in order of path: both apps read the items
+/// in no order, so MySQL's choice of index settles which is asked for first.
+fn items_in_order(mut sent: Vec<Value>) -> Vec<Value> {
+    let path = |request: &Value| request["path"].as_str().unwrap_or_default().to_owned();
+    for requests in sent.chunk_by_mut(|a, b| {
+        [a, b]
+            .iter()
+            .all(|request| path(request).starts_with("/v1/subscription_items/"))
+    }) {
+        requests.sort_by_key(path);
+    }
+
+    sent
+}
+
 #[laravel::test(app = with_stripe)]
 async fn webhooks_do_what_php_does(app: Application) -> laravel::Result<()> {
     let fixture: Value = serde_json::from_str(FIXTURE)?;
@@ -180,7 +195,13 @@ async fn webhooks_do_what_php_does(app: Application) -> laravel::Result<()> {
             compared(&label, &answer, &step["response"], &mut mismatches);
             let sent: Vec<Value> = stripe.sent().iter().map(seen).collect();
             requests += sent.len();
-            compared(&format!("{label} sent"), &json!(sent), &step["sent"], &mut mismatches);
+            let expected = step["sent"].as_array().expect("requests").clone();
+            compared(
+                &format!("{label} sent"),
+                &json!(items_in_order(sent)),
+                &json!(items_in_order(expected)),
+                &mut mismatches,
+            );
             compared(
                 &format!("{label} effects"),
                 &effects(&scenario["users"]).await?,

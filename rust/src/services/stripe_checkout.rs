@@ -5,7 +5,8 @@ use laravel::model::update;
 
 use crate::config::subscriptions::Subscriptions;
 use crate::models::User;
-use crate::services::stripe::{Stripe, StripeError};
+use crate::services::stripe::{Stripe, StripeError, borrowed};
+use crate::support::php_str::rawurlencode;
 
 /// The one discount Stripe takes on a checkout, or the box to type a code in.
 pub enum Discount {
@@ -62,12 +63,8 @@ impl Checkout {
         });
         params.push(("success_url".to_owned(), laravel::url::to("/subscribe/success")));
         params.push(("cancel_url".to_owned(), laravel::url::to("/subscribe/cancel")));
-        let params: Vec<(&str, &str)> = params
-            .iter()
-            .map(|(name, value)| (name.as_str(), value.as_str()))
-            .collect();
 
-        let session = Stripe::new().post("/v1/checkout/sessions", &params).await?;
+        let session = Stripe::new().post("/v1/checkout/sessions", &borrowed(&params)).await?;
 
         session["url"]
             .as_str()
@@ -76,7 +73,7 @@ impl Checkout {
     }
 }
 
-/// `createOrGetStripeCustomer()->id`.
+/// `createOrGetStripeCustomer()->id`: a user Stripe already knows is asked for there.
 async fn customer_id(user: &mut User) -> laravel::Result<String> {
     if let Some(id) = &user.stripe_id {
         let customer = Stripe::new().customer(id, &[]).await?;
@@ -84,6 +81,16 @@ async fn customer_id(user: &mut User) -> laravel::Result<String> {
         return id_of(&customer);
     }
 
+    create_customer(user).await
+}
+
+/// `createAsStripeCustomer()->id`: tells Stripe about a user it doesn't know.
+///
+/// # Errors
+///
+/// Fails with a [`StripeError`] when Stripe can't be asked or refuses, and when the user can't be
+/// written.
+pub async fn create_customer(user: &mut User) -> laravel::Result<String> {
     let details = [("name", user.name.as_str()), ("email", user.email.as_str())];
     let known: Vec<(&str, &str)> = details
         .into_iter()
@@ -99,6 +106,16 @@ async fn customer_id(user: &mut User) -> laravel::Result<String> {
     Ok(id)
 }
 
+/// Cashier's page to finish the payment `id`, going to `redirect` afterwards: `route('cashier.payment')`.
+#[must_use]
+pub fn payment_page_url(id: &str, redirect: &str) -> String {
+    laravel::url::to(&format!(
+        "/stripe/payment/{}?redirect={}",
+        rawurlencode(id),
+        rawurlencode(redirect)
+    ))
+}
+
 fn id_of(customer: &serde_json::Value) -> laravel::Result<String> {
     customer["id"]
         .as_str()
@@ -109,8 +126,7 @@ fn id_of(customer: &serde_json::Value) -> laravel::Result<String> {
 /// Whether Stripe refused because it knows no object by an id it was given.
 #[must_use]
 pub fn is_missing_resource(error: &laravel::Error) -> bool {
-    matches!(
-        error.downcast_ref::<StripeError>(),
-        Some(StripeError::Api { status: 400 | 404, code: Some(code), .. }) if code == "resource_missing"
-    )
+    error
+        .downcast_ref::<StripeError>()
+        .is_some_and(StripeError::is_missing_resource)
 }

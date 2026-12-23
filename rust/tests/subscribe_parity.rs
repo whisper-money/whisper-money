@@ -3,16 +3,14 @@
 //! response, what the session is left holding, the exact requests sent to Stripe and the rows
 //! afterwards. Stripe is never reached.
 
-use std::collections::BTreeMap;
-
 use app::models::User;
-use laravel::http::client as http;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Map, Value, json};
 
 use crate::support::provider_replay::{compared, page_of, rows};
 use crate::support::replay;
+use crate::support::stripe_replay::{seen, stripe_answering};
 
 const FIXTURE: &str = include_str!("fixtures/subscribe-by-php.json");
 
@@ -87,36 +85,6 @@ fn without_subscriptions() -> Application {
         ("STRIPE_SECOND_OFFER_COUPON_ID", "wm_offer"),
         ("STRIPE_TAX_RATES", "txr_1"),
     ])
-}
-
-/// Stripe giving the answers PHP got, in order.
-fn stripe_answering(sent: &Value) -> http::HttpFake {
-    let mut answers = http::sequence();
-    for request in sent.as_array().expect("requests") {
-        let status = u16::try_from(request["answer"]["status"].as_u64().expect("a status")).expect("a status");
-        answers = answers.push(http::response().status(status).json(request["answer"]["json"].clone()));
-    }
-
-    http::fake().with("*", answers.when_empty(http::response().status(418).json(json!({}))))
-}
-
-/// A request as the fixture records it. A write PHP sends once carries no idempotency key here.
-fn seen(request: &http::Request) -> Value {
-    let url = url::Url::parse(request.url()).expect("a URL");
-    let params: BTreeMap<String, String> = if request.method().as_str() == "POST" {
-        url::form_urlencoded::parse(request.body()).into_owned().collect()
-    } else {
-        url.query_pairs().into_owned().collect()
-    };
-
-    json!({
-        "method": request.method().as_str(),
-        "path": url.path(),
-        "params": params,
-        "authorization": request.header("Authorization"),
-        "version": request.header("Stripe-Version"),
-        "retries": if request.header("Idempotency-Key").is_some() { 1 } else { 0 },
-    })
 }
 
 fn page(html: &str) -> Option<Value> {

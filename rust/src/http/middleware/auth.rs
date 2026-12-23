@@ -101,7 +101,7 @@ pub fn seconds_since_confirmed(session: &Session) -> i64 {
 /// request came from. Laravel's `redirect()->guest()`.
 fn redirect_guest(request: &Request, to: String) -> laravel::Result<Response> {
     let intended = if *request.method() == Method::GET {
-        Some(request.full_url())
+        Some(full_url(request))
     } else {
         previous_url(request)
     };
@@ -110,6 +110,18 @@ fn redirect_guest(request: &Request, to: String) -> laravel::Result<Response> {
     }
 
     Ok(Redirect::to(to).into_response())
+}
+
+/// The page a request asked for with its parameters in order of name: Symfony's `fullUrl()`.
+fn full_url(request: &Request) -> String {
+    let url = request.full_url();
+    let Some((page, query)) = url.split_once('?') else {
+        return url;
+    };
+    let mut parameters: Vec<&str> = query.split('&').collect();
+    parameters.sort_by_key(|parameter| parameter.split(['=', '[']).next());
+
+    format!("{page}?{}", parameters.join("&"))
 }
 
 /// Keeps signed-in users off the pages for guests, sending them to the dashboard: Laravel's

@@ -4,6 +4,7 @@
 
 use app::models::concerns::SoftDeletes;
 use app::models::{Dashboard, Subscription, User, WidgetDefinition};
+use laravel::http::client as http;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
@@ -12,6 +13,7 @@ use serde_json::json;
 fn app_with_subscriptions() -> Application {
     app::testing::configure()
         .with_env("SUBSCRIPTIONS_ENABLED", "true")
+        .with_env("STRIPE_SECRET", "sk_test_fake")
         .create()
 }
 
@@ -70,12 +72,16 @@ async fn a_wrong_password_leaves_the_unpaid_subscription_alone(app: Application)
     Ok(())
 }
 
-/// Until Stripe cancellations are ported, a Stripe customer's unpaid subscription is answered as
-/// PHP answers Stripe being down: the account and the subscription stay.
 #[laravel::test(app = app_with_subscriptions)]
 async fn the_account_is_kept_when_stripe_cannot_cancel_the_unpaid_subscription(
     app: Application,
 ) -> laravel::Result<()> {
+    let _stripe = http::fake().with(
+        "*",
+        http::response()
+            .status(500)
+            .json(json!({ "error": { "message": "Down" } })),
+    );
     let (mut user, subscription) = unpaid_subscriber("unpaid").await?;
     update!(user {
         stripe_id: "cus_delete_test"

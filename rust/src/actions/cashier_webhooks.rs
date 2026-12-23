@@ -57,7 +57,11 @@ pub async fn handle(event: &str, object: &Value) -> laravel::Result<Outcome> {
 
 /// `Cashier::findBillable()`: the user Stripe knows as `customer`, one who deleted their account
 /// included.
-async fn billable(customer: &Value) -> laravel::Result<Option<User>> {
+///
+/// # Errors
+///
+/// Fails when the user can't be read.
+pub async fn billable(customer: &Value) -> laravel::Result<Option<User>> {
     let Some(customer) = customer.as_str().filter(|customer| !customer.is_empty()) else {
         return Ok(None);
     };
@@ -175,14 +179,7 @@ async fn subscription_updated(object: &Value) -> laravel::Result<Outcome> {
             }
         };
 
-        let kept = save_items(&subscription, object).await?;
-        subscription
-            .items()
-            .filter(SubscriptionItem::stripe_id.is_not_in(kept))
-            .delete()
-            .await?;
-
-        Ok(())
+        sync_items(&subscription, object).await
     })
     .await?;
 
@@ -303,13 +300,13 @@ async fn invoice_paid(object: &Value) -> laravel::Result<()> {
 }
 
 /// The price and quantity a subscription's row keeps, which one with several prices leaves out.
-struct Price {
-    id: Option<String>,
-    quantity: Option<i32>,
+pub(super) struct Price {
+    pub(super) id: Option<String>,
+    pub(super) quantity: Option<i32>,
 }
 
 impl Price {
-    fn of(object: &Value) -> laravel::Result<Self> {
+    pub(super) fn of(object: &Value) -> laravel::Result<Self> {
         Ok(match items(object)?.as_slice() {
             [item] => Self {
                 id: text(&item["price"]["id"]),
@@ -321,6 +318,18 @@ impl Price {
             },
         })
     }
+}
+
+/// Leaves the subscription with the payload's items and no others.
+pub(super) async fn sync_items(subscription: &Subscription, object: &Value) -> laravel::Result<()> {
+    let kept = save_items(subscription, object).await?;
+    subscription
+        .items()
+        .filter(SubscriptionItem::stripe_id.is_not_in(kept))
+        .delete()
+        .await?;
+
+    Ok(())
 }
 
 /// Writes the payload's items over the subscription's own, and answers their ids.
@@ -379,7 +388,7 @@ fn subscription_type(object: &Value) -> String {
         .unwrap_or_else(|| "default".to_owned())
 }
 
-fn items(object: &Value) -> laravel::Result<&Vec<Value>> {
+pub(super) fn items(object: &Value) -> laravel::Result<&Vec<Value>> {
     object["items"]["data"]
         .as_array()
         .filter(|items| !items.is_empty())
@@ -390,7 +399,7 @@ fn quantity(item: &Value) -> Option<i32> {
     item["quantity"].as_i64().and_then(|quantity| quantity.try_into().ok())
 }
 
-fn required<'a>(object: &'a Value, field: &str) -> laravel::Result<&'a str> {
+pub(super) fn required<'a>(object: &'a Value, field: &str) -> laravel::Result<&'a str> {
     object[field]
         .as_str()
         .ok_or_else(|| laravel::Error::msg(format!("The Stripe object has no `{field}`.")))

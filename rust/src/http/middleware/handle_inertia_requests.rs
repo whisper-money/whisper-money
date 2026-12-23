@@ -61,8 +61,8 @@ impl inertia::Middleware for HandleInertiaRequests {
             .render()
     }
 
-    /// A guest gets every prop as PHP shares it. For a logged-in user, the payment issue and the
-    /// trial banner still answer as for a user without either, until they are ported.
+    /// A guest gets every prop as PHP shares it. For a logged-in user, the trial banner still answers
+    /// as for a user without one, until it is ported.
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user = current_user(request).await?;
         let session = request.session()?;
@@ -116,7 +116,13 @@ impl inertia::Middleware for HandleInertiaRequests {
             appUrl => url,
             version => app_version(),
             auth => auth(user.as_ref(), &accounts, &subscriptions).await?,
-            subscriptionPaymentIssue => Value::Null,
+            subscriptionPaymentIssue => {
+                let payer = user.clone();
+                inertia::lazy(async move || match payer {
+                    Some(user) => payment_issue(&user).await,
+                    None => Ok(Value::Null),
+                })
+            },
             demoEnabled => accounts.demo_enabled,
             openBankingEnabled => services.open_banking_enabled,
             demoCredentials => (accounts.demo_enabled && wants_demo)
@@ -185,6 +191,27 @@ impl inertia::Middleware for HandleInertiaRequests {
 /// plain props instead, always fresh.
 fn renders_page(request: &Request) -> bool {
     matches!(*request.method(), Method::GET | Method::HEAD) && !request.expects_json()
+}
+
+/// What the payment banner asks for: confirming a payment the bank holds for 3D Secure, which no
+/// retry and no new card would fix, or else a new payment method for a declined one.
+async fn payment_issue(user: &User) -> laravel::Result<Value> {
+    if let Some(url) = user
+        .payment_awaiting_confirmation()
+        .await?
+        .and_then(|invoice| invoice.confirmation_url())
+    {
+        return Ok(json!({ "status": "requires_action", "action_url": url }));
+    }
+
+    Ok(if user.has_past_due_subscription().await? {
+        json!({
+            "status": "past_due",
+            "action_url": laravel::url::to("/settings/billing/portal?flow=payment_method_update"),
+        })
+    } else {
+        Value::Null
+    })
 }
 
 #[laravel::query]

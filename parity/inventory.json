@@ -1703,8 +1703,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/console/users.rs:22"
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/users.rs:20"
         },
         {
             "id": "command:user:delete-manual-account-data",
@@ -1719,7 +1719,7 @@
                 "aliases": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/console/users.rs:137"
+            "rust_ref": "rust/src/console/users.rs:124"
         },
         {
             "id": "command:user:setup-main",
@@ -7568,8 +7568,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/mod.rs:21"
         },
         {
             "id": "inertia:settings/categories",
@@ -7612,7 +7612,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:152"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:151"
         },
         {
             "id": "inertia:settings/full-import",
@@ -7799,7 +7799,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/subscribe/checkout.rs:225"
+            "rust_ref": "rust/src/http/handlers/subscribe/checkout.rs:218"
         },
         {
             "id": "inertia:terms",
@@ -8874,7 +8874,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:946"
+            "rust_ref": "rust/src/models/user.rs:980"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -12197,7 +12197,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:118"
+            "rust_ref": "rust/src/http/middleware/auth.rs:130"
         },
         {
             "id": "middleware:alias:inertia.encrypt",
@@ -12277,7 +12277,7 @@
                 "class": "Illuminate\\Routing\\Middleware\\ThrottleRequests"
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/middleware/auth.rs:159"
+            "rust_ref": "rust/src/http/middleware/auth.rs:171"
         },
         {
             "id": "middleware:alias:verified",
@@ -13574,8 +13574,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:112"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:109"
         },
         {
             "id": "route:DELETE /summaries/{summary}/share",
@@ -16200,7 +16200,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:43"
+            "rust_ref": "rust/src/routes/web.rs:44"
         },
         {
             "id": "route:GET /progress",
@@ -16541,8 +16541,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/mod.rs:21"
         },
         {
             "id": "route:GET /settings/billing/extend-trial",
@@ -16583,8 +16583,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/portal.rs:19"
         },
         {
             "id": "route:GET /settings/categories",
@@ -16647,7 +16647,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/profile.rs:152"
+            "rust_ref": "rust/src/http/handlers/settings/profile.rs:151"
         },
         {
             "id": "route:GET /settings/import",
@@ -16856,8 +16856,8 @@
                 ],
                 "vendor": "laravel/cashier"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/stripe_payment.rs:24"
         },
         {
             "id": "route:GET /subscribe",
@@ -16901,7 +16901,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/subscribe/checkout.rs:234"
+            "rust_ref": "rust/src/http/handlers/subscribe/checkout.rs:227"
         },
         {
             "id": "route:GET /subscribe/checkout",
@@ -16967,7 +16967,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/subscribe/checkout.rs:225"
+            "rust_ref": "rust/src/http/handlers/subscribe/checkout.rs:218"
         },
         {
             "id": "route:GET /summaries",
@@ -17059,7 +17059,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:45"
+            "rust_ref": "rust/src/routes/web.rs:46"
         },
         {
             "id": "route:GET /transactions",
@@ -20501,8 +20501,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/unpaid_subscription.rs:13"
         },
         {
             "id": "route:POST /settings/billing/cancellation",
@@ -20717,8 +20717,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/resumption.rs:12"
         },
         {
             "id": "route:POST /settings/billing/swap-to-standard",
@@ -20741,8 +20741,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/standard_plan.rs:15"
         },
         {
             "id": "route:POST /settings/categories",

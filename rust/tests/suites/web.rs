@@ -29,6 +29,10 @@ mod api_v1_savings_goals;
 mod api_v1_transactions;
 #[path = "../auth.rs"]
 mod auth;
+#[path = "../billing.rs"]
+mod billing;
+#[path = "../billing_parity.rs"]
+mod billing_parity;
 #[path = "../dashboard_management.rs"]
 mod dashboard_management;
 #[path = "../dashboard_page.rs"]

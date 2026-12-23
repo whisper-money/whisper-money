@@ -44,6 +44,38 @@ pub async fn is_latam(user: &User, subscription: &Subscription) -> laravel::Resu
         .is_some_and(|(tier, _)| tier == pricing::LATAM_TIER))
 }
 
+/// Whether the user's subscription takes a change of plan or a cancellation: it is running, nothing
+/// is due to end it or left unpaid (Stripe would resume the first and refuse the second), and Stripe
+/// knows it.
+///
+/// # Errors
+///
+/// Fails when a setting or the subscription can't be read.
+pub async fn takes_changes(user: &User, subscription: &Subscription) -> laravel::Result<bool> {
+    Ok(!user.cannot_use_stripe().await?
+        && subscription.is_valid()
+        && !subscription.on_grace_period()
+        && !subscription.has_incomplete_payment())
+}
+
+/// The plan a latam subscriber moves up to at the standard price, which bills over the same period,
+/// or none for anyone else: `SwapLatamToStandard::standardPlanFor()`. Whether latam is still offered
+/// doesn't matter: someone paying it can always leave it.
+///
+/// # Errors
+///
+/// Fails when the subscription, the cache or a setting can't be read.
+pub async fn standard_upgrade(user: &User, subscription: &Subscription) -> laravel::Result<Option<&'static str>> {
+    if !takes_changes(user, subscription).await? {
+        return Ok(None);
+    }
+
+    Ok(tier_and_plan(user, subscription)
+        .await?
+        .filter(|(tier, _)| *tier == pricing::LATAM_TIER)
+        .map(|(_, plan)| plan))
+}
+
 /// The pause on the user's plan as the paused screen shows it, or none when no pause is set,
 /// running or still to come.
 ///

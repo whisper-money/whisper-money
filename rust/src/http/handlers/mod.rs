@@ -33,6 +33,7 @@ pub mod savings_goals;
 pub mod ses_feedback;
 pub mod settings;
 pub mod sitemap;
+pub mod stripe_payment;
 pub mod stripe_webhook;
 pub mod subscribe;
 #[cfg(feature = "test-hooks")]

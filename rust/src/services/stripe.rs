@@ -49,6 +49,21 @@ impl fmt::Display for StripeError {
 
 impl std::error::Error for StripeError {}
 
+impl StripeError {
+    /// Whether Stripe refused the request as made, rather than its key, the card or the pace:
+    /// `InvalidRequestException`.
+    #[must_use]
+    pub fn is_invalid_request(&self) -> bool {
+        matches!(self, Self::Api { status: 400 | 404, .. })
+    }
+
+    /// Whether Stripe refused because it knows no object by an id it was given.
+    #[must_use]
+    pub fn is_missing_resource(&self) -> bool {
+        self.is_invalid_request() && matches!(self, Self::Api { code: Some(code), .. } if code == "resource_missing")
+    }
+}
+
 /// `Cashier::stripe()`.
 pub struct Stripe {
     config: Cashier,
@@ -75,13 +90,13 @@ impl Stripe {
         self
     }
 
-    /// `subscriptions->retrieve($id)`.
+    /// `subscriptions->retrieve($id, ['expand' => $expand])`.
     ///
     /// # Errors
     ///
     /// Fails when Stripe can't be asked or refuses.
-    pub async fn subscription(&self, id: &str) -> Result<Value, StripeError> {
-        self.get(&resource("subscriptions", id), &[]).await
+    pub async fn subscription(&self, id: &str, expand: &[&str]) -> Result<Value, StripeError> {
+        self.retrieve("subscriptions", id, expand).await
     }
 
     /// `subscriptions->update($id, $params)`.
@@ -91,6 +106,16 @@ impl Stripe {
     /// Fails when Stripe can't be asked or refuses.
     pub async fn update_subscription(&self, id: &str, params: &[(&str, &str)]) -> Result<Value, StripeError> {
         self.post(&resource("subscriptions", id), params).await
+    }
+
+    /// `subscriptions->cancel($id, $params)`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Stripe can't be asked or refuses.
+    pub async fn cancel_subscription(&self, id: &str, params: &[(&str, &str)]) -> Result<Value, StripeError> {
+        self.send(client::delete(self.url(&resource("subscriptions", id))).query(params))
+            .await
     }
 
     /// `subscriptionItems->retrieve($id)`.
@@ -108,10 +133,33 @@ impl Stripe {
     ///
     /// Fails when Stripe can't be asked or refuses.
     pub async fn customer(&self, id: &str, expand: &[&str]) -> Result<Value, StripeError> {
+        self.retrieve("customers", id, expand).await
+    }
+
+    /// `paymentIntents->retrieve($id, ['expand' => $expand])`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Stripe can't be asked or refuses.
+    pub async fn payment_intent(&self, id: &str, expand: &[&str]) -> Result<Value, StripeError> {
+        self.retrieve("payment_intents", id, expand).await
+    }
+
+    /// `paymentIntents->confirm($id)`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Stripe can't be asked or refuses.
+    pub async fn confirm_payment_intent(&self, id: &str) -> Result<Value, StripeError> {
+        self.post(&format!("{}/confirm", resource("payment_intents", id)), &[])
+            .await
+    }
+
+    async fn retrieve(&self, collection: &str, id: &str, expand: &[&str]) -> Result<Value, StripeError> {
         let keys: Vec<String> = (0..expand.len()).map(|index| format!("expand[{index}]")).collect();
         let params: Vec<(&str, &str)> = keys.iter().map(String::as_str).zip(expand.iter().copied()).collect();
 
-        self.get(&resource("customers", id), &params).await
+        self.get(&resource(collection, id), &params).await
     }
 
     /// # Errors
@@ -165,6 +213,14 @@ impl Stripe {
             Err(error) => Err(StripeError::Http(error)),
         }
     }
+}
+
+/// Parameters named on the fly, as [`Stripe`]'s requests take them.
+pub fn borrowed(params: &[(String, String)]) -> Vec<(&str, &str)> {
+    params
+        .iter()
+        .map(|(name, value)| (name.as_str(), value.as_str()))
+        .collect()
 }
 
 /// The path of one of Stripe's objects, its id encoded so it can't reach another.
