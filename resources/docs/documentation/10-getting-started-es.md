@@ -84,6 +84,7 @@ flowchart LR
     sidebar[Barra lateral] --> dashboard[Panel]
     sidebar --> cashflow[Flujo de Caja]
     sidebar --> accounts[Cuentas]
+    sidebar --> connections[Conexiones]
     sidebar --> transactions[Movimientos]
     sidebar --> planning[Presupuestos]
     header[Cabecera] --> streak[Racha de visitas]
@@ -95,8 +96,9 @@ flowchart LR
     menu --> docs[Documentación]
 ```
 
-La barra lateral reúne las cinco pantallas principales. En el móvil están en una
-barra en la parte de abajo, con los mismos nombres.
+La barra lateral reúne las seis pantallas principales. En el móvil están en una
+barra en la parte de abajo, con los mismos nombres, y las que no caben están en
+**Más**.
 
 - **[Panel](/documentation/dashboard)**: tu patrimonio neto a lo largo del tiempo, los saldos de tus
   cuentas, el flujo de caja del mes y tus categorías y etiquetas principales.
@@ -104,6 +106,8 @@ barra en la parte de abajo, con los mismos nombres.
   apartas, por mes, trimestre o año.
 - **[Cuentas](/documentation/accounts)**: todas tus cuentas con su saldo, y las
   transacciones de cada una.
+- **[Conexiones](/documentation/accounts/bank-connections)**: los bancos y
+  brókers que se sincronizan solos, y cuáles te necesitan.
 - **[Movimientos](/documentation/transactions)**: la lista completa, con
   filtros, búsqueda y acciones en bloque.
 - **Presupuestos**: tus [presupuestos](/documentation/budgets) y tus
@@ -124,8 +128,7 @@ móvil), lleva a:
 - **Activar modo privado**: oculta los importes en pantalla. Consulta
   [el modo privado](/documentation/dashboard#modo-privado).
 - **Apariencia**: tema claro, oscuro o el de tu sistema.
-- **Configuración**: cuentas bancarias y
-  [conexiones](/documentation/accounts/bank-connections),
+- **Configuración**: cuentas bancarias,
   [reglas de automatización](/documentation/automation-rules),
   [categorías](/documentation/categories), [etiquetas](/documentation/labels),
   el [Conector de IA](/documentation/ai-connector), y tu perfil, notificaciones

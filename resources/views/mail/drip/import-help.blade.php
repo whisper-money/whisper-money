@@ -16,7 +16,7 @@
 
 ## {{ __('Prefer to Connect Your Bank?') }}
 
-{{ __("We also support Open Banking connections so your transactions sync automatically. Head to Settings > Connections to link your bank directly.") }}
+{{ __("We also support Open Banking connections so your transactions sync automatically. Head to Connections to link your bank directly.") }}
 
 ## {{ __('Prefer to Start Fresh?') }}
 

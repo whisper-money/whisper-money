@@ -10,6 +10,7 @@ import {
     CHART_COLOR_SCHEMES,
     useChartColorScheme,
 } from '@/hooks/use-chart-color-scheme';
+import { useConnectionsNeedingAction } from '@/hooks/use-connections-needing-action';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { settingsVisibility } from '@/lib/settings-visibility';
 import { resolveUrl } from '@/lib/utils';
@@ -24,7 +25,6 @@ import { index as progress } from '@/routes/achievements';
 import { edit as editAppearance } from '@/routes/appearance';
 import documentation from '@/routes/documentation';
 import { billing } from '@/routes/settings';
-import { index as connectionsIndex } from '@/routes/settings/connections';
 import {
     type AchievementsProgress,
     type ChartColorScheme,
@@ -59,6 +59,8 @@ export interface UserMenuLink {
     /** Off for heavy pages nobody should load on a hover. */
     prefetch?: boolean;
     meta?: string;
+    /** How many things behind it need the user, e.g. broken connections. */
+    actionRequired?: string;
 }
 
 /** An entry that opens something in place (a dialog) instead of navigating. */
@@ -97,13 +99,13 @@ export interface UserMenuModel {
     isPro: boolean;
     achievements: AchievementsProgress | null;
     progressHref: string;
-    /** The main pages the phone's bottom bar leaves out (Budgets, maybe Accounts). */
+    /** The main pages the phone's bottom bar leaves out (Budgets, maybe Accounts, Connections). */
     money: UserMenuGroup;
     /** The second level, the pages people set up once in a while. */
     organize: UserMenuGroup;
     /** The reader's own pages: profile, plan and billing. */
     account: UserMenuGroup;
-    /** Preferences only: what the app does and connects to. */
+    /** Preferences only: what the app does and its integrations. */
     settingsGroups: UserMenuGroup[];
     helpGroups: UserMenuGroup[];
     /** The theme, with the current one's label for the submenu trigger. */
@@ -162,6 +164,7 @@ export function useUserMenuModel({
     const { isPrivacyModeEnabled, togglePrivacyMode } = usePrivacyMode();
     const { appearance, updateAppearance } = useAppearance();
     const { scheme, saveScheme } = useChartColorScheme();
+    const connectionsNeedingAction = useConnectionsNeedingAction();
     const {
         auth,
         version,
@@ -202,7 +205,13 @@ export function useUserMenuModel({
             title: __('Money'),
             entries: getMoreNavItems(
                 getMainNavItems(features, auth.user?.locale ?? locale),
-            ).map(navLink),
+            ).map((item) => ({
+                ...navLink(item),
+                actionRequired:
+                    item.id === 'connections'
+                        ? connectionsNeedingAction?.count
+                        : undefined,
+            })),
         },
         organize: {
             id: 'organize',
@@ -244,11 +253,6 @@ export function useUserMenuModel({
                               ),
                           ]
                         : []),
-                    link(
-                        'connections',
-                        __('Connections'),
-                        connectionsIndex.url(),
-                    ),
                     ...(visible.fullImport
                         ? [
                               link(

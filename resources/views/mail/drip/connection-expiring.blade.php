@@ -11,7 +11,7 @@
 {{ __('Renew Connection') }}
 </x-mail::button>
 
-{{ __('If the button does not work, open your connection settings and reconnect :provider from there.', ['provider' => $providerName]) }}
+{{ __('If the button does not work, open Connections in Whisper Money and reconnect :provider from there.', ['provider' => $providerName]) }}
 
 {{ __('Best,') }}<br>
 {{ __('Álvaro & Víctor') }}<br>

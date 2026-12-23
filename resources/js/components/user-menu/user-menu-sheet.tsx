@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import {
     Drawer,
@@ -57,6 +58,9 @@ function EntryRow({
     entry: UserMenuEntry;
     onNavigate: () => void;
 }) {
+    const actionRequired =
+        entry.kind === 'link' ? entry.actionRequired : undefined;
+
     return (
         <UserMenuEntryElement
             entry={entry}
@@ -66,14 +70,25 @@ function EntryRow({
             {entry.kind === 'link' && entry.description ? (
                 <span className="flex flex-col gap-0.5 py-2">
                     {entry.label}
-                    <span className="text-[13px] text-muted-foreground">
-                        {entry.description}
-                    </span>
+                    {actionRequired ? (
+                        <span className="text-[13px] text-warning">
+                            {__('Action required')}
+                        </span>
+                    ) : (
+                        <span className="text-[13px] text-muted-foreground">
+                            {entry.description}
+                        </span>
+                    )}
                 </span>
             ) : (
                 entry.label
             )}
             <UserMenuEntryMeta entry={entry} className={META_CLASS} />
+            {actionRequired && (
+                <Badge variant="warning" className="ml-auto tabular-nums">
+                    {actionRequired}
+                </Badge>
+            )}
         </UserMenuEntryElement>
     );
 }
@@ -227,7 +242,10 @@ function UserMenuSheetBody({
         label: string;
         meta?: string;
     }[] = [
-        { id: 'settings', label: __('Settings') },
+        // A shared account may be offered no settings at all.
+        ...(menu.settingsGroups.length > 0
+            ? [{ id: 'settings' as const, label: __('Settings') }]
+            : []),
         {
             id: 'appearance',
             label: __('Appearance'),

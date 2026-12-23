@@ -117,7 +117,7 @@ export default function Success() {
                               'Nothing to sync yet — the wizard sets that up from here, so there’s no need to go looking in Settings.',
                           )
                         : __(
-                              'Banks sync a few times a day. To pull yours in right now, go to Settings → Connections.',
+                              'Banks sync a few times a day. To pull yours in right now, go to Connections.',
                           )}
                 </StepNote>
             </StepScreen>
