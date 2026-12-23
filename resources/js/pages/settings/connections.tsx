@@ -4,6 +4,7 @@ import { ConnectionStatusBadge } from '@/components/open-banking/connection-stat
 import { DisconnectDialog } from '@/components/open-banking/disconnect-dialog';
 import { usePwaReconnectGate } from '@/components/open-banking/pwa-bank-redirect-notice';
 import { UpdateCredentialsDialog } from '@/components/open-banking/update-credentials-dialog';
+import { PageHeader } from '@/components/page-header';
 import {
     isBankAggregatorProvider,
     StandardPlanNotice,
@@ -27,9 +28,13 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+    EmptyState,
+    EmptyStateContent,
+    EmptyStateDescription,
+} from '@/components/ui/empty-state';
 import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
-import SettingsLayout from '@/layouts/settings/layout';
 import {
     actionRequiredDescription,
     canSyncManually,
@@ -355,372 +360,348 @@ export default function ConnectionsPage({ connections }: Props) {
         });
     }
 
+    const connectButton = (
+        <CreateButton
+            onClick={() =>
+                isFreePlan
+                    ? setUpgradeDialogOpen(true)
+                    : setConnectDialogOpen(true)
+            }
+            disabled={isSharedAccount}
+        >
+            {openBankingEnabled ? __('Connect Bank') : __('Connect account')}
+        </CreateButton>
+    );
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={__('Connections')} />
 
-            <SettingsLayout>
-                <div className="space-y-6">
-                    <div className="flex items-center justify-between gap-4">
-                        <div>
-                            <h3 className="text-lg font-medium">
-                                {openBankingEnabled
-                                    ? __('Bank Connections')
-                                    : __('Connections')}
-                            </h3>
-                            <p className="text-sm text-muted-foreground">
-                                {openBankingEnabled
-                                    ? __(
-                                          'Manage your connected bank accounts for automatic transaction syncing.',
-                                      )
-                                    : __(
-                                          'Manage your connected accounts for automatic transaction syncing.',
-                                      )}
-                            </p>
-                        </div>
-                        <CreateButton
-                            onClick={() =>
-                                isFreePlan
-                                    ? setUpgradeDialogOpen(true)
-                                    : setConnectDialogOpen(true)
-                            }
-                            disabled={isSharedAccount}
-                        >
+            <div className="mx-auto flex w-full max-w-page flex-col gap-6 p-4">
+                <PageHeader
+                    title={__('Connections')}
+                    description={
+                        openBankingEnabled
+                            ? __(
+                                  'Manage your connected bank accounts for automatic transaction syncing.',
+                              )
+                            : __(
+                                  'Manage your connected accounts for automatic transaction syncing.',
+                              )
+                    }
+                    actions={connectButton}
+                />
+
+                {bankAggregatorLocked && openBankingEnabled && (
+                    <StandardPlanNotice
+                        message={__(
+                            'Bank connections are available on the standard plan. Brokers, exchanges and Wise are included in yours.',
+                        )}
+                    />
+                )}
+
+                {connections.length === 0 ? (
+                    <EmptyState>
+                        <EmptyStateDescription>
                             {openBankingEnabled
-                                ? __('Connect Bank')
-                                : __('Connect account')}
-                        </CreateButton>
-                    </div>
-
-                    {bankAggregatorLocked && openBankingEnabled && (
-                        <StandardPlanNotice
-                            message={__(
-                                'Bank connections are available on the standard plan. Brokers, exchanges and Wise are included in yours.',
-                            )}
-                        />
-                    )}
-
-                    {connections.length === 0 ? (
-                        <Card>
-                            <CardContent className="flex flex-col items-center justify-center py-12">
-                                <p className="text-sm text-muted-foreground">
-                                    {openBankingEnabled
-                                        ? __(
-                                              'No bank connections yet. Connect a bank to automatically sync your transactions.',
-                                          )
-                                        : __(
-                                              'No connections yet. Connect a broker or an exchange to automatically sync your balances.',
-                                          )}
-                                </p>
-                            </CardContent>
-                        </Card>
-                    ) : (
-                        <div className="space-y-3">
-                            {connections.map((connection) => (
-                                <Card key={connection.id}>
-                                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                        <div className="space-y-1">
-                                            <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-                                                {connection.aspsp_name}
-                                                {connection.is_beta && (
-                                                    <BetaConnectorBadge />
-                                                )}
-                                            </CardTitle>
-                                            <CardDescription>
-                                                {connection.aspsp_country}{' '}
-                                                &middot;{' '}
-                                                {connection.accounts_count}{' '}
-                                                {connection.accounts_count === 1
-                                                    ? __('account')
-                                                    : __('accounts')}
-                                            </CardDescription>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            {isStoppedByPlan(connection) ? (
-                                                <Badge
-                                                    variant="outline"
-                                                    className="gap-1"
-                                                >
-                                                    <Lock className="size-3" />
-                                                    {__('Standard plan')}
-                                                </Badge>
-                                            ) : (
-                                                <ConnectionStatusBadge
-                                                    connection={connection}
+                                ? __(
+                                      'No bank connections yet. Connect a bank to automatically sync your transactions.',
+                                  )
+                                : __(
+                                      'No connections yet. Connect a broker or an exchange to automatically sync your balances.',
+                                  )}
+                        </EmptyStateDescription>
+                        <EmptyStateContent>{connectButton}</EmptyStateContent>
+                    </EmptyState>
+                ) : (
+                    <div className="space-y-3">
+                        {connections.map((connection) => (
+                            <Card key={connection.id}>
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <div className="space-y-1">
+                                        <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+                                            {connection.aspsp_name}
+                                            {connection.is_beta && (
+                                                <BetaConnectorBadge />
+                                            )}
+                                        </CardTitle>
+                                        <CardDescription>
+                                            {connection.aspsp_country} &middot;{' '}
+                                            {connection.accounts_count}{' '}
+                                            {connection.accounts_count === 1
+                                                ? __('account')
+                                                : __('accounts')}
+                                        </CardDescription>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        {isStoppedByPlan(connection) ? (
+                                            <Badge
+                                                variant="outline"
+                                                className="gap-1"
+                                            >
+                                                <Lock className="size-3" />
+                                                {__('Standard plan')}
+                                            </Badge>
+                                        ) : (
+                                            <ConnectionStatusBadge
+                                                connection={connection}
+                                            />
+                                        )}
+                                        {isAbandonedReauthorization(
+                                            connection,
+                                        ) &&
+                                            canReconnect(connection) && (
+                                                <ReconnectButton
+                                                    reconnecting={
+                                                        reconnectingId ===
+                                                        connection.id
+                                                    }
+                                                    onClick={() =>
+                                                        handleReconnect(
+                                                            connection,
+                                                        )
+                                                    }
                                                 />
                                             )}
-                                            {isAbandonedReauthorization(
-                                                connection,
-                                            ) &&
-                                                canReconnect(connection) && (
-                                                    <ReconnectButton
-                                                        reconnecting={
-                                                            reconnectingId ===
-                                                            connection.id
-                                                        }
-                                                        onClick={() =>
-                                                            handleReconnect(
-                                                                connection,
-                                                            )
-                                                        }
-                                                    />
-                                                )}
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                    >
-                                                        <MoreHorizontal className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    {connection.status ===
-                                                        'awaiting_mapping' && (
-                                                        <DropdownMenuItem
-                                                            onClick={() =>
-                                                                router.visit(
-                                                                    `/open-banking/connections/${connection.id}/map-accounts`,
-                                                                )
-                                                            }
-                                                        >
-                                                            <ArrowRight className="mr-2 h-4 w-4" />
-                                                            {__('Map Accounts')}
-                                                        </DropdownMenuItem>
-                                                    )}
-                                                    {canManageAccounts(
-                                                        connection,
-                                                    ) && (
-                                                        <DropdownMenuItem
-                                                            onClick={() =>
-                                                                router.visit(
-                                                                    `/open-banking/connections/${connection.id}/accounts`,
-                                                                )
-                                                            }
-                                                        >
-                                                            <Wallet className="mr-2 h-4 w-4" />
-                                                            {__(
-                                                                'Synced accounts',
-                                                            )}
-                                                        </DropdownMenuItem>
-                                                    )}
-                                                    {canUpdateCredentials(
-                                                        connection,
-                                                    ) && (
-                                                        <DropdownMenuItem
-                                                            onClick={() =>
-                                                                setUpdateCredentialsConnection(
-                                                                    connection,
-                                                                )
-                                                            }
-                                                        >
-                                                            <KeyRound className="mr-2 h-4 w-4" />
-                                                            {__(
-                                                                'Update Credentials',
-                                                            )}
-                                                        </DropdownMenuItem>
-                                                    )}
-                                                    {canReconnect(
-                                                        connection,
-                                                    ) && (
-                                                        <DropdownMenuItem
-                                                            onClick={() =>
-                                                                handleReconnect(
-                                                                    connection,
-                                                                )
-                                                            }
-                                                            disabled={
-                                                                reconnectingId ===
-                                                                connection.id
-                                                            }
-                                                        >
-                                                            <RotateCcw className="mr-2 h-4 w-4" />
-                                                            {__('Reconnect')}
-                                                        </DropdownMenuItem>
-                                                    )}
-                                                    {canSync(connection) && (
-                                                        <DropdownMenuItem
-                                                            onClick={() =>
-                                                                handleSync(
-                                                                    connection,
-                                                                )
-                                                            }
-                                                        >
-                                                            <RefreshCw className="mr-2 h-4 w-4" />
-                                                            {connection.status ===
-                                                            'error'
-                                                                ? __('Retry')
-                                                                : __(
-                                                                      'Sync Now',
-                                                                  )}
-                                                        </DropdownMenuItem>
-                                                    )}
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                >
+                                                    <MoreHorizontal className="h-4 w-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                {connection.status ===
+                                                    'awaiting_mapping' && (
                                                     <DropdownMenuItem
                                                         onClick={() =>
-                                                            setDisconnectConnection(
-                                                                connection,
+                                                            router.visit(
+                                                                `/open-banking/connections/${connection.id}/map-accounts`,
                                                             )
                                                         }
-                                                        className="text-destructive"
                                                     >
-                                                        <Unplug className="mr-2 h-4 w-4" />
-                                                        {__('Disconnect')}
+                                                        <ArrowRight className="mr-2 h-4 w-4" />
+                                                        {__('Map Accounts')}
                                                     </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <div className="flex gap-6 text-sm text-muted-foreground">
-                                            {connection.status ===
-                                            'awaiting_mapping' ? (
-                                                <span>
-                                                    {__(
-                                                        'Accounts need to be mapped before syncing can begin.',
-                                                    )}
-                                                </span>
-                                            ) : isFirstSyncRunning(
-                                                  connection,
-                                              ) ? (
-                                                <span className="flex items-center gap-1.5">
-                                                    <Spinner className="size-3" />
-                                                    {[
-                                                        'indexacapital',
-                                                        'interactivebrokers',
-                                                    ].includes(
-                                                        connection.provider,
-                                                    )
-                                                        ? __(
-                                                              'Syncing balances…',
-                                                          )
-                                                        : __(
-                                                              'Syncing transactions and balances…',
-                                                          )}
-                                                </span>
-                                            ) : isWaitingForBank(
-                                                  connection,
-                                              ) ? null : (
-                                                <span>
-                                                    {__('Last synced')}:{' '}
-                                                    {formatDate(
-                                                        connection.last_synced_at,
-                                                    )}
-                                                </span>
-                                            )}
-                                            {connection.valid_until && (
-                                                <span>
-                                                    {__('Expires')}:{' '}
-                                                    {formatDate(
-                                                        connection.valid_until,
-                                                    )}
-                                                </span>
-                                            )}
-                                        </div>
-                                        {isWaitingForBank(connection) && (
-                                            <WarningNotice>
-                                                <p>
-                                                    {__(
-                                                        'Your bank limits how often we can fetch your data. We will retry automatically.',
-                                                    )}
-                                                </p>
-                                                {connection.next_sync_attempt_at && (
-                                                    <p>
-                                                        {__('Next attempt')}:{' '}
-                                                        {formatDate(
-                                                            connection.next_sync_attempt_at,
-                                                        )}
-                                                    </p>
                                                 )}
-                                            </WarningNotice>
-                                        )}
-                                        {isStoppedByPlan(connection) && (
-                                            <div className="mt-3">
-                                                <StandardPlanNotice
-                                                    message={__(
-                                                        'This bank no longer syncs: bank connections are available on the standard plan.',
-                                                    )}
-                                                />
-                                            </div>
-                                        )}
-                                        {isExpiringSoon(connection) &&
-                                            !isLockedByPlan(connection) && (
-                                                <WarningNotice>
-                                                    <p>
-                                                        {__(
-                                                            'Your bank only grants access for a limited time, and this permission runs out shortly. Renew it now and your transactions keep arriving without a gap.',
-                                                        )}
-                                                    </p>
-                                                    <ReconnectButton
-                                                        variant="secondary"
-                                                        className="h-7 text-xs"
-                                                        reconnecting={
-                                                            reconnectingId ===
-                                                            connection.id
-                                                        }
+                                                {canManageAccounts(
+                                                    connection,
+                                                ) && (
+                                                    <DropdownMenuItem
                                                         onClick={() =>
-                                                            handleReconnect(
-                                                                connection,
+                                                            router.visit(
+                                                                `/open-banking/connections/${connection.id}/accounts`,
                                                             )
                                                         }
-                                                    />
-                                                </WarningNotice>
-                                            )}
-                                        {needsUser(connection) && (
-                                            <ActionRequiredNotice
-                                                connection={connection}
-                                            >
+                                                    >
+                                                        <Wallet className="mr-2 h-4 w-4" />
+                                                        {__('Synced accounts')}
+                                                    </DropdownMenuItem>
+                                                )}
                                                 {canUpdateCredentials(
                                                     connection,
-                                                ) ? (
-                                                    <Button
-                                                        variant="secondary"
-                                                        size="sm"
-                                                        className="h-7 text-xs"
+                                                ) && (
+                                                    <DropdownMenuItem
                                                         onClick={() =>
                                                             setUpdateCredentialsConnection(
                                                                 connection,
                                                             )
                                                         }
                                                     >
-                                                        <KeyRound className="mr-1.5 h-3 w-3" />
+                                                        <KeyRound className="mr-2 h-4 w-4" />
                                                         {__(
                                                             'Update Credentials',
                                                         )}
-                                                    </Button>
-                                                ) : (
-                                                    canReconnect(
-                                                        connection,
-                                                    ) && (
-                                                        <ReconnectButton
-                                                            variant="secondary"
-                                                            className="h-7 text-xs"
-                                                            reconnecting={
-                                                                reconnectingId ===
-                                                                connection.id
-                                                            }
-                                                            onClick={() =>
-                                                                handleReconnect(
-                                                                    connection,
-                                                                )
-                                                            }
-                                                        />
-                                                    )
+                                                    </DropdownMenuItem>
                                                 )}
-                                            </ActionRequiredNotice>
+                                                {canReconnect(connection) && (
+                                                    <DropdownMenuItem
+                                                        onClick={() =>
+                                                            handleReconnect(
+                                                                connection,
+                                                            )
+                                                        }
+                                                        disabled={
+                                                            reconnectingId ===
+                                                            connection.id
+                                                        }
+                                                    >
+                                                        <RotateCcw className="mr-2 h-4 w-4" />
+                                                        {__('Reconnect')}
+                                                    </DropdownMenuItem>
+                                                )}
+                                                {canSync(connection) && (
+                                                    <DropdownMenuItem
+                                                        onClick={() =>
+                                                            handleSync(
+                                                                connection,
+                                                            )
+                                                        }
+                                                    >
+                                                        <RefreshCw className="mr-2 h-4 w-4" />
+                                                        {connection.status ===
+                                                        'error'
+                                                            ? __('Retry')
+                                                            : __('Sync Now')}
+                                                    </DropdownMenuItem>
+                                                )}
+                                                <DropdownMenuItem
+                                                    onClick={() =>
+                                                        setDisconnectConnection(
+                                                            connection,
+                                                        )
+                                                    }
+                                                    className="text-destructive"
+                                                >
+                                                    <Unplug className="mr-2 h-4 w-4" />
+                                                    {__('Disconnect')}
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </div>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="flex gap-6 text-sm text-muted-foreground">
+                                        {connection.status ===
+                                        'awaiting_mapping' ? (
+                                            <span>
+                                                {__(
+                                                    'Accounts need to be mapped before syncing can begin.',
+                                                )}
+                                            </span>
+                                        ) : isFirstSyncRunning(connection) ? (
+                                            <span className="flex items-center gap-1.5">
+                                                <Spinner className="size-3" />
+                                                {[
+                                                    'indexacapital',
+                                                    'interactivebrokers',
+                                                ].includes(connection.provider)
+                                                    ? __('Syncing balances…')
+                                                    : __(
+                                                          'Syncing transactions and balances…',
+                                                      )}
+                                            </span>
+                                        ) : isWaitingForBank(
+                                              connection,
+                                          ) ? null : (
+                                            <span>
+                                                {__('Last synced')}:{' '}
+                                                {formatDate(
+                                                    connection.last_synced_at,
+                                                )}
+                                            </span>
                                         )}
-                                        {connection.status === 'error' &&
-                                            !connection.requires_action &&
-                                            !isLockedByPlan(connection) && (
-                                                <RetryingHint
-                                                    connection={connection}
-                                                />
+                                        {connection.valid_until && (
+                                            <span>
+                                                {__('Expires')}:{' '}
+                                                {formatDate(
+                                                    connection.valid_until,
+                                                )}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {isWaitingForBank(connection) && (
+                                        <WarningNotice>
+                                            <p>
+                                                {__(
+                                                    'Your bank limits how often we can fetch your data. We will retry automatically.',
+                                                )}
+                                            </p>
+                                            {connection.next_sync_attempt_at && (
+                                                <p>
+                                                    {__('Next attempt')}:{' '}
+                                                    {formatDate(
+                                                        connection.next_sync_attempt_at,
+                                                    )}
+                                                </p>
                                             )}
-                                    </CardContent>
-                                </Card>
-                            ))}
-                        </div>
-                    )}
-                </div>
+                                        </WarningNotice>
+                                    )}
+                                    {isStoppedByPlan(connection) && (
+                                        <div className="mt-3">
+                                            <StandardPlanNotice
+                                                message={__(
+                                                    'This bank no longer syncs: bank connections are available on the standard plan.',
+                                                )}
+                                            />
+                                        </div>
+                                    )}
+                                    {isExpiringSoon(connection) &&
+                                        !isLockedByPlan(connection) && (
+                                            <WarningNotice>
+                                                <p>
+                                                    {__(
+                                                        'Your bank only grants access for a limited time, and this permission runs out shortly. Renew it now and your transactions keep arriving without a gap.',
+                                                    )}
+                                                </p>
+                                                <ReconnectButton
+                                                    variant="secondary"
+                                                    className="h-7 text-xs"
+                                                    reconnecting={
+                                                        reconnectingId ===
+                                                        connection.id
+                                                    }
+                                                    onClick={() =>
+                                                        handleReconnect(
+                                                            connection,
+                                                        )
+                                                    }
+                                                />
+                                            </WarningNotice>
+                                        )}
+                                    {needsUser(connection) && (
+                                        <ActionRequiredNotice
+                                            connection={connection}
+                                        >
+                                            {canUpdateCredentials(
+                                                connection,
+                                            ) ? (
+                                                <Button
+                                                    variant="secondary"
+                                                    size="sm"
+                                                    className="h-7 text-xs"
+                                                    onClick={() =>
+                                                        setUpdateCredentialsConnection(
+                                                            connection,
+                                                        )
+                                                    }
+                                                >
+                                                    <KeyRound className="mr-1.5 h-3 w-3" />
+                                                    {__('Update Credentials')}
+                                                </Button>
+                                            ) : (
+                                                canReconnect(connection) && (
+                                                    <ReconnectButton
+                                                        variant="secondary"
+                                                        className="h-7 text-xs"
+                                                        reconnecting={
+                                                            reconnectingId ===
+                                                            connection.id
+                                                        }
+                                                        onClick={() =>
+                                                            handleReconnect(
+                                                                connection,
+                                                            )
+                                                        }
+                                                    />
+                                                )
+                                            )}
+                                        </ActionRequiredNotice>
+                                    )}
+                                    {connection.status === 'error' &&
+                                        !connection.requires_action &&
+                                        !isLockedByPlan(connection) && (
+                                            <RetryingHint
+                                                connection={connection}
+                                            />
+                                        )}
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+                )}
 
                 <ConnectAccountDialog
                     open={connectDialogOpen}
@@ -755,7 +736,7 @@ export default function ConnectionsPage({ connections }: Props) {
                 )}
 
                 {reconnectDialog}
-            </SettingsLayout>
+            </div>
         </AppLayout>
     );
 }

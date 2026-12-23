@@ -113,17 +113,23 @@ function setPage({
     hasProPlan = false,
     isSharedAccount = false,
     isDemoAccount = false,
+    brokenConnections = 0,
 }: {
     forecast?: boolean;
     isAdmin?: boolean;
     hasProPlan?: boolean;
     isSharedAccount?: boolean;
     isDemoAccount?: boolean;
+    brokenConnections?: number;
 } = {}) {
     page.props = {
         version: '1.2.3',
         subscriptionsEnabled: true,
         chartColorScheme: 'colorful',
+        bankConnectionIssues: Array.from(
+            { length: brokenConnections },
+            (_, index) => ({ id: `connection-${index}` }),
+        ),
         achievements: { unlocked: 40, total: 59 },
         features: {
             cashflow: true,
@@ -274,13 +280,9 @@ describe('user menu (desktop)', () => {
         }
         expect(menuItemLabels(settings)).toEqual([
             'Notifications',
-            'Connections',
             'AI Connector (MCP)',
             'API',
         ]);
-        expect(
-            within(settings).getByRole('menuitem', { name: /connections/i }),
-        ).toHaveAttribute('href', '/settings/connections');
     });
 
     it('grows a submenu out of its row and only fades it under reduced motion', () => {
@@ -337,9 +339,8 @@ describe('user menu (desktop)', () => {
         ).toBeNull();
         expect(screen.queryByText('Account')).toBeNull();
 
-        const settings = openSubmenu(/^settings$/i);
-
-        expect(menuItemLabels(settings)).toEqual(['Connections']);
+        // None are left for it, so the submenu goes rather than open empty.
+        expect(screen.queryByRole('menuitem', { name: 'Settings' })).toBeNull();
     });
 
     it('picks the theme and the chart colors as radio items', () => {
@@ -450,7 +451,10 @@ describe('user menu (phone)', () => {
         const sheet = openSheet();
 
         expect(screen.queryByRole('menu')).toBeNull();
-        expect(groupLinks(sheet, 'Money')).toEqual(['/budgets']);
+        expect(groupLinks(sheet, 'Money')).toEqual([
+            '/budgets',
+            '/settings/connections',
+        ]);
         expect(
             within(sheet).getByText('Spending limits and savings goals'),
         ).toBeInTheDocument();
@@ -476,7 +480,23 @@ describe('user menu (phone)', () => {
         expect(groupLinks(openSheet(), 'Money')).toEqual([
             '/budgets',
             '/accounts',
+            '/settings/connections',
         ]);
+    });
+
+    it.each([
+        [0, 'ConnectionsSynced banks and brokers'],
+        [2, 'ConnectionsAction required2'],
+        // The server stops listing at ten, so ten may stand for more.
+        [10, 'ConnectionsAction required9+'],
+    ])('tells how many of %i broken connections', (brokenConnections, text) => {
+        setPage({ brokenConnections });
+        mobile.value = true;
+        render(<NavUser />);
+
+        expect(
+            within(openSheet()).getByRole('link', { name: /connections/i }),
+        ).toHaveTextContent(text);
     });
 
     it('drills into a level and comes back', async () => {
@@ -497,8 +517,8 @@ describe('user menu (phone)', () => {
             ),
         );
         expect(
-            within(sheet).getByRole('link', { name: /connections/i }),
-        ).toHaveAttribute('href', '/settings/connections');
+            within(sheet).getByRole('link', { name: 'Notifications' }),
+        ).toHaveAttribute('href', '/settings/notifications');
         await waitFor(() =>
             expect(within(sheet).queryByText('Organize')).toBeNull(),
         );
@@ -697,7 +717,7 @@ describe('user menu sheet and the browser back', () => {
             within(sheet).getByRole('button', { name: /^settings/i }),
         );
         fireEvent.click(
-            within(sheet).getByRole('link', { name: /connections/i }),
+            within(sheet).getByRole('link', { name: 'Notifications' }),
         );
 
         await waitFor(() => expect(go).toHaveBeenCalledWith(-2));

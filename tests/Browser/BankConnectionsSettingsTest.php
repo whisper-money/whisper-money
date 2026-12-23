@@ -413,8 +413,8 @@ it('connects a broker with an API key from settings', function () {
 
     $page = visit('/settings/connections');
 
-    $page->assertSee('Bank Connections')
-        ->click('Connect Bank')
+    $page->assertSee('Manage your connected bank accounts')
+        ->click('[data-slot="page-header"] button:has-text("Connect Bank")')
         ->click('[role="dialog"] [role="combobox"]')
         ->click('[role="option"]:has-text("Spain")')
         ->click('[role="dialog"] button:has-text("Continue")')

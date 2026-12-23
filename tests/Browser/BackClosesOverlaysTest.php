@@ -178,9 +178,9 @@ it('keeps the visit when an entry of the user menu sheet navigates', function ()
 it('keeps the visit when an entry inside a level of the user menu sheet navigates', function () {
     $page = openUserMenuSheet(transactionsFromDashboard(390, 844))
         ->click('[data-testid="user-menu-sheet"] [data-level="settings"]')
-        ->click('[data-testid="user-menu-sheet"] a[href$="/settings/connections"]')
+        ->click('[data-testid="user-menu-sheet"] a[href$="/settings/notifications"]')
         ->wait(1)
-        ->assertPathIs('/settings/connections')
+        ->assertPathIs('/settings/notifications')
         ->assertMissing('[data-testid="user-menu-sheet"]');
 
     goBack($page)->assertPathIs('/transactions');

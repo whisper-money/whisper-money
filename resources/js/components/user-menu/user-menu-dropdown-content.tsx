@@ -271,9 +271,15 @@ export function UserMenuDropdownContent({
                     <UserMenuSwitch checked={menu.privacy.enabled} />
                 </DropdownMenuItem>
 
-                <Submenu icon={<Settings />} label={__('Settings')}>
-                    <Groups groups={menu.settingsGroups} cleanup={cleanup} />
-                </Submenu>
+                {/* A shared account may be offered none of them. */}
+                {menu.settingsGroups.length > 0 && (
+                    <Submenu icon={<Settings />} label={__('Settings')}>
+                        <Groups
+                            groups={menu.settingsGroups}
+                            cleanup={cleanup}
+                        />
+                    </Submenu>
+                )}
 
                 <Submenu
                     icon={<Moon />}

@@ -28,16 +28,16 @@ const navItem = (
 });
 
 /**
- * Preferences only: what the app looks like, tells you and connects to. The
- * pages you organize your money with (categorization, monthly summaries,
- * manage accounts) live in the user menu's Organize group instead.
+ * Preferences only: what the app looks like, tells you and integrates with.
+ * The pages you organize your money with (categorization, monthly summaries)
+ * live in the user menu's Organize group instead, and Connections in the main
+ * navigation.
  */
 const getNavItems = (visibility: SettingsVisibility): SectionNavEntry[] => [
     navItem('Appearance', editAppearance()),
     ...(visibility.notifications
         ? [navItem('Notifications', notificationsIndex())]
         : []),
-    navItem('Connections', '/settings/connections'),
     ...(visibility.aiConnector ? [navItem('AI Connector', mcpIndex())] : []),
     ...(visibility.api ? [navItem('API', apiTokensIndex())] : []),
     ...(visibility.fullImport

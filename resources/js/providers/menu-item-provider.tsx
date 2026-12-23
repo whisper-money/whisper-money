@@ -8,11 +8,13 @@ import { index as transactionsIndex } from '@/actions/App/Http/Controllers/Trans
 import { resolveUrl } from '@/lib/utils';
 import { cashflow, dashboard } from '@/routes';
 import { index as monthlySummariesIndex } from '@/routes/monthly-summaries';
+import { index as connectionsIndex } from '@/routes/settings/connections';
 import { Features, NavItem } from '@/types';
 import {
     ChartSpline,
     CreditCard,
     FileText,
+    Landmark,
     Layers,
     LayoutGrid,
     PiggyBank,
@@ -64,6 +66,18 @@ export function getMobileLabel(key: string, locale: string): string {
     return (mobileLabels[language] ?? mobileLabels['en'])[key];
 }
 
+/** Its URL stays under /settings, where emails and bank redirects point. */
+const connectionsNavItem: NavItem = {
+    type: 'nav-item',
+    id: 'connections',
+    title: 'Connections',
+    href: connectionsIndex(),
+    icon: Landmark,
+    description: 'Synced banks and brokers',
+    // The bar is full: Connections opens More.
+    mobile: false,
+};
+
 export function getMainNavItems(features: Features, locale: string): NavItem[] {
     const items: NavItem[] = [
         {
@@ -111,6 +125,7 @@ export function getMainNavItems(features: Features, locale: string): NavItem[] {
             // into More, and stay on the dashboard's account cards.
             mobile: !features.forecast,
         },
+        connectionsNavItem,
         {
             type: 'nav-item',
             id: 'transactions',
@@ -142,7 +157,7 @@ export function getMobileNavItems(items: NavItem[]): NavItem[] {
 
 /**
  * The main items the bottom bar leaves out, which open More instead: Budgets
- * first, then Accounts when Forecast took its tab.
+ * first, then Accounts when Forecast took its tab, then Connections.
  */
 export function getMoreNavItems(items: NavItem[]): NavItem[] {
     const kept = items.filter((item) => item.mobile === false);
@@ -214,10 +229,12 @@ export function isNavItemActive(url: string, item: NavItem): boolean {
 
 export const footerNavItems: NavItem[] = [];
 
-/** A settings page, the Organize pages that still live under /settings aside. */
+/** A settings page, the Organize pages and Connections, which still live under /settings, aside. */
 export function isSettingsPage(url: string): boolean {
     return (
         url.startsWith('/settings/') &&
-        !getOrganizeNavItems().some((item) => isNavItemActive(url, item))
+        ![connectionsNavItem, ...getOrganizeNavItems()].some((item) =>
+            isNavItemActive(url, item),
+        )
     );
 }
