@@ -29,3 +29,5 @@ mod notification_center;
 mod queue;
 #[path = "../schedule.rs"]
 mod schedule;
+#[path = "../wayfinder.rs"]
+mod wayfinder;

@@ -690,6 +690,21 @@ jobs:
           path: parity/schema-diff.json
           retention-days: 14
 
+      # What Rust's `wayfinder:generate` knows of PHP's routes, read off them and
+      # the migrated database again.
+      - name: Wayfinder Routes Up to Date
+        run: |
+          php artisan migrate --force --quiet
+          php rust/scripts/wayfinder-routes.php
+          git diff --exit-code rust/ || { echo "::error::Run php rust/scripts/wayfinder-routes.php and commit what it changes"; exit 1; }
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: testing
+          DB_USERNAME: root
+          DB_PASSWORD: password
+
   # The parity ratchet (rust/README.md, "The parity check in CI"), on PRs to
   # v1.x only. `parity-rust` runs the Pest suites against the server
   # `rust-build` made; `parity` scores those runs and the `rust-tests` one
