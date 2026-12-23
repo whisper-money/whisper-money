@@ -480,3 +480,56 @@ fn every_queued_listener_is_tried_as_often_as_php_tries_it() {
     assert!(!queued.is_empty());
     assert!(queued.iter().all(|options| options.contains(&tries)), "{queued:?}");
 }
+
+/// A Rust process beside PHP on its database, with queues of its own.
+fn prefixed_queue() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("QUEUE_CONNECTION", "database"),
+            ("CACHE_STORE", "database"),
+            ("DB_QUEUE_PREFIX", "beta-"),
+        ])
+        .create()
+}
+
+#[laravel::test(app = prefixed_queue)]
+async fn a_prefix_keeps_its_jobs_and_phps_apart(app: Application) -> laravel::Result<()> {
+    app.freeze_second();
+    let now = unix_now();
+    for queue in ["default", queues::EMAILS] {
+        db::table("jobs")
+            .insert(values! { queue: queue, payload: "{}", attempts: 0, available_at: now, created_at: now })
+            .await?;
+    }
+    Succeeds { id: 1 }.dispatch().await?;
+    Succeeds { id: 2 }.dispatch().on_queue(queues::EMAILS).await?;
+
+    let stored: Vec<String> = db::table("jobs").order_by("id").pluck("queue").await?;
+    assert_eq!(stored, ["default", "emails", "beta-default", "beta-emails"]);
+
+    app.command("queue:work database --queue=emails,default --stop-when-empty")
+        .await
+        .assert_successful();
+
+    let left: Vec<String> = db::table("jobs").order_by("id").pluck("queue").await?;
+    assert_eq!(left, ["default", "emails"]);
+    assert!(failed_rows().await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test(app = prefixed_queue)]
+async fn a_job_that_fails_under_a_prefix_stays_under_it(app: Application) -> laravel::Result<()> {
+    app.freeze_second();
+    AlwaysFails.dispatch().await?;
+    for wait in [10, 30] {
+        work(&app).await;
+        assert_eq!(job_rows().await?[0].1, "beta-default");
+        app.travel(wait.seconds());
+    }
+    work(&app).await;
+
+    assert_eq!(failed_rows().await?[0].2, "beta-default");
+
+    Ok(())
+}
