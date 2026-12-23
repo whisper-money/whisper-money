@@ -223,34 +223,17 @@ async fn polls_get_statement_while_the_statement_is_still_generating(_app: Appli
 }
 
 #[laravel::test]
-async fn throws_an_auth_error_for_an_invalid_token(_app: Application) -> laravel::Result<()> {
-    let _ib = http::fake().with(SEND_REQUEST, flex_error("1015", "Invalid token has been provided."));
+async fn maps_flex_errors_onto_the_statuses_the_sync_job_acts_on(_app: Application) -> laravel::Result<()> {
+    for (code, message, status) in [
+        ("1015", "Invalid token has been provided.", 401),
+        ("1018", "Too many requests have been made from this token.", 429),
+        // An invalid or deleted query id.
+        ("1020", "Invalid request or unable to validate request.", 401),
+    ] {
+        let _ib = http::fake().with(SEND_REQUEST, flex_error(code, message));
 
-    assert_eq!(raised_status(fetch().await), Some(401));
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn throws_a_rate_limit_error_when_ib_throttles_the_query(_app: Application) -> laravel::Result<()> {
-    let _ib = http::fake().with(
-        SEND_REQUEST,
-        flex_error("1018", "Too many requests have been made from this token."),
-    );
-
-    assert_eq!(raised_status(fetch().await), Some(429));
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn classifies_an_invalid_or_deleted_query_id_as_an_auth_error(_app: Application) -> laravel::Result<()> {
-    let _ib = http::fake().with(
-        SEND_REQUEST,
-        flex_error("1020", "Invalid request or unable to validate request."),
-    );
-
-    assert_eq!(raised_status(fetch().await), Some(401));
+        assert_eq!(raised_status(fetch().await), Some(status), "{code}");
+    }
 
     Ok(())
 }

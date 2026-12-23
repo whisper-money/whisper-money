@@ -291,6 +291,44 @@ async fn banking_connections_keep_their_latest_sync_log(_app: Application) -> la
 }
 
 #[laravel::test]
+async fn every_reason_leaves_the_status_its_notices_read_and_the_syncs_it_should(
+    _app: Application,
+) -> laravel::Result<()> {
+    use BankingConnectionActionReason::{AuthFailed, BankKeepsRejecting, ConsentExpired, SyncKeepsFailing};
+    let _mails = mail::fake();
+
+    for (reason, status, keeps_syncing) in [
+        (ConsentExpired, BankingConnectionStatus::Expired, false),
+        (AuthFailed, BankingConnectionStatus::Error, false),
+        (SyncKeepsFailing, BankingConnectionStatus::Error, false),
+        (BankKeepsRejecting, BankingConnectionStatus::Error, true),
+    ] {
+        let mut connection = create!(BankingConnection::factory() {
+            consecutive_sync_failures: 0, valid_until: hours_from_now(24 * 30),
+        })
+        .await?;
+        let failure = SyncFailure {
+            message: "kept".to_owned(),
+            consecutive_failures: 0,
+        };
+
+        require_user_action(&mut connection, None, reason, Some(failure)).await?;
+
+        let connection = connection.fresh().await?.expect("the connection");
+        assert_eq!(connection.status, status, "{reason:?}");
+        assert_eq!(connection.error_message.as_deref(), Some("kept"), "{reason:?}");
+        assert_eq!(connection.required_action_reason(), Some(reason));
+        assert!(connection.broken_at.is_some(), "{reason:?}");
+        let eligible = ids(BankingConnection::eligible_for_scheduled_sync()).await?;
+        assert_eq!(eligible.contains(&connection.id), keeps_syncing, "{reason:?}");
+        let needing = ids(BankingConnection::requiring_user_action()).await?;
+        assert!(needing.contains(&connection.id), "{reason:?}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_break_mails_the_owner_once_until_the_connection_works_again(_app: Application) -> laravel::Result<()> {
     let mails = mail::fake();
     let owner = User::factory().create().await?;

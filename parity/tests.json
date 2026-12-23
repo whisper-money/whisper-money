@@ -7782,9 +7782,10 @@
         "reasons": [
             "needs-hook:config",
             "no-hook:Exceptions::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_generator_reports_an_unexpected_batch_failure"
     },
     {
         "id": "tests/Feature/Ai/RuleSuggestionGeneratorTest.php::it prompts the configured provider and model",
@@ -18128,9 +18129,10 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test, over a real socket as the HTTP fake never follows a redirect"
         ],
-        "rust_port": null
+        "rust_port": "console::banks::tests::a_logo_hosts_redirect_is_not_followed"
     },
     {
         "id": "tests/Feature/Console/CheckBankLogosCommandTest.php::command does not send report when no broken logos are found",
@@ -25911,9 +25913,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "annual_suggester_does_not_suggest_a_yearly_charge_the_user_said_is_not_recurring"
     },
     {
         "id": "tests/Feature/Forecast/AnnualSuggesterTest.php::it does not suggest a yearly charge without a fingerprint",
@@ -28234,9 +28237,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: reads the PHP route table; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_forecast_route_is_behind_the_flag_and_the_recurring_charges_ones_are_not"
     },
     {
         "id": "tests/Feature/Forecast/ForecastModelsTest.php::it keeps one alert per account and month",
@@ -46666,9 +46670,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "account_failures_are_classified_as_the_sync_expects"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::our credentials being rejected is logged as an error with the endpoint it came from",
@@ -46677,9 +46682,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "our_credentials_being_rejected_is_logged_as_an_error_with_the_endpoint_it_came_from"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::startAuthorization leaves an https authorization url untouched",
@@ -46722,9 +46728,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_our_refused_credentials_are_told_apart_on_the_session_and_account_details"
     },
     {
         "id": "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::falls back to total_amount minus return when net_amounts is missing",
@@ -46757,9 +46764,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "handles_missing_or_empty_portfolios_gracefully"
     },
     {
         "id": "tests/Feature/OpenBanking/IndexaCapitalBalanceSyncTest.php::returns empty performance when indexa capital responds 404",
@@ -46922,9 +46930,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "maps_flex_errors_onto_the_statuses_the_sync_job_acts_on"
     },
     {
         "id": "tests/Feature/OpenBanking/InteractiveBrokersBalanceSyncTest.php::parses the compact YYYYMMDD date format",
@@ -47617,9 +47626,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "needs-hook:Queue::fake"
+            "needs-hook:Queue::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_manual_retry_the_bank_rejects_again_leaves_the_connection_with_its_owner_without_a_second_email"
     },
     {
         "id": "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::a sync that goes through after the flag brings the connection back",
@@ -47747,9 +47757,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_reason_leaves_the_status_its_notices_read_and_the_syncs_it_should"
     },
     {
         "id": "tests/Feature/OpenBanking/RequireUserActionTest.php::a connection that broke before reasons were recorded reads its reason off its state",
@@ -47824,9 +47835,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_reason_leaves_the_status_its_notices_read_and_the_syncs_it_should"
     },
     {
         "id": "tests/Feature/OpenBanking/RequireUserActionTest.php::the action asked of the user depends only on the provider",
@@ -48847,9 +48859,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_account_the_bank_refuses_is_skipped_and_the_rest_of_the_connection_still_syncs"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::an out-of-band job death is recorded in the connection history",
@@ -48897,9 +48910,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: failed runs on attempts 1 and 2, the log compared with its status, attempt, message and error class"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::manual sync resets consecutive sync failures",
@@ -50659,7 +50674,7 @@
         "rust_port": null
     },
     {
-        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it keeps the host a signed URL was signed for",
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it keeps the scheme and host a signed URL was signed for",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -58154,9 +58169,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: random cancel flows with words typed, the answers stored and the requests sent to Stripe compared after each step"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_cancel_flow_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionCancellationFlowTest.php::the demo and press accounts are blocked",
@@ -61355,9 +61372,10 @@
         "reasons": [
             "artisan",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "banking_sync_without_filters_queues_the_sweep"
     },
     {
         "id": "tests/Feature/SyncBankingConnectionsCommandTest.php::banking:sync fails when user email is not found",

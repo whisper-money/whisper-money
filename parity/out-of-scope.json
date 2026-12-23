@@ -1,12 +1,15 @@
 {
     "tests": {
         "tests/Browser/Parity/RustBrowserSessionTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
+        "tests/Feature/Api/V1/OpenApiRustSpecTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
         "tests/Feature/BackfillAccountIbansCommandTest.php": "one-off; run in PHP before cutover if still needed",
         "tests/Feature/BackfillLatamPriceArmCommandTest.php": "one-off; run in PHP before cutover if still needed",
         "tests/Feature/Console/BackfillTransactionDescriptionsCommandTest.php": "one-off; run in PHP before cutover if still needed",
         "tests/Feature/Console/E2eBankingFixtureCommandTest.php": "dev tooling: seeds the PHP end-to-end banking fixture, goes away with PHP at the cutover",
+        "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::it backfills broken_at for the connections that were already broken when it shipped": "the data step of a migration: it runs in PHP, before the cutover",
         "tests/Feature/CrapCommandTest.php": "PHP dev tooling (complexity check of PHP code): goes away with PHP at the cutover",
         "tests/Feature/GenerateStripePromotionCodesCommandTest.php": "one-off; run in PHP before cutover if still needed",
+        "tests/Feature/OpenBanking/RequireUserActionTest.php::the migration gives connections already waiting on the user the reason the job would have recorded": "the data step of a migration: it runs in PHP, before the cutover",
         "tests/Feature/Parity/Coverage/ParityCoverageCommandTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
         "tests/Feature/Parity/Coverage/RegionResolverTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
         "tests/Feature/Parity/Inventory/ArrayKeysTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
@@ -24,12 +27,19 @@
         "tests/Feature/Parity/RustHooksTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
         "tests/Feature/Parity/RustSchemaMigratorTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
         "tests/Feature/Parity/Score/ParityScoreCommandTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
+        "tests/Feature/Parity/WidgetSdkProseTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
+        "tests/Feature/TransactionSourceDescriptionTest.php::it backfills source_description from description, soft-deleted rows included, without touching filled ones": "the data step of a migration: it runs in PHP, before the cutover",
+        "tests/Unit/Actions/DefaultCategoriesRustDataTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
+        "tests/Unit/Database/MysqlSchemaDumpTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
+        "tests/Unit/Parity/RustServerTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
         "tests/Unit/Parity/RustTestModulesTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
         "tests/Unit/Parity/SchemaDifferTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
         "tests/Unit/Parity/SchemaNormalizerTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
         "tests/Unit/Parity/ScoreReadersTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
         "tests/Unit/Parity/TestClassificationRulesTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
-        "tests/Unit/Parity/TestIdentifierTest.php": "PHP-only parity tooling: goes away with PHP at the cutover"
+        "tests/Unit/Parity/TestIdentifierTest.php": "PHP-only parity tooling: goes away with PHP at the cutover",
+        "tests/Unit/Support/ForgedUploadTest.php": "guards Symfony's parsing of PHP's $_FILES (CVE-2026-149603): Rust reads uploads from the multipart body alone, where no field can name a file on the server",
+        "tests/Unit/Support/RustEncryptionTest.php": "PHP-only parity tooling: goes away with PHP at the cutover"
     },
     "inventory": {
         "command:banking:backfill-descriptions": "one-off; run in PHP before cutover if still needed",

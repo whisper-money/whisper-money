@@ -224,12 +224,14 @@ final class RustClient
             unset($headers['content-type']);
         }
 
-        // A signed URL's signature covers its host, which is the PHP app's: Rust checks it against
-        // the host the request names, so a link the test signed keeps it.
+        // A signed URL's signature covers its scheme and host, which are the PHP app's: Rust checks
+        // it against those the request names, so a link the test signed keeps them. The driver only
+        // speaks HTTP, so the scheme travels as the production proxy sends it.
         $keepsHost = $request->query->has('signature');
 
         if ($keepsHost) {
             $headers['host'] = [$request->getHttpHost()];
+            $headers['x-forwarded-proto'] = [$request->getScheme()];
         }
 
         // Otherwise Rust answers on its own origin, where its `Redirect::back()` follows a Referer:

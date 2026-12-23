@@ -2,8 +2,12 @@
 //! ForecastSuggestions`, `AnnualSuggester`, `DescriptionFingerprint`), ported from
 //! `tests/Feature/Forecast/AnnualSuggesterTest.php` and `DescriptionFingerprintTest.php`.
 
-use app::enums::{AccountType, CategoryType, ForecastConfidence, ForecastFrequency, ForecastSuggestionKind};
-use app::models::{Account, Category, ForecastDismissal, Transaction, User};
+use app::enums::{
+    AccountType, CategoryType, ForecastConfidence, ForecastFrequency, ForecastSuggestionKind, RecurringChargeKind,
+    RecurringChargeKindSource,
+};
+use app::models::{Account, Category, ForecastDismissal, ForecastRecurringKind, Transaction, User};
+use app::services::forecast::recurring::RecurringCharge;
 use app::services::forecast::suggestions::{self, ForecastCandidate, fingerprint};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -223,6 +227,27 @@ async fn annual_suggester_does_not_suggest_a_yearly_charge_without_a_fingerprint
     let world = world().await?;
     charge(&world.account, "2025-06-10", -32_000, "77812 / 10-06", None).await?;
     charge(&world.account, "2026-06-09", -32_000, "90233 / 09-06", None).await?;
+
+    assert!(annual_candidates(&world.user).await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn annual_suggester_does_not_suggest_a_yearly_charge_the_user_said_is_not_recurring(
+    _app: Application,
+) -> laravel::Result<()> {
+    let world = world().await?;
+    charge(&world.account, "2025-06-10", -32_000, "MAPFRE SEGURO HOGAR", None).await?;
+    charge(&world.account, "2026-06-09", -32_000, "MAPFRE SEGURO HOGAR", None).await?;
+    let candidates = annual_candidates(&world.user).await?;
+    create!(ForecastRecurringKind {
+        user_id: world.user.id,
+        charge_key: RecurringCharge::key_of(candidates[0].account_id, &candidates[0].identity()),
+        kind: Some(RecurringChargeKind::NotRecurring),
+        source: RecurringChargeKindSource::User,
+    })
+    .await?;
 
     assert!(annual_candidates(&world.user).await?.is_empty());
 

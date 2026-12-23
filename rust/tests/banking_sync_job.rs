@@ -3,18 +3,22 @@
 //! syncs, fails and backs off is `banking_sync_job_parity.rs`'s, against PHP. No test reaches a
 //! provider.
 
-use app::enums::{BankingConnectionStatus, BankingSyncLogStatus, BankingSyncTrigger};
+use app::enums::{BankingConnectionActionReason, BankingConnectionStatus, BankingSyncLogStatus, BankingSyncTrigger};
 use app::jobs::banking::{SendDailyBankTransactionsSyncedEmailJob, SyncBankingConnectionJob};
-use app::mail::banking::BankTransactionsSyncedEmail;
+use app::mail::banking::{BankTransactionsSyncedEmail, BankingConnectionActionRequiredEmail};
 use app::models::{Account, Bank, BankingConnection, BankingSyncLog, Transaction, User, UserMailLog, UserSetting};
 use app::services::forecast::recurring;
 use app::support::php_cache::PhpValues;
+use laravel::http::client as http;
 use laravel::mail;
-use laravel::model::create;
+use laravel::model::{create, update};
+use laravel::queue;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::json;
+
+use crate::support;
 
 async fn onboarded() -> laravel::Result<User> {
     User::factory().onboarded().create().await
@@ -257,6 +261,132 @@ async fn a_sync_that_brings_history_in_bulk_forgets_the_recurring_charges_kept_f
             "{trigger:?}, full {full_sync}"
         );
     }
+
+    Ok(())
+}
+
+fn with_enable_banking() -> Application {
+    support::with_enable_banking(app::testing::configure()).create()
+}
+
+async fn synced_account(connection: &BankingConnection, external_id: &str) -> laravel::Result<Account> {
+    create!(Account::factory().connected() {
+        user_id: connection.user_id,
+        banking_connection_id: Some(connection.id),
+        external_account_id: Some(external_id.to_owned()),
+        currency_code: "EUR",
+    })
+    .await
+}
+
+fn scheduled(connection: &BankingConnection) -> SyncBankingConnectionJob {
+    SyncBankingConnectionJob {
+        banking_connection: connection.clone(),
+        full_sync: false,
+        trigger: BankingSyncTrigger::Scheduled,
+    }
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn an_account_the_bank_refuses_is_skipped_and_the_rest_of_the_connection_still_syncs(
+    app: Application,
+) -> laravel::Result<()> {
+    let _mails = mail::fake();
+    let user = onboarded().await?;
+
+    for (status, refusal) in [
+        (
+            400,
+            json!({ "detail": { "error_name": "AccountNotAccessibleException" } }),
+        ),
+        (422, json!({ "message": "Wrong transactions period requested" })),
+    ] {
+        let connection =
+            create!(BankingConnection::factory() { user_id: user.id, last_synced_at: hours_ago(24) }).await?;
+        synced_account(&connection, "good-account").await?;
+        synced_account(&connection, "refused-account").await?;
+        let bank = http::fake()
+            .with("api.enablebanking.com/accounts/*/balances", json!({ "balances": [] }))
+            .with(
+                "api.enablebanking.com/accounts/refused-account/transactions*",
+                http::response().status(status).json(refusal.clone()),
+            )
+            .with(
+                "api.enablebanking.com/accounts/good-account/transactions*",
+                json!({
+                    "transactions": [{
+                        "transaction_id": format!("tx-{status}"),
+                        "status": "BOOK",
+                        "booking_date": laravel::now().date().to_string(),
+                        "transaction_amount": { "amount": "12.00", "currency": "EUR" },
+                        "credit_debit_indicator": "DBIT",
+                        "remittance_information": ["Groceries"],
+                    }],
+                    "continuation_key": null,
+                }),
+            );
+
+        app.job(scheduled(&connection)).await.assert_succeeded();
+
+        let balances = bank
+            .sent()
+            .iter()
+            .filter(|request| request.url().ends_with("/balances"))
+            .count();
+        assert_eq!(balances, 2, "{refusal}: the refused account's balance is still read");
+        let connection = fresh(&connection).await?;
+        assert_eq!(connection.status, BankingConnectionStatus::Active, "{refusal}");
+        assert_eq!(connection.error_message, None, "{refusal}");
+        let log = only_log(&connection).await?;
+        assert_eq!(log.status, BankingSyncLogStatus::Success, "{refusal}");
+        assert_eq!(log.metadata.expect("metadata")["transactions_synced"], 1, "{refusal}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn a_manual_retry_the_bank_rejects_again_leaves_the_connection_with_its_owner_without_a_second_email(
+    app: Application,
+) -> laravel::Result<()> {
+    let mails = mail::fake();
+    let _queue = queue::fake();
+    let user = onboarded().await?;
+    let mut connection = create!(BankingConnection::factory().error() {
+        user_id: user.id, last_synced_at: hours_ago(72), consecutive_sync_failures: 1,
+    })
+    .await?;
+    update!(connection {
+        broken_at: Some(hours_ago(48))
+    })
+    .await?;
+    synced_account(&connection, "ext-1").await?;
+    let _bank = http::fake().with(
+        "api.enablebanking.com/*",
+        http::response().status(400).json(json!({ "error": "ASPSP_ERROR" })),
+    );
+    let rejected = async |connection: &BankingConnection| {
+        app.job(scheduled(connection)).attempt(2).await.assert_failed();
+        fresh(connection).await
+    };
+
+    let connection = rejected(&connection).await?;
+    assert_eq!(mails.queued::<BankingConnectionActionRequiredEmail>().len(), 1);
+    app.post(format!("/settings/connections/{}/sync", connection.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect();
+    let retried = fresh(&connection).await?;
+    assert_eq!(retried.status, BankingConnectionStatus::Active);
+    let connection = rejected(&retried).await?;
+
+    assert_eq!(connection.status, BankingConnectionStatus::Error);
+    assert_eq!(
+        connection.action_required_reason,
+        Some(BankingConnectionActionReason::BankKeepsRejecting)
+    );
+    assert!(connection.requires_user_action());
+    assert_eq!(mails.queued::<BankingConnectionActionRequiredEmail>().len(), 1);
 
     Ok(())
 }

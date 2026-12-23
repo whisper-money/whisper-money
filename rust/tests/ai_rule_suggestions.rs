@@ -814,8 +814,9 @@ async fn the_generator_reports_an_unexpected_batch_failure(_app: Application) ->
     let _http = failing_on_boomtoken(400);
     let logs = Logs::capture();
 
-    generator::generate(&[group("boomtoken"), group("goodkey")], &category_options()).await?;
+    let suggestions = generator::generate(&[group("boomtoken"), group("goodkey")], &category_options()).await?;
 
+    assert_eq!(tokens(&suggestions), ["okkey"]);
     assert_eq!(logs.reported().len(), 1, "{:?}", logs.reported());
 
     Ok(())

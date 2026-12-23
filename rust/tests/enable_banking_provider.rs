@@ -2,6 +2,7 @@
 //! provider is faked: no test reaches it.
 
 use crate::support;
+use crate::support::logs::Logs;
 use app::services::banking::BankingError;
 use app::services::banking::enable_banking::EnableBankingProvider;
 use laravel::http::client as http;
@@ -226,6 +227,44 @@ async fn the_bank_list_reads_a_body_as_php_does(_app: Application) -> laravel::R
     let _http = http::fake().with("api.enablebanking.com/*", json!({ "aspsps": [{ "country": "ES" }] }));
     let error = provider().institutions("ES").await.unwrap_err();
     assert_eq!(kind(&error), json!("malformed"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_our_refused_credentials_are_told_apart_on_the_session_and_account_details(
+    _app: Application,
+) -> laravel::Result<()> {
+    for (error, expected) in [("UNAUTHORIZED", "our credentials"), ("EXPIRED_SESSION", "http")] {
+        let _http = http::fake().with("api.enablebanking.com/*", status(401, json!({ "error": error })));
+
+        for failure in [
+            provider().session("session-123").await.unwrap_err(),
+            provider().account("ext-123").await.unwrap_err(),
+        ] {
+            assert_eq!(kind(&failure)[0], expected, "{error}: {failure:?}");
+        }
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn our_credentials_being_rejected_is_logged_as_an_error_with_the_endpoint_it_came_from(
+    _app: Application,
+) -> laravel::Result<()> {
+    let _http = http::fake().with(
+        "api.enablebanking.com/*",
+        status(401, json!({ "error": "UNAUTHORIZED" })),
+    );
+    let logs = Logs::capture();
+
+    assert!(provider().session("session-secret").await.is_err());
+
+    let logged = logs.reported();
+    assert_eq!(logged.len(), 1, "{logged:?}");
+    assert_eq!(logged[0].field("message"), Some("EnableBanking API error"));
+    assert_eq!(logged[0].field("path"), Some("/sessions/{id}"));
 
     Ok(())
 }

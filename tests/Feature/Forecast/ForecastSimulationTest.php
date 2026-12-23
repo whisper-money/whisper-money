@@ -48,7 +48,7 @@ function simulationAccount(User $user, string $name, AccountType $type, int $bal
 
 it('works the whole page out with the simulated line without storing it', function () {
     $this->actingAs($this->user)->from($this->from)
-        ->post(route('forecast.simulation.store'), $this->transfer)
+        ->postJson(route('forecast.simulation.store'), $this->transfer)
         ->assertRedirect($this->from)
         ->assertSessionHasNoErrors();
 
