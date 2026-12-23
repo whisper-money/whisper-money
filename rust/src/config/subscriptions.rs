@@ -7,13 +7,16 @@ use crate::parity;
 #[derive(Clone, Debug, Section)]
 pub struct Subscriptions {
     /// `subscriptions.enabled`: off, every user has every feature without a plan.
+    // @parity config:subscriptions.enabled
     #[env("SUBSCRIPTIONS_ENABLED", default = false)]
     pub enabled: bool,
     /// `subscriptions.latam_pricing`: whether the regional `latam` price is offered.
+    // @parity config:subscriptions.latam_pricing
     #[env("SUBSCRIPTION_LATAM_PRICING", default = false)]
     pub latam_pricing: bool,
     /// `subscriptions.default_plan`, already checked against the plans: a plan that doesn't
     /// exist falls back to `yearly`.
+    // @parity config:subscriptions.default_plan
     #[env(with = default_plan_from_env, default = "yearly".to_owned())]
     pub default_plan: String,
     /// `subscriptions.promo.enabled`.
@@ -21,22 +24,32 @@ pub struct Subscriptions {
     pub promo_enabled: bool,
     /// `subscriptions.second_offer`: the paywall waits for a user's first transactions, and the
     /// second offer follows them.
+    // @parity config:subscriptions.second_offer
     #[env("SUBSCRIPTION_SECOND_OFFER", default = false)]
     pub second_offer: bool,
     /// `subscriptions.second_offer_coupon.id`: the second offer quotes no discount without one.
+    // @parity config:subscriptions.second_offer_coupon.id
     #[env("STRIPE_SECOND_OFFER_COUPON_ID", default = "wm_second_offer_30_3m")]
     pub second_offer_coupon: String,
     /// `subscriptions.retention_coupon.id`: the cancel flow offers no discount without one.
+    // @parity config:subscriptions.retention_coupon.id
     #[env("STRIPE_RETENTION_COUPON_ID", default = "wm_retention_30_3m")]
     pub retention_coupon: String,
     /// `subscriptions.free_plan_escape_delay_hours`: how long after onboarding the paywall holds back
     /// the way down to the free plan.
+    // @parity config:subscriptions.free_plan_escape_delay_hours
     #[env("SUBSCRIPTIONS_FREE_PLAN_ESCAPE_DELAY_HOURS", default = 3)]
     pub free_plan_escape_delay_hours: i64,
     /// `subscriptions.tax_rates`: the Stripe tax rates every subscription starts with.
+    // @parity config:subscriptions.tax_rates
     #[env(with = tax_rates_from_env, default = vec!["txr_1TPfzrLRCmKA3oWMNWmkQeq2".to_owned()])]
     pub tax_rates: Vec<String>,
-    /// `cashier.currency`, lowercase as Cashier keeps it.
+    /// `subscriptions.products.pro`: the Stripe product every price belongs to.
+    // @parity config:subscriptions.products.pro
+    #[env("STRIPE_PRO_PRODUCT_ID", default = "prod_TYQPg0s9rpxNsU")]
+    pub pro_product: String,
+    /// `cashier.currency`.
+    // @parity config:cashier.currency
     #[env("CASHIER_CURRENCY", default = "eur")]
     pub currency: String,
 }
@@ -66,7 +79,8 @@ fn tax_rates_from_env(env: &Env) -> Option<Vec<String>> {
 
 /// Whether the variable is set to nothing (or `null`, `empty`…), which turns off what it names in
 /// PHP. The framework's `Env` reads it as unset, and would charge the default tax rate, apply the
-/// default coupon or hold the free plan back.
+/// default coupon, price the default product, in the default currency, show the promotion or hold the
+/// free plan back.
 fn is_cleared(variable: &str) -> bool {
     std::env::var(variable).is_ok_and(|value| is_blank(&value))
 }
@@ -96,7 +110,7 @@ impl Subscriptions {
             enabled: parity::config("subscriptions.enabled", || env.enabled).await?,
             latam_pricing: parity::config("subscriptions.latam_pricing", || env.latam_pricing).await?,
             default_plan: parity::config("subscriptions.default_plan", || env.default_plan.clone()).await?,
-            promo_enabled: env.promo_enabled,
+            promo_enabled: !is_cleared("PROMO_ENABLED") && env.promo_enabled,
             second_offer: parity::config("subscriptions.second_offer", || env.second_offer).await?,
             second_offer_coupon: parity::config::<Option<String>>("subscriptions.second_offer_coupon.id", || {
                 (!is_cleared("STRIPE_SECOND_OFFER_COUPON_ID")).then(|| env.second_offer_coupon.clone())
@@ -124,14 +138,23 @@ impl Subscriptions {
                 }
             })
             .await?,
-            currency: parity::config("cashier.currency", || env.currency.clone()).await?,
+            pro_product: if is_cleared("STRIPE_PRO_PRODUCT_ID") {
+                String::new()
+            } else {
+                env.pro_product.clone()
+            },
+            currency: parity::config::<Option<String>>("cashier.currency", || {
+                (!is_cleared("CASHIER_CURRENCY")).then(|| env.currency.clone())
+            })
+            .await?
+            .unwrap_or_default(),
         })
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{default_plan_from_env, is_blank};
+    use super::{Subscriptions, default_plan_from_env, is_blank};
     use laravel::config::Env;
 
     #[test]
@@ -162,5 +185,19 @@ mod tests {
             default_plan_from_env(&Env::from_iter([("SUBSCRIPTIONS_DEFAULT_PLAN", "")])),
             None
         );
+    }
+
+    #[test]
+    fn the_latam_price_is_offered_only_with_its_switch_on() {
+        for (environment, offered) in [
+            (None, false),
+            (Some("true"), true),
+            (Some("1"), true),
+            (Some("false"), false),
+            (Some(""), false),
+        ] {
+            let env = Env::from_iter(environment.map(|value| ("SUBSCRIPTION_LATAM_PRICING", value)));
+            assert_eq!(Subscriptions::from_env(&env).latam_pricing, offered, "{environment:?}");
+        }
     }
 }

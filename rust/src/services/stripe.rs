@@ -167,6 +167,24 @@ impl Stripe {
             .await
     }
 
+    /// `prices->retrieve($id)`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Stripe can't be asked or refuses.
+    pub async fn price(&self, id: &str) -> Result<Value, StripeError> {
+        self.retrieve("prices", id, &[]).await
+    }
+
+    /// `coupons->retrieve($id)`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Stripe can't be asked or refuses.
+    pub async fn coupon(&self, id: &str) -> Result<Value, StripeError> {
+        self.retrieve("coupons", id, &[]).await
+    }
+
     async fn retrieve(&self, collection: &str, id: &str, expand: &[&str]) -> Result<Value, StripeError> {
         let keys: Vec<String> = (0..expand.len()).map(|index| format!("expand[{index}]")).collect();
         let params: Vec<(&str, &str)> = keys.iter().map(String::as_str).zip(expand.iter().copied()).collect();

@@ -18396,9 +18396,11 @@
         "reasons": [
             "artisan",
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/Console/EnsureLaunchCouponsCommandTest.php::fails when a quoted coupon exists in Stripe with other terms",
@@ -18408,9 +18410,11 @@
         "reasons": [
             "artisan",
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/Console/EnsureLaunchCouponsCommandTest.php::leaves the coupons alone once they exist",
@@ -18420,9 +18424,11 @@
         "reasons": [
             "artisan",
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/Console/EnsureLaunchCouponsCommandTest.php::skips a coupon whose id is cleared in config",
@@ -18433,9 +18439,11 @@
             "artisan",
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/Console/FeatureEnableCommandTest.php::enables a feature for a percentage of users",
@@ -24862,9 +24870,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php::logging in on the way to the portal leaves Inertia with a full page visit",
@@ -54726,9 +54736,11 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it does not overwrite the comparison baseline on a --no-discord run",
@@ -54740,9 +54752,11 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it ignores subscriptions started after the attribution window",
@@ -54752,9 +54766,11 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it marks young cohorts as not yet mature",
@@ -54764,9 +54780,11 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it opens the embed with the AI summary, above the table",
@@ -54778,9 +54796,11 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it posts the funnel embed to the configured discord webhook",
@@ -54792,9 +54812,11 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it prints to the console without posting when --no-discord is set",
@@ -54806,9 +54828,11 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it scores a cancellation against its own trial, not the longest plan trial",
@@ -54818,9 +54842,11 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it still posts the report when the AI summary fails",
@@ -54832,9 +54858,11 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it waits for the longest plan trial before scoring a cohort as paid",
@@ -54844,9 +54872,11 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SentryUserMiddlewareTest.php::it leaves sentry user context empty for guests",
@@ -57718,9 +57748,11 @@
         "reasons": [
             "artisan",
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/StripeSubscriptionStatsCommandTest.php::groups stats per currency",
@@ -57730,9 +57762,11 @@
         "reasons": [
             "artisan",
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/StripeSubscriptionStatsCommandTest.php::reports counts and current/projected MRR and ARR",
@@ -57742,9 +57776,11 @@
         "reasons": [
             "artisan",
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/StripeSubscriptionStatsCommandTest.php::warns when there are no subscriptions",
@@ -57754,9 +57790,11 @@
         "reasons": [
             "artisan",
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SubscriptionCancellationFlowTest.php::another user's flow is unreachable",
@@ -58431,9 +58469,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported: rust/src/config/subscriptions.rs"
         ],
-        "rust_port": null
+        "rust_port": "config::subscriptions::tests::the_latam_price_is_offered_only_with_its_switch_on"
     },
     {
         "id": "tests/Feature/SubscriptionLatamPricingSwitchTest.php::it offers the latam price when the switch is on",
@@ -58441,9 +58480,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported: rust/src/config/subscriptions.rs"
         ],
-        "rust_port": null
+        "rust_port": "config::subscriptions::tests::the_latam_price_is_offered_only_with_its_switch_on"
     },
     {
         "id": "tests/Feature/SubscriptionLatamPricingSwitchTest.php::it quotes the high price whatever the retired tier selector says",
@@ -58451,9 +58491,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/src/pricing.rs; the prices are constants, so no variable moves them"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "pricing::tests::a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::access while paused > a pause with no end lasts until it is lifted",
@@ -61097,9 +61139,11 @@
             "artisan",
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SyncStripePricesCommandTest.php::creates the latam prices alongside the default ones",
@@ -61110,9 +61154,11 @@
             "artisan",
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SyncStripePricesCommandTest.php::does not sync the latam prices twice when they are the configured ones",
@@ -61136,9 +61182,11 @@
             "artisan",
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SyncStripePricesCommandTest.php::forgets the cached price map once it creates a price, so the new one is recognised at once",
@@ -61149,9 +61197,11 @@
             "artisan",
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SyncStripePricesCommandTest.php::keeps the cached price map when nothing changed in stripe",
@@ -61162,9 +61212,11 @@
             "artisan",
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SyncStripePricesCommandTest.php::reports correct counts when all prices are already in sync",
@@ -61175,9 +61227,11 @@
             "artisan",
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/SyncStripePricesCommandTest.php::returns success and warns when no plans are configured",
@@ -61213,9 +61267,11 @@
             "artisan",
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
     },
     {
         "id": "tests/Feature/ThemeColorMetaTest.php::the OS preference still drives the status bar when the appearance is system",

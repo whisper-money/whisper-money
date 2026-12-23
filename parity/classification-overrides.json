@@ -11996,5 +11996,150 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_share_rounds_each_amount_half_away_from_zero"
+    },
+    "tests/Feature/Console/EnsureLaunchCouponsCommandTest.php::creates the retention and second offer coupons from the config": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/Console/EnsureLaunchCouponsCommandTest.php::fails when a quoted coupon exists in Stripe with other terms": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/Console/EnsureLaunchCouponsCommandTest.php::leaves the coupons alone once they exist": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/Console/EnsureLaunchCouponsCommandTest.php::skips a coupon whose id is cleared in config": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php::email:test sends the dunning emails": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it counts registrations, subscriptions and paid conversions per signup week": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it does not overwrite the comparison baseline on a --no-discord run": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it ignores subscriptions started after the attribution window": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it marks young cohorts as not yet mature": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it opens the embed with the AI summary, above the table": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it posts the funnel embed to the configured discord webhook": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it prints to the console without posting when --no-discord is set": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it scores a cancellation against its own trial, not the longest plan trial": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it still posts the report when the AI summary fails": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SendSubscriptionFunnelReportCommandTest.php::it waits for the longest plan trial before scoring a cohort as paid": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/StripeSubscriptionStatsCommandTest.php::accounts for quantity in MRR": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/StripeSubscriptionStatsCommandTest.php::groups stats per currency": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/StripeSubscriptionStatsCommandTest.php::reports counts and current/projected MRR and ARR": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/StripeSubscriptionStatsCommandTest.php::warns when there are no subscriptions": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SyncStripePricesCommandTest.php::creates prices that do not yet exist in stripe": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SyncStripePricesCommandTest.php::creates the latam prices alongside the default ones": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SyncStripePricesCommandTest.php::dry run outputs preview without creating prices": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SyncStripePricesCommandTest.php::forgets the cached price map once it creates a price, so the new one is recognised at once": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SyncStripePricesCommandTest.php::keeps the cached price map when nothing changed in stripe": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SyncStripePricesCommandTest.php::reports correct counts when all prices are already in sync": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SyncStripePricesCommandTest.php::transfers lookup key when price amount has changed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/stripe_commands_parity.rs; the exact requests, output, emails and rows left for random contents of Stripe and the database",
+        "covered_by": "the_stripe_commands_email_test_and_the_funnel_match_php"
+    },
+    "tests/Feature/SubscriptionLatamPricingSwitchTest.php::it does not offer the latam price while the switch is absent": {
+        "class": "in-process",
+        "reason": "ported: rust/src/config/subscriptions.rs",
+        "rust_port": "config::subscriptions::tests::the_latam_price_is_offered_only_with_its_switch_on"
+    },
+    "tests/Feature/SubscriptionLatamPricingSwitchTest.php::it offers the latam price when the switch is on": {
+        "class": "in-process",
+        "reason": "ported: rust/src/config/subscriptions.rs",
+        "rust_port": "config::subscriptions::tests::the_latam_price_is_offered_only_with_its_switch_on"
+    },
+    "tests/Feature/SubscriptionLatamPricingSwitchTest.php::it quotes the high price whatever the retired tier selector says": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/src/pricing.rs; the prices are constants, so no variable moves them",
+        "covered_by": "pricing::tests::a_tier_keeps_the_plans_terms_and_brings_its_own_prices"
     }
 }

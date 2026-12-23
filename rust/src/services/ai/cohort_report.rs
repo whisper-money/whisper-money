@@ -13,6 +13,7 @@ use laravel::time::tz::TimeZone;
 use crate::config::accounts::Accounts;
 use crate::config::ai::AiSuggestions;
 use crate::models::User;
+use crate::services::weekly_cohorts::{self, start_of_week, week_label, year_week};
 
 /// What the AI summary opening the report is looking at, and which periods it must compare:
 /// `SendAiCohortReportCommand::SUMMARY_CONTEXT`.
@@ -23,8 +24,6 @@ const ELIGIBILITY_WINDOW_DAYS: i64 = 7;
 const RETENTION_DAYS: i64 = 14;
 const TRIAL_DAYS: i64 = 14;
 const PAID_DAYS: i64 = 30;
-/// A week with more than this many times the median eligible volume is a surge.
-const SURGE_MULTIPLIER: f64 = 2.5;
 
 /// One weekly cohort. A rate is `None` until its horizon has elapsed, or when nobody is eligible.
 #[derive(Clone, Debug, PartialEq)]
@@ -104,7 +103,10 @@ pub async fn collect(weeks: Option<i64>) -> laravel::Result<Report> {
             week(week_start, counted, release_week_start, now)
         })
         .collect();
-    flag_surges(&mut rows);
+    let eligible: Vec<i64> = rows.iter().map(|row| row.eligible).collect();
+    for (row, surge) in rows.iter_mut().zip(weekly_cohorts::surges(&eligible)) {
+        row.surge = surge;
+    }
 
     Ok(Report {
         release_at,
@@ -192,45 +194,4 @@ async fn eligible_users(window_start: Date) -> laravel::Result<HashMap<i64, Coun
     }
 
     Ok(counts)
-}
-
-/// `flagSurges()`: a week whose eligible volume is an outlier (a launch, a video) is flagged, so a
-/// different acquisition wave isn't read as an organic trend.
-fn flag_surges(rows: &mut [Week]) {
-    let mut non_zero: Vec<i64> = rows.iter().map(|row| row.eligible).filter(|count| *count > 0).collect();
-    non_zero.sort_unstable();
-    #[allow(clippy::cast_precision_loss, reason = "head counts")]
-    let median = match non_zero.len() {
-        0 => return,
-        count if count % 2 == 1 => non_zero[count / 2] as f64,
-        count => (non_zero[count / 2 - 1] + non_zero[count / 2]) as f64 / 2.0,
-    };
-    if median <= 0.0 {
-        return;
-    }
-
-    for row in rows {
-        #[allow(clippy::cast_precision_loss, reason = "head counts")]
-        let eligible = row.eligible as f64;
-        if eligible > SURGE_MULTIPLIER * median {
-            row.surge = true;
-        }
-    }
-}
-
-/// `startOfWeek(MONDAY)`.
-fn start_of_week(day: Date) -> Date {
-    day.saturating_sub(i64::from(day.weekday().to_monday_zero_offset()).days())
-}
-
-/// MySQL's `YEARWEEK(…, 3)`: the ISO year and week, as `202625`.
-fn year_week(day: Date) -> i64 {
-    let iso = day.iso_week_date();
-    i64::from(iso.year()) * 100 + i64::from(iso.week())
-}
-
-/// `format('o-\WW')`.
-fn week_label(day: Date) -> String {
-    let iso = day.iso_week_date();
-    format!("{}-W{:02}", iso.year(), iso.week())
 }

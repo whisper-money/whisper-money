@@ -33,5 +33,7 @@ mod notification_center;
 mod queue;
 #[path = "../schedule.rs"]
 mod schedule;
+#[path = "../stripe_commands_parity.rs"]
+mod stripe_commands_parity;
 #[path = "../wayfinder.rs"]
 mod wayfinder;

@@ -20,6 +20,7 @@ use crate::services::stripe_prices;
 const RETURN_SESSION_KEY: &str = "subscription.onboarding_return";
 
 /// `subscriptions.second_offer_coupon.eligible_days`.
+// @parity config:subscriptions.second_offer_coupon.eligible_days
 const SECOND_OFFER_ELIGIBLE_DAYS: i64 = 7;
 
 #[laravel::query]

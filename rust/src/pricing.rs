@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use crate::config::subscriptions::Subscriptions;
 
 /// The plan keys, in the order the pricing screens list them.
+// @parity config:subscriptions.plans
 pub const PLANS: &[&str] = &[MONTHLY, YEARLY];
 
 pub const MONTHLY: &str = "monthly";
@@ -13,8 +14,16 @@ pub const YEARLY: &str = "yearly";
 
 /// `subscriptions.retention_coupon`: what the coupon `stripe:ensure-launch-coupons` creates takes off,
 /// and for how many months.
+// @parity config:subscriptions.retention_coupon.percent_off
 pub const RETENTION_PERCENT_OFF: i32 = 30;
+// @parity config:subscriptions.retention_coupon.duration_in_months
 pub const RETENTION_MONTHS: i32 = 3;
+
+/// `subscriptions.second_offer_coupon`: the same of the second offer's coupon.
+// @parity config:subscriptions.second_offer_coupon.percent_off
+pub const SECOND_OFFER_PERCENT_OFF: i32 = 30;
+// @parity config:subscriptions.second_offer_coupon.duration_in_months
+pub const SECOND_OFFER_MONTHS: i32 = 3;
 
 /// The default price tier, which every plan is quoted at unless the user was placed in another.
 pub const DEFAULT_TIER: &str = "high";
@@ -212,7 +221,8 @@ pub fn offered_tier(subscriptions: &Subscriptions, price_arm: Option<&str>) -> &
 /// The second offer's discount, quoted from the coupon `stripe:ensure-launch-coupons` creates:
 /// `SecondOfferDiscount::quote()`.
 pub fn second_offer_discount(subscriptions: &Subscriptions) -> Option<Value> {
-    (!subscriptions.second_offer_coupon.trim().is_empty()).then(|| json!({ "percentOff": 30, "months": 3 }))
+    (!subscriptions.second_offer_coupon.trim().is_empty())
+        .then(|| json!({ "percentOff": SECOND_OFFER_PERCENT_OFF, "months": SECOND_OFFER_MONTHS }))
 }
 
 /// The lookup keys of `tier`'s plans, monthly then yearly: `array_column(PriceTiers::plansFor($tier),
@@ -230,6 +240,8 @@ pub fn known_plan(key: &str) -> Option<&'static str> {
 
 /// The Stripe lookup key a plan charges at a tier.
 #[must_use]
+// @parity config:subscriptions.plans.monthly.stripe_lookup_key
+// @parity config:subscriptions.plans.yearly.stripe_lookup_key
 pub fn lookup_key(plan: &str, tier: &str) -> &'static str {
     tier_price(plan, tier).stripe_lookup_key
 }
@@ -260,6 +272,18 @@ pub fn price(plan: &str, tier: &str) -> f64 {
 #[must_use]
 pub fn quote(plan: &str, tier: &str) -> Value {
     json!({ "price": price(plan, tier), "billing_period": terms(plan).billing_period })
+}
+
+/// How often a plan bills: `month` or `year`.
+#[must_use]
+pub fn billing_period(plan: &str) -> &'static str {
+    terms(plan).billing_period
+}
+
+/// What a plan is called.
+#[must_use]
+pub fn name(plan: &str) -> &'static str {
+    terms(plan).name
 }
 
 /// The days of trial a checkout of the plan starts with.
