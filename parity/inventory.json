@@ -557,8 +557,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/agent_db.rs"
         },
         {
             "id": "command:ai:categorization-eval",
@@ -4712,8 +4712,8 @@
                     "items.*.from"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/converted_amounts.rs"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\ExchangeRateRequest",

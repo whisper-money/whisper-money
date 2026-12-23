@@ -1,5 +1,6 @@
 //! The artisan commands the scheduler and support run.
 
+mod agent_db;
 mod bank_health;
 mod bank_logo;
 mod bank_notices;

@@ -3,6 +3,7 @@
 //! `rust/README.md` lists the entries still to port and the task that ports each.
 
 pub mod achievements;
+pub mod agent_db;
 pub mod ai;
 pub mod ai_eval;
 pub mod api_docs;

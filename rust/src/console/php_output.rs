@@ -110,40 +110,56 @@ fn styled(console: &mut Console, style: &str, message: &str) {
 
 /// `$this->table($headers, $rows)`: Symfony's `default` style, every cell padded on the right to
 /// its column's width, the header in green. With no rows, the header's border closes the table.
-pub fn table<const N: usize>(console: &mut Console, headers: [&str; N], rows: &[[String; N]]) {
-    for line in table_lines(headers, rows) {
+pub fn table<'a>(console: &mut Console, headers: impl AsRef<[&'a str]>, rows: &[impl AsRef<[String]>]) {
+    for line in table_lines(headers.as_ref(), rows) {
         console.markup(line);
     }
 }
 
-/// The table's lines, as markup.
-fn table_lines<const N: usize>(headers: [&str; N], rows: &[[String; N]]) -> Vec<String> {
-    let mut widths = headers.map(mb_strwidth);
-    for row in rows {
-        for (width, cell) in widths.iter_mut().zip(row) {
-            *width = (*width).max(mb_strwidth(cell));
+/// The table's lines, as markup. A cell with line breaks takes as many lines.
+fn table_lines(headers: &[&str], rows: &[impl AsRef<[String]>]) -> Vec<String> {
+    let mut widths = vec![0; headers.len()];
+    let cells = rows
+        .iter()
+        .flat_map(|row| row.as_ref().iter().map(String::as_str).enumerate());
+    for (column, cell) in headers.iter().copied().enumerate().chain(cells) {
+        for line in cell.split('\n') {
+            widths[column] = widths[column].max(mb_strwidth(line));
         }
     }
 
     let border = widths
         .iter()
         .fold(String::from("+"), |line, width| line + &"-".repeat(width + 2) + "+");
-    let line = |cells: &[&str], style: Option<&str>| {
-        cells
-            .iter()
-            .zip(&widths)
-            .fold(String::from("|"), |line, (cell, width)| {
-                let padded = format!("{}{}", escape_markup(cell), " ".repeat(width - mb_strwidth(cell)));
-                match style {
-                    Some(style) => format!("{line} <{style}>{padded}</> |"),
-                    None => format!("{line} {padded} |"),
-                }
+    let row_lines = |cells: Vec<&str>, style: Option<&str>| -> Vec<String> {
+        let cells: Vec<Vec<&str>> = cells.into_iter().map(|cell| cell.split('\n').collect()).collect();
+        let height = cells.iter().map(Vec::len).max().unwrap_or_default();
+
+        (0..height)
+            .map(|index| {
+                cells
+                    .iter()
+                    .zip(&widths)
+                    .fold(String::from("|"), |line, (cell, width)| {
+                        let text = cell.get(index).copied().unwrap_or_default();
+                        let padded = format!("{}{}", escape_markup(text), " ".repeat(width - mb_strwidth(text)));
+                        match style {
+                            Some(style) => format!("{line} <{style}>{padded}</> |"),
+                            None => format!("{line} {padded} |"),
+                        }
+                    })
             })
+            .collect()
     };
 
-    let mut lines = vec![border.clone(), line(&headers, Some("fg=green")), border.clone()];
+    let mut lines = vec![border.clone()];
+    lines.extend(row_lines(headers.to_vec(), Some("fg=green")));
+    lines.push(border.clone());
     if !rows.is_empty() {
-        lines.extend(rows.iter().map(|row| line(&row.each_ref().map(String::as_str), None)));
+        lines.extend(
+            rows.iter()
+                .flat_map(|row| row_lines(row.as_ref().iter().map(String::as_str).collect(), None)),
+        );
         lines.push(border);
     }
 
@@ -157,7 +173,7 @@ mod tests {
     #[test]
     fn a_table_pads_each_column_to_its_widest_cell() {
         assert_eq!(
-            table_lines(["A", "Calls"], &[["日本é".to_owned(), "7".to_owned()]]),
+            table_lines(&["A", "Calls"], &[["日本é".to_owned(), "7".to_owned()]]),
             [
                 "+-------+-------+",
                 "| <fg=green>A    </> | <fg=green>Calls</> |",
@@ -167,7 +183,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            table_lines(["Day"], &[]),
+            table_lines(&["Day"], &[] as &[[String; 1]]),
             ["+-----+", "| <fg=green>Day</> |", "+-----+"]
         );
     }

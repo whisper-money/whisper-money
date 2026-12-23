@@ -45,6 +45,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
 /// `ConvertedAmountsRequest`: `items` required, a list of at most 500, each with a three-letter
 /// `from`, an integer `amount` and a `Y-m-d` `date`. Like Laravel, the errors come rule by rule:
 /// every item's `from`, then every `amount`, then every `date`.
+// @parity form-request:App\Http\Requests\Api\ConvertedAmountsRequest
 fn validated(body: &Value) -> laravel::Result<Vec<Item<'_>>> {
     let mut input = RawInput::default();
     let items: Vec<(String, &Value)> = match input.required("items", body.get("items")) {

@@ -3,6 +3,8 @@
 #[path = "../support/mod.rs"]
 mod support;
 
+#[path = "../agent_db_parity.rs"]
+mod agent_db_parity;
 #[path = "../billing_emails_parity.rs"]
 mod billing_emails_parity;
 #[path = "../console_commands/mod.rs"]
