@@ -13,7 +13,7 @@ use crate::http::handlers::{
     account_balances, accounts, achievements, admin, ai, budgets, cashflow, category_monthly_breakdown,
     converted_amounts, dashboard, documentation, email_unsubscribe, exchange_rate, forecast, full_imports,
     import_configs, import_data, integration_requests, marketing, monthly_summaries, newsletter_opens, notifications,
-    onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings, sitemap, stripe_webhook,
+    oauth, onboarding, open_banking, pages, planning, saved_filters, savings_goals, settings, sitemap, stripe_webhook,
     transaction_sync, transactions, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
@@ -765,6 +765,17 @@ pub fn routes(route: &mut Router) {
             );
             route.on(&both, "/unsubscribe/marketing/{user}", email_unsubscribe::marketing);
         });
+
+    // Connecting an app: the consent screen, its two buttons and Passport's token for the app's own
+    // JavaScript.
+    route
+        .get("/oauth/authorize", oauth::authorization::show)
+        .middleware(deny_framing);
+    route.middleware(deny_framing).middleware(authenticate).group(|route| {
+        route.post("/oauth/authorize", oauth::authorization::store);
+        route.delete("/oauth/authorize", oauth::authorization::destroy);
+        route.post("/oauth/token/refresh", oauth::transient_token::store);
+    });
 
     // A newsletter's open pixel, loaded by mail clients: it checks its own signature and answers the
     // GIF either way, and runs without the session, so a hit starts none and sets no cookie.

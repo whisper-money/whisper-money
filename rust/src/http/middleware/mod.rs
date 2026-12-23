@@ -15,14 +15,14 @@ mod unrouted_paths;
 pub use api_v1::{
     ApiCaller, authenticate_api_request, ensure_api_access, handle_idempotency_key, match_php_api_responses,
     read_json_bodies_as_php, record_api_request, reject_malformed_api_ids, required_ability,
-    throttle_api_requests_by_ip, throttle_api_spec, throttle_api_v1,
+    throttle_api_requests_by_ip, throttle_api_v1, throttle_by_ip,
 };
-pub use appearance::{APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, handle_appearance};
+pub use appearance::{APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, appearance, handle_appearance};
 pub use auth::{
     CONFIRMED_AT, authenticate, ensure_email_is_verified, redirect_if_authenticated, require_password,
     seconds_since_confirmed, throttle_api, throttle_converted_amounts, throttle_import_column_suggestions,
     throttle_login, throttle_onboarding_import_link, throttle_password_confirmation, throttle_transaction_export,
-    throttle_two_factor, throttle_widget_errors, throttle_widget_state,
+    throttle_two_factor, throttle_widget_errors, throttle_widget_state, turn_away_guest,
 };
 pub use deleted_rows::{
     bind_personal_access_token, hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_banking_connections,

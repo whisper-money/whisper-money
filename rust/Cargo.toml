@@ -43,8 +43,10 @@ path = "tests/suites/web.rs"
 test-hooks = []
 
 [dependencies]
+aes = "0.9"  # with ctr, the cipher of Passport's codes and refresh tokens; both already in the tree
 base64 = "0.22"
 crc32fast = "1"
+ctr = "0.10"
 getrandom = "0.4"
 hex = "0.4"
 hmac = "0.13"
@@ -65,7 +67,7 @@ serde_json = { version = "1", features = ["preserve_order"] }  # byte-exact bodi
 sha2 = "0.11"
 sha1 = "0.11"
 subtle = "2"
-tokio = { version = "1", default-features = false }  # `task_local!`, for the token meter of ai:categorization-eval
+tokio = { version = "1", default-features = false, features = ["rt"] }  # `task_local!`, for the token meter of ai:categorization-eval, and `spawn_blocking`
 tracing = "0.1"
 twox-hash = { version = "2", default-features = false, features = ["xxhash3_64", "xxhash3_128"] }
 

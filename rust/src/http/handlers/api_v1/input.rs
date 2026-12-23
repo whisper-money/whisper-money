@@ -165,7 +165,7 @@ impl ApiInput {
 /// middleware leave it: `+` is a space, a later key wins, `key[]` appends to a list and `key[k]`
 /// sets one entry of it, at any depth (`key[0][]`). A list keyed `0`, `1`… in order reads as a
 /// JSON list, any other as an object.
-fn parse_query(query: &str) -> IndexMap<String, Value> {
+pub(crate) fn parse_query(query: &str) -> IndexMap<String, Value> {
     let mut root: IndexMap<String, Node> = IndexMap::new();
     for pair in query.split('&').filter(|pair| !pair.is_empty()) {
         let (key, value) = pair.split_once('=').unwrap_or((pair, ""));

@@ -2615,8 +2615,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:188"
         },
         {
             "id": "config:monthly_summary.fallback_timezone",
@@ -2675,8 +2675,8 @@
             "signature": {
                 "files": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:37"
         },
         {
             "id": "config:pennant.stores.database",
@@ -4101,8 +4101,8 @@
                     "PlanRequired": "plan_required"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/oauth_approval_refusal.rs:6"
         },
         {
             "id": "enum:App\\Enums\\OAuthScope",
@@ -4115,8 +4115,8 @@
                     "Api": "api:use"
                 }
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/enums/oauth_scope.rs:8"
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/oauth_scope.rs:9"
         },
         {
             "id": "enum:App\\Enums\\PaywallGate",
@@ -12197,7 +12197,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\RedirectIfAuthenticated"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:112"
+            "rust_ref": "rust/src/http/middleware/auth.rs:118"
         },
         {
             "id": "middleware:alias:inertia.encrypt",
@@ -12237,7 +12237,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\RequirePassword"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:67"
+            "rust_ref": "rust/src/http/middleware/auth.rs:73"
         },
         {
             "id": "middleware:alias:precognitive",
@@ -12277,7 +12277,7 @@
                 "class": "Illuminate\\Routing\\Middleware\\ThrottleRequests"
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/middleware/auth.rs:153"
+            "rust_ref": "rust/src/http/middleware/auth.rs:159"
         },
         {
             "id": "middleware:alias:verified",
@@ -12287,7 +12287,7 @@
                 "class": "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/auth.rs:42"
+            "rust_ref": "rust/src/http/middleware/auth.rs:48"
         },
         {
             "id": "middleware:group:api",
@@ -13313,8 +13313,8 @@
                 ],
                 "vendor": "laravel/passport"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:153"
         },
         {
             "id": "route:DELETE /savings-goals/{savingsGoal}",
@@ -15949,8 +15949,8 @@
                 ],
                 "vendor": "laravel/passport"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:37"
         },
         {
             "id": "route:GET /onboarding",
@@ -19757,8 +19757,8 @@
                 ],
                 "vendor": "laravel/passport"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/oauth/authorization.rs:135"
         },
         {
             "id": "route:POST /oauth/register",
@@ -19796,8 +19796,8 @@
                 ],
                 "vendor": "laravel/passport"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/oauth/token.rs:11"
         },
         {
             "id": "route:POST /oauth/token/refresh",
@@ -19818,8 +19818,8 @@
                 ],
                 "vendor": "laravel/passport"
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/oauth/transient_token.rs:11"
         },
         {
             "id": "route:POST /onboarding/answers",

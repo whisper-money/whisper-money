@@ -12162,17 +12162,21 @@
         "id": "tests/Feature/Auth/OAuthLoginTest.php::logging in to finish an OAuth authorization leaves Inertia with a full page visit",
         "file": "tests/Feature/Auth/OAuthLoginTest.php",
         "suite": "Feature",
-        "class": "portable",
-        "reasons": [],
-        "rust_port": null
+        "class": "in-process",
+        "reasons": [
+            "override: ported to cargo test: the PHP test seeds the session, which only an in-process request can"
+        ],
+        "rust_port": "logging_in_to_finish_an_authorization_leaves_inertia_with_a_full_page_visit"
     },
     {
         "id": "tests/Feature/Auth/OAuthLoginTest.php::logging in to finish an OAuth authorization without Inertia is a plain redirect",
         "file": "tests/Feature/Auth/OAuthLoginTest.php",
         "suite": "Feature",
-        "class": "portable",
-        "reasons": [],
-        "rust_port": null
+        "class": "in-process",
+        "reasons": [
+            "override: ported to cargo test: the PHP test seeds the session, which only an in-process request can"
+        ],
+        "rust_port": "logging_in_to_finish_an_authorization_leaves_inertia_with_a_full_page_visit"
     },
     {
         "id": "tests/Feature/Auth/OAuthLoginTest.php::other pages still send a first visit to the sign-up form",
@@ -12186,9 +12190,11 @@
         "id": "tests/Feature/Auth/OAuthLoginTest.php::passing the two-factor challenge to finish an OAuth authorization leaves Inertia with a full page visit",
         "file": "tests/Feature/Auth/OAuthLoginTest.php",
         "suite": "Feature",
-        "class": "portable",
-        "reasons": [],
-        "rust_port": null
+        "class": "in-process",
+        "reasons": [
+            "override: ported to cargo test: the PHP test seeds the session, which only an in-process request can"
+        ],
+        "rust_port": "passing_the_two_factor_challenge_to_finish_an_authorization_leaves_inertia_with_a_full_page_visit"
     },
     {
         "id": "tests/Feature/Auth/PasswordConfirmationTest.php::a wrong password is a 422 for JSON requests",
@@ -35240,9 +35246,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_what_breaks_is_reported"
     },
     {
         "id": "tests/Feature/Mcp/McpOAuthTest.php::it authenticates a full Authorization Code + PKCE flow and serves read tools",
@@ -35340,9 +35347,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_what_breaks_is_reported"
     },
     {
         "id": "tests/Feature/Mcp/McpOwnRowsTest.php::it lists and changes only the caller's own savings goals, auto-tagging only their own accounts",
@@ -40724,9 +40732,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_device_flow_is_not_offered"
     },
     {
         "id": "tests/Feature/OAuth/ApiOAuthTest.php::discovery > it advertises each protected resource with its own scope",
@@ -40808,11 +40817,12 @@
         "id": "tests/Feature/OAuth/ApiOAuthTest.php::who may approve api:use > it refuses a client that skips the consent screen when the user may not approve",
         "file": "tests/Feature/OAuth/ApiOAuthTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test: the PHP test swaps in a client class that skips the screen, which Rust does not have; the port checks the ways Rust skips it"
         ],
-        "rust_port": null
+        "rust_port": "a_user_who_may_not_approve_never_skips_the_consent_screen"
     },
     {
         "id": "tests/Feature/OAuth/ApiOAuthTest.php::who may approve api:use > it refuses an approval posted by hand with access_denied",
@@ -40828,11 +40838,12 @@
         "id": "tests/Feature/OAuth/ApiOAuthTest.php::who may approve api:use > it shows an upsell instead of the approve button without the API plan",
         "file": "tests/Feature/OAuth/ApiOAuthTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test: the page links to the plans on the host the request came to, which is not the PHP app's when the test runs against the Rust server"
         ],
-        "rust_port": null
+        "rust_port": "a_user_who_may_not_approve_never_skips_the_consent_screen"
     },
     {
         "id": "tests/Feature/OAuth/ApiOAuthTest.php::who may approve api:use > it still lets a free user approve an MCP connection",

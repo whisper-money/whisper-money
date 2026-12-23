@@ -6,20 +6,17 @@
 
 use std::sync::LazyLock;
 
-use base64::Engine;
-use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use laravel::http::client::{self, PendingRequest, Response};
 use laravel::time::ToSpan;
 use regex::Regex;
-use ring::rand::SystemRandom;
-use ring::signature::{RSA_PKCS1_SHA256, RsaKeyPair};
+use ring::signature::RsaKeyPair;
 use serde_json::{Value, json};
 
 use super::BankingError;
 use crate::config::services::EnableBanking;
 use crate::enums::BankingProvider;
 use crate::models::php_date;
-use crate::support::{php_str, php_value};
+use crate::support::{php_str, php_value, rs256};
 
 const BASE_URL: &str = "https://api.enablebanking.com";
 
@@ -336,23 +333,10 @@ impl EnableBankingProvider {
             "iat": now,
             "exp": now + 3600,
         });
-        let signing_input = format!(
-            "{}.{}",
-            URL_SAFE_NO_PAD.encode(header.to_string()),
-            URL_SAFE_NO_PAD.encode(claims.to_string())
-        );
-
         let key = signing_key(&self.private_key_path)?;
-        let mut signature = vec![0; key.public().modulus_len()];
-        key.sign(
-            &RSA_PKCS1_SHA256,
-            &SystemRandom::new(),
-            signing_input.as_bytes(),
-            &mut signature,
-        )
-        .map_err(|_| key_error("the private key could not sign the token"))?;
 
-        Ok(format!("{signing_input}.{}", URL_SAFE_NO_PAD.encode(signature)))
+        rs256::jwt(&key, &header.to_string(), &claims.to_string())
+            .ok_or_else(|| key_error("the private key could not sign the token"))
     }
 }
 
@@ -360,25 +344,10 @@ static HTTP_SCHEME: LazyLock<Regex> = LazyLock::new(|| Regex::new("(?i)^http://"
 static ID_SEGMENT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new("/(accounts|sessions)/[^/]+").expect("a valid pattern"));
 
-/// The RSA key in a PEM file: PKCS#8 (`BEGIN PRIVATE KEY`) or PKCS#1 (`BEGIN RSA PRIVATE KEY`).
 fn signing_key(path: &str) -> Result<RsaKeyPair, BankingError> {
     let pem = std::fs::read_to_string(path).map_err(|_| key_error("the private key file can't be read"))?;
-    let base64: String = pem
-        .lines()
-        .filter(|line| !line.starts_with("-----"))
-        .collect::<String>()
-        .split_whitespace()
-        .collect();
-    let der = STANDARD
-        .decode(base64)
-        .map_err(|_| key_error("the private key is not PEM"))?;
 
-    if pem.contains("BEGIN RSA PRIVATE KEY") {
-        RsaKeyPair::from_der(&der)
-    } else {
-        RsaKeyPair::from_pkcs8(&der)
-    }
-    .map_err(|_| key_error("the private key is not an RSA key"))
+    rs256::private_key(&pem).ok_or_else(|| key_error("the private key is not an RSA key in PEM"))
 }
 
 fn key_error(reason: &str) -> BankingError {

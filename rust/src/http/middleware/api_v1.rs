@@ -194,11 +194,12 @@ pub async fn throttle_api_v1(request: Request, next: Next) -> laravel::Result<Re
     throttled(&key, LIMIT, request, next).await
 }
 
-/// The OpenAPI spec's `throttle:60,1`: 60 requests a minute per IP address, keyed as Laravel keys
+/// The `throttle:60,1` of the OpenAPI spec and the `throttle` of `/oauth/token`, which share their
+/// count: 60 requests a minute per IP address, keyed as Laravel keys
 /// an unnamed limit for a guest (`sha1("{domain}|{ip}")`, the route having no domain), counted in
 /// PHP's fixed window as [`throttle_api_v1`] is.
 #[middleware]
-pub async fn throttle_api_spec(request: Request, next: Next) -> laravel::Result<Response> {
+pub async fn throttle_by_ip(request: Request, next: Next) -> laravel::Result<Response> {
     const LIMIT: u64 = 60;
     let key = hex::encode(Sha1::digest(format!("|{}", request.ip()).as_bytes()));
 

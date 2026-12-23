@@ -8920,5 +8920,45 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/stripe_webhooks_parity.rs; events without a pause while the retrieved subscription has one keep it",
         "covered_by": "webhooks_do_what_php_does"
+    },
+    "tests/Feature/Auth/OAuthLoginTest.php::logging in to finish an OAuth authorization leaves Inertia with a full page visit": {
+        "class": "in-process",
+        "reason": "ported to cargo test: the PHP test seeds the session, which only an in-process request can",
+        "rust_port": "logging_in_to_finish_an_authorization_leaves_inertia_with_a_full_page_visit"
+    },
+    "tests/Feature/Auth/OAuthLoginTest.php::logging in to finish an OAuth authorization without Inertia is a plain redirect": {
+        "class": "in-process",
+        "reason": "ported to cargo test: the PHP test seeds the session, which only an in-process request can",
+        "rust_port": "logging_in_to_finish_an_authorization_leaves_inertia_with_a_full_page_visit"
+    },
+    "tests/Feature/Auth/OAuthLoginTest.php::passing the two-factor challenge to finish an OAuth authorization leaves Inertia with a full page visit": {
+        "class": "in-process",
+        "reason": "ported to cargo test: the PHP test seeds the session, which only an in-process request can",
+        "rust_port": "passing_the_two_factor_challenge_to_finish_an_authorization_leaves_inertia_with_a_full_page_visit"
+    },
+    "tests/Feature/Mcp/McpOAuthTest.php::does not report client-facing OAuthServerException (4xx)": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_what_breaks_is_reported"
+    },
+    "tests/Feature/Mcp/McpOAuthTest.php::still reports server_error OAuthServerException (5xx)": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_what_breaks_is_reported"
+    },
+    "tests/Feature/OAuth/ApiOAuthTest.php::device authorization > it is not offered, since it would skip the scope rules": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_device_flow_is_not_offered"
+    },
+    "tests/Feature/OAuth/ApiOAuthTest.php::who may approve api:use > it refuses a client that skips the consent screen when the user may not approve": {
+        "class": "in-process",
+        "reason": "ported to cargo test: the PHP test swaps in a client class that skips the screen, which Rust does not have; the port checks the ways Rust skips it",
+        "rust_port": "a_user_who_may_not_approve_never_skips_the_consent_screen"
+    },
+    "tests/Feature/OAuth/ApiOAuthTest.php::who may approve api:use > it shows an upsell instead of the approve button without the API plan": {
+        "class": "in-process",
+        "reason": "ported to cargo test: the page links to the plans on the host the request came to, which is not the PHP app's when the test runs against the Rust server",
+        "rust_port": "a_user_who_may_not_approve_never_skips_the_consent_screen"
     }
 }

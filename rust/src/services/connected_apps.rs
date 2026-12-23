@@ -12,6 +12,7 @@ use serde::Serialize;
 use crate::enums::OAuthScope;
 use crate::http::handlers::translate;
 use crate::models::{User, php_date};
+use crate::services::oauth::DEADLOCK_ATTEMPTS;
 
 /// `mcp.verified_apps`: the verified app's name, and the exact hosts it redirects to.
 const VERIFIED_APPS: [(&str, &[&str]); 3] = [
@@ -138,7 +139,7 @@ pub async fn for_user(user: &User, scope: OAuthScope) -> laravel::Result<Vec<Con
 pub async fn revoke(user: &User, scope: OAuthScope, client_id: &str) -> laravel::Result<u64> {
     let now = laravel::now().timestamp();
 
-    db::transaction(async |_| {
+    db::transaction_with_attempts(DEADLOCK_ATTEMPTS, async |_| {
         let token_ids: Vec<String> = held("oauth_access_tokens", user, scope)
             .filter(col("client_id").eq(client_id))
             .lock_for_update()
