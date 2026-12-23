@@ -81,11 +81,12 @@ final class RustClient
     }
 
     /**
-     * Stops the server's clock at `$now` (an ISO 8601 time), or lets it run again with `null`.
+     * Stops the server's clock at `$now` (an ISO 8601 time), or lets it run again with `null`. A
+     * session the test already has goes along, to be renewed at that time instead of expiring.
      */
     public function setClock(?string $now): void
     {
-        $this->hook('/_test/clock', ['now' => $now]);
+        $this->hook('/_test/clock', ['now' => $now], cookies: $this->cookies->count() > 0 ? $this->cookies : null);
     }
 
     /**
@@ -182,7 +183,7 @@ final class RustClient
     }
 
     /**
-     * Only a login shares the test's cookies: any answer sets a session that remembers a language,
+     * Most hooks go without the test's cookies: any answer sets a session that remembers a language,
      * which the test's first visit would then be read in, whatever browser it says it is.
      *
      * @param  array<string, mixed>  $payload
