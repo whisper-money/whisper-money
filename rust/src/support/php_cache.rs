@@ -27,8 +27,8 @@ use crate::support::php_serialize::{
 /// The latest expiry PHP's signed `int` column holds (2038), where a longer lifetime is cut.
 const MAX_EXPIRATION: i64 = i32::MAX as i64;
 
-/// How many times `add` tries its insert when MySQL cancels it for a deadlock.
-const ADD_ATTEMPTS: u32 = 3;
+/// How many times `add` and `increment` try their write when MySQL cancels it for a deadlock.
+const ATTEMPTS: u32 = 3;
 
 /// Where the store keeps values and locks, as `config/cache.php` reads it.
 #[derive(Debug, Clone)]
@@ -268,7 +268,7 @@ impl Store for PhpDatabaseCache {
         let row = values! { key: key, value: value, expiration: expiration(ttl) };
         let inserted = self
             .connection()?
-            .transaction_with_attempts(ADD_ATTEMPTS, async |_| values.insert_or_ignore(row).await)
+            .transaction_with_attempts(ATTEMPTS, async |_| values.insert_or_ignore(row).await)
             .await?;
 
         Ok(inserted > 0)
@@ -276,39 +276,31 @@ impl Store for PhpDatabaseCache {
 
     async fn increment(&self, key: &str, by: i64) -> laravel::Result<Option<i64>> {
         let values = self.values().filter(col("key").eq(key));
-        loop {
-            let row: Option<(String, i64)> = values
-                .clone()
-                .select(["value", "expiration"])
-                .lock_for_update()
-                .first()
-                .await?;
-            let Some((current, expires)) = row else {
-                return Ok(None);
-            };
-            if expires <= now() {
-                return Ok(None);
-            }
+        self.connection()?
+            .transaction_with_attempts(ATTEMPTS, async |_| {
+                let row: Option<(String, i64)> = values
+                    .clone()
+                    .select(["value", "expiration"])
+                    .lock_for_update()
+                    .first()
+                    .await?;
+                let Some((current, _)) = row.filter(|(_, expires)| *expires > now()) else {
+                    return Ok(None);
+                };
 
-            let value = current
-                .trim()
-                .parse::<i64>()
-                .ok()
-                .and_then(|current| current.checked_add(by))
-                .ok_or_else(|| laravel::Error::msg(format!("the cache value `{key}` isn't an integer")))?;
-            if by == 0 {
-                return Ok(Some(value));
-            }
+                let value = current
+                    .trim()
+                    .parse::<i64>()
+                    .ok()
+                    .and_then(|current| current.checked_add(by))
+                    .ok_or_else(|| laravel::Error::msg(format!("the cache value `{key}` isn't an integer")))?;
+                if by != 0 {
+                    values.clone().update(values! { value: value.to_string() }).await?;
+                }
 
-            let updated = values
-                .clone()
-                .filter(col("value").eq(current))
-                .update(values! { value: value.to_string() })
-                .await?;
-            if updated > 0 {
-                return Ok(Some(value));
-            }
-        }
+                Ok(Some(value))
+            })
+            .await
     }
 
     async fn forget(&self, key: &str) -> laravel::Result<bool> {

@@ -152,11 +152,12 @@ async fn latest_balance(account_id: Uuid, today: Date) -> laravel::Result<i64> {
 async fn ledger(account: &Account) -> laravel::Result<Vec<Value>> {
     let mut rows = account
         .transactions()
-        .with((Transaction::category, Transaction::labels))
+        .with(Transaction::category)
         .order_by(Transaction::transaction_date.desc())
         .order_by(Transaction::id.desc())
         .get()
         .await?;
+    Transaction::load_labels(&mut rows).await?;
     Transaction::load_split_siblings(&mut rows).await?;
 
     rows.iter()

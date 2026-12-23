@@ -567,3 +567,25 @@ async fn labels_and_rules_serialize_as_the_php_models_do(_app: Application) -> l
 
     Ok(())
 }
+
+/// The labels are read in batches of 200: every row gets its own, whichever batch it is in.
+#[laravel::test]
+async fn a_long_list_gets_the_labels_of_every_row(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let label = create!(Label::factory() { user_id: user.id }).await?;
+    let mut transactions = Vec::new();
+    for _ in 0..201 {
+        transactions.push(side_transaction(&user, &account, None, -100).await?);
+    }
+    for at in [0, 199, 200] {
+        transactions[at].attach_labels([label.id]).await?;
+    }
+
+    Transaction::load_labels(&mut transactions).await?;
+
+    let labelled: Vec<usize> = (0..201).filter(|at| !transactions[*at].labels.is_empty()).collect();
+    assert_eq!(labelled, [0, 199, 200]);
+
+    Ok(())
+}

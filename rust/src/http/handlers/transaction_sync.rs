@@ -27,12 +27,12 @@ pub async fn index(
         rows = rows.filter(db::col("transactions.updated_at").gt(since));
     }
 
-    let transactions = rows
-        .with(Transaction::labels)
+    let mut transactions = rows
         .order_by(Transaction::transaction_date.desc())
         .order_by(Transaction::updated_at.desc())
         .get()
         .await?;
+    Transaction::load_labels(&mut transactions).await?;
 
     Ok(Json(json!({ "data": transactions })))
 }

@@ -37,16 +37,13 @@ pub async fn summary(request: Request) -> laravel::Result<Response> {
     let currency = user.currency_code.as_str();
 
     // PHP reads the rows unordered; the primary key is the order MySQL hands them over in.
-    let transactions = Transaction::query()
+    let mut transactions = Transaction::query()
         .filter(filters.matching().await?)
-        .with((
-            Transaction::account.with(Account::bank),
-            Transaction::category,
-            Transaction::labels,
-        ))
+        .with((Transaction::account.with(Account::bank), Transaction::category))
         .order_by(Transaction::id)
         .get()
         .await?;
+    Transaction::load_labels(&mut transactions).await?;
     let amounts = converted_amounts(&transactions, currency).await?;
     let rows: Vec<Row> = transactions
         .into_iter()

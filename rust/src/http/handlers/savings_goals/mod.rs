@@ -182,6 +182,7 @@ async fn tagged_transactions(goal: &SavingsGoal) -> laravel::Result<Vec<Value>> 
             .order_by(Transaction::transaction_date)
             .get()
             .await?;
+    Transaction::load_labels(&mut transactions).await?;
     // Without them, merging a part back from this page would offer "0 splits" of nothing.
     Transaction::load_split_siblings(&mut transactions).await?;
 
@@ -212,24 +213,24 @@ async fn tagged_transactions(goal: &SavingsGoal) -> laravel::Result<Vec<Value>> 
 
 /// The user's latest transactions for the link dialog, as wide a window as it asked for.
 async fn recent_transactions(user: &User, limit: i64) -> laravel::Result<Vec<Value>> {
-    with_row_relations(Transaction::query().filter(Transaction::user_id.eq(user.id) & Transaction::not_deleted()))
-        .order_by(Transaction::transaction_date.desc())
-        .order_by(Transaction::created_at.desc())
-        .limit(u64::try_from(limit).unwrap_or(50))
-        .get()
-        .await?
-        .iter()
-        .map(row)
-        .collect()
+    let mut transactions =
+        with_row_relations(Transaction::query().filter(Transaction::user_id.eq(user.id) & Transaction::not_deleted()))
+            .order_by(Transaction::transaction_date.desc())
+            .order_by(Transaction::created_at.desc())
+            .limit(u64::try_from(limit).unwrap_or(50))
+            .get()
+            .await?;
+    Transaction::load_labels(&mut transactions).await?;
+
+    transactions.iter().map(row).collect()
 }
 
-/// `['account.bank', 'category', 'labels']`; the account's property detail only feeds its
-/// appended `linked_loan_account_id`, and is dropped from the row.
+/// `['account.bank', 'category']`; [`Transaction::load_labels`] reads the labels. The account's
+/// property detail only feeds its appended `linked_loan_account_id`, and is dropped from the row.
 fn with_row_relations(query: db::Builder<Transaction>) -> db::Builder<Transaction> {
     query.with((
         Transaction::account.with((Account::bank, Account::real_estate_detail)),
         Transaction::category,
-        Transaction::labels,
     ))
 }
 
