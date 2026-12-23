@@ -396,11 +396,11 @@ async fn period_json(period: &BudgetPeriod, detailed: bool) -> laravel::Result<V
         transactions = transactions.with((
             Transaction::account.with((Account::bank, Account::real_estate_detail)),
             Transaction::category,
-            Transaction::labels,
         ));
     }
     let mut transactions = transactions.get().await?;
     if detailed {
+        Transaction::load_labels(&mut transactions).await?;
         Transaction::load_split_siblings(&mut transactions).await?;
     }
     let mut by_id: HashMap<Uuid, Value> = HashMap::new();

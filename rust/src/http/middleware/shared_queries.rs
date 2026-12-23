@@ -1,6 +1,7 @@
 //! The reads the shared Inertia props need from tables Rust has no models for yet, kept apart so
 //! the tasks that port those models can swap each query for its model.
 
+use laravel::db;
 use laravel::str::Uuid;
 
 use crate::enums::{AccountType, TransactionSource};
@@ -14,15 +15,23 @@ const MANUAL_ENTRY_WINDOW_DAYS: i64 = 30;
 /// hand: `User::addsTransactionsByHand`.
 pub async fn adds_transactions_by_hand(user_id: Uuid) -> laravel::Result<bool> {
     let since = laravel::now().timestamp() - laravel::time::SignedDuration::from_hours(24 * MANUAL_ENTRY_WINDOW_DAYS);
-    let recent = || {
-        Transaction::query()
-            .filter(Transaction::user_id.eq(user_id) & Transaction::not_deleted() & Transaction::created_at.ge(since))
-    };
-    let total = recent().count().await?;
-    let manual = recent()
-        .filter(Transaction::source.eq(TransactionSource::ManuallyCreated))
-        .count()
-        .await?;
+    let manual = TransactionSource::ManuallyCreated;
+    let (total, manual): (i64, i64) = db::table("transactions")
+        // Every source, as PHP lists them: the `(user_id, source, created_at)` index can then seek the
+        // last 30 days instead of walking all of the user's rows.
+        .filter(
+            Transaction::user_id.eq(user_id)
+                & Transaction::source.is_in(TransactionSource::ALL)
+                & Transaction::not_deleted()
+                & Transaction::created_at.ge(since),
+        )
+        .select((
+            db::raw!("count(*)").alias("total"),
+            db::raw!("count(case when source = {manual} then 1 end)").alias("manual"),
+        ))
+        .first()
+        .await?
+        .unwrap_or_default();
 
     Ok(total > 0 && manual * 4 >= total)
 }

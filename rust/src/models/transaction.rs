@@ -26,6 +26,9 @@ use crate::models::concerns::{self, BelongsToSpace, SoftDeletes};
 use crate::models::{Account, AutomationRule, BudgetTransaction, Category, Label, Space, User, php_date, php_float};
 use crate::support::ownership_share::OwnershipShare;
 
+/// How many rows [`Transaction::load_labels`] reads the labels of at once.
+const LABELS_BATCH: usize = 200;
+
 /// A row of `transactions`: one movement of money on an account.
 ///
 /// It serializes as the PHP model's `toArray()` does: the hidden columns (`space_id`,
@@ -366,6 +369,20 @@ impl Transaction {
         *transactions = merged.into_iter().map(|(_, row)| row).collect();
 
         loaded
+    }
+
+    /// Loads `labels` for a list with no limit on its rows, in batches: past a few hundred ids MySQL
+    /// starts from every user's labels instead of from these rows, and reads the whole pivot table.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the labels can't be read.
+    pub async fn load_labels(transactions: &mut [Self]) -> laravel::Result<()> {
+        for batch in transactions.chunks_mut(LABELS_BATCH) {
+            batch.load(Self::labels).await?;
+        }
+
+        Ok(())
     }
 
     /// Rows the AI backfill can act on: still uncategorized (`scopePendingAiCategorization`).

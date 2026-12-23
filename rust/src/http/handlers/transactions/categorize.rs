@@ -30,16 +30,14 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 /// The user's transactions still without a category, newest first, each with its account (and the
 /// account's bank) and labels: what the categorize page and the onboarding's categorize step list.
 pub(crate) async fn uncategorized(user: &User) -> laravel::Result<Vec<Value>> {
-    let transactions = Transaction::query()
+    let mut transactions = Transaction::query()
         .filter(Transaction::user_id.eq(user.id) & Transaction::category_id.is_null() & Transaction::not_deleted())
-        .with((
-            Transaction::account.with((Account::bank, Account::real_estate_detail)),
-            Transaction::labels,
-        ))
+        .with(Transaction::account.with((Account::bank, Account::real_estate_detail)))
         .order_by(Transaction::transaction_date.desc())
         .order_by(Transaction::id.desc())
         .get()
         .await?;
+    Transaction::load_labels(&mut transactions).await?;
 
     transactions
         .iter()

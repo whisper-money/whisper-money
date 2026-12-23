@@ -38,6 +38,13 @@ async fn claim() -> laravel::Result<String> {
     Ok(laravel::cache::add("claimed", 1_u64, 1.minutes()).await?.to_string())
 }
 
+/// Counts a hit, as a rate limited page does.
+async fn hit() -> laravel::Result<String> {
+    laravel::cache::add("claimed", 0_u64, 1.minutes()).await?;
+
+    Ok(laravel::cache::increment("claimed", 1).await?.unwrap_or(0).to_string())
+}
+
 /// Takes a lock and keeps it, as dispatching a unique job does.
 async fn lock() -> laravel::Result<String> {
     Ok(laravel::cache::lock("claimed", 1.minutes())?
@@ -46,9 +53,7 @@ async fn lock() -> laravel::Result<String> {
         .to_string())
 }
 
-/// The application with production's cache and a page that claims a key, as a rate limited one does,
-/// and another that takes a lock, as dispatching a unique job does,
-/// without `refresh_database()`:
+/// The application with production's cache and the pages above, without `refresh_database()`:
 /// its one connection would answer the requests one by one.
 fn claiming_page() -> Application {
     app::configure()
@@ -67,6 +72,7 @@ fn claiming_page() -> Application {
         .with_routing(|routing, _| {
             routing.web(|route| {
                 route.get("/_claim", claim);
+                route.get("/_hit", hit);
                 route.get("/_lock", lock);
             });
         })
@@ -135,6 +141,10 @@ async fn requests_that_write_a_row_together_agree_on_one(app: Application) -> la
     assert_eq!(
         answers_over_a_row_given_up(&app, "/_claim", "cache").await?,
         ONE_OF_THEM
+    );
+    assert_eq!(
+        answers_over_a_row_given_up(&app, "/_hit", "cache").await?,
+        ["1", "2", "3", "4", "5", "6", "7", "8"]
     );
     assert_eq!(
         answers_over_a_row_given_up(&app, "/_lock", "cache_locks").await?,
