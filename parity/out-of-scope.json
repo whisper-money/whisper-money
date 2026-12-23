@@ -45,6 +45,7 @@
         "command:pricing:backfill-latam-price-arm": "one-off; run in PHP before cutover if still needed",
         "command:stripe:generate-promotion-codes": "one-off; run in PHP before cutover if still needed",
         "config:database.default": "only console tooling reads it (agent:db, forecast:backtest, parity:schema); Rust has one MySQL connection, its default, and forecast:backtest --connection names another explicitly",
+        "form-request:App\\Http\\Requests\\StoreRealEstateDetailRequest": "dead code: nothing in the PHP app uses it (the account form requests validate a property themselves), so there is no behaviour to port",
         "middleware:alias:ability": "Sanctum's CheckForAnyAbility, aliased in bootstrap/app.php; no route of the PHP app uses it, so there is no behaviour to port",
         "middleware:alias:auth.basic": "framework alias registered by Laravel; no route of the PHP app uses it, so there is no behaviour to port",
         "middleware:alias:auth.session": "framework alias registered by Laravel; no route of the PHP app uses it, so there is no behaviour to port",

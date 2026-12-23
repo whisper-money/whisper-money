@@ -2182,6 +2182,21 @@
         "reason": "ported to cargo test",
         "rust_port": "it_tells_whether_the_period_holds_onboarding_estimates"
     },
+    "tests/Feature/Console/AgentDatabaseCommandTest.php::rejects an unknown format": {
+        "class": "in-process",
+        "reason": "covered by a cross-check: xml and an empty format, and their exit code",
+        "covered_by": "agent_db_prints_what_php_prints"
+    },
+    "tests/Feature/Console/AgentDatabaseCommandTest.php::reports query errors gracefully": {
+        "class": "in-process",
+        "reason": "covered by a cross-check: a missing table and malformed queries, and their exit code",
+        "covered_by": "agent_db_prints_what_php_prints"
+    },
+    "tests/Feature/Console/AgentDatabaseCommandTest.php::runs a query and prints the result": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "agent_db::agent_db_runs_a_query_and_prints_the_result"
+    },
     "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php::it finds no user to backfill, as every user has a currency": {
         "class": "in-process",
         "reason": "ported to cargo test",

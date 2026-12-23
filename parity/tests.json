@@ -17426,9 +17426,11 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by a cross-check: xml and an empty format, and their exit code"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "agent_db_prints_what_php_prints"
     },
     {
         "id": "tests/Feature/Console/AgentDatabaseCommandTest.php::reports query errors gracefully",
@@ -17437,9 +17439,11 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by a cross-check: a missing table and malformed queries, and their exit code"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "agent_db_prints_what_php_prints"
     },
     {
         "id": "tests/Feature/Console/AgentDatabaseCommandTest.php::runs a query and prints the result",
@@ -17448,9 +17452,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "agent_db::agent_db_runs_a_query_and_prints_the_result"
     },
     {
         "id": "tests/Feature/Console/BackfillTransactionDescriptionsCommandTest.php::a rule matching on the raw tag still matches its transaction afterwards",

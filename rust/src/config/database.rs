@@ -5,7 +5,8 @@ use laravel::config::{self, Env};
 const CONNECTION: &str = "mysql";
 
 /// Reads the same `DB_*` variables as the PHP app, so both connect to the same MySQL database.
-/// `DATABASE_URL`, when set, replaces them.
+/// `DATABASE_URL`, when set, replaces them. `PROD_DB_URL` is the read-only `prod` connection of
+/// `agent:db --prod`.
 #[config::section]
 fn database(env: &Env) -> Database {
     let mut database = Database {
@@ -15,6 +16,9 @@ fn database(env: &Env) -> Database {
     database
         .add_connection(CONNECTION, ConnectionConfig::mysql(mysql_options(env)))
         .apply_env(env);
+    if let Some(url) = env.get::<String>("PROD_DB_URL").filter(|url| !url.is_empty()) {
+        database.add_connection("prod", ConnectionConfig::new(url));
+    }
 
     database
 }
