@@ -38,8 +38,7 @@
 use App\Enums\BankingConnectionStatus;
 use App\Enums\BankingSyncTrigger;
 use App\Jobs\SyncBankingConnectionJob;
-use App\Mail\BankingConnectionAuthFailedEmail;
-use App\Mail\BankingConnectionExpiredEmail;
+use App\Mail\BankingConnectionActionRequiredEmail;
 use App\Models\Account;
 use App\Models\AccountBalance;
 use App\Models\BankingConnection;
@@ -261,15 +260,16 @@ $effects = function (BankingConnection $connection, User $user, array $accountId
             'error_message' => $row->error_message,
             'rate_limited_until' => $row->rate_limited_until,
             'consecutive_sync_failures' => (int) $row->consecutive_sync_failures,
+            'broken_at' => $row->broken_at,
+            'action_required_reason' => $row->action_required_reason,
             'last_synced_at' => $row->last_synced_at,
             'bank_transactions_email_cutoff_at' => $row->bank_transactions_email_cutoff_at,
         ],
         'sync_logs' => $syncLogs($connection),
         'accounts' => $accounts,
         'invested' => $invested,
-        'mails' => collect([BankingConnectionExpiredEmail::class, BankingConnectionAuthFailedEmail::class])
-            ->flatMap(fn (string $class) => Mail::queued($class, fn ($mail): bool => $mail->bankingConnection->id === $connection->id)
-                ->map(fn ($mail): array => [class_basename($class), $mail->to[0]['address'] ?? null, $mail->bankingConnection->status->value]))
+        'mails' => Mail::queued(BankingConnectionActionRequiredEmail::class, fn ($mail): bool => $mail->bankingConnection->id === $connection->id)
+            ->map(fn ($mail): array => [class_basename($mail), $mail->to[0]['address'] ?? null, $mail->bankingConnection->status->value, $mail->reason->value])
             ->values()->all(),
         'digests' => [],
     ];

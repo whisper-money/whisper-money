@@ -13,11 +13,13 @@ use laravel::time::{Timestamp, ToSpan};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use crate::enums::{BankingConnectionStatus, BankingProvider, BankingSyncLogStatus, BankingSyncTrigger, DripEmailType};
-use crate::locale::translate;
-use crate::mail::banking::{
-    BankTransactionsSyncedEmail, BankingConnectionAuthFailedEmail, BankingConnectionExpiredEmail,
+use crate::actions::open_banking::{SyncFailure, require_user_action};
+use crate::enums::{
+    BankingConnectionActionReason, BankingConnectionStatus, BankingProvider, BankingSyncLogStatus, BankingSyncTrigger,
+    DripEmailType,
 };
+use crate::locale::translate;
+use crate::mail::banking::BankTransactionsSyncedEmail;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, BankingConnection, BankingSyncLog, MAX_SCHEDULED_RETRIES, User, UserMailLog, php_date};
 use crate::parity::PortOf;
@@ -70,9 +72,9 @@ const EXHAUSTED_ALLOWANCE_WORDINGS: [&str; 6] = [
 /// attempts 30 seconds apart.
 ///
 /// Every run is recorded in `banking_sync_logs`. A failure is classified: a rate limit backs the
-/// connection off without failing the job, a refused credential parks it for good (out of its
+/// connection off without failing the job, a refused credential hands it to the user (out of its
 /// scheduled retries), anything else fails the attempt and, on the last one, leaves the connection
-/// in Error, spending one of its scheduled retries unless the provider was only down.
+/// in Error, spending one of its scheduled retries unless the fault is the provider's or ours.
 // @parity job:App\Jobs\SyncBankingConnectionJob
 #[derive(Queueable, Serialize)]
 pub struct SyncBankingConnectionJob {
@@ -286,39 +288,31 @@ impl SyncRun {
             error_message: None::<String>,
             rate_limited_until: rate_limited_until,
             consecutive_sync_failures: 0,
+            // Syncing again is what ends a break: the next one emails anew.
+            action_required_reason: None::<BankingConnectionActionReason>,
         })
         .await?;
 
         self.log(BankingSyncLogStatus::Success, metadata).await
     }
 
-    /// Marks the connection expired and, the first time, asks the user to reconnect. An expected
-    /// step of a consent's life, not a failure.
+    /// Marks the connection expired and hands it to the user to reconnect: an expected step of a
+    /// consent's life, not a failure.
     async fn mark_expired(&mut self) -> laravel::Result<()> {
-        let should_notify = self.connection.status != BankingConnectionStatus::Expired;
-        let connection = &mut self.connection;
-        update!(connection {
-            status: BankingConnectionStatus::Expired,
-        })
-        .await?;
+        self.require_user_action(BankingConnectionActionReason::ConsentExpired, None)
+            .await?;
         tracing::info!(connection_id = %self.connection.id, "Banking connection expired, skipping sync");
-
-        if should_notify
-            && let Some(user) = &self.user
-            && user.can_receive_emails().await?
-        {
-            let mail = BankingConnectionExpiredEmail {
-                user: user.clone(),
-                banking_connection: self.connection.clone(),
-            };
-            mail::to((user.email.as_str(), user.name.as_str()))
-                .queue(mail)
-                .on_queue(EMAILS)
-                .await?;
-        }
 
         self.log(BankingSyncLogStatus::Skipped, json!({ "reason": "expired" }))
             .await
+    }
+
+    async fn require_user_action(
+        &mut self,
+        reason: BankingConnectionActionReason,
+        failure: Option<SyncFailure>,
+    ) -> laravel::Result<()> {
+        require_user_action(&mut self.connection, self.user.as_ref(), reason, failure).await
     }
 
     /// Classifies a failed run, records it, and leaves the connection as the classification says.
@@ -345,52 +339,76 @@ impl SyncRun {
         }
 
         self.log_failure(&error, context).await?;
-        let message = friendly_error_message(&error);
-        let connection = &mut self.connection;
 
         if is_auth_error {
-            // Out of the scheduled rotation until the user acts. Enable Banking doesn't mail the
-            // user about it (`notifiesOnAuthFailure()`): its consent is renewed by reconnecting.
-            update!(connection {
-                status: BankingConnectionStatus::Error,
-                error_message: Some(message),
-                consecutive_sync_failures: MAX_SCHEDULED_RETRIES + 1,
-            })
-            .await?;
-            if self.connection.provider != BankingProvider::EnableBanking
-                && let Some(user) = &self.user
-                && user.can_receive_emails().await?
-            {
-                let mail = BankingConnectionAuthFailedEmail {
-                    user: user.clone(),
-                    banking_connection: self.connection.clone(),
-                };
-                mail::to((user.email.as_str(), user.name.as_str()))
-                    .queue(mail)
-                    .on_queue(EMAILS)
-                    .await?;
-            }
+            // Out of the scheduled rotation until the user acts, one past the budget.
+            let refused = SyncFailure {
+                message: friendly_error_message(&error),
+                consecutive_failures: MAX_SCHEDULED_RETRIES + 1,
+            };
+            self.require_user_action(BankingConnectionActionReason::AuthFailed, Some(refused))
+                .await?;
             attempt.fail(error);
             return Ok(());
         }
-
         if self.attempt >= TRIES {
-            // A provider outage doesn't spend the connection's scheduled retries: running out of
-            // them drops it from every future sync, with no way back but reconnecting.
-            let failures = if is_transient {
-                connection.consecutive_sync_failures
-            } else {
-                connection.consecutive_sync_failures.saturating_add(1)
-            };
-            update!(connection {
-                status: BankingConnectionStatus::Error,
-                error_message: Some(message),
-                consecutive_sync_failures: failures,
-            })
-            .await?;
+            self.record_temporary_error(&error).await?;
         }
 
         Err(error)
+    }
+
+    /// Leaves the connection in Error after its last attempt. A provider outage doesn't spend the
+    /// scheduled retries, whose end drops the connection from every future sync; any other failure
+    /// spends one, and the last one hands the connection to the user. So does a bank that has kept
+    /// rejecting it for over a day, without spending the budget.
+    async fn record_temporary_error(&mut self, error: &laravel::Error) -> laravel::Result<()> {
+        let failed_before = self.connection.consecutive_sync_failures;
+        let ours_to_wait_out = is_not_the_users_to_fix(error);
+        let failure = SyncFailure {
+            message: friendly_error_message(error),
+            consecutive_failures: if ours_to_wait_out {
+                failed_before
+            } else {
+                failed_before.saturating_add(1)
+            },
+        };
+
+        if !ours_to_wait_out && failure.consecutive_failures >= MAX_SCHEDULED_RETRIES {
+            return self
+                .require_user_action(BankingConnectionActionReason::SyncKeepsFailing, Some(failure))
+                .await;
+        }
+        if self.bank_keeps_rejecting(error)? {
+            return self
+                .require_user_action(BankingConnectionActionReason::BankKeepsRejecting, Some(failure))
+                .await;
+        }
+
+        let connection = &mut self.connection;
+        update!(connection {
+            status: BankingConnectionStatus::Error,
+            error_message: Some(failure.message),
+            consecutive_sync_failures: failure.consecutive_failures,
+        })
+        .await?;
+
+        Ok(())
+    }
+
+    /// An Enable Banking connection whose bank has answered `ASPSP_ERROR` for over a day: the
+    /// session we hold with it is stuck, and only reconnecting replaces it. One already waiting on
+    /// the user keeps the reason it has.
+    fn bank_keeps_rejecting(&self, error: &laravel::Error) -> laravel::Result<bool> {
+        let Some(BankingError::Transient(failure)) = error.downcast_ref() else {
+            return Ok(false);
+        };
+        let day_ago = laravel::now().timestamp().checked_sub(24.hours())?;
+
+        Ok(failure.is_bank_connector_failure()
+            && self.connection.provider == BankingProvider::EnableBanking
+            && self.connection.broken_at.is_some_and(|broken_at| broken_at <= day_ago)
+            && !self.connection.requires_user_action())
     }
 
     /// The job's `failed()`: records a death `handle` didn't, and parks a syncable connection in
@@ -603,10 +621,18 @@ fn php_class(error: &laravel::Error) -> &'static str {
     "ErrorException"
 }
 
+/// An outage, or our own credentials refused: neither is the user's to fix.
+fn is_not_the_users_to_fix(error: &laravel::Error) -> bool {
+    matches!(
+        error.downcast_ref(),
+        Some(BankingError::Transient(_) | BankingError::AppAuthentication(_))
+    )
+}
+
 /// What to tell the user about a failed sync.
 fn friendly_error_message(error: &laravel::Error) -> String {
     let failure = error.downcast_ref::<BankingError>();
-    if failure.is_some_and(BankingError::is_transient) {
+    if is_not_the_users_to_fix(error) {
         return translate("The bank provider is temporarily unavailable. We will try syncing again later.");
     }
     let Some(status) = failure.and_then(BankingError::failed_reply).map(|reply| reply.status()) else {

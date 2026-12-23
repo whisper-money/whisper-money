@@ -1,24 +1,95 @@
-//! What the open-banking controllers share: `RepointSiblingConnections`,
-//! `DisconnectBankingConnection`, the `CreatesAccountsFromPending` and `HandlesSubscriptionGate`
+//! What the open-banking controllers and the sync job share: `RequireUserAction`,
+//! `RepointSiblingConnections`, `DisconnectBankingConnection`, the `CreatesAccountsFromPending` and `HandlesSubscriptionGate`
 //! concerns.
 
 use std::collections::HashMap;
 
 use laravel::db;
+use laravel::mail;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::config::subscriptions::Subscriptions;
-use crate::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
+use crate::enums::{BankingConnectionActionReason, BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use crate::jobs::banking::SyncBankingConnectionJob;
 use crate::locale::translate;
+use crate::mail::banking::BankingConnectionActionRequiredEmail;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, AccountBalance, Bank, BankingConnection, ProviderSession, Transaction, User};
+use crate::models::{
+    Account, AccountBalance, Bank, BankingConnection, MAX_SCHEDULED_RETRIES, ProviderSession, Transaction, User,
+};
+use crate::queue::EMAILS;
 use crate::services::account_user_currency;
 use crate::services::banking::account_name;
 use crate::services::banking::enable_banking::EnableBankingProvider;
 use crate::support::php_value;
+
+/// What a failed sync writes on its connection.
+pub struct SyncFailure {
+    pub message: String,
+    pub consecutive_failures: u8,
+}
+
+/// The one way a connection comes to need its owner: whatever broke it, it ends in the same state
+/// and the user hears about it the same way.
+///
+/// An errored connection also leaves the scheduled syncs, by spending what is left of its retry
+/// budget, unless its reason keeps it in. The email goes out once per break: a connection already
+/// waiting on the user keeps its reason current but is not emailed again until a successful sync or
+/// a reconnect clears it.
+///
+/// # Errors
+///
+/// Fails when the connection can't be written or the mail queued.
+pub async fn require_user_action(
+    connection: &mut BankingConnection,
+    owner: Option<&User>,
+    reason: BankingConnectionActionReason,
+    failure: Option<SyncFailure>,
+) -> laravel::Result<()> {
+    let is_new_break = connection.action_required_reason.is_none();
+    let (error_message, failures) = match failure {
+        Some(failure) => (Some(failure.message), failure.consecutive_failures),
+        None => (connection.error_message.clone(), connection.consecutive_sync_failures),
+    };
+    let failures = if reason.status() == BankingConnectionStatus::Error && reason.leaves_scheduled_rotation() {
+        failures.max(MAX_SCHEDULED_RETRIES)
+    } else {
+        failures
+    };
+    update!(connection {
+        status: reason.status(),
+        error_message: error_message,
+        consecutive_sync_failures: failures,
+        action_required_reason: Some(reason),
+    })
+    .await?;
+
+    if !is_new_break {
+        return Ok(());
+    }
+    tracing::info!(
+        context = ?serde_json::to_value(connection.log_context()).ok(),
+        reason = ?serde_json::to_value(reason).ok(),
+        "Banking connection requires user action"
+    );
+
+    if let Some(user) = owner
+        && user.can_receive_emails().await?
+    {
+        mail::to((user.email.as_str(), user.name.as_str()))
+            .queue(BankingConnectionActionRequiredEmail {
+                user: user.clone(),
+                banking_connection: connection.clone(),
+                reason,
+            })
+            .on_queue(EMAILS)
+            .await?;
+    }
+
+    Ok(())
+}
 
 /// Points the user's other connections to the same bank at a session that also covers their
 /// accounts, and answers the session's account uids those siblings now hold.
@@ -78,7 +149,8 @@ pub async fn repoint_sibling_connections(
                     .await?;
                 claimed.push(uid.clone());
             }
-            sibling.activate_with_session(&provider_session).await
+            let state_token = sibling.state_token.clone();
+            sibling.activate_with_session(&provider_session, state_token).await
         })
         .await?;
 

@@ -25,6 +25,7 @@ fn kind(error: &BankingError) -> Value {
             failure.provider_code,
             failure.operation,
         ]),
+        BankingError::AppAuthentication(failure) => json!(["our credentials", failure.status_code, failure.operation]),
         BankingError::ExpiredSession(_) => json!("expired"),
         BankingError::InaccessibleAccount(_) => json!("inaccessible"),
         BankingError::WrongPeriod(_) => json!("wrong_period"),
@@ -83,17 +84,17 @@ async fn account_failures_are_classified_as_the_sync_expects(_app: Application) 
         (
             "other 403",
             status(403, detail("SomethingElse")),
-            json!(["request", 403, "OP"]),
+            json!(["our credentials", 403, "OP"]),
         ),
         (
             "unknown 401",
             status(401, json!({ "error": "NOPE" })),
-            json!(["request", 401, "OP"]),
+            json!(["our credentials", 401, "OP"]),
         ),
         (
             "scalar detail",
             status(403, json!({ "detail": "PsuActionRequiredException" })),
-            json!(["request", 403, "OP"]),
+            json!(["our credentials", 403, "OP"]),
         ),
         (
             "not json",

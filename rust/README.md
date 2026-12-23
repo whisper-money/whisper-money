@@ -602,8 +602,8 @@ What the driver (`tests/Support/Parity/`) does in rust mode:
   one filled are truncated.
 - **Requests.** Sent with the test's headers, cookies and body (JSON, form fields or multipart
   uploads), plus `Sec-Fetch-Site: same-origin` in place of a CSRF token. Redirects aren't
-  followed unless the test asks for it, and a redirect to the Rust server's URL is rewritten to the
-  PHP app's `APP_URL`, so `assertRedirect()` compares like with like.
+  followed unless the test asks for it, and the Rust server's URL is rewritten to the PHP app's
+  `APP_URL` in a redirect and in the body, so a URL built with `route()` compares like with like.
 - **Sessions.** Each test starts with an empty cookie jar and a reset server (`/_test/reset`).
   `actingAs()` and `be()` call `/_test/login-as` and keep the session cookie it
   sets; only the session guard is supported. `Passport::actingAs()` is too: the driver issues the

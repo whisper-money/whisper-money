@@ -167,15 +167,7 @@ async fn create_session(code: &str, connection: Option<&mut BankingConnection>) 
 /// Points a connection that already has accounts at its new session and resyncs it.
 async fn complete_reconnect(connection: &mut BankingConnection, session: &Value) -> laravel::Result<Finish> {
     let provider_session: ProviderSession = serde_json::from_value(session.clone())?;
-    update!(connection {
-        session_id: Some(provider_session.session_id.clone()),
-        status: BankingConnectionStatus::Active,
-        valid_until: provider_session.access.valid_until,
-        error_message: None::<String>,
-        consecutive_sync_failures: 0,
-        state_token: None::<String>,
-    })
-    .await?;
+    connection.activate_with_session(&provider_session, None).await?;
 
     let sibling_uids = repoint_sibling_connections(connection, session).await?;
     refresh_account_ids(connection, session["accounts"].as_array(), &sibling_uids).await?;

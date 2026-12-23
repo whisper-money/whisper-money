@@ -9,9 +9,9 @@
 //! The breadcrumbs and feature flags PHP's SDK adds on its own are not sent. An error's type is
 //! Rust's, so its issues are new ones in Sentry.
 
-use std::collections::BTreeMap;
-use std::sync::{Arc, OnceLock};
-use std::time::{Duration, SystemTime};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::time::{Duration, Instant, SystemTime};
 
 use laravel::context::{self, Context};
 use laravel::http::Request;
@@ -163,6 +163,7 @@ pub struct ErrorTracker(Arc<OnceLock<Connection>>);
 struct Connection {
     client: Arc<Client>,
     sends_logs: bool,
+    app_refusals: HourlyRefusals,
 }
 
 impl Connection {
@@ -197,6 +198,7 @@ impl ErrorTracker {
             let _ = self.0.set(Connection {
                 client,
                 sends_logs: config.enable_logs,
+                app_refusals: HourlyRefusals::default(),
             });
         }
 
@@ -206,7 +208,7 @@ impl ErrorTracker {
     /// Sends an error the app reported, and its log line.
     pub fn report(&self, error: &laravel::Error) {
         let Some(connection) = self.0.get() else { return };
-        if is_expected(error) {
+        if is_expected(error) || !connection.app_refusals.lets_through(error) {
             return;
         }
 
@@ -258,6 +260,31 @@ impl ErrorTracker {
         LogLayer(self.clone())
             .with_filter(LevelFilter::INFO)
             .with_filter(targets)
+    }
+}
+
+/// Enable Banking refusing our own credentials, which every connection hits on every cycle while it
+/// lasts: one event an hour, by status and endpoint, so a stray refusal doesn't hide a different
+/// one. PHP counts them in the shared cache; here each process counts its own.
+#[derive(Default)]
+struct HourlyRefusals(Mutex<HashMap<(u16, Option<String>), Instant>>);
+
+impl HourlyRefusals {
+    fn lets_through(&self, error: &laravel::Error) -> bool {
+        let Some(BankingError::AppAuthentication(refusal)) = error.downcast_ref() else {
+            return true;
+        };
+        let mut reported = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let key = (refusal.status_code, refusal.operation.clone());
+        if reported
+            .get(&key)
+            .is_some_and(|at| at.elapsed() < Duration::from_secs(3600))
+        {
+            return false;
+        }
+        reported.insert(key, Instant::now());
+
+        true
     }
 }
 
@@ -398,6 +425,27 @@ pub fn is_expected(error: &laravel::Error) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::services::banking::AppAuthenticationFailure;
+
+    #[test]
+    fn our_credentials_refused_are_reported_once_an_hour_by_status_and_endpoint() {
+        let refusals = HourlyRefusals::default();
+        let refused = |status_code, operation: &str| {
+            laravel::Error::from(BankingError::AppAuthentication(AppAuthenticationFailure {
+                status_code,
+                operation: Some(operation.to_owned()),
+                path: format!("/accounts/{{id}}/{operation}"),
+                response: None,
+            }))
+        };
+
+        assert!(refusals.lets_through(&refused(401, "transactions")));
+        assert!(!refusals.lets_through(&refused(401, "transactions")));
+        assert!(refusals.lets_through(&refused(403, "transactions")));
+        assert!(refusals.lets_through(&refused(401, "balances")));
+        assert!(refusals.lets_through(&laravel::Error::msg("anything else")));
+        assert!(refusals.lets_through(&laravel::Error::msg("anything else")));
+    }
 
     #[test]
     fn the_command_is_the_first_argument_that_is_not_an_option() {

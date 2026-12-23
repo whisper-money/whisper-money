@@ -26,6 +26,7 @@
  *         > rust/tests/fixtures/connection-credentials-by-php.json
  */
 
+use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
 use App\Enums\BankingProvider;
 use App\Jobs\SyncBankingConnectionJob;
@@ -224,6 +225,8 @@ $effects = fn (array $connectionIds): array => BankingConnection::withTrashed()-
         'status' => $connection->status->value,
         'error_message' => $connection->error_message,
         'consecutive_sync_failures' => (int) $connection->consecutive_sync_failures,
+        'broken_at' => $connection->broken_at?->toDateTimeString(),
+        'action_required_reason' => $connection->action_required_reason,
         'ledger_synced_until' => $connection->ledger_synced_until?->format('Y-m-d H:i:s'),
     ])->all();
 
@@ -271,6 +274,8 @@ foreach ($groups as $group) {
                 'status' => $pick([...BankingConnectionStatus::cases(), BankingConnectionStatus::Error, BankingConnectionStatus::Error, BankingConnectionStatus::Active]),
                 'error_message' => $maybe(50) ? 'Authentication failed.' : null,
                 'consecutive_sync_failures' => $pick([0, 1, 3, 4]),
+                'broken_at' => $maybe(40) ? now()->subDays(2) : null,
+                'action_required_reason' => $maybe(40) ? $pick(BankingConnectionActionReason::cases()) : null,
                 'ledger_synced_until' => $maybe(40) ? now()->subDays(3) : null,
             ]);
             if ($maybe(6)) {

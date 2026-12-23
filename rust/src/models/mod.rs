@@ -71,8 +71,8 @@ pub use api_request::{ApiRequest, ApiRequestFactory};
 pub use automation_rule::{AutomationRule, AutomationRuleFactory, AutomationRulePolicy};
 pub use bank::{Bank, BankFactory};
 pub use banking_connection::{
-    BankingConnection, BankingConnectionFactory, EXPIRY_WARNING_DAYS, MAX_SCHEDULED_RETRIES, ProviderSession,
-    ProviderSessionAccess,
+    ABANDONED_RECONNECT_GRACE_MINUTES, BankingConnection, BankingConnectionFactory, ConnectionHealth,
+    EXPIRY_WARNING_DAYS, MAX_SCHEDULED_RETRIES, ProviderSession, ProviderSessionAccess,
 };
 pub use banking_sync_log::BankingSyncLog;
 pub use budget::{Budget, BudgetFactory, BudgetPolicy};

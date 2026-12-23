@@ -66,13 +66,19 @@ fn seen(response: &laravel::testing::TestResponse) -> Value {
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect();
         let mut props = props;
+        if let Some(connection) = props.get_mut("connection").and_then(Value::as_object_mut) {
+            connection.shift_remove("broken_at");
+        }
         if let Some(Value::Array(connections)) = props.get_mut("connections") {
             for connection in connections {
                 // Recorded before the page had them: `open_banking_connections.rs` covers them until
-                // the connections' health is ported and this is recorded again.
+                // the bank's session check (#1538) is ported and this is recorded again.
                 if let Some(connection) = connection.as_object_mut() {
                     connection.retain(|key, _| {
-                        !matches!(key.as_str(), "requires_action" | "action_reason" | "required_action")
+                        !matches!(
+                            key.as_str(),
+                            "requires_action" | "action_reason" | "required_action" | "broken_at"
+                        )
                     });
                 }
                 if is_the_next_scheduled_run(&connection["next_sync_attempt_at"]) {

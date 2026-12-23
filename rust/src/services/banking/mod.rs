@@ -36,6 +36,9 @@ pub enum BankingError {
     /// The provider serves nothing more until the user authorizes the connection again:
     /// `ExpiredBankingSessionException`.
     ExpiredSession(String),
+    /// Enable Banking refused our application's own credentials:
+    /// `EnableBankingAppAuthenticationException`.
+    AppAuthentication(AppAuthenticationFailure),
     /// One account is no longer reachable: `InaccessibleBankAccountException`.
     InaccessibleAccount(String),
     /// The bank refused the transactions window as too wide: `WrongTransactionsPeriodException`.
@@ -121,6 +124,19 @@ pub struct TransientFailure {
     pub response: Option<Box<Response>>,
 }
 
+/// A 401 or 403 of Enable Banking that names no session or bank-side reason: what was rejected is
+/// the token signed with our app key. Not a `RequestException`, whose 401 the sync job blames on the
+/// user, and reported (once an hour), since nothing retries it away.
+#[derive(Clone, Debug)]
+pub struct AppAuthenticationFailure {
+    pub status_code: u16,
+    /// The last part of the path that isn't an id: `transactions`, `balances`, `sessions`.
+    pub operation: Option<String>,
+    /// The path asked for, without its ids.
+    pub path: String,
+    pub response: Option<Box<Response>>,
+}
+
 impl BankingError {
     pub(crate) fn transient(
         provider: &str,
@@ -164,6 +180,7 @@ impl BankingError {
     pub fn underlying_reply(&self) -> Option<FailedReply<'_>> {
         match self {
             Self::Transient(failure) => failure.response.as_deref().map(FailedReply::Sent),
+            Self::AppAuthentication(failure) => failure.response.as_deref().map(FailedReply::Sent),
             _ => self.failed_reply(),
         }
     }
@@ -174,6 +191,7 @@ impl BankingError {
     pub fn operation(&self) -> Option<&str> {
         match self {
             Self::Transient(failure) => failure.operation.as_deref(),
+            Self::AppAuthentication(failure) => failure.operation.as_deref(),
             Self::Request { operation, .. } => Some(operation),
             _ => None,
         }
@@ -185,6 +203,7 @@ impl BankingError {
         match self {
             Self::Transient(_) => "App\\Exceptions\\Banking\\TransientBankingProviderException",
             Self::ExpiredSession(_) => "App\\Exceptions\\Banking\\ExpiredBankingSessionException",
+            Self::AppAuthentication(_) => "App\\Exceptions\\Banking\\EnableBankingAppAuthenticationException",
             Self::InaccessibleAccount(_) => "App\\Exceptions\\Banking\\InaccessibleBankAccountException",
             Self::WrongPeriod(_) => "App\\Exceptions\\Banking\\WrongTransactionsPeriodException",
             Self::Request { .. } => "App\\Exceptions\\Banking\\BankingRequestException",
@@ -205,6 +224,12 @@ impl BankingError {
 }
 
 impl TransientFailure {
+    /// Whether the bank behind the provider failed (`400 ASPSP_ERROR`), rather than the provider.
+    #[must_use]
+    pub fn is_bank_connector_failure(&self) -> bool {
+        self.provider_code.as_deref() == Some("ASPSP_ERROR")
+    }
+
     /// What to tell a user who was waiting on the provider when it failed: the outage is not
     /// theirs to fix, only to wait out.
     #[must_use]
@@ -217,6 +242,11 @@ impl fmt::Display for BankingError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Transient(failure) => formatter.write_str(&failure.message),
+            Self::AppAuthentication(failure) => write!(
+                formatter,
+                "EnableBanking rejected our application's credentials with {} on {}.",
+                failure.status_code, failure.path
+            ),
             Self::ExpiredSession(message)
             | Self::InaccessibleAccount(message)
             | Self::WrongPeriod(message)

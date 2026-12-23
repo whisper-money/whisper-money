@@ -46051,9 +46051,11 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the run's outcome, state and mails against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::a non-final attempt refused with our credentials changes nothing on the connection yet",
@@ -46064,9 +46066,11 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the run's outcome, state and mails against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::a transactions refusal on a session the bank no longer authorizes is the user's consent after all",
@@ -46077,9 +46081,11 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the run's outcome, state and mails against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::an expired session still asks the user to reconnect",
@@ -46090,9 +46096,11 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the run's outcome, state and mails against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::our credentials being refused is reported, once an hour however many connections hit it",
@@ -46101,9 +46109,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/src/services/error_tracking.rs; same limit, per process"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "services::error_tracking::tests::our_credentials_refused_are_reported_once_an_hour_by_status_and_endpoint"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::our credentials refused on every call leave the connection retrying quietly and tell us, not the user",
@@ -46114,9 +46124,11 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the run's outcome, state and mails against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::our credentials refused on the balances call alone do not expire the connection when the session cannot be read",
@@ -46127,9 +46139,11 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the run's outcome, state and mails against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::our credentials refused on the transactions call alone are not charged to the user",
@@ -46140,9 +46154,11 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the run's outcome, state and mails against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a bank with no budget configured paginates to the end as before",
@@ -46405,9 +46421,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/enable_banking_provider.rs; the unnamed 401s and 403s"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "account_failures_are_classified_as_the_sync_expects"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a 422 the bank did not raise about the period stays an application error",
@@ -47471,9 +47489,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: connections a bank has rejected for hours and days, over several runs"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::a bank that keeps rejecting the connection for over a day hands it to the user and keeps retrying",
@@ -47483,9 +47503,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: connections a bank has rejected for hours and days, over several runs"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::a connection already parked for another reason keeps it",
@@ -47495,9 +47517,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: connections a bank has rejected for hours and days, over several runs"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::a manual retry the bank rejects again leaves the connection with its owner, without a second email",
@@ -47519,9 +47543,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: connections a bank has rejected for hours and days, over several runs"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::reconnecting clears the flag",
@@ -47530,9 +47556,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/open_banking_authorization.rs; the callback of a reconnect clears it"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
     },
     {
         "id": "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::the next rejection of a flagged connection does not email again",
@@ -47542,9 +47570,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: connections a bank has rejected for hours and days, over several runs"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/RecalculateHistoricalBalancesJobTest.php::an import of many rows collapses into a single queued rebuild",
@@ -47605,9 +47635,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/banking_connections.rs; one mail per break"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "a_break_mails_the_owner_once_until_the_connection_works_again"
     },
     {
         "id": "tests/Feature/OpenBanking/RequireUserActionTest.php::a connection already waiting on the user is not emailed again",
@@ -47616,9 +47648,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/banking_connections.rs; one mail per break"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "a_break_mails_the_owner_once_until_the_connection_works_again"
     },
     {
         "id": "tests/Feature/OpenBanking/RequireUserActionTest.php::a connection handed to the user leaves the scheduled rotation",
@@ -47638,9 +47672,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/banking_connections.rs; same states"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "a_connection_broken_before_reasons_were_recorded_reads_its_own_off_its_state"
     },
     {
         "id": "tests/Feature/OpenBanking/RequireUserActionTest.php::a connection that synced again is emailed when it breaks again",
@@ -47649,20 +47685,23 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/banking_connections.rs; one mail per break"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "a_break_mails_the_owner_once_until_the_connection_works_again"
     },
     {
         "id": "tests/Feature/OpenBanking/RequireUserActionTest.php::a manual retry that fails again does not email a second time",
         "file": "tests/Feature/OpenBanking/RequireUserActionTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "needs-hook:Queue::fake"
+            "needs-hook:Queue::fake",
+            "override: mails from inside the PHP process; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_break_mails_the_owner_once_until_the_connection_works_again"
     },
     {
         "id": "tests/Feature/OpenBanking/RequireUserActionTest.php::a provider outage on the last scheduled retry tells the user nothing",
@@ -47672,9 +47711,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: random retry budgets, failures and suppressed owners"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/RequireUserActionTest.php::a sync that spends the last scheduled retry hands the connection to the user",
@@ -47684,9 +47725,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: random retry budgets, failures and suppressed owners"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/RequireUserActionTest.php::every reason leaves the connection in the status its notices read",
@@ -47706,9 +47749,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the mail for every reason, bank and API-key provider, in every language"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banking_mails_render_as_php_renders_them"
     },
     {
         "id": "tests/Feature/OpenBanking/RequireUserActionTest.php::the connections page carries the action-required flag for every connection",
@@ -47727,9 +47772,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the mail for every reason, bank and API-key provider, in every language"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banking_mails_render_as_php_renders_them"
     },
     {
         "id": "tests/Feature/OpenBanking/RequireUserActionTest.php::the migration gives connections already waiting on the user the reason the job would have recorded",
@@ -47749,9 +47796,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/banking_connections.rs; both asserted per state"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banking_connections_requiring_user_action"
     },
     {
         "id": "tests/Feature/OpenBanking/RequireUserActionTest.php::the state is set even when the owner cannot receive email",
@@ -47760,9 +47809,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: random retry budgets, failures and suppressed owners"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a balance call refused with an auth error expires a consent the session no longer authorizes",
@@ -47772,9 +47823,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the same replies and earlier runs, against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a balance call refused with an auth error stays a warning while the session is not known to be gone",
@@ -47784,9 +47837,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the same replies and earlier runs, against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a bank transaction the user moved forward does not shrink the next window",
@@ -47810,9 +47865,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the same replies and earlier runs, against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a consent that served nothing for two days of scheduled runs is expired",
@@ -47822,9 +47879,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the same replies and earlier runs, against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a failing balance call does not fail the whole sync",
@@ -47873,9 +47932,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the same replies and earlier runs, against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a rate limited balance call keeps the transactions and still backs off",
@@ -47912,9 +47973,11 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: refused API keys on first and last attempts"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_indexa_capital_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a run that served nothing is recorded as such and kept while the streak is short",
@@ -47924,9 +47987,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the same replies and earlier runs, against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a spent access allowance backs off until the day rolls over",
@@ -47958,9 +48023,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the same replies and earlier runs, against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::an account with bank transactions syncs from the watermark instead of a year back",
@@ -47998,9 +48065,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the same replies and earlier runs, against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::an expired session during the balance call is not swallowed",
@@ -48024,9 +48093,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the same replies and earlier runs, against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::api key connections do not expire",
@@ -48255,9 +48326,11 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the same replies and earlier runs, against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::does not report MaxAttemptsExceededException raised for SyncBankingConnectionJob",
@@ -48420,9 +48493,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the same replies and earlier runs, against PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::rate limit backoff honours Retry-After header",
@@ -50677,6 +50752,16 @@
     },
     {
         "id": "tests/Feature/Parity/RemoteDriverTest.php::response > it points redirects at the PHP app URL",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::response > it points the URLs of a body at the PHP app URL, escaped slashes or not",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
         "suite": "Feature",
         "class": "in-process",

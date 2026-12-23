@@ -26,18 +26,20 @@
  *         > rust/tests/fixtures/banking-sync-job-by-php.json
  */
 
+use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
+use App\Enums\BankingSyncLogStatus;
 use App\Enums\BankingSyncTrigger;
 use App\Enums\TransactionSource;
 use App\Events\TransactionCreated;
 use App\Jobs\SendDailyBankTransactionsSyncedEmailJob;
 use App\Jobs\SyncBankingConnectionJob;
-use App\Mail\BankingConnectionAuthFailedEmail;
-use App\Mail\BankingConnectionExpiredEmail;
+use App\Mail\BankingConnectionActionRequiredEmail;
 use App\Models\Account;
 use App\Models\AccountBalance;
 use App\Models\Bank;
 use App\Models\BankingConnection;
+use App\Models\BankingSyncLog;
 use App\Models\SuppressedEmailAddress;
 use App\Models\Transaction;
 use App\Models\User;
@@ -157,6 +159,37 @@ $answer = function (array $pool, array $uids) use ($pick, $maybe, $day): array {
     ]);
 };
 
+/**
+ * A run aimed at the consent's health, account by account: balances refused by the bank's connector
+ * with nothing to import (a silent run), our credentials refused with the session read after, or the
+ * bank's connector failing the transactions too.
+ */
+$healthRun = function (int $accounts, bool $rejected) use ($pick): array {
+    $reply = fn (int $status, array $json): array => ['kind' => 'status', 'status' => $status, 'json' => $json];
+    $connectorFailure = $reply(400, ['code' => 400, 'message' => 'Error interacting with ASPSP', 'error' => 'ASPSP_ERROR']);
+    $empty = $reply(200, ['transactions' => []]);
+    $refusal = $pick([$reply(401, ['error' => 'UNAUTHORIZED']), $reply(403, ['message' => 'Forbidden'])]);
+    $session = $pick([
+        $reply(200, ['status' => 'AUTHORIZED', 'accounts' => []]),
+        $reply(200, ['status' => 'EXPIRED', 'accounts' => []]),
+        $reply(200, ['status' => 'REVOKED']),
+        $reply(200, ['status' => null]),
+        $reply(200, ['accounts' => []]),
+        $reply(401, ['message' => 'Unauthorized']),
+        $reply(404, []),
+    ]);
+    $perAccount = $rejected ? [$connectorFailure, $connectorFailure, $connectorFailure] : $pick([
+        [$connectorFailure, $empty],
+        [$connectorFailure, $empty],
+        [$connectorFailure, $empty],
+        [$refusal, $session, $empty],
+        [$connectorFailure, $refusal, $session],
+        [$connectorFailure, $connectorFailure, $connectorFailure],
+    ]);
+
+    return array_merge(...array_fill(0, $accounts, $perAccount));
+};
+
 /** The class a run threw, as the sync logs name it. */
 $classOf = fn (?Throwable $error): ?string => $error === null ? null : get_class($error);
 
@@ -190,14 +223,15 @@ $effects = function (BankingConnection $connection, User $user) use ($syncLogs):
             'error_message' => $row->error_message,
             'rate_limited_until' => $row->rate_limited_until,
             'consecutive_sync_failures' => (int) $row->consecutive_sync_failures,
+            'broken_at' => $row->broken_at,
+            'action_required_reason' => $row->action_required_reason,
             'last_synced_at' => $row->last_synced_at,
             'bank_transactions_email_cutoff_at' => $row->bank_transactions_email_cutoff_at,
         ],
         'sync_logs' => $syncLogs($connection),
         'accounts' => $accounts,
-        'mails' => collect([BankingConnectionExpiredEmail::class, BankingConnectionAuthFailedEmail::class])
-            ->flatMap(fn (string $class) => Mail::queued($class, fn ($mail): bool => $mail->bankingConnection->id === $connection->id)
-                ->map(fn ($mail): array => [class_basename($class), $mail->to[0]['address'] ?? null, $mail->bankingConnection->status->value]))
+        'mails' => Mail::queued(BankingConnectionActionRequiredEmail::class, fn ($mail): bool => $mail->bankingConnection->id === $connection->id)
+            ->map(fn ($mail): array => [class_basename($mail), $mail->to[0]['address'] ?? null, $mail->bankingConnection->status->value, $mail->reason->value])
             ->values()->all(),
         'digests' => Queue::pushed(SendDailyBankTransactionsSyncedEmailJob::class, fn ($job): bool => $job->user->id === $user->id)
             ->map(fn ($job): string => $job->reportDate)->values()->all(),
@@ -231,7 +265,18 @@ for ($number = 1; $number <= 400; $number++) {
         'rate_limited_until' => $pick([null, null, null, null, null, null, now()->subHour(), now()->addHours(2)]),
         'consecutive_sync_failures' => $pick([0, 0, 0, 1, 2, 3]),
         'error_message' => $maybe(20) ? 'Old error' : null,
+        'broken_at' => $pick([null, null, now()->subHours(3), now()->subDay(), now()->subDays(4)]),
+        'action_required_reason' => $maybe(20) ? $pick(BankingConnectionActionReason::cases()) : null,
         'bank_transactions_email_cutoff_at' => $maybe(20) ? now()->subDays(3) : null,
+        // One in ten starts as a connection its bank may have been rejecting for over a day.
+        ...($number % 10 === 0 ? [
+            'status' => BankingConnectionStatus::Error,
+            'valid_until' => now()->addDays(60),
+            'rate_limited_until' => null,
+            'consecutive_sync_failures' => $pick([0, 1, 2]),
+            'broken_at' => $pick([now()->subHours(3), now()->subDay(), now()->subDays(4)]),
+            'action_required_reason' => null,
+        ] : []),
     ]);
 
     $pool = array_map(fn (int $index): array => $transaction($number * 100 + $index), range(1, mt_rand(3, 8)));
@@ -274,6 +319,35 @@ for ($number = 1; $number <= 400; $number++) {
             ])->id;
         }
     }
+    // Earlier runs, six hours apart: mostly the streak of silent ones that expires a consent, some
+    // with a run in it that breaks the streak.
+    if ($maybe(45)) {
+        $broken = $maybe(35) ? mt_rand(1, 7) : null;
+        foreach (range($pick([7, 7, 7, 6, 9]), 1) as $ago) {
+            $breaks = $ago === $broken;
+            $change = $breaks ? $pick(['failed', 'manual', 'reconnect', 'expired', 'served', 'unknown', 'skipped', 'old']) : null;
+            BankingSyncLog::query()->create([
+                'banking_connection_id' => $connection->id,
+                'status' => match ($change) {
+                    'failed' => BankingSyncLogStatus::Failed,
+                    'expired', 'skipped' => BankingSyncLogStatus::Skipped,
+                    default => BankingSyncLogStatus::Success,
+                },
+                'attempt' => 1,
+                'duration_ms' => 900,
+                'metadata' => [
+                    'trigger' => in_array($change, ['manual', 'reconnect'], true) ? $change : 'scheduled',
+                    ...match ($change) {
+                        'expired' => ['reason' => 'expired'],
+                        'skipped' => ['reason' => 'rate_limited'],
+                        'unknown' => [],
+                        default => ['served_nothing' => $change !== 'served'],
+                    },
+                ],
+                'created_at' => $change === 'old' ? now()->subDays(4) : now()->subHours(6 * $ago),
+            ]);
+        }
+    }
     if ($maybe(5)) {
         $user->delete();
     }
@@ -290,6 +364,11 @@ for ($number = 1; $number <= 400; $number++) {
         $insert('transactions', 'id', $transactionIds),
         $insert('account_balances', 'id', $balanceIds),
     ]));
+    // Without their ids: the replay's own runs take ids from the same sequence.
+    foreach (DB::table('banking_sync_logs')->where('banking_connection_id', $connection->id)->orderBy('id')->get() as $log) {
+        $sql[] = 'INSERT INTO `banking_sync_logs` (`banking_connection_id`, `status`, `attempt`, `duration_ms`, `metadata`, `created_at`) VALUES ('
+            .implode(', ', array_map(fn (mixed $value): string => DB::getPdo()->quote((string) $value), [$log->banking_connection_id, $log->status, $log->attempt, $log->duration_ms, $log->metadata, $log->created_at])).')';
+    }
 
     $steps = [];
     foreach (range(1, mt_rand(1, 4)) as $count) {
@@ -300,7 +379,13 @@ for ($number = 1; $number <= 400; $number++) {
             'full_sync' => $maybe(15),
             'trigger' => $pick([BankingSyncTrigger::Scheduled, BankingSyncTrigger::Manual, BankingSyncTrigger::Command])->value,
         ];
-        $answers = $planned = array_map(fn (): array => $answer($pool, $uids), range(1, $pick([1, 2, 3, 5, 8])));
+        $rejected = $number % 10 === 0 && $count === 1;
+        if ($rejected) {
+            $run = [...$run, 'kind' => 'handle', 'attempt' => 2, 'full_sync' => false];
+        }
+        $answers = $planned = $rejected || $maybe(40)
+            ? $healthRun(count(array_filter($uids, fn (string $uid): bool => $uid !== 'none')) ?: 1, $rejected)
+            : array_map(fn (): array => $answer($pool, $uids), range(1, $pick([1, 2, 3, 5, 8])));
         $job = (new SyncBankingConnectionJob(BankingConnection::withTrashed()->find($connection->id), $run['full_sync'], BankingSyncTrigger::from($run['trigger'])))
             ->withFakeQueueInteractions();
         $job->job->attempts = $run['attempt'];

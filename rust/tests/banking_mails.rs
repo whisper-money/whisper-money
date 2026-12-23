@@ -3,9 +3,10 @@
 //! `fixtures/banking-mails-by-php.php` rendered them.
 
 use app::mail::banking::{
-    BankTransactionsSyncedEmail, BrokenBankLogosReportEmail, ClearedLogo, EnableBankingConnectionsCancelledEmail,
+    BankTransactionsSyncedEmail, BankingConnectionActionRequiredEmail, BrokenBankLogosReportEmail, ClearedLogo,
+    EnableBankingConnectionsCancelledEmail,
 };
-use app::models::User;
+use app::models::{BankingConnection, User};
 use laravel::mail::{self, Mailable};
 use laravel::model::update;
 use laravel::testing::prelude::*;
@@ -33,8 +34,9 @@ async fn banking_mails_render_as_php_renders_them(app: Application) -> laravel::
     app.travel_to("2026-06-01T12:00:00Z".parse::<Timestamp>()?);
     let fixture: Value = serde_json::from_str(include_str!("fixtures/banking-mails-by-php.json"))?;
     let mut user = User::factory().create().await?;
+    let connection = BankingConnection::factory().create().await?;
     let cases = fixture["cases"].as_array().expect("cases");
-    assert_eq!(cases.len(), 14);
+    assert_eq!(cases.len(), 38);
 
     for case in cases {
         let locale = case["locale"].as_str().expect("a locale");
@@ -44,6 +46,19 @@ async fn banking_mails_render_as_php_renders_them(app: Application) -> laravel::
         })
         .await?;
         let (subject, html, text) = match case["mail"].as_str() {
+            Some("action_required") => {
+                let banking_connection = BankingConnection {
+                    id: case["connection"].as_str().expect("an id").parse()?,
+                    aspsp_name: "Banco & Uno".to_owned(),
+                    provider: serde_json::from_value(case["provider"].clone())?,
+                    ..connection.clone()
+                };
+                rendered(BankingConnectionActionRequiredEmail {
+                    user: user.clone(),
+                    banking_connection,
+                    reason: serde_json::from_value(case["reason"].clone())?,
+                })?
+            }
             Some("cancelled") => rendered(EnableBankingConnectionsCancelledEmail {
                 user: user.clone(),
                 removed_connections_count: case["count"].as_i64().expect("a count"),

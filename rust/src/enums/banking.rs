@@ -16,6 +16,57 @@ pub enum BankingConnectionStatus {
     Error,
 }
 
+/// Why a bank connection stopped syncing until its owner acts, stored in
+/// `banking_connections.action_required_reason`. Only failures the user has to fix land here; an
+/// outage our retries ride out never does.
+// @parity enum:App\Enums\BankingConnectionActionReason
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+pub enum BankingConnectionActionReason {
+    /// The consent the bank granted ran out, or the bank ended the session.
+    #[serde(rename = "consent_expired")]
+    ConsentExpired,
+    /// The provider rejected the connection's credentials.
+    #[serde(rename = "auth_failed")]
+    AuthFailed,
+    /// The sync failed for every scheduled retry, which have now run out.
+    #[serde(rename = "sync_failing")]
+    SyncKeepsFailing,
+    /// The bank has answered every sync with an error for over a day while syncing its other
+    /// customers: the session we hold with it is stuck, and reconnecting starts a new one.
+    #[serde(rename = "bank_rejecting")]
+    BankKeepsRejecting,
+}
+
+impl BankingConnectionActionReason {
+    /// The status the connection is left in.
+    #[must_use]
+    pub const fn status(self) -> BankingConnectionStatus {
+        match self {
+            Self::ConsentExpired => BankingConnectionStatus::Expired,
+            Self::AuthFailed | Self::SyncKeepsFailing | Self::BankKeepsRejecting => BankingConnectionStatus::Error,
+        }
+    }
+
+    /// The reasons that hand the connection to the user and still keep it in the scheduled syncs: a
+    /// bank that keeps rejecting may recover before the user gets round to reconnecting.
+    pub const STAYING_IN_SCHEDULED_ROTATION: [Self; 1] = [Self::BankKeepsRejecting];
+
+    #[must_use]
+    pub fn leaves_scheduled_rotation(self) -> bool {
+        !Self::STAYING_IN_SCHEDULED_ROTATION.contains(&self)
+    }
+}
+
+/// What the user does to bring a connection that needs them back: renew the consent at the bank, or
+/// paste new API credentials.
+// @parity enum:App\Enums\BankingConnectionUserAction
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BankingConnectionUserAction {
+    Reconnect,
+    UpdateCredentials,
+}
+
 /// How one sync attempt ended, stored in `banking_sync_logs.status`.
 // @parity enum:App\Enums\BankingSyncLogStatus
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -194,6 +245,16 @@ impl BankingProvider {
     #[must_use]
     pub const fn uses_api_key(self) -> bool {
         !matches!(self, Self::EnableBanking)
+    }
+
+    /// What the user does to bring back a connection through this provider when it needs them.
+    #[must_use]
+    pub const fn user_action(self) -> BankingConnectionUserAction {
+        if self.uses_api_key() {
+            BankingConnectionUserAction::UpdateCredentials
+        } else {
+            BankingConnectionUserAction::Reconnect
+        }
     }
 
     /// Whether a bank is on our curated beta list.

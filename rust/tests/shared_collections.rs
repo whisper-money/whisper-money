@@ -2,8 +2,9 @@
 //! `tests/Feature/SharedCollectionPropsTest.php` and the bank connection cases of
 //! `InertiaSharedDataTest.php`.
 
-use app::enums::{AccountType, BankingProvider};
+use app::enums::{AccountType, BankingConnectionActionReason, BankingProvider};
 use app::models::{Account, AutomationRule, BankingConnection, Category, Label, User};
+use laravel::db::{self, col};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
@@ -214,7 +215,32 @@ async fn bank_connection_issues_list_expired_and_stuck_connections_with_a_way_to
         consecutive_sync_failures: 3,
     })
     .await?;
-    // Healthy, still retrying, and another user's: none of them asks for a reconnect.
+    let rejected = create!(BankingConnection::factory()
+    .requiring_user_action(BankingConnectionActionReason::BankKeepsRejecting) {
+        user_id: user.id, aspsp_name: "Unicaja",
+    })
+    .await?;
+    // The notice never reads the credentials: one it can't decrypt doesn't take every page down.
+    db::table("banking_connections")
+        .filter(col("id").eq(api_key_failed.id))
+        .update(db::values! { api_token: "not-encrypted" })
+        .await?;
+    let left_at_the_bank = create!(BankingConnection::factory().pending() {
+        user_id: user.id,
+        aspsp_name: "Zurich",
+        broken_at: Some(laravel::now().timestamp() - 48.hours()),
+        updated_at: Some(laravel::now().timestamp() - 6.minutes()),
+    })
+    .await?;
+    // Reconnecting right now, healthy, still retrying, and another user's: none of them asks for it.
+    create!(BankingConnection::factory().pending() {
+        user_id: user.id, broken_at: Some(laravel::now().timestamp() - 48.hours()),
+    })
+    .await?;
+    create!(BankingConnection::factory().pending() {
+        user_id: user.id, updated_at: Some(laravel::now().timestamp() - 1.hour()),
+    })
+    .await?;
     create!(BankingConnection::factory() { user_id: user.id, valid_until: Some(laravel::now().timestamp() + 24.hours()) }).await?;
     create!(BankingConnection::factory().error() { user_id: user.id, consecutive_sync_failures: 2 }).await?;
     BankingConnection::factory().expired().create().await?;
@@ -227,18 +253,25 @@ async fn bank_connection_issues_list_expired_and_stuck_connections_with_a_way_to
         .acting_as(&user)
         .await
         .assert_inertia()
-        .has_count("bankConnectionIssues", 4)
+        .has_count("bankConnectionIssues", 6)
         .equals("bankConnectionIssues.0.id", flagged_expired.id.to_string())
-        .equals("bankConnectionIssues.0.reason", "expired")
+        .equals("bankConnectionIssues.0.reason", "consent_expired")
         .equals("bankConnectionIssues.1.id", out_of_retries.id.to_string())
-        .equals("bankConnectionIssues.1.reason", "error")
+        .equals("bankConnectionIssues.1.reason", "auth_failed")
+        .equals("bankConnectionIssues.1.action", "reconnect")
         .equals("bankConnectionIssues.1.reconnect_url", reconnect(&out_of_retries))
         .equals("bankConnectionIssues.2.id", api_key_failed.id.to_string())
         .equals("bankConnectionIssues.2.provider", "kraken")
+        .equals("bankConnectionIssues.2.reason", "sync_failing")
+        .equals("bankConnectionIssues.2.action", "update_credentials")
         .equals("bankConnectionIssues.2.reconnect_url", Value::Null)
         .equals("bankConnectionIssues.3.id", consent_lapsed.id.to_string())
-        .equals("bankConnectionIssues.3.reason", "expired")
-        .equals("bankConnectionIssues.3.reconnect_url", reconnect(&consent_lapsed));
+        .equals("bankConnectionIssues.3.reason", "consent_expired")
+        .equals("bankConnectionIssues.3.reconnect_url", reconnect(&consent_lapsed))
+        .equals("bankConnectionIssues.4.id", rejected.id.to_string())
+        .equals("bankConnectionIssues.4.reason", "bank_rejecting")
+        .equals("bankConnectionIssues.5.id", left_at_the_bank.id.to_string())
+        .equals("bankConnectionIssues.5.reason", "consent_expired");
 
     Ok(())
 }
