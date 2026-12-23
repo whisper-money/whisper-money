@@ -277,3 +277,32 @@ async fn the_runs_match_php_over_random_input(app: Application) -> laravel::Resu
 
     Ok(())
 }
+
+/// The page offers what a run can start: each line is a command of this app.
+#[laravel::test(app = admin_app)]
+async fn every_curated_command_exists(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let mut groups = Value::Null;
+    app.get("/admin/commands")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .satisfies("commands", |commands: Value| {
+            groups = commands;
+            true
+        });
+
+    let lines: Vec<&String> = groups
+        .as_object()
+        .expect("the groups")
+        .values()
+        .flat_map(|commands| commands.as_object().expect("a group").keys())
+        .collect();
+    assert_eq!(lines.len(), 18);
+    for line in lines {
+        let name = line.split(' ').next().unwrap_or_default();
+        app.command(&format!("{name} --help")).await.assert_successful();
+    }
+
+    Ok(())
+}

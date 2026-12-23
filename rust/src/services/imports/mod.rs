@@ -17,6 +17,7 @@ pub mod undoer;
 pub mod wiper;
 
 use laravel::time::{Timestamp, ToSpan};
+use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::enums::{ImportAiStatus, ImportMode, ImportStage, ImportStatus};
@@ -25,13 +26,35 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Import, Transaction, User};
 use crate::services::ai::gate;
 
-/// How long one run writes movements before handing over to a fresh job.
+/// Logs a line about an import with what every one of them carries: `Import::logContext()`, ids and
+/// counts only, never anything the user's file said.
+macro_rules! log {
+    ($level:ident, $import:expr, $($rest:tt)+) => {{
+        let import: &$crate::models::Import = &$import;
+        tracing::$level!(
+            import_id = %import.id,
+            user_id = %import.user_id,
+            space_id = import.space_id.map(tracing::field::display),
+            source = $crate::services::imports::text(import.source),
+            mode = $crate::services::imports::text(import.mode),
+            $($rest)+
+        )
+    }};
+}
+pub(crate) use log;
+
+/// An enum as the database and PHP's logs write it.
+pub(crate) fn text(value: impl Serialize) -> String {
+    json!(value).as_str().unwrap_or_default().to_owned()
+}
+
 /// Why a retry gives up on an import that died while it created its accounts and categories.
 pub const HALF_PREPARED: &str = "The import stopped while it was preparing its accounts and categories.";
 
 /// The importer's own failures, the only messages a failed import keeps word for word.
 pub const FAILURE_MESSAGES: [&str; 2] = [HALF_PREPARED, accounts::MAPPED_ACCOUNT_GONE];
 
+/// How long one run writes movements before handing over to a fresh job.
 pub const TRANSACTIONS_SECONDS_PER_RUN: i64 = 240;
 
 /// Runs the import, or carries on with it. Returns whether it is finished.
@@ -92,10 +115,10 @@ pub async fn finish(import: &mut Import, status: ImportStatus, error: Option<Str
     import.chunks().delete().await?;
 
     let stats = import.stats.clone().unwrap_or(Value::Null);
-    tracing::info!(
-        import_id = %import.id,
-        user_id = %import.user_id,
-        status = ?status,
+    log!(
+        info,
+        import,
+        status = text(status),
         imported = %stats["transactions"]["imported"],
         skipped_duplicates = %stats["transactions"]["duplicates"],
         banks_created = %stats["accounts"]["banks_created"],
@@ -126,9 +149,9 @@ async fn prepare(import: &mut Import) -> laravel::Result<()> {
             .filter(|entry| entry["action"] == action)
             .count()
     };
-    tracing::info!(
-        import_id = %import.id,
-        user_id = %import.user_id,
+    log!(
+        info,
+        import,
         expected_transactions = %plan["expected"]["transactions"],
         expected_balances = %plan["expected"]["balances"],
         accounts_new = count("accounts", "create"),

@@ -159,9 +159,7 @@ pub async fn index(session: Session) -> laravel::Result<Page> {
 
 /// Runs the line as its own process of this app, with `--no-interaction` so a prompt takes its
 /// default rather than waiting for an answer nobody can give.
-///
-/// Partial: only the commands the Rust app has run; the others answer that they are not defined.
-// @parity route:POST /admin/run partial
+// @parity route:POST /admin/run
 pub async fn run(request: Request) -> laravel::Result<Redirect> {
     let form = request.validate::<RunCommand>().await?;
     // `array_filter()` drops every falsy part, `"0"` included.

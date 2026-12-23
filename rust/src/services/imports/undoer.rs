@@ -47,16 +47,16 @@ pub async fn undo(import: &mut Import) -> laravel::Result<()> {
     let status = previous_status(import);
     import.update().status(status).undone_at(Some(now)).await?;
 
-    tracing::info!(
-        import_id = %import.id,
-        user_id = %import.user_id,
+    super::log!(
+        info,
+        import,
         transactions,
         balances,
         accounts_deleted = manual.len(),
         accounts_kept_connected = connected.len(),
         categories,
         banks_deleted = banks,
-        duration_seconds = ?requested_seconds_ago(import),
+        duration_seconds = requested_seconds_ago(import),
         "Full import undone"
     );
 

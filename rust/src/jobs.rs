@@ -23,7 +23,7 @@ use crate::enums::ImportStatus;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AutomationRule, Budget, BudgetPeriod, Import, Transaction, User};
 use crate::parity::PortOf;
-use crate::queue::middleware::WithoutOverlapping;
+use crate::queue::middleware::{ReleaseUniqueLock, WithoutOverlapping, dispatch_unique, release_unique_lock};
 use crate::services::automation_rules::applier::{self, apply_rule_actions_to_transactions};
 use crate::services::automation_rules::{AutomationRuleService, EagerLoads};
 use crate::services::budget_transactions::BudgetTransactions;
@@ -546,9 +546,9 @@ impl ProcessFullImportJob {
             let import = import.fresh().await?.unwrap_or(import);
             let transactions = import.stats.as_ref().map(|stats| stats["transactions"].clone());
             let count = |name: &str| transactions.as_ref().map_or(json!(0), |totals| totals[name].clone());
-            tracing::warn!(
-                import_id = %import.id,
-                user_id = %import.user_id,
+            imports::log!(
+                warn,
+                import,
                 attempt = attempt.number(),
                 processed = %count("processed"),
                 total = %count("total"),
@@ -581,7 +581,7 @@ impl ProcessFullImportJob {
             .as_ref()
             .map(|stats| stats["stage"].clone())
             .unwrap_or_default();
-        tracing::error!(import_id = %import.id, user_id = %import.user_id, %stage, %reason, "Full import failed");
+        imports::log!(error, import, %stage, %reason, "Full import failed");
         imports::finish(&mut import, ImportStatus::Failed, Some(reason)).await
     }
 }
@@ -590,12 +590,9 @@ impl PortOf for ProcessFullImportJob {
     const PHP_CLASS: &'static str = "App\\Jobs\\ProcessFullImportJob";
 }
 
-/// Undoes an import Settings claimed for it, taking its rows back out of the user's data.
-///
-/// Partial: `ShouldBeUnique` has no Rust counterpart. The claim does its work: only the request
-/// that moved the import to `undoing` queues the job, and a run that finds it no longer there
-/// stops.
-// @parity job:App\Jobs\UndoImportJob partial
+/// Undoes an import Settings claimed for it, taking its rows back out of the user's data. One undo
+/// per import at a time (`ShouldBeUnique`).
+// @parity job:App\Jobs\UndoImportJob
 #[derive(Queueable, Serialize)]
 pub struct UndoImportJob {
     pub import: Import,
@@ -603,6 +600,10 @@ pub struct UndoImportJob {
 
 #[job(tries = 3, backoff = [10.seconds(), 60.seconds()], timeout = 600.seconds())]
 impl UndoImportJob {
+    fn middleware(&self) -> impl IntoMiddleware {
+        ReleaseUniqueLock::new::<Self>(self.import.id)
+    }
+
     async fn handle(self, _attempt: &Attempt) -> laravel::Result<()> {
         let mut import = self.import;
         error_tracking::set_tag("full_import_id", import.id);
@@ -613,9 +614,32 @@ impl UndoImportJob {
         undoer::undo(&mut import).await
     }
 
+    async fn failed(self, error: &laravel::Error, attempt: &Attempt) -> laravel::Result<()> {
+        // Freed first, as PHP does: once the import is back, another undo may be asked for at once,
+        // and it would be left out while the lock is held.
+        let freed = release_unique_lock::<Self>(self.import.id).await;
+        self.give_back(error, attempt.number()).await?;
+
+        freed
+    }
+}
+
+impl UndoImportJob {
+    /// Queues the undo unless the import has one queued or running already.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the lock or the queue can't be reached; the lock is free again then.
+    pub async fn dispatch_for(import: Import) -> laravel::Result<()> {
+        let id = import.id;
+        dispatch_unique(Self { import }, id, Duration::ZERO).await?;
+
+        Ok(())
+    }
+
     /// The import goes back to how it was, so it can be undone again; why the undo broke off
     /// stays with it for whoever investigates, and the client only learns that it did.
-    async fn failed(self, error: &laravel::Error) -> laravel::Result<()> {
+    async fn give_back(self, error: &laravel::Error, attempt: u32) -> laravel::Result<()> {
         let Some(mut import) = self.import.fresh().await? else {
             return Ok(());
         };
@@ -623,8 +647,18 @@ impl UndoImportJob {
             return Ok(());
         }
 
-        tracing::error!(import_id = %import.id, user_id = %import.user_id, %error, "Full import undo failed");
-        undoer::give_back(&mut import, failure_reason(error)).await
+        let reason = failure_reason(error);
+        let (exception, message) = reason.split_once(": ").unwrap_or((&reason, ""));
+        // The error itself could quote what the user imported.
+        imports::log!(
+            error,
+            import,
+            attempt,
+            exception,
+            error_message = message,
+            "Full import undo failed"
+        );
+        undoer::give_back(&mut import, reason).await
     }
 }
 
@@ -759,9 +793,6 @@ impl MatchTransactionToForecast {
 /// (`$tries = 5`, `$backoff = [2, 5, 10, 30]`), and hands the alerts it was claimed for back when
 /// it gives up, so the next refresh tells about them again. PHP queues `App\Mail\ForecastAlertEmail`
 /// itself and does this in its `failed()`; a queued Rust mailable has no such hook.
-// @parity mailable:App\Mail\ForecastAlertEmail partial
-// Missing: being queued as the mailable itself (`SendQueuedMailable`): it is queued as this job
-// (behind the same `emails` rate limit).
 #[derive(Queueable, Serialize)]
 pub struct SendForecastAlertEmail {
     pub to_email: String,

@@ -5,7 +5,8 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-use super::{active_on, chart, point, record_queries, sum, user_created_at, users_created_at};
+use super::{active_on, chart, point, sum, user_created_at, users_created_at};
+use crate::support::QueryLog;
 
 fn at_the_end_of_november(app: &Application) -> laravel::Result<()> {
     app.travel_to("2026-11-27T12:00:00Z".parse::<Timestamp>()?);
@@ -245,7 +246,7 @@ async fn a_period_that_has_not_started_draws_nothing_and_runs_no_activity_query(
     app: Application,
 ) -> laravel::Result<()> {
     at_the_end_of_november(&app)?;
-    let queries = record_queries();
+    let queries = QueryLog::start();
 
     let chart = chart("month", Some("2027-02")).await?;
 
@@ -267,7 +268,7 @@ async fn a_period_that_has_not_started_draws_nothing_and_runs_no_activity_query(
             "as_of": null,
         })
     );
-    let queries = queries.lock().map(|queries| queries.clone()).unwrap_or_default();
+    let queries = queries.take();
     assert!(
         queries.iter().all(|sql| !sql.contains("user_active_days")),
         "{queries:#?}"

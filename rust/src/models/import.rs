@@ -17,7 +17,7 @@ use crate::models::{AccountBalance, Space, Transaction, User};
 /// serialized import: the plan and the options hold what the user's file said.
 ///
 /// Partial: the scheduled `model:prune` that deletes [`Import::prunable`] waits for the scheduler
-/// port (TODO(E6)); `scopeUndoable`, `isRunning` and `logContext` have no Rust caller, and the
+/// port (TODO(E6)); `scopeUndoable` and `isRunning` have no Rust caller, and the
 /// `accounts`, `categories`, `transactions`, `banks` and `balances` relations are queries by
 /// `import_id` where they're needed.
 #[model(hooks)]

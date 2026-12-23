@@ -162,8 +162,7 @@ impl PortOf for BudgetNotificationEmail {
 /// PHP queues the mailable itself and calls its `failed()` when delivery gives up for good, which
 /// has no counterpart on a queued Rust mailable: [`crate::jobs::SendForecastAlertEmail`] sends it
 /// from the queue instead, and hands the alerts back when it gives up.
-// @parity mailable:App\Mail\ForecastAlertEmail partial
-// Missing: being queued as the mailable itself (`SendQueuedMailable`): it is queued as a job.
+// @parity mailable:App\Mail\ForecastAlertEmail
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ForecastAlertEmail {
     /// The language the user reads the app in.
@@ -223,8 +222,7 @@ impl PortOf for ForecastAlertEmail {
 /// PHP queues the mailable itself and, when delivery gives up for good, its `failed()` hands the
 /// goals' periods back to the next run: [`crate::jobs::SendMonthlySavingsGoalReminderEmail`] sends
 /// it from the queue instead, and does that when it gives up.
-// @parity mailable:App\Mail\MonthlySavingsGoalReminderEmail partial
-// Missing: being queued as the mailable itself (`SendQueuedMailable`): it is queued as a job.
+// @parity mailable:App\Mail\MonthlySavingsGoalReminderEmail
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MonthlySavingsGoalReminderEmail {
     /// The language the user reads the app in.

@@ -12,19 +12,18 @@ mod integration_requests;
 #[path = "admin/signup_chart.rs"]
 mod signup_chart;
 
-use std::sync::{Arc, Mutex};
-
 use app::config::accounts::Accounts;
 use app::enums::IntegrationRequestStatus;
 use app::models::{IntegrationRequest, IntegrationRequestVote, Newsletter, User, UserActiveDay};
 use app::services::signup_chart::signup_chart;
 use app::support::period_selection::PeriodSelection;
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
+
+use crate::support::QueryLog;
 
 const ADMIN_EMAIL: &str = "admin@whisper.test";
 
@@ -65,19 +64,6 @@ async fn active_on(user: &User, date: &str) -> laravel::Result<()> {
 
 async fn chart(period_type: &str, period: Option<&str>) -> laravel::Result<Value> {
     signup_chart(&PeriodSelection::new(Some(period_type), period)).await
-}
-
-/// Every query run from now on, as SQL: `DB::enableQueryLog()`.
-fn record_queries() -> Arc<Mutex<Vec<String>>> {
-    let queries = Arc::new(Mutex::new(Vec::new()));
-    let log = Arc::clone(&queries);
-    db::listen(move |query| {
-        if let Ok(mut log) = log.lock() {
-            log.push(query.sql.clone());
-        }
-    });
-
-    queries
 }
 
 fn point<'a>(chart: &'a Value, start: &str) -> &'a Value {
@@ -357,7 +343,7 @@ async fn a_partial_reload_of_the_chart_computes_nothing_else(app: Application) -
         .await
         .assert_ok()
         .assert_inertia();
-    let queries = record_queries();
+    let queries = QueryLog::start();
 
     page.reload_only(&["signupChart"])
         .await
@@ -367,7 +353,7 @@ async fn a_partial_reload_of_the_chart_computes_nothing_else(app: Application) -
         .missing("nextNewsletter")
         .missing("integrationRequests");
 
-    let queries = queries.lock().map(|queries| queries.clone()).unwrap_or_default();
+    let queries = queries.take();
     assert!(queries.iter().any(|sql| sql.contains("users")), "{queries:#?}");
     assert!(
         queries
@@ -382,7 +368,7 @@ async fn a_partial_reload_of_the_chart_computes_nothing_else(app: Application) -
 #[laravel::test(app = admin_app)]
 async fn pages_outside_admin_do_not_count_integration_requests(app: Application) -> laravel::Result<()> {
     let admin = admin().await?;
-    let queries = record_queries();
+    let queries = QueryLog::start();
 
     app.get("/settings/appearance")
         .acting_as(&admin)
@@ -391,7 +377,7 @@ async fn pages_outside_admin_do_not_count_integration_requests(app: Application)
         .assert_inertia()
         .missing("pendingIntegrationRequestCount");
 
-    let queries = queries.lock().map(|queries| queries.clone()).unwrap_or_default();
+    let queries = queries.take();
     assert!(!queries.is_empty());
     assert!(
         queries.iter().all(|sql| !sql.contains("integration_requests")),

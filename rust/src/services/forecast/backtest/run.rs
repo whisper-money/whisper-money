@@ -150,7 +150,8 @@ pub struct InMemory {
 /// the queue and mail stay in memory while the result is held.
 ///
 /// The statement check is a tripwire on top of the read-only credentials, which are the real
-/// guarantee. The cache can't be swapped for an in-memory store at runtime, which PHP also does.
+/// guarantee. PHP also swaps the cache for an in-memory store, which can't be done here at runtime:
+/// nothing the backtest runs may touch the cache (`forecast_backtest.rs` runs it over a broken one).
 pub fn read_only() -> InMemory {
     db::manager().before_executing(|query| {
         let sql = query
