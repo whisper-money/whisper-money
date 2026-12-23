@@ -43,7 +43,8 @@ Vite, run `bun run build` once and Rust serves `public/build`.
 Open <http://127.0.0.1:8000/privacy>.
 
 The database settings are the PHP app's variables: `DB_HOST`, `DB_PORT`, `DB_DATABASE`,
-`DB_USERNAME` and `DB_PASSWORD`. `DATABASE_URL` (such as `mysql://root:secret@127.0.0.1/whisper_money`)
+`DB_USERNAME` and `DB_PASSWORD`, and `DB_CONNECTION`, which can only be `mysql` (or unset): Rust
+refuses to start on another, where PHP would switch to it. `DATABASE_URL` (such as `mysql://root:secret@127.0.0.1/whisper_money`)
 replaces them when set. `.env.example` keeps sessions in the `cookie` driver, the cache in memory
 and the queue `sync`; production runs the queue and cache on the PHP app's tables
 (`QUEUE_CONNECTION=database`, `CACHE_STORE=database`: [Queue and scheduler](#queue-and-scheduler)).
@@ -359,7 +360,8 @@ holds JSON, which PHP's worker can't. The Rust worker doesn't drop a PHP row: it
 
 **Before the cutover**, every entry of PHP's schedule must have its own in Rust's: with one missing,
 its work (periods, bank syncs, emails…) silently stops once PHP's scheduler does.
-Compare `whisper-money schedule:list` with `php artisan schedule:list`.
+Compare `whisper-money schedule:list` with `php artisan schedule:list`. Run the
+[one-off backfills](#one-off-backfills-to-run-in-php-before-the-cutover) in PHP too.
 
 At the cutover:
 
@@ -567,6 +569,30 @@ cp database/schema/mysql-schema.sql rust/database/schema/mysql-schema.sql
 dump misses a migration file, with the command that refreshes it), and `parity:schema` measures
 the schemas both apps build from scratch (`php artisan parity:schema`: PHP's dump and migrations
 against Rust's `migrate:fresh`), which the `parity` check holds at its floor.
+
+### One-off backfills to run in PHP before the cutover
+
+Three PHP commands bring old rows in line with a change that shipped. Both backends write new rows
+that way, so Rust doesn't have them (`parity/out-of-scope.json`): run each in PHP against
+production before the cutover. Run it with `--dry-run -v` first, then without, then dry-run again.
+
+- `php artisan banking:backfill-ibans` fills `accounts.iban` for Enable Banking accounts that lack
+  it, with one Enable Banking request per account (the dry run makes them too). It's done when the
+  last line says `updated for 0 account(s)` and `Failed: 0`. Any `Failed`, a 429 or a timeout for
+  instance, exits 1: run it again. Accounts whose bank sends no IBAN, or whose session expired, are
+  skipped and still show as missing; connecting or reconnecting a bank fills the IBAN in both
+  backends.
+- `php artisan banking:backfill-descriptions` strips the ISO 20022 remittance tag from imported
+  descriptions (the transaction keeps `original_description`) and rewrites the automation rules
+  that match on it, without keeping the old rule: back up `automation_rules` first. The bank sync
+  formats new descriptions in both (`TransactionDescriptionFormatter`,
+  `src/services/banking/transaction_description.rs`).
+- `php artisan pricing:backfill-latam-price-arm` puts the existing non-paying users in Latin
+  America on the `latam` price, once, when that price is switched on: skip it if it already ran at
+  that launch, since a second run also moves the users whose trial or subscription ended since then.
+  It refuses to write unless `SUBSCRIPTION_LATAM_PRICING` is on, and with it on, sign-up sets the
+  price for new users in both (`CreateNewUser::priceArm()`, `src/actions/create_new_user.rs`). If
+  the price is switched on only after the cutover, port this command first.
 
 ## Running Pest against Rust
 
@@ -810,8 +836,9 @@ passing in it are listed in the scorecard.
 
 **Out of scope.** `parity/out-of-scope.json` lists what Rust will never do, each entry with a reason
 reviewed in the PR that adds it: PHP dev tooling that goes away at the cutover (the `parity:*`
-commands and their tests, `crap`, the e2e fixture) and one-off commands to run in PHP before it if
-still needed. Its `tests` are test files or single test IDs and its `inventory` item ids, always
+commands and their tests, `crap`, the e2e fixture), the
+[one-off backfills](#one-off-backfills-to-run-in-php-before-the-cutover) to run in PHP before it,
+operator tools production doesn't depend on, and code nothing calls. Its `tests` are test files or single test IDs and its `inventory` item ids, always
 spelled out: there are no patterns, and an entry matching nothing is an error. They leave the
 denominators and show on a line of their own. A baseline test put there is a regression until it is
 waived. A new test file for the parity tooling needs its own entry; a product test never belongs
