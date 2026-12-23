@@ -5,6 +5,7 @@ namespace App\Mail\Drip;
 use App\Mail\Concerns\LocalisesTrialEnd;
 use App\Models\User;
 use App\Services\Subscriptions\TrialProgress;
+use App\Services\Subscriptions\UpcomingCharge;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 
@@ -12,11 +13,15 @@ class TrialEndingEmail extends DripMail
 {
     use LocalisesTrialEnd;
 
+    /**
+     * @param  array{amount: int, currency: string}|null  $charge  What Stripe will charge
+     *                                                             ({@see UpcomingCharge}), or null to
+     *                                                             name the date without a figure.
+     */
     public function __construct(
         User $user,
         public CarbonImmutable $trialEndsAt,
-        public int $amountInCents,
-        public string $currency,
+        public ?array $charge,
     ) {
         parent::__construct($user);
     }
@@ -53,7 +58,7 @@ class TrialEndingEmail extends DripMail
     {
         return [
             'trialEndsAtLocal' => $this->localTrialEnd(),
-            'amount' => Money::format($this->amountInCents, $this->currency),
+            'amount' => $this->charge === null ? null : Money::format($this->charge['amount'], $this->charge['currency']),
             'progress' => $this->progress(),
         ];
     }

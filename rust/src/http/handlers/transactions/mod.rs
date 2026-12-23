@@ -20,7 +20,6 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use crate::enums::RuleOrigin;
-use crate::features;
 use crate::http::handlers::accounts;
 use crate::jobs::ai::ClassifyRecurringChargesJob;
 use crate::models::concerns::SoftDeletes;
@@ -33,10 +32,12 @@ use crate::services::transaction_totals::{self, summarize};
 /// A page of the list, newest first, with what each row shows (its account and bank, category,
 /// labels and the parts of its split), the day totals of the days it touches and, for a filtered
 /// list, the deferred summary of every matching row. Serving rows newer than the last visit moves
-/// the visit's marker up to them. Behind `RecurringChargesInTransactions`, the "Recurring charges"
+/// the visit's marker up to them. The "Recurring charges"
 /// panel, deferred once per visit, whose charges nobody classified yet go to the AI.
-// @parity route:GET /transactions
-// @parity inertia:transactions/index
+// Missing: `effective_ownership_percentage` on the rows, totals weighed by each transaction's own
+// share, and listing only the banks of the user's accounts.
+// @parity route:GET /transactions partial
+// @parity inertia:transactions/index partial
 pub async fn index(request: Request) -> laravel::Result<Page> {
     let mut user: User = request.user().await?.or_abort(401)?;
     let ListQuery { filters, per_page } = ListQuery::from_request(&request, user.id).await?;
@@ -78,10 +79,6 @@ pub async fn index(request: Request) -> laravel::Result<Page> {
         .await?;
     let summary_currency = currency.clone();
     let summary_filters = filters.clone();
-    let recurring_charges = user
-        .features()
-        .active(features::recurring_charges_in_transactions)
-        .await?;
     let mut panel_user = user.clone();
 
     Ok(inertia::render(
@@ -103,14 +100,12 @@ pub async fn index(request: Request) -> laravel::Result<Page> {
             hasAiConsent => has_ai_consent,
             aiConsentPromptDismissed => user.ai_consent_prompt_dismissed_at.is_some(),
             lastVisitAt => last_visit_at.map(crate::models::php_date::format),
-            if recurring_charges {
-                recurringCharges => inertia::defer(async move || {
-                    let space_id = panel_user.active_space().await?.id;
-                    recurring_charges_panel(panel_user, space_id).await
-                })
-                .group("recurring-charges")
-                .once(),
-            }
+            recurringCharges => inertia::defer(async move || {
+                let space_id = panel_user.active_space().await?.id;
+                recurring_charges_panel(panel_user, space_id).await
+            })
+            .group("recurring-charges")
+            .once(),
         },
     ))
 }

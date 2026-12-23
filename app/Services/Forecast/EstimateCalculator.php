@@ -163,7 +163,7 @@ class EstimateCalculator
             $date = $transaction->transaction_date->toDateString();
             $month = ForecastCalendar::monthKey($date);
             $day = (int) substr($date, 8, 2);
-            $share = $transaction->account->shareOfAmount($transaction->amount);
+            $share = $transaction->ownerShareOf($transaction->amount);
             $flows[$transaction->account_id][$bucket][$month][$day] = ($flows[$transaction->account_id][$bucket][$month][$day] ?? 0) + ($kind === ForecastEstimateKind::Income ? $share : -$share);
         }
 

@@ -48,21 +48,12 @@ describe('getLocaleDateFormat', () => {
         expect(getLocaleDateFormat('en-US')).toBe(DateFormat.MonthDayYear);
     });
 
-    it('returns DD-MM-YYYY for en-GB', () => {
-        expect(getLocaleDateFormat('en-GB')).toBe(DateFormat.DayMonthYear);
-    });
-
-    it('returns DD-MM-YYYY for es', () => {
-        expect(getLocaleDateFormat('es')).toBe(DateFormat.DayMonthYear);
-    });
-
-    it('returns DD-MM-YYYY for de', () => {
-        expect(getLocaleDateFormat('de')).toBe(DateFormat.DayMonthYear);
-    });
-
-    it('returns DD-MM-YYYY for fr', () => {
-        expect(getLocaleDateFormat('fr')).toBe(DateFormat.DayMonthYear);
-    });
+    it.each(['en-GB', 'es', 'de', 'fr'])(
+        'returns DD-MM-YYYY for %s',
+        (locale) => {
+            expect(getLocaleDateFormat(locale)).toBe(DateFormat.DayMonthYear);
+        },
+    );
 
     it('handles underscored locales like en_US', () => {
         expect(getLocaleDateFormat('en_US')).toBe(DateFormat.MonthDayYear);
@@ -458,17 +449,20 @@ describe('autoDetectDateFormat', () => {
         );
     });
 
-    it('uses locale to break tie for ambiguous dates (en-GB prefers DD-MM-YYYY)', () => {
-        // All dates have day <= 12, so DD-MM-YYYY and MM-DD-YYYY both parse
-        const data = [
-            { date: '05/03/2024' },
-            { date: '06/04/2024' },
-            { date: '07/05/2024' },
-        ];
-        expect(autoDetectDateFormat(data, 'date', 'en-GB')).toBe(
-            DateFormat.DayMonthYear,
-        );
-    });
+    // All dates have day <= 12, so DD-MM-YYYY and MM-DD-YYYY both parse
+    it.each(['en-GB', 'es'])(
+        'uses locale to break tie for ambiguous dates (%s prefers DD-MM-YYYY)',
+        (locale) => {
+            const data = [
+                { date: '05/03/2024' },
+                { date: '06/04/2024' },
+                { date: '07/05/2024' },
+            ];
+            expect(autoDetectDateFormat(data, 'date', locale)).toBe(
+                DateFormat.DayMonthYear,
+            );
+        },
+    );
 
     it('uses locale to break tie for ambiguous dates (en-US prefers MM-DD-YYYY)', () => {
         const data = [
@@ -478,17 +472,6 @@ describe('autoDetectDateFormat', () => {
         ];
         expect(autoDetectDateFormat(data, 'date', 'en-US')).toBe(
             DateFormat.MonthDayYear,
-        );
-    });
-
-    it('uses locale to break tie for ambiguous dates (es prefers DD-MM-YYYY)', () => {
-        const data = [
-            { date: '05/03/2024' },
-            { date: '06/04/2024' },
-            { date: '07/05/2024' },
-        ];
-        expect(autoDetectDateFormat(data, 'date', 'es')).toBe(
-            DateFormat.DayMonthYear,
         );
     });
 

@@ -13,9 +13,14 @@ use App\Services\Forecast\Data\TransferLeg;
  * account, direction and description fingerprint; those without a
  * fingerprint are grouped by amount (±10 %) and day of the month (±3)
  * instead. A group is a candidate when it has at least three charges, at least
- * three quarters of the gaps between them fit one period (one, two, three or
- * twelve months, by days so a charge a few days early still fits), and it is
- * still going: its next charge is not more than a week overdue.
+ * three quarters of the gaps between them fit one period (one, two, three, six
+ * or twelve months, by days so a charge a few days early still fits), and it is
+ * still going: its next charge is not more than a week overdue. With only
+ * three charges the timing alone is thin evidence, so their amounts must
+ * also stay within half of the largest one: three purchases of 11.90, 5.10
+ * and 1.60 that happen to fall a quarter apart are not a quarterly bill.
+ * From four charges on the amount is not checked: bills that really repeat
+ * (a credit card settlement, electricity, taxes) often move more than that.
  *
  * It is `high` only when every gap fits, it has four charges or more, the
  * amount moved less than 10 % and the fingerprint names it; `review`
@@ -33,6 +38,8 @@ class RecurringDetector
 
     private const AMOUNT_BAND = 0.10;
 
+    private const THREE_CHARGES_AMOUNT_BAND = 0.50;
+
     private const DAY_BAND = 3;
 
     /**
@@ -42,6 +49,7 @@ class RecurringDetector
         1 => [26, 35],
         2 => [56, 66],
         3 => [84, 98],
+        6 => [175, 190],
         12 => [350, 380],
     ];
 
@@ -49,6 +57,7 @@ class RecurringDetector
         1 => ForecastFrequency::Monthly,
         2 => ForecastFrequency::Bimonthly,
         3 => ForecastFrequency::Quarterly,
+        6 => ForecastFrequency::Semiannual,
         12 => ForecastFrequency::Yearly,
     ];
 
@@ -128,7 +137,7 @@ class RecurringDetector
      */
     private function candidateFor(array $charges, ?string $fingerprint, array $legs, string $today): ?ForecastCandidate
     {
-        if (count($charges) < self::MIN_CHARGES) {
+        if (count($charges) < self::MIN_CHARGES || (count($charges) === self::MIN_CHARGES && ! $this->amountWithin($charges, self::THREE_CHARGES_AMOUNT_BAND))) {
             return null;
         }
 
@@ -138,7 +147,7 @@ class RecurringDetector
             return null;
         }
 
-        $confidence = $fingerprint !== null && $schedule['everyGapFits'] && count($charges) >= self::MIN_HIGH_CONFIDENCE_CHARGES && $this->amountIsSteady($charges)
+        $confidence = $fingerprint !== null && $schedule['everyGapFits'] && count($charges) >= self::MIN_HIGH_CONFIDENCE_CHARGES && $this->amountWithin($charges, self::AMOUNT_BAND)
             ? ForecastConfidence::High
             : ForecastConfidence::Review;
 
@@ -176,13 +185,15 @@ class RecurringDetector
     }
 
     /**
+     * Whether the amounts moved at most `$band` of the largest one.
+     *
      * @param  list<Transaction>  $charges
      */
-    private function amountIsSteady(array $charges): bool
+    private function amountWithin(array $charges, float $band): bool
     {
         $amounts = array_map(fn (Transaction $charge): int => abs($charge->amount), $charges);
 
-        return max($amounts) - min($amounts) <= max($amounts) * self::AMOUNT_BAND;
+        return max($amounts) - min($amounts) <= max($amounts) * $band;
     }
 
     /**

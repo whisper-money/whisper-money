@@ -67,6 +67,28 @@ it('groups by counterparty and description, filtering rare groups', function () 
         ->and($netflix['key'])->toContain('netflix');
 });
 
+it('groups renamed transactions by the original bank text', function () {
+    $user = User::factory()->create();
+    $account = Account::factory()->for($user)->create();
+
+    foreach (['Streaming', 'My Netflix', 'Movies'] as $i => $rename) {
+        makeTxn($user, $account, [
+            'creditor_name' => null,
+            'debtor_name' => null,
+            'source_description' => "NETFLIX.COM AMSTERDAM {$i}99",
+            'description' => $rename,
+            'amount' => -1299,
+        ]);
+    }
+
+    $groups = $this->aggregator->groupsFor($user);
+
+    expect($groups)->toHaveCount(1)
+        ->and($groups[0]['key'])->toContain('netflix')
+        ->and($groups[0]['count'])->toBe(3)
+        ->and($groups[0]['samples'])->each->toStartWith('netflix.com amsterdam');
+});
+
 it('builds a closed category list with paths, direction and leaf flags', function () {
     $user = User::factory()->create();
     $food = Category::factory()->for($user)->create(['name' => 'Food']);

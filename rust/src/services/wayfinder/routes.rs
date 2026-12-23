@@ -20,13 +20,22 @@ use laravel::routing::{RouteInfo, RouteTable};
 const ROUTES: &str = include_str!("../../../resources/wayfinder/routes.txt");
 
 /// The routes of the list that Rust's table hasn't, by URI: drop each one here once it's ported.
-pub const NOT_IN_THE_TABLE: [&str; 4] = [
+pub const NOT_IN_THE_TABLE: [&str; 12] = [
     // Answered by the framework before routing.
     "/up",
     // Answered by the wildcard route of the page, since a parameter must fill its segment.
     "/documentation/{slug}.md",
     "/compare/{slug}.md",
     "/comparativa/{slug}.md",
+    // Still to port.
+    "/forecast/simulation",
+    "/forecast/simulation/apply",
+    "/forecast/simulation/keep",
+    "/forecast/simulation/items/{item}",
+    "/forecast/simulation/items/{item}/keep",
+    "/settings/billing/monthly-switch",
+    "/settings/billing/cancellation/{cancellationSurveyResponse}/switch-to-monthly",
+    "/subscribe/second-offer/backlog",
 ];
 
 #[derive(Clone, Debug)]

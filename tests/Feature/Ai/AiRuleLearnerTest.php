@@ -89,10 +89,10 @@ it('learns each correction correctly across a batch while loading the corpus onc
         ->and($secondRule->refresh()->rules_json)->toHaveKey('or')
         ->and($secondRule->rules_json['or'])->toHaveCount(2);
 
-    // The corpus is the pluck of the `description` column alone, loaded once.
+    // The corpus is the original description text alone, loaded once.
     $corpusLoads = $queries->filter(fn (array $q): bool => str_contains(
         strtolower((string) preg_replace('/[`"]/', '', $q['query'])),
-        'select description from',
+        'select coalesce(source_description, description) as source_text from',
     ));
 
     expect($corpusLoads)->toHaveCount(1);
@@ -143,6 +143,25 @@ it('learns a description rule from a merchant-less transaction', function (strin
         ['in' => ['def', ['var' => 'description']]],
     ]]],
 ]);
+
+it('learns a description rule from the original bank text of a renamed transaction', function () {
+    $user = User::factory()->create();
+    $target = aiExpenseCategory($user);
+    $existing = aiExpenseCategory($user);
+
+    $transaction = Transaction::factory()->create([
+        'user_id' => $user->id,
+        'category_id' => $existing->id,
+        'creditor_name' => null,
+        'debtor_name' => null,
+        'source_description' => 'netflix',
+        'description' => 'My streaming',
+    ]);
+
+    $rule = app(AiRuleLearner::class)->learnFromCorrection($transaction, $target->id);
+
+    expect($rule->rules_json)->toBe(['in' => ['netflix', ['var' => 'description']]]);
+});
 
 it('appends a new merchant to the existing ai rule for the same category', function () {
     $user = User::factory()->create();

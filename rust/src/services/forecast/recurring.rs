@@ -9,7 +9,7 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
 
-use crate::enums::{ForecastConfidence, ForecastFrequency, ForecastSuggestionKind};
+use crate::enums::{ForecastConfidence, ForecastFrequency, ForecastSuggestionKind, RecurringChargeKind};
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Account, ForecastRecurringKind, ForecastRecurringView, Transaction, User};
 use crate::services::forecast::calendar::{month_key, month_start};
@@ -298,8 +298,9 @@ fn is_incoming_transfer(charges: &[&Transaction], legs: &HashMap<Uuid, TransferL
     charges[0].amount > 0 && internal * 2 > charges.len()
 }
 
-/// The panel's charges with what the user made of them, what they cost by currency, and how many
-/// are still to review (`RecurringChargesPresenter::present()`).
+/// The panel's charges with what the user made of them, what they cost by currency, how many are
+/// still to review, and apart, so they can be restored, the ones the user said are not recurring
+/// (`RecurringChargesPresenter::present()`).
 ///
 /// # Errors
 ///
@@ -326,6 +327,12 @@ pub async fn present(user: &User, space_id: Uuid) -> laravel::Result<Value> {
         .into_iter()
         .map(|kind| (kind.charge_key.clone(), kind))
         .collect();
+    let (dismissed, charges): (Vec<RecurringCharge>, Vec<RecurringCharge>) = charges
+        .into_iter()
+        .filter(|charge| account_names.contains_key(&charge.account_id))
+        .partition(|charge| {
+            kinds.get(&charge.key).and_then(|kind| kind.kind) == Some(RecurringChargeKind::NotRecurring)
+        });
     let seen = seen_keys(user.id, space_id, &charges).await?;
 
     let mut unreviewed = 0;
@@ -361,6 +368,14 @@ pub async fn present(user: &User, space_id: Uuid) -> laravel::Result<Value> {
     Ok(json!({
         "charges": presented,
         "totals": totals(&charges),
+        "dismissed": dismissed.iter().map(|charge| json!({
+            "key": charge.key,
+            "name": charge.name,
+            "accountName": account_names.get(&charge.account_id),
+            "currencyCode": charge.currency_code,
+            "frequency": charge.frequency,
+            "amount": charge.amount,
+        })).collect::<Vec<_>>(),
         "unreviewedCount": unreviewed,
     }))
 }

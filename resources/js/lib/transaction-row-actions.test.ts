@@ -32,6 +32,7 @@ const handlers = {
     onDelete: () => {},
     onSplit: () => {},
     onUnsplit: () => {},
+    onShare: () => {},
 };
 
 describe('getTransactionRowActions', () => {
@@ -45,6 +46,7 @@ describe('getTransactionRowActions', () => {
             'edit',
             'duplicate',
             'split',
+            'share',
             're-evaluate-rules',
             'automate',
             'delete',
@@ -59,6 +61,7 @@ describe('getTransactionRowActions', () => {
 
         expect(ids).toEqual([
             'edit',
+            'share',
             're-evaluate-rules',
             'automate',
             'unsplit',
@@ -90,5 +93,27 @@ describe('getTransactionRowActions', () => {
         }).map((action) => action.id);
 
         expect(ids).not.toContain('split');
+    });
+
+    it('offers "My share…" right after splitting, with the share that applies', () => {
+        const shared: ServerTransaction[] = [];
+        const source = transaction({ ownership_percentage: 25 });
+        const actions = getTransactionRowActions({
+            ...handlers,
+            transaction: source,
+            onShare: (selected) => shared.push(selected),
+        });
+
+        expect(actions.map((action) => action.id).slice(0, 4)).toEqual([
+            'edit',
+            'duplicate',
+            'split',
+            'share',
+        ]);
+
+        const share = actions.find((action) => action.id === 'share');
+        expect(share?.percentage).toBe(25);
+        share?.onSelect();
+        expect(shared).toEqual([source]);
     });
 });

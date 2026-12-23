@@ -1,4 +1,4 @@
-//! The Transactions page's "Recurring charges" panel, behind `RecurringChargesInTransactions`:
+//! The Transactions page's "Recurring charges" panel:
 //! one charge's last 12 months (`ForecastRecurringChargeController`), what the user says it is
 //! (`ForecastRecurringKindController`) and the charges they have seen
 //! (`ForecastRecurringViewController`).
@@ -80,11 +80,13 @@ pub async fn show(
 pub struct UpdateRecurringChargeKind {
     #[validate(required, string, ChargeKey)]
     key: String,
-    #[validate(required, invalid = "The selected kind is invalid.")]
-    kind: RecurringChargeKind,
+    /// `null` puts the charge back to unclassified.
+    #[validate(present, invalid = "The selected kind is invalid.")]
+    kind: Option<RecurringChargeKind>,
 }
 
-/// Says whether a charge is a subscription or a fixed cost, over whatever the AI said.
+/// Says a charge is a subscription, a fixed cost or not recurring, over whatever the AI said, or
+/// puts it back to unclassified without sending it to the AI again.
 // @parity route:PUT /forecast/recurring-charges/kinds
 pub async fn update_kind(
     Authenticated(mut user): Authenticated<User>,
@@ -105,7 +107,7 @@ pub async fn update_kind(
     match existing {
         Some(mut row) => {
             update!(row {
-                kind: Some(form.kind),
+                kind: form.kind,
                 source: RecurringChargeKindSource::User,
             })
             .await?;
@@ -115,7 +117,7 @@ pub async fn update_kind(
                 user_id: user.id,
                 space_id: Some(space_id),
                 charge_key: charge.key,
-                kind: Some(form.kind),
+                kind: form.kind,
                 source: RecurringChargeKindSource::User,
             })
             .await?;

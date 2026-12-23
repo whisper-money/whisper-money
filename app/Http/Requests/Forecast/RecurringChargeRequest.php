@@ -9,8 +9,8 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * One of the charges the user pays again and again, by its key (see
  * RecurringCharge::$key). The key is looked up among the user's own charges
- * in the space they are in, worked out again now, so another user's charge,
- * or one that stopped, reads as one that does not exist.
+ * in the space they are in, as RecurringCharges last worked them out, so
+ * another user's charge, or one that stopped, reads as one that does not exist.
  */
 class RecurringChargeRequest extends FormRequest
 {
@@ -37,7 +37,7 @@ class RecurringChargeRequest extends FormRequest
     }
 
     /**
-     * The charge itself, worked out again from the history: a 404 when the
+     * The charge itself, among the ones the panel lists: a 404 when the
      * user does not pay it (any more) in the space.
      */
     public function charge(): RecurringCharge

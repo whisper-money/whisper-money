@@ -729,7 +729,7 @@ export function StepAccountsHub({
                         onClick={onContinue}
                     />
                     <StepNote>
-                        {__('You can add more at any time from Settings.')}
+                        {__('You can add more at any time from Accounts.')}
                     </StepNote>
                 </>
             }

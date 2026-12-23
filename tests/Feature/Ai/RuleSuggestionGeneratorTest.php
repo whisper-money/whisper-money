@@ -103,8 +103,10 @@ it('splits groups into batches and merges their suggestions', function () {
         ->and(array_column($suggestions, 'match_token'))->toBe(['alpha', 'beta']);
 });
 
-it('keeps successful batches when one batch fails after retry', function () {
+it('keeps successful batches and reports the failure when one batch fails after retry', function () {
     config()->set('ai_suggestions.group_batch_size', 1);
+
+    Exceptions::fake();
 
     RuleSuggestionAgent::fake(function (string $prompt) {
         if (str_contains($prompt, 'boomtoken')) {
@@ -123,6 +125,8 @@ it('keeps successful batches when one batch fails after retry', function () {
 
     expect($suggestions)->toHaveCount(1)
         ->and($suggestions[0]['match_token'])->toBe('okkey');
+
+    Exceptions::assertReported(RuntimeException::class);
 });
 
 it('does not report an expected transient provider failure', function (Closure $makeFailure) {
@@ -150,29 +154,6 @@ it('does not report an expected transient provider failure', function (Closure $
 
     Exceptions::assertNothingReported();
 })->with('transient provider failures');
-
-it('reports an unexpected batch failure', function () {
-    config()->set('ai_suggestions.group_batch_size', 1);
-
-    Exceptions::fake();
-
-    RuleSuggestionAgent::fake(function (string $prompt) {
-        if (str_contains($prompt, 'boomtoken')) {
-            throw new RuntimeException('batch failed');
-        }
-
-        return ['suggestions' => [genSuggestion('okkey')]];
-    });
-
-    $generator = new LaravelAiRuleSuggestionGenerator;
-
-    $generator->generate(
-        groups: [benchGroup('boomtoken'), benchGroup('goodkey')],
-        categoryOptions: benchCategoryOptions(),
-    );
-
-    Exceptions::assertReported(RuntimeException::class);
-});
 
 it('rethrows when every batch fails', function () {
     config()->set('ai_suggestions.group_batch_size', 1);

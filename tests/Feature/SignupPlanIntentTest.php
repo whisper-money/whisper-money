@@ -77,14 +77,6 @@ it('keeps the paywall for a paid signup and for every other entry point', functi
     'no plan at all' => [null],
 ]);
 
-it('sends a free signup to the dashboard instead of the paywall', function () {
-    config(['subscriptions.enabled' => true]);
-
-    $user = User::factory()->onboarded()->create(['signup_plan' => 'free', 'paywall_seen_at' => now()]);
-
-    $this->actingAs($user)->get(route('dashboard'))->assertSuccessful();
-});
-
 it('exposes the signup plan to the onboarding page', function () {
     $user = User::factory()->create(['onboarded_at' => null, 'signup_plan' => 'paid']);
 

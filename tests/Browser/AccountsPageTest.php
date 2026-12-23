@@ -18,7 +18,7 @@ it('shows empty state when no accounts exist', function () {
     $page = visit('/accounts');
 
     $page->assertSee('Accounts')
-        ->waitForText('No accounts found')
+        ->waitForText('No accounts yet')
         ->assertNoJavascriptErrors();
 });
 

@@ -156,19 +156,3 @@ pub async fn ensure_forecast_is_active(request: Request, next: Next) -> laravel:
         _ => Err(laravel::abort(404)),
     }
 }
-
-/// `EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class)`: a 404 without the flag.
-#[middleware]
-pub async fn ensure_recurring_charges_are_active(request: Request, next: Next) -> laravel::Result<Response> {
-    match current_user(&request).await? {
-        Some(user)
-            if user
-                .features()
-                .active(features::recurring_charges_in_transactions)
-                .await? =>
-        {
-            Ok(next.run(request).await)
-        }
-        _ => Err(laravel::abort(404)),
-    }
-}

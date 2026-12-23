@@ -86,11 +86,11 @@ fn validate(call: &ToolCall, creating: bool) -> laravel::Result<()> {
 // @parity mcp:tool:update_transaction
 pub static UPDATE_TRANSACTION: Tool = Tool {
     name: "update_transaction",
-    description: "Edit a transaction; only the fields you pass change. Notes and category work on any transaction; the date on any but a split part; the other fields only on manual ones.",
+    description: "Edit a transaction; only the fields you pass change. Notes and category work on any transaction; date and description on any but a split part; the other fields only on manual ones.",
     arguments: || {
         json!({
             "transaction_id": { "type": "string", "description": "Id of the transaction to edit." },
-            "description": { "type": "string", "description": "New description." },
+            "description": { "type": "string", "description": "New description. Renaming a bank/imported transaction keeps the text it arrived with in source_description, which import dedup and automation rules keep matching on." },
             "amount": { "type": "integer", "description": "New signed amount, in the minor units of the transaction's own currency." },
             "transaction_date": { "type": "string", "description": "New transaction date, YYYY-MM-DD." },
             "currency_code": { "type": "string", "description": "New ISO 4217 currency code (3 letters)." },

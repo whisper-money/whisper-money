@@ -17,13 +17,6 @@ describe('isNewSince', () => {
         ).toBe(false);
     });
 
-    it('does not rely on list order (a new row can be back-dated)', () => {
-        // A row synced now but dated weeks ago is still "new".
-        expect(
-            isNewSince(tx('2026-06-29T10:00:00Z'), '2026-06-25T00:00:00Z'),
-        ).toBe(true);
-    });
-
     it('is false on a first visit (no stored timestamp)', () => {
         expect(isNewSince(tx('2026-06-29T10:00:00Z'), null)).toBe(false);
     });

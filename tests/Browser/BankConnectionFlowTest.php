@@ -79,8 +79,8 @@ it('connects a bank from settings and maps accounts', function () {
 
     $page = visit('/settings/connections');
 
-    $page->assertSee('Bank Connections')
-        ->click('Connect Bank')
+    $page->assertSee('Manage your connected bank accounts')
+        ->click('[data-slot="page-header"] button:has-text("Connect Bank")')
         ->waitForText('Select the country', 5)
         ->click('[role="dialog"] [role="combobox"]')
         ->click('[role="option"]:has-text("Spain")')
@@ -168,9 +168,9 @@ it('reconnects an expired connection from settings', function () {
     $page = visit('/settings/connections');
 
     $page->assertSee('Banco de Sabadell')
-        ->assertSee('Expired')
+        ->assertSee('Action required')
         ->click('Reconnect')
-        ->assertDontSee('Expired');
+        ->assertDontSee('Action required');
 
     $connection->refresh();
 

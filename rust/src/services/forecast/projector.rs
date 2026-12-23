@@ -7,7 +7,8 @@
 //! lands whole on its day, a spend estimate is spread by its day profile, or evenly without one; a
 //! transfer moves money between two accounts, leaving the total untouched. An account with a yearly
 //! rate grows by a twelfth of it on the close of every whole month; one with a balance trend grows
-//! by the trend's slope instead, and its band widens by the trend's. All in integer minor units,
+//! by the trend's slope instead, plus the return the trend implies on money the plan moves in or out
+//! on top of it, and its band widens by the trend's. All in integer minor units,
 //! as the page's client engine (`resources/js/lib/forecast/project.ts`) does. Exact while amounts
 //! times a profile's total weight (or times a rate in basis points) stay below 2^53, PHP's limit
 //! too: past `PHP_INT_MAX` PHP turns the product into a float, where Rust would overflow.
@@ -323,6 +324,7 @@ fn project_account(
     estimates: Option<&HashMap<&str, Vec<&MonthlyEstimate>>>,
 ) -> Vec<MonthAccumulator> {
     let mut balance = account.opening_balance;
+    let mut trend_line = account.opening_balance;
 
     months
         .iter()
@@ -330,17 +332,22 @@ fn project_account(
             let month_estimates = estimates
                 .and_then(|by_month| by_month.get(month.key.as_str()))
                 .map_or(&[][..], Vec::as_slice);
-            let accumulator = project_month(account, month, balance, flows, month_estimates);
+            let accumulator = project_month(account, month, balance, trend_line, flows, month_estimates);
             balance = accumulator.close;
+            if month.is_whole() {
+                trend_line += account.trend_slope.unwrap_or(0);
+            }
             accumulator
         })
         .collect()
 }
 
+/// `trend_line` is where the account's trend alone would have it at the start of the month.
 fn project_month(
     account: &ProjectionAccount,
     month: &CalendarMonth,
     mut balance: i64,
+    trend_line: i64,
     flows: &FlowsByDate,
     estimates: &[&MonthlyEstimate],
 ) -> MonthAccumulator {
@@ -352,7 +359,7 @@ fn project_month(
         balance += estimated.get(&day).copied().unwrap_or(0);
 
         if day == month.last_day && month.is_whole() {
-            accumulator.growth = monthly_growth(balance, account);
+            accumulator.growth = monthly_growth(balance, trend_line, account);
             accumulator.trend_band = account.trend_band.unwrap_or(0);
             balance += accumulator.growth;
         }
@@ -363,11 +370,24 @@ fn project_month(
     accumulator
 }
 
-/// The account's balance trend, or else a twelfth of its yearly rate, truncated.
-fn monthly_growth(balance: i64, account: &ProjectionAccount) -> i64 {
-    account
-        .trend_slope
-        .unwrap_or_else(|| balance * account.annual_rate_bps.unwrap_or(0) / 120_000)
+/// A twelfth of the account's yearly rate, truncated; or, for an account with a balance trend, the
+/// trend plus what the money planned in or out on top of it earns.
+fn monthly_growth(balance: i64, trend_line: i64, account: &ProjectionAccount) -> i64 {
+    account.trend_slope.map_or_else(
+        || balance * account.annual_rate_bps.unwrap_or(0) / 120_000,
+        |slope| slope + trend_return(balance - trend_line, trend_line, slope),
+    )
+}
+
+/// What money above (or below) the trend line earns in a month: the return the trend implies, its
+/// slope over where the line stands, truncated. A flat or falling trend, or a line at or below
+/// zero, implies none.
+const fn trend_return(above_trend: i64, trend_line: i64, slope: i64) -> i64 {
+    if slope <= 0 || trend_line <= 0 {
+        return 0;
+    }
+
+    above_trend * slope / trend_line
 }
 
 /// What the month's estimates change the balance by on each day it covers, recording their

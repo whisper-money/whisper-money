@@ -85,6 +85,7 @@ flowchart LR
     sidebar[Sidebar] --> dashboard[Dashboard]
     sidebar --> cashflow[Cashflow]
     sidebar --> accounts[Accounts]
+    sidebar --> connections[Connections]
     sidebar --> transactions[Transactions]
     sidebar --> planning[Budgets]
     header[Header] --> streak[Visit streak]
@@ -96,8 +97,8 @@ flowchart LR
     menu --> docs[Documentation]
 ```
 
-The sidebar holds the five main screens. On a phone they sit in a bar along the
-bottom, under the same names.
+The sidebar holds the six main screens. On a phone they sit in a bar along the
+bottom, under the same names, and the ones that don't fit are under **More**.
 
 - **[Dashboard](/documentation/dashboard)**: your net worth over time, your account balances, the month's
   cashflow, and your top categories and labels.
@@ -105,6 +106,8 @@ bottom, under the same names.
   aside, for a month, a quarter or a year.
 - **[Accounts](/documentation/accounts)**: every account with its balance, and
   each account's own transactions.
+- **[Connections](/documentation/accounts/bank-connections)**: the banks and
+  brokers that sync on their own, and which ones need you.
 - **[Transactions](/documentation/transactions)**: the full list, with filters,
   search and bulk actions.
 - **Budgets**: your [budgets](/documentation/budgets) and
@@ -124,8 +127,7 @@ Your account menu, at the bottom of the sidebar (top right on a phone), leads to
 - **Enable privacy mode**: hide amounts on screen. See
   [privacy mode](/documentation/dashboard#privacy-mode).
 - **Appearance**: light, dark or your system's theme.
-- **Settings**: bank accounts and
-  [connections](/documentation/accounts/bank-connections),
+- **Settings**: bank accounts,
   [automation rules](/documentation/automation-rules),
   [categories](/documentation/categories), [labels](/documentation/labels), the
   [AI Connector](/documentation/ai-connector), and your profile, notifications

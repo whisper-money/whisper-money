@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react';
 import { useEffect, useRef } from 'react';
 
 interface OverlayEntry {
@@ -41,14 +42,41 @@ const REFUSED_CLOSE_MS = 100;
 
 /**
  * The browser's own history writes, past whatever wraps them on the instance
- * (analytics): our entries are copies, not visits.
+ * (analytics): our entries are copies, not visits. They never throw: Safari
+ * caps the size of a document's history state and refuses a write past it
+ * (`QuotaExceededError`), and these run from effects and event handlers. Each
+ * returns whether the write happened, and leaves a breadcrumb when it did not.
+ * A replayed write that is refused is lost: a missing back step, not a crash.
  */
-function nativePush(...args: Parameters<History['pushState']>): void {
-    History.prototype.pushState.apply(window.history, args);
+function nativePush(...args: Parameters<History['pushState']>): boolean {
+    return attemptWrite(() =>
+        History.prototype.pushState.apply(window.history, args),
+    );
 }
 
-function nativeReplace(...args: Parameters<History['replaceState']>): void {
-    History.prototype.replaceState.apply(window.history, args);
+function nativeReplace(...args: Parameters<History['replaceState']>): boolean {
+    return attemptWrite(() =>
+        History.prototype.replaceState.apply(window.history, args),
+    );
+}
+
+function attemptWrite(write: () => void): boolean {
+    try {
+        write();
+
+        return true;
+    } catch (error) {
+        Sentry.addBreadcrumb({
+            category: 'history',
+            level: 'warning',
+            message: 'Back-closes history write refused',
+            data: {
+                error: error instanceof Error ? error.name : String(error),
+            },
+        });
+
+        return false;
+    }
 }
 
 function settlePops(): void {
@@ -229,8 +257,12 @@ function pushOverlay(close: () => void): () => void {
             }
 
             entry.href = window.location.href;
-            nativePush(window.history.state, '', entry.href);
-            stack.push(entry);
+
+            // Refused (the state is too big to copy again): the overlay goes
+            // without an entry, and back leaves the page as it did before.
+            if (nativePush(window.history.state, '', entry.href)) {
+                stack.push(entry);
+            }
         },
     };
 

@@ -10,20 +10,12 @@ test('sitemap returns valid xml', function () {
     expect($response->content())->toContain(config('app.url'));
 });
 
-test('sitemap includes homepage', function () {
+test('sitemap includes the public pages', function (string $path) {
     $response = $this->get('/sitemap.xml');
 
     $response->assertSuccessful();
-    expect($response->content())->toContain('<loc>'.config('app.url').'</loc>');
-});
-
-test('sitemap includes privacy and terms pages', function () {
-    $response = $this->get('/sitemap.xml');
-
-    $response->assertSuccessful();
-    expect($response->content())->toContain('<loc>'.config('app.url').'/privacy</loc>');
-    expect($response->content())->toContain('<loc>'.config('app.url').'/terms</loc>');
-});
+    expect($response->content())->toContain('<loc>'.config('app.url').$path.'</loc>');
+})->with(['homepage' => '', 'privacy' => '/privacy', 'terms' => '/terms']);
 
 test('robots txt returns valid content', function () {
     $response = $this->get('/robots.txt');

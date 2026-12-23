@@ -1,3 +1,4 @@
+import { rowShare } from '@/lib/transaction-share';
 import { type Transaction } from '@/types/transaction';
 import { formatDate, toLocalDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
@@ -84,9 +85,18 @@ export type AmountInUserCurrency = (
 ) => number | null | undefined;
 
 /**
+ * What a row adds to its day: the user's share of it, the amount the row
+ * itself shows, as the server's `TransactionDayTotals` weighs it.
+ */
+function ownedAmount(transaction: Transaction): number {
+    return rowShare(transaction).amount;
+}
+
+/**
  * A day's rows added up per currency, the way the server totals a day before
  * converting: each currency converts once, so its rows' rounding never adds
- * up to a cent the server's figure does not have.
+ * up to a cent the server's figure does not have. Each row adds the user's
+ * share of it.
  */
 export function sumPerCurrency(transactions: Transaction[]): DatedAmount[] {
     const sums = new Map<string, DatedAmount>();
@@ -94,12 +104,13 @@ export function sumPerCurrency(transactions: Transaction[]): DatedAmount[] {
     for (const transaction of transactions) {
         const currency = transaction.currency_code.toUpperCase();
         const sum = sums.get(currency);
+        const amount = ownedAmount(transaction);
 
         if (sum) {
-            sum.amount += transaction.amount;
+            sum.amount += amount;
         } else {
             sums.set(currency, {
-                amount: transaction.amount,
+                amount,
                 currency_code: currency,
                 transaction_date: transaction.transaction_date,
             });
@@ -174,13 +185,13 @@ export function summarizeDay(
 }
 
 function rowFingerprint(transaction: Transaction): string {
-    return `${transaction.id}|${transaction.currency_code}|${transaction.amount}`;
+    return `${transaction.id}|${transaction.currency_code}|${ownedAmount(transaction)}`;
 }
 
 /**
  * The server's figure for a day, moved by whatever the page changed since it
- * served the day's rows: a deleted row, an edited amount, a row moved in from
- * another day. Rows the page has not touched cancel out, so only the changed
+ * served the day's rows: a deleted row, an edited amount or share, a row moved
+ * in from another day. Rows the page has not touched cancel out, so only the changed
  * ones need a rate; one in another currency leaves the total out, as a missing
  * rate does.
  *
@@ -219,8 +230,8 @@ export function reconcileDaySummary(
 
     const amount =
         (server?.total ?? 0) +
-        added.reduce((sum, row) => sum + row.amount, 0) -
-        removed.reduce((sum, row) => sum + row.amount, 0);
+        added.reduce((sum, row) => sum + ownedAmount(row), 0) -
+        removed.reduce((sum, row) => sum + ownedAmount(row), 0);
 
     return { count, total: { status: 'ready', amount } };
 }

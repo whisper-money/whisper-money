@@ -1,10 +1,8 @@
 <?php
 
-use App\Features\Forecast;
 use App\Models\Import;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
-use Laravel\Pennant\Feature;
 use Tests\Support\FullImportFixtures as Fixtures;
 
 function fullImportUserOnboarded(?int $daysAgo): User
@@ -35,7 +33,7 @@ it('says when the window closes while it is open', function () {
     expect($user->fullImportWindowEndsAt()?->toDateString())->toBe(now()->addDays(10)->toDateString());
 });
 
-it('shares both answers with the frontend, the Settings one only where the Settings menu reads it', function () {
+it('shares both answers with the frontend on every page, since the user menu lists the Settings pages too', function () {
     $this->actingAs(fullImportUserOnboarded(3))
         ->get(route('account.edit'))
         ->assertInertia(fn (Assert $page) => $page
@@ -45,7 +43,7 @@ it('shares both answers with the frontend, the Settings one only where the Setti
     $this->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('features.fullImport', true)
-            ->where('features.fullImportSettings', false));
+            ->where('features.fullImportSettings', true));
 
     $this->actingAs(fullImportUserOnboarded(40))
         ->get(route('account.edit'))
@@ -143,14 +141,4 @@ it('lets nobody else read or undo an import', function () {
     $this->delete(route('full-import.destroy', $import))->assertForbidden();
 
     expect($import->fresh()->undone_at)->toBeNull();
-});
-
-it('shares the Settings answer on every page behind the Forecast flag, for the user menu', function () {
-    $user = fullImportUserOnboarded(3);
-    Feature::for($user)->activate(Forecast::class);
-
-    $this->actingAs($user)
-        ->get(route('dashboard'))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('features.fullImportSettings', true));
 });

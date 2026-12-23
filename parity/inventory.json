@@ -517,6 +517,7 @@
                     "labels",
                     "notes",
                     "source",
+                    "source_description",
                     "space_id",
                     "split_parent_id",
                     "transaction_date"
@@ -819,7 +820,7 @@
         {
             "id": "command:banks:check-logos",
             "kind": "command",
-            "source": "app/Console/Commands/CheckBankLogosCommand.php:14",
+            "source": "app/Console/Commands/CheckBankLogosCommand.php:15",
             "signature": {
                 "class": "App\\Console\\Commands\\CheckBankLogosCommand",
                 "arguments": [],
@@ -1008,6 +1009,34 @@
             "rust_ref": "rust/src/console/ai.rs:348"
         },
         {
+            "id": "command:email:bank-reconnect",
+            "kind": "command",
+            "source": "app/Console/Commands/SendBankReconnectEmailsCommand.php:9",
+            "signature": {
+                "class": "App\\Console\\Commands\\SendBankReconnectEmailsCommand",
+                "arguments": [],
+                "options": [],
+                "aliases": []
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
+            "id": "command:email:bank-reconnect-backfill",
+            "kind": "command",
+            "source": "app/Console/Commands/SendBankReconnectBackfillCommand.php:17",
+            "signature": {
+                "class": "App\\Console\\Commands\\SendBankReconnectBackfillCommand",
+                "arguments": [],
+                "options": [
+                    "--dry-run"
+                ],
+                "aliases": []
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
             "id": "command:email:connection-expiring",
             "kind": "command",
             "source": "app/Console/Commands/SendConnectionExpiringEmailsCommand.php:13",
@@ -1127,7 +1156,7 @@
         {
             "id": "command:email:subscription-resuming",
             "kind": "command",
-            "source": "app/Console/Commands/SendSubscriptionResumingEmailsCommand.php:13",
+            "source": "app/Console/Commands/SendSubscriptionResumingEmailsCommand.php:12",
             "signature": {
                 "class": "App\\Console\\Commands\\SendSubscriptionResumingEmailsCommand",
                 "arguments": [],
@@ -1140,7 +1169,7 @@
         {
             "id": "command:email:test",
             "kind": "command",
-            "source": "app/Console/Commands/SendTestEmails.php:22",
+            "source": "app/Console/Commands/SendTestEmails.php:30",
             "signature": {
                 "class": "App\\Console\\Commands\\SendTestEmails",
                 "arguments": [
@@ -1821,7 +1850,7 @@
         {
             "id": "config:ai_categorization.jev_unambiguous_threshold",
             "kind": "config",
-            "source": "app/Services/Ai/JevCategorizationBackend.php:163",
+            "source": "app/Services/Ai/JevCategorizationBackend.php:156",
             "signature": {
                 "files": 1
             },
@@ -1841,7 +1870,7 @@
         {
             "id": "config:ai_categorization.model",
             "kind": "config",
-            "source": "app/Services/Ai/GeminiCategorizationBackend.php:47",
+            "source": "app/Services/Ai/GeminiCategorizationBackend.php:42",
             "signature": {
                 "files": 1
             },
@@ -1861,7 +1890,7 @@
         {
             "id": "config:ai_categorization.provider",
             "kind": "config",
-            "source": "app/Services/Ai/GeminiCategorizationBackend.php:36",
+            "source": "app/Services/Ai/GeminiCategorizationBackend.php:31",
             "signature": {
                 "files": 1
             },
@@ -1911,7 +1940,7 @@
         {
             "id": "config:ai_categorization.upsell_sample_rate",
             "kind": "config",
-            "source": "app/Http/Middleware/HandleInertiaRequests.php:113",
+            "source": "app/Http/Middleware/HandleInertiaRequests.php:118",
             "signature": {
                 "files": 1
             },
@@ -2181,7 +2210,7 @@
         {
             "id": "config:ai_suggestions.overbroad_fraction",
             "kind": "config",
-            "source": "app/Services/Ai/AiRuleLearner.php:242",
+            "source": "app/Services/Ai/AiRuleLearner.php:244",
             "signature": {
                 "files": 2
             },
@@ -2241,7 +2270,7 @@
         {
             "id": "config:app.demo.email",
             "kind": "config",
-            "source": "app/Http/Middleware/HandleInertiaRequests.php:534",
+            "source": "app/Http/Middleware/HandleInertiaRequests.php:490",
             "signature": {
                 "files": 2
             },
@@ -2261,7 +2290,7 @@
         {
             "id": "config:app.demo.password",
             "kind": "config",
-            "source": "app/Http/Middleware/HandleInertiaRequests.php:535",
+            "source": "app/Http/Middleware/HandleInertiaRequests.php:491",
             "signature": {
                 "files": 1
             },
@@ -2271,7 +2300,7 @@
         {
             "id": "config:app.name",
             "kind": "config",
-            "source": "app/Http/Middleware/HandleInertiaRequests.php:90",
+            "source": "app/Http/Middleware/HandleInertiaRequests.php:96",
             "signature": {
                 "files": 1
             },
@@ -2321,7 +2350,7 @@
         {
             "id": "config:app.version",
             "kind": "config",
-            "source": "app/Http/Middleware/HandleInertiaRequests.php:92",
+            "source": "app/Http/Middleware/HandleInertiaRequests.php:98",
             "signature": {
                 "files": 1
             },
@@ -2359,9 +2388,19 @@
             "rust_ref": "rust/src/enums/banking.rs:145"
         },
         {
+            "id": "config:banking.logo_hosts",
+            "kind": "config",
+            "source": "app/Support/BankLogo.php:81",
+            "signature": {
+                "files": 1
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
             "id": "config:banking.transaction_page_budget",
             "kind": "config",
-            "source": "app/Services/Banking/Sync/EnableBankingSyncer.php:277",
+            "source": "app/Services/Banking/Sync/EnableBankingSyncer.php:387",
             "signature": {
                 "files": 1
             },
@@ -2371,9 +2410,9 @@
         {
             "id": "config:cashier.currency",
             "kind": "config",
-            "source": "app/Console/Commands/SendSubscriptionResumingEmailsCommand.php:64",
+            "source": "app/Console/Commands/SyncStripePricesCommand.php:23",
             "signature": {
-                "files": 5
+                "files": 4
             },
             "rust_status": "missing",
             "rust_ref": null
@@ -2513,7 +2552,7 @@
             "kind": "config",
             "source": "app/Console/Commands/SendAiConsentFollowUpEmailsCommand.php:24",
             "signature": {
-                "files": 12
+                "files": 14
             },
             "rust_status": "done",
             "rust_ref": "rust/src/config/mail.rs:98"
@@ -2751,7 +2790,7 @@
         {
             "id": "config:services.enablebanking.redirect_url",
             "kind": "config",
-            "source": "app/Http/Controllers/OpenBanking/AuthorizationController.php:49",
+            "source": "app/Http/Controllers/OpenBanking/AuthorizationController.php:50",
             "signature": {
                 "files": 1
             },
@@ -2781,7 +2820,7 @@
         {
             "id": "config:services.typesafe.concurrency",
             "kind": "config",
-            "source": "app/Services/Ai/JevCategorizationBackend.php:70",
+            "source": "app/Services/Ai/JevCategorizationBackend.php:69",
             "signature": {
                 "files": 2
             },
@@ -2851,7 +2890,7 @@
         {
             "id": "config:subscriptions.best_value_plan",
             "kind": "config",
-            "source": "app/Http/Middleware/HandleInertiaRequests.php:118",
+            "source": "app/Http/Middleware/HandleInertiaRequests.php:123",
             "signature": {
                 "files": 1
             },
@@ -2861,7 +2900,7 @@
         {
             "id": "config:subscriptions.default_plan",
             "kind": "config",
-            "source": "app/Http/Controllers/SubscriptionController.php:212",
+            "source": "app/Http/Controllers/SubscriptionController.php:214",
             "signature": {
                 "files": 2
             },
@@ -2901,7 +2940,7 @@
         {
             "id": "config:subscriptions.plans",
             "kind": "config",
-            "source": "app/Actions/Subscription/SwapLatamToStandard.php:56",
+            "source": "app/Actions/Subscription/SwapLatamToStandard.php:60",
             "signature": {
                 "files": 7
             },
@@ -2941,7 +2980,7 @@
         {
             "id": "config:subscriptions.promo",
             "kind": "config",
-            "source": "app/Http/Middleware/HandleInertiaRequests.php:119",
+            "source": "app/Http/Middleware/HandleInertiaRequests.php:124",
             "signature": {
                 "files": 1
             },
@@ -2951,7 +2990,7 @@
         {
             "id": "config:subscriptions.retention_coupon.duration_in_months",
             "kind": "config",
-            "source": "app/Services/Subscriptions/CancellationOffers.php:132",
+            "source": "app/Services/Subscriptions/CancellationOffers.php:136",
             "signature": {
                 "files": 1
             },
@@ -2971,7 +3010,7 @@
         {
             "id": "config:subscriptions.retention_coupon.percent_off",
             "kind": "config",
-            "source": "app/Services/Subscriptions/CancellationOffers.php:131",
+            "source": "app/Services/Subscriptions/CancellationOffers.php:135",
             "signature": {
                 "files": 1
             },
@@ -3224,6 +3263,22 @@
             "rust_ref": "rust/src/enums/api_token_expiry.rs:6"
         },
         {
+            "id": "enum:App\\Enums\\BankingConnectionActionReason",
+            "kind": "enum",
+            "source": "app/Enums/BankingConnectionActionReason.php:18",
+            "signature": {
+                "backing": "string",
+                "cases": {
+                    "ConsentExpired": "consent_expired",
+                    "AuthFailed": "auth_failed",
+                    "SyncKeepsFailing": "sync_failing",
+                    "BankKeepsRejecting": "bank_rejecting"
+                }
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
             "id": "enum:App\\Enums\\BankingConnectionStatus",
             "kind": "enum",
             "source": "app/Enums/BankingConnectionStatus.php:5",
@@ -3240,6 +3295,20 @@
             },
             "rust_status": "done",
             "rust_ref": "rust/src/enums/banking.rs:8"
+        },
+        {
+            "id": "enum:App\\Enums\\BankingConnectionUserAction",
+            "kind": "enum",
+            "source": "app/Enums/BankingConnectionUserAction.php:10",
+            "signature": {
+                "backing": "string",
+                "cases": {
+                    "Reconnect": "reconnect",
+                    "UpdateCredentials": "update_credentials"
+                }
+            },
+            "rust_status": "missing",
+            "rust_ref": null
         },
         {
             "id": "enum:App\\Enums\\BankingProvider",
@@ -3305,11 +3374,13 @@
                 "cases": {
                     "TradeRepublic": "trade_republic",
                     "MyInvestorCash": "myinvestor_cash",
-                    "MyInvestorSecurities": "myinvestor_securities"
+                    "MyInvestorSecurities": "myinvestor_securities",
+                    "Criptan": "criptan",
+                    "MyInvestorFund": "myinvestor_fund"
                 }
             },
-            "rust_status": "done",
-            "rust_ref": "rust/src/enums/import_config_type.rs:35"
+            "rust_status": "partial",
+            "rust_ref": "rust/src/enums/import_config_type.rs:36"
         },
         {
             "id": "enum:App\\Enums\\BudgetExpenseType",
@@ -3369,7 +3440,8 @@
                     "Pause": "pause",
                     "ExtendTrial": "extend_trial",
                     "Roadmap": "roadmap",
-                    "Support": "support"
+                    "Support": "support",
+                    "SwitchToMonthly": "switch_to_monthly"
                 }
             },
             "rust_status": "done",
@@ -3598,11 +3670,12 @@
                     "MonthlySummaryReminder": "monthly_summary_reminder",
                     "AchievementsUnlocked": "achievements_unlocked",
                     "PaymentFailed": "payment_failed",
-                    "PaymentActionRequired": "payment_action_required"
+                    "PaymentActionRequired": "payment_action_required",
+                    "BankReconnect": "bank_reconnect"
                 }
             },
-            "rust_status": "done",
-            "rust_ref": "rust/src/enums/drip_email_type.rs:6"
+            "rust_status": "partial",
+            "rust_ref": "rust/src/enums/drip_email_type.rs:7"
         },
         {
             "id": "enum:App\\Enums\\DunningStep",
@@ -3701,6 +3774,7 @@
                     "Monthly": "monthly",
                     "Bimonthly": "bimonthly",
                     "Quarterly": "quarterly",
+                    "Semiannual": "semiannual",
                     "Yearly": "yearly",
                     "Once": "once"
                 }
@@ -3720,7 +3794,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/forecast.rs:120"
+            "rust_ref": "rust/src/enums/forecast.rs:122"
         },
         {
             "id": "enum:App\\Enums\\ForecastItemSource",
@@ -3735,7 +3809,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/forecast.rs:140"
+            "rust_ref": "rust/src/enums/forecast.rs:142"
         },
         {
             "id": "enum:App\\Enums\\ForecastMatchedBy",
@@ -3749,7 +3823,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/forecast.rs:150"
+            "rust_ref": "rust/src/enums/forecast.rs:152"
         },
         {
             "id": "enum:App\\Enums\\ForecastSpikeAnswer",
@@ -3763,7 +3837,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/forecast.rs:159"
+            "rust_ref": "rust/src/enums/forecast.rs:161"
         },
         {
             "id": "enum:App\\Enums\\ForecastSuggestionKind",
@@ -3780,7 +3854,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/forecast.rs:169"
+            "rust_ref": "rust/src/enums/forecast.rs:171"
         },
         {
             "id": "enum:App\\Enums\\FreePlanSurveyReason",
@@ -4190,16 +4264,17 @@
         {
             "id": "enum:App\\Enums\\RecurringChargeKind",
             "kind": "enum",
-            "source": "app/Enums/RecurringChargeKind.php:9",
+            "source": "app/Enums/RecurringChargeKind.php:12",
             "signature": {
                 "backing": "string",
                 "cases": {
                     "Subscription": "subscription",
-                    "Fixed": "fixed"
+                    "Fixed": "fixed",
+                    "NotRecurring": "not_recurring"
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/forecast.rs:182"
+            "rust_ref": "rust/src/enums/forecast.rs:185"
         },
         {
             "id": "enum:App\\Enums\\RecurringChargeKindSource",
@@ -4213,7 +4288,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/enums/forecast.rs:191"
+            "rust_ref": "rust/src/enums/forecast.rs:195"
         },
         {
             "id": "enum:App\\Enums\\RolloverType",
@@ -4386,7 +4461,7 @@
         {
             "id": "enum:App\\Enums\\UpsellSource",
             "kind": "enum",
-            "source": "app/Enums/UpsellSource.php:19",
+            "source": "app/Enums/UpsellSource.php:20",
             "signature": {
                 "backing": "string",
                 "cases": {
@@ -4401,7 +4476,8 @@
                     "Billing": "billing",
                     "Api": "api",
                     "Mcp": "mcp",
-                    "Forecast": "forecast"
+                    "Forecast": "forecast",
+                    "CustomDashboard": "custom_dashboard"
                 }
             },
             "rust_status": "done",
@@ -4542,20 +4618,7 @@
                 "returns": "string|bool"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/features.rs:61"
-        },
-        {
-            "id": "feature:App\\Features\\RecurringChargesInTransactions",
-            "kind": "feature",
-            "source": "app/Features/RecurringChargesInTransactions.php:24",
-            "signature": {
-                "resolve": [
-                    "?App\\Models\\User $user"
-                ],
-                "returns": "bool"
-            },
-            "rust_status": "done",
-            "rust_ref": "rust/src/features.rs:34"
+            "rust_ref": "rust/src/features.rs:54"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Ai\\AcceptRuleSuggestionsRequest",
@@ -5420,7 +5483,7 @@
         {
             "id": "form-request:App\\Http\\Requests\\BulkUpdateTransactionsRequest",
             "kind": "form-request",
-            "source": "app/Http/Requests/BulkUpdateTransactionsRequest.php:15",
+            "source": "app/Http/Requests/BulkUpdateTransactionsRequest.php:16",
             "signature": {
                 "rules": [
                     "category_id",
@@ -5445,6 +5508,7 @@
                     "label_ids",
                     "label_ids.*",
                     "notes",
+                    "ownership_percentage",
                     "transaction_ids",
                     "transaction_ids.*"
                 ]
@@ -5624,7 +5688,7 @@
                 "rules": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/items.rs:300"
+            "rust_ref": "rust/src/http/handlers/forecast/items.rs:308"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\MarkRecurringChargesSeenRequest",
@@ -5637,7 +5701,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:130"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:132"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\RecurringChargeRequest",
@@ -5722,7 +5786,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/items.rs:34"
+            "rust_ref": "rust/src/http/handlers/forecast/items.rs:42"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\StoreForecastReviewRequest",
@@ -5785,12 +5849,12 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/items.rs:203"
+            "rust_ref": "rust/src/http/handlers/forecast/items.rs:211"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\UpdateRecurringChargeKindRequest",
             "kind": "form-request",
-            "source": "app/Http/Requests/Forecast/UpdateRecurringChargeKindRequest.php:11",
+            "source": "app/Http/Requests/Forecast/UpdateRecurringChargeKindRequest.php:12",
             "signature": {
                 "rules": [
                     "key",
@@ -5933,7 +5997,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:240"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:255"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ListInstitutionsRequest",
@@ -5965,7 +6029,7 @@
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\MapConnectionAccountRequest",
             "kind": "form-request",
-            "source": "app/Http/Requests/OpenBanking/MapConnectionAccountRequest.php:8",
+            "source": "app/Http/Requests/OpenBanking/MapConnectionAccountRequest.php:12",
             "signature": {
                 "rules": [
                     "action",
@@ -6001,7 +6065,7 @@
                 "rules": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:136"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:151"
         },
         {
             "id": "form-request:App\\Http\\Requests\\PauseSubscriptionRequest",
@@ -6822,7 +6886,7 @@
         {
             "id": "form-request:App\\Http\\Requests\\UpdateTransactionRequest",
             "kind": "form-request",
-            "source": "app/Http/Requests/UpdateTransactionRequest.php:12",
+            "source": "app/Http/Requests/UpdateTransactionRequest.php:13",
             "signature": {
                 "rules": [
                     "account_id",
@@ -6835,6 +6899,7 @@
                     "label_ids",
                     "label_ids.*",
                     "notes",
+                    "ownership_percentage",
                     "transaction_date"
                 ]
             },
@@ -7303,12 +7368,13 @@
         {
             "id": "inertia:forecast/index",
             "kind": "inertia",
-            "source": "app/Http/Controllers/ForecastController.php:36",
+            "source": "app/Http/Controllers/ForecastController.php:38",
             "signature": {
                 "props": [
                     "newSuggestionCount",
                     "review",
-                    "reviewPrompt"
+                    "reviewPrompt",
+                    "simulation"
                 ],
                 "dynamic": false,
                 "renders": 1
@@ -7411,7 +7477,7 @@
         {
             "id": "inertia:open-banking/connection-complete",
             "kind": "inertia",
-            "source": "app/Http/Controllers/OpenBanking/AuthorizationController.php:482",
+            "source": "app/Http/Controllers/OpenBanking/AuthorizationController.php:515",
             "signature": {
                 "props": [
                     "bank",
@@ -7427,7 +7493,7 @@
         {
             "id": "inertia:open-banking/manage-accounts",
             "kind": "inertia",
-            "source": "app/Http/Controllers/OpenBanking/ConnectionAccountController.php:31",
+            "source": "app/Http/Controllers/OpenBanking/ConnectionAccountController.php:36",
             "signature": {
                 "props": [
                     "availableAccounts",
@@ -7473,7 +7539,7 @@
         {
             "id": "inertia:savings-goals/show",
             "kind": "inertia",
-            "source": "app/Http/Controllers/SavingsGoalController.php:80",
+            "source": "app/Http/Controllers/SavingsGoalController.php:84",
             "signature": {
                 "props": [
                     "accounts",
@@ -7533,7 +7599,7 @@
         {
             "id": "inertia:settings/appearance",
             "kind": "inertia",
-            "source": "routes/settings.php:136",
+            "source": "routes/settings.php:137",
             "signature": {
                 "props": [],
                 "dynamic": false,
@@ -7557,7 +7623,7 @@
         {
             "id": "inertia:settings/billing",
             "kind": "inertia",
-            "source": "app/Http/Controllers/SubscriptionController.php:484",
+            "source": "app/Http/Controllers/SubscriptionController.php:486",
             "signature": {
                 "props": [
                     "hasAiConsent",
@@ -7588,7 +7654,7 @@
         {
             "id": "inertia:settings/connections",
             "kind": "inertia",
-            "source": "app/Http/Controllers/OpenBanking/ConnectionController.php:60",
+            "source": "app/Http/Controllers/OpenBanking/ConnectionController.php:63",
             "signature": {
                 "props": [
                     "connections"
@@ -7602,7 +7668,7 @@
         {
             "id": "inertia:settings/delete-account",
             "kind": "inertia",
-            "source": "routes/settings.php:195",
+            "source": "routes/settings.php:202",
             "signature": {
                 "props": [
                     "cancelsUnpaidSubscription",
@@ -7742,7 +7808,7 @@
         {
             "id": "inertia:subscription/free-plan",
             "kind": "inertia",
-            "source": "app/Http/Controllers/SubscriptionController.php:112",
+            "source": "app/Http/Controllers/SubscriptionController.php:114",
             "signature": {
                 "props": [
                     "banks",
@@ -7759,7 +7825,7 @@
         {
             "id": "inertia:subscription/paused",
             "kind": "inertia",
-            "source": "app/Http/Controllers/SubscriptionController.php:67",
+            "source": "app/Http/Controllers/SubscriptionController.php:68",
             "signature": {
                 "props": [
                     "pause"
@@ -7773,12 +7839,13 @@
         {
             "id": "inertia:subscription/paywall",
             "kind": "inertia",
-            "source": "app/Http/Controllers/SubscriptionController.php:80",
+            "source": "app/Http/Controllers/SubscriptionController.php:81",
             "signature": {
                 "props": [
                     "canEscapeToFreePlan",
                     "canManageConnectionsForFreePlan",
                     "canUseFreePlan",
+                    "source",
                     "stats"
                 ],
                 "dynamic": false,
@@ -7790,7 +7857,7 @@
         {
             "id": "inertia:subscription/success",
             "kind": "inertia",
-            "source": "app/Http/Controllers/SubscriptionController.php:444",
+            "source": "app/Http/Controllers/SubscriptionController.php:446",
             "signature": {
                 "props": [
                     "continueUrl"
@@ -7816,7 +7883,7 @@
         {
             "id": "inertia:transactions/categorize",
             "kind": "inertia",
-            "source": "app/Http/Controllers/TransactionController.php:180",
+            "source": "app/Http/Controllers/TransactionController.php:168",
             "signature": {
                 "props": [
                     "accounts",
@@ -7834,7 +7901,7 @@
         {
             "id": "inertia:transactions/index",
             "kind": "inertia",
-            "source": "app/Http/Controllers/TransactionController.php:111",
+            "source": "app/Http/Controllers/TransactionController.php:109",
             "signature": {
                 "props": [
                     "accounts",
@@ -7848,13 +7915,14 @@
                     "hasAiConsent",
                     "labels",
                     "lastVisitAt",
+                    "recurringCharges",
                     "transactions"
                 ],
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:40"
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:41"
         },
         {
             "id": "inertia:welcome",
@@ -8038,6 +8106,22 @@
             "rust_ref": "rust/src/jobs/drip.rs:941"
         },
         {
+            "id": "job:App\\Jobs\\Drip\\SendBankReconnectEmailJob",
+            "kind": "job",
+            "source": "app/Jobs/Drip/SendBankReconnectEmailJob.php:19",
+            "signature": {
+                "constructor": [
+                    "App\\Models\\User $user",
+                    "array $stepsByConnection"
+                ],
+                "contracts": [
+                    "Illuminate\\Contracts\\Queue\\ShouldQueue"
+                ]
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
             "id": "job:App\\Jobs\\Drip\\SendConnectionExpiringEmailJob",
             "kind": "job",
             "source": "app/Jobs/Drip/SendConnectionExpiringEmailJob.php:11",
@@ -8166,7 +8250,7 @@
         {
             "id": "job:App\\Jobs\\Drip\\SendPaymentActionRequiredEmailJob",
             "kind": "job",
-            "source": "app/Jobs/Drip/SendPaymentActionRequiredEmailJob.php:10",
+            "source": "app/Jobs/Drip/SendPaymentActionRequiredEmailJob.php:11",
             "signature": {
                 "constructor": [
                     "App\\Models\\User $user",
@@ -8245,14 +8329,12 @@
         {
             "id": "job:App\\Jobs\\Drip\\SendSubscriptionResumingEmailJob",
             "kind": "job",
-            "source": "app/Jobs/Drip/SendSubscriptionResumingEmailJob.php:12",
+            "source": "app/Jobs/Drip/SendSubscriptionResumingEmailJob.php:13",
             "signature": {
                 "constructor": [
                     "App\\Models\\User $user",
                     "App\\Models\\Subscription $subscription",
-                    "Carbon\\CarbonImmutable $resumesAt",
-                    "int $amountInCents",
-                    "string $currency"
+                    "Carbon\\CarbonImmutable $resumesAt"
                 ],
                 "contracts": [
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
@@ -8280,13 +8362,11 @@
         {
             "id": "job:App\\Jobs\\Drip\\SendTrialEndingEmailJob",
             "kind": "job",
-            "source": "app/Jobs/Drip/SendTrialEndingEmailJob.php:11",
+            "source": "app/Jobs/Drip/SendTrialEndingEmailJob.php:12",
             "signature": {
                 "constructor": [
                     "App\\Models\\User $user",
-                    "Carbon\\CarbonImmutable $trialEndsAt",
-                    "int $amountInCents",
-                    "string $currency"
+                    "Carbon\\CarbonImmutable $trialEndsAt"
                 ],
                 "contracts": [
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
@@ -8383,7 +8463,7 @@
         {
             "id": "job:App\\Jobs\\ProcessFullImportJob",
             "kind": "job",
-            "source": "app/Jobs/ProcessFullImportJob.php:26",
+            "source": "app/Jobs/ProcessFullImportJob.php:27",
             "signature": {
                 "constructor": [
                     "App\\Models\\Import $import"
@@ -8771,7 +8851,7 @@
         {
             "id": "listener:App\\Listeners\\SendTrialEndingEmail@handle",
             "kind": "listener",
-            "source": "app/Listeners/SendTrialEndingEmail.php:27",
+            "source": "app/Listeners/SendTrialEndingEmail.php:28",
             "signature": {
                 "events": [
                     "Laravel\\Cashier\\Events\\WebhookReceived"
@@ -8793,6 +8873,18 @@
             "rust_ref": "rust/src/listeners.rs:337"
         },
         {
+            "id": "listener:App\\Listeners\\SyncMonthlySwitchFromStripe@handle",
+            "kind": "listener",
+            "source": "app/Listeners/SyncMonthlySwitchFromStripe.php:22",
+            "signature": {
+                "events": [
+                    "Laravel\\Cashier\\Events\\WebhookHandled"
+                ]
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
             "id": "listener:App\\Listeners\\SyncSubscriptionPauseFromStripe@handle",
             "kind": "listener",
             "source": "app/Listeners/SyncSubscriptionPauseFromStripe.php:30",
@@ -8803,6 +8895,18 @@
             },
             "rust_status": "done",
             "rust_ref": "rust/src/listeners.rs:364"
+        },
+        {
+            "id": "listener:App\\Listeners\\SyncSubscriptionStatusFromStripe@handle",
+            "kind": "listener",
+            "source": "app/Listeners/SyncSubscriptionStatusFromStripe.php:20",
+            "signature": {
+                "events": [
+                    "Laravel\\Cashier\\Events\\WebhookHandled"
+                ]
+            },
+            "rust_status": "missing",
+            "rust_ref": null
         },
         {
             "id": "listener:App\\Listeners\\SyncUserToResendListener@handle",
@@ -8819,7 +8923,7 @@
         {
             "id": "listener:App\\Listeners\\UnassignTransactionFromBudget@handle",
             "kind": "listener",
-            "source": "app/Listeners/UnassignTransactionFromBudget.php:13",
+            "source": "app/Listeners/UnassignTransactionFromBudget.php:31",
             "signature": {
                 "events": [
                     "App\\Events\\TransactionDeleted"
@@ -8891,7 +8995,7 @@
         {
             "id": "listener:closure:eloquent.updated: App\\Models\\Account@app/Models/Account.php",
             "kind": "listener",
-            "source": "app/Models/Account.php:81",
+            "source": "app/Models/Account.php:82",
             "signature": {
                 "events": [
                     "eloquent.updated: App\\Models\\Account"
@@ -8978,39 +9082,24 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/banking.rs:95"
+            "rust_ref": "rust/src/mail/banking.rs:94"
         },
         {
-            "id": "mailable:App\\Mail\\BankingConnectionAuthFailedEmail",
+            "id": "mailable:App\\Mail\\BankingConnectionActionRequiredEmail",
             "kind": "mailable",
-            "source": "app/Mail/BankingConnectionAuthFailedEmail.php:15",
+            "source": "app/Mail/BankingConnectionActionRequiredEmail.php:23",
             "signature": {
                 "constructor": [
                     "App\\Models\\User $user",
-                    "App\\Models\\BankingConnection $bankingConnection"
+                    "App\\Models\\BankingConnection $bankingConnection",
+                    "App\\Enums\\BankingConnectionActionReason $reason"
                 ],
                 "contracts": [
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "done",
-            "rust_ref": "rust/src/mail/banking.rs:58"
-        },
-        {
-            "id": "mailable:App\\Mail\\BankingConnectionExpiredEmail",
-            "kind": "mailable",
-            "source": "app/Mail/BankingConnectionExpiredEmail.php:15",
-            "signature": {
-                "constructor": [
-                    "App\\Models\\User $user",
-                    "App\\Models\\BankingConnection $bankingConnection"
-                ],
-                "contracts": [
-                    "Illuminate\\Contracts\\Queue\\ShouldQueue"
-                ]
-            },
-            "rust_status": "done",
-            "rust_ref": "rust/src/mail/banking.rs:22"
+            "rust_status": "missing",
+            "rust_ref": null
         },
         {
             "id": "mailable:App\\Mail\\BrokenBankLogosReportEmail",
@@ -9023,7 +9112,7 @@
                 "contracts": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/banking.rs:189"
+            "rust_ref": "rust/src/mail/banking.rs:188"
         },
         {
             "id": "mailable:App\\Mail\\BudgetNotificationEmail",
@@ -9092,6 +9181,23 @@
             },
             "rust_status": "done",
             "rust_ref": "rust/src/mail/drip.rs:1101"
+        },
+        {
+            "id": "mailable:App\\Mail\\Drip\\BankReconnectEmail",
+            "kind": "mailable",
+            "source": "app/Mail/Drip/BankReconnectEmail.php:9",
+            "signature": {
+                "constructor": [
+                    "App\\Models\\User $user",
+                    "Illuminate\\Database\\Eloquent\\Collection $bankingConnections",
+                    "bool $isFollowUp"
+                ],
+                "contracts": [
+                    "Illuminate\\Contracts\\Queue\\ShouldQueue"
+                ]
+            },
+            "rust_status": "missing",
+            "rust_ref": null
         },
         {
             "id": "mailable:App\\Mail\\Drip\\CancelledAfterPayingEmail",
@@ -9334,13 +9440,12 @@
         {
             "id": "mailable:App\\Mail\\Drip\\SubscriptionResumingEmail",
             "kind": "mailable",
-            "source": "app/Mail/Drip/SubscriptionResumingEmail.php:14",
+            "source": "app/Mail/Drip/SubscriptionResumingEmail.php:15",
             "signature": {
                 "constructor": [
                     "App\\Models\\User $user",
                     "Carbon\\CarbonImmutable $resumesAt",
-                    "int $amountInCents",
-                    "string $currency"
+                    "?array $charge"
                 ],
                 "contracts": [
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
@@ -9368,13 +9473,12 @@
         {
             "id": "mailable:App\\Mail\\Drip\\TrialEndingEmail",
             "kind": "mailable",
-            "source": "app/Mail/Drip/TrialEndingEmail.php:11",
+            "source": "app/Mail/Drip/TrialEndingEmail.php:12",
             "signature": {
                 "constructor": [
                     "App\\Models\\User $user",
                     "Carbon\\CarbonImmutable $trialEndsAt",
-                    "int $amountInCents",
-                    "string $currency"
+                    "?array $charge"
                 ],
                 "contracts": [
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
@@ -9412,7 +9516,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mail/banking.rs:146"
+            "rust_ref": "rust/src/mail/banking.rs:145"
         },
         {
             "id": "mailable:App\\Mail\\ForecastAlertEmail",
@@ -9889,7 +9993,7 @@
                             "type": "integer"
                         },
                         "rules_json": {
-                            "description": "A single JsonLogic object. {\"and\":[...]} and {\"or\":[...]} take a list of\nconditions and nest freely, so an \"any of these, but not that\" rule is one\n\"and\" whose items are an \"or\" and a negation.\nVariables, all lowercase: description, notes, creditor_name, debtor_name,\naccount_name, bank_name, category, transaction_date (YYYY-MM-DD) and amount.\nNote: amount here is in MAJOR units (e.g. 12.50), not the minor units every\nother tool takes. Text is compared lowercased, so write values in lowercase.\nOne condition per operator:\ncontains {\"in\":[\"netflix\",{\"var\":\"description\"}]};\ndoes not contain {\"!\":{\"in\":[\"netflix\",{\"var\":\"description\"}]}};\nequals {\"==\":[{\"var\":\"creditor_name\"},\"netflix international b.v.\"]};\nis not {\"!=\":[{\"var\":\"creditor_name\"},\"netflix international b.v.\"]};\nis empty {\"==\":[{\"var\":\"creditor_name\"},null]};\nis not empty {\"!=\":[{\"var\":\"creditor_name\"},null]};\ngreater/less than {\">\":[{\"var\":\"amount\"},100]} and {\"<\":[{\"var\":\"amount\"},0]};\namount equals / is not {\"==\":[{\"var\":\"amount\"},-14]} and {\"!=\":[{\"var\":\"amount\"},-14]}\n(signed: an expense is negative, so a 14 charge is -14).\n\"does not contain\" and \"is not\" also match a transaction whose field is empty\nor null, which is what an exception usually means.\nExample, either merchant and only expenses:\n{\"and\":[{\"or\":[{\"in\":[\"uber\",{\"var\":\"description\"}]},{\"in\":[\"cabify\",{\"var\":\"description\"}]}]},{\"<\":[{\"var\":\"amount\"},0]}]}\nExample, an exception: everything from amazon except the prime subscription:\n{\"and\":[{\"in\":[\"amazon\",{\"var\":\"description\"}]},{\"!\":{\"in\":[\"amazon prime\",{\"var\":\"description\"}]}}]}\nExample, an amount exception: every github charge except the 14 subscription:\n{\"and\":[{\"in\":[\"github\",{\"var\":\"description\"}]},{\"!=\":[{\"var\":\"amount\"},-14]}]}\nOnly these operators are accepted: and, or, !, ==, !=, >, >=, <, <=, in, var.",
+                            "description": "A single JsonLogic object. {\"and\":[...]} and {\"or\":[...]} take a list of\nconditions and nest freely, so an \"any of these, but not that\" rule is one\n\"and\" whose items are an \"or\" and a negation.\nVariables, all lowercase: description, notes, creditor_name, debtor_name,\naccount_name, bank_name, category, transaction_date (YYYY-MM-DD) and amount.\ndescription is the text the transaction arrived with from the bank or the\nimport, even after the user renames it.\nNote: amount here is in MAJOR units (e.g. 12.50), not the minor units every\nother tool takes. Text is compared lowercased, so write values in lowercase.\nOne condition per operator:\ncontains {\"in\":[\"netflix\",{\"var\":\"description\"}]};\ndoes not contain {\"!\":{\"in\":[\"netflix\",{\"var\":\"description\"}]}};\nequals {\"==\":[{\"var\":\"creditor_name\"},\"netflix international b.v.\"]};\nis not {\"!=\":[{\"var\":\"creditor_name\"},\"netflix international b.v.\"]};\nis empty {\"==\":[{\"var\":\"creditor_name\"},null]};\nis not empty {\"!=\":[{\"var\":\"creditor_name\"},null]};\ngreater/less than {\">\":[{\"var\":\"amount\"},100]} and {\"<\":[{\"var\":\"amount\"},0]};\namount equals / is not {\"==\":[{\"var\":\"amount\"},-14]} and {\"!=\":[{\"var\":\"amount\"},-14]}\n(signed: an expense is negative, so a 14 charge is -14).\n\"does not contain\" and \"is not\" also match a transaction whose field is empty\nor null, which is what an exception usually means.\nExample, either merchant and only expenses:\n{\"and\":[{\"or\":[{\"in\":[\"uber\",{\"var\":\"description\"}]},{\"in\":[\"cabify\",{\"var\":\"description\"}]}]},{\"<\":[{\"var\":\"amount\"},0]}]}\nExample, an exception: everything from amazon except the prime subscription:\n{\"and\":[{\"in\":[\"amazon\",{\"var\":\"description\"}]},{\"!\":{\"in\":[\"amazon prime\",{\"var\":\"description\"}]}}]}\nExample, an amount exception: every github charge except the 14 subscription:\n{\"and\":[{\"in\":[\"github\",{\"var\":\"description\"}]},{\"!=\":[{\"var\":\"amount\"},-14]}]}\nOnly these operators are accepted: and, or, !, ==, !=, >, >=, <, <=, in, var.",
                             "type": "object"
                         },
                         "action_category_id": {
@@ -11664,7 +11768,7 @@
                             "type": "integer"
                         },
                         "rules_json": {
-                            "description": "Replacement condition object (it replaces the rule's conditions entirely). A single JsonLogic object. {\"and\":[...]} and {\"or\":[...]} take a list of\nconditions and nest freely, so an \"any of these, but not that\" rule is one\n\"and\" whose items are an \"or\" and a negation.\nVariables, all lowercase: description, notes, creditor_name, debtor_name,\naccount_name, bank_name, category, transaction_date (YYYY-MM-DD) and amount.\nNote: amount here is in MAJOR units (e.g. 12.50), not the minor units every\nother tool takes. Text is compared lowercased, so write values in lowercase.\nOne condition per operator:\ncontains {\"in\":[\"netflix\",{\"var\":\"description\"}]};\ndoes not contain {\"!\":{\"in\":[\"netflix\",{\"var\":\"description\"}]}};\nequals {\"==\":[{\"var\":\"creditor_name\"},\"netflix international b.v.\"]};\nis not {\"!=\":[{\"var\":\"creditor_name\"},\"netflix international b.v.\"]};\nis empty {\"==\":[{\"var\":\"creditor_name\"},null]};\nis not empty {\"!=\":[{\"var\":\"creditor_name\"},null]};\ngreater/less than {\">\":[{\"var\":\"amount\"},100]} and {\"<\":[{\"var\":\"amount\"},0]};\namount equals / is not {\"==\":[{\"var\":\"amount\"},-14]} and {\"!=\":[{\"var\":\"amount\"},-14]}\n(signed: an expense is negative, so a 14 charge is -14).\n\"does not contain\" and \"is not\" also match a transaction whose field is empty\nor null, which is what an exception usually means.\nExample, either merchant and only expenses:\n{\"and\":[{\"or\":[{\"in\":[\"uber\",{\"var\":\"description\"}]},{\"in\":[\"cabify\",{\"var\":\"description\"}]}]},{\"<\":[{\"var\":\"amount\"},0]}]}\nExample, an exception: everything from amazon except the prime subscription:\n{\"and\":[{\"in\":[\"amazon\",{\"var\":\"description\"}]},{\"!\":{\"in\":[\"amazon prime\",{\"var\":\"description\"}]}}]}\nExample, an amount exception: every github charge except the 14 subscription:\n{\"and\":[{\"in\":[\"github\",{\"var\":\"description\"}]},{\"!=\":[{\"var\":\"amount\"},-14]}]}\nOnly these operators are accepted: and, or, !, ==, !=, >, >=, <, <=, in, var.",
+                            "description": "Replacement condition object (it replaces the rule's conditions entirely). A single JsonLogic object. {\"and\":[...]} and {\"or\":[...]} take a list of\nconditions and nest freely, so an \"any of these, but not that\" rule is one\n\"and\" whose items are an \"or\" and a negation.\nVariables, all lowercase: description, notes, creditor_name, debtor_name,\naccount_name, bank_name, category, transaction_date (YYYY-MM-DD) and amount.\ndescription is the text the transaction arrived with from the bank or the\nimport, even after the user renames it.\nNote: amount here is in MAJOR units (e.g. 12.50), not the minor units every\nother tool takes. Text is compared lowercased, so write values in lowercase.\nOne condition per operator:\ncontains {\"in\":[\"netflix\",{\"var\":\"description\"}]};\ndoes not contain {\"!\":{\"in\":[\"netflix\",{\"var\":\"description\"}]}};\nequals {\"==\":[{\"var\":\"creditor_name\"},\"netflix international b.v.\"]};\nis not {\"!=\":[{\"var\":\"creditor_name\"},\"netflix international b.v.\"]};\nis empty {\"==\":[{\"var\":\"creditor_name\"},null]};\nis not empty {\"!=\":[{\"var\":\"creditor_name\"},null]};\ngreater/less than {\">\":[{\"var\":\"amount\"},100]} and {\"<\":[{\"var\":\"amount\"},0]};\namount equals / is not {\"==\":[{\"var\":\"amount\"},-14]} and {\"!=\":[{\"var\":\"amount\"},-14]}\n(signed: an expense is negative, so a 14 charge is -14).\n\"does not contain\" and \"is not\" also match a transaction whose field is empty\nor null, which is what an exception usually means.\nExample, either merchant and only expenses:\n{\"and\":[{\"or\":[{\"in\":[\"uber\",{\"var\":\"description\"}]},{\"in\":[\"cabify\",{\"var\":\"description\"}]}]},{\"<\":[{\"var\":\"amount\"},0]}]}\nExample, an exception: everything from amazon except the prime subscription:\n{\"and\":[{\"in\":[\"amazon\",{\"var\":\"description\"}]},{\"!\":{\"in\":[\"amazon prime\",{\"var\":\"description\"}]}}]}\nExample, an amount exception: every github charge except the 14 subscription:\n{\"and\":[{\"in\":[\"github\",{\"var\":\"description\"}]},{\"!=\":[{\"var\":\"amount\"},-14]}]}\nOnly these operators are accepted: and, or, !, ==, !=, >, >=, <, <=, in, var.",
                             "type": "object"
                         },
                         "action_category_id": {
@@ -11983,7 +12087,7 @@
                             "type": "string"
                         },
                         "description": {
-                            "description": "New description.",
+                            "description": "New description. Renaming a bank/imported transaction keeps the text it arrived with in source_description, which import dedup and automation rules keep matching on.",
                             "type": "string"
                         },
                         "amount": {
@@ -12082,7 +12186,7 @@
         {
             "id": "middleware:alias:abilities",
             "kind": "middleware",
-            "source": "bootstrap/app.php:105",
+            "source": "bootstrap/app.php:107",
             "signature": {
                 "class": "Laravel\\Sanctum\\Http\\Middleware\\CheckAbilities"
             },
@@ -12092,7 +12196,7 @@
         {
             "id": "middleware:alias:ability",
             "kind": "middleware",
-            "source": "bootstrap/app.php:106",
+            "source": "bootstrap/app.php:108",
             "signature": {
                 "class": "Laravel\\Sanctum\\Http\\Middleware\\CheckForAnyAbility"
             },
@@ -12102,7 +12206,7 @@
         {
             "id": "middleware:alias:admin",
             "kind": "middleware",
-            "source": "bootstrap/app.php:98",
+            "source": "bootstrap/app.php:100",
             "signature": {
                 "class": "App\\Http\\Middleware\\EnsureUserIsAdmin"
             },
@@ -12142,7 +12246,7 @@
         {
             "id": "middleware:alias:block-demo",
             "kind": "middleware",
-            "source": "bootstrap/app.php:102",
+            "source": "bootstrap/app.php:104",
             "signature": {
                 "class": "App\\Http\\Middleware\\BlockSharedAccountActions:demo"
             },
@@ -12152,7 +12256,7 @@
         {
             "id": "middleware:alias:block-shared",
             "kind": "middleware",
-            "source": "bootstrap/app.php:103",
+            "source": "bootstrap/app.php:105",
             "signature": {
                 "class": "App\\Http\\Middleware\\BlockSharedAccountActions"
             },
@@ -12182,7 +12286,7 @@
         {
             "id": "middleware:alias:deny-framing",
             "kind": "middleware",
-            "source": "bootstrap/app.php:104",
+            "source": "bootstrap/app.php:106",
             "signature": {
                 "class": "App\\Http\\Middleware\\DenyFraming"
             },
@@ -12212,7 +12316,7 @@
         {
             "id": "middleware:alias:onboarded",
             "kind": "middleware",
-            "source": "bootstrap/app.php:100",
+            "source": "bootstrap/app.php:102",
             "signature": {
                 "class": "App\\Http\\Middleware\\EnsureOnboardingComplete"
             },
@@ -12222,7 +12326,7 @@
         {
             "id": "middleware:alias:open-banking",
             "kind": "middleware",
-            "source": "bootstrap/app.php:101",
+            "source": "bootstrap/app.php:103",
             "signature": {
                 "class": "App\\Http\\Middleware\\EnsureOpenBankingConfigured"
             },
@@ -12262,7 +12366,7 @@
         {
             "id": "middleware:alias:subscribed",
             "kind": "middleware",
-            "source": "bootstrap/app.php:99",
+            "source": "bootstrap/app.php:101",
             "signature": {
                 "class": "App\\Http\\Middleware\\EnsureUserIsSubscribed"
             },
@@ -12304,7 +12408,7 @@
         {
             "id": "middleware:group:api-v1",
             "kind": "middleware",
-            "source": "bootstrap/app.php:87",
+            "source": "bootstrap/app.php:89",
             "signature": {
                 "middleware": [
                     "App\\Http\\Middleware\\ApiV1\\ThrottleApiRequestsByIp",
@@ -12322,7 +12426,7 @@
         {
             "id": "middleware:group:web",
             "kind": "middleware",
-            "source": "bootstrap/app.php:72",
+            "source": "bootstrap/app.php:74",
             "signature": {
                 "middleware": [
                     "Illuminate\\Cookie\\Middleware\\EncryptCookies",
@@ -12426,10 +12530,22 @@
         {
             "id": "observer:App\\Models\\Account::updated",
             "kind": "observer",
-            "source": "app/Models/Account.php:81",
+            "source": "app/Models/Account.php:82",
             "signature": {
                 "models": [
                     "App\\Models\\Account"
+                ]
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
+            "id": "observer:App\\Models\\BankingConnection::saving",
+            "kind": "observer",
+            "source": "app/Models/BankingConnection.php:149",
+            "signature": {
+                "models": [
+                    "App\\Models\\BankingConnection"
                 ]
             },
             "rust_status": "missing",
@@ -12478,9 +12594,45 @@
             "rust_ref": "rust/src/models/import.rs:61"
         },
         {
+            "id": "observer:App\\Models\\Transaction::creating",
+            "kind": "observer",
+            "source": "app/Models/Transaction.php:145",
+            "signature": {
+                "models": [
+                    "App\\Models\\Transaction"
+                ]
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
+            "id": "observer:App\\Models\\Transaction::updated",
+            "kind": "observer",
+            "source": "app/Models/Transaction.php:171",
+            "signature": {
+                "models": [
+                    "App\\Models\\Transaction"
+                ]
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
             "id": "observer:App\\Models\\Transaction::updating",
             "kind": "observer",
-            "source": "app/Models/Transaction.php:134",
+            "source": "app/Models/Transaction.php:149",
+            "signature": {
+                "models": [
+                    "App\\Models\\Transaction"
+                ]
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
+            "id": "observer:App\\Models\\Transaction::updating#2",
+            "kind": "observer",
+            "source": "app/Models/Transaction.php:155",
             "signature": {
                 "models": [
                     "App\\Models\\Transaction"
@@ -13210,7 +13362,7 @@
         {
             "id": "route:DELETE /forecast/items/{item}",
             "kind": "route",
-            "source": "app/Http/Controllers/Forecast/ForecastItemController.php:41",
+            "source": "app/Http/Controllers/Forecast/ForecastItemController.php:37",
             "signature": {
                 "methods": [
                     "DELETE"
@@ -13230,7 +13382,32 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/items.rs:300"
+            "rust_ref": "rust/src/http/handlers/forecast/items.rs:308"
+        },
+        {
+            "id": "route:DELETE /forecast/simulation",
+            "kind": "route",
+            "source": "app/Http/Controllers/Forecast/ForecastSimulationController.php:106",
+            "signature": {
+                "methods": [
+                    "DELETE"
+                ],
+                "uri": "/forecast/simulation",
+                "domain": null,
+                "name": "forecast.simulation.destroy",
+                "action": "App\\Http\\Controllers\\Forecast\\ForecastSimulationController@destroy",
+                "middleware": [
+                    "web",
+                    "auth",
+                    "verified",
+                    "onboarded",
+                    "subscribed",
+                    "Laravel\\Pennant\\Middleware\\EnsureFeaturesAreActive:App\\Features\\Forecast"
+                ],
+                "vendor": null
+            },
+            "rust_status": "missing",
+            "rust_ref": null
         },
         {
             "id": "route:DELETE /integration-requests/{integrationRequest}/vote",
@@ -13319,7 +13496,7 @@
         {
             "id": "route:DELETE /savings-goals/{savingsGoal}",
             "kind": "route",
-            "source": "app/Http/Controllers/SavingsGoalController.php:237",
+            "source": "app/Http/Controllers/SavingsGoalController.php:241",
             "signature": {
                 "methods": [
                     "DELETE"
@@ -13427,6 +13604,30 @@
             "rust_ref": "rust/src/http/handlers/settings/automation_rules.rs:298"
         },
         {
+            "id": "route:DELETE /settings/billing/monthly-switch",
+            "kind": "route",
+            "source": "app/Http/Controllers/SubscriptionMonthlySwitchController.php:18",
+            "signature": {
+                "methods": [
+                    "DELETE"
+                ],
+                "uri": "/settings/billing/monthly-switch",
+                "domain": null,
+                "name": "settings.billing.monthly-switch.destroy",
+                "action": "App\\Http\\Controllers\\SubscriptionMonthlySwitchController@destroy",
+                "middleware": [
+                    "web",
+                    "auth",
+                    "throttle:6,1",
+                    "block-demo",
+                    "block-shared"
+                ],
+                "vendor": null
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
             "id": "route:DELETE /settings/categories/{category}",
             "kind": "route",
             "source": "app/Http/Controllers/Settings/CategoryController.php:76",
@@ -13450,7 +13651,7 @@
         {
             "id": "route:DELETE /settings/connections/{connection}",
             "kind": "route",
-            "source": "app/Http/Controllers/OpenBanking/ConnectionController.php:205",
+            "source": "app/Http/Controllers/OpenBanking/ConnectionController.php:208",
             "signature": {
                 "methods": [
                     "DELETE"
@@ -13466,7 +13667,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:284"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:299"
         },
         {
             "id": "route:DELETE /settings/import/{import}",
@@ -13604,7 +13805,7 @@
         {
             "id": "route:DELETE /transactions/{transaction}",
             "kind": "route",
-            "source": "app/Http/Controllers/TransactionController.php:368",
+            "source": "app/Http/Controllers/TransactionController.php:376",
             "signature": {
                 "methods": [
                     "DELETE"
@@ -15550,7 +15751,7 @@
         {
             "id": "route:GET /forecast",
             "kind": "route",
-            "source": "app/Http/Controllers/ForecastController.php:29",
+            "source": "app/Http/Controllers/ForecastController.php:30",
             "signature": {
                 "methods": [
                     "GET"
@@ -15589,8 +15790,7 @@
                     "auth",
                     "verified",
                     "onboarded",
-                    "subscribed",
-                    "Laravel\\Pennant\\Middleware\\EnsureFeaturesAreActive:App\\Features\\RecurringChargesInTransactions"
+                    "subscribed"
                 ],
                 "vendor": null
             },
@@ -16070,7 +16270,7 @@
         {
             "id": "route:GET /open-banking/callback",
             "kind": "route",
-            "source": "app/Http/Controllers/OpenBanking/AuthorizationController.php:213",
+            "source": "app/Http/Controllers/OpenBanking/AuthorizationController.php:217",
             "signature": {
                 "methods": [
                     "GET"
@@ -16092,7 +16292,7 @@
         {
             "id": "route:GET /open-banking/connections/{connection}/accounts",
             "kind": "route",
-            "source": "app/Http/Controllers/OpenBanking/ConnectionAccountController.php:25",
+            "source": "app/Http/Controllers/OpenBanking/ConnectionAccountController.php:30",
             "signature": {
                 "methods": [
                     "GET"
@@ -16138,7 +16338,7 @@
         {
             "id": "route:GET /open-banking/connections/{connection}/reconnect",
             "kind": "route",
-            "source": "app/Http/Controllers/OpenBanking/AuthorizationController.php:111",
+            "source": "app/Http/Controllers/OpenBanking/AuthorizationController.php:112",
             "signature": {
                 "methods": [
                     "GET"
@@ -16200,7 +16400,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:47"
+            "rust_ref": "rust/src/routes/web.rs:46"
         },
         {
             "id": "route:GET /progress",
@@ -16378,7 +16578,7 @@
         {
             "id": "route:GET /settings/accounts",
             "kind": "route",
-            "source": "routes/settings.php:55",
+            "source": "routes/settings.php:56",
             "signature": {
                 "methods": [
                     "GET"
@@ -16421,7 +16621,7 @@
         {
             "id": "route:GET /settings/appearance",
             "kind": "route",
-            "source": "routes/settings.php:135",
+            "source": "routes/settings.php:136",
             "signature": {
                 "methods": [
                     "GET"
@@ -16526,7 +16726,7 @@
         {
             "id": "route:GET /settings/billing",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionController.php:475",
+            "source": "app/Http/Controllers/SubscriptionController.php:477",
             "signature": {
                 "methods": [
                     "GET"
@@ -16568,7 +16768,7 @@
         {
             "id": "route:GET /settings/billing/portal",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionController.php:609",
+            "source": "app/Http/Controllers/SubscriptionController.php:615",
             "signature": {
                 "methods": [
                     "GET"
@@ -16631,7 +16831,7 @@
         {
             "id": "route:GET /settings/delete-account",
             "kind": "route",
-            "source": "routes/settings.php:194",
+            "source": "routes/settings.php:201",
             "signature": {
                 "methods": [
                     "GET"
@@ -16862,7 +17062,7 @@
         {
             "id": "route:GET /subscribe",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionController.php:52",
+            "source": "app/Http/Controllers/SubscriptionController.php:53",
             "signature": {
                 "methods": [
                     "GET"
@@ -16884,7 +17084,7 @@
         {
             "id": "route:GET /subscribe/cancel",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionController.php:456",
+            "source": "app/Http/Controllers/SubscriptionController.php:458",
             "signature": {
                 "methods": [
                     "GET"
@@ -16906,7 +17106,7 @@
         {
             "id": "route:GET /subscribe/checkout",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionController.php:206",
+            "source": "app/Http/Controllers/SubscriptionController.php:208",
             "signature": {
                 "methods": [
                     "GET"
@@ -16928,7 +17128,7 @@
         {
             "id": "route:GET /subscribe/free-plan",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionController.php:97",
+            "source": "app/Http/Controllers/SubscriptionController.php:99",
             "signature": {
                 "methods": [
                     "GET"
@@ -16948,9 +17148,32 @@
             "rust_ref": "rust/src/http/handlers/subscribe/free_plan.rs:24"
         },
         {
+            "id": "route:GET /subscribe/second-offer/backlog",
+            "kind": "route",
+            "source": "app/Http/Controllers/SecondOfferController.php:38",
+            "signature": {
+                "methods": [
+                    "GET"
+                ],
+                "uri": "/subscribe/second-offer/backlog",
+                "domain": null,
+                "name": "subscribe.second-offer.backlog",
+                "action": "App\\Http\\Controllers\\SecondOfferController@backlog",
+                "middleware": [
+                    "web",
+                    "auth",
+                    "verified",
+                    "onboarded"
+                ],
+                "vendor": null
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
             "id": "route:GET /subscribe/success",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionController.php:442",
+            "source": "app/Http/Controllers/SubscriptionController.php:444",
             "signature": {
                 "methods": [
                     "GET"
@@ -17059,12 +17282,12 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/routes/web.rs:49"
+            "rust_ref": "rust/src/routes/web.rs:48"
         },
         {
             "id": "route:GET /transactions",
             "kind": "route",
-            "source": "app/Http/Controllers/TransactionController.php:39",
+            "source": "app/Http/Controllers/TransactionController.php:42",
             "signature": {
                 "methods": [
                     "GET"
@@ -17082,13 +17305,13 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:40"
+            "rust_status": "partial",
+            "rust_ref": "rust/src/http/handlers/transactions/mod.rs:41"
         },
         {
             "id": "route:GET /transactions/categorize",
             "kind": "route",
-            "source": "app/Http/Controllers/TransactionController.php:147",
+            "source": "app/Http/Controllers/TransactionController.php:140",
             "signature": {
                 "methods": [
                     "GET"
@@ -17419,7 +17642,7 @@
         {
             "id": "route:GET|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /settings",
             "kind": "route",
-            "source": "routes/settings.php:31",
+            "source": "routes/settings.php:32",
             "signature": {
                 "methods": [
                     "GET",
@@ -17446,7 +17669,7 @@
         {
             "id": "route:GET|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /settings/budgets",
             "kind": "route",
-            "source": "routes/settings.php:121",
+            "source": "routes/settings.php:122",
             "signature": {
                 "methods": [
                     "GET",
@@ -17996,7 +18219,7 @@
         {
             "id": "route:PATCH /forecast/accounts/{account}",
             "kind": "route",
-            "source": "app/Http/Controllers/Forecast/ForecastAccountSettingController.php:19",
+            "source": "app/Http/Controllers/Forecast/ForecastAccountSettingController.php:22",
             "signature": {
                 "methods": [
                     "PATCH"
@@ -18041,7 +18264,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/items.rs:258"
+            "rust_ref": "rust/src/http/handlers/forecast/items.rs:266"
         },
         {
             "id": "route:PATCH /onboarding/currency",
@@ -18093,7 +18316,7 @@
         {
             "id": "route:PATCH /savings-goals/{savingsGoal}",
             "kind": "route",
-            "source": "app/Http/Controllers/SavingsGoalController.php:214",
+            "source": "app/Http/Controllers/SavingsGoalController.php:218",
             "signature": {
                 "methods": [
                     "PATCH"
@@ -18201,7 +18424,7 @@
         {
             "id": "route:PATCH /settings/connections/{connection}/credentials",
             "kind": "route",
-            "source": "app/Http/Controllers/OpenBanking/ConnectionController.php:131",
+            "source": "app/Http/Controllers/OpenBanking/ConnectionController.php:134",
             "signature": {
                 "methods": [
                     "PATCH"
@@ -18217,7 +18440,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:136"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:151"
         },
         {
             "id": "route:PATCH /settings/labels/{label}",
@@ -18413,7 +18636,7 @@
         {
             "id": "route:PATCH /transactions/bulk",
             "kind": "route",
-            "source": "app/Http/Controllers/TransactionController.php:391",
+            "source": "app/Http/Controllers/TransactionController.php:399",
             "signature": {
                 "methods": [
                     "PATCH"
@@ -18435,7 +18658,7 @@
         {
             "id": "route:PATCH /transactions/{transaction}",
             "kind": "route",
-            "source": "app/Http/Controllers/TransactionController.php:274",
+            "source": "app/Http/Controllers/TransactionController.php:282",
             "signature": {
                 "methods": [
                     "PATCH"
@@ -19428,12 +19651,12 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/items.rs:181"
+            "rust_ref": "rust/src/http/handlers/forecast/items.rs:189"
         },
         {
             "id": "route:POST /forecast/items/{item}/drift",
             "kind": "route",
-            "source": "app/Http/Controllers/Forecast/ForecastItemDriftController.php:21",
+            "source": "app/Http/Controllers/Forecast/ForecastItemDriftController.php:22",
             "signature": {
                 "methods": [
                     "POST"
@@ -19453,7 +19676,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/items.rs:314"
+            "rust_ref": "rust/src/http/handlers/forecast/items.rs:322"
         },
         {
             "id": "route:POST /forecast/recurring-charges/views",
@@ -19473,12 +19696,12 @@
                     "verified",
                     "onboarded",
                     "subscribed",
-                    "Laravel\\Pennant\\Middleware\\EnsureFeaturesAreActive:App\\Features\\RecurringChargesInTransactions"
+                    "block-shared"
                 ],
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:166"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:168"
         },
         {
             "id": "route:POST /forecast/review",
@@ -19504,6 +19727,131 @@
             },
             "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/forecast/review_answers.rs:211"
+        },
+        {
+            "id": "route:POST /forecast/simulation",
+            "kind": "route",
+            "source": "app/Http/Controllers/Forecast/ForecastSimulationController.php:31",
+            "signature": {
+                "methods": [
+                    "POST"
+                ],
+                "uri": "/forecast/simulation",
+                "domain": null,
+                "name": "forecast.simulation.store",
+                "action": "App\\Http\\Controllers\\Forecast\\ForecastSimulationController@store",
+                "middleware": [
+                    "web",
+                    "auth",
+                    "verified",
+                    "onboarded",
+                    "subscribed",
+                    "Laravel\\Pennant\\Middleware\\EnsureFeaturesAreActive:App\\Features\\Forecast"
+                ],
+                "vendor": null
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
+            "id": "route:POST /forecast/simulation/apply",
+            "kind": "route",
+            "source": "app/Http/Controllers/Forecast/ForecastSimulationController.php:55",
+            "signature": {
+                "methods": [
+                    "POST"
+                ],
+                "uri": "/forecast/simulation/apply",
+                "domain": null,
+                "name": "forecast.simulation.apply",
+                "action": "App\\Http\\Controllers\\Forecast\\ForecastSimulationController@apply",
+                "middleware": [
+                    "web",
+                    "auth",
+                    "verified",
+                    "onboarded",
+                    "subscribed",
+                    "Laravel\\Pennant\\Middleware\\EnsureFeaturesAreActive:App\\Features\\Forecast"
+                ],
+                "vendor": null
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
+            "id": "route:POST /forecast/simulation/items/{item}",
+            "kind": "route",
+            "source": "app/Http/Controllers/Forecast/ForecastSimulationController.php:40",
+            "signature": {
+                "methods": [
+                    "POST"
+                ],
+                "uri": "/forecast/simulation/items/{item}",
+                "domain": null,
+                "name": "forecast.simulation.items.store",
+                "action": "App\\Http\\Controllers\\Forecast\\ForecastSimulationController@storeChange",
+                "middleware": [
+                    "web",
+                    "auth",
+                    "verified",
+                    "onboarded",
+                    "subscribed",
+                    "Laravel\\Pennant\\Middleware\\EnsureFeaturesAreActive:App\\Features\\Forecast"
+                ],
+                "vendor": null
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
+            "id": "route:POST /forecast/simulation/items/{item}/keep",
+            "kind": "route",
+            "source": "app/Http/Controllers/Forecast/ForecastSimulationController.php:96",
+            "signature": {
+                "methods": [
+                    "POST"
+                ],
+                "uri": "/forecast/simulation/items/{item}/keep",
+                "domain": null,
+                "name": "forecast.simulation.items.keep",
+                "action": "App\\Http\\Controllers\\Forecast\\ForecastSimulationController@keepChange",
+                "middleware": [
+                    "web",
+                    "auth",
+                    "verified",
+                    "onboarded",
+                    "subscribed",
+                    "Laravel\\Pennant\\Middleware\\EnsureFeaturesAreActive:App\\Features\\Forecast"
+                ],
+                "vendor": null
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
+            "id": "route:POST /forecast/simulation/keep",
+            "kind": "route",
+            "source": "app/Http/Controllers/Forecast/ForecastSimulationController.php:81",
+            "signature": {
+                "methods": [
+                    "POST"
+                ],
+                "uri": "/forecast/simulation/keep",
+                "domain": null,
+                "name": "forecast.simulation.keep",
+                "action": "App\\Http\\Controllers\\Forecast\\ForecastSimulationController@keep",
+                "middleware": [
+                    "web",
+                    "auth",
+                    "verified",
+                    "onboarded",
+                    "subscribed",
+                    "Laravel\\Pennant\\Middleware\\EnsureFeaturesAreActive:App\\Features\\Forecast"
+                ],
+                "vendor": null
+            },
+            "rust_status": "missing",
+            "rust_ref": null
         },
         {
             "id": "route:POST /forecast/spikes/{transaction}",
@@ -19963,7 +20311,7 @@
         {
             "id": "route:POST /open-banking/authorize",
             "kind": "route",
-            "source": "app/Http/Controllers/OpenBanking/AuthorizationController.php:39",
+            "source": "app/Http/Controllers/OpenBanking/AuthorizationController.php:40",
             "signature": {
                 "methods": [
                     "POST"
@@ -20056,7 +20404,7 @@
         {
             "id": "route:POST /open-banking/connections/{connection}/accounts/map",
             "kind": "route",
-            "source": "app/Http/Controllers/OpenBanking/ConnectionAccountController.php:44",
+            "source": "app/Http/Controllers/OpenBanking/ConnectionAccountController.php:49",
             "signature": {
                 "methods": [
                     "POST"
@@ -20079,7 +20427,7 @@
         {
             "id": "route:POST /open-banking/connections/{connection}/accounts/{account}/unlink",
             "kind": "route",
-            "source": "app/Http/Controllers/OpenBanking/ConnectionAccountController.php:105",
+            "source": "app/Http/Controllers/OpenBanking/ConnectionAccountController.php:110",
             "signature": {
                 "methods": [
                     "POST"
@@ -20125,7 +20473,7 @@
         {
             "id": "route:POST /open-banking/connections/{connection}/reauthorize",
             "kind": "route",
-            "source": "app/Http/Controllers/OpenBanking/AuthorizationController.php:82",
+            "source": "app/Http/Controllers/OpenBanking/AuthorizationController.php:83",
             "signature": {
                 "methods": [
                     "POST"
@@ -20330,7 +20678,7 @@
         {
             "id": "route:POST /savings-goals/{savingsGoal}/archive",
             "kind": "route",
-            "source": "app/Http/Controllers/SavingsGoalController.php:226",
+            "source": "app/Http/Controllers/SavingsGoalController.php:230",
             "signature": {
                 "methods": [
                     "POST"
@@ -20484,7 +20832,7 @@
         {
             "id": "route:POST /settings/billing/cancel-unpaid",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionController.php:557",
+            "source": "app/Http/Controllers/SubscriptionController.php:563",
             "signature": {
                 "methods": [
                     "POST"
@@ -20507,7 +20855,7 @@
         {
             "id": "route:POST /settings/billing/cancellation",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionCancellationController.php:48",
+            "source": "app/Http/Controllers/SubscriptionCancellationController.php:49",
             "signature": {
                 "methods": [
                     "POST"
@@ -20531,7 +20879,7 @@
         {
             "id": "route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/cancel",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionCancellationController.php:222",
+            "source": "app/Http/Controllers/SubscriptionCancellationController.php:256",
             "signature": {
                 "methods": [
                     "POST"
@@ -20555,7 +20903,7 @@
         {
             "id": "route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/extend-trial",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionCancellationController.php:186",
+            "source": "app/Http/Controllers/SubscriptionCancellationController.php:220",
             "signature": {
                 "methods": [
                     "POST"
@@ -20579,7 +20927,7 @@
         {
             "id": "route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/pause",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionCancellationController.php:152",
+            "source": "app/Http/Controllers/SubscriptionCancellationController.php:186",
             "signature": {
                 "methods": [
                     "POST"
@@ -20603,7 +20951,7 @@
         {
             "id": "route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/retention-coupon",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionCancellationController.php:79",
+            "source": "app/Http/Controllers/SubscriptionCancellationController.php:80",
             "signature": {
                 "methods": [
                     "POST"
@@ -20625,9 +20973,33 @@
             "rust_ref": "rust/src/http/handlers/settings/billing/cancellation/retention_coupon.rs:14"
         },
         {
+            "id": "route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/switch-to-monthly",
+            "kind": "route",
+            "source": "app/Http/Controllers/SubscriptionCancellationController.php:153",
+            "signature": {
+                "methods": [
+                    "POST"
+                ],
+                "uri": "/settings/billing/cancellation/{cancellationSurveyResponse}/switch-to-monthly",
+                "domain": null,
+                "name": "settings.billing.cancellation.switch-to-monthly",
+                "action": "App\\Http\\Controllers\\SubscriptionCancellationController@switchToMonthly",
+                "middleware": [
+                    "web",
+                    "auth",
+                    "throttle:10,1",
+                    "block-demo",
+                    "block-shared"
+                ],
+                "vendor": null
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
             "id": "route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/switch-to-yearly",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionCancellationController.php:110",
+            "source": "app/Http/Controllers/SubscriptionCancellationController.php:111",
             "signature": {
                 "methods": [
                     "POST"
@@ -20699,7 +21071,7 @@
         {
             "id": "route:POST /settings/billing/resume",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionController.php:585",
+            "source": "app/Http/Controllers/SubscriptionController.php:591",
             "signature": {
                 "methods": [
                     "POST"
@@ -20723,7 +21095,7 @@
         {
             "id": "route:POST /settings/billing/swap-to-standard",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionController.php:527",
+            "source": "app/Http/Controllers/SubscriptionController.php:533",
             "signature": {
                 "methods": [
                     "POST"
@@ -20768,7 +21140,7 @@
         {
             "id": "route:POST /settings/connections/{connection}/sync",
             "kind": "route",
-            "source": "app/Http/Controllers/OpenBanking/ConnectionController.php:89",
+            "source": "app/Http/Controllers/OpenBanking/ConnectionController.php:92",
             "signature": {
                 "methods": [
                     "POST"
@@ -20784,7 +21156,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:99"
+            "rust_ref": "rust/src/http/handlers/open_banking/connections.rs:114"
         },
         {
             "id": "route:POST /settings/labels",
@@ -20876,7 +21248,7 @@
         {
             "id": "route:POST /subscribe/free-plan",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionController.php:149",
+            "source": "app/Http/Controllers/SubscriptionController.php:151",
             "signature": {
                 "methods": [
                     "POST"
@@ -20898,7 +21270,7 @@
         {
             "id": "route:POST /subscribe/free-plan/survey",
             "kind": "route",
-            "source": "app/Http/Controllers/SubscriptionController.php:174",
+            "source": "app/Http/Controllers/SubscriptionController.php:176",
             "signature": {
                 "methods": [
                     "POST"
@@ -20921,7 +21293,7 @@
         {
             "id": "route:POST /subscribe/second-offer/shown",
             "kind": "route",
-            "source": "app/Http/Controllers/SecondOfferController.php:19",
+            "source": "app/Http/Controllers/SecondOfferController.php:24",
             "signature": {
                 "methods": [
                     "POST"
@@ -20929,7 +21301,7 @@
                 "uri": "/subscribe/second-offer/shown",
                 "domain": null,
                 "name": "subscribe.second-offer.shown",
-                "action": "App\\Http\\Controllers\\SecondOfferController",
+                "action": "App\\Http\\Controllers\\SecondOfferController@shown",
                 "middleware": [
                     "web",
                     "auth",
@@ -20992,7 +21364,7 @@
         {
             "id": "route:POST /transactions",
             "kind": "route",
-            "source": "app/Http/Controllers/TransactionController.php:189",
+            "source": "app/Http/Controllers/TransactionController.php:191",
             "signature": {
                 "methods": [
                     "POST"
@@ -21408,7 +21780,7 @@
         {
             "id": "route:PUT /forecast/recurring-charges/kinds",
             "kind": "route",
-            "source": "app/Http/Controllers/Forecast/ForecastRecurringKindController.php:18",
+            "source": "app/Http/Controllers/Forecast/ForecastRecurringKindController.php:21",
             "signature": {
                 "methods": [
                     "PUT"
@@ -21423,17 +21795,17 @@
                     "verified",
                     "onboarded",
                     "subscribed",
-                    "Laravel\\Pennant\\Middleware\\EnsureFeaturesAreActive:App\\Features\\RecurringChargesInTransactions"
+                    "block-shared"
                 ],
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:89"
+            "rust_ref": "rust/src/http/handlers/forecast/recurring_charges.rs:91"
         },
         {
             "id": "route:PUT /savings-goals/{savingsGoal}/counting",
             "kind": "route",
-            "source": "app/Http/Controllers/SavingsGoalController.php:203",
+            "source": "app/Http/Controllers/SavingsGoalController.php:207",
             "signature": {
                 "methods": [
                     "PUT"
@@ -21457,7 +21829,7 @@
         {
             "id": "route:PUT /savings-goals/{savingsGoal}/transactions",
             "kind": "route",
-            "source": "app/Http/Controllers/SavingsGoalController.php:160",
+            "source": "app/Http/Controllers/SavingsGoalController.php:164",
             "signature": {
                 "methods": [
                     "PUT"
@@ -21504,7 +21876,7 @@
         {
             "id": "schedule:achievements:sweep",
             "kind": "schedule",
-            "source": "routes/console.php:39",
+            "source": "routes/console.php:40",
             "signature": {
                 "task": "achievements:sweep",
                 "expression": "30 4 * * *",
@@ -21518,7 +21890,7 @@
         {
             "id": "schedule:banking:cancel-free-enablebanking",
             "kind": "schedule",
-            "source": "routes/console.php:42",
+            "source": "routes/console.php:43",
             "signature": {
                 "task": "banking:cancel-free-enablebanking",
                 "expression": "0 18 31 * *",
@@ -21532,7 +21904,7 @@
         {
             "id": "schedule:banking:health --email",
             "kind": "schedule",
-            "source": "routes/console.php:53",
+            "source": "routes/console.php:55",
             "signature": {
                 "task": "banking:health --email",
                 "expression": "30 9 * * *",
@@ -21546,7 +21918,7 @@
         {
             "id": "schedule:banking:sync",
             "kind": "schedule",
-            "source": "routes/console.php:40",
+            "source": "routes/console.php:41",
             "signature": {
                 "task": "banking:sync",
                 "expression": "0 */6 * * *",
@@ -21560,7 +21932,7 @@
         {
             "id": "schedule:banks:check-logos",
             "kind": "schedule",
-            "source": "routes/console.php:41",
+            "source": "routes/console.php:42",
             "signature": {
                 "task": "banks:check-logos",
                 "expression": "0 0 * * 0",
@@ -21602,7 +21974,7 @@
         {
             "id": "schedule:demo:reset --review",
             "kind": "schedule",
-            "source": "routes/console.php:33",
+            "source": "routes/console.php:34",
             "signature": {
                 "task": "demo:reset --review",
                 "expression": "10 4 * * *",
@@ -21616,7 +21988,7 @@
         {
             "id": "schedule:email:ai-consent-follow-up",
             "kind": "schedule",
-            "source": "routes/console.php:46",
+            "source": "routes/console.php:47",
             "signature": {
                 "task": "email:ai-consent-follow-up",
                 "expression": "15 10 * * *",
@@ -21628,9 +22000,23 @@
             "rust_ref": "rust/src/console.rs:92"
         },
         {
+            "id": "schedule:email:bank-reconnect",
+            "kind": "schedule",
+            "source": "routes/console.php:51",
+            "signature": {
+                "task": "email:bank-reconnect",
+                "expression": "52 9 * * *",
+                "timezone": "Europe/Madrid",
+                "without_overlapping": false,
+                "on_one_server": false
+            },
+            "rust_status": "missing",
+            "rust_ref": null
+        },
+        {
             "id": "schedule:email:connection-expiring",
             "kind": "schedule",
-            "source": "routes/console.php:49",
+            "source": "routes/console.php:50",
             "signature": {
                 "task": "email:connection-expiring",
                 "expression": "50 9 * * *",
@@ -21644,7 +22030,7 @@
         {
             "id": "schedule:email:inactive-banked",
             "kind": "schedule",
-            "source": "routes/console.php:48",
+            "source": "routes/console.php:49",
             "signature": {
                 "task": "email:inactive-banked",
                 "expression": "47 9 * * *",
@@ -21658,7 +22044,7 @@
         {
             "id": "schedule:email:inactive-no-bank",
             "kind": "schedule",
-            "source": "routes/console.php:47",
+            "source": "routes/console.php:48",
             "signature": {
                 "task": "email:inactive-no-bank",
                 "expression": "45 9 * * *",
@@ -21672,7 +22058,7 @@
         {
             "id": "schedule:email:monthly-summary",
             "kind": "schedule",
-            "source": "routes/console.php:60",
+            "source": "routes/console.php:62",
             "signature": {
                 "task": "email:monthly-summary",
                 "expression": "0 * * * *",
@@ -21686,7 +22072,7 @@
         {
             "id": "schedule:email:payment-failed-reminders",
             "kind": "schedule",
-            "source": "routes/console.php:51",
+            "source": "routes/console.php:53",
             "signature": {
                 "task": "email:payment-failed-reminders",
                 "expression": "5 10 * * *",
@@ -21700,7 +22086,7 @@
         {
             "id": "schedule:email:paywall-follow-up",
             "kind": "schedule",
-            "source": "routes/console.php:45",
+            "source": "routes/console.php:46",
             "signature": {
                 "task": "email:paywall-follow-up",
                 "expression": "0 10 * * *",
@@ -21714,7 +22100,7 @@
         {
             "id": "schedule:email:subscription-resuming",
             "kind": "schedule",
-            "source": "routes/console.php:50",
+            "source": "routes/console.php:52",
             "signature": {
                 "task": "email:subscription-resuming",
                 "expression": "55 9 * * *",
@@ -21728,7 +22114,7 @@
         {
             "id": "schedule:email:update 'black-friday-2026' --audience='unsubscribed' --subject='40% off Whisper Money until 1 December' --exclude-demo --no-interaction",
             "kind": "schedule",
-            "source": "routes/console.php:82",
+            "source": "routes/console.php:84",
             "signature": {
                 "task": "email:update 'black-friday-2026' --audience='unsubscribed' --subject='40% off Whisper Money until 1 December' --exclude-demo --no-interaction",
                 "expression": "0 9 27 11 *",
@@ -21742,7 +22128,7 @@
         {
             "id": "schedule:email:update 'black-friday-last-day-2026' --audience='unsubscribed' --subject='Last day: 40% off ends tonight' --exclude-demo --no-interaction",
             "kind": "schedule",
-            "source": "routes/console.php:82",
+            "source": "routes/console.php:84",
             "signature": {
                 "task": "email:update 'black-friday-last-day-2026' --audience='unsubscribed' --subject='Last day: 40% off ends tonight' --exclude-demo --no-interaction",
                 "expression": "0 9 1 12 *",
@@ -21756,7 +22142,7 @@
         {
             "id": "schedule:email:user-emails-report",
             "kind": "schedule",
-            "source": "routes/console.php:52",
+            "source": "routes/console.php:54",
             "signature": {
                 "task": "email:user-emails-report",
                 "expression": "5 9 1 * *",
@@ -21784,7 +22170,7 @@
         {
             "id": "schedule:loans:generate-balances",
             "kind": "schedule",
-            "source": "routes/console.php:44",
+            "source": "routes/console.php:45",
             "signature": {
                 "task": "loans:generate-balances",
                 "expression": "0 0 1 * *",
@@ -21798,7 +22184,7 @@
         {
             "id": "schedule:model:prune --model='App\\Models\\ApiRequest'",
             "kind": "schedule",
-            "source": "routes/console.php:69",
+            "source": "routes/console.php:71",
             "signature": {
                 "task": "model:prune --model='App\\Models\\ApiRequest'",
                 "expression": "50 4 * * *",
@@ -21812,7 +22198,7 @@
         {
             "id": "schedule:model:prune --model='App\\Models\\Import'",
             "kind": "schedule",
-            "source": "routes/console.php:66",
+            "source": "routes/console.php:68",
             "signature": {
                 "task": "model:prune --model='App\\Models\\Import'",
                 "expression": "45 4 * * *",
@@ -21826,7 +22212,7 @@
         {
             "id": "schedule:newsletters:send-scheduled",
             "kind": "schedule",
-            "source": "routes/console.php:63",
+            "source": "routes/console.php:65",
             "signature": {
                 "task": "newsletters:send-scheduled",
                 "expression": "* * * * *",
@@ -21840,7 +22226,7 @@
         {
             "id": "schedule:real-estate:apply-revaluation",
             "kind": "schedule",
-            "source": "routes/console.php:43",
+            "source": "routes/console.php:44",
             "signature": {
                 "task": "real-estate:apply-revaluation",
                 "expression": "0 0 1 * *",
@@ -21868,7 +22254,7 @@
         {
             "id": "schedule:stats:ai-cohort-report",
             "kind": "schedule",
-            "source": "routes/console.php:55",
+            "source": "routes/console.php:57",
             "signature": {
                 "task": "stats:ai-cohort-report",
                 "expression": "0 9 1 * *",
@@ -21882,7 +22268,7 @@
         {
             "id": "schedule:stats:daily-report",
             "kind": "schedule",
-            "source": "routes/console.php:54",
+            "source": "routes/console.php:56",
             "signature": {
                 "task": "stats:daily-report",
                 "expression": "0 9 * * *",

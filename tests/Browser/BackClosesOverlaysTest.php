@@ -1,11 +1,9 @@
 <?php
 
-use App\Features\RecurringChargesInTransactions;
 use App\Models\MonthlySummary;
 use App\Models\User;
 use App\Notifications\MonthlySummaryReady;
 use App\Services\MonthlySummary\CardRenderer;
-use Laravel\Pennant\Feature;
 
 use function Pest\Laravel\actingAs;
 
@@ -17,9 +15,13 @@ use function Pest\Laravel\actingAs;
 beforeEach(function () {
     config(['subscriptions.enabled' => false]);
 
+    // A frozen clock: the history below is built for this day, and a charge more
+    // than a week overdue counts as stopped, so on a later date Netflix would
+    // drop out of the recurring charges panel.
+    $this->travelTo('2026-11-26 12:00:00');
+
     $user = User::factory()->onboarded()->paywallSeen()->create(['currency_code' => 'EUR']);
     recurringChargesHistory($user);
-    Feature::for($user)->activate(RecurringChargesInTransactions::class);
 
     actingAs($user);
 });
@@ -176,9 +178,9 @@ it('keeps the visit when an entry of the user menu sheet navigates', function ()
 it('keeps the visit when an entry inside a level of the user menu sheet navigates', function () {
     $page = openUserMenuSheet(transactionsFromDashboard(390, 844))
         ->click('[data-testid="user-menu-sheet"] [data-level="settings"]')
-        ->click('[data-testid="user-menu-sheet"] a[href$="/settings/connections"]')
+        ->click('[data-testid="user-menu-sheet"] a[href$="/settings/notifications"]')
         ->wait(1)
-        ->assertPathIs('/settings/connections')
+        ->assertPathIs('/settings/notifications')
         ->assertMissing('[data-testid="user-menu-sheet"]');
 
     goBack($page)->assertPathIs('/transactions');
@@ -237,13 +239,15 @@ it('keeps the visit when the notifications drawer closes and navigates', functio
 });
 
 it('closes the delete confirmation the transaction dialog hands over to', function () {
-    // Delete closes the dialog and opens the confirmation in one go: the
-    // confirmation's entry waits for the dialog's to be popped.
+    // Delete, in the dialog's More actions menu, closes the dialog and opens
+    // the confirmation in one go: the confirmation's entry waits for the
+    // dialog's to be popped.
     $page = transactionsFromDashboard(390, 844)
         ->click('MAPFRE HOGAR')
         ->assertVisible('[role="dialog"]');
     tagPage($page)
-        ->click('[role="dialog"] button[aria-label="Delete"]')
+        ->click('[role="dialog"] [data-testid="transaction-more-actions"]')
+        ->click('[role="menuitem"]:has-text("Delete")')
         ->assertVisible('[role="alertdialog"]');
 
     assertNotRemounted(goBack($page))

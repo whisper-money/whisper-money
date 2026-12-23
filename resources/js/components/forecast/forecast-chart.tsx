@@ -29,7 +29,7 @@ import {
 import { cn } from '@/lib/utils';
 import { type ForecastAllData, type ForecastData } from '@/types/forecast';
 import { __ } from '@/utils/i18n';
-import { type ReactNode, useMemo } from 'react';
+import { useMemo } from 'react';
 import {
     Area,
     Bar,
@@ -47,6 +47,7 @@ import {
 const INCOME = chartRoleColors.cashflowIncomeColor;
 const EXPENSE = chartRoleColors.cashflowExpenseColor;
 const CLOSE = chartRoleColors.accountMainLineColor;
+const BASELINE = 'var(--muted-foreground)';
 
 const BALANCE_AXIS = 'balance';
 
@@ -65,8 +66,8 @@ interface ForecastChartProps {
     forecast: ForecastData | ForecastAllData;
     selectedMonth: string | null;
     onSelectMonth: (month: string) => void;
-    /** In the header, next to the legend: the way to simulate an expense. */
-    action?: ReactNode;
+    /** The balance line without the line being simulated, drawn dashed; null without one. */
+    baseline?: { month: string; close: number }[] | null;
 }
 
 /**
@@ -173,10 +174,12 @@ function Legend({
     total,
     minimum,
     currencyCode,
+    simulated,
 }: {
     total: boolean;
     minimum: number | null;
     currencyCode: string;
+    simulated: boolean;
 }) {
     const { formatAmount } = useFormatAmount();
 
@@ -200,6 +203,18 @@ function Legend({
                 <span className="h-0.5 w-4" style={{ background: CLOSE }} />
                 {total ? __('Total balance') : __('Closing balance')}
             </span>
+            {simulated && (
+                <span
+                    className="flex items-center gap-1.5"
+                    data-test="forecast-chart-baseline-legend"
+                >
+                    <span
+                        className="w-4 border-t-2 border-dashed"
+                        style={{ borderColor: BASELINE }}
+                    />
+                    {__('Without the simulation')}
+                </span>
+            )}
             {total && (
                 <span className="flex items-center gap-1.5">
                     <span className="size-2 rounded-full bg-warning" />
@@ -314,7 +329,7 @@ export function ForecastChart({
     forecast,
     selectedMonth,
     onSelectMonth,
-    action,
+    baseline = null,
 }: ForecastChartProps) {
     const locale = useLocale();
     const { formatCompactAmount } = useFormatAmount();
@@ -332,16 +347,27 @@ export function ForecastChart({
         () => Math.max(0, ...points.map((point) => point.income ?? 0)) * 0.5,
         [points],
     );
+    const withoutSimulation = useMemo(
+        () =>
+            new Map(
+                (baseline ?? []).map((month) => [month.month, month.close]),
+            ),
+        [baseline],
+    );
     const data = points.map((point) => ({
         ...point,
         income: point.status === 'locked' ? placeholder : point.income,
         expenses: point.status === 'locked' ? placeholder : point.expenses,
+        baseline: withoutSimulation.get(point.month) ?? null,
     }));
     const currentMonth = points.find(
         (point) => point.status === 'current',
     )?.month;
     const minimum = wantedMinimum(forecast);
-    const axisValues = balanceAxisValues(data, !total, minimum);
+    const axisValues = [
+        ...balanceAxisValues(data, !total, minimum),
+        ...withoutSimulation.values(),
+    ];
     const ticks =
         axisValues.length === 0
             ? [0]
@@ -376,8 +402,8 @@ export function ForecastChart({
                         total={total}
                         minimum={minimum}
                         currencyCode={forecast.currencyCode}
+                        simulated={baseline !== null}
                     />
-                    {action}
                 </div>
             </CardHeader>
             <CardContent className="flex flex-col">
@@ -516,6 +542,19 @@ export function ForecastChart({
                                 />
                             ))}
                         </Bar>
+                        {baseline !== null && (
+                            <Line
+                                yAxisId={balanceAxis}
+                                dataKey="baseline"
+                                stroke={BASELINE}
+                                strokeWidth={2}
+                                strokeDasharray="5 4"
+                                dot={false}
+                                activeDot={false}
+                                isAnimationActive={false}
+                                connectNulls={false}
+                            />
+                        )}
                         <Line
                             yAxisId={balanceAxis}
                             dataKey="close"

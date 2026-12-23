@@ -439,6 +439,23 @@ describe('Billing – upgrade section', () => {
         ).toMatch(/[?&]source=billing(&|$)/);
     });
 
+    it('reports the checkout when the user starts a plan', () => {
+        mocks.captureEvent.mockClear();
+        render(<Billing />);
+
+        fireEvent.click(screen.getByRole('link', { name: 'Start a plan' }));
+
+        expect(mocks.captureEvent).toHaveBeenCalledExactlyOnceWith(
+            'upgrade_checkout_started',
+            {
+                source: 'billing',
+                plan: 'yearly',
+                preselected_plan: 'yearly',
+                price_tier: 'standard',
+            },
+        );
+    });
+
     it('keeps the preselected plan when the user picks the other one', () => {
         mocks.state.defaultPlan = 'monthly';
         render(<Billing />);

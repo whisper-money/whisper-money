@@ -38,7 +38,7 @@ export interface ForecastSave {
  * Saves an edit of the forecast and shows its effect at once: the page is
  * recomputed on the client with the TypeScript engine while the request is
  * in flight, then replaced by the forecast the server answers with (only
- * `forecast` and `projectionInput` reload). A request that fails puts the
+ * `forecast`, `projectionInput` and `simulation` reload). A request that fails puts the
  * page back as it was, and its validation errors are returned for the
  * sheet to show, or toasted when no sheet is open to show them. The "All
  * accounts" view has no account to recompute, so it waits for the server.
@@ -58,7 +58,7 @@ export function useForecastSave(): ForecastSave {
         router.visit(route.url, {
             method: route.method,
             data,
-            only: ['forecast', 'projectionInput'],
+            only: ['forecast', 'projectionInput', 'simulation'],
             preserveScroll: true,
             preserveState: true,
             optimistic:

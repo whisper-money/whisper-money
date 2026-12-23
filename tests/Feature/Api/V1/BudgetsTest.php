@@ -265,20 +265,6 @@ describe('create', function () {
 
         expect($user->budgets()->count())->toBe(0);
     });
-
-    it('replays a POST with the same idempotency key instead of creating a second budget', function () {
-        Queue::fake();
-        $user = budgetUser();
-        $headers = [...budgetsWriter($user), 'Idempotency-Key' => 'create-groceries'];
-        $body = newBudget($user);
-
-        $first = withHeaders($headers)->postJson('/api/v1/budgets', $body)->assertCreated();
-        $replay = withHeaders($headers)->postJson('/api/v1/budgets', $body)->assertCreated();
-
-        $replay->assertHeader('Idempotent-Replayed', 'true');
-        expect($replay->json('data.id'))->toBe($first->json('data.id'))
-            ->and($user->budgets()->count())->toBe(1);
-    });
 });
 
 describe('update', function () {

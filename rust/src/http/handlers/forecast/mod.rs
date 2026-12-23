@@ -85,6 +85,8 @@ pub async fn index(
         props! {
             forecast => page.forecast,
             projectionInput => page.projection_input,
+            // Simulating isn't ported yet; the page reads a missing prop as a simulation and crashes.
+            simulation => serde_json::Value::Null,
             reviewPrompt => serde_json::json!({ "hasLines": has_lines, "reviewed": reviewed }),
             newSuggestionCount => inertia::defer({
                 let user = user.clone();

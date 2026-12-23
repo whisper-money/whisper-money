@@ -171,7 +171,7 @@ export function StepMapAccounts({ pending }: StepMapAccountsProps) {
 
                 <StepNote>
                     {__(
-                        'You can bring the rest in later from Settings. Nothing is lost by leaving them out now.',
+                        'You can bring the rest in later from Connections. Nothing is lost by leaving them out now.',
                     )}
                 </StepNote>
             </div>

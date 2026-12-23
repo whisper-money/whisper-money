@@ -225,52 +225,24 @@ test('polls GetStatement while the statement is still generating', function () {
     expect($account->balances()->first()->balance)->toBe(1000000);
 });
 
-test('throws an auth error for an invalid token', function () {
+test('maps flex errors onto the statuses the sync job acts on', function (string $code, string $message, string $queryId, int $status) {
     Http::fake([
-        '*SendRequest*' => Http::response(ibFlexError('1015', 'Invalid token has been provided.')),
+        '*SendRequest*' => Http::response(ibFlexError($code, $message)),
     ]);
 
-    $client = new InteractiveBrokersClient('bad-token', '123456');
+    $client = new InteractiveBrokersClient('token', $queryId);
 
     try {
         $client->fetchStatement();
         $this->fail('Expected a RequestException');
     } catch (RequestException $e) {
-        expect($e->response->status())->toBe(401);
+        expect($e->response->status())->toBe($status);
     }
-});
-
-test('throws a rate-limit error when IB throttles the query', function () {
-    Http::fake([
-        '*SendRequest*' => Http::response(ibFlexError('1018', 'Too many requests have been made from this token.')),
-    ]);
-
-    $client = new InteractiveBrokersClient('token', '123456');
-
-    try {
-        $client->fetchStatement();
-        $this->fail('Expected a RequestException');
-    } catch (RequestException $e) {
-        expect($e->response->status())->toBe(429);
-    }
-});
-
-test('classifies an invalid or deleted query id as an auth error', function () {
-    Http::fake([
-        '*SendRequest*' => Http::response(
-            ibFlexError('1020', 'Invalid request or unable to validate request.'),
-        ),
-    ]);
-
-    $client = new InteractiveBrokersClient('token', 'deleted-query');
-
-    try {
-        $client->fetchStatement();
-        $this->fail('Expected a RequestException');
-    } catch (RequestException $e) {
-        expect($e->response->status())->toBe(401);
-    }
-});
+})->with([
+    'an invalid token is an auth error' => ['1015', 'Invalid token has been provided.', '123456', 401],
+    'a throttled query is a rate-limit error' => ['1018', 'Too many requests have been made from this token.', '123456', 429],
+    'an invalid or deleted query id is an auth error' => ['1020', 'Invalid request or unable to validate request.', 'deleted-query', 401],
+]);
 
 test('skips NAV rows that have no total', function () {
     [$user, $connection] = ibSetup();

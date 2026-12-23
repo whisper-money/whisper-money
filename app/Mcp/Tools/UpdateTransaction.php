@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
-#[Description('Edit a transaction; only the fields you pass change. Notes and category work on any transaction; the date on any but a split part; the other fields only on manual ones.')]
+#[Description('Edit a transaction; only the fields you pass change. Notes and category work on any transaction; date and description on any but a split part; the other fields only on manual ones.')]
 class UpdateTransaction extends WriteTool
 {
     /**
@@ -22,7 +22,7 @@ class UpdateTransaction extends WriteTool
     {
         return [
             'transaction_id' => $schema->string()->description('Id of the transaction to edit.')->required(),
-            'description' => $schema->string()->description('New description.'),
+            'description' => $schema->string()->description('New description. Renaming a bank/imported transaction keeps the text it arrived with in source_description, which import dedup and automation rules keep matching on.'),
             'amount' => $schema->integer()->description('New signed amount, in the minor units of the transaction\'s own currency.'),
             'transaction_date' => $schema->string()->description('New transaction date, YYYY-MM-DD.'),
             'currency_code' => $schema->string()->description('New ISO 4217 currency code (3 letters).'),

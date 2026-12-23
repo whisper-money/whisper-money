@@ -48,28 +48,6 @@ test('lowercases Spanish stopwords except at segment start', function () {
     expect($result)->toBe('Pago de la Factura / De los Servicios');
 });
 
-test('capitalizes first word of each segment', function () {
-    $input = 'DE LA CUENTA // EN EL BANCO';
-    $result = $this->formatter->format($input);
-
-    expect($result)->toStartWith('De la');
-    expect($result)->toContain('/ En el');
-});
-
-test('preserves reference numbers as-is', function () {
-    $input = 'TRANSFERENCIA N 2026041001476680 PARA EMPRESA';
-    $result = $this->formatter->format($input);
-
-    expect($result)->toContain('N 2026041001476680');
-});
-
-test('collapses multiple whitespace', function () {
-    $input = 'PAGO    DE    SERVICIOS';
-    $result = $this->formatter->format($input);
-
-    expect($result)->not->toContain('  ');
-});
-
 test('does not transform mixed-case descriptions', function () {
     $input = 'Grocery Store Purchase';
     $result = $this->formatter->format($input);

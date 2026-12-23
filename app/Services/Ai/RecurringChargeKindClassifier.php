@@ -129,6 +129,8 @@ class RecurringChargeKindClassifier
         $answer = $response->json('answers.kind');
         $confident = (float) ($answer['confidence'] ?? 0.0) >= (float) config('ai_categorization.recurring_kind_confidence');
 
-        return $confident ? RecurringChargeKind::tryFrom((string) ($answer['choice'] ?? self::UNSURE)) : null;
+        $kind = $confident ? RecurringChargeKind::tryFrom((string) ($answer['choice'] ?? self::UNSURE)) : null;
+
+        return in_array($kind, RecurringChargeKind::aiChoices(), true) ? $kind : null;
     }
 }

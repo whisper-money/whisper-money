@@ -16,6 +16,7 @@ import {
 } from '@/components/subscription/free-plan-survey';
 import { PlanPicker, planTerms } from '@/components/subscription/plan-picker';
 import {
+    type PaywallSource,
     SubscriptionOffer,
     useOffer,
 } from '@/components/subscription/subscription-offer';
@@ -66,6 +67,11 @@ interface PaywallPageProps extends SharedData {
      */
     canEscapeToFreePlan: boolean;
     canManageConnectionsForFreePlan: boolean;
+    /**
+     * The point a checkout here is credited to: the prompt that sent the user
+     * to the paywall, or the paywall itself.
+     */
+    source: PaywallSource;
 }
 
 export default function Paywall() {
@@ -76,6 +82,7 @@ export default function Paywall() {
         canUseFreePlan,
         canEscapeToFreePlan,
         canManageConnectionsForFreePlan,
+        source,
     } = usePage<PaywallPageProps>().props;
 
     const locale = useLocale();
@@ -100,11 +107,12 @@ export default function Paywall() {
         button,
         reminder,
         tierChoice,
-    } = useOffer('paywall', {
+    } = useOffer(source, {
         buttonText: gate === 'soft' ? softCheckoutLabel : undefined,
         onCheckout: (plan, preselectedPlan, priceTier) =>
             captureEvent('paywall_checkout_started', {
                 gate,
+                source,
                 plan,
                 preselected_plan: preselectedPlan,
                 price_tier: priceTier,
@@ -128,12 +136,13 @@ export default function Paywall() {
     useEffect(() => {
         captureEvent('paywall_viewed', {
             gate,
+            source,
             price_tier: offeredTier,
             ...variant,
         });
         // `variant` is derived from `gate` alone.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [gate, offeredTier]);
+    }, [gate, offeredTier, source]);
 
     if (!hasPlans) {
         return null;

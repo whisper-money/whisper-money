@@ -49,25 +49,25 @@ function transaction(id: string): ServerTransaction {
 function renderMarks(
     ids: string[],
     charges: ForecastRecurringCharge[] | null = [spotify],
-    enabled = true,
 ) {
     const onRowClick = vi.fn();
 
     function Rows() {
         const panel = useRecurringChargesPanel(
-            charges ? { charges, totals: [], unreviewedCount: 1 } : undefined,
-            enabled,
+            charges
+                ? { charges, totals: [], unreviewedCount: 1, dismissed: [] }
+                : undefined,
         );
 
         return (
             <>
                 <div
                     data-testid="panel"
-                    data-header-count={panel.headerButton?.unreviewedCount}
+                    data-header-count={panel.headerButton.unreviewedCount}
                     data-open={String(panel.open)}
                     data-highlighted={panel.highlightedKey ?? ''}
                 />
-                <button type="button" onClick={panel.headerButton?.onOpen}>
+                <button type="button" onClick={panel.headerButton.onOpen}>
                     Open panel
                 </button>
                 <button type="button" onClick={() => panel.onOpenChange(false)}>
@@ -80,7 +80,7 @@ function renderMarks(
                             data-testid={`row-${id}`}
                             onClick={onRowClick}
                         >
-                            {panel.markOf?.(transaction(id))}
+                            {panel.markOf(transaction(id))}
                         </li>
                     ))}
                 </ul>
@@ -98,6 +98,35 @@ function panel(): DOMStringMap {
 }
 
 describe('useRecurringChargesPanel', () => {
+    it('keeps the same mark function when the charges arrive and change no mark', () => {
+        const props = (
+            charges: ForecastRecurringCharge[] | undefined,
+        ): ForecastRecurringCharges | undefined =>
+            charges
+                ? { charges, totals: [], unreviewedCount: 0, dismissed: [] }
+                : undefined;
+        const marks: unknown[] = [];
+
+        function Probe({
+            charges,
+        }: {
+            charges: ForecastRecurringCharges | undefined;
+        }) {
+            marks.push(useRecurringChargesPanel(charges).markOf);
+
+            return null;
+        }
+
+        const { rerender } = render(<Probe charges={props(undefined)} />);
+        rerender(<Probe charges={props([])} />);
+        rerender(<Probe charges={props([{ ...spotify }])} />);
+        rerender(<Probe charges={props([{ ...spotify }])} />);
+
+        expect(marks[1]).toBe(marks[0]);
+        expect(marks[2]).not.toBe(marks[1]);
+        expect(marks[3]).toBe(marks[2]);
+    });
+
     it('marks only the rows a charge was detected from', () => {
         renderMarks(['tx-1', 'tx-2', 'tx-other']);
 
@@ -170,13 +199,6 @@ describe('useRecurringChargesPanel', () => {
         expect(panel().highlighted).toBe('');
     });
 
-    it('gives the table and the header nothing with the flag off', () => {
-        renderMarks(['tx-1'], [spotify], false);
-
-        expect(screen.queryByTestId('recurring-charge-mark')).toBe(null);
-        expect(panel().headerCount).toBeUndefined();
-    });
-
     it('hands the header the count of charges left to review', () => {
         renderMarks(['tx-1']);
 
@@ -196,7 +218,12 @@ describe('useRecurringChargesPanel', () => {
         function charges(
             list: ForecastRecurringCharge[],
         ): ForecastRecurringCharges {
-            return { charges: list, totals: [], unreviewedCount: 0 };
+            return {
+                charges: list,
+                totals: [],
+                unreviewedCount: 0,
+                dismissed: [],
+            };
         }
 
         function Probe({
@@ -204,7 +231,7 @@ describe('useRecurringChargesPanel', () => {
         }: {
             data: ForecastRecurringCharges | undefined;
         }) {
-            const panel = useRecurringChargesPanel(data, true);
+            const panel = useRecurringChargesPanel(data);
 
             return (
                 <>
@@ -216,7 +243,7 @@ describe('useRecurringChargesPanel', () => {
                                 : [...panel.newKeys].join(',')
                         }
                     />
-                    <button type="button" onClick={panel.headerButton?.onOpen}>
+                    <button type="button" onClick={panel.headerButton.onOpen}>
                         Open panel
                     </button>
                     <button

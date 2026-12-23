@@ -316,6 +316,32 @@ impl BankingConnection {
                 .is_some_and(|valid_until| valid_until < laravel::now().timestamp())
     }
 
+    /// Why the connection needs its owner, as its state implies, or `None` when it doesn't
+    /// (`actionRequiredReason()`). The reason PHP stores (`action_required_reason`) and reconnects
+    /// left halfway (`broken_at`) aren't ported yet. Agrees with [`Self::needing_reconnect`].
+    #[must_use]
+    pub fn action_required_reason(&self) -> Option<&'static str> {
+        let consent_ran_out = self.provider == BankingProvider::EnableBanking
+            && self
+                .valid_until
+                .is_some_and(|valid_until| valid_until <= laravel::now().timestamp());
+
+        match self.status {
+            BankingConnectionStatus::Expired => Some("consent_expired"),
+            BankingConnectionStatus::Active | BankingConnectionStatus::Error if consent_ran_out => {
+                Some("consent_expired")
+            }
+            // An auth failure parks the connection one past the budget.
+            BankingConnectionStatus::Error if self.consecutive_sync_failures > MAX_SCHEDULED_RETRIES => {
+                Some("auth_failed")
+            }
+            BankingConnectionStatus::Error if self.consecutive_sync_failures == MAX_SCHEDULED_RETRIES => {
+                Some("sync_failing")
+            }
+            _ => None,
+        }
+    }
+
     /// Whether the consent is close enough to running out that the user should renew it now.
     #[must_use]
     pub fn is_expiring_soon(&self) -> bool {

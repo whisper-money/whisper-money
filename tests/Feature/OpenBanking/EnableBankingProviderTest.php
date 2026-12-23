@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\Banking\BankingRequestException;
+use App\Exceptions\Banking\EnableBankingAppAuthenticationException;
 use App\Exceptions\Banking\ExpiredBankingSessionException;
 use App\Exceptions\Banking\InaccessibleBankAccountException;
 use App\Exceptions\Banking\TransientBankingProviderException;
@@ -198,102 +199,85 @@ test('getTransactions keeps a bank connector failure on a 90-day window transien
         ->toThrow(TransientBankingProviderException::class);
 });
 
-test('getBalances is unaffected by the wide-window rule', function () {
-    // Only the transactions call carries a window, and Renta 4's balances have
-    // been the one thing that works all along. Keep it that way.
+test('non-ASPSP client errors stay reportable', function (string $path, Closure $call) {
     Http::fake([
-        'api.enablebanking.com/accounts/ext-123/balances' => Http::response([
+        "api.enablebanking.com/accounts/ext-123/{$path}*" => Http::response([
             'code' => 400,
-            'message' => 'Error interacting with ASPSP',
-            'detail' => 'Unknown error',
-            'error' => 'ASPSP_ERROR',
-        ], 400),
-    ]);
-
-    $provider = enableBankingProviderForTest();
-
-    expect(fn () => $provider->getBalances('ext-123'))
-        ->toThrow(TransientBankingProviderException::class);
-});
-
-test('getTransactions keeps non-ASPSP client errors reportable', function () {
-    Http::fake([
-        'api.enablebanking.com/accounts/ext-123/transactions*' => Http::response([
-            'code' => 400,
-            'message' => 'Invalid date range',
+            'message' => 'Invalid request',
             'error' => 'VALIDATION_ERROR',
         ], 400),
     ]);
 
-    $provider = enableBankingProviderForTest();
-
-    expect(fn () => $provider->getTransactions('ext-123', 'bad-date', now()->toDateString()))
+    expect(fn () => $call(enableBankingProviderForTest()))
         ->toThrow(RequestException::class);
+})->with('enable banking account endpoints');
+
+/**
+ * Every Enable Banking call a sync makes, each answered by the faked endpoint
+ * it hits. A refusal of our credentials must leave every one of them the same
+ * way, or the one that leaks is the one the job blames on the user.
+ */
+dataset('enable banking sync calls', [
+    'getTransactions' => ['accounts/ext-123/transactions*', 'transactions', fn ($provider) => $provider->getTransactions('ext-123', now()->toDateString(), now()->toDateString())],
+    'getBalances' => ['accounts/ext-123/balances*', 'balances', fn ($provider) => $provider->getBalances('ext-123')],
+    'getSession' => ['sessions/session-123', 'sessions', fn ($provider) => $provider->getSession('session-123')],
+    'getAccount' => ['accounts/ext-123/details', 'details', fn ($provider) => $provider->getAccount('ext-123')],
+]);
+
+test('a 401 or 403 that names no session or bank reason is our credentials being rejected', function (string $path, string $operation, Closure $call, Closure $response, int $status) {
+    // Only the documented session codes mean "reconnect", and only the PSU code
+    // means the bank wants the user. Anything else is our app JWT or key: not
+    // the user's to fix, and not a RequestException the job would blame on them.
+    Http::fake(["api.enablebanking.com/{$path}" => $response()]);
+
+    try {
+        $call(enableBankingProviderForTest());
+    } catch (Throwable $e) {
+        expect($e)->toBeInstanceOf(EnableBankingAppAuthenticationException::class)
+            ->not->toBeInstanceOf(RequestException::class)
+            ->not->toBeInstanceOf(ShouldntReport::class)
+            ->and($e->statusCode)->toBe($status)
+            ->and($e->operation)->toBe($operation)
+            ->and($e->getPrevious())->toBeInstanceOf(RequestException::class);
+
+        return;
+    }
+
+    test()->fail('Expected EnableBankingAppAuthenticationException.');
+})->with('enable banking sync calls')->with([
+    'a 401 with an unrecognised code' => [fn () => Http::response(['code' => 401, 'message' => 'Invalid token', 'error' => 'INVALID_TOKEN', 'detail' => null], 401), 401],
+    'a 401 with a bare UNAUTHORIZED' => [fn () => Http::response(['error' => 'UNAUTHORIZED'], 401), 401],
+    'a 401 with no body' => [fn () => Http::response('', 401), 401],
+    'a 403 with no detail' => [fn () => Http::response(['code' => 403, 'message' => 'Forbidden', 'detail' => null], 403), 403],
+    'a 403 whose detail is not an object' => [fn () => Http::response(['code' => 403, 'message' => 'Forbidden', 'detail' => 'Forbidden'], 403), 403],
+]);
+
+test('our credentials being rejected is logged as an error with the endpoint it came from', function () {
+    Http::fake(['api.enablebanking.com/*' => Http::response(['error' => 'UNAUTHORIZED'], 401)]);
+
+    $logged = [];
+    Event::listen(MessageLogged::class, function (MessageLogged $event) use (&$logged): void {
+        $logged[] = [$event->level, $event->message, $event->context['path'] ?? null];
+    });
+
+    try {
+        enableBankingProviderForTest()->getSession('session-secret');
+    } catch (EnableBankingAppAuthenticationException) {
+        // Expected
+    }
+
+    expect($logged)->toContain(['error', 'EnableBanking API error', '/sessions/{id}']);
 });
 
-test('getBalances keeps non-ASPSP client errors reportable', function () {
+test('the session refusals that are the user\'s stay request exceptions outside the account endpoints', function () {
+    // getSession has no classification of its own: an expired session there is
+    // read by the syncer as "the session is gone", so it must not be mistaken
+    // for our credentials.
     Http::fake([
-        'api.enablebanking.com/accounts/ext-123/balances' => Http::response([
-            'code' => 400,
-            'message' => 'Invalid account',
-            'error' => 'VALIDATION_ERROR',
-        ], 400),
+        'api.enablebanking.com/sessions/*' => Http::response(['code' => 401, 'error' => 'EXPIRED_SESSION'], 401),
     ]);
 
-    $provider = enableBankingProviderForTest();
-
-    expect(fn () => $provider->getBalances('ext-123'))
-        ->toThrow(RequestException::class);
-});
-
-test('a 403 the bank sends for another reason still surfaces as a request exception', function () {
-    // Only the documented PSU-action code is classified; a bare 403 stays an
-    // error we want to hear about.
-    Http::fake([
-        'api.enablebanking.com/accounts/ext-123/transactions*' => Http::response([
-            'code' => 403,
-            'message' => 'Forbidden',
-            'detail' => null,
-        ], 403),
-    ]);
-
-    $provider = enableBankingProviderForTest();
-
-    expect(fn () => $provider->getTransactions('ext-123', now()->toDateString(), now()->toDateString()))
-        ->toThrow(RequestException::class);
-});
-
-test('a 401 with an unrecognised code still surfaces as a request exception', function () {
-    // Only the documented session codes mean "reconnect". Widening this to any
-    // 401 would silently expire every connection during a credentials bug of
-    // our own, and expiring is a one-way door.
-    Http::fake([
-        'api.enablebanking.com/accounts/ext-123/transactions*' => Http::response([
-            'code' => 401,
-            'message' => 'Invalid token',
-            'error' => 'INVALID_TOKEN',
-            'detail' => null,
-        ], 401),
-    ]);
-
-    $provider = enableBankingProviderForTest();
-
-    expect(fn () => $provider->getTransactions('ext-123', now()->toDateString(), now()->toDateString()))
-        ->toThrow(RequestException::class);
-});
-
-test('a 403 whose detail is not an object is not mistaken for a known code', function () {
-    Http::fake([
-        'api.enablebanking.com/accounts/ext-123/transactions*' => Http::response([
-            'code' => 403,
-            'message' => 'Forbidden',
-            'detail' => 'Forbidden',
-        ], 403),
-    ]);
-
-    $provider = enableBankingProviderForTest();
-
-    expect(fn () => $provider->getTransactions('ext-123', now()->toDateString(), now()->toDateString()))
+    expect(fn () => enableBankingProviderForTest()->getSession('session-123'))
         ->toThrow(RequestException::class);
 });
 

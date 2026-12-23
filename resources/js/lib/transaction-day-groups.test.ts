@@ -161,6 +161,34 @@ describe('summarizeDay', () => {
 });
 
 describe('sumPerCurrency', () => {
+    it('adds the user share of each row, as the row shows it', () => {
+        expect(
+            sumPerCurrency([
+                {
+                    amount: -2536,
+                    currency_code: 'EUR',
+                    transaction_date: 'd',
+                    ownership_percentage: 50,
+                },
+                { amount: -1910, currency_code: 'EUR', transaction_date: 'd' },
+                {
+                    amount: -1000,
+                    currency_code: 'EUR',
+                    transaction_date: 'd',
+                    account: { ownership_percentage: 50 },
+                },
+                {
+                    amount: -9900,
+                    currency_code: 'EUR',
+                    transaction_date: 'd',
+                    ownership_percentage: 0,
+                },
+            ] as Transaction[]),
+        ).toEqual([
+            { amount: -3678, currency_code: 'EUR', transaction_date: 'd' },
+        ]);
+    });
+
     it('gives one amount per currency, whatever its case', () => {
         expect(
             sumPerCurrency([
@@ -215,6 +243,20 @@ describe('reconcileDaySummary', () => {
                 'EUR',
             ),
         ).toEqual({ count: 9, total: { status: 'ready', amount: -13500 } });
+    });
+
+    it('moves the figure by a share edited on a row', () => {
+        expect(
+            reconcileDaySummary(
+                { count: 9, total: -12000 },
+                served,
+                [
+                    { ...row('a', -1000), ownership_percentage: 50 },
+                    row('b', -500, 'USD'),
+                ],
+                'EUR',
+            ),
+        ).toEqual({ count: 9, total: { status: 'ready', amount: -11500 } });
     });
 
     it('counts a day the server never saw from the rows moved into it', () => {

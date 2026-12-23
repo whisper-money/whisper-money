@@ -3,6 +3,7 @@
 use App\Enums\AccountType;
 use App\Models\Account;
 use App\Models\AutomationRule;
+use App\Models\Bank;
 use App\Models\Budget;
 use App\Models\BudgetPeriod;
 use App\Models\Category;
@@ -36,6 +37,25 @@ test('authenticated users can access transactions page', function () {
         ->has('banks')
     );
 });
+
+test('transactions and categorize pages ship only the banks behind the user\'s accounts', function (string $route) {
+    $user = User::factory()->onboarded()->create();
+    $usedBank = Bank::factory()->create(['name' => 'Used Bank']);
+    $ownBank = Bank::factory()->create(['name' => 'Own Bank', 'user_id' => $user->id]);
+    Bank::factory()->count(5)->create();
+    Account::factory()->create(['user_id' => $user->id, 'bank_id' => $usedBank->id]);
+    Account::factory()->create(['user_id' => $user->id, 'bank_id' => $ownBank->id]);
+    Account::factory()->create(['user_id' => $user->id, 'bank_id' => $usedBank->id]);
+    Account::factory()->create(['user_id' => $user->id, 'bank_id' => null]);
+
+    actingAs($user)->get(route($route))
+        ->assertSuccessful()
+        ->assertInertia(fn ($page) => $page
+            ->has('banks', 2)
+            ->where('banks.0.id', $ownBank->id)
+            ->where('banks.1.id', $usedBank->id)
+        );
+})->with(['transactions.index', 'transactions.categorize']);
 
 test('transactions page includes automation rules with labels', function () {
     $user = User::factory()->onboarded()->create();

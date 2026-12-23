@@ -18,15 +18,10 @@ it('hides the MCP settings page from the demo account', function () {
         ->assertNotFound();
 });
 
-it('renders the MCP settings page', function () {
-    actingAs(User::factory()->create())
-        ->get(route('mcp.index'))
-        ->assertOk();
-});
-
 it('forbids framing the MCP settings page, which shows a new token', function () {
     actingAs(User::factory()->create())
         ->get(route('mcp.index'))
+        ->assertOk()
         ->assertHeader('X-Frame-Options', 'DENY')
         ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'");
 });

@@ -181,6 +181,8 @@ export function frequencyLabel(frequency: ForecastFrequency): string {
             return __('Every two months');
         case 'quarterly':
             return __('Quarterly');
+        case 'semiannual':
+            return __('Every six months');
         case 'yearly':
             return __('Yearly');
     }
@@ -192,6 +194,7 @@ const FREQUENCIES: ForecastFrequency[] = [
     'monthly',
     'bimonthly',
     'quarterly',
+    'semiannual',
     'yearly',
 ];
 

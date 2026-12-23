@@ -37,7 +37,7 @@ pub use deleted_rows::{
 pub(crate) use gates::to_paywall;
 pub use gates::{
     deny_framing, ensure_forecast_is_active, ensure_onboarding_complete, ensure_open_banking_configured,
-    ensure_recurring_charges_are_active, ensure_user_is_admin, ensure_user_is_subscribed,
+    ensure_user_is_admin, ensure_user_is_subscribed,
 };
 pub use handle_inertia_requests::{HandleInertiaRequests, SIDEBAR_COOKIE, pin_language};
 pub use language::{current_language, set_locale};

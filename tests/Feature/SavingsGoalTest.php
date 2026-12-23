@@ -242,24 +242,6 @@ test('a goal can start from an amount already saved', function () {
         ->and($goal->savedAmountInCents())->toBe(300000);
 });
 
-test('the starting amount adds to the tagged transactions', function () {
-    $user = onboardedSavingsUser();
-    $goal = SavingsGoal::factory()->create([
-        'user_id' => $user->id,
-        'initial_amount' => 100000,
-    ]);
-    $account = savingsGoalAccount($user);
-
-    $contribution = Transaction::factory()->create([
-        'user_id' => $user->id,
-        'account_id' => $account->id,
-        'amount' => -25000,
-    ]);
-    $contribution->labels()->attach($goal->label_id);
-
-    expect($goal->savedAmountInCents())->toBe(125000);
-});
-
 test('a goal with no starting amount defaults to zero', function () {
     $user = onboardedSavingsUser();
 

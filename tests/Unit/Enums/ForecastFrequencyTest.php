@@ -13,6 +13,7 @@ it('steps the monthly frequencies by calendar months, clamped to a short month',
     'monthly' => [ForecastFrequency::Monthly, '2027-02-28'],
     'bimonthly' => [ForecastFrequency::Bimonthly, '2027-03-31'],
     'quarterly' => [ForecastFrequency::Quarterly, '2027-04-30'],
+    'semiannual' => [ForecastFrequency::Semiannual, '2027-07-31'],
     'yearly' => [ForecastFrequency::Yearly, '2028-01-31'],
 ]);
 
@@ -27,6 +28,7 @@ it('counts how many times a year a line happens, 52 for a weekly one', function 
     'monthly' => [ForecastFrequency::Monthly, 12],
     'bimonthly' => [ForecastFrequency::Bimonthly, 6],
     'quarterly' => [ForecastFrequency::Quarterly, 4],
+    'semiannual' => [ForecastFrequency::Semiannual, 2],
     'yearly' => [ForecastFrequency::Yearly, 1],
     'once' => [ForecastFrequency::Once, null],
 ]);

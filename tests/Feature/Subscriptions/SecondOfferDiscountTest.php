@@ -127,6 +127,7 @@ test('a checkout the coupon is not meant for is the normal checkout', function (
     'shown more than a week ago' => [8, ['plan' => 'yearly', 'source' => 'second_offer']],
     'never shown' => [null, ['plan' => 'yearly', 'source' => 'second_offer']],
     'another upsell point' => [1, ['plan' => 'yearly', 'source' => 'paywall']],
+    'the custom dashboards prompt' => [1, ['plan' => 'yearly', 'source' => 'custom_dashboard']],
     'no upsell point' => [1, ['plan' => 'yearly']],
 ]);
 

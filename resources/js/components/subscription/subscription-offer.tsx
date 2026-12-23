@@ -15,6 +15,13 @@ import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 /**
+ * The points the paywall can be credited to: the paywall itself, or a prompt
+ * elsewhere in the app that sent the user there (`/subscribe?source=…`).
+ * Decided on the server by App\Enums\UpsellSource::forPaywall().
+ */
+export type PaywallSource = 'paywall' | 'custom_dashboard';
+
+/**
  * Which screen an offer is being made on: the onboarding gates or the paywall.
  * It is only ever attribution — the plans, the price and the trial are the
  * same wherever the user is asked — but the onboarding gates also carry the AI
@@ -26,7 +33,7 @@ export type OfferSource =
     | 'onboarding_bank'
     | 'onboarding_broker'
     | 'onboarding_ai'
-    | 'paywall'
+    | PaywallSource
     | null;
 
 /**

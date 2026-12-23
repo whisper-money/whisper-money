@@ -71,6 +71,7 @@ test('the right reminder goes out on the right day', function (int $days, ?Dunni
     'day 3' => [3, DunningStep::Reminder],
     'day 5' => [5, DunningStep::Reminder],
     'day 7' => [7, DunningStep::SecondReminder],
+    'day 8, after a missed run' => [8, DunningStep::SecondReminder],
     'day 14' => [14, DunningStep::FinalNotice],
     'day 20' => [20, DunningStep::FinalNotice],
     'day 31' => [31, null],
@@ -109,15 +110,6 @@ test('days are counted on the calendar, not in hours since the failure', functio
     Mail::assertQueued(PaymentFailedEmail::class, fn (PaymentFailedEmail $mail) => $mail->step === DunningStep::Reminder);
 });
 
-test('a missed run sends only the latest step due', function () {
-    failedInvoiceDaysAgo(8);
-
-    $this->artisan('email:payment-failed-reminders');
-
-    Mail::assertQueuedCount(1);
-    Mail::assertQueued(PaymentFailedEmail::class, fn (PaymentFailedEmail $mail) => $mail->step === DunningStep::SecondReminder);
-});
-
 test('nothing goes out once the invoice is paid or voided', function () {
     failedInvoiceDaysAgo(3, invoice: ['resolved_at' => now()]);
 
@@ -133,11 +125,32 @@ test('nothing goes out once the subscription is no longer retrying', function (a
 
     Mail::assertNothingQueued();
 })->with([
-    'paid again' => [['stripe_status' => 'active']],
     'ended' => [['stripe_status' => 'canceled', 'ends_at' => now()->subDay()]],
     'set to cancel' => [['ends_at' => now()->addWeek()]],
     'unpaid, retries over' => [['stripe_status' => 'unpaid']],
 ]);
+
+test('a subscription our copy still has as active is reminded while Stripe still wants the money', function () {
+    $reads = fakeStripeForDunning(invoiceStatus: 'open');
+    $invoice = failedInvoiceDaysAgo(3, ['stripe_status' => 'active']);
+
+    $this->artisan('email:payment-failed-reminders');
+
+    Mail::assertQueued(PaymentFailedEmail::class, fn (PaymentFailedEmail $mail) => $mail->step === DunningStep::Reminder
+        && $mail->hasTo($invoice->user->email));
+    expect($reads['invoices'])->toBe(1);
+});
+
+test('a reminder for an invoice Stripe already settled is dropped and the row closed', function () {
+    fakeStripeForDunning(invoiceStatus: 'paid');
+    $invoice = failedInvoiceDaysAgo(3, ['stripe_status' => 'active']);
+
+    $this->artisan('email:payment-failed-reminders');
+    $this->artisan('email:payment-failed-reminders');
+
+    Mail::assertNothingQueued();
+    expect($invoice->fresh()->resolved_at)->not->toBeNull();
+});
 
 test('a payment waiting on the bank is reminded to confirm, not to change card', function () {
     failedInvoiceDaysAgo(7, invoice: ['action_required_at' => now()->subDays(7), 'payment_intent_id' => 'pi_3ds']);

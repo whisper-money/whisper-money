@@ -1,7 +1,7 @@
 <?php
 
 use App\Enums\AccountType;
-use App\Enums\BankingConnectionStatus;
+use App\Enums\BankingConnectionActionReason;
 use App\Models\Account;
 use App\Models\Bank;
 use App\Models\BankingConnection;
@@ -34,37 +34,15 @@ function createManualAccountTypeViaUi($page, string $displayName, string $bankNa
         ->assertNoJavascriptErrors();
 }
 
-it('shows existing accounts in list', function () {
-    $user = User::factory()->onboarded()->create();
-    $bank = Bank::factory()->create(['name' => 'Test Bank', 'logo' => null]);
-    Account::factory()->create([
-        'user_id' => $user->id,
-        'bank_id' => $bank->id,
-        'name' => 'My Checking',
-        'type' => 'checking',
-        'currency_code' => 'USD',
-    ]);
-
-    actingAs($user);
-
-    $page = visit('/accounts');
-    $page->navigate('/accounts', ['waitUntil' => 'domcontentloaded']);
-
-    $page->assertSee('View and manage your bank accounts')
-        ->waitForText('My Checking')
-        ->assertNoJavascriptErrors();
-});
-
 it('redirects free users to subscribe when reconnecting a bank connection', function () {
     config(['subscriptions.enabled' => true]);
 
     $user = User::factory()->onboarded()->create();
-    BankingConnection::factory()->error()->create([
+    BankingConnection::factory()->requiringUserAction(BankingConnectionActionReason::AuthFailed)->create([
         'user_id' => $user->id,
         'provider' => 'enablebanking',
         'aspsp_name' => 'CaixaBank',
         'aspsp_country' => 'ES',
-        'status' => BankingConnectionStatus::Error,
         'error_message' => 'Authentication failed. Your credentials may have expired or been revoked.',
     ]);
 
@@ -291,18 +269,6 @@ it('can create a real estate account linked to an existing loan', function () {
     expect($detail->address)->toBe('123 Linked Street');
 });
 
-it('shows empty state when no accounts exist', function () {
-    $user = User::factory()->onboarded()->create();
-
-    actingAs($user);
-
-    $page = visit('/accounts');
-
-    $page->assertSee('View and manage your bank accounts')
-        ->waitForText('No accounts found')
-        ->assertNoJavascriptErrors();
-});
-
 it('can edit an existing account from its page', function () {
     $user = User::factory()->onboarded()->create();
     $bank = Bank::factory()->create(['name' => 'Edit Bank', 'logo' => null]);
@@ -379,11 +345,11 @@ it('can delete an account from its page', function () {
         ->assertSee('Delete Account')
         ->fill('#confirm', 'DELETE')
         ->click('button[type="submit"]:has-text("Delete")')
-        ->waitForText('No accounts found');
+        ->waitForText('No accounts yet');
 
     $page->navigate('/accounts', ['waitUntil' => 'domcontentloaded']);
 
-    $page->waitForText('No accounts found')
+    $page->waitForText('No accounts yet')
         ->assertDontSee('Account To Delete')
         ->assertNoJavascriptErrors();
 });

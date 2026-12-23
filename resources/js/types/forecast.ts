@@ -1,5 +1,6 @@
 import {
     type ExpandableForecastItem,
+    type ForecastFrequency,
     type ProjectedMonth,
     type ProjectionInput,
 } from '@/lib/forecast/types';
@@ -23,6 +24,7 @@ export type ForecastLineKind =
     | 'monthly'
     | 'bimonthly'
     | 'quarterly'
+    | 'semiannual'
     | 'yearly'
     | 'once'
     | 'transfer';
@@ -140,6 +142,8 @@ export interface ForecastLine {
     name: string;
     kind: ForecastLineKind;
     source: ForecastLineSource;
+    /** The line the user is simulating: never stored, so it cannot be edited from the plan. */
+    simulated: boolean;
     anchorDate: string;
     direction: 'in' | 'out' | null;
     counterpartyName: string | null;
@@ -401,9 +405,113 @@ export interface ForecastAllData extends ForecastBase {
     plan: ForecastAllPlan;
 }
 
+/** The fields of the "add" sheet, as the server validated them. */
+export interface ForecastSimulationFields {
+    type: 'expense' | 'income' | 'transfer';
+    name?: string | null;
+    account_id: string;
+    destination_account_id?: string | null;
+    category_id?: string | null;
+    amount: number;
+    date: string;
+    frequency: ForecastFrequency;
+    ends_on?: string | null;
+}
+
+/** One month of an account the simulated line moves, without it and with it. */
+export interface ForecastSimulationMonth {
+    month: string;
+    before: number;
+    after: number;
+    beforeMin: number;
+    afterMin: number;
+}
+
+export interface ForecastSimulationAccount {
+    id: string;
+    name: string;
+    currencyCode: string;
+    /** The account the money leaves, or the one it reaches. */
+    role: 'from' | 'to';
+    /** The balance the account warns under; null when it never warns. */
+    threshold: number | null;
+    months: ForecastSimulationMonth[];
+}
+
+/**
+ * Whether the simulation improves or worsens the user's money, worked out
+ * server-side (ForecastSimulationVerdict) over the months shown.
+ */
+export interface ForecastSimulationVerdict {
+    level: 'improves' | 'worsens' | 'neutral';
+    /** The signal the level comes from, which the supporting line tells. */
+    reason: 'alert' | 'lowest' | 'growth' | 'netWorth' | 'none';
+    /** What it does to the warnings: the worst it does to an account it moves. */
+    alert: {
+        effect:
+            'fixes' | 'creates' | 'worsens' | 'eases' | 'unchanged' | 'none';
+        accountId: string | null;
+        accountName: string | null;
+        month: string | null;
+    };
+    /** The lowest point of the account with a minimum it lowers the most. */
+    lowest: {
+        accountId: string;
+        accountName: string;
+        currencyCode: string;
+        before: number;
+        after: number;
+        monthsBelowBefore: number;
+        monthsBelowAfter: number;
+    } | null;
+    /** The total of every account at the end of the months shown, in the user's currency. */
+    netWorth: {
+        month: string;
+        before: number;
+        after: number;
+        currencyCode: string;
+    };
+}
+
+/** The fields of the line sheet, as the server validated them (UpdateForecastItemRequest). */
+export interface ForecastSimulationChangeFields {
+    scope: 'occurrence' | 'from_here';
+    occurrence_date: string;
+    amount?: number | null;
+    frequency?: ForecastFrequency | null;
+    day?: number | null;
+}
+
+/** A change to one of the user's lines, being simulated. */
+export interface ForecastSimulationChange {
+    itemId: string;
+    name: string;
+    accountId: string;
+    /** The positive amount the occurrence changed has without the change. */
+    before: number;
+    /** The line as it is stored, without the change. */
+    definition: ExpandableForecastItem;
+    fields: ForecastSimulationChangeFields;
+}
+
+/**
+ * What the user is simulating (a new line, `fields`, or a change to one of
+ * theirs, `change`), and what it does to each account it moves.
+ */
+export interface ForecastSimulation {
+    fields: ForecastSimulationFields | null;
+    change: ForecastSimulationChange | null;
+    accounts: ForecastSimulationAccount[];
+    verdict: ForecastSimulationVerdict;
+    /** The view's balance line without the simulation; null when it does not move the view. */
+    baseline: { month: string; close: number }[] | null;
+}
+
 export interface ForecastPageProps {
     forecast: ForecastData | ForecastAllData | ForecastEmpty;
     projectionInput: ProjectionInput | null;
+    /** Null unless the user is simulating a line. */
+    simulation: ForecastSimulation | null;
     reviewPrompt: ForecastReviewPrompt;
     /** Suggestions not answered yet; deferred, so undefined at first. */
     newSuggestionCount?: number;
@@ -419,7 +527,13 @@ export interface ForecastRecurringCharge {
     accountId: string;
     accountName: string | null;
     currencyCode: string;
-    frequency: 'weekly' | 'monthly' | 'bimonthly' | 'quarterly' | 'yearly';
+    frequency:
+        | 'weekly'
+        | 'monthly'
+        | 'bimonthly'
+        | 'quarterly'
+        | 'semiannual'
+        | 'yearly';
     /** The median of its last three charges, positive, in minor units. */
     amount: number;
     /** What it costs a month and a year at its frequency. */
@@ -458,7 +572,18 @@ export interface ForecastRecurringCharges {
      * (`isNew`), each counted once: what the header button shows.
      */
     unreviewedCount: number;
+    /**
+     * The charges the user said are not recurring: out of `charges`, the
+     * totals and the count, listed apart so they can be restored.
+     */
+    dismissed: ForecastDismissedRecurringCharge[];
 }
+
+/** A charge the user dismissed as not recurring. */
+export type ForecastDismissedRecurringCharge = Pick<
+    ForecastRecurringCharge,
+    'key' | 'name' | 'accountName' | 'currencyCode' | 'frequency' | 'amount'
+>;
 
 /** One calendar month of a charge's history: what it took, and how many times. */
 export interface RecurringChargeMonth {

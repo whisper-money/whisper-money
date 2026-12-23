@@ -78,14 +78,6 @@ function allForecastAccountProjection(array $forecast, Account $account): array
     return collect($forecast['accountForecasts'])->firstWhere('id', $account->id);
 }
 
-describe('with the Forecast flag off', function () {
-    it('does not have the view', function () {
-        Feature::for($this->user)->deactivate(Forecast::class);
-
-        $this->actingAs($this->user)->get(route('forecast.index', ['account' => 'all']))->assertNotFound();
-    });
-});
-
 it('shows every account together in the user’s currency', function () {
     $forecast = allForecast($this->user);
 

@@ -22,9 +22,4 @@ interface BankingConnectionSyncer
      * Whether the connection's consent can expire (consent-based providers).
      */
     public function expires(): bool;
-
-    /**
-     * Whether a permanent auth failure should notify the user (API-key providers).
-     */
-    public function notifiesOnAuthFailure(): bool;
 }

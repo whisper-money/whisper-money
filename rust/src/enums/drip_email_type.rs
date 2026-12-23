@@ -2,7 +2,8 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
 /// Which email a `user_mail_logs` row records, stored in `user_mail_logs.email_type`.
-// @parity enum:App\Enums\DripEmailType
+// `BankReconnect` isn't ported yet.
+// @parity enum:App\Enums\DripEmailType partial
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum DripEmailType {

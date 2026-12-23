@@ -18,7 +18,8 @@ use ReflectionClass;
  * The model lifecycle hooks the app registers: `static::created(...)` and the
  * like inside a model's (or model trait's) `booted()` / `boot*()`, and
  * observer classes attached with `#[ObservedBy]`. Ids read
- * `observer:<Model or trait>::<event>`.
+ * `observer:<Model or trait>::<event>`, with `#2`, `#3`… for further hooks of the
+ * same event.
  */
 class ObserverCollector implements Collector
 {
@@ -41,13 +42,17 @@ class ObserverCollector implements Collector
     public function collect(): iterable
     {
         $models = $this->classes->all('Models');
+        $hooks = [];
 
         foreach ($this->files->in(['app/Models'], 'static::') as $file) {
             foreach ($this->files->find($file, StaticCall::class) as $call) {
                 $owner = $this->hookOwner($call);
 
                 if ($owner !== null) {
-                    yield InventoryItem::make($this->kind(), "{$owner}::{$call->name}", $this->sources->at($file, $call->getStartLine()), [
+                    $key = "{$owner}::{$call->name}";
+                    $nth = $hooks[$key] = ($hooks[$key] ?? 0) + 1;
+
+                    yield InventoryItem::make($this->kind(), $nth === 1 ? $key : "{$key}#{$nth}", $this->sources->at($file, $call->getStartLine()), [
                         'models' => $this->modelsUsing($owner, $models),
                     ]);
                 }

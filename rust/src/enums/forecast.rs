@@ -75,6 +75,7 @@ pub enum ForecastFrequency {
     Monthly,
     Bimonthly,
     Quarterly,
+    Semiannual,
     Yearly,
     Once,
 }
@@ -87,6 +88,7 @@ impl ForecastFrequency {
             Self::Monthly => Some(1),
             Self::Bimonthly => Some(2),
             Self::Quarterly => Some(3),
+            Self::Semiannual => Some(6),
             Self::Yearly => Some(12),
             Self::Weekly | Self::Once => None,
         }
@@ -176,14 +178,16 @@ pub enum ForecastSuggestionKind {
     Kept,
 }
 
-/// What a recurring charge is to the user: a subscription they could cancel, or a fixed cost they
-/// live with. Stored in `forecast_recurring_kinds.kind`.
+/// What a recurring charge is to the user: a subscription they could cancel, a fixed cost they live
+/// with, or not a recurring charge at all, which only the user can say and which takes the charge
+/// out of the list. Stored in `forecast_recurring_kinds.kind`.
 // @parity enum:App\Enums\RecurringChargeKind
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum RecurringChargeKind {
     Subscription,
     Fixed,
+    NotRecurring,
 }
 
 /// Who set a recurring charge's kind. Stored in `forecast_recurring_kinds.source`.

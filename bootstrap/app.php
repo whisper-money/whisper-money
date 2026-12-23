@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\Banking\EnableBankingAppAuthenticationException;
 use App\Http\ApiV1\ErrorRenderer;
 use App\Http\Controllers\Api\V1\OpenApiController;
 use App\Http\Middleware\ApiV1\AuthenticateApiRequest;
@@ -20,6 +21,7 @@ use App\Http\Middleware\SetSentryUser;
 use App\Http\Middleware\TrackLastActiveAt;
 use App\Jobs\SyncBankingConnectionJob;
 use App\Services\AuthEntryPointService;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -114,6 +116,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->dontReportWhen(fn (Throwable $e): bool => $e instanceof OAuthServerException
             && $e->getHttpStatusCode() < 500);
+
+        // Every Enable Banking connection hits it on every cycle while our
+        // credentials are rejected: one event an hour says as much as hundreds.
+        // Keyed by status and endpoint, so one stray refusal does not hide a
+        // different one for the rest of the hour.
+        $exceptions->throttle(fn (EnableBankingAppAuthenticationException $e): Limit => Limit::perHour(1)
+            ->by("enablebanking-app-auth:{$e->statusCode}:{$e->operation}"));
 
         // `/api/v1` always answers JSON, through a single renderer (see
         // ErrorRenderer); validation keeps Laravel's standard 422 body.

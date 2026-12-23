@@ -22,7 +22,15 @@ use crate::services::forecast::item_writer::{self, NewForecastLine};
 use crate::services::forecast::occurrences::{self, ExpandableItem};
 use crate::services::forecast::{drift, edit_window};
 
-const ANY_FREQUENCY: [&str; 6] = ["weekly", "monthly", "bimonthly", "quarterly", "yearly", "once"];
+const ANY_FREQUENCY: [&str; 7] = [
+    "weekly",
+    "monthly",
+    "bimonthly",
+    "quarterly",
+    "semiannual",
+    "yearly",
+    "once",
+];
 const ONE_TIME_OR_YEARLY: [&str; 2] = ["once", "yearly"];
 
 /// `StoreForecastItemRequest`: a concrete line the user adds: a one-off or yearly charge or income,

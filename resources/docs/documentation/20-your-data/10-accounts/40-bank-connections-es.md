@@ -6,9 +6,9 @@ Una conexión mantiene una cuenta al día por sí sola. Los bancos se conectan m
 
 ## Inicio rápido
 
-1. Ve a **Configuración → Conexiones** y haz clic en **Conectar Banco**. También
-   puedes hacer clic en **Crear Cuenta** en la página de cuentas y elegir
-   **Conectado**.
+1. Abre **Conexiones** desde la barra lateral (en el móvil, está en **Más**) y haz
+   clic en **Conectar Banco**. También puedes hacer clic en **Crear Cuenta** en la
+   página de cuentas y elegir **Conectado**.
 2. Elige tu país y después tu banco, bróker o exchange.
 3. Si es un banco, haz clic en **Conectar** y da permiso en la web de tu banco. Si
    es un bróker o un exchange, pega su clave API y haz clic en **Conectar**.
@@ -117,7 +117,7 @@ Wise es la excepción: funciona como una cuenta corriente, así que trae transac
 
 Cada conexión se sincroniza sola cada seis horas. No hace falta que tengas la aplicación abierta.
 
-En **Configuración → Conexiones**, cada conexión muestra su estado, cuándo se sincronizó por última vez y, si es un banco, cuándo vence el permiso. El menú de al lado tiene **Sincronizar Ahora** si quieres datos frescos en ese momento.
+En **Conexiones**, cada conexión muestra su estado, cuándo se sincronizó por última vez y, si es un banco, cuándo vence el permiso. El menú de al lado tiene **Sincronizar Ahora** si quieres datos frescos en ese momento.
 
 Los bancos limitan cuántas veces al día una aplicación puede leer tus datos. Cuando se alcanza ese límite, **Sincronizar Ahora** desaparece del menú y la conexión vuelve a intentarlo sola en cuanto el banco permite otra lectura. Si ocurre en la primera sincronización, la conexión muestra **Esperando al banco** hasta entonces.
 

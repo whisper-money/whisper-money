@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\ImportStatus;
 use App\Models\Import;
+use App\Services\Forecast\RecurringCharges;
 use App\Services\Imports\FullImporter;
 use App\Services\Imports\ImportFailure;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -52,7 +53,7 @@ class ProcessFullImportJob implements ShouldQueue
         return [10, 60];
     }
 
-    public function handle(FullImporter $importer): void
+    public function handle(FullImporter $importer, RecurringCharges $recurringCharges): void
     {
         configureScope(fn (Scope $scope) => $scope->setTag('full_import_id', (string) $this->import->id));
 
@@ -80,17 +81,22 @@ class ProcessFullImportJob implements ShouldQueue
             throw $exception;
         }
 
-        if (! $finished) {
-            $import = $this->import->fresh() ?? $this->import;
+        if ($finished) {
+            // The history arrived in bulk: the charges kept for the space are worked out again.
+            $recurringCharges->forget($this->import->user, $this->import->space_id);
 
-            Log::warning('Full import resumed', $import->logContext([
-                'attempt' => $this->attempts(),
-                'processed' => $import->stats['transactions']['processed'] ?? 0,
-                'total' => $import->stats['transactions']['total'] ?? 0,
-            ]));
-
-            self::dispatch($import);
+            return;
         }
+
+        $import = $this->import->fresh() ?? $this->import;
+
+        Log::warning('Full import resumed', $import->logContext([
+            'attempt' => $this->attempts(),
+            'processed' => $import->stats['transactions']['processed'] ?? 0,
+            'total' => $import->stats['transactions']['total'] ?? 0,
+        ]));
+
+        self::dispatch($import);
     }
 
     /**

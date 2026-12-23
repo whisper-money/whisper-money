@@ -14,6 +14,7 @@ enum ForecastFrequency: string
     case Monthly = 'monthly';
     case Bimonthly = 'bimonthly';
     case Quarterly = 'quarterly';
+    case Semiannual = 'semiannual';
     case Yearly = 'yearly';
     case Once = 'once';
 
@@ -27,6 +28,7 @@ enum ForecastFrequency: string
             self::Monthly => 1,
             self::Bimonthly => 2,
             self::Quarterly => 3,
+            self::Semiannual => 6,
             self::Yearly => 12,
             self::Weekly, self::Once => null,
         };

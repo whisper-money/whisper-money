@@ -137,7 +137,7 @@ impl Hooks for Transaction {
     /// Keeps the date the source gave a row once the user moves it onto another day, so the sync
     /// watermark and the derived balance history stay on the source's timeline. Only the first move
     /// records it; manual rows have no source timeline and keep it empty.
-    // @parity observer:App\Models\Transaction::updating
+    // @parity observer:App\Models\Transaction::updating#2
     async fn updating(&mut self, changes: &Changes<Self>) -> laravel::Result<()> {
         if self.source == TransactionSource::ManuallyCreated
             || self.source_date.is_some()

@@ -1,7 +1,11 @@
 <x-mail::message>
 # {{ __('Your free trial ends on :date, :name', ['date' => $trialEndsAtLocal->isoFormat('LL'), 'name' => $userName]) }}
 
+@if ($amount !== null)
 {{ __("Hi! It's Víctor and Álvaro, the founders of Whisper Money. A quick heads-up so nothing catches you by surprise: your free trial ends on :date, and we'll charge :amount to the card you signed up with.", ['date' => $trialEndsAtLocal->isoFormat('LL'), 'amount' => $amount]) }}
+@else
+{{ __("Hi! It's Víctor and Álvaro, the founders of Whisper Money. A quick heads-up so nothing catches you by surprise: your free trial ends on :date, and that day we'll charge your plan to the card you signed up with.", ['date' => $trialEndsAtLocal->isoFormat('LL')]) }}
+@endif
 
 @if ($progress !== null)
 **{{ __('In your trial so far') }}**

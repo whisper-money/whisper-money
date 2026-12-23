@@ -17,8 +17,8 @@ use crate::models::{BankingConnection, User};
 use crate::parity::PortOf;
 use crate::support::php_value;
 
-/// The user has to reconnect a bank whose consent ran out.
-// @parity mailable:App\Mail\BankingConnectionExpiredEmail
+/// The user has to reconnect a bank whose consent ran out. PHP now sends one
+/// `BankingConnectionActionRequiredEmail` for every reason, still to be ported.
 #[derive(Clone, Debug, Serialize)]
 pub struct BankingConnectionExpiredEmail {
     pub user: User,
@@ -53,8 +53,7 @@ impl Mailable for BankingConnectionExpiredEmail {
     }
 }
 
-/// An API-key provider refused the credentials the user gave it.
-// @parity mailable:App\Mail\BankingConnectionAuthFailedEmail
+/// An API-key provider refused the credentials the user gave it (see [`BankingConnectionExpiredEmail`]).
 #[derive(Clone, Debug, Serialize)]
 pub struct BankingConnectionAuthFailedEmail {
     pub user: User,

@@ -11,7 +11,7 @@
 {{ __('We support CSV imports from most banks. Just export your transactions and upload them - it takes less than a minute. If your bank format is different, just let us know and we can help.') }}
 
 **{{ __('Want to connect your bank directly?') }}**
-{{ __('We support Open Banking connections so your transactions sync automatically. Head to Settings > Connections to get started.') }}
+{{ __('We support Open Banking connections so your transactions sync automatically. Head to Connections to get started.') }}
 
 **{{ __('Something not working?') }}**
 {{ __("Just reply to this email and let us know what's happening. We personally read every response and will help you get started.") }}

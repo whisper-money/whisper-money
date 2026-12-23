@@ -1,4 +1,6 @@
+import { cn } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
+import { ArrowUpRight } from 'lucide-react';
 import { type ComponentProps, type MouseEvent, type ReactNode } from 'react';
 import { type UserMenuEntry } from './use-user-menu-model';
 
@@ -70,7 +72,7 @@ export function UserMenuEntryElement({
     );
 }
 
-/** An entry's trailing hint; the new-tab arrow is decoration only. */
+/** An entry's trailing hint: the new-tab arrow, or its meta. */
 export function UserMenuEntryMeta({
     entry,
     className,
@@ -78,18 +80,18 @@ export function UserMenuEntryMeta({
     entry: UserMenuEntry;
     className: string;
 }) {
+    if (entry.kind === 'link' && entry.external) {
+        return (
+            <ArrowUpRight
+                aria-hidden="true"
+                className={cn('size-4', className)}
+            />
+        );
+    }
+
     if (!entry.meta) {
         return null;
     }
 
-    return (
-        <span
-            className={className}
-            aria-hidden={
-                entry.kind === 'link' && entry.external ? true : undefined
-            }
-        >
-            {entry.meta}
-        </span>
-    );
+    return <span className={className}>{entry.meta}</span>;
 }

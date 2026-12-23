@@ -77,6 +77,9 @@ it('can create a transaction with amount input', function () {
         ->click('[data-testid="category-select"]')
         ->click($category->name)
         ->click('[data-testid="submit-transaction"]')
+        // The toast waits for the server's answer. The button's own label is
+        // gone as soon as it reads "Saving...", before the request is served.
+        ->assertSee('Transaction created successfully')
         ->assertDontSee('Create Transaction')
         ->assertPathIs('/transactions')
         ->waitForText('Test Transaction', 15)

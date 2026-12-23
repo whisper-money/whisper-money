@@ -52,7 +52,7 @@ class ForecastUncategorizedShare
             }
 
             $currency = (string) $transaction->account->currency_code;
-            $amount = abs($transaction->account->shareOfAmount($transaction->amount));
+            $amount = abs($transaction->ownerShareOf($transaction->amount));
 
             if ($amount === 0) {
                 continue;

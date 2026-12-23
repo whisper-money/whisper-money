@@ -2,8 +2,13 @@ import { bulkUpdate as bulkUpdateTransactions } from '@/actions/App/Http/Control
 import { useBalanceOwningAccountIds } from '@/hooks/use-owns-balance-updates';
 import { type TransactionRowEditing } from '@/hooks/use-transaction-row-editing';
 import { consoleDebug } from '@/lib/debug';
+import { recordManualCategorization } from '@/lib/manual-categorization';
 import { applyBulkLabels } from '@/lib/transaction-bulk-labels';
 import { reEvaluateTransactionRules } from '@/lib/transaction-re-evaluation';
+import {
+    accountSharePercentage,
+    withSharePercentage,
+} from '@/lib/transaction-share';
 import { isSplitPart } from '@/lib/transaction-splits';
 import { transactionSyncService } from '@/services/transaction-sync';
 import { type Account } from '@/types/account';
@@ -52,9 +57,9 @@ interface TransactionBulkActionsOptions {
 
 /**
  * The bulk actions of a transactions table, and the delete confirmation they
- * share with the row menu: change category or labels, re-evaluate rules and
- * delete, on the ticked rows or, where the table pages from the server, on
- * every row matching its filters.
+ * share with the row menu: change the category, labels, share or note,
+ * re-evaluate rules and delete, on the ticked rows or, where the table pages
+ * from the server, on every row matching its filters.
  */
 export function useTransactionBulkActions({
     rows,
@@ -234,15 +239,20 @@ export function useTransactionBulkActions({
 
     /**
      * Applies a bulk edit to every row matching the filters on the server, or
-     * to the ticked rows through the sync service and then in place.
+     * to the ticked rows through the sync service and then in place. Resolves
+     * to how many rows it changed, or null when it changed none.
      */
     async function applyBulkEdit(
-        changes: { category_id: number | null } | { label_ids: string[] },
+        changes:
+            | { category_id: number | null }
+            | { label_ids: string[] }
+            | { ownership_percentage: number | null }
+            | { notes: string | null },
         applyLocally: (previous: ServerTransaction[]) => ServerTransaction[],
         failure: { log: string; toast: string },
-    ): Promise<boolean> {
+    ): Promise<number | null> {
         if (selectedIds.length === 0 && !reachesAllMatching) {
-            return false;
+            return null;
         }
 
         setIsBulkUpdating(true);
@@ -262,7 +272,7 @@ export function useTransactionBulkActions({
                 clearSelection();
                 onServerChanged?.();
 
-                return true;
+                return response.data.count;
             }
 
             await transactionSyncService.updateMany(selectedIds, changes);
@@ -278,14 +288,14 @@ export function useTransactionBulkActions({
 
             setRowSelection({});
 
-            return true;
+            return selectedIds.length;
         } catch (error) {
             console.error(failure.log, error);
             if (announceOutcome) {
                 toast.error(failure.toast);
             }
 
-            return false;
+            return null;
         } finally {
             // Never leave "Updating transactions..." up after a failure. No
             // id would dismiss every toast, the success one included.
@@ -297,6 +307,14 @@ export function useTransactionBulkActions({
     }
 
     async function handleBulkCategoryChange(categoryId: number | null) {
+        // Counted before the edit replaces them. Rows reached through "all
+        // matching filters" are not held here, so the server's count stands
+        // in for them.
+        const uncategorizedSelected = rows.filter(
+            (transaction) =>
+                !transaction.category_id &&
+                selectedIds.includes(transaction.id),
+        ).length;
         const selectedCategory =
             categoryId === null
                 ? null
@@ -321,7 +339,17 @@ export function useTransactionBulkActions({
             },
         );
 
-        if (updated && !reachesAllMatching) {
+        if (updated === null) {
+            return;
+        }
+
+        if (categoryId !== null) {
+            recordManualCategorization(
+                reachesAllMatching ? updated : uncategorizedSelected,
+            );
+        }
+
+        if (!reachesAllMatching) {
             onTransactionsChanged?.();
         }
     }
@@ -334,6 +362,44 @@ export function useTransactionBulkActions({
             {
                 log: 'Failed to update transactions with labels:',
                 toast: __('Failed to update transactions with labels'),
+            },
+        );
+    }
+
+    /** Sets the user's share of each row; null hands each back to its account's. */
+    async function handleBulkShareChange(percentage: number | null) {
+        await applyBulkEdit(
+            { ownership_percentage: percentage },
+            (previous) =>
+                previous.map((transaction) =>
+                    selectedIds.includes(transaction.id)
+                        ? withSharePercentage(
+                              transaction,
+                              percentage,
+                              accountSharePercentage(transaction, accounts),
+                          )
+                        : transaction,
+                ),
+            {
+                log: 'Failed to update the share of transactions:',
+                toast: __('Your share could not be saved.'),
+            },
+        );
+    }
+
+    /** Writes one note on every row, replacing theirs; null removes them. */
+    async function handleBulkNotesChange(notes: string | null) {
+        await applyBulkEdit(
+            { notes },
+            (previous) =>
+                previous.map((transaction) =>
+                    selectedIds.includes(transaction.id)
+                        ? { ...transaction, notes }
+                        : transaction,
+                ),
+            {
+                log: 'Failed to update the notes of transactions:',
+                toast: __('The note could not be saved.'),
             },
         );
     }
@@ -380,6 +446,8 @@ export function useTransactionBulkActions({
                 : undefined,
             onCategoryChange: handleBulkCategoryChange,
             onLabelsChange: handleBulkLabelsChange,
+            onShareChange: handleBulkShareChange,
+            onNotesChange: handleBulkNotesChange,
             onDelete: handleBulkDeleteClick,
             onReEvaluateRules: handleBulkReEvaluateRules,
             isUpdating:

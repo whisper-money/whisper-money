@@ -4,10 +4,14 @@ use App\Enums\AccountType;
 use App\Enums\ForecastConfidence;
 use App\Enums\ForecastFrequency;
 use App\Enums\ForecastSuggestionKind;
+use App\Enums\RecurringChargeKind;
+use App\Enums\RecurringChargeKindSource;
 use App\Models\Account;
 use App\Models\ForecastDismissal;
+use App\Models\ForecastRecurringKind;
 use App\Models\User;
 use App\Services\Forecast\Data\ForecastCandidate;
+use App\Services\Forecast\Data\RecurringCharge;
 use App\Services\Forecast\ForecastSuggestions;
 
 /**
@@ -62,6 +66,20 @@ it('suggests nothing without strict proof', function (array $charges) {
 it('does not suggest a yearly charge without a fingerprint', function () {
     forecastCharge($this->account, '2025-06-10', -32000, '77812 / 10-06');
     forecastCharge($this->account, '2026-06-09', -32000, '90233 / 09-06');
+
+    expect(annualCandidates($this->user))->toBe([]);
+});
+
+it('does not suggest a yearly charge the user said is not recurring', function () {
+    forecastCharge($this->account, '2025-06-10', -32000, 'MAPFRE SEGURO HOGAR');
+    forecastCharge($this->account, '2026-06-09', -32000, 'MAPFRE SEGURO HOGAR');
+    $candidate = annualCandidates($this->user)[0];
+    ForecastRecurringKind::query()->create([
+        'user_id' => $this->user->id,
+        'charge_key' => RecurringCharge::keyOf($candidate->accountId, $candidate->identity()),
+        'kind' => RecurringChargeKind::NotRecurring,
+        'source' => RecurringChargeKindSource::User,
+    ]);
 
     expect(annualCandidates($this->user))->toBe([]);
 });

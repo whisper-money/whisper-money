@@ -6,7 +6,6 @@ use App\Enums\CategoryCashflowDirection;
 use App\Exceptions\Ai\TransientCategorizationException;
 use App\Models\Transaction;
 use App\Services\Ai\Contracts\CategorizationBackend;
-use App\Support\Money;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
@@ -107,13 +106,7 @@ class JevCategorizationBackend implements CategorizationBackend
 
         return [
             'model' => $this->model(),
-            'state' => [
-                'text' => (string) $transaction->description,
-                'amount' => Money::toMajor($transaction->amount, $transaction->currency_code),
-                'direction' => $direction->value,
-                'creditor_name' => $transaction->creditor_name,
-                'debtor_name' => $transaction->debtor_name,
-            ],
+            'state' => CategorizationSignals::for($transaction),
             'questions' => [
                 'category' => [
                     'type' => 'choice',

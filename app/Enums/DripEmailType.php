@@ -29,6 +29,7 @@ enum DripEmailType: string
     case AchievementsUnlocked = 'achievements_unlocked';
     case PaymentFailed = 'payment_failed';
     case PaymentActionRequired = 'payment_action_required';
+    case BankReconnect = 'bank_reconnect';
 
     /**
      * Emails that sell the app rather than run it: the onboarding sequence, the

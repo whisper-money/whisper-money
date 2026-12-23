@@ -16,6 +16,7 @@ use App\Jobs\SyncBankingConnectionJob;
 use App\Models\BankingConnection;
 use App\Models\User;
 use App\Services\AccountUserCurrencyService;
+use App\Support\BankLogo;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -66,7 +67,7 @@ class AuthorizationController extends Controller
             'state_token' => $stateToken,
             'aspsp_name' => $validated['aspsp_name'],
             'aspsp_country' => $validated['country'],
-            'aspsp_logo' => $validated['logo'] ?? null,
+            'aspsp_logo' => BankLogo::acceptedOrNull($validated['logo'] ?? null),
             'status' => BankingConnectionStatus::Pending,
         ]);
 
@@ -171,7 +172,10 @@ class AuthorizationController extends Controller
             // current consent still works, so syncing carries on while the user
             // is at the bank, and abandoning the flow there leaves a working
             // connection working. Only an unusable one has nothing to lose by
-            // going Pending.
+            // going Pending. This write's `updated_at` is when the reconnect
+            // started: past BankingConnection::ABANDONED_RECONNECT_GRACE_MINUTES
+            // the Pending connection counts as broken again, so leave a Pending
+            // row unwritten until the callback lands.
             'status' => $connection->isActive()
                 ? BankingConnectionStatus::Active
                 : BankingConnectionStatus::Pending,
@@ -213,19 +217,11 @@ class AuthorizationController extends Controller
     public function callback(Request $request, BankingProviderInterface $provider, AccountUserCurrencyService $accountUserCurrencyService): RedirectResponse|Response
     {
         $connection = $this->resolveConnectionFromState($request);
-        $user = $connection ? $connection->user : auth()->user();
 
-        if (! $user) {
-            // Silent until now, which made "the bank never came back" and "it
-            // came back and we dropped it" indistinguishable in the logs.
-            // Presence only: the state token and the code are credentials.
-            Log::warning('EnableBanking callback could not be attributed to a user', [
-                'has_state' => $request->has('state'),
-                'has_code' => $request->has('code'),
-            ]);
+        $user = $this->resolveCallbackUser($request, $connection);
 
-            return redirect()->route('login')
-                ->with('error', __('Please log back in to finish connecting your bank account.'));
+        if (! $user instanceof User) {
+            return $user;
         }
 
         if ($request->has('error')) {
@@ -443,6 +439,43 @@ class AuthorizationController extends Controller
         }
 
         return $this->finishRedirect('onboarding', $params, 'error', $message, $connection);
+    }
+
+    /**
+     * The user a callback is finalized for, or the response that stops it.
+     *
+     * A session signed in as someone other than the connection's owner is
+     * refused before the code is exchanged, and the connection is left as it
+     * was. A callback without a session (the PWA handing the redirect to
+     * Safari) is not refused for that: the state token is all it has.
+     *
+     * Both warnings log presence only: the state token and the code are credentials.
+     */
+    private function resolveCallbackUser(Request $request, ?BankingConnection $connection): User|RedirectResponse|Response
+    {
+        $context = [
+            'has_state' => $request->has('state'),
+            'has_code' => $request->has('code'),
+        ];
+
+        if ($connection && Auth::check() && Auth::id() !== $connection->user_id) {
+            Log::warning('EnableBanking callback does not belong to the signed-in user', ['connection_id' => $connection->id, ...$context]);
+
+            return $this->finishWithError(auth()->user(), __('This bank connection was started from a different account. Sign in with that account and connect the bank again.'));
+        }
+
+        $user = $connection ? $connection->user : auth()->user();
+
+        if (! $user instanceof User) {
+            // Silent until now, which made "the bank never came back" and "it
+            // came back and we dropped it" indistinguishable in the logs.
+            Log::warning('EnableBanking callback could not be attributed to a user', $context);
+
+            return redirect()->route('login')
+                ->with('error', __('Please log back in to finish connecting your bank account.'));
+        }
+
+        return $user;
     }
 
     /**

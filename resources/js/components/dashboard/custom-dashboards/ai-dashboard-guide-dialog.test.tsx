@@ -111,7 +111,9 @@ describe('AiDashboardGuideDialog', () => {
         expect(within(guide).getAllByRole('listitem')).toHaveLength(3);
 
         const seePlans = within(guide).getByRole('link', { name: 'See plans' });
-        expect(seePlans.getAttribute('href')).toBe('/subscribe');
+        expect(seePlans.getAttribute('href')).toBe(
+            '/subscribe?source=custom_dashboard',
+        );
         expect(
             within(guide).getByRole('link', { name: 'Open AI Connector' }),
         ).toBeTruthy();

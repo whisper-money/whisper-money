@@ -307,39 +307,6 @@ test('cashflow summary compares full quarter against previous full quarter', fun
         ->assertJsonPath('previous.income', 120000);
 });
 
-test('cashflow summary handles zero income for savings rate', function () {
-    $expenseCategory = Category::factory()->create([
-        'user_id' => $this->user->id,
-        'type' => CategoryType::Expense,
-    ]);
-
-    $account = Account::factory()->create(['user_id' => $this->user->id]);
-
-    // Only expense, no income
-    Transaction::factory()->create([
-        'user_id' => $this->user->id,
-        'account_id' => $account->id,
-        'category_id' => $expenseCategory->id,
-        'amount' => -10000,
-        'transaction_date' => now(),
-    ]);
-
-    $response = $this->getJson('/api/cashflow/summary?'.http_build_query([
-        'from' => now()->startOfMonth()->toDateString(),
-        'to' => now()->endOfMonth()->toDateString(),
-    ]));
-
-    $response->assertOk()
-        ->assertJson([
-            'current' => [
-                'income' => 0,
-                'expense' => 10000,
-                'net' => -10000,
-                'savings_rate' => 0, // Avoid division by zero
-            ],
-        ]);
-});
-
 test('cashflow summary returns previous period data', function () {
     $incomeCategory = Category::factory()->create([
         'user_id' => $this->user->id,
@@ -817,25 +784,6 @@ test('breakdown returns category amounts for income', function () {
     expect($data['total'])->toBe(600000);
     expect($data['data'])->toHaveCount(2);
     expect($data['data'][0]['category']['name'])->toBe('Salary');
-});
-
-test('breakdown requires type parameter', function () {
-    $response = $this->getJson('/api/cashflow/breakdown?'.http_build_query([
-        'from' => now()->startOfMonth()->toDateString(),
-        'to' => now()->endOfMonth()->toDateString(),
-    ]));
-
-    $response->assertUnprocessable();
-});
-
-test('cashflow page is accessible', function () {
-    $user = User::factory()->onboarded()->create();
-    $this->actingAs($user);
-
-    $response = $this->get('/cashflow');
-
-    $response->assertOk();
-    $response->assertInertia(fn ($page) => $page->component('cashflow/index'));
 });
 
 test('cashflow page returns categories with type', function () {

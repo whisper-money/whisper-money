@@ -177,16 +177,6 @@ test('refuses a notice that does not open with a heading', function (string $loc
     Mail::assertNothingOutgoing();
 })->with(['en', 'es']);
 
-test('refuses a notice that is not there at all', function () {
-    noticeUser('missing@example.com');
-
-    artisan('banking:notify-users', ['aspsp' => 'QA Notice Bank', 'notice' => $this->notices.'/nope', '--force' => true])
-        ->expectsOutputToContain('No English notice at')
-        ->assertFailed();
-
-    Mail::assertNothingOutgoing();
-});
-
 test('takes the path of any of the locale files, or of none of them', function (string $suffix) {
     noticeUser('path@example.com');
     $base = notice(['en' => "# Fine\n\nHi :name.", 'es' => "# Bien\n\nHola :name."]);

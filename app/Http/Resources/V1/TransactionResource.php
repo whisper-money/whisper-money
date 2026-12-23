@@ -69,6 +69,12 @@ class TransactionResource extends JsonResource
              */
             'description' => $this->description,
             /**
+             * The description the bank sync or the import file stored, kept as it was when `description` is renamed. Read-only; on a manually-created transaction it follows `description`.
+             *
+             * @example MERCADONA VALENCIA 1234
+             */
+            'source_description' => $this->resource->sourceDescriptionOrDescription(),
+            /**
              * The signed amount, in the minor units of `currency`: negative for an expense, positive for income.
              *
              * @example -4250
@@ -106,7 +112,7 @@ class TransactionResource extends JsonResource
                 ->values()
                 ->all(),
             /**
-             * Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its description, amount, currency, account or counterparty names; notes and the category can be changed on any, the date on any but one part of a split, and any but one part of a split can be deleted.
+             * Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its amount, currency, account or counterparty names; notes and the category can be changed on any, the date and description on any but one part of a split, and any but one part of a split can be deleted.
              *
              * @var 'manually_created'|'imported'|'enablebanking'|'wise'
              *

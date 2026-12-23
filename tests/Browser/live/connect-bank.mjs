@@ -186,7 +186,10 @@ async function scenarioSettingsConnect(page, settings) {
     await page.goto(`${BASE_URL}/settings/connections`, {
         waitUntil: 'domcontentloaded',
     });
-    await page.getByRole('button', { name: 'Connect Bank' }).click();
+    await page
+        .locator('[data-slot="page-header"]')
+        .getByRole('button', { name: 'Connect Bank' })
+        .click();
     await page.waitForTimeout(600);
     await selectBankInModal(page, 'Banco de Sabadell');
     await driveSabadell(page);
@@ -329,7 +332,10 @@ async function scenarioSessionLost(page, settings) {
     await page.goto(`${BASE_URL}/settings/connections`, {
         waitUntil: 'domcontentloaded',
     });
-    await page.getByRole('button', { name: 'Connect Bank' }).click();
+    await page
+        .locator('[data-slot="page-header"]')
+        .getByRole('button', { name: 'Connect Bank' })
+        .click();
     await page.waitForTimeout(600);
     // Sabadell is already connected for this user from an earlier scenario; use BBVA.
     await selectBankInModal(page, 'BBVA');

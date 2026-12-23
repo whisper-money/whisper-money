@@ -36,14 +36,17 @@ function operationRow(order: Trade): CompactRow {
  * reference, newest first, under the strip of where the portfolio will stand.
  */
 export function PortfolioOperationsPreview({
-    orders,
     summary,
     footnote,
     isImporting,
     onBack,
     onConfirm,
-}: {
-    orders: Trade[];
+    ...operations
+}: (
+    | { orders: Trade[] }
+    /** Rows already shaped, for a broker whose operations are not trades. */
+    | { rows: CompactRow[] }
+) & {
     summary: ReactNode;
     /** Why there is nothing to pick, under the list. */
     footnote: string;
@@ -52,9 +55,11 @@ export function PortfolioOperationsPreview({
     onConfirm: () => void;
 }) {
     const locale = useLocale();
-    const rows = orders
-        .map(operationRow)
-        .sort((a, b) => b.date.localeCompare(a.date));
+    const rows = [
+        ...('rows' in operations
+            ? operations.rows
+            : operations.orders.map(operationRow)),
+    ].sort((a, b) => b.date.localeCompare(a.date));
 
     return (
         <div className="flex flex-col gap-4">

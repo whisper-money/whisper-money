@@ -172,7 +172,7 @@ class ForecastPlanRows
             $details[$item->id] = [
                 'accountId' => $item->account_id,
                 'categoryId' => $item->category_id,
-                'definition' => $this->definition($item, $until),
+                'definition' => ExpandableItem::fromModel($item)->toArray($until),
                 'occurrenceDates' => $occurrenceDates[$item->id] ?? [],
                 'matchText' => ForecastMatchRules::needle($item->match_rules_json),
                 'amountTolerance' => $item->amount_tolerance,
@@ -182,34 +182,6 @@ class ForecastPlanRows
         }
 
         return $details;
-    }
-
-    /**
-     * The line in the shape resources/js/lib/forecast/expand-occurrences.ts
-     * takes, up to `$until`.
-     *
-     * @return array<string, mixed>
-     */
-    private function definition(ForecastItem $item, string $until): array
-    {
-        $line = ExpandableItem::fromModel($item);
-
-        return [
-            'id' => $line->id,
-            'accountId' => $line->accountId,
-            'destinationAccountId' => $line->destinationAccountId,
-            'frequency' => $line->frequency->value,
-            'anchorDate' => $line->anchorDate,
-            'endsOn' => $line->endsOn,
-            'versions' => array_values(array_map(
-                fn ($version): array => ['effectiveFrom' => $version->effectiveFrom, 'amount' => $version->amount],
-                array_filter($line->versions, fn ($version): bool => $version->effectiveFrom <= $until),
-            )),
-            'overrides' => array_values(array_map(
-                fn ($override): array => ['occurrenceDate' => $override->occurrenceDate, 'amount' => $override->amount, 'movedTo' => $override->movedTo, 'skipped' => $override->skipped],
-                array_filter($line->overrides, fn ($override): bool => $override->occurrenceDate <= $until && ($override->movedTo ?? $override->occurrenceDate) <= $until),
-            )),
-        ];
     }
 
     /**
@@ -355,6 +327,7 @@ class ForecastPlanRows
             'name' => $item->name,
             'kind' => $isTransfer ? 'transfer' : $item->frequency->value,
             'source' => $item->source->value,
+            'simulated' => $item->isSimulated(),
             'anchorDate' => $item->anchor_date->toDateString(),
             'direction' => $isTransfer ? ($incoming ? 'in' : 'out') : null,
             'counterpartyName' => $isTransfer ? ($counterparts[$incoming ? $item->account_id : (string) $item->destination_account_id] ?? null) : null,

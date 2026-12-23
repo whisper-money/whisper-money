@@ -2,18 +2,19 @@
 
 namespace App\Jobs;
 
-use App\Contracts\BankingConnectionSyncer;
+use App\Actions\OpenBanking\RequireUserAction;
+use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
 use App\Enums\BankingSyncLogStatus;
 use App\Enums\BankingSyncTrigger;
 use App\Exceptions\Banking\CarriesBankingOperation;
+use App\Exceptions\Banking\EnableBankingAppAuthenticationException;
 use App\Exceptions\Banking\ExpiredBankingSessionException;
 use App\Exceptions\Banking\TransientBankingProviderException;
-use App\Mail\BankingConnectionAuthFailedEmail;
-use App\Mail\BankingConnectionExpiredEmail;
 use App\Models\BankingConnection;
 use App\Models\BankingSyncLog;
 use App\Services\Banking\Sync\BankingConnectionSyncerFactory;
+use App\Services\Forecast\RecurringCharges;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,7 +25,6 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Sentry\State\Scope;
 
@@ -65,6 +65,8 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
     /**
      * Maximum number of scheduled sync cycles that will auto-retry
      * a connection in Error state before requiring manual intervention.
+     * Reaching it hands the connection to the user through
+     * {@see RequireUserAction}.
      */
     public const int MAX_SCHEDULED_RETRIES = 3;
 
@@ -186,15 +188,40 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
                 'error_message' => null,
                 'rate_limited_until' => $rateLimitedUntil,
                 'consecutive_sync_failures' => 0,
+                // Syncing again is what ends a break: the next one emails anew.
+                'action_required_reason' => null,
             ]);
 
             $this->logSyncAttempt($connection, BankingSyncLogStatus::Success, $startTime, metadata: $metadata ?: null);
+            $this->forgetRecurringCharges($connection, $isFirstSync);
         } catch (ExpiredBankingSessionException) {
             $this->markExpired($connection, $startTime);
 
             return;
         } catch (\Throwable $e) {
-            $this->handleSyncFailure($connection, $syncer, $e, $startTime);
+            $this->handleSyncFailure($connection, $e, $startTime);
+        }
+    }
+
+    /**
+     * A first or full sync, and one right after the user connected,
+     * reconnected, linked or mapped accounts, brings history in bulk, so the
+     * recurring charges kept for the connection's spaces (see
+     * RecurringCharges) are worked out again on the next visit. A scheduled
+     * or manual sync leaves them be: they are kept for three days on purpose.
+     */
+    private function forgetRecurringCharges(BankingConnection $connection, bool $isFirstSync): void
+    {
+        $bringsHistory = in_array($this->trigger, [BankingSyncTrigger::Connect, BankingSyncTrigger::Reconnect, BankingSyncTrigger::AccountLinked, BankingSyncTrigger::AccountMapping], true);
+
+        if (! $isFirstSync && ! $bringsHistory) {
+            return;
+        }
+
+        $spaceIds = $connection->accounts()->pluck('space_id')->push($connection->space_id)->filter()->unique();
+
+        foreach ($spaceIds as $spaceId) {
+            app(RecurringCharges::class)->forget($connection->user, $spaceId);
         }
     }
 
@@ -202,12 +229,8 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
      * Classify a failed run, record it, and leave the connection in the state
      * that classification calls for.
      */
-    private function handleSyncFailure(
-        BankingConnection $connection,
-        BankingConnectionSyncer $syncer,
-        \Throwable $e,
-        float $startTime,
-    ): void {
+    private function handleSyncFailure(BankingConnection $connection, \Throwable $e, float $startTime): void
+    {
         $context = $this->failureContext($connection, $e);
 
         // Only report once the connection actually gives up. Transient errors on a
@@ -227,7 +250,7 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
         $this->logSyncAttempt($connection, BankingSyncLogStatus::Failed, $startTime, $e, $context);
 
         if ($this->isAuthError($e)) {
-            $this->handlePermanentError($connection, $syncer, $e);
+            $this->handlePermanentError($connection, $e);
 
             return;
         }
@@ -321,7 +344,7 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * Mark the connection as expired and notify the user to reconnect.
+     * Mark the connection as expired and hand it to the user to reconnect.
      *
      * Reached both when the stored consent window lapses and when the provider
      * reports the session itself has expired mid-sync. Either way it is an
@@ -329,35 +352,22 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
      */
     private function markExpired(BankingConnection $connection, float $startTime): void
     {
-        $shouldNotify = $connection->status !== BankingConnectionStatus::Expired;
-
-        $connection->update(['status' => BankingConnectionStatus::Expired]);
+        $this->requireUserAction($connection, BankingConnectionActionReason::ConsentExpired);
         Log::info('Banking connection expired, skipping sync', ['connection_id' => $connection->id]);
-
-        if ($shouldNotify && $connection->user?->canReceiveEmails()) {
-            Mail::to($connection->user)->send(new BankingConnectionExpiredEmail(
-                $connection->user,
-                $connection,
-            ));
-        }
 
         $this->logSyncAttempt($connection, BankingSyncLogStatus::Skipped, $startTime, metadata: ['reason' => 'expired']);
     }
 
-    private function handlePermanentError(BankingConnection $connection, BankingConnectionSyncer $syncer, \Throwable $e): void
+    /**
+     * The provider rejected our credentials: no retry will fix that, so the
+     * connection leaves the scheduled rotation (budget + 1) and goes to the user.
+     */
+    private function handlePermanentError(BankingConnection $connection, \Throwable $e): void
     {
-        $connection->update([
-            'status' => BankingConnectionStatus::Error,
+        $this->requireUserAction($connection, BankingConnectionActionReason::AuthFailed, [
             'error_message' => $this->friendlyErrorMessage($e),
             'consecutive_sync_failures' => self::MAX_SCHEDULED_RETRIES + 1,
         ]);
-
-        if ($syncer->notifiesOnAuthFailure() && $connection->user?->canReceiveEmails()) {
-            Mail::to($connection->user)->send(new BankingConnectionAuthFailedEmail(
-                $connection->user,
-                $connection,
-            ));
-        }
 
         $this->fail($e);
 
@@ -372,7 +382,11 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
      * scheduled sync, silently and with no way back other than reconnecting.
      * Reaching that state because the bank was down for three cycles is the
      * wrong trade, so a classified-transient failure surfaces on the
-     * connection without moving the counter.
+     * connection without moving the counter, and never reaches the user.
+     *
+     * Any other failure spends one retry, and the one that spends the last
+     * hands the connection to the user to fix. So does a bank that has kept
+     * rejecting the connection for over a day, without spending the budget.
      *
      * ponytail: a provider that is down forever is then retried forever. That
      * costs one job per cycle and shows up as a repeating warning; add a cap
@@ -383,18 +397,74 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
         $isFinalAttempt = $this->attempts() >= $this->tries;
 
         if ($isFinalAttempt) {
-            $isTransient = $e instanceof TransientBankingProviderException;
-
-            $connection->update([
-                'status' => BankingConnectionStatus::Error,
-                'error_message' => $this->friendlyErrorMessage($e),
-                'consecutive_sync_failures' => $isTransient
-                    ? $connection->consecutive_sync_failures
-                    : $connection->consecutive_sync_failures + 1,
-            ]);
+            $this->recordTemporaryError($connection, $e);
         }
 
         throw $e;
+    }
+
+    private function recordTemporaryError(BankingConnection $connection, \Throwable $e): void
+    {
+        $isTransient = $this->isNotTheUsersToFix($e);
+        $failures = $isTransient
+            ? $connection->consecutive_sync_failures
+            : $connection->consecutive_sync_failures + 1;
+
+        $attributes = [
+            'error_message' => $this->friendlyErrorMessage($e),
+            'consecutive_sync_failures' => $failures,
+        ];
+
+        if (! $isTransient && $failures >= self::MAX_SCHEDULED_RETRIES) {
+            $this->requireUserAction($connection, BankingConnectionActionReason::SyncKeepsFailing, $attributes);
+
+            return;
+        }
+
+        if ($this->bankKeepsRejecting($connection, $e)) {
+            $this->requireUserAction($connection, BankingConnectionActionReason::BankKeepsRejecting, $attributes);
+
+            return;
+        }
+
+        $connection->update([...$attributes, 'status' => BankingConnectionStatus::Error]);
+    }
+
+    /**
+     * An Enable Banking connection whose bank has answered `ASPSP_ERROR` for
+     * over a day. Most of those clear within a cycle or two, which is why they
+     * are transient; one that outlives a day is the session we hold with that
+     * bank being stuck while its other customers sync fine, and only
+     * reconnecting replaces it. The connection stays in the scheduled syncs
+     * (see {@see BankingConnectionActionReason::leavesScheduledRotation()}), so
+     * a bank that recovers first brings it back on its own.
+     *
+     * A connection already waiting on the user keeps the reason it has: one
+     * parked for its credentials or out of retries stays parked, and one
+     * already flagged for this is not written again every cycle.
+     */
+    private function bankKeepsRejecting(BankingConnection $connection, \Throwable $e): bool
+    {
+        return $e instanceof TransientBankingProviderException
+            && $e->isBankConnectorFailure()
+            && $connection->isEnableBanking()
+            && $connection->broken_at?->lte(now()->subDay()) === true
+            && ! $connection->requiresUserAction();
+    }
+
+    /**
+     * Hand the connection to its owner: the single point every path that
+     * gives up on a connection goes through, so each one ends in the same
+     * state and the same notices.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function requireUserAction(
+        BankingConnection $connection,
+        BankingConnectionActionReason $reason,
+        array $attributes = [],
+    ): void {
+        app(RequireUserAction::class)->handle($connection, $reason, $attributes);
     }
 
     /**
@@ -593,7 +663,7 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
 
     private function friendlyErrorMessage(\Throwable $e): string
     {
-        if ($e instanceof TransientBankingProviderException) {
+        if ($this->isNotTheUsersToFix($e)) {
             return __('The bank provider is temporarily unavailable. We will try syncing again later.');
         }
 
@@ -752,6 +822,21 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
             'máximo de accesos',
             'màxim d’accessos',
         ], ignoreCase: true);
+    }
+
+    /**
+     * A failure on the provider's side or ours, which nothing the user does
+     * would fix: it keeps the connection in the scheduled rotation without
+     * spending its retries, and never reaches the user.
+     *
+     * Our own credentials being rejected belongs here too, even though it is
+     * reported where a provider outage is not: telling every Enable Banking
+     * user to reconnect over a key of ours would not bring a single one back.
+     */
+    private function isNotTheUsersToFix(\Throwable $e): bool
+    {
+        return $e instanceof TransientBankingProviderException
+            || $e instanceof EnableBankingAppAuthenticationException;
     }
 
     private function isAuthError(\Throwable $e): bool

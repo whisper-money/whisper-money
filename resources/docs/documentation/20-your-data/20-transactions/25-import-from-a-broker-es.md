@@ -1,13 +1,13 @@
 # Importar desde un bróker
 
-Whisper Money reconoce las exportaciones de Trade Republic y MyInvestor. No hay columnas que mapear: el archivo se identifica solo, separa el efectivo de la cartera de valores y cada parte va a su propia cuenta, que se crea en la importación si todavía no la tienes.
+Whisper Money reconoce las exportaciones de Trade Republic, MyInvestor y Criptan. No hay columnas que mapear: el archivo se identifica solo, separa el efectivo de la cartera de valores y cada parte va a su propia cuenta, que se crea en la importación si todavía no la tienes.
 
 {{TOC}}
 
 ## Inicio rápido
 
-1. Descarga el archivo del bróker, como se explica en [Trade Republic](#trade-republic)
-   o [MyInvestor](#myinvestor).
+1. Descarga el archivo del bróker, como se explica en [Trade Republic](#trade-republic),
+   [MyInvestor](#myinvestor) o [Criptan](#criptan).
 2. En **Transacciones**, pulsa **Importar transacciones**.
 3. Elige la cuenta del bróker. Si todavía no la tienes, pulsa **Sube el archivo y
    la creamos**.
@@ -69,10 +69,11 @@ MyInvestor da un archivo por producto: uno con los movimientos de la cuenta
 remunerada y otro con las operaciones de la cartera de valores y fondos. Cada uno
 se importa por separado y va a su propia cuenta.
 
-| Archivo                             | Cuenta                                          | Qué se guarda                                                            |
-| ----------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
-| Movimientos de la cuenta remunerada | «MyInvestor», de tipo **Ahorros**               | Una transacción por movimiento y el saldo de cada día.                   |
-| Operaciones de valores y fondos     | «MyInvestor · Portfolio», de tipo **Inversión** | El importe invertido de cada día y el valor de hoy. Ninguna transacción. |
+| Archivo                              | Cuenta                                          | Qué se guarda                                                            |
+| ------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------ |
+| Movimientos de la cuenta remunerada  | «MyInvestor», de tipo **Ahorros**               | Una transacción por movimiento y el saldo de cada día.                   |
+| Operaciones de valores y fondos      | «MyInvestor · Portfolio», de tipo **Inversión** | El importe invertido de cada día y el valor de hoy. Ninguna transacción. |
+| Plusvalías y minusvalías de un fondo | «MyInvestor · ISIN», de tipo **Inversión**      | El importe invertido de cada día y el valor de hoy. Ninguna transacción. |
 
 El listado de **Órdenes** de MyInvestor no es ninguno de los dos y no se puede
 importar: para la cartera hace falta el archivo de operaciones de valores,
@@ -104,6 +105,30 @@ el de hoy es el último del archivo. Cuando no la trae, el saldo de hoy se calcu
 sumando los movimientos y puedes corregirlo.
 
 ![El paso del bróker con un Excel de la cuenta remunerada de MyInvestor: la cuenta que se va a crear y el saldo de hoy sacado del archivo](/docs/documentation/broker-import-myinvestor-cash.png)
+
+### Plusvalías y minusvalías de un fondo
+
+La descarga de **Plusvalías y minusvalías** de un fondo es un CSV separado por
+punto y coma llamado `Plusvalías y minusvalías fondo <ISIN>.csv`, con las
+columnas **Fecha fiscal**, **Inversión**, **Valor de mercado** y **Resultado
+fiscal**: una fila por cada compra que sigues teniendo. Súbelo tal cual, sin
+cambiarle el nombre: el ISIN del fondo solo aparece en el nombre del archivo. Si
+el nombre no lo lleva, el paso te pide el nombre o el ISIN del fondo.
+
+Cada fondo va a su propia cuenta de inversión, con su ISIN como nombre (puedes
+cambiarlo cuando quieras). Cada compra suma a lo invertido el día en que se hizo,
+y hoy el fondo vale lo que valen sus compras en el archivo. Descarga un archivo
+más reciente e impórtalo otra vez para actualizar el valor de hoy: va a la misma
+cuenta, y los días anteriores a la última importación conservan los saldos que
+tenían. Una compra que solo aparece en el archivo nuevo, con fecha de unos días
+antes de la última importación, también se tiene en cuenta.
+
+Un fondo de dos titulares se descarga como dos archivos con el mismo ISIN, y el
+segundo no continúa las compras de la primera cuenta. Tampoco lo hace un archivo
+de un fondo del que has vendido participaciones desde la última importación. En
+los dos casos el paso te pregunta dónde va: **Se vendieron participaciones**
+actualiza la cuenta en la que estaba el fondo y **Es de otro titular** crea una
+nueva. No se mezcla nada sin preguntar.
 
 ### Operaciones de valores y fondos
 
@@ -143,6 +168,37 @@ Qué se lee de cada operación:
   cuenta remunerada, llegan con su archivo.
 
 ![El paso del bróker con las operaciones de valores de MyInvestor: lo invertido, el valor actual por rellenar y el aviso de una aportación a un plan de pensiones sin ISIN](/docs/documentation/broker-import-myinvestor-securities.png)
+
+## Criptan
+
+La exportación de movimientos de Criptan es un CSV con una fila por cada
+movimiento de tu cuenta: sus primeras columnas son `id`, `type`, `origin`,
+`o_amount`, `destination` y `d_amount`. Súbelo tal cual; exporta todo el
+historial, porque lo que tienes se calcula a partir de todos los movimientos del
+archivo.
+
+| Archivo           | Cuenta                                 | Qué se guarda                                                         |
+| ----------------- | -------------------------------------- | --------------------------------------------------------------------- |
+| Movimientos (CSV) | “Criptan”, una cuenta de **Inversión** | Lo invertido y lo que valían tus criptos cada día. Sin transacciones. |
+
+Qué se lee de cada movimiento:
+
+- Los **ingresos y retiradas de euros** suman y restan a lo invertido.
+- Las **criptos recibidas o enviadas** desde o hacia otra cartera cuentan como
+  invertido o retirado, a su precio de ese día.
+- Las **compras y ventas** cambian euros por cripto dentro de Criptan: no
+  cambian lo invertido. Si el archivo no tiene ingresos de euros (empieza después
+  de ellos), las compras cuentan como invertido por lo que costaron.
+- Las **recompensas** (Savings, Earn, invitaciones) suman a lo que tienes y
+  cuentan como ganancia, no como invertido.
+- Los **movimientos entre tus carteras de Criptan** (a Savings o a un producto
+  Earn, y de vuelta) no cambian nada.
+
+Cada día pasado vale lo que tenías al último precio que da el archivo hasta ese
+día. El valor de hoy usa el precio de mercado de hoy cuando Whisper Money lo
+tiene para esa moneda y, si no, el último precio del archivo; el paso te dice
+cuál. Si no coincide con Criptan, escribe en **Valor actual** el valor total que
+muestra Criptan.
 
 ## El panel de importación, paso a paso
 

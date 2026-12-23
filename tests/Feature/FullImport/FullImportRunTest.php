@@ -17,6 +17,7 @@ use App\Models\Import;
 use App\Models\Space;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\Forecast\RecurringCharges;
 use App\Services\Imports\FullImporter;
 use Illuminate\Events\CallQueuedListener;
 use Illuminate\Support\Facades\Queue;
@@ -72,10 +73,23 @@ it('carries a large import over several runs, picking up where the last one stop
         ->and($import->chunks()->count())->toBe(0);
 });
 
+it('forgets the recurring charges kept for the space once the import has finished, not before', function () {
+    $user = Fixtures::user();
+    $import = stageFullImport($this, $user, Fixtures::plan([Fixtures::newAccount('a0', 'Wise')]), [Fixtures::row('a0', '2026-09-01', -100, 'Row')]);
+
+    $this->mock(RecurringCharges::class)->shouldReceive('forget')->once()
+        ->withArgs(fn (User $forgotten, string $spaceId): bool => $forgotten->is($user) && $spaceId === $import->space_id);
+
+    app()->call([new ProcessFullImportJob($import), 'handle']);
+
+    expect($import->refresh()->status)->toBe(ImportStatus::Completed);
+});
+
 it('queues the next run when one stops at its deadline', function () {
     $import = Import::factory()->create(['status' => ImportStatus::Processing, 'plan' => ['resolved' => ['accounts' => [], 'categories' => []]]]);
 
     $this->mock(FullImporter::class)->shouldReceive('run')->once()->andReturnFalse();
+    $this->mock(RecurringCharges::class)->shouldNotReceive('forget');
     Queue::fake();
 
     app()->call([new ProcessFullImportJob($import), 'handle']);

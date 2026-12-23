@@ -77,7 +77,7 @@ describe('Success', () => {
 
     // `continueUrl` is non-null exactly when the checkout started mid-wizard.
     // Such a user has nothing connected — they paid in order to connect
-    // something — so Settings → Connections is advice about a thing that does
+    // something — so Connections is advice about a thing that does
     // not exist yet.
     it('does not send a user who paid mid-onboarding to Settings', () => {
         mocks.state.hasProPlan = true;
@@ -85,7 +85,7 @@ describe('Success', () => {
 
         render(<Success />);
 
-        expect(screen.queryByText(/Settings → Connections/)).toBeNull();
+        expect(screen.queryByText(/go to Connections/)).toBeNull();
         expect(screen.getByText(/Nothing to sync yet/)).toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: 'Pick up where you left off' }),
@@ -97,7 +97,7 @@ describe('Success', () => {
 
         render(<Success />);
 
-        expect(screen.getByText(/Settings → Connections/)).toBeInTheDocument();
+        expect(screen.getByText(/go to Connections/)).toBeInTheDocument();
     });
 
     // Most checkouts start a trial and take nothing today, so thanking the

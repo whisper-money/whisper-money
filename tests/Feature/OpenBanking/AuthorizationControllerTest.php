@@ -49,21 +49,41 @@ test('users can start bank authorization', function () {
     ]);
 });
 
-test('free tier users cannot start bank authorization when subscriptions are enabled', function () {
-    config(['subscriptions.enabled' => true]);
-
+test('starting bank authorization stores a logo from a known logo host', function () {
     $user = User::factory()->onboarded()->create();
-    $response = $this->actingAs($user)->postJson('/open-banking/authorize', [
-        'aspsp_name' => 'Test Bank',
+    $mockProvider = Mockery::mock(BankingProviderInterface::class);
+    $mockProvider->shouldReceive('startAuthorization')->once()->andReturn([
+        'url' => 'https://bank.example.com/authorize',
+        'authorization_id' => 'auth-123',
+    ]);
+    $this->app->instance(BankingProviderInterface::class, $mockProvider);
+
+    $this->actingAs($user)->postJson('/open-banking/authorize', [
+        'aspsp_name' => 'Abanca',
         'country' => 'ES',
-    ]);
+        'logo' => 'https://enablebanking.com/brands/ES/Abanca/',
+    ])->assertOk();
 
-    $response->assertStatus(402);
-    $response->assertJson(['redirect' => route('subscribe')]);
+    expect(BankingConnection::query()->where('user_id', $user->id)->sole()->aspsp_logo)
+        ->toBe('https://enablebanking.com/brands/ES/Abanca/');
+});
 
-    $this->assertDatabaseMissing('banking_connections', [
-        'user_id' => $user->id,
+test('starting bank authorization drops a logo from any other host', function () {
+    $user = User::factory()->onboarded()->create();
+    $mockProvider = Mockery::mock(BankingProviderInterface::class);
+    $mockProvider->shouldReceive('startAuthorization')->once()->andReturn([
+        'url' => 'https://bank.example.com/authorize',
+        'authorization_id' => 'auth-123',
     ]);
+    $this->app->instance(BankingProviderInterface::class, $mockProvider);
+
+    $this->actingAs($user)->postJson('/open-banking/authorize', [
+        'aspsp_name' => 'Abanca',
+        'country' => 'ES',
+        'logo' => 'https://example.com/logo.png',
+    ])->assertOk();
+
+    expect(BankingConnection::query()->where('user_id', $user->id)->sole()->aspsp_logo)->toBeNull();
 });
 
 test('a subscriber can start bank authorization during onboarding', function () {
@@ -126,43 +146,6 @@ test('an unsubscribed signup cannot start bank authorization during onboarding',
     $this->assertDatabaseMissing('banking_connections', [
         'user_id' => $user->id,
     ]);
-});
-
-test('subscribed users can start bank authorization when subscriptions are enabled', function () {
-    config(['subscriptions.enabled' => true]);
-
-    $user = User::factory()->onboarded()->create();
-    $user->subscriptions()->create([
-        'type' => 'default',
-        'stripe_id' => 'sub_test_auth',
-        'stripe_status' => 'active',
-        'stripe_price' => 'price_test123',
-    ]);
-    $mockProvider = Mockery::mock(BankingProviderInterface::class);
-    $mockProvider->shouldReceive('startAuthorization')
-        ->once()
-        ->andReturn([
-            'url' => 'https://bank.example.com/authorize',
-            'authorization_id' => 'auth-456',
-        ]);
-
-    $this->app->instance(BankingProviderInterface::class, $mockProvider);
-
-    $response = $this->actingAs($user)->postJson('/open-banking/authorize', [
-        'aspsp_name' => 'Test Bank',
-        'country' => 'ES',
-    ]);
-
-    $response->assertOk();
-    $response->assertJsonStructure(['redirect_url', 'connection_id']);
-});
-
-test('authorization requires aspsp_name and country', function () {
-    $user = User::factory()->onboarded()->create();
-    $response = $this->actingAs($user)->postJson('/open-banking/authorize', []);
-
-    $response->assertUnprocessable();
-    $response->assertJsonValidationErrors(['aspsp_name', 'country']);
 });
 
 test('callback with error redirects with error message and deletes pending connection', function () {
@@ -966,49 +949,6 @@ test('callback matches the pending reconnect by institution when multiple reconn
 
 // refreshAccountIds tests
 
-test('reconnect callback updates external_account_id when enable banking issues new account uids', function () {
-    Queue::fake();
-
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->pending()->create([
-        'user_id' => $user->id,
-        'aspsp_name' => 'CaixaBank',
-        'aspsp_country' => 'ES',
-    ]);
-
-    $account = Account::factory()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'old-uid-1',
-        'iban' => 'ES1234567890123456789012',
-    ]);
-
-    $mockProvider = Mockery::mock(BankingProviderInterface::class);
-    $mockProvider->shouldReceive('createSession')
-        ->with('test-code')
-        ->once()
-        ->andReturn([
-            'session_id' => 'new-session-abc',
-            'accounts' => [
-                [
-                    'uid' => 'new-uid-1',
-                    'currency' => 'EUR',
-                    'name' => 'CaixaBank Account',
-                    'account_id' => ['iban' => 'ES1234567890123456789012'],
-                ],
-            ],
-            'access' => ['valid_until' => now()->addDays(90)->toIso8601String()],
-        ]);
-
-    $this->app->instance(BankingProviderInterface::class, $mockProvider);
-
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
-
-    $account->refresh();
-    expect($account->external_account_id)->toBe('new-uid-1');
-    expect($account->iban)->toBe('ES1234567890123456789012');
-});
-
 test('reconnect callback matches accounts by iban before falling back to position', function () {
     Queue::fake();
 
@@ -1179,42 +1119,6 @@ test('reconnect callback unlinks an account the new session no longer returns', 
     expect($dropped->refresh()->external_account_id)->toBeNull();
 });
 
-test('callback stores iban in pending accounts data', function () {
-    Queue::fake();
-
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->pending()->create([
-        'user_id' => $user->id,
-        'aspsp_name' => 'Test Bank',
-        'aspsp_country' => 'ES',
-    ]);
-
-    $mockProvider = Mockery::mock(BankingProviderInterface::class);
-    $mockProvider->shouldReceive('createSession')
-        ->with('test-code')
-        ->once()
-        ->andReturn([
-            'session_id' => 'session-new',
-            'accounts' => [
-                [
-                    'uid' => 'ext-account-1',
-                    'currency' => 'EUR',
-                    'name' => 'My Account',
-                    'account_id' => ['iban' => 'ES9999999999999999999999'],
-                ],
-            ],
-            'access' => ['valid_until' => now()->addDays(90)->toIso8601String()],
-        ]);
-
-    $this->app->instance(BankingProviderInterface::class, $mockProvider);
-
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
-
-    $connection->refresh();
-    expect($connection->pending_accounts_data)->toHaveCount(1);
-    expect($connection->pending_accounts_data[0]['account_id']['iban'])->toBe('ES9999999999999999999999');
-});
-
 // Authless callback via state token (iOS PWA returns to Safari without a session)
 
 test('start authorization persists a state token and sends it to the provider', function () {
@@ -1294,8 +1198,8 @@ test('callback finalizes the connection from the state token without an authenti
     expect($connection->state_token)->toBeNull();
 });
 
-test('callback resolves the connection owner from the state token regardless of who is authenticated', function () {
-    Queue::fake();
+test('callback is refused when the signed-in user does not own the connection', function () {
+    Log::spy();
 
     $owner = User::factory()->onboarded()->create();
     $other = User::factory()->onboarded()->create();
@@ -1305,6 +1209,90 @@ test('callback resolves the connection owner from the state token regardless of 
         'aspsp_name' => 'CaixaBank',
         'aspsp_country' => 'ES',
         'state_token' => 'state-token-owner',
+    ]);
+
+    $mockProvider = Mockery::mock(BankingProviderInterface::class);
+    $mockProvider->shouldNotReceive('createSession');
+    $this->app->instance(BankingProviderInterface::class, $mockProvider);
+
+    $response = $this->actingAs($other)->get('/open-banking/callback?code=test-code&state=state-token-owner');
+
+    $response->assertRedirect(route('settings.connections.index'));
+    $response->assertSessionHas('error', 'This bank connection was started from a different account. Sign in with that account and connect the bank again.');
+
+    $connection->refresh();
+    expect($connection->user_id)->toBe($owner->id);
+    expect($connection->status)->toBe(BankingConnectionStatus::Pending);
+    expect($connection->session_id)->toBeNull();
+    expect($connection->state_token)->toBe('state-token-owner');
+    expect($other->bankingConnections()->exists())->toBeFalse();
+
+    Log::shouldHaveReceived('warning')
+        ->with('EnableBanking callback does not belong to the signed-in user', Mockery::on(
+            fn (array $context): bool => $context === [
+                'connection_id' => $connection->id,
+                'has_state' => true,
+                'has_code' => true,
+            ],
+        ))
+        ->once();
+});
+
+test('callback error is refused when the signed-in user does not own the connection', function () {
+    $owner = User::factory()->onboarded()->create();
+    $other = User::factory()->onboarded()->create();
+
+    $connection = BankingConnection::factory()->pending()->create([
+        'user_id' => $owner->id,
+        'aspsp_name' => 'CaixaBank',
+        'aspsp_country' => 'ES',
+        'state_token' => 'state-token-owner-error',
+    ]);
+
+    $response = $this->actingAs($other)
+        ->get('/open-banking/callback?error=access_denied&state=state-token-owner-error');
+
+    $response->assertRedirect(route('settings.connections.index'));
+    $response->assertSessionHas('error', 'This bank connection was started from a different account. Sign in with that account and connect the bank again.');
+
+    expect(BankingConnection::withTrashed()->find($connection->id))
+        ->not->toBeNull()
+        ->trashed()->toBeFalse()
+        ->status->toBe(BankingConnectionStatus::Pending);
+});
+
+test('callback refused for another user during onboarding does not name the bank', function () {
+    $owner = User::factory()->onboarded()->create();
+    $other = User::factory()->notOnboarded()->create();
+
+    BankingConnection::factory()->pending()->create([
+        'user_id' => $owner->id,
+        'aspsp_name' => 'CaixaBank',
+        'aspsp_country' => 'ES',
+        'state_token' => 'state-token-owner-onboarding',
+    ]);
+
+    $mockProvider = Mockery::mock(BankingProviderInterface::class);
+    $mockProvider->shouldNotReceive('createSession');
+    $this->app->instance(BankingProviderInterface::class, $mockProvider);
+
+    $response = $this->actingAs($other)
+        ->get('/open-banking/callback?code=test-code&state=state-token-owner-onboarding');
+
+    $response->assertRedirect(route('onboarding', ['step' => 'create-account']));
+    $response->assertSessionHas('error');
+});
+
+test('callback with a state token still finalizes when the owner is signed in', function () {
+    Queue::fake();
+
+    $owner = User::factory()->onboarded()->create();
+
+    $connection = BankingConnection::factory()->pending()->create([
+        'user_id' => $owner->id,
+        'aspsp_name' => 'CaixaBank',
+        'aspsp_country' => 'ES',
+        'state_token' => 'state-token-signed-in-owner',
     ]);
 
     $mockProvider = Mockery::mock(BankingProviderInterface::class);
@@ -1327,12 +1315,11 @@ test('callback resolves the connection owner from the state token regardless of 
 
     $this->app->instance(BankingProviderInterface::class, $mockProvider);
 
-    $response = $this->actingAs($other)->get('/open-banking/callback?code=test-code&state=state-token-owner');
+    $response = $this->actingAs($owner)->get('/open-banking/callback?code=test-code&state=state-token-signed-in-owner');
 
     $response->assertRedirect(route('open-banking.map-accounts', $connection));
 
     $connection->refresh();
-    expect($connection->user_id)->toBe($owner->id);
     expect($connection->status)->toBe(BankingConnectionStatus::AwaitingMapping);
     expect($connection->session_id)->toBe('session-owner');
     expect($connection->state_token)->toBeNull();

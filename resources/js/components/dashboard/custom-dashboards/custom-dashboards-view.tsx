@@ -22,7 +22,6 @@ import {
     useSetupCardCompletedEvent,
     useSetupCardViewedEvent,
 } from '@/hooks/use-setup-checklist-telemetry';
-import { subscribe } from '@/routes';
 import {
     type DashboardProps,
     type SelectedDashboard,
@@ -48,7 +47,10 @@ import {
 import { systemDashboardName } from './labels';
 import { LockedDashboard } from './locked-dashboard';
 import { ManageDashboardsDialog } from './manage-dashboards-dialog';
-import { StandardPlanDialog } from './standard-plan-notice';
+import {
+    customDashboardPlansUrl,
+    StandardPlanDialog,
+} from './standard-plan-notice';
 import { useUserWidgetSlots } from './use-user-widget-slots';
 
 interface Props {
@@ -379,7 +381,9 @@ function EmptyDashboard({
                 {!canEdit && !isSharedAccount && (
                     <EmptyStateDescription>
                         {__('Custom dashboards are part of the Standard plan.')}{' '}
-                        <Link href={subscribe().url}>{__('See plans')}</Link>
+                        <Link href={customDashboardPlansUrl()}>
+                            {__('See plans')}
+                        </Link>
                     </EmptyStateDescription>
                 )}
             </EmptyStateHeader>

@@ -1,3 +1,4 @@
+import { type PaywallSource } from '@/components/subscription/subscription-offer';
 import { pricingFixture as pricing } from '@/lib/pricing-fixture';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type React from 'react';
@@ -46,6 +47,7 @@ const mocks = vi.hoisted(() => ({
         canUseFreePlan: false,
         canEscapeToFreePlan: false,
         canManageConnectionsForFreePlan: false,
+        source: 'paywall' as PaywallSource,
         stats: {
             accountsCount: 3,
             transactionsCount: 1284,
@@ -108,6 +110,7 @@ describe('Paywall', () => {
         mocks.props.canUseFreePlan = false;
         mocks.props.canEscapeToFreePlan = false;
         mocks.props.canManageConnectionsForFreePlan = false;
+        mocks.props.source = 'paywall';
         mocks.props.stats = { ...emptyStats };
     });
 
@@ -144,6 +147,35 @@ describe('Paywall', () => {
         );
     });
 
+    it('credits the checkout to the prompt that sent the user here', () => {
+        mocks.props.source = 'custom_dashboard';
+
+        render(<Paywall />);
+
+        expect(mocks.captureEvent).toHaveBeenCalledWith('paywall_viewed', {
+            gate: 'hard',
+            source: 'custom_dashboard',
+            price_tier: 'standard',
+        });
+
+        fireEvent.click(screen.getByTestId('start-plan'));
+
+        expect(screen.getByTestId('start-plan')).toHaveAttribute(
+            'href',
+            expect.stringMatching(/[?&]source=custom_dashboard(&|$)/),
+        );
+        expect(mocks.captureEvent).toHaveBeenCalledWith(
+            'paywall_checkout_started',
+            {
+                gate: 'hard',
+                source: 'custom_dashboard',
+                plan: 'yearly',
+                preselected_plan: 'yearly',
+                price_tier: 'standard',
+            },
+        );
+    });
+
     it('carries the plan the user picks into checkout', () => {
         render(<Paywall />);
 
@@ -169,6 +201,7 @@ describe('Paywall', () => {
             'paywall_checkout_started',
             {
                 gate: 'hard',
+                source: 'paywall',
                 plan: 'monthly',
                 preselected_plan: 'yearly',
                 price_tier: 'standard',
@@ -389,6 +422,7 @@ describe('Paywall', () => {
                 'paywall_checkout_started',
                 {
                     gate: 'soft',
+                    source: 'paywall',
                     plan: 'yearly',
                     preselected_plan: 'yearly',
                     price_tier: 'standard',
@@ -476,6 +510,7 @@ describe('Paywall', () => {
 
             expect(mocks.captureEvent).toHaveBeenCalledWith('paywall_viewed', {
                 gate: 'soft',
+                source: 'paywall',
                 price_tier: 'standard',
                 variant: 'personalized',
             });
@@ -531,6 +566,7 @@ describe('Paywall', () => {
             ).toHaveLength(1);
             expect(mocks.captureEvent).toHaveBeenCalledWith('paywall_viewed', {
                 gate: 'former-subscriber',
+                source: 'paywall',
                 price_tier: 'standard',
             });
         });

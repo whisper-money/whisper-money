@@ -9,7 +9,7 @@ use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::date;
-use serde_json::json;
+use serde_json::{Value, json};
 
 fn with_subscriptions() -> Application {
     app::testing::configure()
@@ -46,6 +46,7 @@ async fn the_page_defers_the_count_and_leaves_the_review_out_until_asked(app: Ap
         .component("forecast/index")
         .equals("reviewPrompt", json!({ "hasLines": false, "reviewed": false }))
         .equals("forecast.horizon", 6)
+        .equals("simulation", Value::Null)
         .missing("review")
         .deferred("default", &["newSuggestionCount"]);
 

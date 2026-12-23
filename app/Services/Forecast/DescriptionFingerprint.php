@@ -7,7 +7,8 @@ use App\Services\Ai\DescriptionTokenizer;
 
 /**
  * The identity of a counterparty across its charges: the creditor name when
- * the bank gives one, the description otherwise, cut down to the words that
+ * the bank gives one, the description it arrived with otherwise (a rename by
+ * the user does not move a charge out of its group), cut down to the words that
  * do not change from one charge to the next (see
  * DescriptionTokenizer::stableTokens()). An empty fingerprint means the
  * transaction says nothing stable about who it is with, and callers fall back
@@ -26,7 +27,7 @@ final class DescriptionFingerprint
 
     public function ofTransaction(Transaction $transaction): string
     {
-        return $this->of($transaction->description, $transaction->creditor_name);
+        return $this->of($transaction->sourceDescriptionOrDescription(), $transaction->creditor_name);
     }
 
     /**

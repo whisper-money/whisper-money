@@ -13,10 +13,12 @@ use App\Events\TransactionCreated;
 use App\Events\TransactionDeleted;
 use App\Events\TransactionUpdated;
 use App\Models\Concerns\BelongsToSpace;
+use App\Services\BudgetTransactionService;
 use App\Services\CashflowBlockQuery;
 use App\Services\CategoryTree;
 use App\Services\CurrencyOptions;
 use App\Services\PeriodComparator;
+use App\Support\OwnershipShare;
 use Carbon\Carbon;
 use Carbon\Exceptions\InvalidFormatException;
 use Database\Factories\TransactionFactory;
@@ -48,6 +50,7 @@ use LogicException;
  * @property ?Carbon $ai_suggested_category_at
  * @property ?string $ai_model
  * @property ?string $import_id
+ * @property ?string $source_description
  */
 class Transaction extends Model
 {
@@ -74,9 +77,11 @@ class Transaction extends Model
         'ai_suggested_category_at',
         'ai_model',
         'description',
+        'source_description',
         'original_description',
         'transaction_date',
         'amount',
+        'ownership_percentage',
         'currency_code',
         'notes',
         'source',
@@ -112,6 +117,7 @@ class Transaction extends Model
             'transaction_date' => 'date:Y-m-d',
             'source_date' => 'date:Y-m-d',
             'amount' => 'integer',
+            'ownership_percentage' => 'float',
             'source' => TransactionSource::class,
             'category_source' => CategorySource::class,
             'ai_confidence' => 'float',
@@ -121,16 +127,31 @@ class Transaction extends Model
     }
 
     /**
-     * Keep the date the source gave a row once the user moves it onto another
-     * day, so the sync watermark and the derived balance history stay on the
-     * source's timeline instead of following the edit.
+     * Keep what the source gave a row once the user edits it, so whatever
+     * matches on the source's own data keeps doing so.
      *
-     * Only the first move records it - the point is where the source put the row,
-     * not where the user last had it. Manual rows have no source timeline to
-     * preserve, so they keep the column null.
+     * The date: only the first move records it - the point is where the source
+     * put the row, not where the user last had it - so the sync watermark and
+     * the derived balance history stay on the source's timeline. Manual rows
+     * have no source timeline to preserve, so they keep the column null.
+     *
+     * The description: every insert path (imports, bank syncs, manual
+     * creation, splits, demo data) records what it stored, unless it set the
+     * source description itself. A manual row has no source text of its own,
+     * so renaming it renames its source too and it never reads as edited.
      */
     protected static function booted(): void
     {
+        static::creating(function (Transaction $transaction): void {
+            $transaction->source_description ??= $transaction->description;
+        });
+
+        static::updating(function (Transaction $transaction): void {
+            if ($transaction->source === TransactionSource::ManuallyCreated && $transaction->isDirty('description')) {
+                $transaction->source_description = $transaction->description;
+            }
+        });
+
         static::updating(function (Transaction $transaction): void {
             if ($transaction->source === TransactionSource::ManuallyCreated) {
                 return;
@@ -141,6 +162,16 @@ class Transaction extends Model
             }
 
             $transaction->source_date = $transaction->getOriginal('transaction_date');
+        });
+
+        // Budget amounts are snapshots taken when the transaction is assigned,
+        // so a new share of it only reaches them if something rewrites them.
+        // Hooked here rather than in the controller so every save is covered;
+        // the bulk edit's mass update fires no event and reweighs itself.
+        static::updated(function (Transaction $transaction): void {
+            if ($transaction->wasChanged('ownership_percentage')) {
+                app(BudgetTransactionService::class)->reweighTransactionSnapshots([$transaction->id]);
+            }
         });
     }
 
@@ -176,6 +207,23 @@ class Transaction extends Model
     public function splits(): HasMany
     {
         return $this->hasMany(self::class, 'split_parent_id');
+    }
+
+    /**
+     * The description as it arrived, falling back to the current one for rows
+     * the source_description backfill has not reached yet.
+     */
+    public function sourceDescriptionOrDescription(): string
+    {
+        return (string) ($this->source_description ?? $this->description);
+    }
+
+    /**
+     * Whether the user renamed this row away from the text it arrived with.
+     */
+    public function isDescriptionEdited(): bool
+    {
+        return $this->source_description !== null && $this->source_description !== $this->description;
     }
 
     /**
@@ -467,26 +515,50 @@ class Transaction extends Model
     }
 
     /**
-     * The owner's share of an amount held by this transaction's account, for
-     * the row-by-row PHP paths. Falls back to the full amount when the account
-     * is not loaded, so a partial select never silently zeroes the figure.
+     * The user's share of this transaction, in percent: its own override when
+     * set, otherwise the share of its account, otherwise all of it. Appended
+     * only where the account is loaded, so it never lazy-loads row by row.
+     *
+     * @return Attribute<float, never>
      */
-    public function ownerShareOf(int $amount): int
+    protected function effectiveOwnershipPercentage(): Attribute
     {
-        return $this->account?->shareOfAmount($amount) ?? $amount;
+        return Attribute::get(fn (): float => OwnershipShare::effective($this->ownership_percentage, $this->account?->ownership_percentage));
     }
 
     /**
-     * A transaction amount reduced to the owner's share of its account, for
-     * SQL-side aggregates. Rounds per row, matching {@see Account::shareOfAmount()}
-     * (MySQL and PHP both round half away from zero).
+     * The owner's share of an amount this transaction holds, for the row-by-row
+     * PHP paths: weighed by the transaction's own share when it has one,
+     * otherwise by its account's. Falls back to the full amount when neither
+     * is known, so a partial select never silently zeroes the figure.
+     *
+     * Balances never read this: they stay on the account's share, see
+     * {@see Account::shareOfAmount()}.
+     */
+    public function ownerShareOf(int $amount): int
+    {
+        return OwnershipShare::of($amount, $this->effective_ownership_percentage);
+    }
+
+    /**
+     * The owner's share of a transaction, in percent, in SQL: the
+     * transaction's own override, else its account's share. The SQL twin of
+     * {@see self::effectiveOwnershipPercentage()}.
      * Only valid on queries that ran {@see self::scopeJoinOwningAccount()}.
      */
-    public const OWNED_AMOUNT_SQL = 'round(transactions.amount * accounts.ownership_percentage / 100)';
+    public const EFFECTIVE_SHARE_SQL = 'coalesce(transactions.ownership_percentage, accounts.ownership_percentage, 100)';
+
+    /**
+     * A transaction amount reduced to the owner's share of it, for SQL-side
+     * aggregates. Rounds per row, matching {@see self::ownerShareOf()} (MySQL's
+     * decimal arithmetic and {@see OwnershipShare} both round half away from
+     * zero). Only valid on queries that ran {@see self::scopeJoinOwningAccount()}.
+     */
+    public const OWNED_AMOUNT_SQL = 'round(transactions.amount * '.self::EFFECTIVE_SHARE_SQL.' / 100)';
 
     /**
      * Join the owning account so aggregates can weigh each amount by the
-     * account's ownership percentage. Pair it with {@see self::ownedAmount()}.
+     * owner's share of it ({@see self::EFFECTIVE_SHARE_SQL}). Pair it with {@see self::ownedAmount()}.
      *
      * `account_id` is NOT NULL and the join deliberately ignores the account's
      * soft-delete scope, so the row set is exactly what it was before the
@@ -617,6 +689,7 @@ class Transaction extends Model
             ->when(! empty($filters['search']), fn (Builder $q) => $q->where(
                 fn (Builder $inner) => $inner
                     ->where('description', 'LIKE', '%'.$filters['search'].'%')
+                    ->orWhere('source_description', 'LIKE', '%'.$filters['search'].'%')
                     ->orWhere('notes', 'LIKE', '%'.$filters['search'].'%')
                     ->orWhere('creditor_name', 'LIKE', '%'.$filters['search'].'%')
                     ->orWhere('debtor_name', 'LIKE', '%'.$filters['search'].'%')

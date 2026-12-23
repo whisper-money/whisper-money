@@ -201,6 +201,53 @@ export interface MyInvestorCashFile {
     movements: CashMovement[];
     /** Whether each movement carries the balance after it. */
     hasBalance: boolean;
+    /**
+     * The 10-digit account number the title rows name, or null when they
+     * name none (the CSV has no title rows). It tells one MyInvestor account
+     * from another, so each file goes back to its own account.
+     */
+    accountNumber: string | null;
+}
+
+/** A Spanish IBAN, spaces left out: its last 10 digits are the account number. */
+const SPANISH_IBAN = /^es\d{22}$/;
+
+/** The account number a "Cuenta" cell's value holds: the bare 10 digits, or an IBAN's last 10. */
+function accountNumberInCell(cell: unknown): string | null {
+    const text = cellString(cell).replace(/\s+/g, '').toLowerCase();
+
+    if (ACCOUNT_TEMPLATE_NUMBER.test(text)) {
+        return text;
+    }
+
+    return SPANISH_IBAN.test(text) ? text.slice(-10) : null;
+}
+
+/**
+ * The account number in the title rows: in the first non-empty cell after
+ * one labelled "Cuenta", whether it holds the bare number or the IBAN.
+ */
+export function myInvestorAccountNumber(titleRows: BrokerGrid): string | null {
+    for (const row of titleRows) {
+        const label = row.findIndex(
+            (cell) => normalizeText(cell) === ACCOUNT_TEMPLATE_ACCOUNT_LABEL,
+        );
+
+        if (label === -1) {
+            continue;
+        }
+
+        const value = row
+            .slice(label + 1)
+            .find((cell) => cellString(cell) !== '');
+        const accountNumber = accountNumberInCell(value);
+
+        if (accountNumber !== null) {
+            return accountNumber;
+        }
+    }
+
+    return null;
 }
 
 /**
@@ -213,7 +260,7 @@ export function parseMyInvestorCash(grid: BrokerGrid): MyInvestorCashFile {
     const headerRow = findMyInvestorCashHeader(grid);
 
     if (headerRow === -1) {
-        return { movements: [], hasBalance: false };
+        return { movements: [], hasBalance: false, accountNumber: null };
     }
 
     const columns = columnsOf(grid[headerRow]);
@@ -250,5 +297,9 @@ export function parseMyInvestorCash(grid: BrokerGrid): MyInvestorCashFile {
         });
     }
 
-    return { movements, hasBalance };
+    return {
+        movements,
+        hasBalance,
+        accountNumber: myInvestorAccountNumber(grid.slice(0, headerRow)),
+    };
 }

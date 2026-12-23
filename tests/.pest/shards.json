@@ -8,7 +8,6 @@
         "Tests\\Browser\\AmountInputTest": 6.7934,
         "Tests\\Browser\\AuthRecoveryTest": 4.1667,
         "Tests\\Browser\\AuthenticatedPagesSmokeTest": 27.154,
-        "Tests\\Browser\\AuthenticationTest": 0.5187,
         "Tests\\Browser\\AutomationRuleApplyTest": 2.4984,
         "Tests\\Browser\\AutomationRuleBuilderTest": 36.2246,
         "Tests\\Browser\\BankAccountsTest": 27.9139,
