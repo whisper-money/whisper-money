@@ -6,7 +6,15 @@ use serde_json::{Value, json};
 use crate::config::subscriptions::Subscriptions;
 
 /// The plan keys, in the order the pricing screens list them.
-pub const PLANS: &[&str] = &["monthly", "yearly"];
+pub const PLANS: &[&str] = &[MONTHLY, YEARLY];
+
+pub const MONTHLY: &str = "monthly";
+pub const YEARLY: &str = "yearly";
+
+/// `subscriptions.retention_coupon`: what the coupon `stripe:ensure-launch-coupons` creates takes off,
+/// and for how many months.
+pub const RETENTION_PERCENT_OFF: i32 = 30;
+pub const RETENTION_MONTHS: i32 = 3;
 
 /// The default price tier, which every plan is quoted at unless the user was placed in another.
 pub const DEFAULT_TIER: &str = "high";
@@ -242,10 +250,16 @@ pub fn plan_of_lookup_key(lookup_key: &str) -> Option<(&'static str, &'static st
         .find(|(tier, plan)| tier_price(plan, tier).stripe_lookup_key == lookup_key)
 }
 
+/// What a plan charges at a tier.
+#[must_use]
+pub fn price(plan: &str, tier: &str) -> f64 {
+    tier_price(plan, tier).price
+}
+
 /// What a plan charges at a tier and how often, as the billing screens show it.
 #[must_use]
 pub fn quote(plan: &str, tier: &str) -> Value {
-    json!({ "price": tier_price(plan, tier).price, "billing_period": terms(plan).billing_period })
+    json!({ "price": price(plan, tier), "billing_period": terms(plan).billing_period })
 }
 
 /// The days of trial a checkout of the plan starts with.

@@ -86,6 +86,7 @@ pub const CONFIG_KEYS: &[&str] = &[
     "subscriptions.free_plan_escape_delay_hours",
     "subscriptions.latam_pricing",
     "subscriptions.second_offer",
+    "subscriptions.retention_coupon.id",
     "subscriptions.second_offer_coupon.id",
     "subscriptions.tax_rates",
     "widgets.gateway.calls_per_minute",

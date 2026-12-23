@@ -2,6 +2,8 @@
 //! each request as the fixture records it.
 
 use std::collections::BTreeMap;
+use std::future::{IntoFuture, poll_fn};
+use std::task::Poll;
 
 use laravel::http::client as http;
 use serde_json::{Value, json};
@@ -39,4 +41,18 @@ pub fn seen(request: &http::Request) -> Value {
         "version": request.header("Stripe-Version"),
         "retries": if request.header("Idempotency-Key").is_some() { 1 } else { 0 },
     })
+}
+
+/// Sends a request and drops it, as a browser that leaves does, once Stripe has been written to.
+pub async fn leave_once_written(request: impl IntoFuture, stripe: &http::HttpFake) {
+    let mut request = Box::pin(request.into_future());
+    poll_fn(|context| {
+        let written = stripe.sent().iter().any(|request| request.method().as_str() == "POST");
+        if written || request.as_mut().poll(context).is_ready() {
+            return Poll::Ready(());
+        }
+
+        Poll::Pending
+    })
+    .await;
 }

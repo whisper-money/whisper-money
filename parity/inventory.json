@@ -5469,8 +5469,8 @@
             "signature": {
                 "rules": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/cancellation/confirmation.rs:14"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Dashboards\\ReorderDashboardWidgetsRequest",
@@ -6012,8 +6012,8 @@
                     "months"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/cancellation/pause.rs:17"
         },
         {
             "id": "form-request:App\\Http\\Requests\\PreviewNewsletterRequest",
@@ -6529,8 +6529,8 @@
                     "reason"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/cancellation/mod.rs:36"
         },
         {
             "id": "form-request:App\\Http\\Requests\\StoreFreePlanSurveyResponseRequest",
@@ -7569,7 +7569,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/billing/mod.rs:21"
+            "rust_ref": "rust/src/http/handlers/settings/billing/mod.rs:23"
         },
         {
             "id": "inertia:settings/categories",
@@ -8620,7 +8620,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:244"
+            "rust_ref": "rust/src/listeners.rs:245"
         },
         {
             "id": "listener:App\\Listeners\\AssignTransactionToBudget@handle",
@@ -8633,7 +8633,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:130"
+            "rust_ref": "rust/src/listeners.rs:131"
         },
         {
             "id": "listener:App\\Listeners\\CategorizeTransactionWithAi@handle",
@@ -8645,7 +8645,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:264"
+            "rust_ref": "rust/src/listeners.rs:265"
         },
         {
             "id": "listener:App\\Listeners\\DropOverlongRecipientNames@handle",
@@ -8693,7 +8693,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:398"
+            "rust_ref": "rust/src/listeners.rs:399"
         },
         {
             "id": "listener:App\\Listeners\\MatchTransactionToForecast@handle",
@@ -8706,7 +8706,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:201"
+            "rust_ref": "rust/src/listeners.rs:202"
         },
         {
             "id": "listener:App\\Listeners\\PersistCheckoutAttributionFromStripe@handle",
@@ -8718,7 +8718,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:359"
+            "rust_ref": "rust/src/listeners.rs:360"
         },
         {
             "id": "listener:App\\Listeners\\PostStripeEventToDiscord@handle",
@@ -8742,7 +8742,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:76"
+            "rust_ref": "rust/src/listeners.rs:77"
         },
         {
             "id": "listener:App\\Listeners\\SendAnnualRenewalReminder@handle",
@@ -8802,7 +8802,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:290"
+            "rust_ref": "rust/src/listeners.rs:291"
         },
         {
             "id": "listener:App\\Listeners\\SyncUserToResendListener@handle",
@@ -8814,7 +8814,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:108"
+            "rust_ref": "rust/src/listeners.rs:109"
         },
         {
             "id": "listener:App\\Listeners\\UnassignTransactionFromBudget@handle",
@@ -8826,7 +8826,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:169"
+            "rust_ref": "rust/src/listeners.rs:170"
         },
         {
             "id": "listener:App\\Listeners\\UnmatchTransactionFromForecast@handle",
@@ -8838,7 +8838,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:236"
+            "rust_ref": "rust/src/listeners.rs:237"
         },
         {
             "id": "listener:App\\Listeners\\UpdateLastLoggedInAt@handle",
@@ -8850,7 +8850,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:38"
+            "rust_ref": "rust/src/listeners.rs:39"
         },
         {
             "id": "listener:closure:Illuminate\\Auth\\Events\\Registered@app/Providers/FortifyServiceProvider.php",
@@ -8862,7 +8862,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:66"
+            "rust_ref": "rust/src/listeners.rs:67"
         },
         {
             "id": "listener:closure:eloquent.created: App\\Models\\User@app/Models/User.php",
@@ -8874,7 +8874,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/user.rs:980"
+            "rust_ref": "rust/src/models/user.rs:987"
         },
         {
             "id": "listener:closure:eloquent.creating: App\\Models\\Account@app/Models/Concerns/BelongsToSpace.php",
@@ -16542,7 +16542,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/billing/mod.rs:21"
+            "rust_ref": "rust/src/http/handlers/settings/billing/mod.rs:23"
         },
         {
             "id": "route:GET /settings/billing/extend-trial",
@@ -20525,8 +20525,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/cancellation/mod.rs:60"
         },
         {
             "id": "route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/cancel",
@@ -20549,8 +20549,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/cancellation/confirmation.rs:14"
         },
         {
             "id": "route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/extend-trial",
@@ -20573,8 +20573,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/cancellation/trial_extension.rs:14"
         },
         {
             "id": "route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/pause",
@@ -20597,8 +20597,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/cancellation/pause.rs:34"
         },
         {
             "id": "route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/retention-coupon",
@@ -20621,8 +20621,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/cancellation/retention_coupon.rs:14"
         },
         {
             "id": "route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/switch-to-yearly",
@@ -20645,8 +20645,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/cancellation/yearly_plan.rs:19"
         },
         {
             "id": "route:POST /settings/billing/extend-trial",
@@ -20693,8 +20693,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/pause.rs:15"
         },
         {
             "id": "route:POST /settings/billing/resume",

@@ -171,6 +171,28 @@ pub fn routes(route: &mut Router) {
             .middleware(block_demo)
             .middleware(block_shared);
         route
+            .post("/settings/billing/pause/resume", settings::billing::pause::destroy)
+            .middleware(run_to_the_end)
+            .middleware(Throttle::per_minute(6))
+            .middleware(block_demo)
+            .middleware(block_shared);
+        route
+            .middleware(run_to_the_end)
+            .middleware(Throttle::per_minute(10))
+            .middleware(block_demo)
+            .middleware(block_shared)
+            .prefix("/settings/billing/cancellation")
+            .group(|route| {
+                use settings::billing::cancellation;
+
+                route.post("/", cancellation::store);
+                route.post("/{answer}/retention-coupon", cancellation::retention_coupon::store);
+                route.post("/{answer}/switch-to-yearly", cancellation::yearly_plan::store);
+                route.post("/{answer}/pause", cancellation::pause::store);
+                route.post("/{answer}/extend-trial", cancellation::trial_extension::store);
+                route.post("/{answer}/cancel", cancellation::confirmation::store);
+            });
+        route
             .post(
                 "/settings/billing/swap-to-standard",
                 settings::billing::standard_plan::store,

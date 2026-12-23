@@ -188,6 +188,14 @@ async fn exit_surveys_record_how_the_flow_ended(_app: Application) -> laravel::R
         (Some(CancellationOffer::Pause), Some(CancellationOutcome::Saved))
     );
 
+    // No longer offered, but recorded by answers from when it was.
+    let mut earlier = CancellationSurveyResponse::factory().create().await?;
+    earlier.mark_saved(CancellationOffer::Roadmap).await?;
+    assert_eq!(
+        earlier.fresh().await?.and_then(|answer| answer.offer_accepted),
+        Some(CancellationOffer::Roadmap)
+    );
+
     let mut left = CancellationSurveyResponse::factory().create().await?;
     left.mark_canceled().await?;
     assert_eq!(left.outcome, Some(CancellationOutcome::Canceled));

@@ -3,15 +3,14 @@
 //! `parse_url()` misses on the payment page; and what the PHP tests can't ask of the Rust server, for
 //! they compare addresses on their own host or seed the session or the cache. Stripe is always faked.
 
-use std::future::{IntoFuture, poll_fn};
-use std::task::Poll;
-
 use app::models::{FailedInvoice, User};
 use laravel::http::client as http;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 use serde_json::{Value, json};
+
+use crate::support::stripe_replay::leave_once_written;
 
 fn with_stripe() -> Application {
     app::testing::configure()
@@ -100,21 +99,7 @@ async fn a_move_the_browser_leaves_halfway_is_finished(app: Application) -> lara
     })
     .await?;
 
-    let mut request = Box::pin(
-        app.post("/settings/billing/swap-to-standard")
-            .acting_as(&user)
-            .into_future(),
-    );
-    poll_fn(|context| {
-        let charged = stripe.sent().iter().any(|request| request.method().as_str() == "POST");
-        if charged || request.as_mut().poll(context).is_ready() {
-            return Poll::Ready(());
-        }
-
-        Poll::Pending
-    })
-    .await;
-    drop(request);
+    leave_once_written(app.post("/settings/billing/swap-to-standard").acting_as(&user), &stripe).await;
 
     for _ in 0..2_000 {
         if subscription

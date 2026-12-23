@@ -15,7 +15,6 @@
 //! - imports (D1b): `fullImportWindowEndsAt`, `imports` (`addsTransactionsByHand` is a query of
 //!   A10's `shared_queries`);
 //! - mail (E2/E3): `hasReceivedEmail`, `hasReceivedNudgeSince`, `sendEmailVerificationNotification`;
-//! - `localDate`, which writes a day in the app's locale (`isoFormat('LL')`);
 //! - API tokens (D7): `HasPrefixedApiTokens::createToken`.
 
 use laravel::auth::{Authenticatable, RememberToken};
@@ -319,6 +318,14 @@ impl User {
     /// when it is unknown or invalid.
     pub fn local_timezone(&self) -> tz::TimeZone {
         self.valid_timezone().unwrap_or(tz::TimeZone::UTC)
+    }
+
+    /// A day as the user's calendar has it, written out in the app's language, for a sentence that names
+    /// it: `localDate()`.
+    pub fn local_date(&self, at: Timestamp) -> String {
+        let day = at.to_zoned_datetime(self.local_timezone()).date();
+
+        crate::support::dates::long_date(day, &crate::http::middleware::current_language())
     }
 
     /// The current instant on the user's wall clock.

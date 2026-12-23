@@ -33,6 +33,10 @@ mod auth;
 mod billing;
 #[path = "../billing_parity.rs"]
 mod billing_parity;
+#[path = "../cancellation.rs"]
+mod cancellation;
+#[path = "../cancellation_parity.rs"]
+mod cancellation_parity;
 #[path = "../dashboard_management.rs"]
 mod dashboard_management;
 #[path = "../dashboard_page.rs"]

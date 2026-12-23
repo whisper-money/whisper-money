@@ -99,9 +99,15 @@ pub async fn pause_details(user: &User) -> laravel::Result<Option<Value>> {
     })))
 }
 
+/// The tier and the plan the user's subscription pays.
+///
 /// None means unknown, not standard: a price no tier declares, a seeded subscription, whose price
 /// is made up and must never reach Stripe, or a Stripe that can't be reached.
-async fn tier_and_plan(
+///
+/// # Errors
+///
+/// Fails when the cache or a setting can't be read.
+pub async fn tier_and_plan(
     user: &User,
     subscription: &Subscription,
 ) -> laravel::Result<Option<(&'static str, &'static str)>> {

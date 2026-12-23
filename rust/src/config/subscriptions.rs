@@ -26,6 +26,9 @@ pub struct Subscriptions {
     /// `subscriptions.second_offer_coupon.id`: the second offer quotes no discount without one.
     #[env("STRIPE_SECOND_OFFER_COUPON_ID", default = "wm_second_offer_30_3m")]
     pub second_offer_coupon: String,
+    /// `subscriptions.retention_coupon.id`: the cancel flow offers no discount without one.
+    #[env("STRIPE_RETENTION_COUPON_ID", default = "wm_retention_30_3m")]
+    pub retention_coupon: String,
     /// `subscriptions.free_plan_escape_delay_hours`: how long after onboarding the paywall holds back
     /// the way down to the free plan.
     #[env("SUBSCRIPTIONS_FREE_PLAN_ESCAPE_DELAY_HOURS", default = 3)]
@@ -97,6 +100,11 @@ impl Subscriptions {
             second_offer: parity::config("subscriptions.second_offer", || env.second_offer).await?,
             second_offer_coupon: parity::config::<Option<String>>("subscriptions.second_offer_coupon.id", || {
                 (!is_cleared("STRIPE_SECOND_OFFER_COUPON_ID")).then(|| env.second_offer_coupon.clone())
+            })
+            .await?
+            .unwrap_or_default(),
+            retention_coupon: parity::config::<Option<String>>("subscriptions.retention_coupon.id", || {
+                (!is_cleared("STRIPE_RETENTION_COUPON_ID")).then(|| env.retention_coupon.clone())
             })
             .await?
             .unwrap_or_default(),
