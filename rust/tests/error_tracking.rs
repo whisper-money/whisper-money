@@ -15,15 +15,17 @@ use app::jobs::ai::CategorizeImportedTransactionsJob;
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::jobs::{ProcessFullImportJob, UndoImportJob};
 use app::models::{BankingConnection, Import, PersonalAccessToken, User};
-use app::services::banking::{BankingError, TransientFailure};
+use app::services::banking::{AppAuthenticationFailure, BankingError, TransientFailure};
 use app::services::error_tracking::ErrorTracker;
 use laravel::db;
 use laravel::event::Event;
 use laravel::model::create;
 use laravel::queue::events::{JobOutcome, JobProcessed};
 use laravel::queue::{Queueable, job};
+use laravel::rate_limit::{self, Limit};
 use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
 use serde::Serialize;
 use serde_json::{Value, json};
 use tracing_subscriber::layer::SubscriberExt;
@@ -521,6 +523,46 @@ async fn what_the_bank_itself_fails_with_is_not_sent(_app: Application) -> larav
     }
     laravel::report(BankingError::MissingPermission(message()));
     assert_eq!(fake.take().len(), 2, "an event and its line");
+
+    Ok(())
+}
+
+/// Counted in the cache, so every worker shares the hour.
+#[laravel::test(app = with_sentry)]
+async fn our_credentials_refused_are_sent_once_an_hour_by_status_and_endpoint(app: Application) -> laravel::Result<()> {
+    let fake = laravel::resolve::<FakeSentry>().await?;
+    let refused = |status_code, operation: &str| {
+        laravel::report(BankingError::AppAuthentication(AppAuthenticationFailure {
+            status_code,
+            operation: Some(operation.to_owned()),
+            path: format!("/accounts/{{id}}/{operation}"),
+            response: None,
+        }));
+    };
+    // Sent from the background, each an event and its line: waits a little more for any left over.
+    let sent = async || {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        fake.take().len() / 2
+    };
+
+    refused(401, "transactions");
+    refused(401, "transactions");
+    refused(403, "transactions");
+    refused(401, "balances");
+    assert_eq!(sent().await, 3);
+
+    app.travel(59.minutes());
+    refused(401, "transactions");
+    assert_eq!(sent().await, 0);
+
+    app.travel(2.minutes());
+    refused(401, "transactions");
+    assert_eq!(sent().await, 1);
+
+    // What another process counted holds this one back too.
+    rate_limit::hit("enablebanking-app-auth:500:balances", Limit::per_hour(1)).await?;
+    refused(500, "balances");
+    assert_eq!(sent().await, 0);
 
     Ok(())
 }

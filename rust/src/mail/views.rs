@@ -531,6 +531,51 @@ pub fn drip_connection_expiring(
         .lines(&founders_signature(lines))
 }
 
+/// A bank that stopped syncing, as the reminder to reconnect it tells of it.
+pub struct BankToReconnect<'a> {
+    pub provider: &'a str,
+    pub broken_on: String,
+    pub is_expired: bool,
+    pub reconnects_from_email: bool,
+    pub url: String,
+}
+
+/// `mail.drip.bank-reconnect`.
+#[must_use]
+pub fn drip_bank_reconnect(
+    lines: &Translations,
+    user_name: &str,
+    heading: &str,
+    banks: &[BankToReconnect<'_>],
+) -> MarkdownMail {
+    let mut mail = MarkdownMail::new()
+        .heading(heading)
+        .line(&lines.line_with("Hi :name,", &[("name", user_name)]));
+    for bank in banks {
+        let what_happened = if bank.is_expired {
+            "The permission you gave us to read :provider ran out on :date, and since then no new transactions have arrived from it."
+        } else {
+            ":provider stopped answering our requests on :date, and since then no new transactions have arrived from it."
+        };
+        let button = if bank.reconnects_from_email {
+            "Reconnect :provider"
+        } else {
+            "Review :provider"
+        };
+        mail = mail
+            .line(&lines.line_with(what_happened, &[("provider", bank.provider), ("date", &bank.broken_on)]))
+            .button(
+                &lines.line_with(button, &[("provider", bank.provider)]),
+                &bank.url,
+                ButtonColor::Primary,
+            );
+    }
+
+    mail.line(&lines.get("Your balances and reports are missing everything that happened since then. Reconnecting takes a couple of minutes, and the next sync brings in the transactions you missed, as far back as your bank allows."))
+        .line(&lines.get("If something is not working when you try, just reply to this email and we will help you."))
+        .lines(&founders_signature(lines))
+}
+
 /// What the two emails about a payment that failed say of it.
 #[derive(Clone, Debug)]
 pub struct DunningNotice<'a> {

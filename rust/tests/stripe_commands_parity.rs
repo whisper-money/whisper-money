@@ -8,8 +8,9 @@
 
 use std::time::Duration;
 
+use app::mail::banking::BankingConnectionActionRequiredEmail;
 use app::mail::drip::{
-    AnnualRenewalEmail, FeedbackEmail, ImportHelpEmail, InactiveBankedEmail, InactiveNoBankEmail,
+    AnnualRenewalEmail, BankReconnectEmail, FeedbackEmail, ImportHelpEmail, InactiveBankedEmail, InactiveNoBankEmail,
     OnboardingReminderEmail, PaymentActionRequiredEmail, PaymentFailedEmail, PromoCodeEmail, WelcomeEmail,
 };
 use app::models::concerns::SoftDeletes;
@@ -20,6 +21,7 @@ use laravel::http::client::{self as http, FakeHandler, Request};
 use laravel::mail::{self, MailFake};
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
+use regex::Regex;
 use serde_json::{Value, json};
 
 use crate::support::drip_replay::{php_mail, restore, sent_mails_of, sorted};
@@ -28,7 +30,7 @@ use crate::support::stripe_replay::{seen, stripe_answering_after};
 
 const FIXTURE: &str = include_str!("fixtures/stripe-commands-by-php.json");
 
-const TABLES: [&str; 11] = [
+const TABLES: [&str; 12] = [
     "users",
     "user_settings",
     "subscriptions",
@@ -39,6 +41,7 @@ const TABLES: [&str; 11] = [
     "categories",
     "transactions",
     "failed_invoices",
+    "banking_connections",
     "cache",
 ];
 
@@ -121,6 +124,8 @@ fn mails(fake: &MailFake) -> Vec<Value> {
     sent_mails_of::<AnnualRenewalEmail>(fake, &mut mails);
     sent_mails_of::<PaymentFailedEmail>(fake, &mut mails);
     sent_mails_of::<PaymentActionRequiredEmail>(fake, &mut mails);
+    sent_mails_of::<BankingConnectionActionRequiredEmail>(fake, &mut mails);
+    sent_mails_of::<BankReconnectEmail>(fake, &mut mails);
 
     mails
 }
@@ -151,8 +156,11 @@ async fn made(step: &Value) -> laravel::Result<Vec<Value>> {
     Ok(made)
 }
 
-/// The step with the id of the account it made, which each side draws, written the same.
+/// The step with the ids of the account it made and of `email:test`'s sample connection, which each
+/// side draws, written the same.
 fn with_one_id(mut step: Value) -> Value {
+    let connection = Regex::new("/connections/[0-9a-f-]{36}/").expect("a pattern");
+    step = serde_json::from_str(&connection.replace_all(&step.to_string(), "/connections/ID/")).expect("the same step");
     let ids: Vec<String> = step["made"]
         .as_array()
         .into_iter()

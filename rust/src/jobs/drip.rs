@@ -1,6 +1,6 @@
 //! The drip email jobs (`App\Jobs\Drip`): [`deliver`] is what `SendDripEmailJob::handle()` does for
 //! every one of them, and below it the onboarding campaign, the paywall follow-up, the inactive
-//! readers' two, the bank consent warning, the AI consent follow-up, the monthly summary's two,
+//! readers' two, the bank consent warning, the broken banks' reminder, the AI consent follow-up, the monthly summary's two,
 //! the day's medals, the two about a payment that failed, and those about a trial, a renewal, a pause or a
 //! subscription that ends.
 //!
@@ -8,6 +8,9 @@
 //! summary whose analysis was written in between is sent with it; one whose row is gone fails the
 //! job at once (`fail_when_missing_models`), like PHP's `ModelNotFoundException`.
 
+use std::collections::BTreeMap;
+
+use laravel::db::{self, Condition, FromRow};
 use laravel::mail::{self, Mailable};
 use laravel::model::{create, update};
 use laravel::notification;
@@ -18,9 +21,10 @@ use laravel::time::{Timestamp, ToSpan};
 use serde::Serialize;
 
 use crate::actions::subscriptions;
+use crate::config::accounts::Accounts;
 use crate::enums::{DripEmailType, DunningStep};
 use crate::mail::drip::{
-    AchievementsEmail, AiConsentFollowUpEmail, AnnualRenewalEmail, CancelledAfterPayingEmail,
+    AchievementsEmail, AiConsentFollowUpEmail, AnnualRenewalEmail, BankReconnectEmail, CancelledAfterPayingEmail,
     CancelledBeforePayingEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail, InactiveBankedEmail,
     InactiveNoBankEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail, OnboardingReminderEmail,
     PaymentActionRequiredEmail, PaymentFailedEmail, PaywallFollowUpEmail, PromoCodeEmail, SubscriptionCancelledEmail,
@@ -29,7 +33,8 @@ use crate::mail::drip::{
 use crate::models::concerns::SoftDeletes;
 use crate::models::subscription::{BILLING_STATUSES, stripe_status};
 use crate::models::{
-    Achievement, BankingConnection, FailedInvoice, MonthlySummary, Space, Subscription, Transaction, User, UserMailLog,
+    Achievement, BankingConnection, ConnectionHealth, FailedInvoice, MonthlySummary, Space, Subscription, Transaction,
+    User, UserMailLog,
 };
 use crate::notifications::MonthlySummaryReady;
 use crate::parity::PortOf;
@@ -53,6 +58,13 @@ pub(crate) trait DripEmail {
     /// a per-send value.
     fn email_identifier(&self) -> String {
         self.email_type().as_str().to_owned()
+    }
+
+    /// Every dedupe key one send covers: one, unless the email bundles several things it could have
+    /// been sent about separately. Each is logged after the send, and the send is skipped when any of
+    /// them already was, so an email that bundles answers only the keys it hasn't sent yet.
+    async fn email_identifiers(&self, _user: &User) -> laravel::Result<Vec<String>> {
+        Ok(vec![self.email_identifier()])
     }
 
     /// Checks beyond the shared "can receive" and "not already sent" guards.
@@ -105,15 +117,19 @@ pub(crate) async fn deliver(user: &User, email: &impl DripEmail, attempt: &Attem
         return Ok(());
     }
 
+    // Worked out first: an error past this point would retry the job and send the email again.
+    let identifiers = email.email_identifiers(user).await?;
     email.queue_mail(user).await?;
 
-    create!(UserMailLog {
-        user_id: user.id,
-        email_type: email.email_type(),
-        email_identifier: email.email_identifier(),
-        sent_at: laravel::now().timestamp(),
-    })
-    .await?;
+    for identifier in identifiers {
+        create!(UserMailLog {
+            user_id: user.id,
+            email_type: email.email_type(),
+            email_identifier: identifier,
+            sent_at: laravel::now().timestamp(),
+        })
+        .await?;
+    }
 
     Ok(())
 }
@@ -123,7 +139,7 @@ async fn already_sent(user: &User, email: &impl DripEmail) -> laravel::Result<bo
         .filter(
             UserMailLog::user_id.eq(user.id)
                 & UserMailLog::email_type.eq(email.email_type())
-                & UserMailLog::email_identifier.eq(email.email_identifier()),
+                & UserMailLog::email_identifier.is_in(email.email_identifiers(user).await?),
         )
         .exists()
         .await
@@ -468,6 +484,177 @@ impl DripEmail for SendConnectionExpiringEmailJob {
 
 impl PortOf for SendConnectionExpiringEmailJob {
     const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendConnectionExpiringEmailJob";
+}
+
+/// Reminds a user to reconnect the banks that stopped syncing a few days ago
+/// (`App\Jobs\Drip\SendBankReconnectEmailJob`): one email per user and run, listing every connection
+/// due at any step, however many banks broke.
+// @parity job:App\Jobs\Drip\SendBankReconnectEmailJob
+#[derive(Queueable, Serialize)]
+pub struct SendBankReconnectEmailJob {
+    pub user: User,
+    /// The user's connections the command found due, each with its step, one of
+    /// [`Self::REMINDER_DAYS`].
+    #[serde(rename = "stepsByConnection")]
+    pub steps_by_connection: BTreeMap<Uuid, i64>,
+}
+
+// The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+#[job(queue = "emails", tries = 5, fail_when_missing_models)]
+impl SendBankReconnectEmailJob {
+    async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+        deliver(&self.user, &self, attempt).await
+    }
+}
+
+/// Whose a connection is, all a reminder's job needs of it to be queued.
+#[derive(FromRow)]
+struct OwnedConnection {
+    id: Uuid,
+    user_id: Uuid,
+}
+
+impl SendBankReconnectEmailJob {
+    /// Days after a connection broke that the reminder goes out. The sync already emails the moment
+    /// it breaks: these are for those who did not act on that one.
+    pub const REMINDER_DAYS: [i64; 2] = [3, 10];
+
+    /// One job per user for the connections the conditions find, each condition with its step.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the database can't be read.
+    pub async fn per_user(connections_by_step: Vec<(i64, Condition)>) -> laravel::Result<Vec<Self>> {
+        let mut steps_by_user: BTreeMap<Uuid, BTreeMap<Uuid, i64>> = BTreeMap::new();
+        for (after_days, due) in connections_by_step {
+            // Not the models: loading those decrypts their credentials, and one that can't be read
+            // would keep everyone else from being reminded.
+            let broken: Vec<OwnedConnection> = db::table("banking_connections")
+                .select(["id", "user_id"])
+                .filter(due)
+                .get()
+                .await?;
+            for connection in broken {
+                steps_by_user
+                    .entry(connection.user_id)
+                    .or_default()
+                    .insert(connection.id, after_days);
+            }
+        }
+
+        let owners: Vec<Uuid> = steps_by_user.keys().copied().collect();
+        let users = User::query()
+            .filter(User::id.is_in(owners) & User::not_deleted())
+            .get()
+            .await?;
+
+        Ok(users
+            .into_iter()
+            .map(|user| Self {
+                steps_by_connection: steps_by_user.remove(&user.id).unwrap_or_default(),
+                user,
+            })
+            .collect())
+    }
+
+    /// Whether running this job now would send the email. [`deliver`]'s other guards never stop this
+    /// one: it is neither a nudge nor marketing, and the due connections leave out what was sent.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the database can't be read.
+    pub async fn would_send(&self) -> laravel::Result<bool> {
+        Ok(self.user.can_receive_emails().await? && self.should_send(&self.user).await?)
+    }
+
+    /// The connections this email is about, worked out afresh on every call, since the user may have
+    /// fixed some since it was queued: still broken, not replaced, not reminded at their step yet, and
+    /// through a provider the user's plan lets them reconnect. Anyone else would land on the paywall.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the database can't be read.
+    pub async fn due_connections(&self) -> laravel::Result<Vec<ConnectionHealth>> {
+        let ids: Vec<Uuid> = self.steps_by_connection.keys().copied().collect();
+        let broken: Vec<ConnectionHealth> = ConnectionHealth::of(
+            BankingConnection::id.is_in(ids)
+                & BankingConnection::user_id.eq(self.user.id)
+                & BankingConnection::awaiting_reconnect_reminder(&Accounts::current().await?),
+        )
+        .get()
+        .await?;
+        let already_sent = UserMailLog::query()
+            .filter(
+                UserMailLog::user_id.eq(self.user.id)
+                    & UserMailLog::email_type.eq(DripEmailType::BankReconnect)
+                    & UserMailLog::email_identifier
+                        .is_in(broken.iter().map(|connection| self.identifier_for(connection))),
+            )
+            .pluck(UserMailLog::email_identifier)
+            .await?;
+
+        let mut due = Vec::new();
+        for connection in broken {
+            if !already_sent.contains(&self.identifier_for(&connection))
+                && self.user.can_use_feature(connection.provider.plan_feature()).await?
+            {
+                due.push(connection);
+            }
+        }
+
+        Ok(due)
+    }
+
+    /// One key per connection, breakage and step: the day it broke tells a second breakage, months
+    /// after a reconnect, from the first.
+    fn identifier_for(&self, connection: &ConnectionHealth) -> String {
+        let broken_on = connection
+            .broken_at
+            .map(|broken_at| app_date(broken_at).to_string())
+            .unwrap_or_default();
+
+        format!("{}:{broken_on}:{}d", connection.id, self.step_of(connection))
+    }
+
+    fn step_of(&self, connection: &ConnectionHealth) -> i64 {
+        self.steps_by_connection
+            .get(&connection.id)
+            .copied()
+            .unwrap_or_default()
+    }
+}
+
+impl DripEmail for SendBankReconnectEmailJob {
+    type Mail = BankReconnectEmail;
+
+    fn email_type(&self) -> DripEmailType {
+        DripEmailType::BankReconnect
+    }
+
+    async fn email_identifiers(&self, _user: &User) -> laravel::Result<Vec<String>> {
+        let due = self.due_connections().await?;
+
+        Ok(due.iter().map(|connection| self.identifier_for(connection)).collect())
+    }
+
+    async fn should_send(&self, _user: &User) -> laravel::Result<bool> {
+        Ok(!self.due_connections().await?.is_empty())
+    }
+
+    async fn build_mail(&self, user: &User) -> laravel::Result<BankReconnectEmail> {
+        let due = self.due_connections().await?;
+        let [first_reminder, _] = Self::REMINDER_DAYS;
+
+        Ok(BankReconnectEmail {
+            user: user.clone(),
+            is_follow_up: due.iter().any(|connection| self.step_of(connection) > first_reminder),
+            banking_connections: due,
+        })
+    }
+}
+
+impl PortOf for SendBankReconnectEmailJob {
+    const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendBankReconnectEmailJob";
 }
 
 /// The AI consent follow-up, two days after a deliberate opt-in

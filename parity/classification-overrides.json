@@ -2847,6 +2847,156 @@
         "reason": "ported to cargo test",
         "rust_port": "maintenance::command_resets_the_categories_of_a_user"
     },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::BankReconnectEmail > it is written in the reader language": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_is_written_in_the_reader_language"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::BankReconnectEmail > it links an API-key provider to the connections page, where its credentials are updated": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_links_an_api_key_provider_to_the_connections_page_where_its_credentials_are_updated"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::BankReconnectEmail > it links an Enable Banking connection straight to its reconnect flow": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_links_an_enable_banking_connection_straight_to_its_reconnect_flow"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::BankReconnectEmail > it names every bank and gives each its own button when several broke": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_names_every_bank_and_gives_each_its_own_button_when_several_broke"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::BankReconnectEmail > it says the bank is still not syncing in the follow-up": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_says_the_bank_is_still_not_syncing_in_the_follow_up"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::SendBankReconnectEmailJob > it bundles every bank of a user due at the same step into one email": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_bundles_every_bank_of_a_user_due_at_the_same_step_into_one_email"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::SendBankReconnectEmailJob > it does not send once the user has disconnected the bank": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_does_not_send_once_the_user_has_disconnected_the_bank"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::SendBankReconnectEmailJob > it does not send once the user has reconnected": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_does_not_send_once_the_user_has_reconnected"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::SendBankReconnectEmailJob > it leaves out a bank already reminded at this step and sends about the rest": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_out_a_bank_already_reminded_at_this_step_and_sends_about_the_rest"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::SendBankReconnectEmailJob > it only reaches users whose plan lets them reconnect": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_only_reaches_users_whose_plan_lets_them_reconnect"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::SendBankReconnectEmailJob > it reminds again when the connection breaks a second time": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_reminds_again_when_the_connection_breaks_a_second_time"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::SendBankReconnectEmailJob > it sends one email covering banks at different steps, worded as a follow-up": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_sends_one_email_covering_banks_at_different_steps_worded_as_a_follow_up"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::SendBankReconnectEmailJob > it sends the email and logs it keyed on the connection, the breakage and the step": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_sends_the_email_and_logs_it_keyed_on_the_connection_the_breakage_and_the_step"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::broken_at > it is cleared once the connection works again": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_connection_keeps_when_it_first_broke_until_it_works_again"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::broken_at > it is stamped when the connection stops working and kept while it stays broken": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_connection_keeps_when_it_first_broke_until_it_works_again"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::broken_at > it survives a reconnect the user started and abandoned at the bank": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_connection_keeps_when_it_first_broke_until_it_works_again"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::email:bank-reconnect > it does nothing when drip emails are disabled": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_does_nothing_when_drip_emails_are_disabled"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::email:bank-reconnect > it keeps reminding about a connection whose reconnect was left at the bank": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_keeps_reminding_about_a_connection_whose_reconnect_was_left_at_the_bank"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::email:bank-reconnect > it leaves alone a bank the user already connected afresh": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_alone_a_bank_the_user_already_connected_afresh"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::email:bank-reconnect > it leaves alone an errored connection the scheduled sync is still retrying": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_alone_an_errored_connection_the_scheduled_sync_is_still_retrying"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::email:bank-reconnect > it leaves the shared demo account out of it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_the_shared_demo_account_out_of_it"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::email:bank-reconnect > it queues the reminder for each step once its day has come": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_queues_the_reminder_for_each_step_once_its_day_has_come"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::email:bank-reconnect > it reminds about an errored connection that ran out of retries": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_reminds_about_an_errored_connection_that_ran_out_of_retries"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::email:bank-reconnect > it sends each step once however many days the command runs": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_sends_each_step_once_however_many_days_the_command_runs"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::email:bank-reconnect > it sends nothing before the first step or after the last window": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_sends_nothing_before_the_first_step_or_after_the_last_window"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::email:bank-reconnect > it still reminds when the active connection is to a different bank": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_still_reminds_when_the_active_connection_is_to_a_different_bank"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::email:bank-reconnect-backfill > it counts without sending on a dry run": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_counts_without_sending_on_a_dry_run"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::email:bank-reconnect-backfill > it sends the last step to connections broken for longer than it, once": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_sends_the_last_step_to_connections_broken_for_longer_than_it_once"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::email:bank-reconnect-backfill > it skips a connection the daily run already reminded at the last step": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_skips_a_connection_the_daily_run_already_reminded_at_the_last_step"
+    },
+    "tests/Feature/Console/SendBankReconnectEmailsCommandTest.php::it is part of email:test": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_is_part_of_email_test"
+    },
     "tests/Feature/Console/SendConnectionExpiringEmailsCommandTest.php::it does not send once the user has already renewed the consent": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -9024,8 +9174,8 @@
     },
     "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::our credentials being refused is reported, once an hour however many connections hit it": {
         "class": "in-process",
-        "reason": "covered by another test: rust/src/services/error_tracking.rs; same limit, per process",
-        "covered_by": "services::error_tracking::tests::our_credentials_refused_are_reported_once_an_hour_by_status_and_endpoint"
+        "reason": "covered by another test: rust/tests/error_tracking.rs",
+        "covered_by": "our_credentials_refused_are_sent_once_an_hour_by_status_and_endpoint"
     },
     "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::our credentials refused on every call leave the connection retrying quietly and tell us, not the user": {
         "class": "in-process",
