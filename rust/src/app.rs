@@ -2,6 +2,7 @@ use std::error::Error;
 
 use laravel::cookie::EncryptCookies;
 use laravel::foundation::ApplicationBuilder;
+use laravel::head::Head;
 use laravel::http::layer;
 use laravel::http::middleware::{LimitBody, Timeout, TokenMismatch};
 use laravel::time::ToSpan;
@@ -89,6 +90,11 @@ pub fn configure() -> ApplicationBuilder {
                 .extend(config::mail::GUARDED, |_app, mailer| async move {
                     Ok(mailer.settings::<transport::Guarded>()?.clone())
                 });
+        })
+        .with_head(|head, _| {
+            // The pages name themselves, in React and in the root view. A title of the framework's own
+            // (the app's name) would take the place of the one the SSR server renders.
+            head.defaults(Head::new().exact_title(""));
         })
         .with_views(|views, _| {
             views.namespace("rust", "rust/resources/views");

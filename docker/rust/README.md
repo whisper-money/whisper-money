@@ -17,7 +17,6 @@ Sentry arguments and the `sentry_auth_token` secret are the ones of `Dockerfile.
 Don't swap the images while these are missing from Rust. Each list is in the code, and shrinks as
 they're ported:
 
-- pages, the landing page `/` among them: "Still to port" in `rust/src/services/wayfinder/routes.rs`;
 - MCP tools: `tools::ALL` in `rust/src/mcp`, see "MCP server" in `rust/README.md`;
 - scheduled commands: the table under "The schedule" in `rust/README.md`.
 

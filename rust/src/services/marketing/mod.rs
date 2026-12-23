@@ -6,6 +6,9 @@
 pub mod agent_markdown;
 pub mod comparison_pages;
 pub mod integrations_page;
+mod popular_banks;
+
+pub use popular_banks::popular_banks;
 
 use std::sync::LazyLock;
 

@@ -40,6 +40,9 @@ pub fn app() -> MiddlewareGroup {
 }
 
 pub fn routes(route: &mut Router) {
+    route.get("/", pages::home);
+    route.get("/.well-known/openai-apps-challenge", pages::openai_apps_challenge);
+    route.get("/design-system", pages::design_system);
     // @parity route:GET /privacy
     route.get("/privacy", pages::privacy);
     // @parity route:GET /terms
@@ -109,7 +112,8 @@ pub fn routes(route: &mut Router) {
         route.post("/user/confirm-password", password_confirmation::store);
         route.get("/user/confirmed-password-status", password_confirmation::show);
 
-        route.get("/settings", settings::appearance::index);
+        route.any("/settings", settings::appearance::index);
+        route.any("/settings/budgets", budgets::from_settings);
         route.get("/settings/appearance", settings::appearance::edit);
         route.get("/settings/account", settings::profile::account);
         route.get("/settings/profile", settings::profile::edit);

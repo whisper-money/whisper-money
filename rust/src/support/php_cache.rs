@@ -163,7 +163,28 @@ impl PhpValues {
             .filter(Value::is_object))
     }
 
-    /// `Cache::put($key, $value, $ttl)` of an array by string key.
+    /// `Cache::get($key)` of a list, whatever it nests: none as in [`Self::string`].
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be read.
+    pub async fn list(&self, key: &str) -> laravel::Result<Option<Vec<Value>>> {
+        let value = self
+            .store
+            .get(&self.key(key))
+            .await?
+            .as_deref()
+            .and_then(unserialize_value);
+
+        Ok(match value {
+            Some(Value::Array(values)) => Some(values),
+            // How an empty list reads: PHP writes it as it writes an empty array by string key.
+            Some(Value::Object(values)) if values.is_empty() => Some(Vec::new()),
+            _ => None,
+        })
+    }
+
+    /// `Cache::put($key, $value, $ttl)` of a list or an array by string key.
     ///
     /// # Errors
     ///
