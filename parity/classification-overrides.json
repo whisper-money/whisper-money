@@ -2394,7 +2394,7 @@
     },
     "tests/Feature/Console/CheckBankLogosCommandTest.php::command does not follow redirects from a logo host": {
         "class": "in-process",
-        "reason": "ported to cargo test, over a real socket as the HTTP fake never follows a redirect",
+        "reason": "ported to cargo test, over a real socket as the HTTP fake never follows a redirect; the logo cleared and the output: banks::checking_the_logos_does_what_php_does, whose hosts answer 302 too",
         "rust_port": "console::banks::tests::a_logo_hosts_redirect_is_not_followed"
     },
     "tests/Feature/Console/CheckBankLogosCommandTest.php::command does not send report when no broken logos are found": {
@@ -4800,7 +4800,7 @@
     "tests/Feature/Forecast/ForecastModelsTest.php::it keeps every forecast route behind the Forecast flag, and the recurring-charges ones open to every signed-in user (ForecastPageTest, ForecastEditingTest, RecurringChargesInTransactionsTest)": {
         "class": "in-process",
         "reason": "reads the PHP route table; ported to cargo test",
-        "rust_port": "every_forecast_route_is_behind_the_flag_and_the_recurring_charges_ones_are_not"
+        "rust_port": "every_forecast_route_is_behind_the_flag_and_the_recurring_charges_ones_only_need_a_login"
     },
     "tests/Feature/Forecast/ForecastModelsTest.php::it keeps one alert per account and month": {
         "class": "in-process",

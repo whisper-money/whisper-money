@@ -98,6 +98,14 @@ async fn account_failures_are_classified_as_the_sync_expects(_app: Application) 
             json!(["our credentials", 403, "OP"]),
         ),
         (
+            "a 400 that isn't the bank's",
+            status(
+                400,
+                json!({ "code": 400, "message": "Invalid request", "error": "VALIDATION_ERROR" }),
+            ),
+            json!(["request", 400, "OP"]),
+        ),
+        (
             "not json",
             http::response().status(400).body("<html>"),
             json!(["request", 400, "OP"]),
