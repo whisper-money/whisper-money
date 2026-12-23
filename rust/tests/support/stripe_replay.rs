@@ -8,13 +8,18 @@ use serde_json::{Value, json};
 
 /// Stripe giving the answers PHP got, in order.
 pub fn stripe_answering(sent: &Value) -> http::HttpFake {
+    stripe_answering_after(http::fake(), sent)
+}
+
+/// [`stripe_answering`] for every request the handlers `fake` already has don't take.
+pub fn stripe_answering_after(fake: http::HttpFake, sent: &Value) -> http::HttpFake {
     let mut answers = http::sequence();
     for request in sent.as_array().expect("requests") {
         let status = u16::try_from(request["answer"]["status"].as_u64().expect("a status")).expect("a status");
         answers = answers.push(http::response().status(status).json(request["answer"]["json"].clone()));
     }
 
-    http::fake().with("*", answers.when_empty(http::response().status(418).json(json!({}))))
+    fake.with("*", answers.when_empty(http::response().status(418).json(json!({}))))
 }
 
 /// A request as the fixture records it. A write PHP sends once carries no idempotency key here.

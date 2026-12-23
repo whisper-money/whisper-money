@@ -53042,9 +53042,11 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/daily_stats.rs; random signups and subscriptions, with the requests to Stripe and the report posted compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "daily_stats::the_daily_report_matches_php_over_random_days"
     },
     {
         "id": "tests/Feature/SendDailyStatsReportCommandTest.php::prints to the console without posting when --no-discord is set",
@@ -53056,9 +53058,11 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/daily_stats.rs; runs with --no-discord, the output compared and nothing posted"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "daily_stats::the_daily_report_matches_php_over_random_days"
     },
     {
         "id": "tests/Feature/SendDailyStatsReportCommandTest.php::reports zero new users when none were created yesterday",
@@ -53070,9 +53074,11 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/daily_stats.rs; days without signups among the random ones"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "daily_stats::the_daily_report_matches_php_over_random_days"
     },
     {
         "id": "tests/Feature/SendDailyStatsReportCommandTest.php::total reflects users at end of yesterday and excludes users created today",
@@ -53084,9 +53090,11 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/daily_stats.rs; signups a second either side of both midnights in Madrid, clock changes included"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "daily_stats::the_daily_report_matches_php_over_random_days"
     },
     {
         "id": "tests/Feature/SendStuckCohortReportCommandTest.php::it counts onboarded banked users without a valid subscription as stuck",

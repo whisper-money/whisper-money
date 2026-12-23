@@ -344,7 +344,7 @@ without overlapping for 60 minutes),
 `achievements:sweep` (04:30 Madrid), `banking:health --email` (09:30 Madrid), `email:inactive-no-bank` (09:45 Madrid), `email:inactive-banked`
 (09:47 Madrid), `email:connection-expiring` (09:50 Madrid), `email:paywall-follow-up` (10:00 Madrid),
 `email:ai-consent-follow-up` (10:15 Madrid),
-`stats:ai-cohort-report` (1st of the month, 09:00 Madrid), `email:user-emails-report` (1st of the month, 09:05
+`stats:daily-report` (09:00 Madrid), `stats:ai-cohort-report` (1st of the month, 09:00 Madrid), `email:user-emails-report` (1st of the month, 09:05
 Madrid), `banking:sync` (every six hours), `banks:check-logos` (weekly), `banking:cancel-free-enablebanking`
 (last day of the month, 18:00) and `email:monthly-summary` (hourly) are ported; the others aren't yet:
 
@@ -356,7 +356,6 @@ Madrid), `banking:sync` (every six hours), `banks:check-logos` (weekly), `bankin
 | `loans:generate-balances` | 1st of the month, 00:00 | E6 |
 | `email:subscription-resuming` | 09:55 Madrid | D6 |
 | `email:payment-failed-reminders` | 10:05 Madrid | D6 |
-| `stats:daily-report` | 09:00 Madrid | E9 |
 | `newsletters:send-scheduled` | every minute, without overlapping | E4 |
 | `model:prune` (`Import`) | 04:45 Madrid | D1 |
 | `model:prune` (`ApiRequest`) | 04:50 Madrid | D7 |
