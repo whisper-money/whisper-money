@@ -27,6 +27,7 @@ pub mod php_output;
 pub mod prune;
 pub mod resend;
 pub mod savings_goals;
+pub mod schema;
 pub mod stats;
 pub mod update_emails;
 pub mod usage_stats;

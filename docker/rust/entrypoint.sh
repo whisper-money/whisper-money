@@ -23,6 +23,16 @@ esac
 [ "${CACHE_STORE:-}" = database ] || fail "CACHE_STORE must be database: the server, the workers and the scheduler share their locks there."
 [ "${QUEUE_CONNECTION:-}" = database ] || fail "QUEUE_CONNECTION must be database: it's the queue the workers read."
 
+# What this container does besides serving the web. supervisord.conf reads the last two. Only `true`
+# and `false`, so a typo can't migrate a database it mustn't.
+export RUN_MIGRATIONS="${RUN_MIGRATIONS:-true}" RUN_WORKERS="${RUN_WORKERS:-true}" RUN_SCHEDULER="${RUN_SCHEDULER:-true}"
+for switch in RUN_MIGRATIONS RUN_WORKERS RUN_SCHEDULER; do
+    case "${!switch}" in
+        true | false) ;;
+        *) fail "$switch=${!switch} must be true or false." ;;
+    esac
+done
+
 storage=/app/storage
 mkdir -p $storage/app/public $storage/app/private $storage/framework/sessions $storage/logs
 
@@ -50,14 +60,21 @@ done
 
 echo "Waiting for the database..."
 for attempt in $(seq 30); do
-    if error=$(app migrate:status 2>&1); then
+    if status=$(app migrate:status 2>&1); then
         break
     fi
-    [ "$attempt" -lt 30 ] || fail "The database didn't answer: $error"
+    [ "$attempt" -lt 30 ] || fail "The database didn't answer: $status"
     sleep 2
 done
 
-echo "Running migrations..."
-app migrate --force
+if [ "$RUN_MIGRATIONS" = true ]; then
+    echo "Running migrations..."
+    app migrate --force
+else
+    echo "Checking the schema (RUN_MIGRATIONS=false)..."
+    # `schema:check` compares PHP's migrations; `migrate:status` lists Rust's own.
+    app schema:check && [[ "$status" != *pending* ]] \
+        || fail "The database lacks migrations this image needs, and RUN_MIGRATIONS=false. Migrate it first, from the app that owns it."
+fi
 
 exec supervisord -c /etc/supervisor/supervisord.conf
