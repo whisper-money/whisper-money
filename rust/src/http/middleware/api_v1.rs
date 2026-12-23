@@ -16,10 +16,11 @@ use sha1::{Digest, Sha1};
 
 use crate::config::accounts::Accounts;
 use crate::config::cors::EXPOSED_HEADERS_AS_CONFIGURED;
-use crate::enums::ApiCredential;
+use crate::enums::{ApiCredential, OAuthScope};
 use crate::http::api_v1::{ApiV1Error, TOO_MANY_ATTEMPTS};
 use crate::http::current_user;
 use crate::models::{ApiRequest, PersonalAccessToken, User};
+use crate::services::oauth::access_token::AccessToken;
 use crate::support;
 use crate::support::rate_limiter::{self, Hit};
 
@@ -61,35 +62,56 @@ pub async fn throttle_api_requests_by_ip(request: Request, next: Next) -> larave
     Ok(next.run(request).await)
 }
 
-/// `AuthenticateApiRequest`: a bearer Sanctum personal access token carrying `api:read`, plus
-/// `api:write` for any method but `GET`, `HEAD` and `OPTIONS`. A session never authenticates
-/// here, nor does an MCP or wildcard token.
-///
-/// Partial: Passport OAuth access tokens (`api:use`) wait for the OAuth server (D8).
+/// `AuthenticateApiRequest`: a bearer token, either a Sanctum personal access token carrying
+/// `api:read`, plus `api:write` for any method but `GET`, `HEAD` and `OPTIONS`, or an OAuth access
+/// token carrying `api:use`, which reads and writes. A session never authenticates here, nor does
+/// an MCP or wildcard token.
 #[middleware]
 pub async fn authenticate_api_request(mut request: Request, next: Next) -> laravel::Result<Response> {
-    let Some((mut token, user)) = personal_access_token(request.bearer_token()).await? else {
+    let Some(caller) = caller(&request).await? else {
         return Err(ApiV1Error::unauthenticated("Unauthenticated."));
     };
-
-    token.touch_last_used().await?;
-    authorize_personal_access_token(request.method(), &token)?;
-
-    request.extensions_mut().insert(ApiCaller {
-        user,
-        credential: ApiCredential::PersonalAccessToken,
-        oauth_client_id: None,
-    });
+    request.extensions_mut().insert(caller);
 
     Authenticate::via::<ApiTokens>().handle(request, next).await
 }
 
-/// The live token the bearer names, with its owner.
-async fn personal_access_token(bearer: Option<&str>) -> laravel::Result<Option<(PersonalAccessToken, User)>> {
-    let Some(token) = bearer else {
+/// Who the request's bearer token authenticates, once it may make the request.
+async fn caller(request: &Request) -> laravel::Result<Option<ApiCaller>> {
+    let Some(bearer) = request.bearer_token() else {
         return Ok(None);
     };
-    let Some(token) = PersonalAccessToken::find_token(token)
+
+    if let Some((mut token, user)) = personal_access_token(bearer).await? {
+        token.touch_last_used().await?;
+        authorize_personal_access_token(request.method(), &token)?;
+
+        return Ok(Some(ApiCaller {
+            user,
+            credential: ApiCredential::PersonalAccessToken,
+            oauth_client_id: None,
+        }));
+    }
+
+    let Some(token) = AccessToken::authenticate(bearer).await? else {
+        return Ok(None);
+    };
+    if !token.has_scope(OAuthScope::Api) || token.has_scope(OAuthScope::Mcp) {
+        return Err(ApiV1Error::insufficient_scope(
+            "This access token was not granted the api:use scope.",
+        ));
+    }
+
+    Ok(Some(ApiCaller {
+        user: token.user,
+        credential: ApiCredential::OAuth,
+        oauth_client_id: Some(token.client_id),
+    }))
+}
+
+/// The live personal access token the bearer names, with its owner.
+async fn personal_access_token(bearer: &str) -> laravel::Result<Option<(PersonalAccessToken, User)>> {
+    let Some(token) = PersonalAccessToken::find_token(bearer)
         .await?
         .filter(|token| !token.is_expired())
     else {
@@ -186,7 +208,7 @@ pub async fn throttle_api_spec(request: Request, next: Next) -> laravel::Result<
 /// A `throttle` of `limit` requests a minute on `key`, in PHP's fixed window: `X-RateLimit-Limit`
 /// and `X-RateLimit-Remaining` on the answer, plus `Retry-After` and `X-RateLimit-Reset` once
 /// exhausted.
-async fn throttled(key: &str, limit: u64, request: Request, next: Next) -> laravel::Result<Response> {
+pub(super) async fn throttled(key: &str, limit: u64, request: Request, next: Next) -> laravel::Result<Response> {
     match rate_limiter::attempt(key, limit, MINUTE).await? {
         Hit::Throttled { retry_after, reset_at } => Err(too_many_attempts()
             .with_header("x-ratelimit-limit", limit.to_string())

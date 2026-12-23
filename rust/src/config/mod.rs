@@ -10,6 +10,7 @@ mod database;
 pub mod full_import;
 pub mod mail;
 pub mod monthly_summary;
+pub mod oauth;
 pub mod passwords;
 pub mod proxies;
 pub mod queue;

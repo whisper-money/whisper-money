@@ -3,7 +3,7 @@ use crate::http::handlers::translate;
 /// The OAuth scopes Passport hands out, one per surface: `mcp:use` opens `/mcp/oauth`, `api:use`
 /// opens `/api/v1`.
 // @parity enum:App\Enums\OAuthScope partial
-// Partial: registering the scopes, the consent screen's checks (`spansSurfaces`, `fromRequested`,
+// Partial: the consent screen's checks (`spansSurfaces`, `fromRequested`,
 // `approvalRefusalFor`) and `description()` wait for the OAuth server (D8).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OAuthScope {
@@ -12,7 +12,7 @@ pub enum OAuthScope {
 }
 
 impl OAuthScope {
-    const ALL: [Self; 2] = [Self::Mcp, Self::Api];
+    pub const ALL: [Self; 2] = [Self::Mcp, Self::Api];
 
     #[must_use]
     pub const fn value(self) -> &'static str {

@@ -27,6 +27,8 @@ trait RunsAgainstParityTarget
 
     private ?RustTestState $rustTestState = null;
 
+    private ?PassportBearer $passportBearer = null;
+
     /**
      * Skips a test `parity/tests.json` doesn't call portable. Runs before the application boots,
      * so a skipped test costs no database work.
@@ -162,6 +164,12 @@ trait RunsAgainstParityTarget
             array_replace($this->serverVariables, $server), $content,
         );
 
+        $passportHeader = ($this->passportBearer ??= new PassportBearer)->header();
+
+        if ($passportHeader !== null && ! $request->headers->has('Authorization')) {
+            $request->headers->set('Authorization', $passportHeader);
+        }
+
         $this->rustTestState?->beforeRequest();
         $this->forgetRustLoginAfterLogout();
 
@@ -296,6 +304,7 @@ trait RunsAgainstParityTarget
             'QUEUE_CONNECTION' => 'sync',
             'MAIL_MAILER' => 'log',
             'BCRYPT_ROUNDS' => '4',
+            'PASSPORT_PUBLIC_KEY' => (string) config('passport.public_key'),
             'INERTIA_SSR' => 'false',
         ];
     }

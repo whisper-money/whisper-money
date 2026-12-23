@@ -101,6 +101,22 @@ Two-factor carries over in both directions, so nobody sets it up again at the cu
 - **The QR code** encodes the same `otpauth://` URL as Fortify's; its SVG markup differs from
   BaconQrCode's (one path, same size and colours).
 
+### OAuth access tokens
+
+Apps that sign in with OAuth (Claude, ChatGPT, API clients) keep their tokens across the cutover:
+Rust reads Passport's tables (`oauth_access_tokens`, `oauth_clients`) and verifies its tokens, RS256
+JWTs, with the same key: `PASSPORT_PUBLIC_KEY` or `storage/oauth-public.key` under `APP_BASE_PATH`.
+Both backends must have the same key pair, or every token is refused. The key is read when a token
+arrives, not at boot, and one that can't be read is a `500` for OAuth clients only: before the
+cutover, check that the Rust process can read it (`docker/entrypoint.sh` leaves the file with mode
+`600`) by calling `/api/v1` with a live OAuth token. `src/services/oauth/` holds the
+code, and `tests/oauth_access_tokens_parity.rs` checks it against tokens Passport minted.
+
+A token with `api:use` alone opens `/api/v1`, and one with `mcp:use` opens `/mcp/oauth`, which
+answers `501` past the token check until the MCP server is ported. The discovery documents
+(`/.well-known/oauth-*`) are served; issuing tokens (`/oauth/authorize`, `/oauth/token`) and
+registering clients (`/oauth/register`) are still PHP's.
+
 ## Exchange rates
 
 `src/services/exchange_rates.rs` converts money between currencies as `ExchangeRateService`
@@ -485,7 +501,8 @@ What the driver (`tests/Support/Parity/`) does in rust mode:
   PHP app's `APP_URL`, so `assertRedirect()` compares like with like.
 - **Sessions.** Each test starts with an empty cookie jar and a reset server (`/_test/reset`).
   `actingAs()` and `be()` call `/_test/login-as` and keep the session cookie it
-  sets; only the session guard is supported. The server runs with the PHP app's `APP_KEY`, so the
+  sets; only the session guard is supported. `Passport::actingAs()` is too: the driver issues the
+  access token it stands for (its row and a signed JWT) and sends it as the bearer. The server runs with the PHP app's `APP_KEY`, so the
   driver opens the session cookie after each response and copies it into the PHP session store:
   `assertSessionHas()` and `assertSessionHasErrors()` read what Rust stored. What a test puts in
   the PHP session itself (`withSession()`, `session([...])`) never reaches Rust and is replaced by

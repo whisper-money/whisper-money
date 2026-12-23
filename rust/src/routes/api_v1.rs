@@ -140,8 +140,7 @@ const ENDPOINTS: &[(&str, &str, &str)] = &[
 ];
 
 /// The `api-v1` middleware group, in PHP's order.
-// @parity middleware:group:api-v1 partial
-// Partial: OAuth bearer tokens (D8).
+// @parity middleware:group:api-v1
 pub fn group() -> MiddlewareGroup {
     MiddlewareGroup::new()
         .with(reject_malformed_api_ids)
