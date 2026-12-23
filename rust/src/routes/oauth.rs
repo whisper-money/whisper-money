@@ -4,8 +4,8 @@
 use laravel::prelude::*;
 
 use crate::http::handlers::mcp;
-use crate::http::handlers::oauth::discovery;
-use crate::http::middleware::{authenticate_mcp_oauth, throttle_mcp};
+use crate::http::handlers::oauth::{discovery, token};
+use crate::http::middleware::{authenticate_mcp_oauth, deny_framing, throttle_by_ip, throttle_mcp};
 
 pub fn routes(route: &mut Router) {
     #[cfg(feature = "test-hooks")]
@@ -30,6 +30,11 @@ fn endpoints(route: &mut Router) {
         "/.well-known/oauth-authorization-server/{*path}",
         discovery::authorization_server,
     );
+
+    route
+        .post("/oauth/token", token::store)
+        .middleware(deny_framing)
+        .middleware(throttle_by_ip);
 
     route
         .post("/mcp/oauth", mcp::store)

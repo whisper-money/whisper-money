@@ -2,9 +2,10 @@
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use ring::signature::{RSA_PKCS1_2048_8192_SHA256, UnparsedPublicKey};
+use ring::signature::{RSA_PKCS1_2048_8192_SHA256, RsaKeyPair, UnparsedPublicKey};
 
 use crate::config::oauth::OAuth;
+use crate::support::rs256::{self, der_of};
 
 /// The DER of `AlgorithmIdentifier { rsaEncryption, NULL }`'s contents.
 const RSA_ENCRYPTION: &[u8] = &[
@@ -19,29 +20,58 @@ const BIT_STRING: u8 = 0x03;
 ///
 /// Fails when no key is configured or it isn't an RSA public key.
 pub fn public_key() -> laravel::Result<UnparsedPublicKey<Vec<u8>>> {
-    let config = laravel::config();
-    let configured = config.section::<OAuth>().public_key.clone().unwrap_or_default();
-    let pem = if configured.is_empty() {
-        std::fs::read_to_string(config.app.storage_path("oauth-public.key"))
-            .map_err(|error| laravel::Error::msg(format!("The OAuth public key can't be read: {error}")))?
-    } else {
-        configured.replace("\\n", "\n")
-    };
+    let configured = laravel::config().section::<OAuth>().public_key.clone();
+    let pem = pem_of(configured, "oauth-public.key")?;
     let key =
         rsa_public_key(&pem).ok_or_else(|| laravel::Error::msg("The OAuth public key isn't an RSA key in PEM"))?;
 
     Ok(UnparsedPublicKey::new(&RSA_PKCS1_2048_8192_SHA256, key))
 }
 
+/// The RS256 key access tokens are signed with: `PassportServiceProvider::makeCryptKey('private')`.
+///
+/// # Errors
+///
+/// Fails when no key is configured or it isn't an RSA private key.
+pub fn private_key() -> laravel::Result<RsaKeyPair> {
+    let configured = laravel::config().section::<OAuth>().private_key.clone();
+    let pem = pem_of(configured, "oauth-private.key")?;
+
+    rs256::private_key(&pem).ok_or_else(|| laravel::Error::msg("The OAuth private key isn't an RSA key in PEM"))
+}
+
+/// The raw bytes of `APP_KEY`, which codes and refresh tokens are encrypted with.
+///
+/// # Errors
+///
+/// Fails when the app has no key.
+pub fn encryption_key() -> laravel::Result<Vec<u8>> {
+    let config = laravel::config();
+    let key = config.app.key.as_deref().unwrap_or_default();
+    let key = match key.strip_prefix("base64:") {
+        Some(encoded) => STANDARD.decode(encoded).unwrap_or_default(),
+        None => key.as_bytes().to_vec(),
+    };
+    if key.is_empty() {
+        return Err(laravel::Error::msg("The app has no encryption key"));
+    }
+
+    Ok(key)
+}
+
+/// A key's PEM: the configured one, or the file `passport:keys` wrote.
+fn pem_of(configured: Option<String>, file: &str) -> laravel::Result<String> {
+    match configured.filter(|key| !key.is_empty()) {
+        Some(key) => Ok(key.replace("\\n", "\n")),
+        None => std::fs::read_to_string(laravel::config().app.storage_path(file))
+            .map_err(|error| laravel::Error::msg(format!("The OAuth key {file} can't be read: {error}"))),
+    }
+}
+
 /// The PKCS#1 `RSAPublicKey` ring wants, out of a PEM `PUBLIC KEY` (which wraps it with its
 /// algorithm) or `RSA PUBLIC KEY` (which is it).
 fn rsa_public_key(pem: &str) -> Option<Vec<u8>> {
-    let base64: String = pem
-        .lines()
-        .map(str::trim)
-        .filter(|line| !line.starts_with("-----"))
-        .collect();
-    let der = STANDARD.decode(base64).ok()?;
+    let der = der_of(pem)?;
     if pem.contains("BEGIN RSA PUBLIC KEY") {
         return Some(der);
     }

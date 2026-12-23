@@ -2,8 +2,8 @@ use laravel::config::Section;
 
 use crate::parity;
 
-/// `config/passport.php` and the OAuth half of `config/mcp.php`: the key access tokens are verified
-/// with, and where the authorization server lives.
+/// `config/passport.php` and the OAuth half of `config/mcp.php`: the keys access tokens are signed
+/// and verified with, and where the authorization server lives.
 #[derive(Clone, Debug, Section)]
 pub struct OAuth {
     /// `passport.public_key`: the key itself, in PEM, its line breaks maybe written as `\n` (a path,
@@ -11,6 +11,9 @@ pub struct OAuth {
     /// `storage/oauth-public.key`, where `passport:keys` writes it.
     #[env("PASSPORT_PUBLIC_KEY")]
     pub public_key: Option<String>,
+    /// `passport.private_key`, given as the public one is, or read from `storage/oauth-private.key`.
+    #[env("PASSPORT_PRIVATE_KEY")]
+    pub private_key: Option<String>,
     /// `mcp.authorization_server`: the issuer, when it isn't the host the request was made to.
     #[env("MCP_AUTHORIZATION_SERVER")]
     pub authorization_server: Option<String>,

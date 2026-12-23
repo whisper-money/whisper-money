@@ -4312,8 +4312,10 @@ dependencies = [
 name = "whisper-money"
 version = "0.1.0"
 dependencies = [
+ "aes",
  "base64 0.22.1",
  "crc32fast",
+ "ctr",
  "getrandom 0.4.4",
  "hex",
  "hmac",

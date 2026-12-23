@@ -41,7 +41,7 @@ struct CampaignParameters {
 /// (`settings.billing.portal`).
 const OFF_SITE_DESTINATIONS: &[&str] = &["/oauth/authorize", "/settings/billing/portal"];
 
-/// Pages whose guests are sent to the login form even on a first visit: an OAuth authorization,
+/// Pages (so read with a `GET`) whose guests are sent to the login form even on a first visit: an OAuth authorization,
 /// an emailed import link and the billing links of the failed-payment emails, which only an existing
 /// account is ever sent (`passport.authorizations.authorize`, `onboarding.import-link.show`,
 /// `settings.billing`, `settings.billing.portal`).
@@ -65,7 +65,7 @@ const RETURNING_USER_COOKIE_DAYS: i64 = 365 * 5;
 pub async fn guest_redirect(request: &Request) -> laravel::Result<String> {
     let login_first = has_signed_in_before(request)
         || !Registration::current().await?.enabled
-        || LOGIN_FIRST_PATHS.iter().any(|path| request.resembles(path));
+        || (request.method().is_safe() && LOGIN_FIRST_PATHS.iter().any(|path| request.resembles(path)));
     let page = if login_first { "/login" } else { "/register" };
 
     let campaign: CampaignParameters = request.query().await?;

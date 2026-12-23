@@ -114,8 +114,17 @@ code, and `tests/oauth_access_tokens_parity.rs` checks it against tokens Passpor
 
 A token with `api:use` alone opens `/api/v1`, and one with `mcp:use` opens `/mcp/oauth`, which
 answers `501` past the token check until the MCP server is ported. The discovery documents
-(`/.well-known/oauth-*`) are served; issuing tokens (`/oauth/authorize`, `/oauth/token`) and
-registering clients (`/oauth/register`) are still PHP's.
+(`/.well-known/oauth-*`) are served; registering clients (`/oauth/register`) is still PHP's.
+
+`/oauth/authorize` and `/oauth/token` issue codes and tokens in Passport's own format, so a code or
+a refresh token from one backend works on the other. That takes the same private key
+(`PASSPORT_PRIVATE_KEY`, which holds the key itself, or `storage/oauth-private.key`) and the same
+`APP_KEY`, which encrypts both. Before the cutover, check them too, by refreshing on Rust's
+`/oauth/token` a token PHP issued: a wrong key only shows when an app connects or refreshes.
+A consent screen left open across the cutover has to be opened again: the pending request lives in
+the session, which each backend writes its own way. `tests/oauth_server_parity.rs` replays what PHP
+answered to random requests (`tests/fixtures/oauth-server-by-php.php` writes them), and checks that
+Rust writes the same bytes as PHP for the same payload.
 
 ## Exchange rates
 

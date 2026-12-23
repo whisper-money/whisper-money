@@ -26,13 +26,19 @@ pub async fn authenticate(request: Request, next: Next) -> laravel::Result<Respo
         return Ok(next.run(request).await);
     }
 
+    turn_away_guest(&request).await
+}
+
+/// What a guest gets where someone has to be signed in: how Laravel answers an
+/// `AuthenticationException`.
+pub async fn turn_away_guest(request: &Request) -> laravel::Result<Response> {
     if request.expects_json() {
         return Ok((StatusCode::UNAUTHORIZED, Json(json!({ "message": "Unauthenticated." }))).into_response());
     }
 
-    let to = auth_entry_point::guest_redirect(&request).await?;
+    let to = auth_entry_point::guest_redirect(request).await?;
 
-    redirect_guest(&request, to)
+    redirect_guest(request, to)
 }
 
 /// Lets only users who verified their email address through, sending the others to the notice
