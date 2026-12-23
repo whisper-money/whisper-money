@@ -8777,6 +8777,46 @@
         "reason": "ported to cargo test",
         "rust_port": "disconnecting_keeps_the_accounts_as_manual_and_revokes_the_session"
     },
+    "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::a bank asking for the user is still a transient fault": {
+        "class": "in-process",
+        "reason": "covered by another test: the run's outcome, state and mails against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::a non-final attempt refused with our credentials changes nothing on the connection yet": {
+        "class": "in-process",
+        "reason": "covered by another test: the run's outcome, state and mails against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::a transactions refusal on a session the bank no longer authorizes is the user's consent after all": {
+        "class": "in-process",
+        "reason": "covered by another test: the run's outcome, state and mails against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::an expired session still asks the user to reconnect": {
+        "class": "in-process",
+        "reason": "covered by another test: the run's outcome, state and mails against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::our credentials being refused is reported, once an hour however many connections hit it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/src/services/error_tracking.rs; same limit, per process",
+        "covered_by": "services::error_tracking::tests::our_credentials_refused_are_reported_once_an_hour_by_status_and_endpoint"
+    },
+    "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::our credentials refused on every call leave the connection retrying quietly and tell us, not the user": {
+        "class": "in-process",
+        "reason": "covered by another test: the run's outcome, state and mails against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::our credentials refused on the balances call alone do not expire the connection when the session cannot be read": {
+        "class": "in-process",
+        "reason": "covered by another test: the run's outcome, state and mails against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingAppAuthenticationTest.php::our credentials refused on the transactions call alone are not charged to the user": {
+        "class": "in-process",
+        "reason": "covered by another test: the run's outcome, state and mails against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
     "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a bank with no budget configured paginates to the end as before": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_parity.rs; banking-sync-by-php.php; json group.scenario.step 0.17.0 (page_budget null, 3+ pages)",
@@ -8836,6 +8876,11 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 67.0 (500 on first of 3, all balances and transactions requested)",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a 401 or 403 that names no session or bank reason is our credentials being rejected": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/enable_banking_provider.rs; the unnamed 401s and 403s",
+        "covered_by": "account_failures_are_classified_as_the_sync_expects"
     },
     "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a 422 the bank did not raise about the period stays an application error": {
         "class": "in-process",
@@ -9137,6 +9182,36 @@
         "reason": "ported to cargo test",
         "rust_port": "a_sync_skips_a_latam_subscribers_bank_but_not_their_direct_integrations"
     },
+    "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::a bank rejection the user does not hear about yet": {
+        "class": "in-process",
+        "reason": "covered by another test: connections a bank has rejected for hours and days, over several runs",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::a bank that keeps rejecting the connection for over a day hands it to the user and keeps retrying": {
+        "class": "in-process",
+        "reason": "covered by another test: connections a bank has rejected for hours and days, over several runs",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::a connection already parked for another reason keeps it": {
+        "class": "in-process",
+        "reason": "covered by another test: connections a bank has rejected for hours and days, over several runs",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::a sync that goes through after the flag brings the connection back": {
+        "class": "in-process",
+        "reason": "covered by another test: connections a bank has rejected for hours and days, over several runs",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::reconnecting clears the flag": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/open_banking_authorization.rs; the callback of a reconnect clears it",
+        "covered_by": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
+    },
+    "tests/Feature/OpenBanking/PersistentBankRejectionTest.php::the next rejection of a flagged connection does not email again": {
+        "class": "in-process",
+        "reason": "covered by another test: connections a bank has rejected for hours and days, over several runs",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
     "tests/Feature/OpenBanking/RecalculateHistoricalBalancesJobTest.php::the job does nothing for an account disconnected since it was queued": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -9147,9 +9222,84 @@
         "reason": "ported to cargo test",
         "rust_port": "the_job_walks_a_connected_account_but_not_one_disconnected_since"
     },
+    "tests/Feature/OpenBanking/RequireUserActionTest.php::a bank that keeps rejecting the connection hands it to the user without spending its retries": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_connections.rs; one mail per break",
+        "covered_by": "a_break_mails_the_owner_once_until_the_connection_works_again"
+    },
+    "tests/Feature/OpenBanking/RequireUserActionTest.php::a connection already waiting on the user is not emailed again": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_connections.rs; one mail per break",
+        "covered_by": "a_break_mails_the_owner_once_until_the_connection_works_again"
+    },
+    "tests/Feature/OpenBanking/RequireUserActionTest.php::a connection that broke before reasons were recorded reads its reason off its state": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_connections.rs; same states",
+        "covered_by": "a_connection_broken_before_reasons_were_recorded_reads_its_own_off_its_state"
+    },
+    "tests/Feature/OpenBanking/RequireUserActionTest.php::a connection that synced again is emailed when it breaks again": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_connections.rs; one mail per break",
+        "covered_by": "a_break_mails_the_owner_once_until_the_connection_works_again"
+    },
+    "tests/Feature/OpenBanking/RequireUserActionTest.php::a manual retry that fails again does not email a second time": {
+        "class": "in-process",
+        "reason": "mails from inside the PHP process; ported to cargo test",
+        "rust_port": "a_break_mails_the_owner_once_until_the_connection_works_again"
+    },
+    "tests/Feature/OpenBanking/RequireUserActionTest.php::a provider outage on the last scheduled retry tells the user nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: random retry budgets, failures and suppressed owners",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/RequireUserActionTest.php::a sync that spends the last scheduled retry hands the connection to the user": {
+        "class": "in-process",
+        "reason": "covered by another test: random retry budgets, failures and suppressed owners",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/RequireUserActionTest.php::the action asked of the user depends only on the provider": {
+        "class": "in-process",
+        "reason": "covered by another test: the mail for every reason, bank and API-key provider, in every language",
+        "covered_by": "banking_mails_render_as_php_renders_them"
+    },
+    "tests/Feature/OpenBanking/RequireUserActionTest.php::the email asks to reconnect a bank and to update the credentials of an api-key provider": {
+        "class": "in-process",
+        "reason": "covered by another test: the mail for every reason, bank and API-key provider, in every language",
+        "covered_by": "banking_mails_render_as_php_renders_them"
+    },
+    "tests/Feature/OpenBanking/RequireUserActionTest.php::the predicate and the query agree on which connections need the user": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/banking_connections.rs; both asserted per state",
+        "covered_by": "banking_connections_requiring_user_action"
+    },
+    "tests/Feature/OpenBanking/RequireUserActionTest.php::the state is set even when the owner cannot receive email": {
+        "class": "in-process",
+        "reason": "covered by another test: random retry budgets, failures and suppressed owners",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a balance call refused with an auth error expires a consent the session no longer authorizes": {
+        "class": "in-process",
+        "reason": "covered by another test: the same replies and earlier runs, against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a balance call refused with an auth error stays a warning while the session is not known to be gone": {
+        "class": "in-process",
+        "reason": "covered by another test: the same replies and earlier runs, against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a bank transaction the user moved forward does not shrink the next window": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 17.0 (source_date older than transaction_date)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a closed session still expires the connection": {
+        "class": "in-process",
+        "reason": "covered by another test: the same replies and earlier runs, against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a consent that served nothing for two days of scheduled runs is expired": {
+        "class": "in-process",
+        "reason": "covered by another test: the same replies and earlier runs, against PHP's",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a failing balance call does not fail the whole sync": {
@@ -9167,6 +9317,11 @@
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 4.0 (manual row newer than bank watermark; sent URL)",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a quiet account whose balances still work is not expired": {
+        "class": "in-process",
+        "reason": "covered by another test: the same replies and earlier runs, against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a rate limited balance call keeps the transactions and still backs off": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 345.1",
@@ -9175,6 +9330,21 @@
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a rate limited balance call stops asking for the remaining accounts": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 33.1 (fewer balance than transaction requests)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a rejected api key fails the job on its first attempt and emails the user": {
+        "class": "in-process",
+        "reason": "covered by another test: refused API keys on first and last attempts",
+        "covered_by": "running_the_sync_job_on_random_indexa_capital_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a run that served nothing is recorded as such and kept while the streak is short": {
+        "class": "in-process",
+        "reason": "covered by another test: the same replies and earlier runs, against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::an account the current session does not cover is unlinked instead of expiring the connection": {
+        "class": "in-process",
+        "reason": "covered by another test: the same replies and earlier runs, against PHP's",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::an account with bank transactions syncs from the watermark instead of a year back": {
@@ -9187,9 +9357,19 @@
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 26.0 (sent URL)",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::an enablebanking connection refused for a reason the bank does not name is not handed to the user": {
+        "class": "in-process",
+        "reason": "covered by another test: the same replies and earlier runs, against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::an expired session during the balance call is not swallowed": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 60.0 (status expired, no transactions request)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::an unlinked account does not hide a consent that serves nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: the same replies and earlier runs, against PHP's",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::binance first sync gets current balance immediately and dispatches historical job": {
@@ -9242,6 +9422,11 @@
         "reason": "ported to cargo test",
         "rust_port": "the_daily_digest_counts_each_banks_new_transactions_once_a_day"
     },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::does not email the user when the provider is down": {
+        "class": "in-process",
+        "reason": "covered by another test: the same replies and earlier runs, against PHP's",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::does not send email on first sync": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 33.0 (digests empty, cutoff set)",
@@ -9285,6 +9470,11 @@
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::mixed linked and new accounts in same connection": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 33.0 (derived only for the unlinked account)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::only an unbroken streak of scheduled runs expires the consent": {
+        "class": "in-process",
+        "reason": "covered by another test: the same replies and earlier runs, against PHP's",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::rate limit backoff honours Retry-After header": {

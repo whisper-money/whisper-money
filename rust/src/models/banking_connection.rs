@@ -1,14 +1,18 @@
 //! The `banking_connections` table: `App\Models\BankingConnection`.
 
 use laravel::crypt::Encrypted;
-use laravel::db::{self, Condition, col};
-use laravel::model::{BelongsTo, Draft, Faker, HasMany, HasOne, Hooks, IntoCreate, create, factory, model, update};
+use laravel::db::{self, Condition, FromRow, col};
+use laravel::model::{
+    BelongsTo, Changes, Draft, Faker, HasMany, HasOne, Hooks, IntoCreate, create, factory, model, update,
+};
 use laravel::str::Uuid;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::enums::{BankingConnectionStatus, BankingProvider, PlanFeature};
+use crate::enums::{
+    BankingConnectionActionReason, BankingConnectionStatus, BankingConnectionUserAction, BankingProvider, PlanFeature,
+};
 use crate::models::concerns::{self, BelongsToSpace, SoftDeletes};
 use crate::models::{Account, BankingSyncLog, Space, User, php_date};
 
@@ -19,6 +23,10 @@ pub const EXPIRY_WARNING_DAYS: i64 = 7;
 /// How many failed scheduled syncs in a row an errored connection gets before it waits for the
 /// user (`SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES`).
 pub const MAX_SCHEDULED_RETRIES: u8 = 3;
+
+/// How long a broken connection the user started reconnecting may stay Pending before it counts as
+/// broken again. Nothing else writes a Pending connection, so `updated_at` is when it started.
+pub const ABANDONED_RECONNECT_GRACE_MINUTES: i64 = 5;
 
 /// A row of `banking_connections`: a user's link to a bank or broker through a provider.
 ///
@@ -60,6 +68,13 @@ pub struct BankingConnection {
     pub rate_limited_until: Option<Timestamp>,
     #[default]
     pub consecutive_sync_failures: u8,
+    /// When the connection stopped working, until it syncs again: kept by the hooks below.
+    #[serde(serialize_with = "php_date::serialize")]
+    pub broken_at: Option<Timestamp>,
+    /// Read through [`BankingConnection::required_action_reason`], which also covers a lapsed
+    /// consent the sync hasn't flagged yet.
+    #[serde(skip)]
+    pub action_required_reason: Option<BankingConnectionActionReason>,
     #[serde(skip)]
     pub pending_accounts_data: Option<Value>,
     #[serde(serialize_with = "php_date::serialize")]
@@ -85,8 +100,37 @@ pub struct BankingConnection {
 
 impl Hooks for BankingConnection {
     async fn creating(draft: &mut Draft<Self>) -> laravel::Result<()> {
+        if draft.get(Self::status).is_some_and(|status| is_broken(*status))
+            && draft.get(Self::broken_at).copied().flatten().is_none()
+        {
+            draft.set(Self::broken_at, Some(laravel::now().timestamp()));
+        }
+
         concerns::fill_default_space(draft).await
     }
+
+    /// `broken_at` is the clock the reconnect reminders run on: an Expired connection that turns
+    /// Error (or back) keeps its first stamp, and so does a reconnect abandoned at the bank.
+    async fn updating(&mut self, changes: &Changes<Self>) -> laravel::Result<()> {
+        if !changes.has(Self::status) {
+            return Ok(());
+        }
+        if is_broken(self.status) {
+            self.broken_at.get_or_insert_with(|| laravel::now().timestamp());
+        } else if self.is_active() {
+            self.broken_at = None;
+        }
+
+        Ok(())
+    }
+}
+
+/// Whether the status says the connection stopped working: its consent expired or its syncs fail.
+fn is_broken(status: BankingConnectionStatus) -> bool {
+    matches!(
+        status,
+        BankingConnectionStatus::Expired | BankingConnectionStatus::Error
+    )
 }
 
 impl BelongsToSpace for BankingConnection {
@@ -151,6 +195,75 @@ pub struct LogContext<'a> {
     pub aspsp_country: &'a str,
 }
 
+/// What tells whether a connection needs its owner. The pages that show it on every visit read these
+/// columns alone, since loading the model decrypts the connection's credentials.
+#[derive(Clone, Debug, FromRow)]
+pub struct ConnectionHealth {
+    pub id: Uuid,
+    pub aspsp_name: String,
+    pub provider: BankingProvider,
+    pub status: BankingConnectionStatus,
+    pub valid_until: Option<Timestamp>,
+    pub consecutive_sync_failures: u8,
+    pub action_required_reason: Option<BankingConnectionActionReason>,
+    pub broken_at: Option<Timestamp>,
+    pub updated_at: Option<Timestamp>,
+}
+
+impl ConnectionHealth {
+    /// Whether the connection stopped syncing until its owner reconnects it or updates its
+    /// credentials. Must agree with [`BankingConnection::requiring_user_action`].
+    #[must_use]
+    pub fn requires_user_action(&self) -> bool {
+        match self.status {
+            BankingConnectionStatus::Expired => true,
+            BankingConnectionStatus::Error => {
+                self.consecutive_sync_failures >= MAX_SCHEDULED_RETRIES
+                    || self.consent_ran_out()
+                    || self.action_required_reason.is_some_and(|reason| {
+                        BankingConnectionActionReason::STAYING_IN_SCHEDULED_ROTATION.contains(&reason)
+                    })
+            }
+            BankingConnectionStatus::Active => self.consent_ran_out(),
+            BankingConnectionStatus::Pending => {
+                self.broken_at.is_some()
+                    && self
+                        .updated_at
+                        .is_some_and(|updated_at| updated_at <= reconnect_abandoned_before())
+            }
+            BankingConnectionStatus::AwaitingMapping | BankingConnectionStatus::Revoked => false,
+        }
+    }
+
+    /// Why the connection needs its owner, or `None` when it doesn't (`actionRequiredReason()`):
+    /// what the sync recorded, or what the state implies for one that broke before it did.
+    #[must_use]
+    pub fn required_action_reason(&self) -> Option<BankingConnectionActionReason> {
+        if !self.requires_user_action() {
+            return None;
+        }
+
+        Some(self.action_required_reason.unwrap_or_else(|| {
+            if self.status != BankingConnectionStatus::Error || self.consent_ran_out() {
+                BankingConnectionActionReason::ConsentExpired
+            } else if self.consecutive_sync_failures > MAX_SCHEDULED_RETRIES {
+                // An auth failure parks the connection one past the budget.
+                BankingConnectionActionReason::AuthFailed
+            } else {
+                BankingConnectionActionReason::SyncKeepsFailing
+            }
+        }))
+    }
+
+    /// An Enable Banking consent at or past its `valid_until`.
+    fn consent_ran_out(&self) -> bool {
+        self.provider == BankingProvider::EnableBanking
+            && self
+                .valid_until
+                .is_some_and(|valid_until| valid_until <= laravel::now().timestamp())
+    }
+}
+
 impl SoftDeletes for BankingConnection {
     const DELETED_AT: laravel::model::Column<Self, Option<Timestamp>> = Self::deleted_at;
 }
@@ -193,17 +306,23 @@ impl BankingConnection {
             & Self::valid_until.le(laravel::now().timestamp())
     }
 
-    /// Connections that stopped syncing for good until the user acts: expired ones (flagged, or an
-    /// Enable Banking consent past its `valid_until` the sync hasn't flagged yet) and errored ones
-    /// out of their retry budget.
+    /// Connections that stopped syncing until the user acts, the query twin of
+    /// [`ConnectionHealth::requires_user_action`]: expired ones (flagged, or an Enable Banking consent past its
+    /// `valid_until` the sync hasn't flagged yet), errored ones out of their retry budget or carrying
+    /// a reason that keeps them in the scheduled syncs, and broken ones whose reconnect was left
+    /// halfway at the bank. A first connection is Pending too, but it never broke.
     #[must_use]
-    pub fn needing_reconnect() -> Condition {
+    pub fn requiring_user_action() -> Condition {
         Self::status.eq(BankingConnectionStatus::Expired)
+            | (Self::status.eq(BankingConnectionStatus::Pending)
+                & Self::broken_at.is_not_null()
+                & Self::updated_at.le(reconnect_abandoned_before()))
             | (Self::provider.eq(BankingProvider::EnableBanking)
                 & Self::status.is_in([BankingConnectionStatus::Active, BankingConnectionStatus::Error])
                 & Self::valid_until.le(laravel::now().timestamp()))
             | (Self::status.eq(BankingConnectionStatus::Error)
-                & Self::consecutive_sync_failures.ge(MAX_SCHEDULED_RETRIES))
+                & (Self::consecutive_sync_failures.ge(MAX_SCHEDULED_RETRIES)
+                    | Self::action_required_reason.is_in(BankingConnectionActionReason::STAYING_IN_SCHEDULED_ROTATION)))
     }
 
     /// Connections without a successful sync since `since`; never-synced ones included.
@@ -239,18 +358,24 @@ impl BankingConnection {
 
     /// Points the connection at a freshly authorized provider session, handing back the full
     /// retry budget: reconnecting is the way out of a parked connection.
+    /// `state_token` is left as given: the callback that used it up clears it.
     ///
     /// # Errors
     ///
     /// Fails when the update fails.
-    // TODO(D2): the PHP method also takes extra attributes to write in the same update.
-    pub async fn activate_with_session(&mut self, session: &ProviderSession) -> laravel::Result<()> {
+    pub async fn activate_with_session(
+        &mut self,
+        session: &ProviderSession,
+        state_token: Option<String>,
+    ) -> laravel::Result<()> {
         update!(self {
             session_id: &session.session_id,
             status: BankingConnectionStatus::Active,
             valid_until: session.access.valid_until,
             error_message: None::<String>,
             consecutive_sync_failures: 0,
+            action_required_reason: None::<BankingConnectionActionReason>,
+            state_token: state_token,
         })
         .await?;
 
@@ -316,30 +441,40 @@ impl BankingConnection {
                 .is_some_and(|valid_until| valid_until < laravel::now().timestamp())
     }
 
-    /// Why the connection needs its owner, as its state implies, or `None` when it doesn't
-    /// (`actionRequiredReason()`). The reason PHP stores (`action_required_reason`) and reconnects
-    /// left halfway (`broken_at`) aren't ported yet. Agrees with [`Self::needing_reconnect`].
     #[must_use]
-    pub fn action_required_reason(&self) -> Option<&'static str> {
-        let consent_ran_out = self.provider == BankingProvider::EnableBanking
-            && self
-                .valid_until
-                .is_some_and(|valid_until| valid_until <= laravel::now().timestamp());
+    pub fn requires_user_action(&self) -> bool {
+        self.health().requires_user_action()
+    }
 
-        match self.status {
-            BankingConnectionStatus::Expired => Some("consent_expired"),
-            BankingConnectionStatus::Active | BankingConnectionStatus::Error if consent_ran_out => {
-                Some("consent_expired")
-            }
-            // An auth failure parks the connection one past the budget.
-            BankingConnectionStatus::Error if self.consecutive_sync_failures > MAX_SCHEDULED_RETRIES => {
-                Some("auth_failed")
-            }
-            BankingConnectionStatus::Error if self.consecutive_sync_failures == MAX_SCHEDULED_RETRIES => {
-                Some("sync_failing")
-            }
-            _ => None,
+    #[must_use]
+    pub fn required_action_reason(&self) -> Option<BankingConnectionActionReason> {
+        self.health().required_action_reason()
+    }
+
+    fn health(&self) -> ConnectionHealth {
+        ConnectionHealth {
+            id: self.id,
+            aspsp_name: self.aspsp_name.clone(),
+            provider: self.provider,
+            status: self.status,
+            valid_until: self.valid_until,
+            consecutive_sync_failures: self.consecutive_sync_failures,
+            action_required_reason: self.action_required_reason,
+            broken_at: self.broken_at,
+            updated_at: self.updated_at,
         }
+    }
+
+    /// What the user does to bring this connection back when it needs them.
+    #[must_use]
+    pub const fn user_action(&self) -> BankingConnectionUserAction {
+        self.provider.user_action()
+    }
+
+    /// Where the owner starts the consent at the bank again: `route('open-banking.reconnect')`.
+    #[must_use]
+    pub fn reconnect_url(id: Uuid) -> String {
+        laravel::url::to(&format!("/open-banking/connections/{id}/reconnect"))
     }
 
     /// Whether the consent is close enough to running out that the user should renew it now.
@@ -371,6 +506,11 @@ impl BankingConnection {
         self.rate_limited_until
             .is_some_and(|until| until > laravel::now().timestamp())
     }
+}
+
+/// A reconnect started before this and still Pending was left at the bank.
+fn reconnect_abandoned_before() -> Timestamp {
+    laravel::now().timestamp() - ABANDONED_RECONNECT_GRACE_MINUTES.minutes()
 }
 
 /// PHP's `! empty($value)` for a decoded JSON value.
@@ -421,7 +561,24 @@ impl BankingConnectionFactory {
         self.state(|connection, _| {
             connection
                 .status(BankingConnectionStatus::Expired)
+                .action_required_reason(BankingConnectionActionReason::ConsentExpired)
                 .valid_until(in_days(-1))
+        })
+    }
+
+    /// A connection that stopped syncing until its owner acts, as
+    /// [`crate::actions::open_banking::require_user_action`] leaves it.
+    #[must_use]
+    pub fn requiring_user_action(self, reason: BankingConnectionActionReason) -> Self {
+        self.state(move |connection, _| {
+            connection
+                .status(reason.status())
+                .action_required_reason(reason)
+                .consecutive_sync_failures(match reason {
+                    BankingConnectionActionReason::BankKeepsRejecting => 0,
+                    BankingConnectionActionReason::AuthFailed => MAX_SCHEDULED_RETRIES + 1,
+                    _ => MAX_SCHEDULED_RETRIES,
+                })
         })
     }
 

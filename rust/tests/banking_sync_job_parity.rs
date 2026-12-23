@@ -20,7 +20,7 @@ use app::enums::BankingSyncTrigger;
 use app::jobs::banking::{
     SendDailyBankTransactionsSyncedEmailJob, SyncBankingConnectionJob, SyncBinanceHistoricalBalancesJob,
 };
-use app::mail::banking::{BankingConnectionAuthFailedEmail, BankingConnectionExpiredEmail};
+use app::mail::banking::BankingConnectionActionRequiredEmail;
 use app::models::{Account, BankingConnection};
 use app::services::banking::{BankingError, kraken};
 use app::support::sleep;
@@ -107,7 +107,8 @@ async fn rows_of(connection_id: Uuid) -> laravel::Result<Value> {
     let connection = rows(format!(
         "SELECT CAST(JSON_ARRAYAGG(JSON_OBJECT('status', status, 'error_message', error_message, \
          'rate_limited_until', DATE_FORMAT(rate_limited_until, '%Y-%m-%d %H:%i:%s'), \
-         'consecutive_sync_failures', consecutive_sync_failures, \
+         'consecutive_sync_failures', consecutive_sync_failures, 'action_required_reason', action_required_reason, \
+         'broken_at', DATE_FORMAT(broken_at, '%Y-%m-%d %H:%i:%s'), \
          'last_synced_at', DATE_FORMAT(last_synced_at, '%Y-%m-%d %H:%i:%s'), \
          'bank_transactions_email_cutoff_at', DATE_FORMAT(bank_transactions_email_cutoff_at, '%Y-%m-%d %H:%i:%s'))) AS CHAR) \
          FROM banking_connections WHERE id = '{id}'"
@@ -368,31 +369,18 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
             if step["effects"].get("invested").is_some() {
                 effects["invested"] = json!(invested_of(connection_id).await?);
             }
-            let expired = mails.queued::<BankingConnectionExpiredEmail>().into_iter().map(|mail| {
-                let connection = &mail.mailable().banking_connection;
-                (
-                    connection.id,
-                    "BankingConnectionExpiredEmail",
-                    mail.to()[0].email().to_owned(),
-                    connection.status,
-                )
-            });
-            let auth_failed = mails
-                .queued::<BankingConnectionAuthFailedEmail>()
+            effects["mails"] = mails
+                .queued::<BankingConnectionActionRequiredEmail>()
                 .into_iter()
+                .filter(|mail| mail.mailable().banking_connection.id == connection_id)
                 .map(|mail| {
-                    let connection = &mail.mailable().banking_connection;
-                    (
-                        connection.id,
-                        "BankingConnectionAuthFailedEmail",
-                        mail.to()[0].email().to_owned(),
-                        connection.status,
-                    )
-                });
-            effects["mails"] = expired
-                .chain(auth_failed)
-                .filter(|(id, ..)| *id == connection_id)
-                .map(|(_, class, to, status)| json!([class, to, status]))
+                    json!([
+                        "BankingConnectionActionRequiredEmail",
+                        mail.to()[0].email(),
+                        mail.mailable().banking_connection.status,
+                        mail.mailable().reason,
+                    ])
+                })
                 .collect();
             if step["effects"].get("historical_jobs").is_some() {
                 let accounts: Vec<&str> = effects["accounts"]

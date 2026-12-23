@@ -1,4 +1,4 @@
-//! The mails about bank connections: one expired or its credentials stopped working, the day's
+//! The mails about bank connections: one that needs its owner, the day's
 //! digest of the transactions the banks sent, the month-end notice to a free user whose connections
 //! were closed, and the admins' report of the bank logos that broke.
 //!
@@ -12,80 +12,83 @@ use serde_json::{Map, Value};
 
 use super::markdown::{ButtonColor, MarkdownMail, escape};
 use super::views::founders_signature;
+use crate::enums::{BankingConnectionActionReason, BankingConnectionUserAction};
 use crate::locale::Translations;
 use crate::models::{BankingConnection, User};
 use crate::parity::PortOf;
 use crate::support::php_value;
 
-/// The user has to reconnect a bank whose consent ran out. PHP now sends one
-/// `BankingConnectionActionRequiredEmail` for every reason, still to be ported.
+/// The email a connection sends its owner once, when it comes to need them
+/// ([`crate::actions::open_banking::require_user_action`]): what happened varies with the reason,
+/// what to do with the provider.
+// @parity mailable:App\Mail\BankingConnectionActionRequiredEmail
 #[derive(Clone, Debug, Serialize)]
-pub struct BankingConnectionExpiredEmail {
+pub struct BankingConnectionActionRequiredEmail {
     pub user: User,
     #[serde(rename = "bankingConnection")]
     pub banking_connection: BankingConnection,
+    pub reason: BankingConnectionActionReason,
 }
 
-impl Mailable for BankingConnectionExpiredEmail {
-    fn build(&self) -> laravel::Result<Message> {
-        let lines = Translations::of(self.user.preferred_locale());
-        let provider = [("provider", self.banking_connection.aspsp_name.as_str())];
-        let reconnect_url = laravel::url::to(&format!(
-            "/open-banking/connections/{}/reconnect",
-            self.banking_connection.id
-        ));
-        let message = Message::new().subject(lines.line_with("Action required: reconnect :provider", &provider));
-
-        Ok(MarkdownMail::new()
-            .heading(&lines.line_with("Reconnect your :provider account", &provider))
-            .line(&lines.line_with("Hi :name,", &[("name", &self.user.name)]))
-            .line(&lines.line_with(
-                "Your :provider connection has expired, so we cannot sync new transactions until you reconnect it.",
-                &provider,
-            ))
-            .button(&lines.get("Reconnect Account"), &reconnect_url, ButtonColor::Primary)
-            .line(&lines.line_with(
-                "If the button does not work, open your connection settings and reconnect :provider from there.",
-                &provider,
-            ))
-            .lines(&founders_signature(&lines))
-            .into_message(message, &lines))
+impl BankingConnectionActionRequiredEmail {
+    const fn what_happened(&self) -> &'static str {
+        match self.reason {
+            BankingConnectionActionReason::ConsentExpired => {
+                "Your :provider connection has expired, so we cannot sync new transactions."
+            }
+            BankingConnectionActionReason::AuthFailed => {
+                "We no longer have access to your :provider account, so we cannot sync new transactions."
+            }
+            BankingConnectionActionReason::SyncKeepsFailing => {
+                "We have not been able to sync your :provider connection for a while, so we stopped trying on our own."
+            }
+            BankingConnectionActionReason::BankKeepsRejecting => {
+                ":provider has not accepted our syncs of your connection for over a day, so we cannot bring in new transactions."
+            }
+        }
     }
 }
 
-/// An API-key provider refused the credentials the user gave it (see [`BankingConnectionExpiredEmail`]).
-#[derive(Clone, Debug, Serialize)]
-pub struct BankingConnectionAuthFailedEmail {
-    pub user: User,
-    #[serde(rename = "bankingConnection")]
-    pub banking_connection: BankingConnection,
-}
-
-impl Mailable for BankingConnectionAuthFailedEmail {
+impl Mailable for BankingConnectionActionRequiredEmail {
     fn build(&self) -> laravel::Result<Message> {
         let lines = Translations::of(self.user.preferred_locale());
         let provider = [("provider", self.banking_connection.aspsp_name.as_str())];
-        let message =
-            Message::new().subject(lines.line_with("Action required: :provider connection needs attention", &provider));
-
-        Ok(MarkdownMail::new()
+        let mail = MarkdownMail::new()
             .heading(&lines.line_with("Your :provider connection needs attention", &provider))
             .line(&lines.line_with("Hi :name,", &[("name", &self.user.name)]))
-            .line(&lines.line_with(
-                "We were unable to sync your :provider connection because your credentials appear to have expired or been revoked.",
-                &provider,
-            ))
-            .line(&lines.line_with(
-                "To fix this, generate a new API token from your :provider account and update it in your connection settings.",
-                &provider,
-            ))
-            .button(
-                &lines.get("Update Credentials"),
-                &laravel::url::to("/settings/connections"),
-                ButtonColor::Primary,
-            )
+            .line(&lines.line_with(self.what_happened(), &provider));
+
+        let (subject, mail) = match self.banking_connection.user_action() {
+            BankingConnectionUserAction::Reconnect => (
+                "Action required: reconnect :provider",
+                mail.line(&lines.get("Reconnect it to resume automatic syncing."))
+                    .button(
+                        &lines.get("Reconnect Account"),
+                        &BankingConnection::reconnect_url(self.banking_connection.id),
+                        ButtonColor::Primary,
+                    )
+                    .line(&lines.line_with(
+                        "If the button does not work, open Connections in Whisper Money and reconnect :provider from there.",
+                        &provider,
+                    )),
+            ),
+            BankingConnectionUserAction::UpdateCredentials => (
+                "Action required: :provider connection needs attention",
+                mail.line(&lines.line_with(
+                    "To fix this, generate a new API token from your :provider account and update it in Connections.",
+                    &provider,
+                ))
+                .button(
+                    &lines.get("Update Credentials"),
+                    &laravel::url::to("/settings/connections"),
+                    ButtonColor::Primary,
+                ),
+            ),
+        };
+
+        Ok(mail
             .lines(&founders_signature(&lines))
-            .into_message(message, &lines))
+            .into_message(Message::new().subject(lines.line_with(subject, &provider)), &lines))
     }
 }
 
@@ -235,12 +238,8 @@ impl PortOf for BrokenBankLogosReportEmail {
     const PHP_CLASS: &'static str = "App\\Mail\\BrokenBankLogosReportEmail";
 }
 
-impl PortOf for BankingConnectionExpiredEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\BankingConnectionExpiredEmail";
-}
-
-impl PortOf for BankingConnectionAuthFailedEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\BankingConnectionAuthFailedEmail";
+impl PortOf for BankingConnectionActionRequiredEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\BankingConnectionActionRequiredEmail";
 }
 
 impl PortOf for BankTransactionsSyncedEmail {

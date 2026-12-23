@@ -3,7 +3,7 @@
 //! provider is always faked: no test reaches Enable Banking.
 
 use crate::support;
-use app::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
+use app::enums::{BankingConnectionActionReason, BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::{Account, BankingConnection, User};
 use base64::Engine;
@@ -442,6 +442,7 @@ async fn a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position(app: 
     update!(connection {
         status: BankingConnectionStatus::Error,
         consecutive_sync_failures: 3,
+        action_required_reason: Some(BankingConnectionActionReason::BankKeepsRejecting),
         error_message: Some("broken".to_owned()),
     })
     .await?;
@@ -464,6 +465,7 @@ async fn a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position(app: 
     assert_eq!(connection.status, BankingConnectionStatus::Active);
     assert_eq!(connection.consecutive_sync_failures, 0);
     assert!(connection.error_message.is_none() && connection.state_token.is_none());
+    assert_eq!(connection.action_required_reason, None);
     queue.assert_pushed_where::<SyncBankingConnectionJob>(|job| job.trigger == BankingSyncTrigger::Reconnect);
 
     Ok(())

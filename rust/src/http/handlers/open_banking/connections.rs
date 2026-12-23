@@ -8,7 +8,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::validation::InvalidInput;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use super::connect::validated_credentials;
 use super::{authorized_request, owned};
@@ -75,20 +75,12 @@ async fn listed_connection(connection: &BankingConnection, next_scheduled_sync: 
         fields.insert("has_pending_accounts".into(), connection.has_pending_accounts().into());
         fields.insert("can_sync_manually".into(), (!connection.is_rate_limited()).into());
         fields.insert("is_beta".into(), connection.is_beta().into());
-        let reason = connection.action_required_reason();
+        let reason = connection.required_action_reason();
         fields.insert("requires_action".into(), reason.is_some().into());
-        fields.insert("action_reason".into(), reason.into());
+        fields.insert("action_reason".into(), json!(reason));
         fields.insert(
             "required_action".into(),
-            reason
-                .map(|_| {
-                    if connection.uses_api_key() {
-                        "update_credentials"
-                    } else {
-                        "reconnect"
-                    }
-                })
-                .into(),
+            json!(reason.map(|_| connection.user_action())),
         );
         fields.insert("next_sync_attempt_at".into(), php_date::format(next_attempt).into());
     }

@@ -4,16 +4,21 @@
  * The mails a bank connection's sync sends, as PHP renders them (subject, HTML with the theme
  * inlined, and the text part) in every language, for `banking_mails_render_as_php_renders_them` in
  * `rust/tests/banking_mails.rs`: the daily digest over one bank (one transaction, so the singular)
- * and several (sorted, one of them unnamed), the month-end notice for one and several closed
+ * and several (sorted, one of them unnamed), the one asking the user to act on a bank and on an
+ * API-key provider for every reason, the month-end notice for one and several closed
  * connections, and the admins' report of broken logos.
  * Regenerate from the repository root:
  *
  *     php rust/tests/fixtures/banking-mails-by-php.php > rust/tests/fixtures/banking-mails-by-php.json
  */
 
+use App\Enums\BankingConnectionActionReason;
+use App\Enums\BankingProvider;
+use App\Mail\BankingConnectionActionRequiredEmail;
 use App\Mail\BankTransactionsSyncedEmail;
 use App\Mail\BrokenBankLogosReportEmail;
 use App\Mail\EnableBankingConnectionsCancelledEmail;
+use App\Models\BankingConnection;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Mail\Mailable;
@@ -49,6 +54,15 @@ foreach (['en', 'es', 'fr'] as $locale) {
             'mail' => 'digest', 'locale' => $locale, 'per_bank' => $perBank,
             ...$render(new BankTransactionsSyncedEmail($user, array_sum($perBank), $perBank), 'mail.bank-transactions-synced'),
         ];
+    }
+    foreach ([BankingProvider::EnableBanking, BankingProvider::Wise] as $provider) {
+        $connection = (new BankingConnection)->forceFill(['id' => $connectionId, 'aspsp_name' => 'Banco & Uno', 'provider' => $provider]);
+        foreach (BankingConnectionActionReason::cases() as $reason) {
+            $cases[] = [
+                'mail' => 'action_required', 'locale' => $locale, 'provider' => $provider->value, 'reason' => $reason->value, 'connection' => $connectionId,
+                ...$render(new BankingConnectionActionRequiredEmail($user, $connection, $reason), 'mail.banking-connection-action-required'),
+            ];
+        }
     }
     foreach ([1, 3] as $count) {
         $cases[] = [

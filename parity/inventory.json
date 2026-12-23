@@ -3275,8 +3275,8 @@
                     "BankKeepsRejecting": "bank_rejecting"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/banking.rs"
         },
         {
             "id": "enum:App\\Enums\\BankingConnectionStatus",
@@ -3307,8 +3307,8 @@
                     "UpdateCredentials": "update_credentials"
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/enums/banking.rs"
         },
         {
             "id": "enum:App\\Enums\\BankingProvider",
@@ -9098,8 +9098,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/banking.rs"
         },
         {
             "id": "mailable:App\\Mail\\BrokenBankLogosReportEmail",

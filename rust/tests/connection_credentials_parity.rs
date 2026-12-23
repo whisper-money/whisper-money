@@ -56,6 +56,8 @@ async fn effects(ids: &[String]) -> laravel::Result<Value> {
     let mut connections = rows(format!(
         "SELECT CAST(JSON_ARRAYAGG(JSON_OBJECT('id', id, 'api_token', api_token, 'api_secret', api_secret, \
          'status', status, 'error_message', error_message, 'consecutive_sync_failures', consecutive_sync_failures, \
+         'broken_at', DATE_FORMAT(broken_at, '%Y-%m-%d %H:%i:%s'), 'action_required_reason', action_required_reason, \
+         \
          'ledger_synced_until', DATE_FORMAT(ledger_synced_until, '%Y-%m-%d %H:%i:%s'))) AS CHAR) \
          FROM banking_connections WHERE id IN ({ids})"
     ))

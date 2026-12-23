@@ -165,8 +165,7 @@ $call = function (string $userId, string $method, string $uri, ?array $body, ?ar
             'component' => $page['component'],
             'props' => array_intersect_key($page['props'], array_flip($ownProps)),
             'auth' => array_diff_key($page['props']['auth'] ?? [], ['user' => true]),
-            // Without the reason, whose new values (#1658) come with the banking port.
-            'issues' => array_column($page['props']['bankConnectionIssues'] ?? [], 'id'),
+            'issues' => $page['props']['bankConnectionIssues'] ?? [],
         ];
     }
     if ($status < 500) {

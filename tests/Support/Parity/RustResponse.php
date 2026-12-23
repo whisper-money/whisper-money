@@ -27,7 +27,7 @@ final class RustResponse
     private const string PAGE_ATTRIBUTE = '#\bdata-page="([^"]*)"#';
 
     /**
-     * @param  string  $rustUrl  The server's base URL, rewritten to `$appUrl` in redirects.
+     * @param  string  $rustUrl  The server's base URL, rewritten to `$appUrl` in redirects and bodies.
      * @param  string  $appUrl  The PHP app's URL, which `assertRedirect()` builds its expected URL from.
      */
     public static function toTestResponse(
@@ -44,6 +44,9 @@ final class RustResponse
             return TestResponse::fromBaseResponse(self::streamed($body, $response->getStatusCode(), $headers), Request::createFromBase($request));
         }
 
+        // The absolute URLs a page carries, maybe with JSON's escaped slashes: a test builds them with `route()`.
+        [$from, $to] = [rtrim($rustUrl, '/').'/', rtrim($appUrl, '/').'/'];
+        $body = str_replace([$from, str_replace('/', '\/', $from)], [$to, str_replace('/', '\/', $to)], $body);
         $converted = new Response($body, $response->getStatusCode(), $headers);
 
         $page = self::inertiaPage($response, $body);

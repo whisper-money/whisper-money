@@ -97,13 +97,10 @@ fn page(html: &str) -> Option<Value> {
         .collect();
     let mut auth = page["props"]["auth"].clone();
     auth.as_object_mut()?.shift_remove("user");
-    // Without the reason, whose new values (#1658) come with the banking port.
-    let issues: Vec<Value> = page["props"]["bankConnectionIssues"]
+    let issues = page["props"]["bankConnectionIssues"]
         .as_array()
-        .into_iter()
-        .flatten()
-        .map(|issue| issue["id"].clone())
-        .collect();
+        .cloned()
+        .unwrap_or_default();
 
     Some(json!({ "component": page["component"], "props": props, "auth": auth, "issues": issues }))
 }

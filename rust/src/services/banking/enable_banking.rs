@@ -12,7 +12,7 @@ use regex::Regex;
 use ring::signature::RsaKeyPair;
 use serde_json::{Value, json};
 
-use super::BankingError;
+use super::{AppAuthenticationFailure, BankingError};
 use crate::config::services::EnableBanking;
 use crate::enums::BankingProvider;
 use crate::models::php_date;
@@ -185,7 +185,7 @@ impl EnableBankingProvider {
 
         let response = match self.send(request).await {
             Ok(response) => response,
-            Err(client::Error::Connection(_)) => {
+            Err(BankingError::Http(client::Error::Connection(_))) => {
                 return Err(transient(
                     "EnableBanking did not respond while fetching account transactions.",
                     None,
@@ -193,7 +193,7 @@ impl EnableBankingProvider {
                     "transactions",
                 ));
             }
-            Err(client::Error::Status(response)) => {
+            Err(BankingError::Http(client::Error::Status(response))) => {
                 if is_wrong_period(&response) || is_refused_wide_window(&response, date_from, date_to) {
                     return Err(BankingError::WrongPeriod(
                         "EnableBanking rejected the requested transactions period as too wide.".to_owned(),
@@ -202,7 +202,7 @@ impl EnableBankingProvider {
 
                 return Err(classify_account_failure(response, "transactions"));
             }
-            Err(error) => return Err(error.into()),
+            Err(error) => return Err(error),
         };
         // `$response->json()`: a body that isn't JSON decodes to null, an empty page.
         let body: Value = serde_json::from_str(&response.text()).unwrap_or(Value::Null);
@@ -231,14 +231,16 @@ impl EnableBankingProvider {
 
         match self.send(request).await {
             Ok(response) => Ok(response.json()?),
-            Err(client::Error::Connection(_)) => Err(transient(
+            Err(BankingError::Http(client::Error::Connection(_))) => Err(transient(
                 "EnableBanking did not respond while fetching account balances.",
                 None,
                 None,
                 "balances",
             )),
-            Err(client::Error::Status(response)) => Err(classify_account_failure(response, "balances")),
-            Err(error) => Err(error.into()),
+            Err(BankingError::Http(client::Error::Status(response))) => {
+                Err(classify_account_failure(response, "balances"))
+            }
+            Err(error) => Err(error),
         }
     }
 
@@ -294,32 +296,44 @@ impl EnableBankingProvider {
     }
 
     /// Sends the request, logging a failed answer as PHP's `throw` callback does: a warning when an
-    /// unattended sync expects it, an error otherwise.
-    async fn send(&self, request: PendingRequest) -> Result<Response, client::Error> {
+    /// unattended sync expects it, an error otherwise. A refusal of our own credentials is told apart
+    /// here, where every call goes through, so no endpoint can pass it off as the user's.
+    async fn send(&self, request: PendingRequest) -> Result<Response, BankingError> {
         let response = request.await?;
         if response.successful() {
             return Ok(response);
         }
 
-        let path = url::Url::parse(response.url()).ok().map(|url| redact_path(url.path()));
+        let path = url::Url::parse(response.url())
+            .map(|url| redact_path(url.path()))
+            .unwrap_or_default();
         let body = php_str::limit(&response.text(), 500, "...");
         if is_expected_provider_outcome(&response) {
             tracing::warn!(
                 status = response.status().as_u16(),
-                ?path,
+                path,
                 body,
                 "EnableBanking API error"
             );
         } else {
             tracing::error!(
                 status = response.status().as_u16(),
-                ?path,
+                path,
                 body,
                 "EnableBanking API error"
             );
         }
 
-        Err(client::Error::Status(Box::new(response)))
+        if is_rejected_app_credentials(&response) {
+            return Err(BankingError::AppAuthentication(AppAuthenticationFailure {
+                status_code: response.status().as_u16(),
+                operation: operation_of(&path),
+                path,
+                response: Some(Box::new(response)),
+            }));
+        }
+
+        Err(client::Error::Status(Box::new(response)).into())
     }
 
     /// The bearer token: `{"typ":"JWT","alg":"RS256","kid":<app id>}` over the issuer, audience and
@@ -356,22 +370,24 @@ fn key_error(reason: &str) -> BankingError {
 
 /// A request a user is waiting on: a timeout or a 5xx is the provider being down, which the
 /// controllers answer with "try again in a moment". Every other failure is left as it is.
-fn translate_outage(operation: &str, result: Result<Response, client::Error>) -> Result<Response, BankingError> {
+fn translate_outage(operation: &str, result: Result<Response, BankingError>) -> Result<Response, BankingError> {
     match result {
         Ok(response) => Ok(response),
-        Err(client::Error::Connection(_)) => Err(transient(
+        Err(BankingError::Http(client::Error::Connection(_))) => Err(transient(
             format!("EnableBanking did not respond to the {operation} request."),
             None,
             None,
             operation,
         )),
-        Err(client::Error::Status(response)) if response.status().as_u16() >= 500 => Err(transient(
-            format!("EnableBanking could not serve the {operation} request right now."),
-            Some(&response),
-            None,
-            operation,
-        )),
-        Err(error) => Err(error.into()),
+        Err(BankingError::Http(client::Error::Status(response))) if response.status().as_u16() >= 500 => {
+            Err(transient(
+                format!("EnableBanking could not serve the {operation} request right now."),
+                Some(&response),
+                None,
+                operation,
+            ))
+        }
+        Err(error) => Err(error),
     }
 }
 
@@ -430,6 +446,21 @@ fn requires_reconnect(response: &Response) -> bool {
             error_body(response)["error"].as_str(),
             Some("EXPIRED_SESSION" | "CLOSED_SESSION")
         )
+}
+
+/// Enable Banking refused us rather than the user: a 401 or 403 that is neither a session to renew
+/// nor a bank asking for the user.
+fn is_rejected_app_credentials(response: &Response) -> bool {
+    matches!(response.status().as_u16(), 401 | 403)
+        && !requires_reconnect(response)
+        && !is_psu_action_required(response)
+}
+
+/// The operation a redacted path names, in the words the classified failures use.
+fn operation_of(path: &str) -> Option<String> {
+    path.rsplit('/')
+        .find(|segment| !segment.is_empty() && *segment != "{id}")
+        .map(ToOwned::to_owned)
 }
 
 /// The bank asked for the user to be present. Read as transient, never as a reconnect: expiring a
@@ -521,7 +552,7 @@ fn institution(aspsp: &Value) -> Result<Institution, BankingError> {
 
 #[cfg(test)]
 mod tests {
-    use super::redact_path;
+    use super::{operation_of, redact_path};
 
     #[test]
     fn paths_keep_their_shape_without_the_ids() {
@@ -531,5 +562,10 @@ mod tests {
         );
         assert_eq!(redact_path("/sessions/abc"), "/sessions/{id}");
         assert_eq!(redact_path("/aspsps"), "/aspsps");
+        assert_eq!(
+            operation_of("/accounts/{id}/transactions").as_deref(),
+            Some("transactions")
+        );
+        assert_eq!(operation_of("/sessions/{id}").as_deref(), Some("sessions"));
     }
 }

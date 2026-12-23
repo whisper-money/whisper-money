@@ -399,6 +399,13 @@ describe('response', function () {
             ->assertHeader('Content-Type', 'application/json');
     });
 
+    it('points the URLs of a body at the PHP app URL, escaped slashes or not', function () {
+        $escaped = str_replace('/', '\\/', RUST_DRIVER_URL.'/dashboard');
+
+        rustDriverResponse(new PsrResponse(200, ['Content-Type' => 'application/json'], '{"plain":"'.RUST_DRIVER_URL.'/dashboard","escaped":"'.$escaped.'"}'))
+            ->assertExactJson(['plain' => config('app.url').'/dashboard', 'escaped' => config('app.url').'/dashboard']);
+    });
+
     it('points redirects at the PHP app URL', function () {
         rustDriverResponse(new PsrResponse(302, ['Location' => RUST_DRIVER_URL.'/dashboard']))
             ->assertRedirect('/dashboard');

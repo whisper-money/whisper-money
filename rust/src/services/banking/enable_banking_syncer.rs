@@ -4,12 +4,13 @@
 use laravel::db::{self, FromRow};
 use laravel::model::update;
 use laravel::time::civil::Date;
+use laravel::time::{Timestamp, ToSpan};
 use serde_json::{Map, Value, json};
 
 use super::enable_banking::EnableBankingProvider;
 use super::transaction_sync::{self, SyncWindow};
 use super::{BankingError, TransientFailure, balance_sync};
-use crate::enums::TransactionSource;
+use crate::enums::{BankingSyncLogStatus, TransactionSource};
 use crate::jobs::banking::SendDailyBankTransactionsSyncedEmailJob;
 use crate::locale::translate;
 use crate::models::{Account, BankingConnection};
@@ -23,6 +24,14 @@ const WATERMARK_OVERLAP_DAYS: i64 = 3;
 /// A window reaching further back than this asks for the `longest` strategy: banks refuse wide
 /// unattended windows, and the narrowing retry would skip the history in between for good.
 const SHORT_WINDOW_DAYS: i64 = 90;
+
+/// How many runs in a row may get nothing out of the bank before the consent counts as dead: two
+/// days at four scheduled runs a day. A day of refused balances does happen to a working consent.
+const SILENT_RUNS_BEFORE_EXPIRING: u64 = 8;
+
+/// How far back the runs of that streak may lie: the two days it spans, with room for a run or two
+/// the schedule skipped.
+const SILENT_STREAK_WINDOW_DAYS: i64 = 3;
 
 /// The banks whose transaction pages are budgeted, and the default for the others (none).
 // @parity config:banking.transaction_page_budget
@@ -52,6 +61,7 @@ pub async fn sync(
             .account(provider, connection, account, is_first_sync, page_budget)
             .await
         {
+            let error = expired_if_session_refused(provider, connection, error).await;
             log_aborted_sync(connection, &error, &run, accounts.len());
             return Err(error);
         }
@@ -63,6 +73,11 @@ pub async fn sync(
         return Err(BankingError::Transient(failure).into());
     }
 
+    let served_nothing = run.served_nothing(&accounts);
+    if served_nothing {
+        expire_when_consent_stopped_serving(connection).await?;
+    }
+
     notify_run_completed(connection, &accounts, is_first_sync).await?;
 
     Ok(json!({
@@ -70,6 +85,7 @@ pub async fn sync(
         "transactions_per_bank": php_value::as_php_array(&Value::Object(run.transactions_per_bank)),
         "balance_failed": run.balance_failed,
         "balance_rate_limit": run.balance_rate_limit.as_ref().map(rate_limit_facts),
+        "served_nothing": served_nothing,
     }))
 }
 
@@ -190,6 +206,11 @@ impl Run {
             unlink_account_outside_session(provider, connection, account, error).await?;
             return Ok(false);
         }
+        let error = expired_if_session_refused(provider, connection, error).await;
+        let failure = error.downcast_ref::<BankingError>();
+        if matches!(failure, Some(BankingError::ExpiredSession(_))) {
+            return Err(error);
+        }
         let response = failure.and_then(BankingError::response);
         if let Some(response) = response.filter(|response| response.status() == 429) {
             self.balance_rate_limit = Some(response.clone());
@@ -222,6 +243,103 @@ impl Run {
 
     fn transactions_synced(&self) -> i64 {
         self.transactions_per_bank.values().map(php_value::int).sum()
+    }
+
+    /// Whether the run got nothing out of the bank: every linked account's balance call failed, for
+    /// a reason other than a rate limit, and not one transaction came back. An account this run
+    /// unlinked has already counted as a failure, hence the `>=`.
+    fn served_nothing(&self, accounts: &[Account]) -> bool {
+        let linked = accounts
+            .iter()
+            .filter(|account| account.external_account_id.is_some())
+            .count();
+        let failed = self.balance_failed as usize;
+
+        failed > 0 && failed >= linked && self.balance_rate_limit.is_none() && self.transactions_synced() == 0
+    }
+}
+
+#[derive(FromRow)]
+struct PreviousRun {
+    status: BankingSyncLogStatus,
+    metadata: Option<Value>,
+    created_at: Option<Timestamp>,
+}
+
+/// Expires a consent the bank has quietly stopped honouring, once this run is the last of
+/// [`SILENT_RUNS_BEFORE_EXPIRING`] that got nothing out of it. Such a consent never says so: its
+/// balances fail with an opaque connector error and its transactions come back empty, while a
+/// working one on a quiet account still serves its balances.
+///
+/// Only scheduled runs count, so the streak stays two days long whatever the user does with the
+/// sync button. A failed run breaks it, and so do a (re)connect and the expiry itself: the runs
+/// before either belong to a consent the user has since replaced.
+async fn expire_when_consent_stopped_serving(connection: &BankingConnection) -> laravel::Result<()> {
+    let id = connection.id;
+    let window_starts = laravel::now()
+        .timestamp()
+        .checked_sub((SILENT_STREAK_WINDOW_DAYS * 24).hours())?
+        .strftime("%Y-%m-%d %H:%M:%S")
+        .to_string();
+    let runs_before_this = SILENT_RUNS_BEFORE_EXPIRING - 1;
+    let previous: Vec<PreviousRun> = db::query!(
+        "SELECT status, metadata, created_at FROM banking_sync_logs
+         WHERE banking_connection_id = {id} AND created_at >= {window_starts}
+           AND ((status != 'skipped' AND metadata->>'$.trigger' = 'scheduled')
+                OR metadata->>'$.trigger' IN ('connect', 'reconnect')
+                OR metadata->>'$.reason' = 'expired')
+         ORDER BY created_at DESC LIMIT {runs_before_this}"
+    )
+    .select_as::<PreviousRun>()
+    .await?;
+    let served_nothing = |run: &PreviousRun| {
+        let metadata = run.metadata.as_ref().unwrap_or(&Value::Null);
+
+        run.status == BankingSyncLogStatus::Success
+            && metadata["trigger"] == "scheduled"
+            && metadata["served_nothing"] == true
+    };
+    if previous.len() as u64 != runs_before_this || !previous.iter().all(served_nothing) {
+        return Ok(());
+    }
+
+    tracing::warn!(
+        context = ?serde_json::to_value(connection.log_context()).ok(),
+        silent_runs = SILENT_RUNS_BEFORE_EXPIRING,
+        silent_since = ?previous.last().and_then(|run| run.created_at),
+        "EnableBanking consent stopped serving data, expiring it"
+    );
+
+    Err(BankingError::ExpiredSession(format!(
+        "EnableBanking served no balances and no transactions for {SILENT_RUNS_BEFORE_EXPIRING} runs in a row."
+    ))
+    .into())
+}
+
+/// The error a call ended with, or an expired session when it was refused the way our own
+/// credentials would be and the session reads back as no longer authorized: a consent revoked at
+/// the bank without saying so. A 403 can be about one account alone, and with our credentials broken
+/// the lookup fails too, so any other answer leaves the refusal as it is.
+async fn expired_if_session_refused(
+    provider: &EnableBankingProvider,
+    connection: &BankingConnection,
+    error: laravel::Error,
+) -> laravel::Error {
+    let Some(BankingError::AppAuthentication(refusal)) = error.downcast_ref() else {
+        return error;
+    };
+    let status = session_of(provider, connection)
+        .await
+        .and_then(|session| php_value::string(session.get("status").filter(|status| !status.is_null())?));
+
+    match status {
+        Some(status) if status != "AUTHORIZED" => BankingError::ExpiredSession(format!(
+            "EnableBanking refused the account {} with {} and the session is {status}.",
+            refusal.operation.as_deref().unwrap_or_default(),
+            refusal.status_code
+        ))
+        .into(),
+        _ => error,
     }
 }
 
@@ -295,7 +413,7 @@ async fn resume_point(account: &Account, is_first_sync: bool) -> laravel::Result
 fn strategy_for(date_from: &str) -> Option<String> {
     let short_window_starts = laravel::now()
         .date()
-        .checked_sub(laravel::time::ToSpan::days(SHORT_WINDOW_DAYS))
+        .checked_sub(SHORT_WINDOW_DAYS.days())
         .map(|day| day.to_string())
         .unwrap_or_default();
 
@@ -337,9 +455,7 @@ async fn resolve_date_from(account: &Account, date_to: &str, force_full_window: 
         watermark
     };
 
-    Ok(start
-        .checked_sub(laravel::time::ToSpan::days(WATERMARK_OVERLAP_DAYS))?
-        .to_string())
+    Ok(start.checked_sub(WATERMARK_OVERLAP_DAYS.days())?.to_string())
 }
 
 #[derive(FromRow)]
@@ -396,6 +512,16 @@ async fn unlink_account_outside_session(
     Ok(())
 }
 
+/// The connection's session as the provider reports it, unless it has none or it can't be read.
+async fn session_of(provider: &EnableBankingProvider, connection: &BankingConnection) -> Option<Value> {
+    let session_id = connection
+        .session_id
+        .as_deref()
+        .filter(|id| !id.is_empty() && *id != "0")?;
+
+    provider.session(session_id).await.ok()
+}
+
 /// Whether the connection's session is still authorized and lists accounts, none of them this one.
 /// A lookup that fails, or a reply that breaks the provider's shape, reads as no.
 async fn session_serves_without(
@@ -403,14 +529,7 @@ async fn session_serves_without(
     connection: &BankingConnection,
     account: &Account,
 ) -> bool {
-    let Some(session_id) = connection
-        .session_id
-        .as_deref()
-        .filter(|id| !id.is_empty() && *id != "0")
-    else {
-        return false;
-    };
-    let Ok(session) = provider.session(session_id).await else {
+    let Some(session) = session_of(provider, connection).await else {
         return false;
     };
     let (Some(accounts), Some(status)) = (session.get("accounts"), session.get("status")) else {

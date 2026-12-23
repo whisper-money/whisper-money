@@ -1,10 +1,13 @@
 //! `App\Models\BankingConnection` and its sync logs: the encrypted credentials, the scopes the
 //! scheduled sync and the reconnect prompts read, and the consent helpers.
 
-use app::enums::{BankingConnectionStatus, BankingProvider, BankingSyncLogStatus};
-use app::models::{BankingConnection, BankingSyncLog, User};
+use app::actions::open_banking::{SyncFailure, require_user_action};
+use app::enums::{BankingConnectionActionReason, BankingConnectionStatus, BankingProvider, BankingSyncLogStatus};
+use app::mail::banking::BankingConnectionActionRequiredEmail;
+use app::models::{BankingConnection, BankingSyncLog, ProviderSession, User};
 use laravel::crypt;
 use laravel::db::{self, col, values};
+use laravel::mail;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
@@ -120,22 +123,76 @@ async fn banking_connections_eligible_for_a_scheduled_sync(_app: Application) ->
 }
 
 #[laravel::test]
-async fn banking_connections_needing_reconnect(_app: Application) -> laravel::Result<()> {
+async fn banking_connections_requiring_user_action(_app: Application) -> laravel::Result<()> {
     let expired = BankingConnection::factory().expired().create().await?;
     let lapsed = create!(BankingConnection::factory().error() { valid_until: hours_from_now(-1) }).await?;
     let out_of_retries = create!(BankingConnection::factory().error() { consecutive_sync_failures: 3 }).await?;
+    let rejected = BankingConnection::factory()
+        .requiring_user_action(BankingConnectionActionReason::BankKeepsRejecting)
+        .create()
+        .await?;
+    let abandoned = create!(BankingConnection::factory().pending() {
+        broken_at: Some(hours_from_now(-48)), updated_at: Some(hours_from_now(-1)),
+    })
+    .await?;
+    let reconnecting = create!(BankingConnection::factory().pending() { broken_at: Some(hours_from_now(-48)) }).await?;
+    let first_connection =
+        create!(BankingConnection::factory().pending() { updated_at: Some(hours_from_now(-1)) }).await?;
+    let revoked = BankingConnection::factory().revoked().create().await?;
     let retrying = BankingConnection::factory().error().create().await?;
     let active = BankingConnection::factory().create().await?;
 
-    let needing = ids(BankingConnection::needing_reconnect()).await?;
-    assert!(needing.contains(&expired.id) && needing.contains(&lapsed.id) && needing.contains(&out_of_retries.id));
-    assert!(!needing.contains(&retrying.id) && !needing.contains(&active.id));
+    let needing = ids(BankingConnection::requiring_user_action()).await?;
+    for (connection, expected) in [
+        (&expired, true),
+        (&lapsed, true),
+        (&out_of_retries, true),
+        (&rejected, true),
+        (&abandoned, true),
+        (&reconnecting, false),
+        (&first_connection, false),
+        (&revoked, false),
+        (&retrying, false),
+        (&active, false),
+    ] {
+        assert_eq!(needing.contains(&connection.id), expected, "{:?}", connection.status);
+        assert_eq!(connection.requires_user_action(), expected, "{:?}", connection.status);
+    }
 
     let never_synced = BankingConnection::factory().pending().create().await?;
     let stale = create!(BankingConnection::factory() { last_synced_at: hours_from_now(-48) }).await?;
     let not_synced = ids(BankingConnection::not_synced_since(hours_from_now(-24))).await?;
     assert!(not_synced.contains(&never_synced.id) && not_synced.contains(&stale.id));
     assert!(!not_synced.contains(&active.id));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_connection_keeps_when_it_first_broke_until_it_works_again(app: Application) -> laravel::Result<()> {
+    let broke_at = "2026-12-01T10:00:00Z".parse::<Timestamp>()?;
+    app.travel_to(broke_at);
+    let mut connection = BankingConnection::factory().create().await?;
+    assert_eq!(connection.broken_at, None);
+
+    update!(connection {
+        status: BankingConnectionStatus::Error
+    })
+    .await?;
+    app.travel_to("2026-12-03T10:00:00Z".parse::<Timestamp>()?);
+    for status in [
+        BankingConnectionStatus::Expired,
+        BankingConnectionStatus::Pending,
+        BankingConnectionStatus::Error,
+    ] {
+        update!(connection { status: status }).await?;
+        assert_eq!(connection.broken_at, Some(broke_at));
+    }
+    update!(connection {
+        status: BankingConnectionStatus::Active
+    })
+    .await?;
+    assert_eq!(connection.broken_at, None);
 
     Ok(())
 }
@@ -189,10 +246,13 @@ async fn banking_connections_activate_with_a_new_session(_app: Application) -> l
     let mut connection = create!(BankingConnection::factory().error() { consecutive_sync_failures: 3 }).await?;
 
     connection
-        .activate_with_session(&serde_json::from_value(json!({
-            "session_id": "session-2",
-            "access": { "valid_until": "2027-03-01T10:00:00Z" },
-        }))?)
+        .activate_with_session(
+            &serde_json::from_value(json!({
+                "session_id": "session-2",
+                "access": { "valid_until": "2027-03-01T10:00:00Z" },
+            }))?,
+            None,
+        )
         .await?;
     connection.refresh().await?;
 
@@ -226,6 +286,97 @@ async fn banking_connections_keep_their_latest_sync_log(_app: Application) -> la
     let json = serde_json::to_value(&latest)?;
     assert_eq!(json["attempt"], 1);
     assert!(json["created_at"].as_str().unwrap().ends_with(".000000Z"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_break_mails_the_owner_once_until_the_connection_works_again(_app: Application) -> laravel::Result<()> {
+    let mails = mail::fake();
+    let owner = User::factory().create().await?;
+    let mut connection = create!(BankingConnection::factory() { user_id: owner.id }).await?;
+    let failed = || {
+        Some(SyncFailure {
+            message: "It broke".to_owned(),
+            consecutive_failures: 1,
+        })
+    };
+
+    // Two reasons in a row are one break: the second is recorded, not mailed.
+    require_user_action(
+        &mut connection,
+        Some(&owner),
+        BankingConnectionActionReason::BankKeepsRejecting,
+        failed(),
+    )
+    .await?;
+    assert_eq!(
+        connection.consecutive_sync_failures, 1,
+        "it stays in the scheduled syncs"
+    );
+    // What a manual sync writes before it fails again.
+    update!(connection {
+        status: BankingConnectionStatus::Active
+    })
+    .await?;
+    require_user_action(
+        &mut connection,
+        Some(&owner),
+        BankingConnectionActionReason::SyncKeepsFailing,
+        failed(),
+    )
+    .await?;
+    assert_eq!(connection.consecutive_sync_failures, 3, "it leaves the scheduled syncs");
+    assert_eq!(
+        connection.required_action_reason(),
+        Some(BankingConnectionActionReason::SyncKeepsFailing)
+    );
+
+    let reconnected: ProviderSession = serde_json::from_value(json!({ "session_id": "fresh" }))?;
+    connection.activate_with_session(&reconnected, None).await?;
+    assert_eq!(connection.required_action_reason(), None);
+    require_user_action(
+        &mut connection,
+        Some(&owner),
+        BankingConnectionActionReason::ConsentExpired,
+        None,
+    )
+    .await?;
+
+    let mailed: Vec<_> = mails
+        .queued::<BankingConnectionActionRequiredEmail>()
+        .iter()
+        .map(|mail| (mail.to()[0].email().to_owned(), mail.mailable().reason))
+        .collect();
+    assert_eq!(
+        mailed,
+        [
+            (owner.email.clone(), BankingConnectionActionReason::BankKeepsRejecting),
+            (owner.email, BankingConnectionActionReason::ConsentExpired),
+        ]
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_connection_broken_before_reasons_were_recorded_reads_its_own_off_its_state(
+    _app: Application,
+) -> laravel::Result<()> {
+    for (failures, reason) in [
+        (3, BankingConnectionActionReason::SyncKeepsFailing),
+        (4, BankingConnectionActionReason::AuthFailed),
+    ] {
+        let connection = create!(BankingConnection::factory().error() { consecutive_sync_failures: failures }).await?;
+        assert_eq!(connection.required_action_reason(), Some(reason));
+    }
+    let lapsed =
+        create!(BankingConnection::factory().error() { consecutive_sync_failures: 4, valid_until: hours_from_now(-1) })
+            .await?;
+    assert_eq!(
+        lapsed.required_action_reason(),
+        Some(BankingConnectionActionReason::ConsentExpired)
+    );
 
     Ok(())
 }

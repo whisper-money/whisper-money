@@ -3,14 +3,14 @@
 use laravel::db::{self, FromRow, col};
 use laravel::inertia::{self, Prop};
 use laravel::str::Uuid;
-use laravel::time::{SignedDuration, Timestamp};
+use laravel::time::SignedDuration;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::enums::BankingProvider;
+use crate::enums::{BankingConnectionActionReason, BankingConnectionUserAction, BankingProvider};
 use crate::http::handlers::accounts;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, AutomationRule, Bank, BankingConnection, Category, Label, User};
+use crate::models::{Account, AutomationRule, Bank, BankingConnection, Category, ConnectionHealth, Label, User};
 use crate::services::user_collection_versions::CollectionVersions;
 
 /// Enough for the banner to name every bank in practice, bounded on every response.
@@ -113,21 +113,13 @@ async fn banking_connections(user_id: Uuid) -> laravel::Result<Vec<BankingConnec
         .await
 }
 
-#[derive(FromRow)]
-struct ConnectionNeedingReconnect {
-    id: Uuid,
-    aspsp_name: String,
-    provider: BankingProvider,
-    status: String,
-    valid_until: Option<Timestamp>,
-}
-
 #[derive(Serialize)]
 struct BankConnectionIssue {
     id: Uuid,
     aspsp_name: String,
     provider: BankingProvider,
-    reason: &'static str,
+    reason: Option<BankingConnectionActionReason>,
+    action: BankingConnectionUserAction,
     reconnect_url: Option<String>,
 }
 
@@ -137,40 +129,45 @@ struct BankConnectionIssue {
 ///
 /// Connections through a provider the user's plan doesn't include are left out: every provider
 /// needs the plan, and the latam price leaves the Enable Banking ones out.
-///
-/// TODO(D2):
-/// the reconnect URL is PHP's `open-banking.reconnect`, a route Rust doesn't serve yet.
 async fn bank_connection_issues(user: &User) -> laravel::Result<Vec<BankConnectionIssue>> {
     if !user.has_pro_plan().await? {
         return Ok(Vec::new());
     }
-    let mut shown = col("user_id").eq(user.id) & col("deleted_at").is_null() & BankingConnection::needing_reconnect();
+    let mut shown = BankingConnection::user_id.eq(user.id)
+        & BankingConnection::not_deleted()
+        & BankingConnection::requiring_user_action();
     if user.pays_latam_price().await? {
-        shown &= col("provider").ne(BankingProvider::EnableBanking);
+        shown &= BankingConnection::provider.ne(BankingProvider::EnableBanking);
     }
 
-    let connections: Vec<ConnectionNeedingReconnect> = db::table("banking_connections")
-        .select(["id", "aspsp_name", "provider", "status", "valid_until"])
+    let connections: Vec<ConnectionHealth> = db::table("banking_connections")
+        .select([
+            "id",
+            "aspsp_name",
+            "provider",
+            "status",
+            "valid_until",
+            "consecutive_sync_failures",
+            "action_required_reason",
+            "broken_at",
+            "updated_at",
+        ])
         .filter(shown)
-        .order_by(col("aspsp_name"))
+        .order_by("aspsp_name")
         .limit(BANK_CONNECTION_ISSUES_LIMIT)
         .get()
         .await?;
-    let now = laravel::now().timestamp();
 
     Ok(connections
         .into_iter()
-        .map(|connection| {
-            let expired = connection.status == "expired" || connection.valid_until.is_some_and(|until| until < now);
-
-            BankConnectionIssue {
-                id: connection.id,
-                aspsp_name: connection.aspsp_name,
-                provider: connection.provider,
-                reason: if expired { "expired" } else { "error" },
-                reconnect_url: (connection.provider == BankingProvider::EnableBanking)
-                    .then(|| laravel::url::to(&format!("/open-banking/connections/{}/reconnect", connection.id))),
-            }
+        .map(|connection| BankConnectionIssue {
+            id: connection.id,
+            provider: connection.provider,
+            reason: connection.required_action_reason(),
+            action: connection.provider.user_action(),
+            reconnect_url: (connection.provider == BankingProvider::EnableBanking)
+                .then(|| BankingConnection::reconnect_url(connection.id)),
+            aspsp_name: connection.aspsp_name,
         })
         .collect())
 }
