@@ -14,12 +14,12 @@ use serde_json::{Value, json};
 
 use crate::support::{first_difference, replay, whole_floats_as_integers};
 
-fn text<'a>(value: &'a Value, key: &str) -> &'a str {
+pub fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().expect(key)
 }
 
 /// What `line` reads from every row of `from`, in one order.
-async fn lines(line: &str, from: &str) -> laravel::Result<Value> {
+pub async fn lines(line: &str, from: &str) -> laravel::Result<Value> {
     let sql = format!("select cast(coalesce(json_arrayagg(concat_ws('|', {line})), json_array()) as char) from {from}");
     let text = db::default_connection()?
         .query(db::AssertSqlSafe(sql))

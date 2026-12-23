@@ -65,7 +65,7 @@ pub static CREATE_ACCOUNT: Tool = Tool {
 async fn create_account(mut call: ToolCall) -> laravel::Result<Value> {
     let kind = account_input::validate_tool_create(&call.user, &call.arguments).await?;
     let space = call.space().await?;
-    let form = account_input::new_account(&call.arguments, kind, space.id)?;
+    let form = account_input::new_account(&call.arguments, kind, Some(space.id))?;
     let account = Box::pin(accounts::create(&call.user, form)).await?;
     // The first account sets the user's currency, which a card's usage is told in.
     let user = User::find_or_fail(call.user.id).await?;
@@ -102,7 +102,7 @@ async fn update_account(mut call: ToolCall) -> laravel::Result<Value> {
     let mut account = call.account(&space, "account_id").await?;
     account_input::validate_tool_update(&call.user, &account, &call.arguments).await?;
 
-    let changes = account_input::account_changes(&call.arguments);
+    let changes = account_input::account_changes(&call.arguments)?;
     let kind = requested_type(&call.arguments).unwrap_or(account.r#type);
     let details = account_input::detail_changes(&call.arguments, kind);
     let has_loan = account.loan_detail().exists().await?;

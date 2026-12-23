@@ -29,8 +29,8 @@ pub struct NewAccount {
     pub credit_card: CreditCardChanges,
     /// Only for a real estate account.
     pub real_estate: Option<RealEstateDetailFields>,
-    /// The moment a property's value is drawn from, when it isn't the purchase day stored: the
-    /// API stores the date as MySQL reads it and draws from the moment `Carbon::parse` reads.
+    /// The moment a property's value is drawn from, when it isn't the purchase day stored:
+    /// the row gets the date as MySQL reads it, the history starts when `Carbon::parse` says.
     pub purchase_drawn_from: Option<Moment>,
     /// Only for a loan account.
     pub loan: Option<LoanDetailFields>,
@@ -52,7 +52,7 @@ pub struct AccountChanges {
 
 /// The detail an edit carries for the account's type, already validated. A property or a loan
 /// never has a field cleared, so only what is sent filled in is here. With a property's purchase
-/// date or a loan's start date comes how Eloquent reads it, when known (see [`DateReadAs`]).
+/// date or a loan's start date comes how Eloquent reads it (see [`DateReadAs`]).
 pub enum DetailChanges {
     None,
     RealEstate(RealEstateDetailFields, DateReadAs),

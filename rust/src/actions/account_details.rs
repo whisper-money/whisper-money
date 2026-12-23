@@ -19,7 +19,7 @@ use crate::support::dates::add_months_overflowing;
 use crate::support::php_time::Moment;
 
 /// A property's fields, each left alone unless sent: the real estate detail route's form, and what
-/// the settings forms write of a real estate account (`realEstateDetailRules()`).
+/// the account forms write of a real estate account.
 // @parity form-request:App\Http\Requests\UpdateRealEstateDetailRequest
 #[laravel::input(fills = RealEstateDetail)]
 pub struct RealEstateDetailFields {
@@ -69,29 +69,6 @@ impl ValidatesRequest for RealEstateDetailFields {
 }
 
 impl RealEstateDetailFields {
-    /// What a settings form writes of these fields: one sent empty is left alone there, not cleared.
-    #[must_use]
-    pub fn without_nulls(self) -> Self {
-        fn sent<T>(field: Sometimes<Option<T>>) -> Sometimes<Option<T>> {
-            match field {
-                Sometimes::Present(Some(value)) => Sometimes::Present(Some(value)),
-                _ => Sometimes::Missing,
-            }
-        }
-
-        Self {
-            property_type: self.property_type,
-            address: sent(self.address),
-            purchase_price: sent(self.purchase_price),
-            purchase_date: sent(self.purchase_date),
-            area_value: sent(self.area_value),
-            area_unit: sent(self.area_unit),
-            linked_loan_account_id: sent(self.linked_loan_account_id),
-            notes: sent(self.notes),
-            revaluation_percentage: sent(self.revaluation_percentage),
-        }
-    }
-
     fn has_any(&self) -> bool {
         !(self.property_type.is_missing()
             && self.address.is_missing()
@@ -106,7 +83,7 @@ impl RealEstateDetailFields {
 }
 
 /// A loan's terms, each left alone unless sent: the loan detail route's form
-/// (`UpdateLoanDetailRequest`), and what the settings forms write of a loan account.
+/// (`UpdateLoanDetailRequest`), and what the account forms write of a loan account.
 // @parity form-request:App\Http\Requests\UpdateLoanDetailRequest
 #[laravel::input(fills = LoanDetail)]
 #[validate(authenticated)]
@@ -307,21 +284,17 @@ pub struct SentDate {
     pub storable: bool,
 }
 
-/// The sent date of an edit, when known: the settings forms send plain days.
+/// The sent date of an edit, when one is.
 pub type DateReadAs = Option<SentDate>;
 
-/// Whether PHP writes a sent date over `stored`, or `None` when how Eloquent reads it isn't known
-/// and the stored day decides. Writing a date MySQL refuses fails the edit.
-fn rewrites_date(sent: Option<&SentDate>, stored: Option<Date>) -> laravel::Result<Option<bool>> {
-    let Some(sent) = sent else {
-        return Ok(None);
-    };
+/// Whether PHP writes a sent date over `stored`. Writing a date MySQL refuses fails the edit.
+fn rewrites_date(sent: &SentDate, stored: Option<Date>) -> laravel::Result<bool> {
     let rewrites = stored.is_none_or(|day| sent.read_as != format!("{day} 00:00:00"));
     if rewrites && !sent.storable {
         laravel::abort!(500);
     }
 
-    Ok(Some(rewrites))
+    Ok(rewrites)
 }
 
 /// Writes or creates a property's detail from an edit, which never clears a field:
@@ -337,10 +310,9 @@ pub(super) async fn sync_real_estate_detail(
 
     match account.real_estate_detail().first().await? {
         Some(mut detail) => {
-            let rewrites = match fields.purchase_date.present() {
-                Some(_) => rewrites_date(read_as.as_ref(), detail.purchase_date)?,
-                None => None,
-            };
+            let rewrites = read_as
+                .map(|sent| rewrites_date(&sent, detail.purchase_date))
+                .transpose()?;
             if rewrites == Some(false) {
                 fields.purchase_date = Sometimes::Missing;
             }
@@ -351,8 +323,8 @@ pub(super) async fn sync_real_estate_detail(
             update.await
         }
         None => {
-            if fields.purchase_date.present().is_some() {
-                rewrites_date(read_as.as_ref(), None)?;
+            if let Some(sent) = read_as {
+                rewrites_date(&sent, None)?;
             }
             RealEstateDetail::create().account_id(account.id).fill(fields).await?;
             Ok(())
@@ -427,10 +399,9 @@ pub(super) async fn sync_loan_detail(
     }
 
     if let Some(mut detail) = account.loan_detail().first().await? {
-        let rewrites = match fields.start_date.present() {
-            Some(_) => rewrites_date(read_as.as_ref(), Some(detail.start_date))?,
-            None => None,
-        };
+        let rewrites = read_as
+            .map(|sent| rewrites_date(&sent, Some(detail.start_date)))
+            .transpose()?;
         if rewrites == Some(false) {
             fields.start_date = Sometimes::Missing;
         }
@@ -448,8 +419,8 @@ pub(super) async fn sync_loan_detail(
     }
     if fields.start_date.is_missing() {
         fields.start_date = Sometimes::Present(account.owner_today().await?);
-    } else {
-        rewrites_date(read_as.as_ref(), None)?;
+    } else if let Some(sent) = read_as {
+        rewrites_date(&sent, None)?;
     }
     LoanDetail::create().account_id(account.id).fill(fields).await?;
 
