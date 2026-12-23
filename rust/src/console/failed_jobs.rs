@@ -5,7 +5,7 @@
 //! `queue:retry` has no `--range`: it picks numeric ids, and PHP's failed jobs go by their `uuid`.
 
 use laravel::console::{Console, command};
-use laravel::time::ToSpan;
+use laravel::time::{SignedDuration, Timestamp};
 use serde::Serialize;
 
 use super::php_output::Components;
@@ -120,7 +120,7 @@ pub async fn retry_failed_jobs(
         };
         if !job.is_rusts() {
             output.error_badge(&format!(
-                "Failed job [{id}] was queued by the PHP app: retry it with PHP's queue:retry."
+                "Failed job [{id}] was queued by the PHP app, so Rust can't run it. While PHP's workers run, retry it with PHP's queue:retry; after the cutover, run its work again from Rust."
             ));
             refused = true;
             continue;
@@ -169,7 +169,12 @@ pub async fn flush_failed_jobs(
     console: &mut Console,
 ) -> laravel::Result<()> {
     let hours = hours.filter(|hours| *hours > 0);
-    let until = hours.map(|hours| laravel::now().timestamp() - i64::from(hours).hours());
+    let until = hours.map(|hours| {
+        laravel::now()
+            .timestamp()
+            .checked_sub(SignedDuration::from_hours(hours.into()))
+            .map_or(Timestamp::UNIX_EPOCH, |until| until.max(Timestamp::UNIX_EPOCH))
+    });
     PhpDatabaseQueue::configured(CONNECTION)?
         .flush_failed(until, queue.as_deref())
         .await?;

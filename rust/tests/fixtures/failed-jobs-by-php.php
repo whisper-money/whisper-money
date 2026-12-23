@@ -36,10 +36,11 @@ $pick = fn (array $items): mixed => $items[mt_rand(0, count($items) - 1)];
 $uuid = fn (): string => sprintf('01a2a%03x-%04x-7%03x-8%03x-%012x', mt_rand(0, 0xFFF), mt_rand(0, 0xFFFF), mt_rand(0, 0xFFF), mt_rand(0, 0xFFF), mt_rand());
 $queues = ['default', 'emails', 'budgets', 'ai'];
 
+// A Rust payload whose `job` names it: PHP doesn't know the `display_name` of the others.
 $rust = fn (string $id): string => json_encode([
     'version' => 1,
     'id' => $id,
-    'job' => $pick(['app::jobs::SyncBankingConnectionJob', 'app::jobs::budgets::AssignTransactionToBudgets', 'laravel::mail::SendQueuedMail']),
+    'job' => $pick(['app::jobs::SyncBankingConnectionJob', 'app::jobs::budgets::AssignTransactionToBudgets', 'app::jobs::GenerateAiConsentCategorizationJob']),
     'data' => ['user_id' => $uuid(), 'note' => $pick(['a/b', 'ñandú', '"quoted"'])],
     'dispatched_at' => 1798000000 + mt_rand(0, 9999),
 ]);

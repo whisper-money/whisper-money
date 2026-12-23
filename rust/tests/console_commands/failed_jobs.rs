@@ -6,7 +6,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::DateTime;
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 #[derive(Deserialize)]
 struct Fixture {
@@ -128,6 +128,53 @@ async fn the_failed_job_commands_do_what_phps_do(app: Application) -> laravel::R
         }
         assert_eq!(jobs, expected, "{context}");
     }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_failed_mail_is_listed_by_its_mailable(app: Application) -> laravel::Result<()> {
+    fail_job(json!({
+        "job": "laravel.mail.deliver.v1",
+        "display_name": "app::mail::WelcomeEmail",
+        "data": "encrypted",
+        "dispatched_at": 1,
+    }))
+    .await?;
+
+    let ran = app.command("queue:failed").await;
+
+    assert!(
+        ran.output().contains("database@emails app::mail::WelcomeEmail"),
+        "{}",
+        ran.output()
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn flushing_what_failed_before_any_date_deletes_nothing(app: Application) -> laravel::Result<()> {
+    fail_job(json!({ "job": "app::jobs::Any", "dispatched_at": 1 })).await?;
+
+    app.command("queue:flush --hours=4294967295").await.assert_successful();
+
+    assert_eq!(db::table("failed_jobs").count().await?, 1);
+
+    Ok(())
+}
+
+async fn fail_job(payload: Value) -> laravel::Result<()> {
+    db::table("failed_jobs")
+        .insert(values! {
+            uuid: "0b6f1c9e-5f3e-4d7a-9f1e-2c3d4e5f6a7b",
+            connection: "database",
+            queue: "emails",
+            payload: payload.to_string(),
+            exception: "the mail server didn't answer",
+            failed_at: laravel::now(),
+        })
+        .await?;
 
     Ok(())
 }

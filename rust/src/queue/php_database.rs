@@ -400,7 +400,8 @@ impl From<FailedColumns> for FailedJob {
 
 impl FailedJob {
     /// `ListFailedCommand::extractJobName`: the job PHP's `displayName` names, or the payload's own
-    /// `job`, which is what a job queued by Rust has.
+    /// `job`. A job queued by Rust has a `display_name` when its `job` doesn't tell what it is, as in
+    /// the framework's mails: there it's the mailable.
     #[must_use]
     pub fn class(&self) -> String {
         let Ok(payload) = serde_json::from_str::<Value>(&self.payload) else {
@@ -412,7 +413,7 @@ impl FailedJob {
             Some(command) => name("displayName")
                 .or_else(|| command.split('"').nth(1).filter(|class| !class.is_empty()))
                 .or_else(|| name("job")),
-            None => name("job"),
+            None => name("display_name").or_else(|| name("job")),
         };
 
         class.unwrap_or_default().to_owned()
