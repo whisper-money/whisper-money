@@ -65812,7 +65812,7 @@
             "unit-suite",
             "override: ported to cargo test"
         ],
-        "rust_port": "the_landing_page_claims_the_number_of_tools_the_server_exposes"
+        "rust_port": "mcp::tests::the_landing_page_claims_the_number_of_tools_the_server_exposes"
     },
     {
         "id": "tests/Unit/Mcp/ToolAnnotationsTest.php::it declares all three MCP hints on every tool",

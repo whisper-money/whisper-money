@@ -12365,7 +12365,7 @@
     "tests/Unit/Mcp/LandingToolCountTest.php::it claims on the landing page the number of tools the server exposes": {
         "class": "in-process",
         "reason": "ported to cargo test",
-        "rust_port": "the_landing_page_claims_the_number_of_tools_the_server_exposes"
+        "rust_port": "mcp::tests::the_landing_page_claims_the_number_of_tools_the_server_exposes"
     },
     "tests/Unit/Mcp/ToolAnnotationsTest.php::it declares all three MCP hints on every tool": {
         "class": "in-process",
