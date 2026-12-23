@@ -297,7 +297,7 @@ async fn throttle(user: &User) -> laravel::Result<Option<Answer>> {
     })
     .await?;
     let key = format!("{LIMITER}:{}", user.id);
-    let Hit::Throttled { retry_after, .. } = rate_limiter::attempt(&key, limit, Duration::from_secs(60)).await? else {
+    let Hit::Throttled { retry_after, .. } = rate_limiter::attempt(&key, limit, Duration::from_secs(60)).await else {
         return Ok(None);
     };
 

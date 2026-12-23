@@ -15,7 +15,7 @@ use app::mail::transport::Guarded;
 use app::mail::{MarketingUnsubscribe, local_trial_end, views};
 use app::models::{SuppressedEmailAddress, User, UserSetting};
 use laravel::http::client;
-use laravel::mail::{self, Message, Transport};
+use laravel::mail::{self, Address, Message, Transport};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde::Deserialize;
@@ -112,6 +112,68 @@ async fn only_the_suppressed_recipients_are_dropped(_app: Application) -> larave
     fake.assert_sent_where::<Message>(|sent| {
         sent.has_to("fine@example.com") && !sent.has_to("gone@example.com") && sent.subject() == "Hi"
     });
+
+    Ok(())
+}
+
+/// A recipient of `fixtures/overlong-recipient-names-by-php.json`, and whether PHP kept their name.
+#[derive(Deserialize)]
+struct NamedByPhp {
+    name: String,
+    email: String,
+    kept: bool,
+}
+
+/// `OverlongRecipientNameTest`, over names of several scripts on both sides of SES's limit: every
+/// recipient is still mailed, in `To`, `Cc` and `Bcc`.
+#[laravel::test]
+async fn recipient_names_are_dropped_as_php_drops_them(_app: Application) -> laravel::Result<()> {
+    let cases: Vec<NamedByPhp> = serde_json::from_str(include_str!("fixtures/overlong-recipient-names-by-php.json"))?;
+    let named: Vec<Address> = cases
+        .iter()
+        .map(|case| Address::new(&case.email).with_name(&case.name))
+        .collect();
+    let fake = mail::fake();
+
+    let email = mail::render(
+        Message::new()
+            .to(named.clone())
+            .cc(named.clone())
+            .bcc(named)
+            .subject("Hi")
+            .text("Hello"),
+    )?;
+    Guarded { mailer: "log".into() }.send(&email).await?;
+
+    let sent = fake.sent::<Message>();
+    assert_eq!(sent.len(), 1);
+    for recipients in [sent[0].to(), sent[0].cc(), sent[0].bcc()] {
+        assert_eq!(recipients.len(), cases.len());
+        for (recipient, case) in recipients.iter().zip(&cases) {
+            assert_eq!(recipient.email(), case.email);
+            assert_eq!(
+                recipient.name(),
+                case.kept.then_some(case.name.as_str()),
+                "{}",
+                case.name
+            );
+        }
+    }
+
+    Ok(())
+}
+
+/// `OverlongRecipientNameTest`'s "still cancels a send to a suppressed address".
+#[laravel::test]
+async fn a_suppressed_address_with_an_overlong_name_is_still_cancelled(_app: Application) -> laravel::Result<()> {
+    SuppressedEmailAddress::suppress("gone@example.com", SuppressionReason::Bounce).await?;
+    let fake = mail::fake();
+
+    let recipient = Address::new("gone@example.com").with_name("عبد الرحمن محمد ".repeat(12));
+    let email = mail::render(Message::new().to(recipient).subject("Hi").text("Hello"))?;
+    Guarded { mailer: "log".into() }.send(&email).await?;
+
+    fake.assert_nothing_sent();
 
     Ok(())
 }

@@ -1,4 +1,3 @@
-use laravel::http::middleware::Throttle;
 use laravel::http::{Method, Next, middleware};
 use laravel::prelude::*;
 use laravel::session::Session;
@@ -11,6 +10,7 @@ use crate::config::widgets::Widgets;
 use crate::http::auth_entry_point::{self, INTENDED};
 use crate::http::current_user;
 use crate::http::handlers::translate;
+use crate::http::middleware::Throttle;
 use crate::http::redirects::back;
 use crate::models::concerns::SoftDeletes;
 use crate::support::rate_limiter::{self, Hit};
@@ -299,7 +299,7 @@ async fn user_key(request: &Request) -> laravel::Result<String> {
 }
 
 /// Who a `throttle:N,1` counts for: the signed-in user, or a guest's IP address.
-async fn request_signature(request: &Request) -> laravel::Result<String> {
+pub(super) async fn request_signature(request: &Request) -> laravel::Result<String> {
     Ok(match current_user(request).await? {
         Some(user) => user.id.to_string(),
         None => request.ip().to_string(),
@@ -350,7 +350,7 @@ pub async fn throttle_password_confirmation(mut request: Request, next: Next) ->
     };
     let key = format!("password-confirmation|{}", user.id);
     if let Hit::Throttled { retry_after, .. } =
-        rate_limiter::attempt(&key, per_minute, std::time::Duration::from_secs(60)).await?
+        rate_limiter::attempt(&key, per_minute, std::time::Duration::from_secs(60)).await
     {
         let seconds = retry_after.to_string();
         let message = translate("Too many attempts. Try again in :seconds seconds.").replace(":seconds", &seconds);

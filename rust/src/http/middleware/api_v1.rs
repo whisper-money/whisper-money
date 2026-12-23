@@ -56,7 +56,7 @@ impl RequestGuard for ApiTokens {
 pub async fn throttle_api_requests_by_ip(request: Request, next: Next) -> laravel::Result<Response> {
     let key = format!("api-v1-ip:{}", request.ip());
 
-    if let Hit::Throttled { retry_after, .. } = rate_limiter::attempt(&key, 120, MINUTE).await? {
+    if let Hit::Throttled { retry_after, .. } = rate_limiter::attempt(&key, 120, MINUTE).await {
         return Err(too_many_attempts().with_header("retry-after", retry_after.to_string()));
     }
 
@@ -214,7 +214,7 @@ pub async fn throttle_by_ip(request: Request, next: Next) -> laravel::Result<Res
 /// and `X-RateLimit-Remaining` on the answer, plus `Retry-After` and `X-RateLimit-Reset` once
 /// exhausted.
 pub(super) async fn throttled(key: &str, limit: u64, request: Request, next: Next) -> laravel::Result<Response> {
-    match rate_limiter::attempt(key, limit, MINUTE).await? {
+    match rate_limiter::attempt(key, limit, MINUTE).await {
         Hit::Throttled { retry_after, reset_at } => Err(too_many_attempts()
             .with_header("x-ratelimit-limit", limit.to_string())
             .with_header("x-ratelimit-remaining", "0")

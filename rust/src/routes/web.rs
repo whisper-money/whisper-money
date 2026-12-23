@@ -1,5 +1,5 @@
 use laravel::cookie::EncryptCookies;
-use laravel::http::middleware::{PreventRequestForgery, Throttle, ValidateSignature};
+use laravel::http::middleware::{PreventRequestForgery, ValidateSignature};
 use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
 use laravel::session::StartSession;
@@ -17,7 +17,7 @@ use crate::http::handlers::{
     stripe_webhook, subscribe, transaction_sync, transactions, trial_banner_dismissal, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
-    HandleInertiaRequests, authenticate, bind_personal_access_token, block_demo, block_shared,
+    HandleInertiaRequests, Throttle, authenticate, bind_personal_access_token, block_demo, block_shared,
     block_shared_account_hijacks, deny_framing, ensure_email_is_verified, ensure_forecast_is_active,
     ensure_onboarding_complete, ensure_open_banking_configured, ensure_user_is_admin, ensure_user_is_subscribed,
     handle_appearance, hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_banking_connections,
