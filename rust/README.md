@@ -451,15 +451,10 @@ A Rust container beside PHP, on a host of its own, for the people testing it. PH
 schedule, the migrations and Stripe's webhooks.
 
 1. `git log origin/v1.x..origin/main` is empty: everything PHP has in production is in `v1.x`.
-2. Build and publish the image, which CI doesn't do yet. Never tag it `latest` or `production`:
-   those are PHP's. Build it for the server's architecture (`--platform`).
-
-   ```sh
-   docker build -f Dockerfile.rust --build-arg SENTRY_RELEASE=whisper-money@$(git rev-parse HEAD) \
-       -t ghcr.io/whisper-money/whisper-money:rust-$(git rev-parse --short HEAD) .
-   docker push ghcr.io/whisper-money/whisper-money:rust-$(git rev-parse --short HEAD)
-   ```
-
+2. Take the image CI published for that commit (`.github/workflows/rust-image.yml`):
+   `ghcr.io/whisper-money/whisper-money:rust-<first 7 characters of the commit>`, for `linux/amd64`.
+   Pin that tag: `rust` moves with every push to `v1.x`, and `latest` and `production` are PHP's.
+   A commit pushed over before its build ended has none: use the newer one.
 3. Start it with PHP's storage volume at `/app/storage` and PHP's variables, `APP_KEY` and
    `PASSPORT_*` included, except:
 
@@ -614,9 +609,10 @@ Users sign in again. OAuth tokens, two-factor and passwords go on working.
 
 ### After it
 
-Once the PHP containers are gone and rolling back is ruled out: publish the Rust image from CI, edit
-`templates/coolify/whisper-money.yaml` ([Settings](../docker/rust/README.md#settings)), and let Rust
-own the schema ([The database schema](#the-database-schema)).
+Once the PHP containers are gone and rolling back is ruled out: publish the Rust image as `latest`
+and for `linux/arm64` too, as PHP's is, edit `templates/coolify/whisper-money.yaml`
+([Settings](../docker/rust/README.md#settings)), and let Rust own the schema
+([The database schema](#the-database-schema)).
 
 ## Parity markers
 

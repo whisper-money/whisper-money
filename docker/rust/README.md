@@ -3,7 +3,8 @@
 `Dockerfile.rust` builds the image that replaces `Dockerfile.production` at the cutover: the
 `whisper-money` binary, Vite's build, and what the app runs or reads while it works (Bun for the
 SSR server and the widget compiler, Chromium for the summary cards). It has no PHP, nginx or Redis.
-Nothing builds or publishes it in CI yet.
+CI publishes it from `v1.x` as
+`ghcr.io/whisper-money/whisper-money:rust` (`.github/workflows/rust-image.yml`). To build it yourself:
 
 ```sh
 docker build -f Dockerfile.rust -t whisper-money-rust .

@@ -1,0 +1,79 @@
+name: Rust Image
+
+# Builds Dockerfile.rust and publishes it next to PHP's image, only under tags that start with
+# `rust`: `latest`, `production` and the bare commit are PHP's (`build-image` in ci.yml).
+#
+# - A push to v1.x: `rust-<commit>` (its first 7 characters) and `rust`, the newest.
+# - A version tag on a commit that has this file (so not main's releases): `rust-v1.0.0`.
+# - A PR that changes how the image is built: builds it and publishes nothing.
+on:
+  push:
+    branches:
+      - v1.x
+    tags:
+      - 'v*'
+  pull_request:
+    paths:
+      - '.github/workflows/rust-image.yml'
+      - 'Dockerfile.rust'
+      - 'Dockerfile.rust.dockerignore'
+      - 'docker/rust/**'
+
+# Only the newest commit of v1.x is worth finishing. A tag's build is always finished.
+concurrency:
+  group: rust-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          # By default a version tag also moves `latest`, the image PHP's production runs.
+          flavor: latest=false
+          tags: |
+            type=sha,prefix=rust-,enable=${{ github.ref_type == 'branch' }}
+            type=raw,value=rust,enable=${{ github.ref == 'refs/heads/v1.x' }}
+            type=ref,event=tag,prefix=rust-
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.rust
+          platforms: linux/amd64
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            SENTRY_RELEASE=whisper-money@${{ github.sha }}
+            SENTRY_UPLOAD_REQUIRED=${{ github.event_name == 'push' }}
+          # A BuildKit secret, as in PHP's build: it never lands in a layer.
+          secrets: ${{ github.event_name == 'push' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
+          # Only the final image's layers (Chromium, system packages), not `mode=max`: the
+          # repository's 10 GB of cache are full, and PRs need the compiled dependencies more. Cargo's
+          # cache mounts aren't kept between runs, so the server compiles from scratch.
+          cache-from: type=gha,scope=rust
+          cache-to: ${{ github.ref == 'refs/heads/v1.x' && 'type=gha,scope=rust' || '' }}
