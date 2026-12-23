@@ -25,6 +25,7 @@ use crate::services::banking::binance::BinanceClient;
 use crate::services::banking::bitpanda::BitpandaClient;
 use crate::services::banking::coinbase::CoinbaseClient;
 use crate::services::banking::indexa_capital::IndexaCapitalClient;
+use crate::services::banking::interactive_brokers::InteractiveBrokersClient;
 use crate::services::banking::kraken::KrakenClient;
 use crate::services::banking::wise::WiseClient;
 use crate::support::php_value;
@@ -130,10 +131,8 @@ pub async fn sync(Authenticated(user): Authenticated<User>, request: Request) ->
 /// (`UpdateConnectionCredentialsRequest` checks them first: the owner only, the provider's rules),
 /// clears its failures and syncs it. New credentials may belong to another account at the
 /// provider, so its ledger is walked again from the start.
-// @parity route:PATCH /settings/connections/{connection}/credentials partial
+// @parity route:PATCH /settings/connections/{connection}/credentials
 // @parity form-request:App\Http\Requests\OpenBanking\UpdateConnectionCredentialsRequest
-// TODO(D3/D4): the credentials of Interactive Brokers, checked with its client
-// once it is ported; until then updating them fails.
 pub async fn update_credentials(
     Authenticated(user): Authenticated<User>,
     request: Request,
@@ -207,13 +206,13 @@ async fn provider_accepts(
                 .verify_permissions()
                 .await
         }
-        BankingProvider::EnableBanking => return Ok(Err("Unsupported provider for credential update.".to_owned())),
-        provider => {
-            return Err(laravel::Error::msg(format!(
-                "Checking {} credentials is not ported yet",
-                provider.label()
-            )));
+        BankingProvider::InteractiveBrokers => {
+            InteractiveBrokersClient::new(credential("token"), credential("query_id"))
+                .fetch_statement()
+                .await
+                .map(drop)
         }
+        BankingProvider::EnableBanking => return Ok(Err("Unsupported provider for credential update.".to_owned())),
     };
 
     Ok(checked.map_err(|error| {

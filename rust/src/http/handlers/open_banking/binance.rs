@@ -23,12 +23,17 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
         name: "Binance",
         logo: Some("https://whisper.money/storage/banks/logos/t1h5rqi19dJTPl6ZadziPjNwm0lrcdTFBRzB3iCy.png"),
         country: &credentials["country"],
-        credential_error: "Invalid API credentials or failed to connect to Binance.",
+        credential_error: |_| "Invalid API credentials or failed to connect to Binance.",
     };
     let fetched = async { client.account().await.map(|_| Value::Null) };
 
-    connect::connect(&user, &binance, &credentials, fetched, |_| {
-        Ok(connect::crypto_portfolio(&user, BankingProvider::Binance))
-    })
+    connect::connect(
+        &user,
+        &binance,
+        &credentials,
+        fetched,
+        |_| None,
+        |_| Ok(connect::crypto_portfolio(&user, BankingProvider::Binance)),
+    )
     .await
 }

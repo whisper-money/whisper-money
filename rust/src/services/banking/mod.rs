@@ -9,6 +9,7 @@ pub mod coinbase;
 pub mod enable_banking;
 pub mod enable_banking_syncer;
 pub mod indexa_capital;
+pub mod interactive_brokers;
 pub mod kraken;
 pub mod transaction_description;
 pub mod transaction_fingerprint;

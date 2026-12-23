@@ -16,7 +16,7 @@ const INDEXA_CAPITAL: Provider<'static> = Provider {
     name: "Indexa Capital",
     logo: Some("/images/banks/logos/indexa-capital.jpg"),
     country: "ES",
-    credential_error: "Invalid API token or failed to connect to Indexa Capital.",
+    credential_error: |_| "Invalid API token or failed to connect to Indexa Capital.",
 };
 
 /// Validates an Indexa Capital API token (`ConnectIndexaCapitalRequest`) and creates the
@@ -28,7 +28,15 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
     let credentials = connect::validated_credentials(BankingProvider::IndexaCapital, &input)?;
     let client = IndexaCapitalClient::new(credentials["api_token"].clone());
 
-    connect::connect(&user, &INDEXA_CAPITAL, &credentials, client.user(), pending_accounts).await
+    connect::connect(
+        &user,
+        &INDEXA_CAPITAL,
+        &credentials,
+        client.user(),
+        |_| None,
+        pending_accounts,
+    )
+    .await
 }
 
 /// A pending account in euros for every account of the user Indexa returns: a pension plan or an

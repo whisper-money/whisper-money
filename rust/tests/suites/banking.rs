@@ -71,6 +71,8 @@ mod import_column_suggestions;
 mod indexa_capital;
 #[path = "../integration_requests.rs"]
 mod integration_requests;
+#[path = "../interactive_brokers.rs"]
+mod interactive_brokers;
 #[path = "../kraken.rs"]
 mod kraken;
 #[path = "../open_banking_authorization.rs"]

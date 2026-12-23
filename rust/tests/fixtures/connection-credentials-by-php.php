@@ -3,8 +3,8 @@
 /*
  * What PHP's `ConnectionController::updateCredentials` makes of random users, for
  * `connection_credentials_parity.rs`: users on a plan or not (with subscriptions on and off), with
- * Indexa Capital, Wise, Bitpanda, Kraken, Binance, Coinbase and Enable Banking connections in any status (some
- * failing, backing off, deleted, or another user's), send `PATCH
+ * Indexa Capital, Wise, Bitpanda, Kraken, Binance, Coinbase, Interactive Brokers and Enable Banking
+ * connections in any status (some failing, backing off, deleted, or another user's), send `PATCH
  * /settings/connections/{connection}/credentials` from the connections page as a form, with
  * credentials that are fine, padded, too short, not strings, blank, missing or for another
  * provider. The provider answers the check from canned replies: accepted, refused (401, 403),
@@ -166,6 +166,7 @@ $answersFor = fn (BankingProvider $provider): array => match ($provider) {
 /** A body for the provider's credentials, or for another's, in any shape. */
 $bodyFor = fn (BankingProvider $provider, array $key): array => match (true) {
     $maybe(15) => $pick([[], ['api_token' => 'some-token-value-12345'], ['token' => 'flex-token-123456', 'query_id' => '123456'], ['api_key' => 'valid-key-12345678']]),
+    $provider === BankingProvider::InteractiveBrokers && $maybe(70) => ['token' => 'flex-token-'.mt_rand(100000, 999999), 'query_id' => $pick(['123456', ' 987654 ', 'q id&=1'])],
     $provider === BankingProvider::InteractiveBrokers => $pick([
         ['token' => 'flex-token-'.mt_rand(100000, 999999), 'query_id' => $pick(['123456', ' 987654 ', 'q id&=1'])],
         ['token' => '  flex token+/~ü-1  ', 'query_id' => '123456'],
@@ -226,8 +227,7 @@ $effects = fn (array $connectionIds): array => BankingConnection::withTrashed()-
         'ledger_synced_until' => $connection->ledger_synced_until?->format('Y-m-d H:i:s'),
     ])->all();
 
-// Interactive Brokers joins once its client is ported.
-$providers = [BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::Bitpanda, BankingProvider::Kraken, BankingProvider::Kraken, BankingProvider::Binance, BankingProvider::Binance, BankingProvider::Coinbase, BankingProvider::Coinbase, BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::EnableBanking];
+$providers = [BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::Bitpanda, BankingProvider::Kraken, BankingProvider::Kraken, BankingProvider::Binance, BankingProvider::Binance, BankingProvider::Coinbase, BankingProvider::Coinbase, BankingProvider::InteractiveBrokers, BankingProvider::InteractiveBrokers, BankingProvider::InteractiveBrokers, BankingProvider::IndexaCapital, BankingProvider::Wise, BankingProvider::EnableBanking];
 $groups = [
     ['subscriptions' => false, 'users' => 150],
     ['subscriptions' => true, 'users' => 60],

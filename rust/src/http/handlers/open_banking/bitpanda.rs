@@ -21,11 +21,16 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
         name: "Bitpanda",
         logo: Some("https://whisper.money/storage/banks/logos/7Y6gl0gaFH1mStJMcUQ9VpgzX1kduyumm0dDhGlf.png"),
         country: &credentials["country"],
-        credential_error: "Invalid API key or failed to connect to Bitpanda.",
+        credential_error: |_| "Invalid API key or failed to connect to Bitpanda.",
     };
 
-    connect::connect(&user, &bitpanda, &credentials, client.crypto_wallets(), |_| {
-        Ok(connect::crypto_portfolio(&user, BankingProvider::Bitpanda))
-    })
+    connect::connect(
+        &user,
+        &bitpanda,
+        &credentials,
+        client.crypto_wallets(),
+        |_| None,
+        |_| Ok(connect::crypto_portfolio(&user, BankingProvider::Bitpanda)),
+    )
     .await
 }
