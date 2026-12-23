@@ -7,6 +7,7 @@ use App\Models\ForecastItem;
 use App\Models\ForecastReviewCompletion;
 use App\Services\Forecast\ForecastPresenter;
 use App\Services\Forecast\ForecastReviewPresenter;
+use App\Services\Forecast\ForecastSimulation;
 use App\Services\Forecast\ForecastSuggestionCount;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,15 +27,17 @@ use Inertia\Response;
  */
 class ForecastController extends Controller
 {
-    public function index(ShowForecastRequest $request, ForecastPresenter $presenter, ForecastReviewPresenter $review, ForecastSuggestionCount $count): Response
+    public function index(ShowForecastRequest $request, ForecastPresenter $presenter, ForecastReviewPresenter $review, ForecastSuggestionCount $count, ForecastSimulation $simulation): Response
     {
         $user = $request->user();
         $spaceId = $user->activeSpace()->id;
+        $simulated = $simulation->current($user, $spaceId);
 
-        $page = $presenter->present($user, $spaceId, $request->account(), $request->horizon());
+        $page = $presenter->present($user, $spaceId, $request->account(), $request->horizon(), $simulated['items'] ?? []);
 
         return Inertia::render('forecast/index', [
             ...$page,
+            'simulation' => $page['simulation'] === null ? null : [...$page['simulation'], 'fields' => $simulated['fields'] ?? null, 'change' => $simulated['change'] ?? null],
             'reviewPrompt' => [
                 'hasLines' => ForecastItem::query()->where('user_id', $user->id)->forSpace($spaceId)->notArchived()->exists(),
                 'reviewed' => ForecastReviewCompletion::query()->where('user_id', $user->id)->forSpace($spaceId)->exists(),

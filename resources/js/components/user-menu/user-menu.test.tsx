@@ -3,6 +3,7 @@ import {
     installBackClosesOverlays,
     resetBackClosesForTests,
 } from '@/hooks/use-back-closes';
+import SettingsLayout from '@/layouts/settings/layout';
 import { type User } from '@/types';
 import {
     act,
@@ -37,7 +38,7 @@ vi.mock('@inertiajs/react', () => ({
             <a {...rest} href={typeof href === 'string' ? href : href.url} />
         );
     },
-    router: { flushAll: vi.fn(), patch: vi.fn() },
+    router: { flushAll: vi.fn(), patch: vi.fn(), visit: vi.fn() },
     usePage: () => page,
 }));
 
@@ -113,22 +114,32 @@ function setPage({
     hasProPlan = false,
     isSharedAccount = false,
     isDemoAccount = false,
+    subscriptionsEnabled = true,
+    fullImportSettings = false,
+    brokenConnections = 0,
 }: {
     forecast?: boolean;
     isAdmin?: boolean;
     hasProPlan?: boolean;
     isSharedAccount?: boolean;
     isDemoAccount?: boolean;
+    subscriptionsEnabled?: boolean;
+    fullImportSettings?: boolean;
+    brokenConnections?: number;
 } = {}) {
     page.props = {
         version: '1.2.3',
-        subscriptionsEnabled: true,
+        subscriptionsEnabled,
         chartColorScheme: 'colorful',
+        bankConnectionIssues: Array.from(
+            { length: brokenConnections },
+            (_, index) => ({ id: `connection-${index}` }),
+        ),
         achievements: { unlocked: 40, total: 59 },
         features: {
             cashflow: true,
             fullImport: false,
-            fullImportSettings: false,
+            fullImportSettings,
             forecast,
         },
         auth: {
@@ -262,25 +273,17 @@ describe('user menu (desktop)', () => {
         expect(screen.getByRole('menu')).toBeInTheDocument();
     });
 
-    it('keeps only preferences in the settings submenu', () => {
-        setPage({ hasProPlan: true });
+    it('gives every first-level row an icon, so their labels line up', () => {
+        setPage({ isAdmin: true });
         render(<NavUser />);
-        openDropdown();
 
-        const settings = openSubmenu(/^settings$/i);
+        const rows = [...openDropdown().querySelectorAll('[role^="menuitem"]')];
 
-        for (const title of ['Preferences', 'Integrations']) {
-            expect(within(settings).getByText(title)).toBeInTheDocument();
-        }
-        expect(menuItemLabels(settings)).toEqual([
-            'Notifications',
-            'Connections',
-            'AI Connector (MCP)',
-            'API',
-        ]);
         expect(
-            within(settings).getByRole('menuitem', { name: /connections/i }),
-        ).toHaveAttribute('href', '/settings/connections');
+            rows
+                .filter((row) => !row.querySelector('svg'))
+                .map((row) => row.textContent),
+        ).toEqual([]);
     });
 
     it('grows a submenu out of its row and only fades it under reduced motion', () => {
@@ -335,11 +338,11 @@ describe('user menu (desktop)', () => {
         expect(
             screen.queryByRole('menuitem', { name: /plan and billing/i }),
         ).toBeNull();
-        expect(screen.queryByText('Account')).toBeNull();
+        expect(screen.queryByText('Profile & settings')).toBeNull();
 
-        const settings = openSubmenu(/^settings$/i);
-
-        expect(menuItemLabels(settings)).toEqual(['Connections']);
+        expect(menuItemLabels(openSubmenu(/^settings$/i))).toEqual([
+            'Appearance',
+        ]);
     });
 
     it('picks the theme and the chart colors as radio items', () => {
@@ -379,10 +382,15 @@ describe('user menu (desktop)', () => {
         expect(menuItemLabels(help)).toEqual([
             'Documentation',
             'Support',
-            'Community (Discord)↗',
-            'Send feedback↗',
+            'Community (Discord)',
+            'Send feedback',
             'Request integration',
         ]);
+        expect(
+            [...help.querySelectorAll('[role="menuitem"]')]
+                .filter((row) => row.querySelector('.lucide-arrow-up-right'))
+                .map((row) => row.textContent),
+        ).toEqual(['Documentation', 'Community (Discord)', 'Send feedback']);
         expect(
             within(help).getByRole('menuitem', { name: /community/i }),
         ).toHaveAttribute('href', 'https://discord.gg/m8hUhx6D9D');
@@ -425,17 +433,6 @@ describe('user menu (desktop)', () => {
             '/admin',
         );
     });
-
-    it('never offers Accounts on desktop', () => {
-        setPage();
-        render(<NavUser />);
-
-        expect(
-            within(openDropdown()).queryByRole('menuitem', {
-                name: 'Accounts',
-            }),
-        ).toBeNull();
-    });
 });
 
 describe('user menu (phone)', () => {
@@ -453,7 +450,7 @@ describe('user menu (phone)', () => {
         ].map((row) => row.getAttribute('href') ?? '');
     }
 
-    it('opens a bottom sheet with Money, Organize and Account groups', () => {
+    it('opens a bottom sheet with Money, Organize and Profile & settings groups', () => {
         setPage({ hasProPlan: true });
         mobile.value = true;
         render(<NavUser />);
@@ -461,7 +458,10 @@ describe('user menu (phone)', () => {
         const sheet = openSheet();
 
         expect(screen.queryByRole('menu')).toBeNull();
-        expect(groupLinks(sheet, 'Money')).toEqual(['/budgets']);
+        expect(groupLinks(sheet, 'Money')).toEqual([
+            '/budgets',
+            '/settings/connections',
+        ]);
         expect(
             within(sheet).getByText('Spending limits and savings goals'),
         ).toBeInTheDocument();
@@ -469,7 +469,7 @@ describe('user menu (phone)', () => {
             '/settings/categories',
             '/summaries',
         ]);
-        expect(groupLinks(sheet, 'Account')).toEqual([
+        expect(groupLinks(sheet, 'Profile & settings')).toEqual([
             '/settings/account',
             '/settings/billing',
         ]);
@@ -487,7 +487,23 @@ describe('user menu (phone)', () => {
         expect(groupLinks(openSheet(), 'Money')).toEqual([
             '/budgets',
             '/accounts',
+            '/settings/connections',
         ]);
+    });
+
+    it.each([
+        [0, 'ConnectionsSynced banks and brokers'],
+        [2, 'ConnectionsAction required2'],
+        // The server stops listing at ten, so ten may stand for more.
+        [10, 'ConnectionsAction required9+'],
+    ])('tells how many of %i broken connections', (brokenConnections, text) => {
+        setPage({ brokenConnections });
+        mobile.value = true;
+        render(<NavUser />);
+
+        expect(
+            within(openSheet()).getByRole('link', { name: /connections/i }),
+        ).toHaveTextContent(text);
     });
 
     it('drills into a level and comes back', async () => {
@@ -508,8 +524,8 @@ describe('user menu (phone)', () => {
             ),
         );
         expect(
-            within(sheet).getByRole('link', { name: /connections/i }),
-        ).toHaveAttribute('href', '/settings/connections');
+            within(sheet).getByRole('link', { name: 'Notifications' }),
+        ).toHaveAttribute('href', '/settings/notifications');
         await waitFor(() =>
             expect(within(sheet).queryByText('Organize')).toBeNull(),
         );
@@ -631,6 +647,72 @@ describe('user menu (phone)', () => {
     });
 });
 
+describe('the settings list, shared by the menu and the Settings page', () => {
+    /** Group titles and links as they are read, top to bottom. */
+    function readList(root: HTMLElement): string[] {
+        return [
+            ...root.querySelectorAll('h2, [data-slot$="menu-label"], a'),
+        ].map((node) =>
+            [node.textContent?.trim(), node.getAttribute('href')]
+                .filter(Boolean)
+                .join(' '),
+        );
+    }
+
+    const APPEARANCE = ['Preferences', 'Appearance /settings/appearance'];
+    const NOTIFICATIONS = 'Notifications /settings/notifications';
+    const AI = ['Integrations', 'AI Connector /settings/mcp'];
+    const API = 'API /settings/api';
+    const PROFILE = ['Your profile', 'Profile /settings/account'];
+    const BILLING = 'Plan and billing /settings/billing';
+    const DELETE = 'Delete account /settings/delete-account';
+
+    it.each([
+        [
+            'a regular account',
+            {},
+            [...APPEARANCE, NOTIFICATIONS, ...AI, API],
+            [...PROFILE, BILLING, DELETE],
+        ],
+        [
+            'one that can import, without subscriptions',
+            { fullImportSettings: true, subscriptionsEnabled: false },
+            [
+                ...APPEARANCE,
+                NOTIFICATIONS,
+                'Import from another app /settings/import',
+                ...AI,
+                API,
+            ],
+            [...PROFILE, DELETE],
+        ],
+        [
+            'the shared press account',
+            { isSharedAccount: true },
+            [...APPEARANCE, ...AI],
+            [],
+        ],
+        [
+            'the demo account',
+            { isSharedAccount: true, isDemoAccount: true },
+            APPEARANCE,
+            [],
+        ],
+    ])('is the same for %s', (_, options, app, profile) => {
+        setPage(options);
+        const { container, unmount } = render(<SettingsLayout />);
+        const onPage = readList(container.querySelector('aside')!);
+        unmount();
+
+        render(<NavUser />);
+        openDropdown();
+        const inMenu = readList(openSubmenu(/^settings$/i));
+
+        expect(onPage).toEqual([...app, ...profile]);
+        expect(inMenu).toEqual(onPage);
+    });
+});
+
 describe('user menu sheet and the browser back', () => {
     /** Stands in for Inertia's popstate handler, which remounts the page. */
     const pageListener = vi.fn();
@@ -708,7 +790,7 @@ describe('user menu sheet and the browser back', () => {
             within(sheet).getByRole('button', { name: /^settings/i }),
         );
         fireEvent.click(
-            within(sheet).getByRole('link', { name: /connections/i }),
+            within(sheet).getByRole('link', { name: 'Notifications' }),
         );
 
         await waitFor(() => expect(go).toHaveBeenCalledWith(-2));

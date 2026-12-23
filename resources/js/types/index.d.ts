@@ -2,6 +2,11 @@ import { InertiaLinkProps } from '@inertiajs/react';
 import { LucideIcon } from 'lucide-react';
 import { ReactNode } from 'react';
 import { CurrencyCode, CurrencyOption } from './account';
+import {
+    BankingConnection,
+    BankingConnectionActionReason,
+    BankingConnectionUserAction,
+} from './banking';
 import { PricingConfig } from './pricing';
 import { UUID } from './uuid';
 
@@ -53,6 +58,8 @@ export interface NavItem {
     mobile?: boolean;
     /** Pages shown under the item, only while one of them is open. */
     children?: NavItem[];
+    /** Other paths whose pages also light the item. */
+    activePaths?: string[];
 }
 
 export interface NavSectionHeader {
@@ -78,20 +85,15 @@ export interface Features {
     fullImportSettings: boolean;
     /** The cash-flow forecast and the reorganised user menu that ships with it. */
     forecast: boolean;
-    /**
-     * The Transactions page shows the "Recurring charges" button, panel and
-     * row marks. Only true when `forecast` is too.
-     */
-    recurringInTransactions: boolean;
 }
 
-/** A bank connection that stopped syncing until the user reconnects it. */
+/** A bank connection that stopped syncing until the user acts. */
 export interface BankConnectionIssue {
     id: UUID;
     aspsp_name: string;
     provider: string;
-    /** `error`: a failure the scheduled sync gave up retrying. */
-    reason: 'expired' | 'error';
+    reason: BankingConnectionActionReason;
+    action: BankingConnectionUserAction;
     /** The bank's consent flow; null for API-key providers, fixed on the connections page. */
     reconnect_url: string | null;
 }
@@ -289,15 +291,11 @@ export interface SharedData {
     includeRealEstateInNetWorthChart: boolean;
     subscriptionsEnabled: boolean;
     /**
-     * Whether the app shell offers the plan once more: a free user whose first
-     * transactions landed after they met the paywall. Shown once.
+     * Whether the plan may be offered once more: a free user whose first
+     * transactions landed after they met the paywall. The transactions list
+     * shows it once they categorize a few movements by hand. Shown once.
      */
     showSecondOffer: boolean;
-    /**
-     * The uncategorized movements the second offer names, only while
-     * `showSecondOffer` is true (null otherwise, and never queried).
-     */
-    secondOfferBacklog: SecondOfferBacklog | null;
     demoEnabled: boolean;
     /** False when the install carries no EnableBanking credentials. */
     openBankingEnabled: boolean;
@@ -322,6 +320,10 @@ export interface SharedData {
     /** Whether the header offers its own add-transaction button. */
     showHeaderAddTransaction: boolean;
     bankConnectionIssues: BankConnectionIssue[];
+    bankingConnections: Pick<
+        BankingConnection,
+        'id' | 'aspsp_name' | 'provider' | 'status'
+    >[];
     locale: string;
     translations: Record<string, string>;
     currencies: {

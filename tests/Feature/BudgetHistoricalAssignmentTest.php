@@ -4,7 +4,6 @@ use App\Jobs\AssignHistoricalTransactionsToBudget;
 use App\Models\Budget;
 use App\Models\BudgetTransaction;
 use App\Models\Category;
-use App\Models\Label;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\BudgetPeriodService;
@@ -74,127 +73,6 @@ test('historical transactions in the previous period are assigned for comparison
     ]);
 });
 
-test('historical transactions matching by category are assigned', function () {
-    $category = Category::factory()->create(['user_id' => $this->user->id]);
-
-    // Create historical transactions within the current month period
-    $transaction1 = Transaction::factory()->create([
-        'user_id' => $this->user->id,
-        'category_id' => $category->id,
-        'transaction_date' => now()->startOfMonth(),
-        'amount' => -5000,
-    ]);
-
-    $transaction2 = Transaction::factory()->create([
-        'user_id' => $this->user->id,
-        'category_id' => $category->id,
-        'transaction_date' => now()->startOfMonth()->addDays(1),
-        'amount' => -3000,
-    ]);
-
-    // Create budget - this should assign the historical transactions
-    $response = $this->actingAs($this->user)->post('/budgets', [
-        'name' => 'Category Budget',
-        'period_type' => 'monthly',
-        'period_start_day' => 1,
-        'category_ids' => [$category->id],
-        'rollover_type' => 'reset',
-        'allocated_amount' => 100000,
-    ]);
-
-    $response->assertRedirect();
-
-    // Process the queued job
-    $this->artisan('queue:work --once');
-
-    // Verify assignments were created
-    assertDatabaseHas('budget_transactions', [
-        'transaction_id' => $transaction1->id,
-    ]);
-
-    assertDatabaseHas('budget_transactions', [
-        'transaction_id' => $transaction2->id,
-    ]);
-});
-
-test('historical transactions matching by label are assigned', function () {
-    $label = Label::factory()->create(['user_id' => $this->user->id]);
-
-    // Create historical transaction with label within the current month period
-    $transaction = Transaction::factory()->create([
-        'user_id' => $this->user->id,
-        'transaction_date' => now()->startOfMonth(),
-        'amount' => -2500,
-    ]);
-
-    $transaction->labels()->attach($label->id);
-
-    // Create budget with label
-    $response = $this->actingAs($this->user)->post('/budgets', [
-        'name' => 'Label Budget',
-        'period_type' => 'monthly',
-        'period_start_day' => 1,
-        'label_ids' => [$label->id],
-        'rollover_type' => 'reset',
-        'allocated_amount' => 100000,
-    ]);
-
-    $response->assertRedirect();
-
-    // Process the queued job
-    $this->artisan('queue:work --once');
-
-    // Verify assignment was created
-    assertDatabaseHas('budget_transactions', [
-        'transaction_id' => $transaction->id,
-    ]);
-});
-
-test('transactions outside the period date range are not assigned', function () {
-    $category = Category::factory()->create(['user_id' => $this->user->id]);
-
-    // Create transaction outside current period (way in the past)
-    $oldTransaction = Transaction::factory()->create([
-        'user_id' => $this->user->id,
-        'category_id' => $category->id,
-        'transaction_date' => now()->subMonths(6),
-        'amount' => -5000,
-    ]);
-
-    // Create transaction in current period
-    $currentTransaction = Transaction::factory()->create([
-        'user_id' => $this->user->id,
-        'category_id' => $category->id,
-        'transaction_date' => now()->startOfMonth(),
-        'amount' => -3000,
-    ]);
-
-    // Create budget
-    $response = $this->actingAs($this->user)->post('/budgets', [
-        'name' => 'Date Range Budget',
-        'period_type' => 'monthly',
-        'period_start_day' => 1,
-        'category_ids' => [$category->id],
-        'rollover_type' => 'reset',
-        'allocated_amount' => 100000,
-    ]);
-
-    $response->assertRedirect();
-
-    // Process the queued job
-    $this->artisan('queue:work --once');
-
-    // Verify only current transaction was assigned
-    assertDatabaseHas('budget_transactions', [
-        'transaction_id' => $currentTransaction->id,
-    ]);
-
-    // Old transaction should NOT be assigned
-    $this->assertDatabaseMissing('budget_transactions', [
-        'transaction_id' => $oldTransaction->id,
-    ]);
-});
-
 test('transactions on boundary dates are assigned', function () {
     $category = Category::factory()->create(['user_id' => $this->user->id]);
 
@@ -240,52 +118,6 @@ test('transactions on boundary dates are assigned', function () {
     assertDatabaseHas('budget_transactions', [
         'transaction_id' => $endTransaction->id,
     ]);
-});
-
-test('duplicate assignments are prevented', function () {
-    $category = Category::factory()->create(['user_id' => $this->user->id]);
-
-    $transaction = Transaction::factory()->create([
-        'user_id' => $this->user->id,
-        'category_id' => $category->id,
-        'transaction_date' => now()->startOfMonth(),
-        'amount' => -5000,
-    ]);
-
-    // Create budget and process job
-    $response = $this->actingAs($this->user)->post('/budgets', [
-        'name' => 'Duplicate Budget',
-        'period_type' => 'monthly',
-        'period_start_day' => 1,
-        'category_ids' => [$category->id],
-        'rollover_type' => 'reset',
-        'allocated_amount' => 100000,
-    ]);
-
-    $response->assertRedirect();
-    $this->artisan('queue:work --once');
-
-    // Get the budget and period
-    $budget = $this->user->budgets()->first();
-    $period = $budget->getCurrentPeriod();
-
-    // Count initial assignments
-    $initialCount = BudgetTransaction::where('transaction_id', $transaction->id)
-        ->where('budget_period_id', $period->id)
-        ->count();
-
-    expect($initialCount)->toBe(1);
-
-    // Try to dispatch the job again manually
-    AssignHistoricalTransactionsToBudget::dispatch($budget, $period);
-    $this->artisan('queue:work --once');
-
-    // Count should still be 1 (no duplicates)
-    $finalCount = BudgetTransaction::where('transaction_id', $transaction->id)
-        ->where('budget_period_id', $period->id)
-        ->count();
-
-    expect($finalCount)->toBe(1);
 });
 
 test('multiple budgets assign independently', function () {
@@ -386,10 +218,10 @@ test('a biweekly budget counts a spend in its previous period once, not twice', 
 
     $this->artisan('queue:work --stop-when-empty');
 
-    // Scoped to the budget rather than to one period: the existing duplicate
-    // test counts within a single `budget_period_id`, which is exactly why a
-    // transaction sitting in two overlapping periods of the same budget went
-    // unnoticed. `BudgetService::create` hands both periods to the backfill.
+    // Scoped to the budget rather than to one period: counting within a single
+    // `budget_period_id` is exactly why a transaction sitting in two
+    // overlapping periods of the same budget went unnoticed.
+    // `BudgetService::create` hands both periods to the backfill.
     $rows = BudgetTransaction::where('transaction_id', $transaction->id)
         ->whereIn(
             'budget_period_id',

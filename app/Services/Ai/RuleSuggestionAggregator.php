@@ -32,7 +32,7 @@ class RuleSuggestionAggregator
         $transactions = Transaction::query()
             ->where('user_id', $user->id)
             ->whereNull('category_id')
-            ->get(['id', 'description', 'creditor_name', 'debtor_name', 'amount', 'currency_code']);
+            ->get(['id', 'source_description', 'description', 'creditor_name', 'debtor_name', 'amount', 'currency_code']);
 
         $documentFrequency = $this->descriptionDocumentFrequency($transactions);
         $noiseThreshold = $transactions->count() * (float) config('ai_suggestions.noise_token_fraction');
@@ -62,7 +62,7 @@ class RuleSuggestionAggregator
             $groups[$bucket]['count']++;
             $groups[$bucket]['amount_sum'] += Money::toMajor((int) $transaction->amount, $transaction->currency_code);
 
-            $sample = $this->normalizeWhitespace((string) ($transaction->description ?? $rawKey));
+            $sample = $this->normalizeWhitespace($transaction->sourceDescriptionOrDescription() ?: $rawKey);
             if ($sample !== '' && count($groups[$bucket]['samples']) < self::SAMPLE_LIMIT) {
                 $groups[$bucket]['samples'][$sample] = $sample;
             }
@@ -131,7 +131,7 @@ class RuleSuggestionAggregator
             return ['debtor_name', (string) $transaction->debtor_name];
         }
 
-        return ['description', (string) $transaction->description];
+        return ['description', $transaction->sourceDescriptionOrDescription()];
     }
 
     /**

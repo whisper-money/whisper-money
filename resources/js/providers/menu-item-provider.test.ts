@@ -33,6 +33,7 @@ describe('menu item provider', () => {
             'Dashboard',
             'Cashflow',
             'Accounts',
+            'Connections',
             'Transactions',
             'Budgets',
         ]);
@@ -89,6 +90,7 @@ describe('menu item provider', () => {
             'Cashflow',
             'Forecast',
             'Accounts',
+            'Connections',
             'Transactions',
             'Budgets',
         ]);
@@ -109,14 +111,18 @@ describe('menu item provider', () => {
         ]);
     });
 
-    it('moves Budgets into More, and Accounts after it once Forecast takes its tab', () => {
+    it('moves Budgets and Connections into More, with Accounts between them once Forecast takes its tab', () => {
         const more = (flags: Partial<Features>) =>
             getMoreNavItems(getMainNavItems(features(flags), 'en')).map(
                 (item) => item.id,
             );
 
-        expect(more({})).toEqual(['budgets']);
-        expect(more({ forecast: true })).toEqual(['budgets', 'accounts']);
+        expect(more({})).toEqual(['budgets', 'connections']);
+        expect(more({ forecast: true })).toEqual([
+            'budgets',
+            'accounts',
+            'connections',
+        ]);
     });
 
     it('keeps the bar at four tabs plus More in every flag state', () => {
@@ -156,6 +162,26 @@ describe('menu item provider', () => {
         expect(isNavItemActive('/settings/labelsx', categorization)).toBe(
             false,
         );
+    });
+
+    it('lights Connections on its page, which no longer counts as a settings page', () => {
+        const connections = getMainNavItems(features(), 'en').find(
+            (item) => item.id === 'connections',
+        )!;
+
+        expect(isNavItemActive('/settings/connections?x=1', connections)).toBe(
+            true,
+        );
+        expect(
+            isNavItemActive(
+                '/open-banking/connections/1/accounts',
+                connections,
+            ),
+        ).toBe(true);
+        expect(isNavItemActive('/settings/appearance', connections)).toBe(
+            false,
+        );
+        expect(isSettingsPage('/settings/connections?x=1')).toBe(false);
     });
 
     it('tells settings pages from the Organize pages that share /settings', () => {

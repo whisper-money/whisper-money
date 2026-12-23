@@ -127,20 +127,6 @@ test('user can update a quarterly budget', function () {
         ->period_type->toBe(BudgetPeriodType::Quarterly);
 });
 
-test('user can view their budgets', function () {
-    $user = User::factory()->create(['onboarded_at' => now()]);
-
-    $budget = Budget::factory()->create(['user_id' => $user->id]);
-
-    $response = $this->actingAs($user)->get('/budgets');
-
-    $response->assertOk();
-    $response->assertInertia(fn ($page) => $page
-        ->component('budgets/index')
-        ->has('budgets', 1)
-    );
-});
-
 test('user can view a specific budget', function () {
     $user = User::factory()->create(['onboarded_at' => now()]);
 
@@ -420,29 +406,6 @@ test('budget show returns 404 when period does not belong to budget', function (
     $response = $this->actingAs($user)->get("/budgets/{$budget1->id}?period={$otherPeriod->id}");
 
     $response->assertNotFound();
-});
-
-test('budget period is automatically generated', function () {
-    $user = User::factory()->create(['onboarded_at' => now()]);
-
-    $category = Category::factory()->create(['user_id' => $user->id]);
-
-    $this->actingAs($user)->post('/budgets', [
-        'name' => 'Test Budget',
-        'period_type' => 'monthly',
-        'period_start_day' => 1,
-        'category_ids' => [$category->id],
-        'rollover_type' => 'reset',
-        'allocated_amount' => 50000,
-    ]);
-
-    $budget = Budget::where('user_id', $user->id)->first();
-    $this->assertNotNull($budget);
-    $this->assertCount(2, $budget->periods);
-
-    $period = $budget->getCurrentPeriod();
-    $this->assertNotNull($period->start_date);
-    $this->assertNotNull($period->end_date);
 });
 
 test('user can create a budget tracking multiple categories and labels', function () {

@@ -63,6 +63,7 @@ it('offers to apply a newly saved rule and categorises the transactions it match
     $rule = AutomationRule::query()->where('user_id', $user->id)->sole();
 
     expect($rule->title)->toBe('Groceries rule')
+        ->and($rule->priority)->toBe(0)
         ->and($rule->action_category_id)->toBe($category->id);
 
     expect(Transaction::query()->whereIn('id', $matching->pluck('id'))->pluck('category_id')->unique()->all())

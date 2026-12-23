@@ -8,6 +8,12 @@ use Throwable;
 
 class TransientBankingProviderException extends Exception implements CarriesBankingOperation, ShouldntReport
 {
+    /**
+     * The code Enable Banking gives a failure inside the bank's own connector
+     * (`400 ASPSP_ERROR`).
+     */
+    public const string BANK_CONNECTOR_FAILURE = 'ASPSP_ERROR';
+
     public function __construct(
         string $message,
         public readonly ?string $provider = null,
@@ -17,6 +23,16 @@ class TransientBankingProviderException extends Exception implements CarriesBank
         ?Throwable $previous = null,
     ) {
         parent::__construct($message, 0, $previous);
+    }
+
+    /**
+     * Whether the bank behind the provider failed, rather than the provider
+     * itself. Usually a blip; one that persists is the session we hold with
+     * that bank being stuck.
+     */
+    public function isBankConnectorFailure(): bool
+    {
+        return $this->providerCode === self::BANK_CONNECTOR_FAILURE;
     }
 
     /**

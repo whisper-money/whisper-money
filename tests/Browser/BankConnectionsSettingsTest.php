@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Contracts\BankingProviderInterface;
 use App\Enums\AccountType;
+use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
 use App\Models\Account;
 use App\Models\BankingConnection;
@@ -262,7 +263,8 @@ it('offers reconnect instead of sync on an expired connection', function () {
 
     $page = visit('/settings/connections');
 
-    $page->assertSee('Expired')
+    $page->assertSee('Action required')
+        ->assertSee('This connection stopped syncing.')
         ->assertSee('Reconnect')
         ->click(CONNECTIONS_MENU)
         ->assertSee('Disconnect')
@@ -311,7 +313,7 @@ it('updates the API token of a broker connection whose credentials were rejected
     connectionsFakeWise();
 
     $user = connectionsUser();
-    $connection = BankingConnection::factory()->wise()->error()->for($user)->create([
+    $connection = BankingConnection::factory()->wise()->requiringUserAction(BankingConnectionActionReason::AuthFailed)->for($user)->create([
         'error_message' => 'Authentication failed. Your credentials may have expired or been revoked.',
     ]);
     // A wallet the resumed sync can land a balance on, so this proves the new
@@ -323,8 +325,10 @@ it('updates the API token of a broker connection whose credentials were rejected
     $page = visit('/settings/connections');
 
     $page->assertSee('Wise')
-        ->assertSee('Error')
-        ->assertSee('Authentication failed. Your credentials may have expired or been revoked.')
+        ->assertSee('Action required')
+        ->assertSee('Update its credentials to resume automatic syncing.')
+        // The provider's raw message is never what the user reads.
+        ->assertDontSee('Authentication failed. Your credentials may have expired or been revoked.')
         ->click('Update Credentials')
         ->assertSee('Enter your new API credentials for Wise.')
         ->fill('#update-wise-api_token', 'new-valid-wise-token-12345')
@@ -351,7 +355,7 @@ it('updates the key and the secret of an exchange connection', function () {
     ]);
 
     $user = connectionsUser();
-    $connection = BankingConnection::factory()->binance()->error()->for($user)->create([
+    $connection = BankingConnection::factory()->binance()->requiringUserAction(BankingConnectionActionReason::AuthFailed)->for($user)->create([
         'error_message' => 'Authentication failed. Your credentials may have expired or been revoked.',
     ]);
 
@@ -379,7 +383,7 @@ it('keeps the credentials dialog open when the provider rejects the new token', 
     connectionsFakeWise(validToken: false);
 
     $user = connectionsUser();
-    $connection = BankingConnection::factory()->wise()->error()->for($user)->create([
+    $connection = BankingConnection::factory()->wise()->requiringUserAction(BankingConnectionActionReason::AuthFailed)->for($user)->create([
         'error_message' => 'Authentication failed. Your credentials may have expired or been revoked.',
     ]);
 
@@ -409,8 +413,8 @@ it('connects a broker with an API key from settings', function () {
 
     $page = visit('/settings/connections');
 
-    $page->assertSee('Bank Connections')
-        ->click('Connect Bank')
+    $page->assertSee('Manage your connected bank accounts')
+        ->click('[data-slot="page-header"] button:has-text("Connect Bank")')
         ->click('[role="dialog"] [role="combobox"]')
         ->click('[role="option"]:has-text("Spain")')
         ->click('[role="dialog"] button:has-text("Continue")')

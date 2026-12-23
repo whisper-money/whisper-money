@@ -2,21 +2,15 @@
 
 use App\Enums\AccountType;
 use App\Enums\ForecastFrequency;
-use App\Features\Forecast;
 use App\Models\Account;
 use App\Models\AccountBalance;
 use App\Models\ForecastAccountSetting;
-use App\Models\ForecastExcludedTransaction;
 use App\Models\ForecastItem;
-use App\Models\ForecastMatch;
 use App\Models\User;
 use App\Services\Forecast\Data\Occurrence;
 use App\Services\Forecast\Data\ProjectionAccount;
 use App\Services\Forecast\ForecastPlanBuilder;
 use App\Services\Forecast\ForecastProjector;
-use Illuminate\Events\CallQueuedListener;
-use Illuminate\Support\Facades\Queue;
-use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->user = User::factory()->create(['currency_code' => 'EUR']);
@@ -119,16 +113,4 @@ it('keeps a transfer from an excluded account into an included one', function ()
     $plan = app(ForecastPlanBuilder::class)->build($this->user, $this->user->current_space_id, horizonMonths: 2, startDate: '2026-11-10');
 
     expect(collect($plan->input->occurrences)->pluck('itemId')->contains($back->id))->toBeTrue();
-});
-
-it('runs nothing on its own, so a user without the Forecast flag sees no change', function () {
-    expect(Feature::for($this->user)->active(Forecast::class))->toBeFalse();
-    Queue::fake();
-
-    forecastMonthlyCharges($this->checking, '2026-05-03', 6, -6000, 'RECIBO IBERDROLA');
-
-    expect(Queue::pushed(CallQueuedListener::class)->filter(fn (CallQueuedListener $job): bool => str_contains($job->class, 'Forecast')))->toBeEmpty()
-        ->and(ForecastItem::query()->count())->toBe(2)
-        ->and(ForecastMatch::query()->count())->toBe(0)
-        ->and(ForecastExcludedTransaction::query()->count())->toBe(0);
 });

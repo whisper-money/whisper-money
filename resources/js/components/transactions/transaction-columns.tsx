@@ -47,6 +47,7 @@ interface CreateColumnsOptions {
     onAutomate: (transaction: ServerTransaction) => void;
     onSplit: (transaction: ServerTransaction) => void;
     onUnsplit: (transaction: ServerTransaction) => void;
+    onShare: (transaction: ServerTransaction) => void;
     /** Ids of transactions AI is categorizing in the background right now. */
     categorizingIds?: Set<string>;
     /** A label every row already carries, so showing it would say nothing. */
@@ -81,6 +82,7 @@ export function createTransactionColumns({
     onAutomate,
     onSplit,
     onUnsplit,
+    onShare,
     categorizingIds,
     hiddenLabelId,
     statementPayments,
@@ -214,6 +216,7 @@ export function createTransactionColumns({
                                     onDelete,
                                     onSplit,
                                     onUnsplit,
+                                    onShare,
                                 })}
                             />
                         </DropdownMenu>

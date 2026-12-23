@@ -31,10 +31,26 @@ export interface Transaction {
     split_siblings?: TransactionSplitSibling[];
     category_id: UUID | null;
     description: string;
+    /**
+     * The description the bank sync or the import stored, kept as it was when
+     * `description` is renamed. Null until the backfill reaches the row: fall
+     * back to `description`. Absent on payloads the app sends.
+     */
+    source_description?: string | null;
     transaction_date: string;
     /** Where the bank or the import file dated this row, kept once the user moved it. Null when never moved. */
     source_date?: string | null;
     amount: number;
+    /**
+     * The user's share of this row in percent (0–100, two decimals), overriding
+     * its account's share. Null inherits `account.ownership_percentage`.
+     */
+    ownership_percentage?: number | null;
+    /**
+     * The share that applies: the override, else the account's, else 100.
+     * Served with the transactions page rows and `GET /api/transactions/{id}`.
+     */
+    effective_ownership_percentage?: number;
     currency_code: string;
     notes: string | null;
     creditor_name?: string | null;

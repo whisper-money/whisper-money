@@ -44,6 +44,7 @@ export function line(overrides: Partial<ForecastLine>): ForecastLine {
         name: 'Rent',
         kind: 'monthly',
         source: 'manual',
+        simulated: false,
         anchorDate: '2026-01-05',
         direction: null,
         counterpartyName: null,

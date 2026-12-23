@@ -13,11 +13,18 @@ import {
     type ForecastData,
     type ForecastGroup,
     type ForecastLine,
+    type ForecastSimulationChange,
 } from '@/types/forecast';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
 export type ForecastEditTarget =
-    | { kind: 'line'; line: ForecastLine; month: string }
+    | {
+          kind: 'line';
+          line: ForecastLine;
+          month: string;
+          /** Opened from the simulation bar to rework the change being simulated (see ForecastSimulation). */
+          change?: ForecastSimulationChange;
+      }
     | {
           kind: 'estimate';
           group: ForecastGroup;
@@ -25,7 +32,12 @@ export type ForecastEditTarget =
           /** The account of the category's estimate, out of the "All accounts" view. */
           accountId?: string;
       }
-    | { kind: 'add'; prefill?: AddPrefill }
+    | {
+          kind: 'add';
+          prefill?: AddPrefill;
+          /** Opened from the simulation bar to change the line being simulated (see ForecastSimulation). */
+          fromSimulation?: boolean;
+      }
     | { kind: 'account' }
     | { kind: 'accounts' };
 
@@ -110,6 +122,7 @@ export function ForecastEditorProvider({
                     {...sheet}
                     line={target.line}
                     month={target.month}
+                    change={target.change}
                 />
             )}
             {sheet && target?.kind === 'estimate' && (
@@ -125,6 +138,7 @@ export function ForecastEditorProvider({
                     key={sequence}
                     {...sheet}
                     prefill={target.prefill}
+                    fromSimulation={target.fromSimulation}
                 />
             )}
             {sheet && target?.kind === 'account' && (

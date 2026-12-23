@@ -29,13 +29,6 @@ pub fn forecast(_user: &User) -> bool {
     false
 }
 
-/// Gates the "Recurring charges" panel on the Transactions page. Off until activated per user.
-// @parity feature:App\Features\RecurringChargesInTransactions
-#[flag(name = "App\\Features\\RecurringChargesInTransactions")]
-pub fn recurring_charges_in_transactions(_user: &User) -> bool {
-    false
-}
-
 /// The arms of the onboarding gate's copy experiment (`OnboardingGateCopy::ARMS`).
 pub const GATE_COPY_ARMS: [&str; 2] = ["trial_yearly", "trial_monthly"];
 

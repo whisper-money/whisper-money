@@ -1,6 +1,8 @@
 import { type BulkActionsBarProps } from '@/components/transactions/bulk-actions-bar';
 import { BulkCategorySelect } from '@/components/transactions/bulk-category-select';
 import { BulkLabelSelect } from '@/components/transactions/bulk-label-select';
+import { BulkNoteSelect } from '@/components/transactions/bulk-note-select';
+import { BulkShareSelect } from '@/components/transactions/bulk-share-select';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -18,11 +20,14 @@ import {
     LayoutGrid,
     ListChecks,
     MoreHorizontal,
+    StickyNote,
     Tag,
     Trash2,
+    Users,
     WandSparkles,
     X,
 } from 'lucide-react';
+import { useState } from 'react';
 
 interface MobileBulkActionsBarProps extends Omit<
     BulkActionsBarProps,
@@ -77,12 +82,16 @@ export function MobileBulkActionsBar({
     onCategoryChange,
     onLabelsChange,
     onLabelCreated,
+    onShareChange,
+    onNotesChange,
     onDelete,
     onReEvaluateRules,
     onSelectAll,
     onSelectOnlyVisible,
     isUpdating = false,
 }: MobileBulkActionsBarProps) {
+    const [isNoteOpen, setIsNoteOpen] = useState(false);
+
     if (!selectionMode.isActive) {
         return null;
     }
@@ -127,11 +136,13 @@ export function MobileBulkActionsBar({
                     <Button
                         type="button"
                         disabled={isUpdating}
-                        className="h-11 gap-2 rounded-xl bg-primary-foreground px-3.5 font-semibold text-primary shadow-none hover:bg-primary-foreground/90 focus-visible:ring-primary-foreground/30"
+                        // With "My share" in the bar too, a labelled Category
+                        // would squeeze the count to "3 movimie…" at 390px.
+                        aria-label={__('Category')}
+                        className="h-11 w-11 gap-2 rounded-xl bg-primary-foreground px-0 font-semibold text-primary shadow-none hover:bg-primary-foreground/90 focus-visible:ring-primary-foreground/30"
                         data-testid="bulk-category-trigger"
                     >
                         <LayoutGrid />
-                        {__('Category')}
                     </Button>
                 }
             />
@@ -154,6 +165,28 @@ export function MobileBulkActionsBar({
                         data-testid="bulk-labels-trigger"
                     >
                         <Tag />
+                    </Button>
+                }
+            />
+
+            <BulkShareSelect
+                onShareChange={onShareChange}
+                selectedCount={selectedCount}
+                isSelectingAll={isSelectingAll}
+                drawer={{
+                    title: __('My share'),
+                    description: drawerDescription,
+                }}
+                trigger={
+                    <Button
+                        type="button"
+                        size="icon"
+                        disabled={isUpdating}
+                        aria-label={__('My share')}
+                        className={ICON_BUTTON_CLASS}
+                        data-testid="bulk-share-trigger"
+                    >
+                        <Users />
                     </Button>
                 }
             />
@@ -215,6 +248,15 @@ export function MobileBulkActionsBar({
                     <DropdownMenuItem
                         className={MENU_ITEM_CLASS}
                         disabled={isUpdating}
+                        onSelect={() => setIsNoteOpen(true)}
+                        data-testid="bulk-note-trigger"
+                    >
+                        <StickyNote />
+                        {__('Note')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                        className={MENU_ITEM_CLASS}
+                        disabled={isUpdating}
                         onSelect={() => onReEvaluateRules()}
                     >
                         <WandSparkles />
@@ -244,6 +286,20 @@ export function MobileBulkActionsBar({
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Opened from the ⋯ menu, which unmounts its items as it closes. */}
+            <BulkNoteSelect
+                onNotesChange={onNotesChange}
+                selectedCount={selectedCount}
+                isSelectingAll={isSelectingAll}
+                isUpdating={isUpdating}
+                open={isNoteOpen}
+                onOpenChange={setIsNoteOpen}
+                drawer={{
+                    title: __('Note'),
+                    description: drawerDescription,
+                }}
+            />
         </div>
     );
 }

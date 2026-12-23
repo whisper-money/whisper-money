@@ -65,6 +65,12 @@ const PAUSE: CancellationOffer = {
         { months: 3, resumesAt: '2027-02-25T09:00:00+00:00' },
     ],
 };
+const SWITCH_TO_MONTHLY: CancellationOffer = {
+    offer: 'switch_to_monthly',
+    switchesAt: '2027-02-14T10:00:00+00:00',
+    price: 8.99,
+    yearlyPrice: 53.94,
+};
 const EXTEND_TRIAL: CancellationOffer = {
     offer: 'extend_trial',
     days: 14,
@@ -154,20 +160,86 @@ describe('CancelSubscriptionFlow', () => {
             },
         );
         expect(eventsNamed('cancel_flow_reason_selected')).toEqual([
-            { on_trial: false, reason: 'other' },
+            { on_trial: false, reason: 'other', has_details: true },
         ]);
     });
 
-    it('asks what is missing for a missing feature', () => {
+    it('reports an answer without words, even when only spaces were typed', async () => {
+        mocks.post.mockResolvedValue(answerWith([]));
         renderFlow();
 
-        fireEvent.click(
-            screen.getByTestId('cancel-flow-reason-missing_feature'),
-        );
+        await answer('not_using_enough', '   ');
 
+        expect(eventsNamed('cancel_flow_reason_selected')).toEqual([
+            { on_trial: false, reason: 'not_using_enough', has_details: false },
+        ]);
+    });
+
+    it('asks nothing more until a reason is chosen', () => {
+        renderFlow();
+
+        expect(screen.queryByTestId('cancel-flow-details')).toBeNull();
+    });
+
+    it.each<[CancellationReason, string]>([
+        ['switching_app', 'Which app are you moving to?'],
+        ['too_complex', 'What was hard to use?'],
+        ['missing_feature', "What's missing?"],
+        ['other', 'Tell us what happened'],
+    ])(
+        'asks a question of its own for %s, as a visible label',
+        (reason, question) => {
+            renderFlow();
+
+            fireEvent.click(screen.getByTestId(`cancel-flow-reason-${reason}`));
+
+            expect(screen.getByLabelText(question)).toBe(
+                screen.getByTestId('cancel-flow-details'),
+            );
+            expect(screen.getByText(question)).toBeVisible();
+        },
+    );
+
+    it('puts the question right under the chosen reason', () => {
+        renderFlow();
+
+        fireEvent.click(screen.getByTestId('cancel-flow-reason-switching_app'));
+
+        const chosen = screen
+            .getByTestId('cancel-flow-reason-switching_app')
+            .closest('label');
+
+        expect(chosen?.nextElementSibling).toContainElement(
+            screen.getByTestId('cancel-flow-details'),
+        );
+    });
+
+    it('keeps the words optional, and nudges harder for something else', () => {
+        renderFlow();
+
+        fireEvent.click(screen.getByTestId('cancel-flow-reason-too_complex'));
+        expect(screen.getByText('Optional answer')).toBeInTheDocument();
+        expect(screen.getByTestId('cancel-flow-continue')).toBeEnabled();
+
+        fireEvent.click(screen.getByTestId('cancel-flow-reason-other'));
         expect(
-            screen.getByPlaceholderText("What's missing? (optional)"),
+            screen.getByText('Optional, but even one line helps us improve.'),
         ).toBeInTheDocument();
+        expect(screen.getByTestId('cancel-flow-continue')).toBeEnabled();
+    });
+
+    it('keeps what was typed when another reason is chosen', () => {
+        renderFlow();
+
+        fireEvent.click(screen.getByTestId('cancel-flow-reason-other'));
+        fireEvent.change(screen.getByTestId('cancel-flow-details'), {
+            target: { value: 'Moving to a spreadsheet' },
+        });
+        fireEvent.click(screen.getByTestId('cancel-flow-reason-switching_app'));
+
+        expect(screen.getByTestId('cancel-flow-details')).toHaveValue(
+            'Moving to a spreadsheet',
+        );
     });
 
     it.each<[CancellationReason, CancellationOffer, RegExp]>([
@@ -355,6 +427,59 @@ describe('CancelSubscriptionFlow', () => {
         expect(screen.getByTestId('cancel-flow-confirm')).toBeInTheDocument();
         expect(eventsNamed('cancel_flow_offer_declined')).toEqual([
             { on_trial: false, offer: 'pause' },
+        ]);
+    });
+
+    it('offers a yearly plan the monthly price from its renewal, with both prices', async () => {
+        mocks.post.mockResolvedValue(answerWith([SWITCH_TO_MONTHLY]));
+        renderFlow();
+
+        await answer('not_using_enough');
+
+        expect(
+            screen.getByText('Skip another year, pay month by month'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'Your paid year runs until Feb 14, 2027, unchanged. Then, instead of renewing for €53.94, you pay €8.99 a month from that day, and you can cancel any month.',
+            ),
+        ).toBeInTheDocument();
+        expect(screen.getByTestId('cancel-flow-accept')).toHaveTextContent(
+            'Switch to monthly',
+        );
+        expect(eventsNamed('cancel_flow_offer_shown')).toEqual([
+            { on_trial: false, offer: 'switch_to_monthly' },
+        ]);
+    });
+
+    it('switches to monthly, and reports it once applied', async () => {
+        mocks.post.mockResolvedValue(answerWith([SWITCH_TO_MONTHLY]));
+        const onOpenChange = renderFlow();
+
+        await answer('not_using_enough');
+        fireEvent.click(screen.getByTestId('cancel-flow-accept'));
+
+        expect(mocks.routerPost).toHaveBeenCalledWith(
+            '/settings/billing/cancellation/answer-1/switch-to-monthly',
+            {},
+            expect.anything(),
+        );
+        expect(eventsNamed('cancel_flow_offer_accepted')).toEqual([
+            { on_trial: false, offer: 'switch_to_monthly' },
+        ]);
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('goes on to the confirmation when the switch to monthly is declined', async () => {
+        mocks.post.mockResolvedValue(answerWith([SWITCH_TO_MONTHLY]));
+        renderFlow();
+
+        await answer('not_using_enough');
+        fireEvent.click(screen.getByTestId('cancel-flow-decline'));
+
+        expect(screen.getByTestId('cancel-flow-confirm')).toBeInTheDocument();
+        expect(eventsNamed('cancel_flow_offer_declined')).toEqual([
+            { on_trial: false, offer: 'switch_to_monthly' },
         ]);
     });
 

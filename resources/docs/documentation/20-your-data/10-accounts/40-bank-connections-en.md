@@ -6,8 +6,9 @@ A connection keeps an account up to date on its own. Banks connect through open 
 
 ## Quick start
 
-1. Go to **Settings → Connections** and click **Connect Bank**. You can also click
-   **Create Account** on the accounts page and choose **Connected**.
+1. Open **Connections** from the sidebar (on a phone, it is under **More**) and
+   click **Connect Bank**. You can also click **Create Account** on the accounts
+   page and choose **Connected**.
 2. Pick your country, then your bank, broker or exchange.
 3. For a bank, click **Connect** and approve access on your bank's site. For a
    broker or exchange, paste its API key and click **Connect**.
@@ -115,7 +116,7 @@ Wise is the exception: it works like a current account, so it brings in transact
 
 Every connection syncs on its own every six hours. You do not need to keep the app open.
 
-On **Settings → Connections**, each connection shows its status, when it last synced and, for a bank, when its consent expires. The menu next to it has **Sync Now** if you want fresh data straight away.
+On **Connections**, each connection shows its status, when it last synced and, for a bank, when its consent expires. The menu next to it has **Sync Now** if you want fresh data straight away.
 
 Banks limit how many times a day an app can read your data. When that limit is reached, **Sync Now** disappears from the menu and the connection tries again on its own once the bank allows another read. If it happens on the very first sync, the connection shows **Waiting for the bank** until then.
 

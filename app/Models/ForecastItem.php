@@ -51,6 +51,20 @@ class ForecastItem extends Model
     /** @use HasFactory<ForecastItemFactory> */
     use Archivable, BelongsToSpace, HasFactory, HasUuids, SoftDeletes;
 
+    /**
+     * The id of the line the user is simulating: it is never stored, and the
+     * forecast is worked out with it only while the simulation lasts (see
+     * ForecastSimulation).
+     */
+    public const SIMULATED_ID = '00000000-0000-0000-0000-000000000000';
+
+    /**
+     * Whether the line is worked out as the user is simulating it: a new
+     * line, or one of theirs as a change they are simulating would leave
+     * it. Never stored.
+     */
+    public bool $simulated = false;
+
     protected $fillable = [
         'user_id',
         'space_id',
@@ -170,6 +184,14 @@ class ForecastItem extends Model
     public function takesSeveralPayments(): bool
     {
         return is_array($this->match_rules_json) && array_key_exists('or', $this->match_rules_json);
+    }
+
+    /**
+     * Whether the line is the simulation the user is looking at, not as it is stored.
+     */
+    public function isSimulated(): bool
+    {
+        return $this->simulated;
     }
 
     /**

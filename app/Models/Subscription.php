@@ -5,6 +5,8 @@ namespace App\Models;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Laravel\Cashier\Subscription as CashierSubscription;
+use Stripe\Exception\ApiErrorException;
+use Stripe\Subscription as StripeSubscription;
 
 /**
  * Cashier's subscription, plus the pause window (see
@@ -20,8 +22,12 @@ use Laravel\Cashier\Subscription as CashierSubscription;
  * (`STRIPE_RESUME_AHEAD_MINUTES`), so that renewal is collected rather than
  * voided as one more paused month.
  *
+ * `switches_to_monthly_at` is the renewal on which a yearly plan moves to the
+ * monthly price (see `App\Actions\Subscription\ScheduleSwitchToMonthly`).
+ *
  * @property ?CarbonInterface $pause_starts_at
  * @property ?CarbonInterface $pause_resumes_at
+ * @property ?CarbonInterface $switches_to_monthly_at
  */
 class Subscription extends CashierSubscription
 {
@@ -29,7 +35,15 @@ class Subscription extends CashierSubscription
     public const STRIPE_RESUME_AHEAD_MINUTES = 60;
 
     /**
-     * Only the pause window: the rest are Cashier's own `$casts`, merged in.
+     * The statuses of a subscription that is still being billed for its
+     * renewals: `past_due` while Stripe retries one, `active` otherwise.
+     *
+     * @var list<string>
+     */
+    public const BILLING_STATUSES = [StripeSubscription::STATUS_PAST_DUE, StripeSubscription::STATUS_ACTIVE];
+
+    /**
+     * Only the pause window and the monthly switch: the rest are Cashier's own `$casts`, merged in.
      *
      * @return array<string, string>
      */
@@ -38,6 +52,7 @@ class Subscription extends CashierSubscription
         return [
             'pause_starts_at' => 'datetime',
             'pause_resumes_at' => 'datetime',
+            'switches_to_monthly_at' => 'datetime',
         ];
     }
 
@@ -72,6 +87,25 @@ class Subscription extends CashierSubscription
     }
 
     /**
+     * Whether a switch to monthly is on record: still to come, or in its
+     * first monthly month, when its subscription schedule is still attached
+     * and Stripe refuses some changes to the subscription.
+     */
+    public function hasMonthlySwitch(): bool
+    {
+        return $this->switches_to_monthly_at !== null;
+    }
+
+    /**
+     * Whether the plan is set to move from yearly to monthly at a renewal
+     * still to come.
+     */
+    public function hasScheduledMonthlySwitch(): bool
+    {
+        return $this->hasMonthlySwitch() && $this->switches_to_monthly_at->isFuture();
+    }
+
+    /**
      * The renewal a pause of so many months ends on, the way Stripe bills a
      * monthly plan: on the billing anchor's day of the month (the last day of
      * a shorter month) and at its time. A plan anchored on the 31st that last
@@ -93,5 +127,26 @@ class Subscription extends CashierSubscription
     public static function stripeResumesAt(CarbonInterface $renewal): CarbonImmutable
     {
         return $renewal->toImmutable()->subMinutes(self::STRIPE_RESUME_AHEAD_MINUTES);
+    }
+
+    /**
+     * Takes `past_due` or `active` from Stripe as it stands now.
+     *
+     * Cashier copies the status of every `customer.subscription.updated` in
+     * the order they arrive, and Stripe does not deliver them in order: an
+     * update sent before a renewal failed, landing after the one that moved
+     * the subscription to `past_due`, sets it back to `active`. Any other
+     * status is left to the events that bring it, so a cancellation is never
+     * half-written here without the `ends_at` Cashier stores with it.
+     *
+     * @throws ApiErrorException
+     */
+    public function syncBillingStatusFromStripe(): void
+    {
+        $status = $this->asStripeSubscription()->status;
+
+        if (in_array($status, self::BILLING_STATUSES, true) && $status !== $this->stripe_status) {
+            $this->forceFill(['stripe_status' => $status])->save();
+        }
     }
 }

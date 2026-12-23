@@ -52,13 +52,15 @@ class ForecastPlanBuilder
     /**
      * @param  list<string>|null  $accountIds  Null projects every included account.
      * @param  string|null  $startDate  `Y-m-d`; the user's today when null.
+     * @param  list<ForecastItem>  $simulated  The lines as what the user is simulating leaves them (see ForecastSimulation): worked out as if they were stored, in place of the stored ones with the same id, while their account is still in the forecast.
      */
-    public function build(User $user, string $spaceId, ?array $accountIds = null, int $horizonMonths = 12, ?string $startDate = null): ForecastPlan
+    public function build(User $user, string $spaceId, ?array $accountIds = null, int $horizonMonths = 12, ?string $startDate = null, array $simulated = []): ForecastPlan
     {
         $startDate ??= $user->localToday()->toDateString();
         $settings = $this->accounts->settings($user, $spaceId);
         $included = $this->accounts->included($user, $spaceId, $settings);
-        $items = $this->items($user, $spaceId, $included->modelKeys());
+        $items = $this->withSimulated($this->items($user, $spaceId, $included->modelKeys()), $simulated, $included->modelKeys());
+
         $occurrences = $this->expander->expand($items->map(ExpandableItem::fromModel(...)), $startDate, ForecastCalendar::horizonEnd($startDate, $horizonMonths));
         $categoryEstimates = $this->estimates->estimate($user, $spaceId, $included, $startDate, $horizonMonths, $occurrences, $items->pluck('category_id', 'id')->all());
         $selected = $accountIds === null ? $included : $included->filter(fn (Account $account): bool => in_array($account->id, $accountIds, true))->values();
@@ -105,6 +107,22 @@ class ForecastPlanBuilder
         }
 
         return $occurrences;
+    }
+
+    /**
+     * @param  Collection<int, ForecastItem>  $items
+     * @param  list<ForecastItem>  $simulated
+     * @param  list<string>  $accountIds
+     * @return Collection<int, ForecastItem>
+     */
+    private function withSimulated(Collection $items, array $simulated, array $accountIds): Collection
+    {
+        $replaced = array_map(fn (ForecastItem $item): string => $item->id, $simulated);
+
+        return $items
+            ->reject(fn (ForecastItem $item): bool => in_array($item->id, $replaced, true))
+            ->concat(array_filter($simulated, fn (ForecastItem $item): bool => in_array($item->account_id, $accountIds, true)))
+            ->values();
     }
 
     /**

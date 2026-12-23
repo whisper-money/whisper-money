@@ -52,7 +52,7 @@ class TransactionController extends Controller
         $this->authorize('update', $transaction);
 
         $transaction->load(['account.bank', 'category', 'labels', 'categorizedByRule:id,origin'])
-            ->append('ai_categorized');
+            ->append(['ai_categorized', 'effective_ownership_percentage']);
 
         Transaction::loadSplitSiblings(EloquentCollection::make([$transaction]));
 
@@ -145,6 +145,11 @@ class TransactionController extends Controller
 
         foreach ($validated['transactions'] as $data) {
             $updateData = collect($data)->except('id')->toArray();
+
+            // The decrypted text is what the row arrived as, not a rename.
+            if (array_key_exists('description', $updateData)) {
+                $updateData['source_description'] = $updateData['description'];
+            }
 
             Transaction::query()
                 ->where('id', $data['id'])

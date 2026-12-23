@@ -195,6 +195,8 @@ CREATE TABLE `banking_connections` (
   `error_message` text COLLATE utf8mb4_unicode_ci,
   `rate_limited_until` datetime DEFAULT NULL,
   `consecutive_sync_failures` tinyint unsigned NOT NULL DEFAULT '0',
+  `broken_at` timestamp NULL DEFAULT NULL,
+  `action_required_reason` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `pending_accounts_data` json DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -1489,6 +1491,7 @@ CREATE TABLE `subscriptions` (
   `ends_at` timestamp NULL DEFAULT NULL,
   `pause_starts_at` timestamp NULL DEFAULT NULL,
   `pause_resumes_at` timestamp NULL DEFAULT NULL,
+  `switches_to_monthly_at` timestamp NULL DEFAULT NULL,
   `refunded_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -1545,10 +1548,12 @@ CREATE TABLE `transactions` (
   `ai_suggested_category_at` timestamp NULL DEFAULT NULL,
   `ai_model` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `description` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source_description` text COLLATE utf8mb4_unicode_ci,
   `original_description` text COLLATE utf8mb4_unicode_ci,
   `transaction_date` date NOT NULL,
   `source_date` date DEFAULT NULL,
   `amount` bigint NOT NULL,
+  `ownership_percentage` decimal(5,2) DEFAULT NULL,
   `currency_code` varchar(3) COLLATE utf8mb4_unicode_ci NOT NULL,
   `notes` text COLLATE utf8mb4_unicode_ci,
   `source` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'imported',
@@ -2020,3 +2025,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (248,'2026_11_30_11
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (249,'2026_12_01_154057_add_state_to_widget_definitions_table',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (250,'2026_12_07_091959_create_newsletters_table',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (251,'2026_12_07_092000_create_newsletter_recipients_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (252,'2026_12_09_092528_add_broken_at_to_banking_connections_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (253,'2026_12_09_092638_add_switches_to_monthly_at_to_subscriptions_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (254,'2026_12_14_115012_add_action_required_reason_to_banking_connections_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (255,'2026_12_15_112310_add_ownership_percentage_to_transactions_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (256,'2026_12_21_093257_add_source_description_to_transactions_table',1);

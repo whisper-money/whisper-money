@@ -35,8 +35,8 @@ interface TransactionsHeaderActionsProps {
      */
     compact?: boolean;
     /**
-     * The "Recurring" button, with the flag on: how many charges are left
-     * to review (undefined while they load) and what opening it does.
+     * The "Recurring" button: how many charges are left to review
+     * (undefined while they load) and what opening it does.
      */
     recurring?: {
         unreviewedCount: number | undefined;
@@ -45,10 +45,9 @@ interface TransactionsHeaderActionsProps {
 }
 
 /**
- * The transactions page's actions beside its title: Recurring (behind its
- * flag), Categorize, "⋯" for the
- * rest (updating categories by the rules, exporting, and the way to the
- * Categorization hub), and adding a transaction as the main one.
+ * The transactions page's actions beside its title: Recurring, Categorize,
+ * "⋯" for the rest (updating categories by the rules, exporting, and the way
+ * to the Categorization hub), and adding a transaction as the main one.
  */
 export function TransactionsHeaderActions({
     transactions,

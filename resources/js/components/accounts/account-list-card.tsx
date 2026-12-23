@@ -17,6 +17,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { Line, LineChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { Button } from '../ui/button';
 import { AccountBalanceStat } from './account-balance-stat';
+import { AccountConnectionWarning } from './account-connection-status';
 import { CreditCardUsageSummary } from './credit-card-usage-summary';
 import { UpdateBalanceDialog } from './update-balance-dialog';
 
@@ -447,6 +448,8 @@ export function AccountListCard({
                                       : __('Update balance')}
                             </Button>
                         )}
+
+                        <AccountConnectionWarning account={account} />
 
                         <Link href={show.url(account.id)} className="ml-auto">
                             <Button className="cursor-pointer" variant="ghost">

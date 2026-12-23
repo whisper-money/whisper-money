@@ -5,7 +5,6 @@ namespace App\Services\Subscriptions;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
-use Illuminate\Support\Facades\Cache;
 use Laravel\Cashier\Subscription;
 
 /**
@@ -23,12 +22,10 @@ class TrialEndingBanner
     /** The days left at which the banner comes back, smallest first. */
     private const THRESHOLDS = [1, 3, 7];
 
-    /** Followed by the subscription id; see {@see upcomingInvoice()}. Tests seed it by name. */
-    private const FIRST_CHARGE_CACHE_PREFIX = 'trial-first-charge:';
-
     public function __construct(
         private SubscribedPlan $subscribedPlan,
         private TrialProgress $progress,
+        private UpcomingCharge $upcomingCharge,
     ) {}
 
     /**
@@ -147,9 +144,9 @@ class TrialEndingBanner
 
     /**
      * What the first charge will be: the amount Stripe's upcoming invoice is
-     * due for, so a promotion code or tax is quoted as charged, and the period
-     * of the price the subscription pays ({@see SubscribedPlan}). Null when
-     * either is unknown, and the banner then names the date alone rather than
+     * due for ({@see UpcomingCharge}), and the period of the price the
+     * subscription pays ({@see SubscribedPlan}). Null when either is unknown or
+     * nothing is due, and the banner then names the date alone rather than
      * guess an amount.
      *
      * @return array{amount: int, currency: string, period: string}|null
@@ -162,42 +159,12 @@ class TrialEndingBanner
             return null;
         }
 
-        $invoice = $this->upcomingInvoice($subscription);
+        $charge = $this->upcomingCharge->for($subscription);
 
-        // Nothing due (a 100% code) is no charge to warn about.
-        return $invoice === null || $invoice['amount'] <= 0 ? null : [
-            'amount' => $invoice['amount'],
-            'currency' => strtoupper($invoice['currency']),
+        return $charge === null ? null : [
+            'amount' => $charge['amount'],
+            'currency' => strtoupper($charge['currency']),
             'period' => $plan['billing_period'],
         ];
-    }
-
-    /**
-     * Stripe's preview of the invoice the trial ends with, cached per
-     * subscription: the banner asks on every page of the trial's last week.
-     * A failed preview is kept briefly so an outage does not slow every page.
-     *
-     * @return array{amount: int, currency: string}|null
-     */
-    private function upcomingInvoice(Subscription $subscription): ?array
-    {
-        $key = self::FIRST_CHARGE_CACHE_PREFIX.$subscription->id;
-
-        if (Cache::has($key)) {
-            return Cache::get($key)['invoice'];
-        }
-
-        $invoice = rescue(function () use ($subscription): ?array {
-            $preview = $subscription->upcomingInvoice();
-
-            return $preview === null ? null : [
-                'amount' => $preview->rawAmountDue(),
-                'currency' => (string) $preview->asStripeInvoice()->currency,
-            ];
-        });
-
-        Cache::put($key, ['invoice' => $invoice], $invoice === null ? now()->addMinutes(10) : now()->addHours(6));
-
-        return $invoice;
     }
 }

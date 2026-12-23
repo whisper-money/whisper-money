@@ -48,14 +48,9 @@ async fn a_row_pennant_wrote_turns_the_flag_on(_app: Application) -> laravel::Re
 async fn the_first_check_stores_the_resolved_value_as_pennant_does(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
-    assert!(
-        !user
-            .features()
-            .active(features::recurring_charges_in_transactions)
-            .await?
-    );
+    assert!(!user.features().active(features::forecast).await?);
     assert_eq!(
-        stored("App\\Features\\RecurringChargesInTransactions", &pennant_scope(&user))
+        stored("App\\Features\\Forecast", &pennant_scope(&user))
             .await?
             .as_deref(),
         Some("false")
@@ -198,19 +193,13 @@ async fn reads_a_stored_value_that_is_not_an_arm_as_out_of_the_experiment(_app: 
 #[laravel::test(app = app_on_the_database)]
 async fn shared_feature_flags_reflect_the_users_flags(app: Application) -> laravel::Result<()> {
     let user = User::factory().onboarded().create().await?;
-    let other = User::factory().onboarded().create().await?;
     user.features().activate(features::forecast).await?;
-    other
-        .features()
-        .activate(features::recurring_charges_in_transactions)
-        .await?;
 
     app.get("/privacy")
         .acting_as(&user)
         .await
         .assert_inertia()
-        .equals("features.forecast", true)
-        .equals("features.recurringInTransactions", false);
+        .equals("features.forecast", true);
 
     // A guest reads every flag as off, even with the null scope on.
     feature::guest::<User>()
@@ -268,20 +257,14 @@ async fn reads_a_stored_value_of_another_type_as_out_of_the_experiment(_app: App
 async fn enables_a_feature_for_a_percentage_of_users(app: Application) -> laravel::Result<()> {
     let users = User::factory().count(10).create().await?;
 
-    app.command("feature:enable RecurringChargesInTransactions 40%")
+    app.command("feature:enable Forecast 40%")
         .await
         .assert_successful()
-        .assert_output_contains(
-            "Feature 'RecurringChargesInTransactions' enabled for 4 users (~40% of current users).",
-        );
+        .assert_output_contains("Feature 'Forecast' enabled for 4 users (~40% of current users).");
 
     let mut enabled = 0;
     for user in &users {
-        enabled += usize::from(
-            user.features()
-                .active(features::recurring_charges_in_transactions)
-                .await?,
-        );
+        enabled += usize::from(user.features().active(features::forecast).await?);
     }
     assert_eq!(enabled, 4);
 
@@ -309,7 +292,7 @@ async fn rejects_a_feature_that_does_not_exist(app: Application) {
         .await
         .assert_failed()
         .assert_output_contains("Feature 'NoSuchFeature' not found.")
-        .assert_output_contains("Available features: Forecast, OnboardingGateCopy, RecurringChargesInTransactions");
+        .assert_output_contains("Available features: Forecast, OnboardingGateCopy");
 }
 
 #[laravel::test(app = app_on_the_database)]

@@ -19,14 +19,13 @@ use crate::http::handlers::{
 use crate::http::middleware::{
     HandleInertiaRequests, authenticate, bind_personal_access_token, block_demo, block_shared,
     block_shared_account_hijacks, deny_framing, ensure_email_is_verified, ensure_forecast_is_active,
-    ensure_onboarding_complete, ensure_open_banking_configured, ensure_recurring_charges_are_active,
-    ensure_user_is_admin, ensure_user_is_subscribed, handle_appearance, hide_deleted_accounts,
-    hide_deleted_automation_rules, hide_deleted_banking_connections, hide_deleted_budgets, hide_deleted_categories,
-    hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated,
-    require_password, run_to_the_end, set_locale, set_sentry_user, throttle_api, throttle_converted_amounts,
-    throttle_import_column_suggestions, throttle_login, throttle_onboarding_import_link,
-    throttle_password_confirmation, throttle_transaction_export, throttle_two_factor, throttle_widget_errors,
-    throttle_widget_state, track_last_active_at,
+    ensure_onboarding_complete, ensure_open_banking_configured, ensure_user_is_admin, ensure_user_is_subscribed,
+    handle_appearance, hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_banking_connections,
+    hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels, hide_deleted_savings_goals,
+    hide_deleted_transactions, redirect_if_authenticated, require_password, run_to_the_end, set_locale,
+    set_sentry_user, throttle_api, throttle_converted_amounts, throttle_import_column_suggestions, throttle_login,
+    throttle_onboarding_import_link, throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
+    throttle_widget_errors, throttle_widget_state, track_last_active_at,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
@@ -374,12 +373,14 @@ pub fn routes(route: &mut Router) {
                 forecast::alert_snoozes::store,
             );
         });
-        route.middleware(ensure_recurring_charges_are_active).group(|route| {
+        // Outside the Forecast group: the Transactions page's panel is every user's. Its writes are
+        // closed to the shared accounts, whose charges everybody sees.
+        route.get("/forecast/recurring-charges/{key}", forecast::recurring_charges::show);
+        route.middleware(block_shared).group(|route| {
             route.put(
                 "/forecast/recurring-charges/kinds",
                 forecast::recurring_charges::update_kind,
             );
-            route.get("/forecast/recurring-charges/{key}", forecast::recurring_charges::show);
             route.post(
                 "/forecast/recurring-charges/views",
                 forecast::recurring_charges::mark_seen,

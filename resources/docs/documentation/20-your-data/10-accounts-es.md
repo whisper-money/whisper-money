@@ -266,6 +266,11 @@ que aportó cada transacción en el momento en que se asignó, así que se
 recalculan con la parte nueva. El flujo de caja y el patrimonio neto se
 calculan al leerlos, así que recogen la parte nueva por su cuenta.
 
+Cuando una transacción concreta no sigue el reparto de la cuenta, como una
+compra de la cuenta común que era solo tuya, ponle su propia parte con
+[Mi parte](/documentation/transactions/my-share). Las transacciones con parte
+propia la conservan aunque cambies la de la cuenta.
+
 ## Preguntas frecuentes
 
 ### ¿Por qué mi préstamo reduce el patrimonio neto?

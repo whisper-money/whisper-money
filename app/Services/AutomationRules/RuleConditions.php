@@ -51,6 +51,8 @@ class RuleConditions
         "and" whose items are an "or" and a negation.
         Variables, all lowercase: description, notes, creditor_name, debtor_name,
         account_name, bank_name, category, transaction_date (YYYY-MM-DD) and amount.
+        description is the text the transaction arrived with from the bank or the
+        import, even after the user renames it.
         Note: amount here is in MAJOR units (e.g. 12.50), not the minor units every
         other tool takes. Text is compared lowercased, so write values in lowercase.
         One condition per operator:

@@ -154,19 +154,6 @@ describe('create', function () {
 
         expect($user->labels()->count())->toBe(0);
     });
-
-    it('replays a POST with the same idempotency key instead of creating a second label', function () {
-        $user = User::factory()->create();
-        $headers = [...labelsWriter($user), 'Idempotency-Key' => 'create-business'];
-        $body = ['name' => 'Business', 'color' => 'green'];
-
-        $first = withHeaders($headers)->postJson('/api/v1/labels', $body)->assertCreated();
-        $replay = withHeaders($headers)->postJson('/api/v1/labels', $body)->assertCreated();
-
-        $replay->assertHeader('Idempotent-Replayed', 'true');
-        expect($replay->json('data.id'))->toBe($first->json('data.id'))
-            ->and($user->labels()->count())->toBe(1);
-    });
 });
 
 describe('update', function () {

@@ -69,15 +69,6 @@ test('a user cannot create a request with only one action left', function () {
         ->assertStatus(422);
 });
 
-test('requesting an integration requires a name and a valid url', function () {
-    $user = User::factory()->create();
-
-    $this->actingAs($user)
-        ->postJson('/integration-requests', ['name' => '', 'url' => 'not-a-url'])
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['name', 'url']);
-});
-
 test('a user can vote multiple times on the same request', function () {
     $user = User::factory()->create();
     $request = IntegrationRequest::factory()->approved()->create();

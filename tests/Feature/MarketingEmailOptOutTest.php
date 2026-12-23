@@ -64,7 +64,7 @@ it('leaves an unsent marketing drip unlogged, so it still goes out if the reader
 it('still sends billing mail once the category is off', function (): void {
     Mail::fake();
 
-    (new SendTrialEndingEmailJob(userWithoutMarketing(), CarbonImmutable::now()->addDays(3), 899, 'eur'))->handle();
+    (new SendTrialEndingEmailJob(userWithoutMarketing(), CarbonImmutable::now()->addDays(3)))->handle();
 
     Mail::assertQueuedCount(1);
 });

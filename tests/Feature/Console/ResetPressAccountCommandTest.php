@@ -4,26 +4,45 @@ use App\Enums\AccountType;
 use App\Enums\PlanFeature;
 use App\Models\User;
 use App\Services\AutomationRuleApplier;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 
 beforeEach(function () {
     config(['app.press' => [
         'email' => 'prensa@whisper.money',
-        'password' => '123456789',
+        'password' => 'secret-press-password',
     ]]);
 });
 
 test('demo:reset --press fails when the press account is not configured', function (array $config) {
-    config(['app.press.email' => null, ...$config]);
+    config($config);
 
-    $this->artisan('demo:reset --press')->assertFailed();
+    $this->artisan('demo:reset --press')
+        ->expectsOutputToContain('PRESS_PASSWORD')
+        ->assertFailed();
 
     expect(User::where('email', 'prensa@whisper.money')->exists())->toBeFalse();
 })->with([
-    'demo setting left alone' => [[]],
+    'email missing' => [['app.press.email' => null]],
+    'password missing' => [['app.press.password' => null]],
+    'password empty' => [['app.press.password' => '']],
     // Failing on the missing press config (rather than reporting the demo as
     // disabled) is what proves the demo switch is not consulted.
-    'demo disabled' => [['app.demo.enabled' => false]],
+    'password missing, demo disabled' => [['app.press.password' => null, 'app.demo.enabled' => false]],
 ]);
+
+test('the press account is reset daily only once its password is configured', function () {
+    $event = collect(app(Schedule::class)->events())
+        ->first(fn (Event $event): bool => str_contains((string) $event->command, 'demo:reset --press'));
+
+    expect($event)->not->toBeNull()
+        ->and($event->expression)->toBe('0 4 * * *')
+        ->and($event->filtersPass(app()))->toBeTrue();
+
+    config(['app.press.password' => null]);
+
+    expect($event->filtersPass(app()))->toBeFalse();
+});
 
 test('demo:reset --press seeds a Spanish account that survives a re-run', function () {
     config(['subscriptions.enabled' => true]);

@@ -20,9 +20,9 @@ class TransactionWriteRules
     /**
      * The fields that describe the transaction itself. As in the app, a split
      * part takes all of them from its original, so they are locked there. A
-     * bank/imported row owns them through its sync, except its date, which
-     * stays editable like in the app (a payroll booked on the 27th can belong
-     * to next month). Notes and category_id stay editable on any transaction.
+     * bank/imported row owns them through its sync, except the ones listed in
+     * EditableOnSyncedRows. Notes and category_id stay editable on any
+     * transaction.
      *
      * @var list<string>
      */
@@ -34,6 +34,19 @@ class TransactionWriteRules
         'account_id',
         'creditor_name',
         'debtor_name',
+    ];
+
+    /**
+     * The core fields a bank/imported row still lets change, like in the app:
+     * its date (a payroll booked on the 27th can belong to next month) and its
+     * description, whose original text is kept in source_description for
+     * import dedup and automation rules to keep matching on.
+     *
+     * @var list<string>
+     */
+    private const array EditableOnSyncedRows = [
+        'description',
+        'transaction_date',
     ];
 
     /**
@@ -75,8 +88,8 @@ class TransactionWriteRules
 
     /**
      * The core fields among $sent that the transaction does not let change:
-     * all of them on a split part, all but the date on a bank/imported row,
-     * none on a manually-created one.
+     * all of them on a split part, all but the date and the description on a
+     * bank/imported row, none on a manually-created one.
      *
      * @param  list<string>  $sent  the fields the edit carries
      * @return list<string>
@@ -90,7 +103,7 @@ class TransactionWriteRules
         }
 
         if ($transaction->source !== TransactionSource::ManuallyCreated) {
-            return array_values(array_diff($sentCoreFields, ['transaction_date']));
+            return array_values(array_diff($sentCoreFields, self::EditableOnSyncedRows));
         }
 
         return [];
@@ -119,7 +132,7 @@ class TransactionWriteRules
             return "This transaction is one part of a split, so it cannot change {$fields} — those come from the original. Notes and category_id can still be edited here{$labelsHint}.";
         }
 
-        return "Only manually-created transactions can change {$fields}. This one came from a bank or import, so those fields are locked; transaction_date, notes and category_id can still be edited here{$labelsHint}.";
+        return "Only manually-created transactions can change {$fields}. This one came from a bank or import, so those fields are locked; transaction_date, description, notes and category_id can still be edited here{$labelsHint}.";
     }
 
     /**

@@ -1,10 +1,5 @@
 <?php
 
-test('guests cannot access institutions route', function () {
-    $this->getJson('/open-banking/institutions?country=ES')
-        ->assertUnauthorized();
-});
-
 test('guests cannot access authorize route', function () {
     $this->postJson('/open-banking/authorize', [
         'aspsp_name' => 'Test Bank',

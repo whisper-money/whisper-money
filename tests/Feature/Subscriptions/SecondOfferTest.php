@@ -154,7 +154,7 @@ test('the shown endpoint requires a signed-in user', function () {
     $this->post(route('subscribe.second-offer.shown'))->assertRedirect();
 });
 
-test('the app shell is told to show the offer to an eligible user', function () {
+test('pages are told the offer may be shown to an eligible user', function () {
     $user = freeUserPastThePaywall();
     giveTransactionCreatedAt($user, now()->subDay());
 
@@ -162,7 +162,7 @@ test('the app shell is told to show the offer to an eligible user', function () 
         ->assertInertia(fn (Assert $page) => $page->where('showSecondOffer', true));
 });
 
-test('the app shell is not told to show the offer once it was shown', function () {
+test('pages are not told to show the offer once it was shown', function () {
     $user = freeUserPastThePaywall();
     giveTransactionCreatedAt($user, now()->subDay());
 
@@ -180,7 +180,7 @@ test('the paywall never carries the offer', function () {
         ->assertInertia(fn (Assert $page) => $page->where('showSecondOffer', false));
 });
 
-test('the app shell is not told to show the offer while the flag is off', function () {
+test('pages are not told to show the offer while the flag is off', function () {
     config(['subscriptions.second_offer' => false]);
     $user = freeUserPastThePaywall();
     giveTransactionCreatedAt($user, now()->subDay());
@@ -245,7 +245,7 @@ test('onboarding is told whether Pro waits for data', function (bool $enabled) {
         ->assertInertia(fn (Assert $page) => $page->where('asksToPayOnlyWithData', $enabled));
 })->with(['on' => true, 'off' => false]);
 
-test('the offer carries the uncategorized backlog, latest first', function () {
+test('the backlog endpoint lists the uncategorized movements, latest first', function () {
     $user = freeUserPastThePaywall();
     $account = Account::factory()->for($user)->create();
     $make = fn (string $date, string $description, int $amount, ?string $categoryId = null) => Transaction::factory()
@@ -265,35 +265,45 @@ test('the offer carries the uncategorized backlog, latest first', function () {
     $make('2026-11-03', 'REPSOL', -6105);
     $make('2026-11-06', 'CATEGORIZED', -500, Category::factory()->for($user)->create()->id);
 
-    actingAs($user)->withoutVite()->get(route('dashboard'))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('showSecondOffer', true)
-            ->where('secondOfferBacklog.count', 4)
-            ->has('secondOfferBacklog.recent', 3)
-            ->where('secondOfferBacklog.recent.0.description', 'MERCADONA')
-            ->where('secondOfferBacklog.recent.0.amount', -4820)
-            ->where('secondOfferBacklog.recent.0.currency_code', 'EUR')
-            ->where('secondOfferBacklog.recent.1.description', 'NETFLIX.COM')
-            ->where('secondOfferBacklog.recent.2.description', 'REPSOL'));
+    actingAs($user)->getJson(route('subscribe.second-offer.backlog'))
+        ->assertOk()
+        ->assertJsonPath('count', 4)
+        ->assertJsonCount(3, 'recent')
+        ->assertJsonPath('recent.0.description', 'MERCADONA')
+        ->assertJsonPath('recent.0.amount', -4820)
+        ->assertJsonPath('recent.0.currency_code', 'EUR')
+        ->assertJsonPath('recent.1.description', 'NETFLIX.COM')
+        ->assertJsonPath('recent.2.description', 'REPSOL');
 });
 
-test('the backlog is not read for a user the offer is not shown to', function () {
+test('the backlog endpoint answers nothing to a user the offer is not for', function () {
+    $user = freeUserPastThePaywall();
+    giveTransactionCreatedAt($user, now()->subDay());
+    $user->markSecondOfferShown();
+
+    actingAs($user->fresh())->getJson(route('subscribe.second-offer.backlog'))->assertNotFound();
+});
+
+test('the backlog endpoint requires a signed-in user', function () {
+    $this->getJson(route('subscribe.second-offer.backlog'))->assertUnauthorized();
+});
+
+test('pages no longer carry the backlog, so no request pays for it', function () {
     $user = freeUserPastThePaywall();
     // Dated in an earlier month: one in this month makes the header's
     // uncategorized prompt ask the setup checklist, whose own unbounded count
-    // would match the backlog's shape below and fail the test at random.
+    // would match the backlog's query below and fail the test at random.
     giveTransactionCreatedAt($user, now()->subDay())->update([
         'category_id' => null,
         'transaction_date' => now()->startOfMonth()->subMonth(),
     ]);
-    $user->markSecondOfferShown();
 
     DB::enableQueryLog();
 
     actingAs($user->fresh())->withoutVite()->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('showSecondOffer', false)
-            ->where('secondOfferBacklog', null));
+            ->where('showSecondOffer', true)
+            ->missing('secondOfferBacklog'));
 
     // The backlog's queries filter on nothing but the owner and the missing
     // category; the dashboard's own uncategorized count also bounds the dates.

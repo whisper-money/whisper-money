@@ -552,6 +552,7 @@ Runs the rule over the transactions already in the space, which it otherwise nev
 | `data.sample[].account.name` | string |  |
 | `data.sample[].transaction_date` | string (date) | The day the transaction happened. |
 | `data.sample[].description` | string | What the transaction was for. |
+| `data.sample[].source_description` | string | The description the bank sync or the import file stored, kept as it was when `description` is renamed. Read-only; on a manually-created transaction it follows `description`. |
 | `data.sample[].amount` | integer | The signed amount, in the minor units of `currency`: negative for an expense, positive for income. |
 | `data.sample[].currency` | string | The ISO 4217 currency the amount is in. |
 | `data.sample[].category` | object or null | The category, if one is set: its id and name. |
@@ -561,7 +562,7 @@ Runs the rule over the transactions already in the space, which it otherwise nev
 | `data.sample[].labels` | array of object | The labels the transaction is tagged with: their ids and names. |
 | `data.sample[].labels[].id` | string |  |
 | `data.sample[].labels[].name` | string |  |
-| `data.sample[].source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its description, amount, currency, account or counterparty names; notes and the category can be changed on any, the date on any but one part of a split, and any but one part of a split can be deleted. |
+| `data.sample[].source` | "manually_created" \| "imported" \| "enablebanking" \| "wise" | Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its amount, currency, account or counterparty names; notes and the category can be changed on any, the date and description on any but one part of a split, and any but one part of a split can be deleted. |
 | `data.sample[].creditor_name` | string or null | Who was paid, or `null`. |
 | `data.sample[].debtor_name` | string or null | Who paid, or `null`. |
 | `data.sample[].notes` | string or null | Free-text notes, or `null`. |
@@ -599,6 +600,7 @@ curl -X POST https://whisper.money/api/v1/automation-rules/0199a3f2-6c1e-7b4d-9a
                 },
                 "transaction_date": "2026-01-31",
                 "description": "Groceries at the market",
+                "source_description": "MERCADONA VALENCIA 1234",
                 "amount": -4250,
                 "currency": "EUR",
                 "category": {

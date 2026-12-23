@@ -6,6 +6,7 @@ use App\Enums\AccountType;
 use App\Enums\TransactionSource;
 use App\Models\Concerns\BelongsToSpace;
 use App\Services\BudgetTransactionService;
+use App\Support\OwnershipShare;
 use Carbon\Carbon;
 use Database\Factories\AccountFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -156,16 +157,9 @@ class Account extends Model
      */
     public function shareOfAmount(int $amount): int
     {
-        // Defaults to full ownership so a model built without the column (a
-        // partial select, a fresh factory instance) reads at face value
-        // instead of silently zeroing every amount.
-        $percentage = $this->ownership_percentage ?? 100;
-
-        if ($percentage >= 100) {
-            return $amount;
-        }
-
-        return (int) round($amount * $percentage / 100);
+        // A model built without the column (a partial select, a fresh factory
+        // instance) reads at face value: OwnershipShare takes null as 100 %.
+        return OwnershipShare::of($amount, $this->ownership_percentage);
     }
 
     /**

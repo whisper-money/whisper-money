@@ -405,7 +405,7 @@
         }
     },
     {
-        "name": "yearly line on 29 February lands on 28 February, quarterly on the 31st clamps",
+        "name": "yearly line on 29 February lands on 28 February, quarterly and semiannual on the 31st clamp",
         "input": {
             "items": [
                 {
@@ -431,6 +431,18 @@
                         { "effectiveFrom": "2026-10-31", "amount": -2500 }
                     ],
                     "overrides": []
+                },
+                {
+                    "id": "tax",
+                    "accountId": "current",
+                    "destinationAccountId": null,
+                    "frequency": "semiannual",
+                    "anchorDate": "2026-12-31",
+                    "endsOn": null,
+                    "versions": [
+                        { "effectiveFrom": "2026-12-31", "amount": -4000 }
+                    ],
+                    "overrides": []
                 }
             ],
             "accounts": [
@@ -444,7 +456,8 @@
             "occurrences": [
                 { "itemId": "fees", "accountId": "current", "destinationAccountId": null, "date": "2027-01-31", "occurrenceDate": "2027-01-31", "amount": -2500 },
                 { "itemId": "licence", "accountId": "current", "destinationAccountId": null, "date": "2027-02-28", "occurrenceDate": "2027-02-28", "amount": -12000 },
-                { "itemId": "fees", "accountId": "current", "destinationAccountId": null, "date": "2027-04-30", "occurrenceDate": "2027-04-30", "amount": -2500 }
+                { "itemId": "fees", "accountId": "current", "destinationAccountId": null, "date": "2027-04-30", "occurrenceDate": "2027-04-30", "amount": -2500 },
+                { "itemId": "tax", "accountId": "current", "destinationAccountId": null, "date": "2027-06-30", "occurrenceDate": "2027-06-30", "amount": -4000 }
             ],
             "projection": {
                 "accounts": [
@@ -457,7 +470,7 @@
                             { "month": "2027-03", "min": 85500, "minDate": "2027-03-01", "close": 85500, "income": 0, "expenses": 0, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 85500 },
                             { "month": "2027-04", "min": 83000, "minDate": "2027-04-30", "close": 83000, "income": 0, "expenses": 2500, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 83000 },
                             { "month": "2027-05", "min": 83000, "minDate": "2027-05-01", "close": 83000, "income": 0, "expenses": 0, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 83000 },
-                            { "month": "2027-06", "min": 83000, "minDate": "2027-06-01", "close": 83000, "income": 0, "expenses": 0, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 83000 }
+                            { "month": "2027-06", "min": 79000, "minDate": "2027-06-30", "close": 79000, "income": 0, "expenses": 4000, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 79000 }
                         ]
                     }
                 ],
@@ -467,7 +480,7 @@
                     { "month": "2027-03", "min": 85500, "minDate": "2027-03-01", "close": 85500, "income": 0, "expenses": 0, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 85500 },
                     { "month": "2027-04", "min": 83000, "minDate": "2027-04-30", "close": 83000, "income": 0, "expenses": 2500, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 83000 },
                     { "month": "2027-05", "min": 83000, "minDate": "2027-05-01", "close": 83000, "income": 0, "expenses": 0, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 83000 },
-                    { "month": "2027-06", "min": 83000, "minDate": "2027-06-01", "close": 83000, "income": 0, "expenses": 0, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 83000 }
+                    { "month": "2027-06", "min": 79000, "minDate": "2027-06-30", "close": 79000, "income": 0, "expenses": 4000, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 79000 }
                 ]
             }
         }
@@ -919,6 +932,271 @@
                     { "month": "2027-01", "min": 83500, "minDate": "2027-01-31", "close": 83500, "income": 0, "expenses": 16500, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 83500 },
                     { "month": "2027-02", "min": 70000, "minDate": "2027-02-25", "close": 70000, "income": 0, "expenses": 13500, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 70000 },
                     { "month": "2027-03", "min": 65500, "minDate": "2027-03-04", "close": 65500, "income": 0, "expenses": 4500, "transfers": 0, "growth": 0, "estimated": 0, "estimatedIncome": 0, "band": 0, "pessimisticMin": 65500 }
+                ]
+            }
+        }
+    },
+    {
+        "name": "balance trend: money transferred into a rising trend account earns the return the trend implies",
+        "input": {
+            "items": [
+                {
+                    "id": "contribution",
+                    "accountId": "current",
+                    "destinationAccountId": "fund",
+                    "frequency": "monthly",
+                    "anchorDate": "2027-01-20",
+                    "endsOn": null,
+                    "versions": [
+                        {
+                            "effectiveFrom": "2027-01-20",
+                            "amount": -100000
+                        }
+                    ],
+                    "overrides": []
+                }
+            ],
+            "accounts": [
+                {
+                    "id": "current",
+                    "openingBalance": 500000,
+                    "annualRateBps": null,
+                    "minimumBalance": null,
+                    "trendSlope": null,
+                    "trendBand": null
+                },
+                {
+                    "id": "fund",
+                    "openingBalance": 10000000,
+                    "annualRateBps": null,
+                    "minimumBalance": null,
+                    "trendSlope": 50000,
+                    "trendBand": 0
+                }
+            ],
+            "estimates": [],
+            "startDate": "2027-01-15",
+            "horizonMonths": 4
+        },
+        "expected": {
+            "occurrences": [
+                {
+                    "itemId": "contribution",
+                    "accountId": "current",
+                    "destinationAccountId": "fund",
+                    "date": "2027-01-20",
+                    "occurrenceDate": "2027-01-20",
+                    "amount": -100000
+                },
+                {
+                    "itemId": "contribution",
+                    "accountId": "current",
+                    "destinationAccountId": "fund",
+                    "date": "2027-02-20",
+                    "occurrenceDate": "2027-02-20",
+                    "amount": -100000
+                },
+                {
+                    "itemId": "contribution",
+                    "accountId": "current",
+                    "destinationAccountId": "fund",
+                    "date": "2027-03-20",
+                    "occurrenceDate": "2027-03-20",
+                    "amount": -100000
+                },
+                {
+                    "itemId": "contribution",
+                    "accountId": "current",
+                    "destinationAccountId": "fund",
+                    "date": "2027-04-20",
+                    "occurrenceDate": "2027-04-20",
+                    "amount": -100000
+                }
+            ],
+            "projection": {
+                "accounts": [
+                    {
+                        "accountId": "current",
+                        "minimumBalance": null,
+                        "months": [
+                            {
+                                "month": "2027-01",
+                                "min": 400000,
+                                "minDate": "2027-01-20",
+                                "close": 400000,
+                                "income": 0,
+                                "expenses": 0,
+                                "transfers": -100000,
+                                "growth": 0,
+                                "estimated": 0,
+                                "estimatedIncome": 0,
+                                "band": 0,
+                                "pessimisticMin": 400000
+                            },
+                            {
+                                "month": "2027-02",
+                                "min": 300000,
+                                "minDate": "2027-02-20",
+                                "close": 300000,
+                                "income": 0,
+                                "expenses": 0,
+                                "transfers": -100000,
+                                "growth": 0,
+                                "estimated": 0,
+                                "estimatedIncome": 0,
+                                "band": 0,
+                                "pessimisticMin": 300000
+                            },
+                            {
+                                "month": "2027-03",
+                                "min": 200000,
+                                "minDate": "2027-03-20",
+                                "close": 200000,
+                                "income": 0,
+                                "expenses": 0,
+                                "transfers": -100000,
+                                "growth": 0,
+                                "estimated": 0,
+                                "estimatedIncome": 0,
+                                "band": 0,
+                                "pessimisticMin": 200000
+                            },
+                            {
+                                "month": "2027-04",
+                                "min": 100000,
+                                "minDate": "2027-04-20",
+                                "close": 100000,
+                                "income": 0,
+                                "expenses": 0,
+                                "transfers": -100000,
+                                "growth": 0,
+                                "estimated": 0,
+                                "estimatedIncome": 0,
+                                "band": 0,
+                                "pessimisticMin": 100000
+                            }
+                        ]
+                    },
+                    {
+                        "accountId": "fund",
+                        "minimumBalance": null,
+                        "months": [
+                            {
+                                "month": "2027-01",
+                                "min": 10000000,
+                                "minDate": "2027-01-15",
+                                "close": 10100000,
+                                "income": 0,
+                                "expenses": 0,
+                                "transfers": 100000,
+                                "growth": 0,
+                                "estimated": 0,
+                                "estimatedIncome": 0,
+                                "band": 0,
+                                "pessimisticMin": 10000000
+                            },
+                            {
+                                "month": "2027-02",
+                                "min": 10100000,
+                                "minDate": "2027-02-01",
+                                "close": 10251000,
+                                "income": 0,
+                                "expenses": 0,
+                                "transfers": 100000,
+                                "growth": 51000,
+                                "estimated": 0,
+                                "estimatedIncome": 0,
+                                "band": 0,
+                                "pessimisticMin": 10100000
+                            },
+                            {
+                                "month": "2027-03",
+                                "min": 10251000,
+                                "minDate": "2027-03-01",
+                                "close": 10402497,
+                                "income": 0,
+                                "expenses": 0,
+                                "transfers": 100000,
+                                "growth": 51497,
+                                "estimated": 0,
+                                "estimatedIncome": 0,
+                                "band": 0,
+                                "pessimisticMin": 10251000
+                            },
+                            {
+                                "month": "2027-04",
+                                "min": 10402497,
+                                "minDate": "2027-04-01",
+                                "close": 10554489,
+                                "income": 0,
+                                "expenses": 0,
+                                "transfers": 100000,
+                                "growth": 51992,
+                                "estimated": 0,
+                                "estimatedIncome": 0,
+                                "band": 0,
+                                "pessimisticMin": 10402497
+                            }
+                        ]
+                    }
+                ],
+                "total": [
+                    {
+                        "month": "2027-01",
+                        "min": 10500000,
+                        "minDate": "2027-01-15",
+                        "close": 10500000,
+                        "income": 0,
+                        "expenses": 0,
+                        "transfers": 0,
+                        "growth": 0,
+                        "estimated": 0,
+                        "estimatedIncome": 0,
+                        "band": 0,
+                        "pessimisticMin": 10500000
+                    },
+                    {
+                        "month": "2027-02",
+                        "min": 10500000,
+                        "minDate": "2027-02-01",
+                        "close": 10551000,
+                        "income": 0,
+                        "expenses": 0,
+                        "transfers": 0,
+                        "growth": 51000,
+                        "estimated": 0,
+                        "estimatedIncome": 0,
+                        "band": 0,
+                        "pessimisticMin": 10500000
+                    },
+                    {
+                        "month": "2027-03",
+                        "min": 10551000,
+                        "minDate": "2027-03-01",
+                        "close": 10602497,
+                        "income": 0,
+                        "expenses": 0,
+                        "transfers": 0,
+                        "growth": 51497,
+                        "estimated": 0,
+                        "estimatedIncome": 0,
+                        "band": 0,
+                        "pessimisticMin": 10551000
+                    },
+                    {
+                        "month": "2027-04",
+                        "min": 10602497,
+                        "minDate": "2027-04-01",
+                        "close": 10654489,
+                        "income": 0,
+                        "expenses": 0,
+                        "transfers": 0,
+                        "growth": 51992,
+                        "estimated": 0,
+                        "estimatedIncome": 0,
+                        "band": 0,
+                        "pessimisticMin": 10602497
+                    }
                 ]
             }
         }

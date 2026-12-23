@@ -5,7 +5,6 @@ namespace App\Services\Ai;
 use App\Ai\Agents\TransactionCategorizationAgent;
 use App\Models\Transaction;
 use App\Services\Ai\Contracts\CategorizationBackend;
-use App\Support\Money;
 use Illuminate\Support\Collection;
 use Laravel\Ai\Enums\Lab;
 
@@ -19,11 +18,7 @@ class GeminiCategorizationBackend implements CategorizationBackend
     {
         $items = $chunk->map(fn (Transaction $transaction): array => [
             'ref' => $transaction->id,
-            'text' => (string) $transaction->description,
-            'amount' => Money::toMajor($transaction->amount, $transaction->currency_code),
-            'direction' => $transaction->amount < 0 ? 'outflow' : 'inflow',
-            'creditor_name' => $transaction->creditor_name,
-            'debtor_name' => $transaction->debtor_name,
+            ...CategorizationSignals::for($transaction),
         ])->values()->all();
 
         $payload = json_encode([

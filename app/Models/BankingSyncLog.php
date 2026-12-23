@@ -3,9 +3,15 @@
 namespace App\Models;
 
 use App\Enums\BankingSyncLogStatus;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property BankingSyncLogStatus $status
+ * @property array<string, mixed>|null $metadata
+ * @property Carbon $created_at
+ */
 class BankingSyncLog extends Model
 {
     public $timestamps = false;

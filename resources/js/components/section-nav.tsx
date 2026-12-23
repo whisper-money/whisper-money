@@ -32,6 +32,13 @@ interface SectionNavProps {
     isActive?: (item: SectionNavItem, currentPath: string) => boolean;
 }
 
+/**
+ * A section header is a caption over its group, not a page: small, uppercase
+ * and muted, so on a phone it can't be mistaken for one of the options below.
+ */
+const sectionHeaderClassName =
+    'cursor-default pt-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase select-none';
+
 const exactMatch = (item: SectionNavItem, currentPath: string): boolean =>
     isSameUrl(currentPath, item.href);
 
@@ -85,7 +92,9 @@ function renderMobileNavGroups(items: SectionNavEntry[]): ReactNode[] {
         if (currentGroupLabel) {
             elements.push(
                 <SelectGroup key={currentGroupLabel}>
-                    <SelectLabel>{__(currentGroupLabel)}</SelectLabel>
+                    <SelectLabel className={sectionHeaderClassName}>
+                        {__(currentGroupLabel)}
+                    </SelectLabel>
                     {options}
                 </SelectGroup>,
             );
@@ -181,7 +190,10 @@ export function SectionNav({
                             return (
                                 <h2
                                     key={`section-header-${index}`}
-                                    className="px-3 pt-2 pb-1.5 text-sm font-medium text-muted-foreground"
+                                    className={cn(
+                                        'px-3',
+                                        sectionHeaderClassName,
+                                    )}
                                 >
                                     {__(item.title)}
                                 </h2>

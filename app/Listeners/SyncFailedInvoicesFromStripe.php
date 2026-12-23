@@ -33,8 +33,8 @@ class SyncFailedInvoicesFromStripe
      * The first email waits this long, for two reasons: Stripe sends
      * `invoice.payment_action_required` alongside the failure when the bank
      * wants a confirmation, which must replace the "declined" email; and the
-     * subscription's own update to `past_due`, which the email requires, may
-     * land after the invoice event.
+     * subscription's own update to `past_due` may land after the invoice
+     * event, and a late `invoice.paid` with it.
      */
     private const FIRST_EMAIL_DELAY_MINUTES = 10;
 

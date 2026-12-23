@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Jobs\Drip\SendSubscriptionResumingEmailJob;
 use App\Models\Subscription;
 use App\Models\User;
-use App\Services\Subscriptions\SubscribedPlan;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
 use Stripe\Subscription as StripeSubscription;
@@ -19,7 +18,7 @@ class SendSubscriptionResumingEmailsCommand extends Command
 
     protected $description = 'Warn users whose paused plan resumes within three days, with the date and the amount charged';
 
-    public function handle(SubscribedPlan $subscribedPlan): int
+    public function handle(): int
     {
         if (! config('mail.drip_emails_enabled')) {
             $this->info('Drip emails are disabled. Nothing to do.');
@@ -42,17 +41,14 @@ class SendSubscriptionResumingEmailsCommand extends Command
             ->where('pause_resumes_at', '<=', now()->addDays(self::WARNING_DAYS))
             ->whereIn('user_id', User::query()->excludingSharedAccounts()->select('id'))
             ->with('owner')
-            ->chunkById(100, function (Collection $subscriptions) use ($subscribedPlan, &$queued): void {
+            ->chunkById(100, function (Collection $subscriptions) use (&$queued): void {
                 foreach ($subscriptions as $subscription) {
                     /** @var Subscription $subscription */
                     /** @var User $user */
                     $user = $subscription->owner;
-                    // The amount we quote is the price of the plan they pay,
-                    // so a plan we cannot match gets no email rather than a
-                    // wrong figure.
-                    $plan = $subscribedPlan->for($user, $subscription);
-
-                    if ($plan === null) {
+                    // A seeded subscription has nothing in Stripe to charge
+                    // or to ask the amount of.
+                    if ($user->cannotUseStripe()) {
                         continue;
                     }
 
@@ -60,8 +56,6 @@ class SendSubscriptionResumingEmailsCommand extends Command
                         $user,
                         $subscription,
                         $subscription->pause_resumes_at->toImmutable(),
-                        (int) round($plan['price'] * 100),
-                        (string) config('cashier.currency', 'eur'),
                     );
                     $queued++;
                 }

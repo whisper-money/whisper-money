@@ -41,19 +41,11 @@ it('covers every provider enum case', function () {
 
 it('only lets consent-based providers expire', function () {
     expect(app(EnableBankingSyncer::class)->expires())->toBeTrue()
+        ->and(app(IndexaCapitalSyncer::class)->expires())->toBeFalse()
         ->and(app(BinanceSyncer::class)->expires())->toBeFalse()
-        ->and(app(WiseSyncer::class)->expires())->toBeFalse();
-});
-
-it('notifies on auth failure for every API-key provider but not EnableBanking', function () {
-    expect(app(IndexaCapitalSyncer::class)->notifiesOnAuthFailure())->toBeTrue()
-        ->and(app(BinanceSyncer::class)->notifiesOnAuthFailure())->toBeTrue()
-        ->and(app(BitpandaSyncer::class)->notifiesOnAuthFailure())->toBeTrue()
-        ->and(app(KrakenSyncer::class)->notifiesOnAuthFailure())->toBeTrue()
+        ->and(app(BitpandaSyncer::class)->expires())->toBeFalse()
         ->and(app(KrakenSyncer::class)->expires())->toBeFalse()
-        ->and(app(CoinbaseSyncer::class)->notifiesOnAuthFailure())->toBeTrue()
-        ->and(app(InteractiveBrokersSyncer::class)->notifiesOnAuthFailure())->toBeTrue()
+        ->and(app(CoinbaseSyncer::class)->expires())->toBeFalse()
         ->and(app(InteractiveBrokersSyncer::class)->expires())->toBeFalse()
-        ->and(app(WiseSyncer::class)->notifiesOnAuthFailure())->toBeTrue()
-        ->and(app(EnableBankingSyncer::class)->notifiesOnAuthFailure())->toBeFalse();
+        ->and(app(WiseSyncer::class)->expires())->toBeFalse();
 });

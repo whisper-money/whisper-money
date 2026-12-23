@@ -68,6 +68,19 @@ it('rejects low-confidence, over-broad, absent-token and disallowed-field sugges
     expect($result)->toBeEmpty();
 });
 
+it('counts and samples a description token against the original bank text, not the rename', function () {
+    // A query-level update keeps source_description as it arrived, like a rename does.
+    Transaction::query()->where('description', 'like', 'NETFLIX%')->update(['description' => 'Streaming']);
+
+    $result = $this->guard->validate($this->user, [
+        ['match_field' => 'description', 'match_operator' => 'contains', 'match_token' => 'netflix', 'category_id' => $this->groceries->id, 'confidence' => 0.9],
+    ], $this->categoryOptions);
+
+    expect($result)->toHaveCount(1)
+        ->and($result[0]['group_size'])->toBe(4)
+        ->and($result[0]['sample_descriptions'])->each->toStartWith('NETFLIX');
+});
+
 it('rejects a token that only matches a single transaction', function () {
     $result = $this->guard->validate($this->user, [
         ['group_key' => 'one-off', 'match_field' => 'description', 'match_operator' => 'contains', 'match_token' => 'mercadona compra 0', 'category_id' => $this->groceries->id, 'confidence' => 0.95],

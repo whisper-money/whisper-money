@@ -94,11 +94,13 @@ final class ForecastProjector
     private function projectAccount(ProjectionAccount $account, array $months, array $flows, array $estimates): array
     {
         $balance = $account->openingBalance;
+        $trendLine = $account->openingBalance;
         $accumulators = [];
 
         foreach ($months as $month) {
-            $accumulator = $this->projectMonth($account, $month, $balance, $flows, $estimates[$month->key] ?? []);
+            $accumulator = $this->projectMonth($account, $month, $balance, $trendLine, $flows, $estimates[$month->key] ?? []);
             $balance = $accumulator->close;
+            $trendLine += $month->isWhole() ? ($account->trendSlope ?? 0) : 0;
             $accumulators[] = $accumulator;
         }
 
@@ -106,10 +108,11 @@ final class ForecastProjector
     }
 
     /**
+     * @param  int  $trendLine  Where the account's trend alone would have it at the start of the month.
      * @param  array<string, array{income: int, expenses: int, transfers: int}>  $flows
      * @param  list<MonthlyEstimate>  $estimates
      */
-    private function projectMonth(ProjectionAccount $account, CalendarMonth $month, int $balance, array $flows, array $estimates): MonthAccumulator
+    private function projectMonth(ProjectionAccount $account, CalendarMonth $month, int $balance, int $trendLine, array $flows, array $estimates): MonthAccumulator
     {
         $accumulator = new MonthAccumulator($month->key);
         $estimated = $this->estimatedByDay($month, $estimates, $accumulator);
@@ -120,7 +123,7 @@ final class ForecastProjector
             $balance += $estimated[$day] ?? 0;
 
             if ($day === $month->lastDay && $month->isWhole()) {
-                $accumulator->growth = $this->monthlyGrowth($balance, $account);
+                $accumulator->growth = $this->monthlyGrowth($balance, $trendLine, $account);
                 $accumulator->trendBand = $account->trendBand ?? 0;
                 $balance += $accumulator->growth;
             }
@@ -132,12 +135,32 @@ final class ForecastProjector
     }
 
     /**
-     * The account's balance trend, or else a twelfth of its yearly rate on
-     * the month's close, truncated to whole minor units.
+     * A twelfth of the account's yearly rate on the month's close, truncated
+     * to whole minor units; or, for an account with a balance trend, the
+     * trend plus what the money planned in or out on top of it earns.
      */
-    private function monthlyGrowth(int $balance, ProjectionAccount $account): int
+    private function monthlyGrowth(int $balance, int $trendLine, ProjectionAccount $account): int
     {
-        return $account->trendSlope ?? intdiv($balance * ($account->annualRateBps ?? 0), 120_000);
+        if ($account->trendSlope === null) {
+            return intdiv($balance * ($account->annualRateBps ?? 0), 120_000);
+        }
+
+        return $account->trendSlope + $this->trendReturn($balance - $trendLine, $trendLine, $account->trendSlope);
+    }
+
+    /**
+     * What money above (or below) the trend line earns in a month: the
+     * return the trend implies, its slope over where the line stands, so a
+     * contribution to a growing investment grows with it. A flat or falling
+     * trend, or a line at or below zero, implies no return.
+     */
+    private function trendReturn(int $aboveTrend, int $trendLine, int $trendSlope): int
+    {
+        if ($trendSlope <= 0 || $trendLine <= 0) {
+            return 0;
+        }
+
+        return intdiv($aboveTrend * $trendSlope, $trendLine);
     }
 
     /**

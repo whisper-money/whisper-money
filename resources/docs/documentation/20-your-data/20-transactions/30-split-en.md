@@ -40,6 +40,9 @@ If the whole payment belongs in one category and you only wanted to mark part of
 it, a [label](/documentation/labels) is usually the lighter answer. Split when
 the _category_ differs.
 
+If part of the payment is not yours, say because you paid for other people's
+dinner, do not split: set [your share](/documentation/transactions/my-share).
+
 ## Sharing out the amount
 
 ![The split dialog with a supermarket transaction divided into two parts, each with its own category and amount](/docs/documentation/split-transaction-dialog.png)

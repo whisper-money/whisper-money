@@ -1,4 +1,8 @@
 import { store } from '@/actions/App/Http/Controllers/Forecast/ForecastItemController';
+import {
+    keep as keepSimulation,
+    store as simulateLine,
+} from '@/actions/App/Http/Controllers/Forecast/ForecastSimulationController';
 import { type ForecastSheetProps } from '@/components/forecast/forecast-editor';
 import {
     BeforeAfter,
@@ -27,6 +31,7 @@ import { horizonEnd, monthKey } from '@/lib/forecast/calendar';
 import { alertThreshold, withLine } from '@/lib/forecast/edits';
 import { monthLongName } from '@/lib/forecast/format';
 import { projectForecast } from '@/lib/forecast/project';
+import { withoutSimulation } from '@/lib/forecast/simulation';
 import {
     type ExpandableForecastItem,
     type ForecastFrequency,
@@ -51,6 +56,8 @@ export interface AddPrefill {
     amount?: number;
     date?: string;
     frequency?: ForecastFrequency;
+    name?: string;
+    endsOn?: string;
 }
 
 const OUTSIDE = 'outside';
@@ -120,18 +127,22 @@ function initialDraft(
 
     return {
         type,
-        name: '',
+        name: prefill?.name ?? '',
         accountId: source,
+        // An explicit null is a transfer out of the app.
         destination:
-            prefill?.destinationAccountId ??
-            accounts.find((account) => canReceive(accounts, source, account.id))
-                ?.id ??
-            OUTSIDE,
+            prefill?.destinationAccountId === null
+                ? OUTSIDE
+                : (prefill?.destinationAccountId ??
+                  accounts.find((account) =>
+                      canReceive(accounts, source, account.id),
+                  )?.id ??
+                  OUTSIDE),
         categoryId: prefill?.categoryId ?? null,
         amount: prefill?.amount ?? 0,
         date: prefill?.date ?? today,
         frequency: keptFrequency(type, prefill?.frequency ?? 'once'),
-        endsOn: '',
+        endsOn: prefill?.endsOn ?? '',
     };
 }
 
@@ -283,13 +294,24 @@ function AccountSelect({
  * the app), and the sheet shows what it does to both before it is added:
  * the receiving account's lowest point, the sending one's close, and the
  * total, which a transfer between two accounts leaves as it was.
+ *
+ * "See it first in the forecast" only shows the line in the forecast, which
+ * the user then keeps or discards (see ForecastSimulation); "Add to the
+ * plan" stores it. Opened from the simulation bar (`fromSimulation`), seeing
+ * it again is the main action, keeping it stores the line as changed here,
+ * and it compares against the forecast without the line already being
+ * simulated, which this one replaces.
  */
 export function ForecastAddSheet({
     forecast,
-    projectionInput,
+    projectionInput: pageInput,
     onClose,
     prefill,
-}: ForecastSheetProps & { prefill?: AddPrefill }) {
+    fromSimulation = false,
+}: ForecastSheetProps & { prefill?: AddPrefill; fromSimulation?: boolean }) {
+    const projectionInput = fromSimulation
+        ? withoutSimulation(pageInput)
+        : pageInput;
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
     const { save, processing, errors } = useForecastSave();
@@ -347,9 +369,9 @@ export function ForecastAddSheet({
             : category.type !== 'income',
     );
 
-    const submit = () =>
+    const submit = (route: ReturnType<typeof store>) =>
         save(
-            store(),
+            route,
             {
                 type: draft.type,
                 name: draft.name,
@@ -371,25 +393,44 @@ export function ForecastAddSheet({
             onClose,
         );
 
+    /** Shows the line in the forecast without storing it: the main action when changing a simulation. */
+    const seeItFirst = (
+        <Button
+            variant={fromSimulation ? 'default' : 'outline'}
+            onClick={() => submit(simulateLine())}
+            disabled={processing || draft.amount <= 0}
+            data-test="forecast-add-simulate"
+        >
+            {__('See it first in the forecast')}
+        </Button>
+    );
+
     return (
         <ForecastSheet
             open
             onOpenChange={(open) => !open && onClose()}
-            title={__('Add to the forecast')}
+            title={__('Add to the plan')}
             testId="forecast-add-sheet"
             footer={
-                <div className="ml-auto flex gap-2">
-                    <Button variant="outline" onClick={onClose}>
-                        {__('Cancel')}
-                    </Button>
+                <div className="flex w-full flex-col gap-2">
+                    {fromSimulation && seeItFirst}
                     <Button
-                        onClick={submit}
+                        variant={fromSimulation ? 'outline' : 'default'}
+                        onClick={() =>
+                            submit(fromSimulation ? keepSimulation() : store())
+                        }
                         disabled={processing || draft.amount <= 0}
                         data-test="forecast-add-submit"
                     >
-                        {isTransfer
-                            ? __('Add transfer')
-                            : __('Add to the forecast')}
+                        {fromSimulation
+                            ? __('Keep it in my plan')
+                            : isTransfer
+                              ? __('Add transfer')
+                              : __('Add to the plan')}
+                    </Button>
+                    {!fromSimulation && seeItFirst}
+                    <Button variant="ghost" onClick={onClose}>
+                        {__('Cancel')}
                     </Button>
                 </div>
             }
@@ -592,7 +633,7 @@ export function ForecastAddSheet({
                 )}
             </div>
 
-            {dateInRange && (
+            {dateInRange && draft.amount > 0 && (
                 <BeforeAfter
                     title={__('This is how :month looks', { month: monthName })}
                     rows={beforeAfterRows(
@@ -604,31 +645,18 @@ export function ForecastAddSheet({
                         forecast.currencyCode,
                         projectionInput,
                     )}
-                    note={
-                        isTransfer && draft.destination !== OUTSIDE
-                            ? __(
-                                  'A transfer moves money between your accounts: it is neither income nor spend, so your total does not change.',
-                              )
-                            : undefined
-                    }
                 />
             )}
 
-            {!isTransfer && (
-                <Note>
-                    {__(
-                        "What repeats every month is already in its category's estimate: change that figure in your plan instead.",
-                    )}
-                </Note>
-            )}
-
-            {isTransfer && (
-                <Note>
-                    {__(
-                        'Whisper Money does not move money. When you make the transfer at your bank, we will match it with this forecast alone.',
-                    )}
-                </Note>
-            )}
+            <Note>
+                {isTransfer
+                    ? __(
+                          'Whisper Money does not move money. When you make the transfer at your bank, we will match it with this forecast alone.',
+                      )
+                    : __(
+                          "What repeats every month is already in its category's estimate: change that figure in your plan instead.",
+                      )}
+            </Note>
         </ForecastSheet>
     );
 }

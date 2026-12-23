@@ -81,6 +81,19 @@ export const EMPTY_CELL = (
     <PlanCell className="text-muted-foreground">—</PlanCell>
 );
 
+/** Marks a line worked out as the user is simulating it: never stored. */
+export function SimulatedBadge() {
+    return (
+        <Badge
+            variant="outline"
+            className="rounded-full border-foreground px-2 py-0 text-[11px]"
+            data-test="forecast-simulated-line"
+        >
+            {__('Simulation')}
+        </Badge>
+    );
+}
+
 /** A month the free plan does not show: a blurred placeholder, no figure. */
 export function LockedCell() {
     return (
@@ -99,6 +112,7 @@ const KIND_BADGE: Record<ForecastLineKind | 'estimate', string> = {
     monthly: 'border-transparent bg-chart-1/15 text-foreground',
     bimonthly: 'border-transparent bg-chart-1/15 text-foreground',
     quarterly: 'border-transparent bg-chart-1/15 text-foreground',
+    semiannual: 'border-transparent bg-chart-1/15 text-foreground',
     yearly: 'border-warning/20 bg-warning/10 text-warning',
     once: 'border-transparent bg-chart-3/15 text-foreground',
     transfer: 'border-transparent bg-muted text-muted-foreground',
@@ -154,15 +168,18 @@ export function LineHeader({
             <span className="text-[13px]">{name ?? lineName(line)}</span>
             <span className="flex flex-wrap items-center gap-1.5">
                 <KindBadge kind={line.kind} />
+                {line.simulated && <SimulatedBadge />}
                 <span className="text-[11px] text-muted-foreground">
                     {withAccount(
-                        lineOrigin(
-                            line.kind,
-                            line.source,
-                            line.anchorDate,
-                            locale,
-                            line.definition.frequency,
-                        ),
+                        line.simulated
+                            ? __('Not saved yet')
+                            : lineOrigin(
+                                  line.kind,
+                                  line.source,
+                                  line.anchorDate,
+                                  locale,
+                                  line.definition.frequency,
+                              ),
                         accountName,
                     )}
                 </span>

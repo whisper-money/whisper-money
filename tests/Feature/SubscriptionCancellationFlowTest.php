@@ -382,15 +382,6 @@ describe('the trial extension', function () {
         'a discount on the subscription' => [[], [], [['id' => 'di_lead', 'coupon' => ['id' => 'lead_50']]]],
     ]);
 
-    test('is not offered for another reason', function () {
-        $user = cancellableSubscriber();
-        fakeStripeForCancellation();
-
-        $this->actingAs($user)
-            ->postJson(route('settings.billing.cancellation.store'), ['reason' => 'just_trying'])
-            ->assertJsonPath('offers', []);
-    });
-
     test('moves the trial end in Stripe and here, and records the save', function () {
         $this->freezeTime();
         $user = cancellableSubscriber();
@@ -466,24 +457,6 @@ describe('the trial extension', function () {
         expect(app(ExtendTrial::class)->handle($user, $user->subscription('default')))->toBeNull()
             ->and($sent['updates'])->toBe([])
             ->and($user->fresh()->trial_extended_at)->toBeNull();
-    });
-
-    test('can also take back a cancellation set for the trial end', function () {
-        $this->freezeTime();
-        $user = cancellableSubscriber();
-        $subscription = $user->subscription('default');
-        $subscription->update(['ends_at' => $subscription->trial_ends_at]);
-        $sent = fakeStripeForCancellation();
-        $trialEndsAt = $subscription->trial_ends_at->toImmutable()->addDays(14)->endOfDay()->startOfSecond();
-
-        expect(app(ExtendTrial::class)->handle($user, $subscription->fresh(), reactivate: true)?->equalTo($trialEndsAt))->toBeTrue()
-            ->and($sent['updates'])->toBe([[
-                'trial_end' => $trialEndsAt->getTimestamp(),
-                'proration_behavior' => 'none',
-                'cancel_at_period_end' => false,
-            ]])
-            ->and($subscription->fresh()->ends_at)->toBeNull()
-            ->and($subscription->fresh()->trial_ends_at->equalTo($trialEndsAt))->toBeTrue();
     });
 });
 
@@ -689,6 +662,30 @@ describe('the yearly switch', function () {
 });
 
 describe('the cancellation', function () {
+    test('keeps the words typed with the reason through to the end of the flow', function () {
+        $user = cancellableSubscriber(paidSubscriberAttributes());
+        $sent = fakeStripeForCancellation();
+
+        $id = $this->actingAs($user)
+            ->postJson(route('settings.billing.cancellation.store'), [
+                'reason' => 'switching_app',
+                'details' => 'Moving to a spreadsheet',
+            ])
+            ->assertCreated()
+            ->json('id');
+
+        $this->actingAs($user)
+            ->post(route('settings.billing.cancellation.cancel', $id))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('settings.billing'));
+
+        $response = $user->cancellationSurveyResponses()->sole();
+
+        expect($response->details)->toBe('Moving to a spreadsheet')
+            ->and($response->outcome)->toBe(CancellationOutcome::Canceled)
+            ->and(json_encode($sent['updates']))->not->toContain('spreadsheet');
+    });
+
     test('cancels a trial at its end, with the reason for Stripe', function () {
         $user = cancellableSubscriber();
         $sent = fakeStripeForCancellation();

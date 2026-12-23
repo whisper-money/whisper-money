@@ -4,6 +4,7 @@ use App\Ai\Agents\TransactionCategorizationAgent;
 use App\Enums\CategoryCashflowDirection;
 use App\Enums\CategorySource;
 use App\Enums\CategoryType;
+use App\Enums\TransactionSource;
 use App\Jobs\RetryTransientAiCategorizationJob;
 use App\Models\AutomationRule;
 use App\Models\Category;
@@ -176,6 +177,41 @@ it('prompts the configured categorization provider and model', function (array $
     'local Ollama, when configured' => [['ai_categorization.provider' => 'ollama', 'ai_categorization.model' => 'gemma3:12b'], 'ollama', 'gemma3:12b'],
 ]);
 
+function renamedUncategorized(User $user): Transaction
+{
+    return Transaction::factory()->create([
+        'user_id' => $user->id,
+        'category_id' => null,
+        'category_source' => null,
+        'source' => TransactionSource::Imported,
+        'amount' => -4300,
+        'creditor_name' => null,
+        'debtor_name' => null,
+        'source_description' => 'COMPRA TARJ 4321 MERCADONA VALENCIA',
+        'description' => 'Weekly groceries',
+    ]);
+}
+
+it('sends the original bank text and the user\'s name for a renamed transaction', function () {
+    $user = User::factory()->create();
+    aiExpenseCategory($user);
+    $renamed = renamedUncategorized($user);
+    $untouched = uncategorized($user);
+
+    TransactionCategorizationAgent::fake([['results' => []]]);
+
+    app(CategorizeTransactions::class)->forTransactions($user, collect([$renamed, $untouched]));
+
+    TransactionCategorizationAgent::assertPrompted(function ($prompt) use ($renamed, $untouched): bool {
+        $items = collect(json_decode((string) $prompt->prompt, true)['transactions'])->keyBy('ref');
+
+        return $items[$renamed->id]['text'] === 'COMPRA TARJ 4321 MERCADONA VALENCIA'
+            && $items[$renamed->id]['user_description'] === 'Weekly groceries'
+            && $items[$untouched->id]['text'] === 'mercadona compra'
+            && ! array_key_exists('user_description', $items[$untouched->id]);
+    });
+});
+
 it('skips results whose category index does not resolve', function () {
     $user = User::factory()->create();
     aiExpenseCategory($user);
@@ -267,6 +303,17 @@ describe('Jev backend', function () {
             && $request['questions']['category']['criteria'] == $expectedCriteria
             && ! array_key_exists($index($income), $request['questions']['category']['criteria'])
             && $request['questions']['merchant_unambiguous']['type'] === 'noul');
+    });
+
+    it('sends the original bank text and the user\'s name for a renamed transaction', function () {
+        $renamed = renamedUncategorized($this->user);
+
+        Http::fake(['api.typesafe.ai/*' => Http::response(jevAnswer('none'))]);
+
+        app(CategorizeTransactions::class)->forTransactions($this->user, collect([$renamed]));
+
+        Http::assertSent(fn (Request $request): bool => $request['state']['text'] === 'COMPRA TARJ 4321 MERCADONA VALENCIA'
+            && $request['state']['user_description'] === 'Weekly groceries');
     });
 
     it('applies the chosen category and records jev as the model', function () {

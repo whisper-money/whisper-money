@@ -11,7 +11,8 @@ namespace App\Enums;
  * Mirrored on the frontend by two unions, each covering the points its own
  * screens use: UpsellSource in components/subscription/upgrade-dialog.tsx for
  * the in-app dialog, and OfferSource in components/subscription/
- * subscription-offer.tsx for the onboarding gates and the paywall. The billing
+ * subscription-offer.tsx for the onboarding gates and the paywall (including
+ * the points that send the user to the paywall, see forPaywall()). The billing
  * settings page passes its point to checkoutHref() directly. Keep the matching
  * one in sync when adding a point (an unknown value is silently dropped by
  * tryFrom()).
@@ -30,6 +31,23 @@ enum UpsellSource: string
     case Api = 'api';
     case Mcp = 'mcp';
     case Forecast = 'forecast';
+    case CustomDashboard = 'custom_dashboard';
+
+    /**
+     * The point a checkout started on the paywall is attributed to. A prompt
+     * elsewhere in the app that links to the paywall (`/subscribe?source=…`)
+     * passes its own point along, so the subscription is credited to the
+     * prompt that sold it rather than to the screen it was bought on. Only the
+     * points listed here may do that; anything else, or nothing, is the
+     * paywall itself — including a non-string query value such as `source[]=`.
+     */
+    public static function forPaywall(mixed $origin): self
+    {
+        return match (is_string($origin) ? self::tryFrom($origin) : null) {
+            self::CustomDashboard => self::CustomDashboard,
+            default => self::Paywall,
+        };
+    }
 
     /**
      * Where a checkout started from this point sends the user once the plan is

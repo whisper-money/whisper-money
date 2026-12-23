@@ -2,6 +2,7 @@ import { useForecastEditor } from '@/components/forecast/forecast-editor';
 import {
     KindBadge,
     signedFigure,
+    SimulatedBadge,
     useBandHint,
     useEstimateBasis,
 } from '@/components/forecast/forecast-plan-cells';
@@ -151,6 +152,7 @@ function EntryRow({
                 <span className="truncate text-[13px]">{entry.name}</span>
                 <span className="flex flex-wrap items-center gap-1.5">
                     <KindBadge kind={entry.kind} />
+                    {entry.simulated && <SimulatedBadge />}
                     {entry.accountName && (
                         <span className="text-[11px] text-muted-foreground">
                             {entry.accountName}
@@ -234,20 +236,23 @@ function GroupSummary({ group }: { group: MobileMonthGroup }) {
                     </span>
                 )}
             </span>
-            <span
-                className={cn(
-                    'text-sm font-semibold tabular-nums',
-                    figure.className,
-                )}
-                title={
-                    group.estimate === null
-                        ? undefined
-                        : band(group.estimate.kind, group.total)
-                }
-            >
-                {group.approximate && '≈ '}
-                {figure.text}
-            </span>
+            {/* Transfers between the accounts counted leave the total as it was: no "0" to read. */}
+            {(group.section !== 'transfers' || group.total !== 0) && (
+                <span
+                    className={cn(
+                        'text-sm font-semibold tabular-nums',
+                        figure.className,
+                    )}
+                    title={
+                        group.estimate === null
+                            ? undefined
+                            : band(group.estimate.kind, group.total)
+                    }
+                >
+                    {group.approximate && '≈ '}
+                    {figure.text}
+                </span>
+            )}
         </>
     );
 }

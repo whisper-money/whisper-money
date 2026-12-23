@@ -41,6 +41,9 @@ Si todo el pago pertenece a una sola categoría y solo querías marcar una parte
 una [etiqueta](/documentation/labels) suele ser la respuesta más ligera. Divide
 cuando lo que cambia es la _categoría_.
 
+Si una parte del pago no es tuya, por ejemplo porque pagaste la cena de
+otros, no dividas: pon [tu parte](/documentation/transactions/my-share).
+
 ## Repartir el importe
 
 ![El diálogo de división con una transacción del supermercado repartida en dos partes, cada una con su categoría y su importe](/docs/documentation/split-transaction-dialog.png)

@@ -13,6 +13,7 @@ use App\Models\BankingConnection;
 use App\Models\CancellationSurveyResponse;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\Subscriptions\UpcomingCharge;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
@@ -637,8 +638,22 @@ describe('cancelling while paused', function () {
     });
 });
 
+/**
+ * {@see UpcomingCharge} answering `$charge` whenever it is asked for a fresh
+ * figure: null for a preview that failed or nothing due.
+ *
+ * @param  array{amount: int, currency: string}|null  $charge
+ */
+function upcomingChargeAnswers(?array $charge): void
+{
+    test()->mock(UpcomingCharge::class)
+        ->shouldReceive('for')
+        ->withArgs(fn (Subscription $subscription, bool $fresh) => $fresh)
+        ->andReturn($charge);
+}
+
 describe('the heads-up email', function () {
-    test('is queued for a pause ending within three days, with the date and amount', function () {
+    test('is queued for a pause ending within three days, with the date', function () {
         Bus::fake();
         $resumesAt = now()->addDays(2)->toImmutable();
         $user = pausedSubscriber(resumesAt: $resumesAt);
@@ -646,9 +661,72 @@ describe('the heads-up email', function () {
         $this->artisan('email:subscription-resuming')->assertSuccessful();
 
         Bus::assertDispatched(SendSubscriptionResumingEmailJob::class, fn (SendSubscriptionResumingEmailJob $job): bool => $job->user->is($user)
-            && $job->resumesAt->equalTo($resumesAt)
-            && $job->amountInCents === 899
-            && $job->currency === 'eur');
+            && $job->resumesAt->equalTo($resumesAt));
+    });
+
+    test('is queued even when the plan is not one we can match to a price', function () {
+        Bus::fake();
+        $user = pausableSubscriber([
+            'stripe_price' => 'price_unknown',
+            'pause_starts_at' => now()->subDays(5),
+            'pause_resumes_at' => now()->addDays(2),
+        ]);
+
+        $this->artisan('email:subscription-resuming')->assertSuccessful();
+
+        Bus::assertDispatched(SendSubscriptionResumingEmailJob::class, fn (SendSubscriptionResumingEmailJob $job): bool => $job->user->is($user));
+    });
+
+    test('leaves alone a seeded subscription, which has nothing in Stripe', function () {
+        Bus::fake();
+        pausableSubscriber([
+            'stripe_id' => 'sub_demo_'.fake()->bothify('####'),
+            'pause_starts_at' => now()->subDays(5),
+            'pause_resumes_at' => now()->addDays(2),
+        ]);
+
+        $this->artisan('email:subscription-resuming')->assertSuccessful();
+
+        Bus::assertNotDispatched(SendSubscriptionResumingEmailJob::class);
+    });
+
+    test('quotes what Stripe will charge, discount included, not the plan list price', function () {
+        Mail::fake();
+        // A 40% code on the €8.99 monthly plan.
+        upcomingChargeAnswers(['amount' => 539, 'currency' => 'eur']);
+        $user = pausedSubscriber(resumesAt: now()->addDays(2)->toImmutable());
+
+        $this->artisan('email:subscription-resuming')->assertSuccessful();
+
+        $body = Mail::queued(SubscriptionResumingEmail::class)->first()->render();
+
+        expect($body)
+            ->toContain("we'll charge €5.39 to your card")
+            ->not->toContain('€8.99');
+    });
+
+    test('still goes out, without a figure, when there is no amount to quote', function () {
+        Mail::fake();
+        upcomingChargeAnswers(null);
+        pausedSubscriber(resumesAt: now()->addDays(2)->toImmutable());
+
+        $this->artisan('email:subscription-resuming')->assertSuccessful();
+
+        expect(Mail::queued(SubscriptionResumingEmail::class)->first()->render())
+            ->toContain("we'll charge your plan to your card")
+            ->not->toContain('€');
+    });
+
+    test('the figure-less email reads in Spanish too', function () {
+        Mail::fake();
+        upcomingChargeAnswers(null);
+        $user = pausedSubscriber(resumesAt: now()->addDays(2)->toImmutable());
+        $user->forceFill(['locale' => 'es'])->save();
+
+        $this->artisan('email:subscription-resuming')->assertSuccessful();
+
+        expect(Mail::queued(SubscriptionResumingEmail::class)->first()->render())
+            ->toContain('cobraremos tu plan en tu tarjeta');
     });
 
     test('leaves alone the pauses that end later, already ended, or are set to cancel', function () {
@@ -668,6 +746,7 @@ describe('the heads-up email', function () {
 
     test('goes out once per pause, however many days the command runs', function () {
         Mail::fake();
+        upcomingChargeAnswers(['amount' => 899, 'currency' => 'eur']);
         $user = pausedSubscriber(resumesAt: now()->addDays(3)->toImmutable());
 
         $this->artisan('email:subscription-resuming')->assertSuccessful();
@@ -684,7 +763,7 @@ describe('the heads-up email', function () {
         $resumesAt = now()->addDays(2)->toImmutable();
         $user = pausedSubscriber(resumesAt: $resumesAt);
         $subscription = $user->subscription('default');
-        $job = new SendSubscriptionResumingEmailJob($user, $subscription, $resumesAt, 899, 'eur');
+        $job = new SendSubscriptionResumingEmailJob($user, $subscription, $resumesAt);
 
         $subscription->forceFill(['pause_starts_at' => null, 'pause_resumes_at' => null])->save();
         $job->handle();
@@ -704,7 +783,7 @@ describe('the heads-up email', function () {
 
     test('renders the date and the amount', function () {
         $user = pausedSubscriber();
-        $mail = new SubscriptionResumingEmail($user, CarbonImmutable::parse('2026-12-14 10:00', 'UTC'), 899, 'eur');
+        $mail = new SubscriptionResumingEmail($user, CarbonImmutable::parse('2026-12-14 10:00', 'UTC'), ['amount' => 899, 'currency' => 'eur']);
 
         $mail->assertSeeInHtml('December 14, 2026')
             ->assertSeeInHtml('€8.99')

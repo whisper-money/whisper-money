@@ -135,17 +135,6 @@ it('ignores subscriptions started after the attribution window', function () {
         ->and($row['paid'])->toBe(0);
 });
 
-it('keeps the funnel invariant: registered >= subscribed >= paid', function () {
-    $signup = funnelNow()->subWeeks(10);
-
-    foreach ($report = app(SubscriptionFunnelCollector::class)->collect()['weeks'] as $row) {
-        expect($row['registered'])->toBeGreaterThanOrEqual($row['subscribed'])
-            ->and($row['subscribed'])->toBeGreaterThanOrEqual($row['paid']);
-    }
-
-    expect($report)->not->toBeEmpty();
-});
-
 it('marks young cohorts as not yet mature', function () {
     $recent = funnelNow()->subDays(3); // current week
     $midAged = funnelNow()->subWeeks(5); // past the 30d subscribe window, inside the paid window

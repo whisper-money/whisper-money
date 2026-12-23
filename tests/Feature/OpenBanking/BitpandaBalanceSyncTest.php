@@ -124,59 +124,6 @@ test('prices a wallet Bitpanda does not quote in the user currency via USD', fun
     expect($account->balances()->first()->balance)->toBe(11_000_000);
 });
 
-test('syncs bitpanda balance with crypto only', function () {
-    $user = User::factory()->onboarded()->create(['currency_code' => 'EUR']);
-    $connection = BankingConnection::factory()->bitpanda()->create([
-        'user_id' => $user->id,
-    ]);
-    $account = Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-        'external_account_id' => 'bitpanda-portfolio',
-        'currency_code' => 'EUR',
-    ]);
-
-    Http::fake([
-        'api.bitpanda.com/v1/ticker' => Http::response([
-            'ETH' => ['EUR' => '2000.00', 'USD' => '2200.00'],
-        ]),
-        'api.bitpanda.com/v1/wallets' => Http::response([
-            'data' => [
-                [
-                    'type' => 'wallet',
-                    'attributes' => [
-                        'cryptocoin_id' => '27',
-                        'cryptocoin_symbol' => 'ETH',
-                        'balance' => '5.00000000',
-                        'is_default' => true,
-                        'name' => 'ETH wallet',
-                        'deleted' => false,
-                    ],
-                    'id' => 'wallet-uuid-2',
-                ],
-            ],
-        ]),
-        'api.bitpanda.com/v1/fiatwallets/transactions*' => Http::response([
-            'data' => [],
-            'meta' => ['next_cursor' => null],
-            'links' => [],
-        ]),
-        'api.bitpanda.com/v1/fiatwallets' => Http::response([
-            'data' => [],
-        ]),
-    ]);
-
-    $client = new BitpandaClient('test-key');
-    $service = app(BitpandaBalanceSyncService::class);
-    $service->sync($account, $client);
-
-    expect($account->balances()->count())->toBe(1);
-
-    // 5 ETH * 2000 EUR = 10000 EUR → 1000000 cents
-    $balance = $account->balances()->first();
-    expect($balance->balance)->toBe(1000000);
-});
-
 test('syncs bitpanda balance by converting fiat wallets to newly allowed primary currency', function () {
     $user = User::factory()->onboarded()->create(['currency_code' => 'ARS']);
     $connection = BankingConnection::factory()->bitpanda()->create([

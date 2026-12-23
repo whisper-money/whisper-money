@@ -38,6 +38,7 @@ use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use Laravel\Passport\Client;
 use Laravel\Passport\ClientRepository;
 use Stripe\Collection as StripeCollection;
+use Stripe\Invoice as StripeInvoice;
 use Stripe\Service\InvoiceService;
 use Stripe\Service\SubscriptionService;
 use Stripe\StripeClient;
@@ -74,6 +75,65 @@ RustHttpServer::registerWhenTargetingRust();
  * finish and are left out. assertScript() retries it until it holds.
  */
 const ANIMATIONS_SETTLED = "document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity)";
+
+/*
+|--------------------------------------------------------------------------
+| Transaction share fixtures
+|--------------------------------------------------------------------------
+|
+| A transaction can carry its own share of the user ("my share"), which beats
+| its account's in every figure weighed by ownership. These build the account
+| and the row every share test starts from, and the cases they all run.
+|
+*/
+
+/**
+ * @param  array<string, mixed>  $attributes
+ */
+function shareAccount(User $user, int $percentage, array $attributes = []): Account
+{
+    return Account::factory()->create([
+        'user_id' => $user->id,
+        'type' => AccountType::Checking,
+        'currency_code' => 'EUR',
+        'ownership_percentage' => $percentage,
+        ...$attributes,
+    ]);
+}
+
+/**
+ * A row booked today on $account, with its own share (null inherits the
+ * account's).
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function shareRow(Account $account, ?Category $category, int $amount, int|float|null $share, array $attributes = []): Transaction
+{
+    return Transaction::factory()->create([
+        'user_id' => $account->user_id,
+        'account_id' => $account->id,
+        'category_id' => $category?->id,
+        'amount' => $amount,
+        'currency_code' => 'EUR',
+        'transaction_date' => now(),
+        'ownership_percentage' => $share,
+        ...$attributes,
+    ]);
+}
+
+/*
+ * The account's share, the row's own share, the row's amount and the user's
+ * part of it, as a positive spend.
+ */
+dataset('transaction shares', [
+    'a share on a fully owned account' => [100, 50, -80000, 40000],
+    'a share above its account\'s' => [50, 100, -80000, 80000],
+    'a share below its account\'s' => [50, 25, -80000, 20000],
+    'none of it' => [50, 0, -80000, 0],
+    'no share inherits the account\'s' => [50, null, -80000, 40000],
+    'a two-decimal share' => [100, 35.71, -3333, 1190],
+    'a half rounds away from zero' => [100, 12.5, -2004, 251],
+]);
 
 /*
 |--------------------------------------------------------------------------
@@ -843,6 +903,43 @@ function bindStripeBillingHistory(
     app()->bind(StripeClient::class, fn () => $stripeClient);
 }
 
+/**
+ * Bind a Stripe client that answers the dunning's reads: any invoice with the
+ * given status (or the given failure) and any subscription with the given
+ * one. Counts the reads, so a test can tell whether Stripe was asked at all.
+ *
+ * @return ArrayObject<string, int>
+ */
+function fakeStripeForDunning(string $invoiceStatus = 'open', string $subscriptionStatus = 'past_due', ?Throwable $invoiceFailure = null): ArrayObject
+{
+    $reads = new ArrayObject(['invoices' => 0, 'subscriptions' => 0]);
+
+    $invoiceService = Mockery::mock(InvoiceService::class);
+    $invoiceService->shouldReceive('retrieve')->andReturnUsing(function (string $id) use ($reads, $invoiceStatus, $invoiceFailure): StripeInvoice {
+        $reads['invoices']++;
+
+        if ($invoiceFailure !== null) {
+            throw $invoiceFailure;
+        }
+
+        return StripeInvoice::constructFrom(['id' => $id, 'object' => 'invoice', 'status' => $invoiceStatus]);
+    });
+
+    $subscriptionService = Mockery::mock(SubscriptionService::class);
+    $subscriptionService->shouldReceive('retrieve')->andReturnUsing(function (string $id) use ($reads, $subscriptionStatus): Subscription {
+        $reads['subscriptions']++;
+
+        return Subscription::constructFrom(['id' => $id, 'object' => 'subscription', 'status' => $subscriptionStatus]);
+    });
+
+    $stripeClient = Mockery::mock(StripeClient::class);
+    $stripeClient->invoices = $invoiceService;
+    $stripeClient->subscriptions = $subscriptionService;
+    app()->bind(StripeClient::class, fn () => $stripeClient);
+
+    return $reads;
+}
+
 /*
 |--------------------------------------------------------------------------
 | Forecast history
@@ -952,4 +1049,28 @@ function recurringChargesHistory(User $user): array
     }
 
     return [$checking, $leisure];
+}
+
+/**
+ * Press the transactions list's "Load more" button where it sits, without
+ * scrolling to it.
+ *
+ * The button also loads the next page by itself once scrolled near (an
+ * IntersectionObserver). Playwright's click scrolls the button into view
+ * first, so the observer could win the race: the button turned into
+ * "Loading", then went away with the last page, and the click waited on it
+ * until it timed out. A DOM click leaves the page where it is, so only the
+ * button loads the page.
+ */
+function clickLoadMore(mixed $page): mixed
+{
+    return $page->assertScript(<<<'JS'
+        function () {
+            const button = [...document.querySelectorAll('button')]
+                .find((element) => element.textContent.trim() === 'Load more');
+            button?.click();
+
+            return Boolean(button);
+        }
+        JS);
 }

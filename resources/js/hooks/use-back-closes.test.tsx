@@ -243,6 +243,69 @@ describe('useBackCloses', () => {
         }
     });
 
+    function refuseHistoryPushes() {
+        return vi
+            .spyOn(History.prototype, 'pushState')
+            .mockImplementation(() => {
+                throw new DOMException(
+                    'Attempt to store more data than allowed using history.pushState()',
+                    'QuotaExceededError',
+                );
+            });
+    }
+
+    it('opens without an entry when the browser refuses to copy the state', async () => {
+        refuseHistoryPushes();
+        const go = vi.spyOn(window.history, 'go');
+        const { rerender, onCloseOuter } = renderOverlays({
+            outer: true,
+            inner: false,
+        });
+
+        // Back leaves the page, as it did before overlays had entries.
+        act(() => window.history.back());
+        await waitFor(() => expect(pageListener).toHaveBeenCalledOnce());
+        expect(onCloseOuter).not.toHaveBeenCalled();
+
+        // Closing it from its own UI has no entry to pop.
+        rerender({ outer: false, inner: false });
+        expect(go).not.toHaveBeenCalled();
+    });
+
+    it('keeps back on the page for the overlays that did get an entry', async () => {
+        const { rerender, onCloseOuter, onCloseInner } = renderOverlays({
+            outer: true,
+            inner: false,
+        });
+
+        refuseHistoryPushes();
+        rerender({ outer: true, inner: true });
+        vi.restoreAllMocks();
+
+        act(() => window.history.back());
+
+        await waitFor(() => expect(onCloseOuter).toHaveBeenCalledOnce());
+        expect(onCloseInner).not.toHaveBeenCalled();
+        expect(pageListener).not.toHaveBeenCalled();
+    });
+
+    it('lets back leave the page when a refused close cannot get its entry back', async () => {
+        const onClose = vi.fn();
+        // An owner busy with an operation: open whatever back asks.
+        renderHook(() => useBackCloses(true, onClose));
+
+        act(() => window.history.back());
+        await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+
+        refuseHistoryPushes();
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        vi.restoreAllMocks();
+
+        act(() => window.history.back());
+        await waitFor(() => expect(pageListener).toHaveBeenCalledOnce());
+        expect(onClose).toHaveBeenCalledOnce();
+    });
+
     it('lets the page handle back once nothing is open', async () => {
         const { rerender } = renderOverlays({ outer: true, inner: false });
 

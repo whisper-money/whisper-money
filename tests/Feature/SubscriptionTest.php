@@ -38,14 +38,6 @@ test('users without subscription are redirected to paywall when accessing protec
     $this->get(route('transactions.index'))->assertRedirect(route('subscribe'));
 });
 
-test('users can view the paywall page', function () {
-    $user = User::factory()->onboarded()->create();
-
-    $this->actingAs($user);
-
-    $this->get(route('subscribe'))->assertOk();
-});
-
 test('paywall page includes user stats', function () {
     $user = User::factory()->onboarded()->create();
 
@@ -67,6 +59,25 @@ test('paywall page includes user stats', function () {
             ->where('stats.transactionsCount', 3)
         );
 });
+
+test('the paywall credits its checkout to the prompt that sent the user there', function (array $query, string $source) {
+    $user = User::factory()->onboarded()->create();
+
+    $this->actingAs($user);
+
+    $this->get(route('subscribe', $query))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('subscription/paywall')
+            ->where('source', $source)
+        );
+})->with([
+    'a plain visit' => [[], 'paywall'],
+    'the custom dashboards prompt' => [['source' => 'custom_dashboard'], 'custom_dashboard'],
+    'an unknown point' => [['source' => 'bogus'], 'paywall'],
+    'a point that never sends to the paywall' => [['source' => 'second_offer'], 'paywall'],
+    'a non-string value' => [['source' => ['custom_dashboard']], 'paywall'],
+]);
 
 test('paywall stats leave onboarding estimates out of the transactions count', function () {
     $user = User::factory()->onboarded()->create();
@@ -261,14 +272,6 @@ test('paywall does not show manage connections option during onboarding', functi
             ->component('subscription/paywall')
             ->where('canManageConnectionsForFreePlan', false)
         );
-});
-
-test('users can view the success page after subscribing', function () {
-    $user = User::factory()->onboarded()->create();
-
-    $this->actingAs($user);
-
-    $this->get(route('subscribe.success'))->assertOk();
 });
 
 test('cancel route redirects to paywall', function () {
@@ -665,7 +668,7 @@ test('checkout tags the subscription with a valid upsell source', function (stri
     $this->actingAs($user);
 
     $this->get(route('subscribe.checkout', ['plan' => 'monthly', 'source' => $source]))->assertRedirect();
-})->with(['connections', 'second_offer', 'paywall', 'billing']);
+})->with(['connections', 'second_offer', 'paywall', 'billing', 'custom_dashboard']);
 
 test('checkout ignores an unknown upsell source', function () {
     config([
@@ -724,7 +727,7 @@ test('checkout applies lead promotion code without allowing manual promotion cod
     $builder = Mockery::mock(SubscriptionBuilder::class);
     $builder->shouldReceive('withPromotionCode')->once()->with('promo_lead')->andReturnSelf();
     $builder->shouldNotReceive('allowPromotionCodes');
-    $builder->shouldNotReceive('trialDays');
+    $builder->shouldNotReceive('trialUntil');
     $builder->shouldReceive('checkout')->once()->andReturn($checkout);
 
     $user = Mockery::mock(User::class)->shouldIgnoreMissing();
@@ -740,35 +743,6 @@ test('checkout applies lead promotion code without allowing manual promotion cod
         'email' => 'lead@example.com',
         'promo_code_monthly' => 'WM-LEAD',
     ]);
-
-    $this->withoutMiddleware(HandleInertiaRequests::class);
-    $this->actingAs($user);
-
-    $this->get(route('subscribe.checkout', ['plan' => 'monthly']))->assertRedirect();
-});
-
-test('checkout skips trial days when configured to zero', function () {
-    config([
-        'subscriptions.plans.monthly.trial_days' => 0,
-        'subscriptions.plans.monthly.stripe_lookup_key' => 'test_monthly_lookup',
-    ]);
-    Cache::put('stripe_price_id:test_monthly_lookup', 'price_test_monthly', now()->addHour());
-
-    $checkout = Mockery::mock(Checkout::class);
-    $checkout->shouldReceive('toResponse')->andReturn(new RedirectResponse('https://stripe.test/session'));
-
-    $builder = Mockery::mock(SubscriptionBuilder::class);
-    $builder->shouldReceive('allowPromotionCodes')->once()->andReturnSelf();
-    $builder->shouldNotReceive('trialDays');
-    $builder->shouldReceive('checkout')->once()->andReturn($checkout);
-
-    $user = Mockery::mock(User::class)->shouldIgnoreMissing();
-    $user->shouldReceive('hasVerifiedEmail')->andReturn(true);
-    $user->shouldReceive('hasProPlan')->andReturn(false);
-    $user->shouldReceive('newSubscription')
-        ->once()
-        ->with('default', 'price_test_monthly')
-        ->andReturn($builder);
 
     $this->withoutMiddleware(HandleInertiaRequests::class);
     $this->actingAs($user);

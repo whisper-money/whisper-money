@@ -1,6 +1,5 @@
 import { TransactionTable } from '@/components/transactions/transaction-table';
 import { useInMemoryTransactionSource } from '@/hooks/use-in-memory-transaction-source';
-import { reloadPage } from '@/lib/leave-page';
 import { __ } from '@/utils/i18n';
 import { Link } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
@@ -52,7 +51,8 @@ export interface TransactionListProps {
     statementPayments?: Map<string, CreditCardPayment>;
     /**
      * Brings in the rows again after a change made on the server (a duplicate,
-     * a rule applied to existing transactions); the page reloads by default.
+     * a rule applied to existing transactions); by default the page's props
+     * are asked for again.
      */
     reload?: () => void;
 }
@@ -118,7 +118,7 @@ export function TransactionList({
                                 onReEvaluateComplete={() => {
                                     clearSelection();
                                     setTimeout(() => {
-                                        reloadPage();
+                                        source.reload();
                                     }, 500);
                                 }}
                                 showAnalysis

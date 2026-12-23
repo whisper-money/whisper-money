@@ -102,10 +102,6 @@ describe('with the Forecast flag off', function () {
         Feature::for($this->user)->deactivate(Forecast::class);
     });
 
-    it('does not show the review', function () {
-        $this->actingAs($this->user)->get(route('forecast.index'))->assertNotFound();
-    });
-
     it('does not take answers', function () {
         postReview($this->user, ['manual' => [['name' => 'IBI', 'amount' => -48000, 'month' => 4, 'accountId' => $this->checking->id, 'frequency' => 'yearly']]])
             ->assertNotFound();
@@ -113,14 +109,6 @@ describe('with the Forecast flag off', function () {
         expect(ForecastItem::query()->count())->toBe(0)
             ->and(ForecastDismissal::query()->count())->toBe(0)
             ->and(ForecastReviewCompletion::query()->count())->toBe(0);
-    });
-
-    it('does not take an edit of step 1', function () {
-        $this->actingAs($this->user)->post(route('forecast.estimates.store'), [
-            'account_id' => $this->checking->id, 'category_id' => $this->salary->id, 'month' => '2026-12', 'amount' => 260000, 'scope' => 'from_here',
-        ])->assertNotFound();
-
-        expect(ForecastEstimateAdjustment::query()->count())->toBe(0);
     });
 
     it('does not count suggestions in the weekly refresh', function () {
@@ -412,17 +400,9 @@ describe('confirming', function () {
             ->and(ForecastReviewCompletion::query()->where('user_id', $this->user->id)->forSpace($this->spaceId)->exists())->toBeTrue();
     });
 
-    it('no longer creates a line for what repeats every month', function () {
-        postReview($this->user, [])
-            ->assertRedirect(route('forecast.index'))
-            ->assertSessionHasNoErrors();
-
-        expect(ForecastItem::query()->count())->toBe(0)
-            ->and(ForecastItem::query()->where('source', ForecastItemSource::Detected)->exists())->toBeFalse();
-    });
-
     it('refuses the old step 1 answers', function () {
         postReview($this->user, ['lines' => [['keys' => ["recurring|{$this->checking->id}|alquiler piso centro"]]]])
+            ->assertRedirect(route('forecast.index'))
             ->assertSessionHasNoErrors();
 
         expect(ForecastItem::query()->count())->toBe(0);

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\TransactionSource;
+use App\Http\Requests\Concerns\ValidatesTransactionShare;
 use App\Http\Requests\Concerns\ValidatesUserOwnedResources;
 use App\Models\Transaction;
 use App\Rules\AssignableLabel;
@@ -11,7 +12,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateTransactionRequest extends FormRequest
 {
-    use ValidatesUserOwnedResources;
+    use ValidatesTransactionShare, ValidatesUserOwnedResources;
 
     public function authorize(): bool
     {
@@ -28,6 +29,7 @@ class UpdateTransactionRequest extends FormRequest
             'debtor_name' => ['nullable', 'string', 'max:255'],
             'label_ids' => ['nullable', 'array'],
             'label_ids.*' => ['required', 'string', 'uuid', $this->userOwned('labels'), new AssignableLabel($this->labelsBeforeEdit(...))],
+            ...$this->transactionShareRules(),
         ];
 
         // Amount, account and currency stay locked to the source data on anything

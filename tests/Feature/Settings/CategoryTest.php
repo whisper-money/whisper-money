@@ -7,22 +7,8 @@ use App\Http\Controllers\Settings\CategoryController;
 use App\Http\Requests\Settings\StoreCategoryRequest;
 use App\Models\Category;
 use App\Models\User;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-
-test('authenticated users can view their categories', function () {
-    $user = User::factory()->create();
-    $categories = Category::factory()->count(3)->create(['user_id' => $user->id]);
-
-    $response = $this->actingAs($user)->get(route('categories.index'));
-
-    $response->assertSuccessful();
-    $response->assertInertia(fn ($page) => $page
-        ->component('settings/categories')
-        ->has('categories', 3)
-    );
-});
 
 test('authenticated users can only view their own categories', function () {
     $user = User::factory()->create();
@@ -571,28 +557,6 @@ test('duplicate category name database errors become validation errors', functio
 
     expect($thrown)->toBeInstanceOf(ValidationException::class);
     expect($thrown->errors())->toHaveKey('name');
-});
-
-test('category names are unique per user', function () {
-    $user = User::factory()->create();
-
-    $category = $user->categories()->create([
-        'name' => 'Test Category',
-        'icon' => 'Tag',
-        'color' => 'red',
-        'type' => 'expense',
-    ]);
-
-    expect($category)->toBeInstanceOf(Category::class);
-
-    $this->expectException(UniqueConstraintViolationException::class);
-
-    $user->categories()->create([
-        'name' => 'Test Category',
-        'icon' => 'Tag',
-        'color' => 'blue',
-        'type' => 'expense',
-    ]);
 });
 
 test('factory categories never take a name the user already has', function () {

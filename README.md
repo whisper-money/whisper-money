@@ -29,37 +29,37 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json, parity/baseline.json and parity/out-of-scope.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░` 88.8 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░` 85.7 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░` 86.3 % | 4,887 of the 5,664 tests in scope (`parity/tests.json`) are in the baseline: 2,604 pass against Rust, 1,670 are ported to `cargo test`, 613 are covered by a cross-check or another test |
-| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░` 89.0 % | 1,007 done, 43 partial and 106 missing of the 1,156 items in scope (`parity/inventory.json`; partial counts half) |
+| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░` 81.7 % | 4,737 of the 5,797 tests in scope (`parity/tests.json`) are in the baseline: 2,517 pass against Rust, 1,631 are ported to `cargo test`, 589 are covered by a cross-check or another test |
+| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░` 87.1 % | 1,004 done, 43 partial and 130 missing of the 1,177 items in scope (`parity/inventory.json`; partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
-| Out of scope | not counted | 294 tests and 12 inventory items that go away with PHP or run once before the cutover, listed with a reason in `parity/out-of-scope.json` |
+| Out of scope | not counted | 295 tests and 12 inventory items that go away with PHP or run once before the cutover, listed with a reason in `parity/out-of-scope.json` |
 
 <details><summary>Inventory by kind</summary>
 
 | Kind | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
 | api-resource | 27 | 27 | 0 | 0 | 100.0 % |
-| command | 63 | 54 | 1 | 8 | 86.5 % |
-| config | 137 | 95 | 0 | 42 | 69.3 % |
-| enum | 83 | 80 | 0 | 3 | 96.4 % |
+| command | 65 | 54 | 1 | 10 | 83.8 % |
+| config | 138 | 95 | 0 | 43 | 68.8 % |
+| enum | 85 | 80 | 0 | 5 | 94.1 % |
 | event | 3 | 3 | 0 | 0 | 100.0 % |
-| feature | 3 | 3 | 0 | 0 | 100.0 % |
+| feature | 2 | 2 | 0 | 0 | 100.0 % |
 | form-request | 151 | 137 | 10 | 4 | 94.0 % |
 | inertia | 59 | 56 | 1 | 2 | 95.8 % |
-| job | 45 | 39 | 1 | 5 | 87.8 % |
-| listener | 24 | 18 | 0 | 6 | 75.0 % |
-| mailable | 38 | 29 | 2 | 7 | 78.9 % |
+| job | 46 | 39 | 1 | 6 | 85.9 % |
+| listener | 26 | 18 | 0 | 8 | 69.2 % |
+| mailable | 38 | 27 | 2 | 9 | 73.7 % |
 | mcp | 53 | 39 | 3 | 11 | 76.4 % |
 | middleware | 24 | 12 | 2 | 10 | 54.2 % |
 | notification | 6 | 6 | 0 | 0 | 100.0 % |
-| observer | 5 | 2 | 1 | 2 | 50.0 % |
+| observer | 9 | 2 | 1 | 6 | 27.8 % |
 | policy | 21 | 21 | 0 | 0 | 100.0 % |
-| route | 386 | 359 | 22 | 5 | 95.9 % |
-| schedule | 28 | 27 | 0 | 1 | 96.4 % |
+| route | 395 | 359 | 22 | 14 | 93.7 % |
+| schedule | 29 | 27 | 0 | 2 | 93.1 % |
 
 </details>
 
@@ -67,16 +67,16 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 
 | Domain | Items | Done | Partial | Missing | % |
 | --- | --- | --- | --- | --- | --- |
-| Console/Commands | 86 | 70 | 1 | 15 | 82.0 % |
+| Console/Commands | 88 | 70 | 1 | 17 | 80.1 % |
+| Models | 17 | 6 | 0 | 11 | 35.3 % |
 | Mcp/Tools | 52 | 39 | 3 | 10 | 77.9 % |
-| routes | 44 | 36 | 0 | 8 | 81.8 % |
+| routes | 45 | 36 | 0 | 9 | 80.0 % |
+| Mail/Drip | 23 | 15 | 0 | 8 | 65.2 % |
 | Http/Middleware | 8 | 1 | 0 | 7 | 12.5 % |
-| Mail/Drip | 22 | 15 | 0 | 7 | 68.2 % |
-| Models | 13 | 6 | 0 | 7 | 46.2 % |
+| Listeners | 22 | 15 | 0 | 7 | 68.2 % |
 | vendor/laravel/framework | 12 | 5 | 1 | 6 | 45.8 % |
-| Services | 8 | 2 | 0 | 6 | 25.0 % |
-| Services/Subscriptions | 6 | 0 | 0 | 6 | 0.0 % |
-| Jobs/Drip | 20 | 15 | 0 | 5 | 75.0 % |
+| Http/Controllers/Forecast | 18 | 12 | 0 | 6 | 66.7 % |
+| Jobs/Drip | 21 | 15 | 0 | 6 | 71.4 % |
 
 </details>
 <!-- parity-progress:end -->

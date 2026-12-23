@@ -79,19 +79,16 @@ class StoreForecastItemRequest extends FormRequest
 
     public function line(): NewForecastLine
     {
-        $type = (string) $this->input('type');
-        $amount = (int) $this->input('amount');
+        return NewForecastLine::fromInput($this->lineFields());
+    }
 
-        return new NewForecastLine(
-            accountId: (string) $this->input('account_id'),
-            name: trim((string) $this->input('name')) ?: __('Transfer'),
-            amount: $type === 'income' ? $amount : -$amount,
-            frequency: ForecastFrequency::from((string) $this->input('frequency')),
-            anchorDate: (string) $this->input('date'),
-            endsOn: $this->input('ends_on'),
-            categoryId: $this->input('category_id'),
-            destinationAccountId: $this->input('destination_account_id'),
-            destinationExternal: $type === 'transfer' && $this->input('destination_account_id') === null,
-        );
+    /**
+     * The fields that describe the line, as validated.
+     *
+     * @return array<string, mixed>
+     */
+    public function lineFields(): array
+    {
+        return $this->safe()->only(['type', 'name', 'account_id', 'destination_account_id', 'category_id', 'amount', 'date', 'frequency', 'ends_on']);
     }
 }

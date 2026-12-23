@@ -163,14 +163,6 @@ describe('BudgetsIndex filter', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('titles the page Budgets, the name the navigation uses', () => {
-        renderPage();
-
-        expect(
-            screen.getByRole('heading', { level: 1, name: 'Budgets' }),
-        ).toBeInTheDocument();
-    });
-
     it('shows only savings goals and updates the URL when filtering', () => {
         renderPage();
 

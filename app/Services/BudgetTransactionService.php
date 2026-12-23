@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Concerns\ConvertsTransactionCurrency;
 use Carbon\Carbon;
 use Closure;
+use Illuminate\Contracts\Database\Query\Builder as BuilderContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
@@ -532,8 +533,9 @@ class BudgetTransactionService
      * upsert() fills in the ids and timestamps the model would have set.
      *
      * The amount is a snapshot taken here and never revisited, so a later
-     * change to the account's share has to go through
-     * {@see self::reweighAccountSnapshots()}.
+     * change to the account's share, or to the transaction's own, has to go
+     * through {@see self::reweighAccountSnapshots()} or
+     * {@see self::reweighTransactionSnapshots()}.
      *
      * @param  array<int, SnapshotRow>  $rows  at most one per transaction and period
      * @return array<string, array<int, string>> the periods each transaction was newly added to, keyed by transaction id
@@ -694,33 +696,62 @@ class BudgetTransactionService
 
     /**
      * Re-snapshot every budget row of an account after its ownership share
-     * changed. Rows booked in their owner's currency are rewritten in SQL, so
-     * they stay one query no matter how much history the account has, using
-     * {@see Transaction::OWNED_AMOUNT_SQL} so the rounding matches what
-     * {@see self::upsertSnapshots()} would have written. Rows booked in another
-     * currency need a rate per day, so they go through {@see self::resnapshot()}.
+     * changed. Rows of a transaction that carries its own share come out as
+     * they were, since {@see Transaction::OWNED_AMOUNT_SQL} reads the
+     * override first.
      *
+     * @return int see {@see self::reweighSnapshots()}
+     */
+    public function reweighAccountSnapshots(Account $account): int
+    {
+        return $this->reweighSnapshots(fn ($query) => $query->where('transactions.account_id', $account->id));
+    }
+
+    /**
+     * Re-snapshot every budget row of the given transactions after their own
+     * share changed, or was reset to inherit their account's.
+     *
+     * @param  array<int, string>  $transactionIds
+     * @return int see {@see self::reweighSnapshots()}
+     */
+    public function reweighTransactionSnapshots(array $transactionIds): int
+    {
+        if ($transactionIds === []) {
+            return 0;
+        }
+
+        return $this->reweighSnapshots(fn ($query) => $query->whereIn('transactions.id', $transactionIds));
+    }
+
+    /**
+     * Rewrite the budget rows of the transactions $scope narrows to after the
+     * owner's share of them changed. Rows booked in their owner's currency are
+     * rewritten in SQL, so they stay one query no matter how much history is
+     * involved, using {@see Transaction::OWNED_AMOUNT_SQL} so the rounding
+     * matches what {@see self::upsertSnapshots()} would have written. Rows
+     * booked in another currency need a rate per day, so they go through
+     * {@see self::resnapshot()}.
+     *
+     * @param  Closure(BuilderContract): mixed  $scope  narrows the transactions, joined to `accounts` and `users`
      * @return int the same-currency rows the SQL update touched plus the
      *             foreign-currency rows whose amount changed
      */
-    public function reweighAccountSnapshots(Account $account): int
+    private function reweighSnapshots(Closure $scope): int
     {
         $reweighed = DB::table('budget_transactions')
             ->join('transactions', 'transactions.id', '=', 'budget_transactions.transaction_id')
             ->join('accounts', 'accounts.id', '=', 'transactions.account_id')
             ->join('users', 'users.id', '=', 'transactions.user_id')
-            ->where('accounts.id', $account->id)
+            ->where($scope)
             ->whereRaw(self::BOOKED_IN_USER_CURRENCY_SQL)
             ->update(['budget_transactions.amount' => DB::raw('-('.Transaction::OWNED_AMOUNT_SQL.')')]);
 
-        $reweighed += $this->resnapshot(
-            $this->foreignCurrencySnapshots(fn ($query) => $query->where('accounts.id', $account->id)),
-        );
+        $reweighed += $this->resnapshot($this->foreignCurrencySnapshots($scope));
 
         if ($reweighed > 0) {
             $this->resetLimitAlerts(BudgetPeriod::query()->whereHas(
                 'budgetTransactions.transaction',
-                fn (Builder $query) => $query->where('account_id', $account->id),
+                fn (Builder $query) => $query->where($scope),
             ));
         }
 

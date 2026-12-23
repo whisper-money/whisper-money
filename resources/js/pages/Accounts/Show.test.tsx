@@ -7,10 +7,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import AccountShow from './Show';
 
+const { sharedProps } = vi.hoisted(() => ({
+    sharedProps: { current: {} as Record<string, unknown> },
+}));
+
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
     router: { reload: vi.fn(), patch: vi.fn() },
-    usePage: () => ({ props: {} }),
+    usePage: () => ({ props: sharedProps.current }),
+    Link: ({ children, href }: { children: ReactNode; href: string }) => (
+        <a href={href}>{children}</a>
+    ),
     Deferred: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
@@ -233,6 +240,103 @@ function openMoreOptionsMenu() {
 describe('AccountShow', () => {
     afterEach(() => {
         chartComputedData.current = null;
+        sharedProps.current = {};
+    });
+
+    describe('connection state', () => {
+        const connection = {
+            id: 'conn-1',
+            aspsp_name: 'BBVA',
+            provider: 'enablebanking',
+            status: 'active',
+        };
+        const issue = { id: 'conn-1', aspsp_name: 'BBVA' };
+        const fullListOfIssues = Array.from({ length: 10 }, (_, index) => ({
+            id: `other-${index}`,
+        }));
+        const connectedAccount = {
+            ...baseAccount,
+            banking_connection_id: 'conn-1',
+        };
+
+        function renderConnected(props: Record<string, unknown> = {}) {
+            sharedProps.current = {
+                auth: { hasProPlan: true, bankAggregatorLocked: false },
+                bankingConnections: [connection],
+                bankConnectionIssues: [],
+                ...props,
+            };
+            renderPage(connectedAccount);
+        }
+
+        it('names the bank, says it is active and links to the connections', () => {
+            renderConnected();
+
+            expect(screen.getByText('Connected to BBVA')).toBeInTheDocument();
+            expect(screen.getByText('Active')).toBeInTheDocument();
+            expect(
+                screen.getByRole('link', { name: 'View connections →' }),
+            ).toHaveAttribute('href', '/settings/connections');
+        });
+
+        it('asks for action when the connection needs the user', () => {
+            renderConnected({ bankConnectionIssues: [issue] });
+
+            expect(screen.getByText('Action required')).toBeInTheDocument();
+            expect(
+                screen.getByRole('link', { name: 'Review connections' }),
+            ).toHaveAttribute('href', '/settings/connections');
+            expect(screen.queryByText('Active')).not.toBeInTheDocument();
+        });
+
+        it('asks for action on an expired connection past the end of the list', () => {
+            renderConnected({
+                bankingConnections: [{ ...connection, status: 'expired' }],
+                bankConnectionIssues: fullListOfIssues,
+            });
+
+            expect(screen.getByText('Action required')).toBeInTheDocument();
+        });
+
+        it.each([
+            [
+                'Not syncing',
+                'the plan is off',
+                { auth: { hasProPlan: false, bankAggregatorLocked: false } },
+            ],
+            [
+                'Not syncing',
+                'the plan leaves banks out',
+                { auth: { hasProPlan: true, bankAggregatorLocked: true } },
+            ],
+            [
+                'Retrying',
+                'the last sync failed',
+                { bankingConnections: [{ ...connection, status: 'error' }] },
+            ],
+            [
+                null,
+                'the list of issues is full',
+                { bankConnectionIssues: fullListOfIssues },
+            ],
+        ])('says %s rather than active when %s', (label, _reason, props) => {
+            renderConnected(props);
+
+            expect(screen.getByText('Connected to BBVA')).toBeInTheDocument();
+            expect(screen.queryByText('Active')).not.toBeInTheDocument();
+            expect(
+                screen.queryByText('Action required'),
+            ).not.toBeInTheDocument();
+            if (label) {
+                expect(screen.getByText(label)).toBeInTheDocument();
+            }
+        });
+
+        it('says nothing about connections on a manual account', () => {
+            renderPage();
+
+            expect(screen.queryByText(/Connected to/)).not.toBeInTheDocument();
+        });
     });
 
     /**

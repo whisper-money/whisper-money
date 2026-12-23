@@ -1,4 +1,5 @@
 import { BankLogo } from '@/components/bank-logo';
+import { PageHeader } from '@/components/page-header';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -34,7 +35,6 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
-import SettingsLayout from '@/layouts/settings/layout';
 import type { SharedData } from '@/types';
 import type { Account } from '@/types/account';
 import { filterTransactionalAccounts } from '@/types/account';
@@ -89,8 +89,22 @@ export default function ManageAccountsPage({
         );
     }
 
-    function postAction(url: string, data: Record<string, string | null>) {
-        router.post(url, data, { preserveState: true, preserveScroll: true });
+    function postAction(
+        url: string,
+        data: Record<string, string | null>,
+        onSuccess?: () => void,
+    ) {
+        router.post(url, data, {
+            preserveState: true,
+            preserveScroll: true,
+            onSuccess,
+            onError: (errors) => {
+                const message = Object.values(errors)[0];
+                if (message) {
+                    toast.error(message);
+                }
+            },
+        });
     }
 
     function handleRefresh() {
@@ -127,16 +141,20 @@ export default function ManageAccountsPage({
         discoveredAccount: DiscoveredBankAccount,
         existingAccountId: string | null,
     ) {
-        postAction(mapUrl, {
-            bank_account_uid: discoveredAccount.uid,
-            action: existingAccountId ? 'link' : 'create',
-            existing_account_id: existingAccountId,
-            name: discoveredAccount.name,
-            currency: discoveredAccount.currency,
-            iban: discoveredAccount.iban,
-        });
-        setDiscovered((prev) =>
-            prev.filter((d) => d.uid !== discoveredAccount.uid),
+        postAction(
+            mapUrl,
+            {
+                bank_account_uid: discoveredAccount.uid,
+                action: existingAccountId ? 'link' : 'create',
+                existing_account_id: existingAccountId,
+                name: discoveredAccount.name,
+                currency: discoveredAccount.currency,
+                iban: discoveredAccount.iban,
+            },
+            () =>
+                setDiscovered((prev) =>
+                    prev.filter((d) => d.uid !== discoveredAccount.uid),
+                ),
         );
     }
 
@@ -146,112 +164,104 @@ export default function ManageAccountsPage({
         <AppLayout>
             <Head title={__('Synced accounts')} />
 
-            <SettingsLayout>
-                <div className="space-y-6">
-                    <div>
-                        <Link
-                            href="/settings/connections"
-                            className="mb-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            <ArrowLeft className="h-3.5 w-3.5" />
-                            {__('Connections')}
-                        </Link>
-                        <h3 className="text-lg font-medium">
-                            {connection.aspsp_name}
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                            {__(
-                                'Choose which accounts from this bank are synced and where their transactions go.',
-                            )}
-                        </p>
-                    </div>
-
-                    <div className="space-y-3">
-                        {syncedAccounts.length === 0 ? (
-                            <EmptyState>
-                                <EmptyStateDescription>
-                                    {__('No accounts are syncing yet.')}
-                                </EmptyStateDescription>
-                            </EmptyState>
-                        ) : (
-                            syncedAccounts.map((account) => (
-                                <SyncedAccountCard
-                                    key={account.id}
-                                    account={account}
-                                    targets={compatibleAccounts(
-                                        account.currency_code,
-                                    )}
-                                    onChangeDestination={changeDestination}
-                                    onStopSyncing={stopSyncing}
-                                />
-                            ))
+            <div className="mx-auto flex w-full max-w-page flex-col gap-6 p-4">
+                <div>
+                    <Link
+                        href="/settings/connections"
+                        className="mb-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                    >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        {__('Connections')}
+                    </Link>
+                    <PageHeader
+                        title={connection.aspsp_name}
+                        description={__(
+                            'Choose which accounts from this bank are synced and where their transactions go.',
                         )}
-                    </div>
+                    />
+                </div>
 
-                    <div className="border-t pt-6">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                            <div>
-                                <h4 className="text-sm font-medium">
-                                    {__('Add accounts')}
-                                </h4>
-                                <p className="text-sm text-muted-foreground">
-                                    {__(
-                                        'Load the latest list of accounts from your bank to sync more of them.',
-                                    )}
-                                </p>
-                            </div>
-                            <Button
-                                variant="outline"
-                                className="w-full sm:w-auto"
-                                onClick={handleRefresh}
-                                disabled={!isActive || refreshing}
-                            >
-                                {refreshing ? (
-                                    <Spinner className="mr-1.5 size-3" />
-                                ) : (
-                                    <RefreshCw className="mr-1.5 h-3 w-3" />
+                <div className="space-y-3">
+                    {syncedAccounts.length === 0 ? (
+                        <EmptyState>
+                            <EmptyStateDescription>
+                                {__('No accounts are syncing yet.')}
+                            </EmptyStateDescription>
+                        </EmptyState>
+                    ) : (
+                        syncedAccounts.map((account) => (
+                            <SyncedAccountCard
+                                key={account.id}
+                                account={account}
+                                targets={compatibleAccounts(
+                                    account.currency_code,
                                 )}
-                                {__('Load accounts')}
-                            </Button>
-                        </div>
+                                onChangeDestination={changeDestination}
+                                onStopSyncing={stopSyncing}
+                            />
+                        ))
+                    )}
+                </div>
 
-                        {!isActive && (
-                            <p className="mt-3 text-sm text-muted-foreground">
+                <div className="border-t pt-6">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                        <div>
+                            <h4 className="text-sm font-medium">
+                                {__('Add accounts')}
+                            </h4>
+                            <p className="text-sm text-muted-foreground">
                                 {__(
-                                    'Reconnect this bank to load its accounts again.',
+                                    'Load the latest list of accounts from your bank to sync more of them.',
                                 )}
                             </p>
-                        )}
-
-                        {discovered.length > 0 && (
-                            <div className="mt-4 space-y-3">
-                                {discovered.map((discoveredAccount) => (
-                                    <DiscoveredAccountCard
-                                        key={discoveredAccount.uid}
-                                        discoveredAccount={discoveredAccount}
-                                        targets={compatibleAccounts(
-                                            discoveredAccount.currency,
-                                        )}
-                                        onAdd={addDiscovered}
-                                    />
-                                ))}
-                            </div>
-                        )}
-
-                        {hasRefreshed &&
-                            !refreshing &&
-                            discovered.length === 0 && (
-                                <EmptyState size="inline" className="mt-4">
-                                    <EmptyStateDescription>
-                                        {__(
-                                            'No new accounts available to add.',
-                                        )}
-                                    </EmptyStateDescription>
-                                </EmptyState>
+                        </div>
+                        <Button
+                            variant="outline"
+                            className="w-full sm:w-auto"
+                            onClick={handleRefresh}
+                            disabled={!isActive || refreshing}
+                        >
+                            {refreshing ? (
+                                <Spinner className="mr-1.5 size-3" />
+                            ) : (
+                                <RefreshCw className="mr-1.5 h-3 w-3" />
                             )}
+                            {__('Load accounts')}
+                        </Button>
                     </div>
+
+                    {!isActive && (
+                        <p className="mt-3 text-sm text-muted-foreground">
+                            {__(
+                                'Reconnect this bank to load its accounts again.',
+                            )}
+                        </p>
+                    )}
+
+                    {discovered.length > 0 && (
+                        <div className="mt-4 space-y-3">
+                            {discovered.map((discoveredAccount) => (
+                                <DiscoveredAccountCard
+                                    key={discoveredAccount.uid}
+                                    discoveredAccount={discoveredAccount}
+                                    targets={compatibleAccounts(
+                                        discoveredAccount.currency,
+                                    )}
+                                    onAdd={addDiscovered}
+                                />
+                            ))}
+                        </div>
+                    )}
+
+                    {hasRefreshed && !refreshing && discovered.length === 0 && (
+                        <EmptyState size="inline" className="mt-4">
+                            <EmptyStateDescription>
+                                {__('No new accounts available to add.')}
+                            </EmptyStateDescription>
+                        </EmptyState>
+                    )}
                 </div>
-            </SettingsLayout>
+            </div>
         </AppLayout>
     );
 }

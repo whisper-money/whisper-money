@@ -1,5 +1,12 @@
 import { UUID } from './uuid';
 
+/** Why a connection stopped syncing until its owner acts. */
+export type BankingConnectionActionReason =
+    'consent_expired' | 'auth_failed' | 'sync_failing' | 'bank_rejecting';
+
+/** What the owner does about it: renew the consent, or paste new API credentials. */
+export type BankingConnectionUserAction = 'reconnect' | 'update_credentials';
+
 export interface BankingConnection {
     id: UUID;
     provider: string;
@@ -21,6 +28,14 @@ export interface BankingConnection {
     has_pending_accounts?: boolean;
     next_sync_attempt_at?: string | null;
     can_sync_manually?: boolean;
+    /**
+     * Whether the connection stopped syncing until the user acts. The single
+     * source of truth for every "needs you" signal on the connections page;
+     * only present on its payload.
+     */
+    requires_action?: boolean;
+    action_reason?: BankingConnectionActionReason | null;
+    required_action?: BankingConnectionUserAction | null;
     created_at: string;
     updated_at: string;
 }

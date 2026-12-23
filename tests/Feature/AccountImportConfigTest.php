@@ -178,6 +178,26 @@ test('a broker link keeps only the fields it knows', function () use ($brokerCon
     ])->assertOk()->assertJsonMissingPath('data.notes');
 });
 
+test('a MyInvestor current account link keeps the account number its file named', function () use ($brokerConfig) {
+    $this->putJson("/api/accounts/{$this->account->id}/import-config", [
+        'type' => 'broker',
+        'config' => [...$brokerConfig, 'broker' => 'myinvestor_cash', 'accountNumber' => '0000004492'],
+    ])->assertOk()->assertJsonPath('data.accountNumber', '0000004492');
+});
+
+test('saves the link of every broker the drawer imports', function (string $broker) use ($brokerConfig) {
+    $this->putJson("/api/accounts/{$this->account->id}/import-config", [
+        'type' => 'broker',
+        'config' => [...$brokerConfig, 'broker' => $broker],
+    ])->assertOk()->assertJsonPath('data.broker', $broker);
+})->with(['trade_republic', 'myinvestor_cash', 'myinvestor_securities', 'criptan', 'myinvestor_fund']);
+test('a MyInvestor fund link keeps the ISIN its file named', function () use ($brokerConfig) {
+    $this->putJson("/api/accounts/{$this->account->id}/import-config", [
+        'type' => 'broker',
+        'config' => [...$brokerConfig, 'broker' => 'myinvestor_fund', 'isin' => 'ES0000000009'],
+    ])->assertOk()->assertJsonPath('data.isin', 'ES0000000009');
+});
+
 test('rejects an invalid broker link', function (array $config, string $invalidField) use ($brokerConfig) {
     $this->putJson("/api/accounts/{$this->account->id}/import-config", [
         'type' => 'broker',
@@ -190,6 +210,8 @@ test('rejects an invalid broker link', function (array $config, string $invalidF
     'no import date' => [['lastImportedAt' => null], 'config.lastImportedAt'],
     'value that is not whole minor units' => [['lastValueMinor' => 12.5], 'config.lastValueMinor'],
     'value date in another format' => [['lastValueDate' => '18/11/2026'], 'config.lastValueDate'],
+    'account number that is not 10 digits' => [['accountNumber' => 'ES0015444492'], 'config.accountNumber'],
+    'ISIN that is not one' => [['isin' => 'Fondo indexado'], 'config.isin'],
 ]);
 
 test('a broker link cannot point at another user account', function () use ($brokerConfig) {

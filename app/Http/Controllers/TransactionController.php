@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CategorySource;
-use App\Features\RecurringChargesInTransactions;
+use App\Enums\TransactionSource;
 use App\Http\Requests\BulkUpdateTransactionsRequest;
 use App\Http\Requests\IndexTransactionRequest;
 use App\Http\Requests\StoreTransactionRequest;
@@ -21,6 +21,8 @@ use App\Models\User;
 use App\Services\Ai\AiCategorizationGate;
 use App\Services\Ai\CategoryOverrideHandler;
 use App\Services\Banking\BalanceSyncService;
+use App\Services\BudgetTransactionService;
+use App\Services\Forecast\RecurringCharges;
 use App\Services\Forecast\RecurringChargesPresenter;
 use App\Services\ManualBalanceAdjuster;
 use App\Services\TransactionDayTotals;
@@ -29,6 +31,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection as SupportCollection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,7 +58,7 @@ class TransactionController extends Controller
             ->cursorPaginate($perPage)
             ->withQueryString();
 
-        $transactions->getCollection()->each->append('ai_categorized');
+        $transactions->getCollection()->each->append(['ai_categorized', 'effective_ownership_percentage']);
 
         Transaction::loadSplitSiblings($transactions->getCollection());
 
@@ -92,11 +95,6 @@ class TransactionController extends Controller
             ->orderBy('name')
             ->get();
 
-        $banks = Bank::query()
-            ->availableForUser($user)
-            ->orderBy('name')
-            ->get();
-
         $labels = Label::query()
             ->where('user_id', $user->id)
             ->orderBy('name')
@@ -108,7 +106,7 @@ class TransactionController extends Controller
             ->orderBy('priority')
             ->get();
 
-        $page = Inertia::render('transactions/index', [
+        return Inertia::render('transactions/index', [
             'transactions' => $transactions,
             // Asked for beside `transactions` on every page load, it covers
             // the days that page touches.
@@ -125,23 +123,18 @@ class TransactionController extends Controller
             'appliedFilters' => $appliedFilters,
             'categories' => $categories,
             'accounts' => $accounts,
-            'banks' => $banks,
+            'banks' => $this->banksOf($accounts),
             'labels' => $labels,
             'automationRules' => $automationRules,
             'hasAiConsent' => $user->hasActiveAiConsent(),
             'aiConsentPromptDismissed' => $user->hasDismissedAiConsentPrompt(),
             'lastVisitAt' => $lastVisitAt?->toISOString(),
+            // The "Recurring charges" panel, after the rows: it runs the
+            // forecast's recurring detector live, and once per visit to the
+            // page, since changing the filters does not change the charges (a
+            // reload asking for it by name refreshes it).
+            'recurringCharges' => Inertia::defer(fn (): array => $this->recurringCharges($user, $recurring, $aiGate), 'recurring-charges')->once(),
         ]);
-
-        // The "Recurring charges" panel, after the rows: it runs the
-        // forecast's recurring detector live, and once per visit to the page,
-        // since changing the filters does not change the charges (a reload
-        // asking for it by name refreshes it). Absent with the flag off.
-        if (RecurringChargesInTransactions::activeFor($user)) {
-            $page->with('recurringCharges', Inertia::defer(fn (): array => $this->recurringCharges($user, $recurring, $aiGate), 'recurring-charges')->once());
-        }
-
-        return $page;
     }
 
     public function categorize(Request $request): Response
@@ -156,11 +149,6 @@ class TransactionController extends Controller
         $accounts = Account::query()
             ->where('user_id', $user->id)
             ->with('bank')
-            ->orderBy('name')
-            ->get();
-
-        $banks = Bank::query()
-            ->availableForUser($user)
             ->orderBy('name')
             ->get();
 
@@ -180,13 +168,27 @@ class TransactionController extends Controller
         return Inertia::render('transactions/categorize', [
             'categories' => $categories,
             'accounts' => $accounts,
-            'banks' => $banks,
+            'banks' => $this->banksOf($accounts),
             'labels' => $labels,
             'transactions' => $transactions,
         ]);
     }
 
-    public function store(StoreTransactionRequest $request, ManualBalanceAdjuster $balanceAdjuster): JsonResponse
+    /**
+     * The banks behind the user's accounts, the only ones these pages look up
+     * (a row's bank is its account's). The full list of public banks runs to
+     * thousands of rows and made the page payload huge; the pickers that need
+     * it search `settings/banks` instead.
+     *
+     * @param  Collection<int, Account>  $accounts
+     * @return SupportCollection<int, Bank>
+     */
+    private function banksOf(Collection $accounts): SupportCollection
+    {
+        return $accounts->pluck('bank')->filter()->unique('id')->sortBy('name')->values();
+    }
+
+    public function store(StoreTransactionRequest $request, ManualBalanceAdjuster $balanceAdjuster, RecurringCharges $recurringCharges): JsonResponse
     {
         $data = $request->validated();
         $labelIds = $data['label_ids'] ?? null;
@@ -213,6 +215,12 @@ class TransactionController extends Controller
         }
 
         $this->recalculateBalanceHistoryIfBackdated($transaction);
+
+        // A file import posts its rows one at a time: forgetting on each keeps
+        // the recurring charges from being frozen on a partial history.
+        if ($transaction->source === TransactionSource::Imported) {
+            $recurringCharges->forget($request->user(), $transaction->space_id);
+        }
 
         return response()->json([
             'data' => $transaction->load('labels'),
@@ -388,7 +396,7 @@ class TransactionController extends Controller
         ]);
     }
 
-    public function bulkUpdate(BulkUpdateTransactionsRequest $request): JsonResponse
+    public function bulkUpdate(BulkUpdateTransactionsRequest $request, BudgetTransactionService $budgetTransactions): JsonResponse
     {
         // The request rules make transaction_ids either absent or a non-empty
         // array (`['array', 'min:1']`), so null here means "no explicit
@@ -416,6 +424,12 @@ class TransactionController extends Controller
 
         if ($updateData !== []) {
             $request->selection()->update($updateData);
+        }
+
+        // The mass update skips Transaction's `updated` hook, which re-weighs
+        // the budget snapshots of a transaction whose share changed.
+        if (array_key_exists('ownership_percentage', $updateData)) {
+            $budgetTransactions->reweighTransactionSnapshots($transactions->modelKeys());
         }
 
         if ($hasLabelUpdate) {
@@ -464,6 +478,10 @@ class TransactionController extends Controller
 
         if ($request->has('notes')) {
             $updateData['notes'] = $request->input('notes');
+        }
+
+        if ($request->setsTransactionShare()) {
+            $updateData['ownership_percentage'] = $request->validated('ownership_percentage');
         }
 
         return $updateData;

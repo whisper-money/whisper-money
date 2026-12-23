@@ -114,6 +114,44 @@ it('adds a label to the selection and clears it from the rows without a reload',
         ->and($this->fixture->movementNamed('Hotel in Lisbon')->labels)->toHaveCount(1);
 });
 
+it('writes one note on the selection, replacing theirs, and removes it again without a reload', function () {
+    $this->fixture->movementNamed('Weekly groceries market')->update(['notes' => 'Old note']);
+
+    // Notes are an optional column on the desktop table, hidden by default.
+    $page = visit('/transactions');
+    $page->script("localStorage.setItem('transactions-column-visibility', JSON.stringify({ notes: true }))");
+
+    $page->navigate('/transactions')
+        ->assertSee('Old note')
+        ->click('tr:has-text("Weekly groceries market") [aria-label="Select row"]')
+        ->click('tr:has-text("Coffee subscription") [aria-label="Select row"]')
+        ->click('[data-testid="bulk-note-trigger"]')
+        ->type('[data-testid="bulk-note-form"] textarea', 'Shared with Ana')
+        ->click('[data-testid="bulk-note-form"] button[type="submit"]')
+        ->assertSee('Updated 2 transactions');
+
+    // The note replaces the old one on screen, without reloading the list.
+    $page->assertSeeIn('tr:has-text("Weekly groceries market")', 'Shared with Ana')
+        ->assertDontSee('Old note')
+        ->assertSeeIn('tr:has-text("Coffee subscription")', 'Shared with Ana');
+
+    expect($this->fixture->movementNamed('Weekly groceries market')->notes)->toBe('Shared with Ana')
+        ->and($this->fixture->movementNamed('Coffee subscription')->notes)->toBe('Shared with Ana')
+        ->and($this->fixture->movementNamed('Monthly train pass')->notes)->toBeNull();
+
+    // Applied empty, it removes the notes.
+    $page->click('tr:has-text("Weekly groceries market") [aria-label="Select row"]')
+        ->click('tr:has-text("Coffee subscription") [aria-label="Select row"]')
+        ->click('[data-testid="bulk-note-trigger"]')
+        ->click('[data-testid="bulk-note-form"] button[type="submit"]')
+        ->assertSee('Updated 2 transactions')
+        ->assertDontSee('Shared with Ana')
+        ->assertNoJavascriptErrors();
+
+    expect($this->fixture->movementNamed('Weekly groceries market')->notes)->toBeNull()
+        ->and($this->fixture->movementNamed('Coffee subscription')->notes)->toBeNull();
+});
+
 it('deletes the selected rows through the confirmation dialog', function () {
     $page = visit('/transactions');
 

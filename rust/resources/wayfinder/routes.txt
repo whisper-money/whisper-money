@@ -133,7 +133,8 @@ POST /onboarding/import-link onboarding.import-link.store App\Http\Controllers\O
 GET|HEAD /progress achievements.index App\Http\Controllers\AchievementController@index
 GET|HEAD /progress/medal/{medal}/{format}/{theme} achievements.card App\Http\Controllers\AchievementController@card
 POST /progress/uncategorized/snooze achievements.uncategorized.snooze App\Http\Controllers\UncategorizedPromptController
-POST /subscribe/second-offer/shown subscribe.second-offer.shown App\Http\Controllers\SecondOfferController
+GET|HEAD /subscribe/second-offer/backlog subscribe.second-offer.backlog App\Http\Controllers\SecondOfferController@backlog
+POST /subscribe/second-offer/shown subscribe.second-offer.shown App\Http\Controllers\SecondOfferController@shown
 POST /trial-banner/dismiss trial-banner.dismiss App\Http\Controllers\TrialBannerDismissalController
 GET|HEAD /notifications notifications.list App\Http\Controllers\NotificationController@index
 POST /notifications/read-all notifications.read-all App\Http\Controllers\NotificationController@readAll
@@ -186,6 +187,12 @@ PATCH /forecast/items/{item:id} forecast.items.update App\Http\Controllers\Forec
 DELETE /forecast/items/{item:id} forecast.items.destroy App\Http\Controllers\Forecast\ForecastItemController@destroy
 POST /forecast/items/{item:id}/drift forecast.items.drift App\Http\Controllers\Forecast\ForecastItemDriftController@store
 POST /forecast/estimates forecast.estimates.store App\Http\Controllers\Forecast\ForecastEstimateController@store
+POST /forecast/simulation forecast.simulation.store App\Http\Controllers\Forecast\ForecastSimulationController@store
+POST /forecast/simulation/apply forecast.simulation.apply App\Http\Controllers\Forecast\ForecastSimulationController@apply
+POST /forecast/simulation/keep forecast.simulation.keep App\Http\Controllers\Forecast\ForecastSimulationController@keep
+POST /forecast/simulation/items/{item:id} forecast.simulation.items.store App\Http\Controllers\Forecast\ForecastSimulationController@storeChange
+POST /forecast/simulation/items/{item:id}/keep forecast.simulation.items.keep App\Http\Controllers\Forecast\ForecastSimulationController@keepChange
+DELETE /forecast/simulation forecast.simulation.destroy App\Http\Controllers\Forecast\ForecastSimulationController@destroy
 POST /forecast/spikes/{transaction:id} forecast.spikes.store App\Http\Controllers\Forecast\ForecastSpikeController@store
 PATCH /forecast/accounts/{account:id} forecast.accounts.update App\Http\Controllers\Forecast\ForecastAccountSettingController@update
 POST /forecast/review forecast.review.store App\Http\Controllers\Forecast\ForecastReviewController@store
@@ -312,12 +319,14 @@ GET|HEAD /settings/billing/portal settings.billing.portal App\Http\Controllers\S
 POST /settings/billing/cancel-unpaid settings.billing.cancel-unpaid App\Http\Controllers\SubscriptionController@cancelUnpaid
 POST /settings/billing/resume settings.billing.resume App\Http\Controllers\SubscriptionController@resume
 POST /settings/billing/pause/resume settings.billing.pause.resume App\Http\Controllers\SubscriptionPauseController@resume
+DELETE /settings/billing/monthly-switch settings.billing.monthly-switch.destroy App\Http\Controllers\SubscriptionMonthlySwitchController@destroy
 POST /settings/billing/swap-to-standard settings.billing.swap-to-standard App\Http\Controllers\SubscriptionController@swapToStandard
 GET|HEAD /settings/billing/extend-trial settings.billing.extend-trial App\Http\Controllers\TrialExtensionController@show
 POST /settings/billing/extend-trial settings.billing.extend-trial.store App\Http\Controllers\TrialExtensionController@store
 POST /settings/billing/cancellation settings.billing.cancellation.store App\Http\Controllers\SubscriptionCancellationController@store
 POST /settings/billing/cancellation/{cancellationSurveyResponse}/retention-coupon settings.billing.cancellation.retention-coupon App\Http\Controllers\SubscriptionCancellationController@applyRetentionCoupon
 POST /settings/billing/cancellation/{cancellationSurveyResponse}/switch-to-yearly settings.billing.cancellation.switch-to-yearly App\Http\Controllers\SubscriptionCancellationController@switchToYearly
+POST /settings/billing/cancellation/{cancellationSurveyResponse}/switch-to-monthly settings.billing.cancellation.switch-to-monthly App\Http\Controllers\SubscriptionCancellationController@switchToMonthly
 POST /settings/billing/cancellation/{cancellationSurveyResponse}/pause settings.billing.cancellation.pause App\Http\Controllers\SubscriptionCancellationController@pause
 POST /settings/billing/cancellation/{cancellationSurveyResponse}/extend-trial settings.billing.cancellation.extend-trial App\Http\Controllers\SubscriptionCancellationController@extendTrial
 POST /settings/billing/cancellation/{cancellationSurveyResponse}/cancel settings.billing.cancellation.cancel App\Http\Controllers\SubscriptionCancellationController@cancel

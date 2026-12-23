@@ -76,25 +76,31 @@ it('lists the outgoing charges only, the most expensive a month first, at the me
         ->and($charges[2]->lastChargedOn)->toBe('2026-11-05');
 });
 
+it('lists semiannual charges and yearly ones paid only twice, the first more than 18 months ago', function () {
+    forecastCharge($this->checking, '2025-03-14', -8900, 'LINEA DIRECTA SEGURO COCHE', attributes: ['creditor_name' => 'Linea Directa']);
+    forecastCharge($this->checking, '2026-03-16', -9400, 'LINEA DIRECTA SEGURO COCHE', attributes: ['creditor_name' => 'Linea Directa']);
+    foreach (['2025-06-20', '2025-12-19', '2026-06-22'] as $date) {
+        forecastCharge($this->checking, $date, -24000, 'IBI AYUNTAMIENTO', attributes: ['creditor_name' => 'Ayuntamiento']);
+    }
+
+    $charges = collect(app(RecurringCharges::class)->for($this->user, $this->user->current_space_id))->keyBy('name');
+
+    expect($charges->get('Linea Directa'))
+        ->frequency->value->toBe('yearly')
+        ->yearly->toBe(9150)
+        ->nextChargeOn->toBe('2027-03-15')
+        ->and($charges->get('Ayuntamiento'))
+        ->frequency->value->toBe('semiannual')
+        ->monthly->toBe(4000)
+        ->nextChargeOn->toBe('2026-12-20');
+});
+
 it('no longer sends recurring charges with the Forecast page', function () {
     $response = $this->actingAs($this->user)->get(route('forecast.index', ['account' => $this->checking->id]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->missing('recurringCharges'));
 
     expect(data_get($response->viewData('page'), 'deferredProps.recurring-charges'))->toBeNull();
-});
-
-it('has no keep or drop endpoints any more', function () {
-    $key = ['key' => recurringChargeNamed($this->user, 'Netflix')->key];
-    $drop = pastNetflixDrop($this->user, $this->checking, $this->leisure->id);
-
-    $this->actingAs($this->user)->post('/forecast/recurring-charges/drops', $key)->assertNotFound();
-    $this->actingAs($this->user)->delete("/forecast/recurring-charges/drops/{$drop->id}")->assertNotFound();
-    $this->actingAs($this->user)->post('/forecast/recurring-charges/keeps', $key)->assertNotFound();
-    $this->actingAs($this->user)->delete('/forecast/recurring-charges/keeps', $key)->assertNotFound();
-
-    expect(ForecastRecurringDrop::query()->count())->toBe(1)
-        ->and(ForecastDismissal::query()->count())->toBe(0);
 });
 
 it('keeps lowering the forecast by what a past drop took off', function () {

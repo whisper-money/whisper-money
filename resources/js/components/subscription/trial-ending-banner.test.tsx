@@ -261,4 +261,36 @@ describe('TrialEndingBanner', () => {
 
         expect(container).toBeEmptyDOMElement();
     });
+
+    it('reports each banner as viewed once, across page changes', () => {
+        const views = () =>
+            mocks.captureEvent.mock.calls.filter(
+                ([event]) => event === 'trial_banner_viewed',
+            );
+        mocks.banner = banner({ dismissalKey: 'viewed:7' });
+
+        // Outranked: not on screen, so not viewed.
+        mocks.showSecondOffer = true;
+        render(<TrialEndingBanner />).unmount();
+        expect(views()).toEqual([]);
+
+        mocks.showSecondOffer = false;
+        render(<TrialEndingBanner />).unmount();
+        render(<TrialEndingBanner />).unmount();
+        expect(views()).toEqual([
+            ['trial_banner_viewed', { threshold: 7, canceled: false }],
+        ]);
+
+        mocks.banner = banner({
+            dismissalKey: 'viewed:3',
+            threshold: 3,
+            canceled: true,
+        });
+        render(<TrialEndingBanner />);
+        expect(views()).toHaveLength(2);
+        expect(views()[1]).toEqual([
+            'trial_banner_viewed',
+            { threshold: 3, canceled: true },
+        ]);
+    });
 });

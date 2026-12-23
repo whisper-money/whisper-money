@@ -11,7 +11,8 @@ namespace App\Services\Forecast\Data;
  * months instead (see BalanceTrend): `trendSlope` is added on the close of
  * each whole month and `trendBand` widens each whole month's band. A trend
  * replaces the yearly rate, since the balances it was drawn from already
- * include the returns.
+ * include the returns; money the plan moves in or out on top of it earns
+ * the return the trend implies (see ForecastProjector).
  */
 final readonly class ProjectionAccount
 {

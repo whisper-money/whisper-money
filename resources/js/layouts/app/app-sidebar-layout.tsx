@@ -4,7 +4,6 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { BankConnectionIssueBanner } from '@/components/open-banking/bank-connection-issue-banner';
 import { SubscriptionPaymentIssueBanner } from '@/components/subscription/payment-issue-banner';
-import { SecondOfferDialog } from '@/components/subscription/second-offer-dialog';
 import { TrialEndingBanner } from '@/components/subscription/trial-ending-banner';
 import { type BreadcrumbItem } from '@/types';
 import { type PropsWithChildren, type ReactNode } from 'react';
@@ -20,9 +19,10 @@ export default function AppSidebarLayout({
     return (
         <AppShell variant="sidebar">
             <AppSidebar />
+            {/* overflow-x-clip, not hidden: hidden makes <main> a scroll container that never scrolls, and a sticky child (the forecast's simulation bar) then never sticks; min-w-0 keeps the width hidden used to give it. */}
             <AppContent
                 variant="sidebar"
-                className="pt-safe overflow-x-hidden pb-[90px] md:pb-0"
+                className="pt-safe min-w-0 overflow-x-clip pb-[90px] md:pb-0"
             >
                 <AppSidebarHeader
                     breadcrumbs={breadcrumbs}
@@ -31,7 +31,6 @@ export default function AppSidebarLayout({
                 <SubscriptionPaymentIssueBanner />
                 <BankConnectionIssueBanner />
                 <TrialEndingBanner />
-                <SecondOfferDialog />
                 <div
                     className="mx-auto flex w-full max-w-page flex-1 flex-col"
                     data-testid="page-content"

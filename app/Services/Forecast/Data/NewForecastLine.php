@@ -32,6 +32,32 @@ final readonly class NewForecastLine
         public ?array $matchRules = null,
     ) {}
 
+    /**
+     * The line the "add" sheet describes, from its validated fields: a
+     * positive `amount` whose sign follows `type`, and a transfer named
+     * "Transfer" unless the user named it.
+     *
+     * @param  array<string, mixed>  $input  The fields of StoreForecastItemRequest.
+     */
+    public static function fromInput(array $input): self
+    {
+        $type = (string) $input['type'];
+        $amount = (int) $input['amount'];
+        $destination = $input['destination_account_id'] ?? null;
+
+        return new self(
+            accountId: (string) $input['account_id'],
+            name: trim((string) ($input['name'] ?? '')) ?: __('Transfer'),
+            amount: $type === 'income' ? $amount : -$amount,
+            frequency: ForecastFrequency::from((string) $input['frequency']),
+            anchorDate: (string) $input['date'],
+            endsOn: $input['ends_on'] ?? null,
+            categoryId: $input['category_id'] ?? null,
+            destinationAccountId: $destination,
+            destinationExternal: $type === 'transfer' && $destination === null,
+        );
+    }
+
     public static function fromCandidate(ForecastCandidate $candidate): self
     {
         return new self(

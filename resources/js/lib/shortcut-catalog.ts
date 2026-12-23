@@ -67,6 +67,23 @@ export const SHORTCUTS = {
         scope: 'transaction-selection',
         description: () => __('Add labels'),
     },
+    'transaction-selection.share': {
+        keys: 's',
+        scope: 'transaction-selection',
+        description: () => __('Set my share'),
+    },
+    'transaction-selection.note': {
+        keys: 'n',
+        scope: 'transaction-selection',
+        description: () => __('Set the note'),
+    },
+    // The note is a textarea, where Enter writes a new line.
+    'transaction-selection.apply-note': {
+        keys: 'mod+enter',
+        scope: 'transaction-selection',
+        description: () => __('Apply the note'),
+        allowInEditable: true,
+    },
     'transaction-selection.re-evaluate-rules': {
         keys: 'r',
         scope: 'transaction-selection',

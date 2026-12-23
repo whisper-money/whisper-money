@@ -1,16 +1,18 @@
 import { PageHeader } from '@/components/page-header';
+import { SecondOfferRow } from '@/components/subscription/second-offer-row';
 import { AiConsentBanner } from '@/components/transactions/ai-consent-banner';
 import { RecurringChargesPanel } from '@/components/transactions/recurring-charges-panel';
 import { TransactionTable } from '@/components/transactions/transaction-table';
 import { useAiCategorizationConsent } from '@/hooks/use-ai-categorization-consent';
 import { useLocale } from '@/hooks/use-locale';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useSecondOffer } from '@/hooks/use-second-offer';
 import {
     useServerTransactionSource,
     type AppliedFilters,
 } from '@/hooks/use-server-transaction-source';
 import { __ } from '@/utils/i18n';
-import { Head, usePage } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { index as transactionsIndex } from '@/actions/App/Http/Controllers/TransactionController';
@@ -24,7 +26,7 @@ import { type ServerDayTotal } from '@/lib/transaction-day-groups';
 import { describeActiveFilters } from '@/lib/transaction-filter-chips';
 import { facetChips } from '@/lib/transaction-filter-facets';
 import { hasActiveFilters } from '@/lib/transaction-filter-serialization';
-import { type BreadcrumbItem, type SharedData } from '@/types';
+import { type BreadcrumbItem } from '@/types';
 import {
     filterTransactionalAccounts,
     type Account,
@@ -79,8 +81,8 @@ interface Props {
     aiConsentPromptDismissed: boolean;
     lastVisitAt: string | null;
     /**
-     * Deferred, and only sent with `features.recurringInTransactions` on:
-     * the charges the "Recurring charges" panel lists and the rows it marks.
+     * Deferred: the charges the "Recurring charges" panel lists and the rows
+     * it marks.
      */
     recurringCharges?: ForecastRecurringCharges;
 }
@@ -102,12 +104,7 @@ export default function Transactions({
 }: Props) {
     const locale = useLocale();
     const isMobile = useIsMobile();
-    const { features } = usePage<SharedData>().props;
-    const showsRecurring = features.recurringInTransactions === true;
-    const recurring = useRecurringChargesPanel(
-        recurringCharges,
-        showsRecurring,
-    );
+    const recurring = useRecurringChargesPanel(recurringCharges);
     const source = useServerTransactionSource({
         transactions: serverTransactions,
         dayTotals: initialDayTotals,
@@ -121,6 +118,7 @@ export default function Transactions({
         hasAiConsent,
         aiConsentPromptDismissed,
     });
+    const secondOffer = useSecondOffer();
 
     // Frozen at mount so per-row "new" marks stay stable for the whole visit.
     // The marker is server-side (per user), so it's shared across devices; the
@@ -221,27 +219,32 @@ export default function Transactions({
                             ) : null
                         }
                         topRow={
-                            ai.showBanner ? (
-                                <AiConsentBanner
-                                    isSaving={ai.isSaving}
-                                    onEnable={ai.enable}
-                                    onDismiss={ai.dismiss}
-                                />
+                            ai.showBanner || secondOffer ? (
+                                <div className="divide-y">
+                                    {ai.showBanner && (
+                                        <AiConsentBanner
+                                            isSaving={ai.isSaving}
+                                            onEnable={ai.enable}
+                                            onDismiss={ai.dismiss}
+                                        />
+                                    )}
+                                    {secondOffer && (
+                                        <SecondOfferRow offer={secondOffer} />
+                                    )}
+                                </div>
                             ) : null
                         }
                     />
                 </div>
             </div>
 
-            {showsRecurring && (
-                <RecurringChargesPanel
-                    open={recurring.open}
-                    onOpenChange={recurring.onOpenChange}
-                    recurringCharges={recurringCharges}
-                    highlightedKey={recurring.highlightedKey}
-                    newKeys={recurring.newKeys}
-                />
-            )}
+            <RecurringChargesPanel
+                open={recurring.open}
+                onOpenChange={recurring.onOpenChange}
+                recurringCharges={recurringCharges}
+                highlightedKey={recurring.highlightedKey}
+                newKeys={recurring.newKeys}
+            />
         </AppSidebarLayout>
     );
 }

@@ -25,8 +25,9 @@ Schedule::command('forecast:refresh')->hourly()->withoutOverlapping(60);
 // The press account keeps itself alive: every reset re-derives its 12 months of
 // transactions and balances from today, so a journalist who logs in months after
 // the press round still lands on current data. It also provisions the account on
-// its first run, so no manual step is needed after a deploy.
-Schedule::command('demo:reset --press')->dailyAt('04:00')->timezone('Europe/Madrid');
+// its first run, once PRESS_PASSWORD is set: without it the reset is skipped.
+Schedule::command('demo:reset --press')->dailyAt('04:00')->timezone('Europe/Madrid')
+    ->when(fn (): bool => filled(config('app.press.password')));
 // The app-store reviewer account needs the same refresh: a review can land weeks
 // after the submission, and its test cases ask about "last month" and "this
 // month". Seeded once and left alone, the account had no data for either.
@@ -47,6 +48,7 @@ Schedule::command('email:ai-consent-follow-up')->dailyAt('10:15')->timezone('Eur
 Schedule::command('email:inactive-no-bank')->dailyAt('09:45')->timezone('Europe/Madrid');
 Schedule::command('email:inactive-banked')->dailyAt('09:47')->timezone('Europe/Madrid');
 Schedule::command('email:connection-expiring')->dailyAt('09:50')->timezone('Europe/Madrid');
+Schedule::command('email:bank-reconnect')->dailyAt('09:52')->timezone('Europe/Madrid');
 Schedule::command('email:subscription-resuming')->dailyAt('09:55')->timezone('Europe/Madrid');
 Schedule::command('email:payment-failed-reminders')->dailyAt('10:05')->timezone('Europe/Madrid');
 Schedule::command('email:user-emails-report')->monthlyOn(1, '09:05')->timezone('Europe/Madrid');

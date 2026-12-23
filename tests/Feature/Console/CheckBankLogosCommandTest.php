@@ -15,17 +15,17 @@ test('command clears broken logos and emails admin report', function () {
 
     $validBank = Bank::factory()->create([
         'name' => 'Valid Bank',
-        'logo' => 'https://bank-valid.test/logo.png',
+        'logo' => 'https://cdn-logos.gocardless.com/ais/VALID_BANK.png',
     ]);
 
     $brokenBank = Bank::factory()->create([
         'name' => 'Broken Bank',
-        'logo' => 'https://bank-broken.test/logo.png',
+        'logo' => 'https://enablebanking.com/brands/ES/Broken%20Bank/',
     ]);
 
     Http::fake([
-        'https://bank-valid.test/*' => Http::response('', 200, ['Content-Type' => 'image/png']),
-        'https://bank-broken.test/*' => Http::response('', 404),
+        'https://cdn-logos.gocardless.com/ais/VALID_BANK.png' => Http::response('', 200, ['Content-Type' => 'image/png']),
+        'https://enablebanking.com/brands/ES/Broken%20Bank/' => Http::response('', 404),
     ]);
 
     artisan('banks:check-logos')
@@ -33,14 +33,14 @@ test('command clears broken logos and emails admin report', function () {
         ->expectsOutputToContain('Sent broken logo report to admin@example.com.')
         ->assertSuccessful();
 
-    expect($validBank->fresh()->logo)->toBe('https://bank-valid.test/logo.png');
+    expect($validBank->fresh()->logo)->toBe('https://cdn-logos.gocardless.com/ais/VALID_BANK.png');
     expect($brokenBank->fresh()->logo)->toBeNull();
 
     Mail::assertSent(BrokenBankLogosReportEmail::class, function (BrokenBankLogosReportEmail $mail) use ($brokenBank) {
         return $mail->updatedBanks === [[
             'id' => $brokenBank->id,
             'name' => 'Broken Bank',
-            'previous_logo' => 'https://bank-broken.test/logo.png',
+            'previous_logo' => 'https://enablebanking.com/brands/ES/Broken%20Bank/',
         ]];
     });
 });
@@ -51,18 +51,18 @@ test('command does not send report when no broken logos are found', function () 
     config(['app.admin_email' => 'admin@example.com']);
 
     $bank = Bank::factory()->create([
-        'logo' => 'https://bank-valid.test/logo.png',
+        'logo' => 'https://cdn-logos.gocardless.com/ais/VALID_BANK.png',
     ]);
 
     Http::fake([
-        'https://bank-valid.test/*' => Http::response('', 200, ['Content-Type' => 'image/png']),
+        'https://cdn-logos.gocardless.com/ais/VALID_BANK.png' => Http::response('', 200, ['Content-Type' => 'image/png']),
     ]);
 
     artisan('banks:check-logos')
         ->expectsOutputToContain('All bank logos are valid.')
         ->assertSuccessful();
 
-    expect($bank->fresh()->logo)->toBe('https://bank-valid.test/logo.png');
+    expect($bank->fresh()->logo)->toBe('https://cdn-logos.gocardless.com/ais/VALID_BANK.png');
     Mail::assertNothingSent();
 });
 
@@ -73,11 +73,11 @@ test('command clears broken logos without emailing when ADMIN_EMAIL is missing',
 
     $brokenBank = Bank::factory()->create([
         'name' => 'Broken Bank',
-        'logo' => 'https://bank-broken.test/logo.png',
+        'logo' => 'https://enablebanking.com/brands/ES/Broken%20Bank/',
     ]);
 
     Http::fake([
-        'https://bank-broken.test/*' => Http::response('', 404),
+        'https://enablebanking.com/brands/ES/Broken%20Bank/' => Http::response('', 404),
     ]);
 
     artisan('banks:check-logos')
@@ -95,11 +95,11 @@ test('command falls back to get request when head request is not allowed', funct
     config(['app.admin_email' => null]);
 
     $bank = Bank::factory()->create([
-        'logo' => 'https://bank-head-fallback.test/logo.png',
+        'logo' => 'https://whisper.money/storage/banks/logos/fallback.png',
     ]);
 
     Http::fake([
-        'https://bank-head-fallback.test/*' => function (Request $request) {
+        'https://whisper.money/storage/banks/logos/fallback.png' => function (Request $request) {
             if ($request->method() === 'HEAD') {
                 return Http::response('', 405);
             }
@@ -112,7 +112,7 @@ test('command falls back to get request when head request is not allowed', funct
         ->expectsOutputToContain('All bank logos are valid.')
         ->assertSuccessful();
 
-    expect($bank->fresh()->logo)->toBe('https://bank-head-fallback.test/logo.png');
+    expect($bank->fresh()->logo)->toBe('https://whisper.money/storage/banks/logos/fallback.png');
     Mail::assertNothingSent();
 });
 
@@ -158,9 +158,9 @@ test('the broken logo report goes to every admin in ADMIN_EMAIL', function () {
 
     config(['app.admin_email' => 'first@example.com, second@example.com']);
 
-    Bank::factory()->create(['logo' => 'https://bank-broken.test/logo.png']);
+    Bank::factory()->create(['logo' => 'https://enablebanking.com/brands/ES/Broken%20Bank/']);
 
-    Http::fake(['https://bank-broken.test/*' => Http::response('', 404)]);
+    Http::fake(['https://enablebanking.com/brands/ES/Broken%20Bank/' => Http::response('', 404)]);
 
     artisan('banks:check-logos')
         ->expectsOutputToContain('Sent broken logo report to first@example.com, second@example.com.')
@@ -170,4 +170,71 @@ test('the broken logo report goes to every admin in ADMIN_EMAIL', function () {
         BrokenBankLogosReportEmail::class,
         fn (BrokenBankLogosReportEmail $mail): bool => $mail->hasTo('first@example.com') && $mail->hasTo('second@example.com'),
     );
+});
+
+test('command clears logos outside the logo hosts without requesting them', function () {
+    Mail::fake();
+    Http::fake();
+
+    config(['app.admin_email' => 'admin@example.com']);
+
+    $bank = Bank::factory()->create([
+        'name' => 'Unlisted Bank',
+        'logo' => 'https://example.com/logo.png',
+    ]);
+
+    artisan('banks:check-logos')
+        ->expectsOutputToContain('Cleared broken logos for 1 bank(s).')
+        ->assertSuccessful();
+
+    expect($bank->fresh()->logo)->toBeNull();
+    Http::assertNothingSent();
+    Mail::assertSent(BrokenBankLogosReportEmail::class, fn (BrokenBankLogosReportEmail $mail): bool => $mail->updatedBanks === [[
+        'id' => $bank->id,
+        'name' => 'Unlisted Bank',
+        'previous_logo' => 'https://example.com/logo.png',
+    ]]);
+});
+
+test('command only requests the logos on the logo hosts', function () {
+    Mail::fake();
+
+    config(['app.admin_email' => null]);
+
+    Bank::factory()->create(['logo' => 'https://cdn-logos.gocardless.com/ais/VALID_BANK.png']);
+    Bank::factory()->create(['logo' => 'http://cdn-logos.gocardless.com/ais/PLAIN_HTTP.png']);
+    Bank::factory()->create(['logo' => 'https://storage.googleapis.com/another-bucket/logo.png']);
+
+    Http::fake([
+        'https://cdn-logos.gocardless.com/ais/VALID_BANK.png' => Http::response('', 200, ['Content-Type' => 'image/png']),
+    ]);
+
+    artisan('banks:check-logos')
+        ->expectsOutputToContain('Cleared broken logos for 2 bank(s).')
+        ->assertSuccessful();
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://cdn-logos.gocardless.com/ais/VALID_BANK.png');
+});
+
+test('command does not follow redirects from a logo host', function () {
+    Mail::fake();
+
+    config(['app.admin_email' => null]);
+
+    $bank = Bank::factory()->create([
+        'logo' => 'https://enablebanking.com/brands/ES/Moved%20Bank/',
+    ]);
+
+    Http::fake([
+        'https://enablebanking.com/brands/ES/Moved%20Bank/' => Http::response('', 302, ['Location' => 'https://example.com/logo.png']),
+        'https://example.com/*' => Http::response('', 200, ['Content-Type' => 'image/png']),
+    ]);
+
+    artisan('banks:check-logos')
+        ->expectsOutputToContain('Cleared broken logos for 1 bank(s).')
+        ->assertSuccessful();
+
+    expect($bank->fresh()->logo)->toBeNull();
+    Http::assertNotSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://example.com'));
 });

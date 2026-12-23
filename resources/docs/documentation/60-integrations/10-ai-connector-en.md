@@ -358,9 +358,9 @@ Where write access stops is the same for all of them, and it is not about trust.
 These are the rules the app itself follows:
 
 - **Bank-synced and imported transactions keep what the bank recorded.** Their
-  description, amount, currency, account and names can only change on
-  transactions created by hand. Any transaction, however it arrived, can still
-  be categorized, labelled, split, given a note, moved to another date and
+  amount, currency, account and names can only change on transactions created
+  by hand. Any transaction, however it arrived, can still be renamed,
+  categorized, labelled, split, given a note, moved to another date and
   deleted, as in the app; the next sync does not bring a deleted one back.
 - **New transactions can be added to any account**, a bank-connected one
   included. A sync only brings in rows it has not seen before, so it never

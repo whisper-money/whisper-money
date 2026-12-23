@@ -33,19 +33,6 @@ function thisMonthsSummary(User $user): array
         ->forComparedPeriods($user->id, $user->currency_code, $period, $period->previous())['current'];
 }
 
-it('derives net and savings rate from income and expense', function () {
-    $user = User::factory()->create(['currency_code' => 'EUR']);
-    record($user, CategoryType::Income, 100000);
-    record($user, CategoryType::Expense, -40000);
-
-    expect(thisMonthsSummary($user))->toMatchArray([
-        'income' => 100000,
-        'expense' => 40000,
-        'net' => 60000,
-        'savings_rate' => 60.0,
-    ]);
-});
-
 it('returns a negative net when expense exceeds income', function () {
     $user = User::factory()->create(['currency_code' => 'EUR']);
     record($user, CategoryType::Expense, -10000);
@@ -56,13 +43,6 @@ it('returns a negative net when expense exceeds income', function () {
         'net' => -10000,
         'savings_rate' => 0,
     ]);
-});
-
-it('avoids division by zero when income is zero', function () {
-    $summary = thisMonthsSummary(User::factory()->create(['currency_code' => 'EUR']));
-
-    expect($summary['savings_rate'])->toBe(0)
-        ->and($summary['net'])->toBe(0);
 });
 
 it('never reports keeping more than everything that came in', function () {

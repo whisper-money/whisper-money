@@ -131,6 +131,13 @@ test('observers are the model hooks, a trait hook listing the models using it', 
         ->and($observers['observer:App\Models\Concerns\BelongsToSpace::creating']->signature['models'])->toContain('App\Models\Transaction');
 });
 
+test('hooks a model registers twice for one event are told apart', function () {
+    $observers = inventoryOf(ObserverCollector::class);
+
+    expect($observers['observer:App\Models\Transaction::updating']->source)
+        ->not->toBe($observers['observer:App\Models\Transaction::updating#2']->source);
+});
+
 test('policies list the model they guard and their abilities', function () {
     $policy = inventoryOf(PolicyCollector::class)['policy:App\Policies\AccountPolicy'];
 

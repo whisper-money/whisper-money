@@ -113,6 +113,41 @@ export interface PickerDrawer {
     description?: string;
 }
 
+interface PopoverOrDrawerCommonProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    /** The drawer's name, read out to a screen reader. */
+    title: string;
+    /** Shows the drawer's header, title included, with this line under it. */
+    description?: string;
+    children: ReactNode;
+    side?: PopoverSide;
+    align?: PopoverAlign;
+    modal?: boolean;
+    /** Classes of the popover. */
+    className?: string;
+    /** How the drawer is laid out; the popover is the same either way. */
+    drawerLayout?: DrawerLayout;
+    triggerProps?: HTMLAttributes<HTMLElement>;
+    contentProps?: Omit<ComponentProps<typeof PopoverContent>, 'children'>;
+    /**
+     * The field the drawer focuses as it opens, keyboard included on a phone.
+     * The popover needs none: it already focuses its first field.
+     */
+    initialFocus?: RefObject<HTMLElement | null>;
+}
+
+/**
+ * What opens it. A drawer may go without one when the caller opens it through
+ * `open`, from a menu item that unmounts with its menu; a popover needs it, to
+ * anchor to.
+ */
+type PopoverOrDrawerProps = PopoverOrDrawerCommonProps &
+    (
+        | { asDrawer: boolean; trigger: NonNullable<ReactNode> }
+        | { asDrawer: true; trigger?: undefined }
+    );
+
 /**
  * The panel itself, with the caller deciding which one: a popover, or a bottom
  * drawer. `AdaptivePopover` decides by the viewport; a picker that only some
@@ -134,31 +169,7 @@ export function PopoverOrDrawer({
     triggerProps,
     contentProps,
     initialFocus,
-}: {
-    asDrawer: boolean;
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    trigger: ReactNode;
-    /** The drawer's name, read out to a screen reader. */
-    title: string;
-    /** Shows the drawer's header, title included, with this line under it. */
-    description?: string;
-    children: ReactNode;
-    side?: PopoverSide;
-    align?: PopoverAlign;
-    modal?: boolean;
-    /** Classes of the popover. */
-    className?: string;
-    /** How the drawer is laid out; the popover is the same either way. */
-    drawerLayout?: DrawerLayout;
-    triggerProps?: HTMLAttributes<HTMLElement>;
-    contentProps?: Omit<ComponentProps<typeof PopoverContent>, 'children'>;
-    /**
-     * The field the drawer focuses as it opens, keyboard included on a phone.
-     * The popover needs none: it already focuses its first field.
-     */
-    initialFocus?: RefObject<HTMLElement | null>;
-}) {
+}: PopoverOrDrawerProps) {
     const keyboardHandoff = useKeyboardHandoff(initialFocus);
 
     if (asDrawer && drawerLayout === 'picker') {
@@ -179,9 +190,14 @@ export function PopoverOrDrawer({
     if (asDrawer) {
         return (
             <Drawer open={open} onOpenChange={onOpenChange}>
-                <DrawerTrigger asChild onClick={keyboardHandoff.onTriggerClick}>
-                    {trigger}
-                </DrawerTrigger>
+                {trigger && (
+                    <DrawerTrigger
+                        asChild
+                        onClick={keyboardHandoff.onTriggerClick}
+                    >
+                        {trigger}
+                    </DrawerTrigger>
+                )}
                 <DrawerContent
                     className={ABOVE_TOASTS}
                     onOpenAutoFocus={keyboardHandoff.onOpenAutoFocus}
@@ -238,7 +254,7 @@ function PickerDrawer({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    trigger: ReactNode;
+    trigger?: ReactNode;
     title: string;
     description?: string;
     keyboardHandoff: KeyboardHandoff;
@@ -255,9 +271,11 @@ function PickerDrawer({
             onOpenChange={onOpenChange}
             repositionInputs={false}
         >
-            <DrawerTrigger asChild onClick={keyboardHandoff.onTriggerClick}>
-                {trigger}
-            </DrawerTrigger>
+            {trigger && (
+                <DrawerTrigger asChild onClick={keyboardHandoff.onTriggerClick}>
+                    {trigger}
+                </DrawerTrigger>
+            )}
             <DrawerContent
                 className={cn(ABOVE_TOASTS, PICKER_DRAWER_CONTENT_CLASS)}
                 style={frame}
@@ -452,7 +470,7 @@ export function AdaptivePopover({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    trigger: ReactNode;
+    trigger: NonNullable<ReactNode>;
     /** Read out to a screen reader as the drawer's name. */
     title: string;
     children: ReactNode;

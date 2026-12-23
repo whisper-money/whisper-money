@@ -378,9 +378,9 @@ Dónde se para la escritura es lo mismo en todos los casos, y no es una cuestió
 de confianza. Son las reglas que sigue la propia app:
 
 - **Las transacciones sincronizadas del banco y las importadas conservan lo que
-  registró el banco.** Su descripción, importe, divisa, cuenta y nombres solo se
-  pueden cambiar en las creadas a mano. Cualquier transacción, venga de donde
-  venga, sí se puede categorizar, etiquetar, dividir, anotar, mover de fecha y
+  registró el banco.** Su importe, divisa, cuenta y nombres solo se pueden
+  cambiar en las creadas a mano. Cualquier transacción, venga de donde venga, sí
+  se puede renombrar, categorizar, etiquetar, dividir, anotar, mover de fecha y
   eliminar, igual que en la app; la siguiente sincronización no trae de vuelta
   una eliminada.
 - **Se pueden añadir transacciones nuevas a cualquier cuenta**, incluidas las

@@ -1,3 +1,4 @@
+import { manualCategorizationCount } from '@/lib/manual-categorization';
 import { captureEvent } from '@/lib/posthog';
 import { evaluateRulesForNewTransaction } from '@/lib/rule-engine';
 import { transactionSyncService } from '@/services/transaction-sync';
@@ -175,6 +176,11 @@ vi.mock('@/components/ui/dialog', () => ({
     ),
 }));
 
+/** Opens the collapsed disclosure holding what the bank or file brought. */
+function openSourceDetails() {
+    fireEvent.click(screen.getByTestId('transaction-source-details'));
+}
+
 function openMoreActions() {
     fireEvent.pointerDown(
         screen.getByRole('button', { name: 'More actions' }),
@@ -232,6 +238,10 @@ describe('EditTransactionDialog', () => {
             />,
         );
 
+        expect(screen.queryByText('Creditor')).not.toBeInTheDocument();
+
+        openSourceDetails();
+
         expect(screen.getByText('Creditor')).toBeInTheDocument();
         expect(screen.getByText('Amazon EU')).toBeInTheDocument();
         expect(screen.getByText('Debtor')).toBeInTheDocument();
@@ -272,8 +282,11 @@ describe('EditTransactionDialog', () => {
 
         const header = screen.getByTestId('transaction-header-description');
 
-        expect(header).toHaveTextContent(longDescription);
+        // The name is the editable field itself, a textarea that wraps.
+        expect(header.tagName).toBe('TEXTAREA');
+        expect(header).toHaveValue(longDescription);
         expect(header.className).not.toContain('truncate');
+        expect(screen.getAllByText(longDescription)).toHaveLength(1);
     });
 
     const checkingAccount = {
@@ -489,7 +502,7 @@ describe('EditTransactionDialog', () => {
         ).toBeInTheDocument();
     });
 
-    it('keeps amount and description read-only for an imported transaction but lets the date move', () => {
+    it('keeps the amount read-only for an imported transaction but lets the date and description move', () => {
         render(
             <EditTransactionDialog
                 transaction={{
@@ -522,8 +535,8 @@ describe('EditTransactionDialog', () => {
 
         expect(screen.queryByPlaceholderText('0.00')).not.toBeInTheDocument();
         expect(
-            screen.queryByPlaceholderText('Transaction description'),
-        ).not.toBeInTheDocument();
+            screen.getByPlaceholderText('Transaction description'),
+        ).toHaveValue('Card payment');
 
         // The date still moves — it decides which month the row counts towards.
         expect(document.querySelector('input[type="date"]')).toHaveValue(
@@ -531,15 +544,22 @@ describe('EditTransactionDialog', () => {
         );
         expect(
             screen.getByText(
-                'The date decides which month and budget this transaction counts towards.',
+                'The date decides which month and budget it counts towards; my share, how much of the amount is yours.',
             ),
         ).toBeInTheDocument();
 
-        // The locked data shows up as a read-only details card instead.
-        expect(screen.getByText('Card payment')).toBeInTheDocument();
+        expect(
+            screen.getByTestId('transaction-header-description'),
+        ).toHaveValue('Card payment');
+        expect(screen.getByTestId('transaction-header-meta')).toHaveTextContent(
+            'May 27 · CheckingFrom a file',
+        );
+
+        // The locked data waits in a collapsed details card.
+        openSourceDetails();
         expect(screen.getByText('Imported from a file')).toBeInTheDocument();
         expect(
-            screen.getByText('These details cannot be edited.'),
+            screen.getByText("These come from the file and can't be changed."),
         ).toBeInTheDocument();
     });
 
@@ -594,6 +614,302 @@ describe('EditTransactionDialog', () => {
         updated_at: '2026-05-27T00:00:00Z',
         label_ids: [],
     };
+
+    describe('renaming a bank or imported transaction', () => {
+        const bankTransaction: ServerTransaction = {
+            ...manualTransaction,
+            id: 'tx-bank',
+            source: 'enablebanking',
+            description: 'Mercadona weekly shop',
+            source_description: 'COMPRA TARJ 4512 MERCADONA SA',
+        };
+
+        function renderBankTransaction(transaction: ServerTransaction) {
+            render(
+                <EditTransactionDialog
+                    transaction={transaction}
+                    categories={[]}
+                    accounts={[checkingAccount]}
+                    banks={[]}
+                    labels={[]}
+                    open
+                    onOpenChange={vi.fn()}
+                    onSuccess={vi.fn()}
+                    mode="edit"
+                />,
+            );
+
+            // A manual row has no details to open.
+            if (transaction.source !== 'manually_created') {
+                openSourceDetails();
+            }
+        }
+
+        it('shows the original text under a renamed description', () => {
+            renderBankTransaction(bankTransaction);
+
+            expect(
+                screen.getByTestId('original-transaction-description'),
+            ).toHaveTextContent('Original: COMPRA TARJ 4512 MERCADONA SA');
+        });
+
+        it('shows nothing while the description is still the original', () => {
+            renderBankTransaction({
+                ...bankTransaction,
+                description: 'COMPRA TARJ 4512 MERCADONA SA',
+            });
+
+            expect(
+                screen.queryByTestId('original-transaction-description'),
+            ).not.toBeInTheDocument();
+        });
+
+        it('shows nothing until the backfill fills the original in', () => {
+            renderBankTransaction({
+                ...bankTransaction,
+                source_description: null,
+            });
+
+            expect(
+                screen.queryByTestId('original-transaction-description'),
+            ).not.toBeInTheDocument();
+        });
+
+        it('offers the original as soon as the field moves off it', () => {
+            renderBankTransaction({
+                ...bankTransaction,
+                description: 'COMPRA TARJ 4512 MERCADONA SA',
+            });
+
+            fireEvent.change(
+                screen.getByPlaceholderText('Transaction description'),
+                { target: { value: 'Groceries' } },
+            );
+
+            expect(
+                screen.getByTestId('original-transaction-description'),
+            ).toBeInTheDocument();
+        });
+
+        it('restores the original and saves it like any edit', async () => {
+            vi.mocked(transactionSyncService.update).mockResolvedValue(
+                {} as never,
+            );
+            renderBankTransaction(bankTransaction);
+
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: 'Restore the original description',
+                }),
+            );
+
+            expect(
+                screen.getByPlaceholderText('Transaction description'),
+            ).toHaveValue('COMPRA TARJ 4512 MERCADONA SA');
+            expect(
+                screen.queryByTestId('original-transaction-description'),
+            ).not.toBeInTheDocument();
+
+            fireEvent.click(screen.getByTestId('submit-transaction'));
+
+            await waitFor(() => {
+                expect(transactionSyncService.update).toHaveBeenCalledWith(
+                    'tx-bank',
+                    expect.objectContaining({
+                        description: 'COMPRA TARJ 4512 MERCADONA SA',
+                    }),
+                    expect.anything(),
+                );
+            });
+        });
+
+        it('saves a new name for the description', async () => {
+            vi.mocked(transactionSyncService.update).mockResolvedValue(
+                {} as never,
+            );
+            renderBankTransaction(bankTransaction);
+
+            fireEvent.change(
+                screen.getByPlaceholderText('Transaction description'),
+                { target: { value: 'Groceries' } },
+            );
+            fireEvent.click(screen.getByTestId('submit-transaction'));
+
+            await waitFor(() => {
+                expect(transactionSyncService.update).toHaveBeenCalledWith(
+                    'tx-bank',
+                    expect.objectContaining({ description: 'Groceries' }),
+                    expect.anything(),
+                );
+            });
+            expect(transactionSyncService.update).toHaveBeenCalledWith(
+                'tx-bank',
+                expect.not.objectContaining({ amount: expect.anything() }),
+                expect.anything(),
+            );
+        });
+
+        it('never offers an original on a manually created transaction', () => {
+            renderBankTransaction({
+                ...manualTransaction,
+                source_description: manualTransaction.description,
+            });
+
+            fireEvent.change(
+                screen.getByPlaceholderText('Transaction description'),
+                { target: { value: 'Something else' } },
+            );
+
+            expect(
+                screen.queryByTestId('original-transaction-description'),
+            ).not.toBeInTheDocument();
+        });
+
+        it('never offers an original on a part of a split', () => {
+            renderBankTransaction({
+                ...bankTransaction,
+                split_parent_id: 'tx-original',
+            });
+
+            expect(
+                screen.queryByTestId('original-transaction-description'),
+            ).not.toBeInTheDocument();
+        });
+    });
+
+    describe('my share', () => {
+        const jointAccount = {
+            ...checkingAccount,
+            name: 'Joint',
+            ownership_percentage: 50,
+        };
+
+        function renderShareDialog(onSuccess = vi.fn()) {
+            render(
+                <EditTransactionDialog
+                    transaction={manualTransaction}
+                    categories={[]}
+                    accounts={[jointAccount]}
+                    banks={[]}
+                    labels={[]}
+                    open
+                    onOpenChange={vi.fn()}
+                    onSuccess={onSuccess}
+                    mode="edit"
+                />,
+            );
+
+            return onSuccess;
+        }
+
+        beforeEach(() => {
+            vi.mocked(transactionSyncService.update).mockResolvedValue(
+                {} as never,
+            );
+        });
+
+        it("says the share follows the account's, and sends none when it is left alone", async () => {
+            renderShareDialog();
+
+            expect(
+                screen.getByTestId('transaction-share-row'),
+            ).toHaveTextContent('My shareSame as the account50%');
+
+            fireEvent.click(screen.getByTestId('submit-transaction'));
+
+            await waitFor(() =>
+                expect(transactionSyncService.update).toHaveBeenCalled(),
+            );
+            expect(
+                vi.mocked(transactionSyncService.update).mock.calls[0][1],
+            ).not.toHaveProperty('ownership_percentage');
+        });
+
+        it('picks a share in its own view and saves it with the rest', async () => {
+            const onSuccess = renderShareDialog();
+
+            fireEvent.click(screen.getByTestId('transaction-share-row'));
+            expect(screen.getByTestId('transaction-share-panel')).toBeTruthy();
+            expect(screen.queryByTestId('submit-transaction')).toBeNull();
+
+            fireEvent.click(screen.getByRole('button', { name: '25%' }));
+            fireEvent.click(screen.getByTestId('transaction-share-apply'));
+
+            // Applying only goes back to the form: nothing is saved yet.
+            expect(transactionSyncService.update).not.toHaveBeenCalled();
+            expect(
+                screen.getByTestId('transaction-share-row'),
+            ).toHaveTextContent('My shareChanged on this transaction25%');
+
+            fireEvent.click(screen.getByTestId('submit-transaction'));
+
+            await waitFor(() =>
+                expect(transactionSyncService.update).toHaveBeenCalledWith(
+                    'tx-manual',
+                    expect.objectContaining({ ownership_percentage: 25 }),
+                    expect.anything(),
+                ),
+            );
+            expect(onSuccess).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    ownership_percentage: 25,
+                    effective_ownership_percentage: 25,
+                }),
+            );
+        });
+
+        it('goes back to the form without changing the share', () => {
+            renderShareDialog();
+
+            fireEvent.click(screen.getByTestId('transaction-share-row'));
+            fireEvent.click(screen.getByRole('button', { name: '25%' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+            expect(
+                screen.getByTestId('transaction-share-row'),
+            ).toHaveTextContent('Same as the account50%');
+        });
+
+        it("hands a share of its own back to the account's", async () => {
+            const onSuccess = vi.fn();
+            render(
+                <EditTransactionDialog
+                    transaction={{
+                        ...manualTransaction,
+                        ownership_percentage: 25,
+                    }}
+                    categories={[]}
+                    accounts={[jointAccount]}
+                    banks={[]}
+                    labels={[]}
+                    open
+                    onOpenChange={vi.fn()}
+                    onSuccess={onSuccess}
+                    mode="edit"
+                />,
+            );
+
+            fireEvent.click(screen.getByTestId('transaction-share-row'));
+            fireEvent.click(
+                screen.getByRole('button', { name: "Use the account's (50%)" }),
+            );
+            fireEvent.click(screen.getByTestId('submit-transaction'));
+
+            await waitFor(() =>
+                expect(transactionSyncService.update).toHaveBeenCalledWith(
+                    'tx-manual',
+                    expect.objectContaining({ ownership_percentage: null }),
+                    expect.anything(),
+                ),
+            );
+            expect(onSuccess).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    ownership_percentage: null,
+                    effective_ownership_percentage: 50,
+                }),
+            );
+        });
+    });
 
     describe('on a credit card', () => {
         const creditCard = {
@@ -672,29 +988,24 @@ describe('EditTransactionDialog', () => {
         });
     });
 
-    it('closes the dialog and asks the parent to delete when Delete is clicked', () => {
-        const onDelete = vi.fn();
+    it('closes the dialog and asks the parent to delete from More actions', async () => {
+        const rowActions = rowActionHandlers();
         const onOpenChange = vi.fn();
 
-        render(
-            <EditTransactionDialog
-                transaction={manualTransaction}
-                categories={[]}
-                accounts={[checkingAccount]}
-                banks={[]}
-                labels={[]}
-                open
-                onOpenChange={onOpenChange}
-                onSuccess={vi.fn()}
-                onDelete={onDelete}
-                mode="edit"
-            />,
+        renderWithRowActions(manualTransaction, rowActions, onOpenChange);
+
+        // The footer holds Save alone; Delete lives in the menu.
+        expect(
+            screen.queryByRole('button', { name: 'Delete' }),
+        ).not.toBeInTheDocument();
+
+        openMoreActions();
+        fireEvent.click(
+            await screen.findByRole('menuitem', { name: 'Delete' }),
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-
         expect(onOpenChange).toHaveBeenCalledWith(false);
-        expect(onDelete).toHaveBeenCalledWith(manualTransaction);
+        expect(rowActions.onDelete).toHaveBeenCalledWith(manualTransaction);
     });
 
     it('closes the dialog and asks the parent to split when the split row is clicked', () => {
@@ -735,6 +1046,7 @@ describe('EditTransactionDialog', () => {
             onDelete: vi.fn(),
             onSplit: vi.fn(),
             onUnsplit: vi.fn(),
+            onShare: vi.fn(),
         };
     }
 
@@ -773,6 +1085,7 @@ describe('EditTransactionDialog', () => {
         expect(await moreActionsLabels()).toEqual([
             'Duplicate',
             'Split',
+            'My share…100%',
             'Apply rules',
             'Create rule',
             'Delete',
@@ -786,6 +1099,7 @@ describe('EditTransactionDialog', () => {
         });
 
         expect(await moreActionsLabels()).toEqual([
+            'My share…100%',
             'Apply rules',
             'Create rule',
             'Merge the split back',
@@ -835,7 +1149,7 @@ describe('EditTransactionDialog', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('hides the Delete button when no onDelete handler is provided', () => {
+    it('offers no Delete without row actions', () => {
         render(
             <EditTransactionDialog
                 transaction={manualTransaction}
@@ -881,8 +1195,11 @@ describe('EditTransactionDialog', () => {
         expect(
             document.querySelector('input[type="date"]'),
         ).not.toBeInTheDocument();
-        // The locked date shows up in the header and the details card instead.
-        expect(screen.getAllByText('May 27').length).toBeGreaterThan(0);
+        // The locked date shows up in the header's meta line instead.
+        expect(screen.getByTestId('transaction-header-meta')).toHaveTextContent(
+            'May 27',
+        );
+        openSourceDetails();
         expect(
             screen.getByText('Part of a split transaction'),
         ).toBeInTheDocument();
@@ -1054,6 +1371,34 @@ describe('EditTransactionDialog', () => {
                 expect.anything(),
             );
         });
+    });
+
+    it('counts a category picked while editing as categorized by hand', async () => {
+        window.sessionStorage.clear();
+        vi.mocked(transactionSyncService.update).mockResolvedValue({} as never);
+
+        render(
+            <EditTransactionDialog
+                transaction={manualTransaction}
+                categories={[
+                    { id: 'category-1', name: 'Groceries' } as Category,
+                ]}
+                accounts={[checkingAccount]}
+                banks={[]}
+                labels={[]}
+                open
+                onOpenChange={vi.fn()}
+                onSuccess={vi.fn()}
+                mode="edit"
+            />,
+        );
+
+        fireEvent.click(screen.getByText('Groceries'));
+        fireEvent.click(screen.getByTestId('submit-transaction'));
+
+        await waitFor(() =>
+            expect(manualCategorizationCount('user-1')).toBe(1),
+        );
     });
 
     it('submits expenses as negative amounts by default', async () => {
@@ -1337,6 +1682,7 @@ describe('EditTransactionDialog', () => {
                 mode="edit"
             />,
         );
+        openSourceDetails();
 
         expect(
             await screen.findByText('In account currency'),
@@ -1357,7 +1703,6 @@ describe('EditTransactionDialog', () => {
                 open
                 onOpenChange={vi.fn()}
                 onSuccess={vi.fn()}
-                onDelete={vi.fn()}
                 mode="create"
             />,
         );
@@ -1373,9 +1718,7 @@ describe('EditTransactionDialog', () => {
         expect(screen.queryByText('Category')).not.toBeInTheDocument();
         expect(screen.queryByText('Labels')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('Date')).not.toBeInTheDocument();
-        expect(
-            screen.queryByRole('button', { name: /Add note/ }),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/Note/)).not.toBeInTheDocument();
         expect(screen.getByTestId('date-chip')).toBeInTheDocument();
         expect(screen.getByTestId('balance-chip')).toBeInTheDocument();
 
@@ -1900,22 +2243,19 @@ describe('EditTransactionDialog', () => {
             );
         });
 
-        it('opens the notes with N, focused and without typing the n', () => {
+        it('focuses the note with N, without typing the n', () => {
             renderEditDialog();
-            const addNote = screen.getByRole('button', { name: /Add note/ });
+            const note = screen.getByLabelText(/Note/);
 
-            expect(addNote).toHaveTextContent('Add noteN');
-            expect(addNote).toHaveAttribute('aria-keyshortcuts', 'N');
+            expect(note).toHaveAttribute('aria-keyshortcuts', 'N');
 
             const notPrevented = fireEvent.keyDown(document.body, {
                 key: 'n',
             });
 
             expect(notPrevented).toBe(false);
-            expect(screen.getByPlaceholderText('Add notes...')).toHaveFocus();
-            expect(
-                screen.queryByRole('button', { name: /Add note/ }),
-            ).not.toBeInTheDocument();
+            expect(note).toHaveFocus();
+            expect(note).toHaveValue('');
         });
 
         it('focuses notes already open with N, the caret after the text', () => {
@@ -1942,9 +2282,7 @@ describe('EditTransactionDialog', () => {
             const notPrevented = fireEvent.keyDown(description, { key: 'n' });
 
             expect(notPrevented).toBe(true);
-            expect(
-                screen.queryByPlaceholderText('Add notes...'),
-            ).not.toBeInTheDocument();
+            expect(description).toHaveFocus();
         });
 
         it('has no N while the collapsed create form hides the notes', () => {
@@ -1953,19 +2291,17 @@ describe('EditTransactionDialog', () => {
             expect(fireEvent.keyDown(document.body, { key: 'n' })).toBe(true);
 
             fireEvent.click(screen.getByTestId('toggle-more-options'));
-            expect(
-                screen.getByRole('button', { name: /Add note/ }),
-            ).toBeInTheDocument();
             fireEvent.keyDown(document.body, { key: 'n' });
             expect(screen.getByPlaceholderText('Add notes...')).toHaveFocus();
         });
 
-        it('focuses the notes when Add note is clicked', () => {
+        it('shows the note always, with no Add note step', () => {
             renderEditDialog();
 
-            fireEvent.click(screen.getByRole('button', { name: /Add note/ }));
-
-            expect(screen.getByPlaceholderText('Add notes...')).toHaveFocus();
+            expect(screen.getByPlaceholderText('Add notes...')).toBeVisible();
+            expect(
+                screen.queryByRole('button', { name: /Add note/ }),
+            ).not.toBeInTheDocument();
         });
     });
 });

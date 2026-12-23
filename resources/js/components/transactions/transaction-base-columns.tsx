@@ -7,7 +7,7 @@ import {
     TransactionBadge,
     TransactionDescription,
 } from '@/components/transactions/transaction-description';
-import { AmountDisplay } from '@/components/ui/amount-display';
+import { TransactionAmount } from '@/components/transactions/transaction-share-amount';
 import { type AppColumnDef } from '@/lib/table-features';
 import { resolveTransactionLabels } from '@/lib/transaction-labels';
 import { isSplitPart } from '@/lib/transaction-splits';
@@ -195,6 +195,10 @@ export function descriptionColumn({
     };
 }
 
+/**
+ * The Amount column. A row that counts only partly shows the user's part, its
+ * share and the total.
+ */
 export function amountColumn(): TransactionColumn {
     return {
         accessorKey: 'amount',
@@ -202,22 +206,7 @@ export function amountColumn(): TransactionColumn {
         header: () => {
             return <div className="w-full text-right">{__('Amount')}</div>;
         },
-        cell: ({ row }) => {
-            const amountInCents = row.getValue('amount') as number;
-            const currencyCode = row.original.currency_code;
-
-            return (
-                <div className="pl-4 text-right">
-                    <AmountDisplay
-                        amountInCents={amountInCents}
-                        currencyCode={currencyCode}
-                        variant="positive-highlight"
-                        highlightPositive={amountInCents >= 0}
-                        monospace
-                    />
-                </div>
-            );
-        },
+        cell: ({ row }) => <TransactionAmount transaction={row.original} />,
         enableHiding: true,
     };
 }

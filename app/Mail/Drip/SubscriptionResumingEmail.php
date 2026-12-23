@@ -3,6 +3,7 @@
 namespace App\Mail\Drip;
 
 use App\Models\User;
+use App\Services\Subscriptions\UpcomingCharge;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 
@@ -13,11 +14,15 @@ use Carbon\CarbonImmutable;
  */
 class SubscriptionResumingEmail extends DripMail
 {
+    /**
+     * @param  array{amount: int, currency: string}|null  $charge  What Stripe will charge
+     *                                                             ({@see UpcomingCharge}), or null to
+     *                                                             name the date without a figure.
+     */
     public function __construct(
         User $user,
         public CarbonImmutable $resumesAt,
-        public int $amountInCents,
-        public string $currency,
+        public ?array $charge,
     ) {
         parent::__construct($user);
     }
@@ -47,7 +52,7 @@ class SubscriptionResumingEmail extends DripMail
     {
         return [
             'resumesOn' => $this->resumesOn(),
-            'amount' => Money::format($this->amountInCents, $this->currency),
+            'amount' => $this->charge === null ? null : Money::format($this->charge['amount'], $this->charge['currency']),
         ];
     }
 

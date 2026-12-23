@@ -151,21 +151,21 @@ return [
 
     /*
      * The press account: one shared login handed out to journalists so they can
-     * try the AI Connector without registering or connecting a real bank. Its
-     * credentials are public by design (they go out in a press email and may be
-     * printed in an article), so the defaults are hardcoded rather than
-     * env-driven: a deploy that never sets these still has a working account.
+     * try the AI Connector without registering or connecting a real bank. The
+     * address is not a secret and keeps its default; the password has none and
+     * only comes from the environment, so the account is only created and reset
+     * once PRESS_PASSWORD is set.
      */
     'press' => [
         'email' => env('PRESS_EMAIL', 'prensa@whisper.money'),
-        'password' => env('PRESS_PASSWORD', '123456789'),
+        'password' => env('PRESS_PASSWORD'),
     ],
 
     /*
      * The app-store reviewer account: the login handed to OpenAI with the
-     * ChatGPT app directory submission. Unlike the press password this one is
-     * not public, so it only comes from the environment, and the daily reset
-     * skips the account until it is set.
+     * ChatGPT app directory submission. Like the press password, this one only
+     * comes from the environment, and the daily reset skips the account until
+     * it is set.
      */
     'review' => [
         'email' => env('REVIEW_EMAIL', 'openai-review@whisper.money'),

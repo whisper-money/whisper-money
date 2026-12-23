@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
+use App\Enums\BankingConnectionUserAction;
 use App\Enums\BankingProvider;
 use App\Enums\PlanFeature;
 use App\Jobs\SyncBankingConnectionJob;
@@ -19,12 +21,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * @property bool $has_pending_accounts
  * @property bool $can_sync_manually
  * @property bool $is_beta
  * @property Carbon|null $next_sync_attempt_at
+ * @property bool $requires_action
+ * @property string|null $action_reason
+ * @property string|null $required_action
  * @property string|null $aspsp_name
  * @property string|null $aspsp_country
  * @property BankingProvider $provider
@@ -35,6 +41,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property Carbon|null $bank_transactions_email_cutoff_at
  * @property Carbon|null $rate_limited_until
  * @property int $consecutive_sync_failures
+ * @property Carbon|null $broken_at
+ * @property BankingConnectionActionReason|null $action_required_reason
  * @property array<int, array<string, mixed>>|null $pending_accounts_data
  */
 class BankingConnection extends Model
@@ -48,6 +56,15 @@ class BankingConnection extends Model
      * so a consent never lapses into days of broken syncing.
      */
     public const EXPIRY_WARNING_DAYS = 7;
+
+    /**
+     * How long a broken connection the user started reconnecting may stay
+     * Pending before it counts as broken again: long enough to finish at the
+     * bank, short enough that leaving halfway does not pass for reconnected.
+     * Nothing else writes a Pending connection, so `updated_at` is when the
+     * reconnect started.
+     */
+    public const ABANDONED_RECONNECT_GRACE_MINUTES = 5;
 
     protected $fillable = [
         'user_id',
@@ -67,6 +84,8 @@ class BankingConnection extends Model
         'error_message',
         'rate_limited_until',
         'consecutive_sync_failures',
+        'broken_at',
+        'action_required_reason',
         'pending_accounts_data',
         'api_token',
         'api_secret',
@@ -82,6 +101,9 @@ class BankingConnection extends Model
         'session_id',
         // Superseded by `isBeta()`; kept only until the column is dropped.
         'aspsp_beta',
+        // Read through `actionRequiredReason()`, which also covers a lapsed
+        // consent the sync has not flagged yet.
+        'action_required_reason',
     ];
 
     /**
@@ -110,6 +132,42 @@ class BankingConnection extends Model
         return $this->provider->isBetaBank((string) $this->aspsp_name, $this->aspsp_country);
     }
 
+    /**
+     * Stamp `broken_at` when the connection first stops working and clear it
+     * once it syncs again. It is the clock the reconnect reminders run on, so
+     * an Expired connection that turns Error (or back) keeps its first stamp,
+     * and so does one the user started reconnecting and abandoned at the bank
+     * (Pending): they have been without a sync since then either way.
+     *
+     * An Error is stamped on the first failed cycle, although the reminders
+     * only pick it up once it needs the user (see {@see scopeRequiringUserAction()}):
+     * the date in the email is when transactions stopped arriving, which is
+     * what the user cares about.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (BankingConnection $connection): void {
+            if (! $connection->isDirty('status')) {
+                return;
+            }
+
+            if ($connection->isBroken()) {
+                $connection->broken_at ??= now();
+            } elseif ($connection->isActive()) {
+                $connection->broken_at = null;
+            }
+        });
+    }
+
+    /**
+     * Whether the status says the connection stopped working: its consent
+     * expired or its syncs keep failing.
+     */
+    public function isBroken(): bool
+    {
+        return in_array($this->status, [BankingConnectionStatus::Expired, BankingConnectionStatus::Error], true);
+    }
+
     protected function casts(): array
     {
         return [
@@ -120,6 +178,8 @@ class BankingConnection extends Model
             'ledger_synced_until' => 'datetime',
             'bank_transactions_email_cutoff_at' => 'datetime',
             'rate_limited_until' => 'datetime',
+            'broken_at' => 'datetime',
+            'action_required_reason' => BankingConnectionActionReason::class,
             'pending_accounts_data' => 'array',
             'api_token' => 'encrypted',
             'api_secret' => 'encrypted',
@@ -200,19 +260,35 @@ class BankingConnection extends Model
     }
 
     /**
-     * Connections that stopped syncing for good until the user acts: expired
-     * ones (flagged, or an Enable Banking consent past its `valid_until` the
-     * sync has not flagged yet) and errored ones out of their scheduled retry
-     * budget, which no scheduled sync picks up again. An errored connection
-     * still inside the budget is left out: the next cycle may well recover it.
+     * Connections that stopped syncing until the user acts, the query twin of
+     * {@see requiresUserAction()}: expired ones (flagged, or an Enable Banking
+     * consent past its `valid_until` the sync has not flagged yet) and errored
+     * ones out of their scheduled retry budget, which no scheduled sync picks
+     * up again. `RequireUserAction` spends the budget of every connection it
+     * hands to the user, except for a reason that keeps it in the scheduled
+     * syncs (a bank that keeps rejecting it), which is read from the reason
+     * itself. Any other errored connection still inside the budget is one our
+     * retries are working on, and the user hears nothing about it.
+     *
+     * A broken connection the user started reconnecting (Pending, still
+     * carrying its `broken_at`) and has not finished within
+     * {@see ABANDONED_RECONNECT_GRACE_MINUTES} was left at the bank: no
+     * callback ever comes for it and no sync picks it up, so it needs them as
+     * much as before they clicked. A first connection is Pending too, but it
+     * never broke, so it has no `broken_at` and stays out.
      *
      * @param  Builder<BankingConnection>  $query
      * @return Builder<BankingConnection>
      */
-    public function scopeNeedingReconnect(Builder $query): Builder
+    public function scopeRequiringUserAction(Builder $query): Builder
     {
         return $query->where(function (Builder $query) {
             $query->where('status', BankingConnectionStatus::Expired)
+                ->orWhere(function (Builder $query) {
+                    $query->where('status', BankingConnectionStatus::Pending)
+                        ->whereNotNull('broken_at')
+                        ->where('updated_at', '<=', now()->subMinutes(self::ABANDONED_RECONNECT_GRACE_MINUTES));
+                })
                 ->orWhere(function (Builder $query) {
                     $query->where('provider', BankingProvider::EnableBanking)
                         ->whereIn('status', [BankingConnectionStatus::Active, BankingConnectionStatus::Error])
@@ -221,9 +297,132 @@ class BankingConnection extends Model
                 })
                 ->orWhere(function (Builder $query) {
                     $query->where('status', BankingConnectionStatus::Error)
-                        ->where('consecutive_sync_failures', '>=', SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES);
+                        ->where(function (Builder $query) {
+                            $query->where('consecutive_sync_failures', '>=', SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES)
+                                ->orWhereIn('action_required_reason', array_map(fn (BankingConnectionActionReason $reason): string => $reason->value, BankingConnectionActionReason::stayingInScheduledRotation()));
+                        });
                 });
         });
+    }
+
+    /**
+     * Whether the connection stopped syncing until its owner reconnects it or
+     * updates its credentials. Must agree with {@see scopeRequiringUserAction()}.
+     */
+    public function requiresUserAction(): bool
+    {
+        return match ($this->status) {
+            BankingConnectionStatus::Expired => true,
+            BankingConnectionStatus::Error => $this->retryBudgetSpent() || $this->consentRanOut() || $this->flaggedWhileRetrying(),
+            BankingConnectionStatus::Active => $this->consentRanOut(),
+            BankingConnectionStatus::Pending => $this->reconnectAbandoned(),
+            default => false,
+        };
+    }
+
+    /**
+     * Why the connection needs its owner, or null when it does not. The stored
+     * reason is what the sync job recorded; a connection that broke before it
+     * did (or a lapsed consent the sync has not flagged yet) gets the reason
+     * its state implies, read the way the job writes it: an auth failure parks
+     * the connection one past the budget.
+     */
+    public function actionRequiredReason(): ?BankingConnectionActionReason
+    {
+        if (! $this->requiresUserAction()) {
+            return null;
+        }
+
+        if ($this->action_required_reason !== null) {
+            return $this->action_required_reason;
+        }
+
+        if ($this->status !== BankingConnectionStatus::Error || $this->consentRanOut()) {
+            return BankingConnectionActionReason::ConsentExpired;
+        }
+
+        return $this->consecutive_sync_failures > SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES
+            ? BankingConnectionActionReason::AuthFailed
+            : BankingConnectionActionReason::SyncKeepsFailing;
+    }
+
+    /**
+     * What the user does to bring this connection back when it needs them.
+     */
+    public function userAction(): BankingConnectionUserAction
+    {
+        return BankingConnectionUserAction::for($this->provider);
+    }
+
+    /**
+     * Handed to the user for a reason that keeps the scheduled retries going,
+     * so it needs them with budget left.
+     */
+    private function flaggedWhileRetrying(): bool
+    {
+        return in_array($this->action_required_reason, BankingConnectionActionReason::stayingInScheduledRotation(), true);
+    }
+
+    /**
+     * A reconnect of a broken connection left unfinished at the bank past its
+     * grace (see {@see scopeRequiringUserAction()}).
+     */
+    private function reconnectAbandoned(): bool
+    {
+        return $this->broken_at !== null
+            && $this->updated_at?->lte(now()->subMinutes(self::ABANDONED_RECONNECT_GRACE_MINUTES)) === true;
+    }
+
+    private function retryBudgetSpent(): bool
+    {
+        return $this->consecutive_sync_failures >= SyncBankingConnectionJob::MAX_SCHEDULED_RETRIES;
+    }
+
+    /**
+     * An Enable Banking consent at or past its `valid_until`.
+     */
+    private function consentRanOut(): bool
+    {
+        return $this->isEnableBanking()
+            && $this->valid_until !== null
+            && ! $this->valid_until->isFuture();
+    }
+
+    /**
+     * Connections with no Active sibling for the same bank: the user has not
+     * already replaced a broken connection by connecting the bank afresh.
+     *
+     * @param  Builder<BankingConnection>  $query
+     * @return Builder<BankingConnection>
+     */
+    public function scopeWithoutActiveReplacement(Builder $query): Builder
+    {
+        return $query->whereNotExists(function (QueryBuilder $replacement) use ($query): void {
+            $replacement->selectRaw('1')
+                ->from('banking_connections as replacement')
+                ->whereColumn('replacement.user_id', $query->qualifyColumn('user_id'))
+                ->whereColumn('replacement.aspsp_name', $query->qualifyColumn('aspsp_name'))
+                ->where('replacement.status', BankingConnectionStatus::Active->value)
+                ->whereNull('replacement.deleted_at');
+        });
+    }
+
+    /**
+     * Connections the reconnect reminders are about: broken until the user acts
+     * (see {@see scopeRequiringUserAction()}), not replaced by a fresh connection
+     * to the same bank, and owned by someone who reads their mail. The shared
+     * demo and press accounts are left out, and the subquery's own global scope
+     * leaves out deleted users.
+     *
+     * @param  Builder<BankingConnection>  $query
+     * @return Builder<BankingConnection>
+     */
+    public function scopeAwaitingReconnectReminder(Builder $query): Builder
+    {
+        return $query->requiringUserAction()
+            ->withoutActiveReplacement()
+            ->whereNotNull('broken_at')
+            ->whereIn('user_id', User::query()->excludingSharedAccounts()->select('id'));
     }
 
     /**
@@ -265,6 +464,7 @@ class BankingConnection extends Model
             'valid_until' => $sessionData['access']['valid_until'] ?? null,
             'error_message' => null,
             'consecutive_sync_failures' => 0,
+            'action_required_reason' => null,
             ...$attributes,
         ]);
     }

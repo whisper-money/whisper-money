@@ -1,8 +1,7 @@
-//! The "Recurring charges" panel's routes, behind `RecurringChargesInTransactions`: one charge's
+//! The "Recurring charges" panel's routes: one charge's
 //! last months, its kind and the charges seen.
 
 use app::enums::{AccountType, RecurringChargeKind, RecurringChargeKindSource};
-use app::features;
 use app::models::{Account, ForecastRecurringKind, ForecastRecurringView, Transaction, User};
 use laravel::http::Method;
 use laravel::model::create;
@@ -15,9 +14,6 @@ async fn subscriber(app: &Application) -> laravel::Result<(User, String)> {
     app.travel_to("2026-11-26T12:00:00Z".parse::<Timestamp>()?);
     let user = create!(User::factory().onboarded() { currency_code: "EUR" }).await?;
     let user = User::find(user.id).await?.expect("the user");
-    user.features()
-        .activate(features::recurring_charges_in_transactions)
-        .await?;
     let account = create!(Account::factory() {
         user_id: user.id,
         r#type: AccountType::Checking,
@@ -43,31 +39,6 @@ async fn subscriber(app: &Application) -> laravel::Result<(User, String)> {
     let key = charges[0].key.clone();
 
     Ok((user, key))
-}
-
-#[laravel::test]
-async fn the_routes_are_a_404_without_the_flag(app: Application) -> laravel::Result<()> {
-    let (user, key) = subscriber(&app).await?;
-    user.features()
-        .deactivate(features::recurring_charges_in_transactions)
-        .await?;
-
-    app.get(format!("/forecast/recurring-charges/{key}"))
-        .acting_as(&user)
-        .await
-        .assert_not_found();
-    app.put("/forecast/recurring-charges/kinds")
-        .acting_as(&user)
-        .json(json!({ "key": key, "kind": "fixed" }))
-        .await
-        .assert_not_found();
-    app.post("/forecast/recurring-charges/views")
-        .acting_as(&user)
-        .json(json!({ "keys": [key] }))
-        .await
-        .assert_not_found();
-
-    Ok(())
 }
 
 #[laravel::test]
@@ -202,15 +173,6 @@ async fn the_transactions_page_defers_the_panel_once(app: Application) -> larave
             "recurringCharges.totals",
             json!([{ "currencyCode": "EUR", "monthly": 1299, "yearly": 15588 }]),
         );
-
-    user.features()
-        .deactivate(features::recurring_charges_in_transactions)
-        .await?;
-    app.get("/transactions")
-        .acting_as(&user)
-        .await
-        .assert_inertia()
-        .missing("recurringCharges");
 
     Ok(())
 }

@@ -1,4 +1,4 @@
-//! The Transactions page's "Recurring charges" panel, behind `RecurringChargesInTransactions`:
+//! The Transactions page's "Recurring charges" panel:
 //! one charge's last 12 months (`ForecastRecurringChargeController`), what the user says it is
 //! (`ForecastRecurringKindController`) and the charges they have seen
 //! (`ForecastRecurringViewController`).

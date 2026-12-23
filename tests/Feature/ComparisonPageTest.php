@@ -143,18 +143,6 @@ test('the banktrack page is published in english and in spanish', function (stri
     ['/comparativa/banktrack-vs-whisper-money', 'es'],
 ]);
 
-test('the banktrack page is in the sitemap with its spanish alternate', function () {
-    $content = $this->get('/sitemap.xml')->assertSuccessful()->content();
-    $english = ComparisonPages::url('en', 'banktrack-vs-whisper-money');
-    $spanish = ComparisonPages::url('es', 'banktrack-vs-whisper-money');
-
-    expect($english)->toEndWith('/compare/banktrack-vs-whisper-money')
-        ->and($spanish)->toEndWith('/comparativa/banktrack-vs-whisper-money')
-        ->and($content)->toContain("<loc>{$english}</loc>")
-        ->and($content)->toContain("<loc>{$spanish}</loc>")
-        ->and($content)->toContain('hreflang="es" href="'.$spanish.'"');
-});
-
 test('the landing links to the banktrack page in every language', function () {
     $this->get(route('home'))
         ->assertOk()

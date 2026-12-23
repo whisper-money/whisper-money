@@ -1,7 +1,11 @@
 <x-mail::message>
 # {{ __('Your plan resumes on :date, :name', ['date' => $resumesOn, 'name' => $userName]) }}
 
+@if ($amount !== null)
 {{ __("Hi! It's Víctor and Álvaro, the founders of Whisper Money. You paused your plan, and the pause ends on :date. That day Standard comes back on its own, and we'll charge :amount to your card.", ['date' => $resumesOn, 'amount' => $amount]) }}
+@else
+{{ __("Hi! It's Víctor and Álvaro, the founders of Whisper Money. You paused your plan, and the pause ends on :date. That day Standard comes back on its own, and we'll charge your plan to your card.", ['date' => $resumesOn]) }}
+@endif
 
 {{ __('Bank sync picks up where it left off, and everything you set up is still there.') }}
 

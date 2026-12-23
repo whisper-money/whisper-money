@@ -17,28 +17,15 @@ describe('isLiabilityType', () => {
         expect(isLiabilityType('loan')).toBe(true);
     });
 
-    it('returns false for credit_card', () => {
-        expect(isLiabilityType('credit_card')).toBe(false);
-    });
-
-    it('returns false for checking', () => {
-        expect(isLiabilityType('checking')).toBe(false);
-    });
-
-    it('returns false for savings', () => {
-        expect(isLiabilityType('savings')).toBe(false);
-    });
-
-    it('returns false for investment', () => {
-        expect(isLiabilityType('investment')).toBe(false);
-    });
-
-    it('returns false for retirement', () => {
-        expect(isLiabilityType('retirement')).toBe(false);
-    });
-
-    it('returns false for others', () => {
-        expect(isLiabilityType('others')).toBe(false);
+    it.each([
+        'credit_card',
+        'checking',
+        'savings',
+        'investment',
+        'retirement',
+        'others',
+    ] as const)('returns false for %s', (type) => {
+        expect(isLiabilityType(type)).toBe(false);
     });
 });
 

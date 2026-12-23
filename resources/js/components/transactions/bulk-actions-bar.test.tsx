@@ -6,6 +6,10 @@ import { type ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BulkActionsBar } from './bulk-actions-bar';
 
+vi.mock('@/hooks/use-locale', () => ({
+    useLocale: () => 'en-US',
+}));
+
 const categories = [
     {
         id: 'category-1',
@@ -31,6 +35,8 @@ function renderBar(props: Partial<ComponentProps<typeof BulkActionsBar>> = {}) {
     const handlers = {
         onCategoryChange: vi.fn(),
         onLabelsChange: vi.fn(),
+        onShareChange: vi.fn(),
+        onNotesChange: vi.fn(),
         onDelete: vi.fn(),
         onReEvaluateRules: vi.fn(),
         onSelectAll: vi.fn(),
@@ -390,5 +396,152 @@ describe('BulkActionsBar on the phone', () => {
         // Drops "all matching filters" too, not just the loaded rows.
         expect(selectionMode.clear).toHaveBeenCalledOnce();
         expect(selectionMode.toggleAllVisible).not.toHaveBeenCalled();
+    });
+});
+
+describe('BulkActionsBar: my share', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('opens the share presets on S and applies one', async () => {
+        const onShareChange = vi.fn();
+        renderBar({ onShareChange });
+
+        press('s');
+        const menu = await screen.findByTestId('bulk-share-menu');
+        expect(menu).toHaveTextContent('My share of 3 transactions');
+        fireEvent.click(screen.getByRole('button', { name: /^50\s?%$/ }));
+
+        expect(onShareChange).toHaveBeenCalledWith(50);
+    });
+
+    it("hands every row back to its account's share", async () => {
+        const onShareChange = vi.fn();
+        renderBar({ onShareChange });
+
+        fireEvent.click(screen.getByTestId('bulk-share-trigger'));
+        fireEvent.click(
+            await screen.findByRole('button', { name: "Use each account's" }),
+        );
+
+        expect(onShareChange).toHaveBeenCalledWith(null);
+    });
+
+    it('takes any other percentage behind "Other"', async () => {
+        const onShareChange = vi.fn();
+        renderBar({ onShareChange });
+
+        fireEvent.click(screen.getByTestId('bulk-share-trigger'));
+        fireEvent.click(
+            await screen.findByRole('button', { name: 'Other share' }),
+        );
+        fireEvent.change(screen.getByLabelText('Percentage'), {
+            target: { value: '40,5' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+        expect(onShareChange).toHaveBeenCalledWith(40.5);
+    });
+
+    it('opens as a drawer from the phone bar', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: false }));
+        const onShareChange = vi.fn();
+        renderBar({ onShareChange, selectionMode: mobileSelection() });
+
+        fireEvent.click(screen.getByRole('button', { name: 'My share' }));
+
+        const drawer = await screen.findByRole('dialog', { name: 'My share' });
+        expect(drawer).toHaveAccessibleDescription('3 transactions selected');
+        fireEvent.click(screen.getByRole('button', { name: /^33\s?%$/ }));
+
+        expect(onShareChange).toHaveBeenCalledWith(33);
+    });
+});
+
+describe('BulkActionsBar: note', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('opens the note on N and applies it to every selected row', async () => {
+        const onNotesChange = vi.fn();
+        renderBar({ onNotesChange });
+
+        press('n');
+        const form = await screen.findByTestId('bulk-note-form');
+        expect(form).toHaveTextContent('Note for 3 transactions');
+        fireEvent.change(screen.getByLabelText('Note'), {
+            target: { value: '  Shared dinner  ' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+        expect(onNotesChange).toHaveBeenCalledWith('Shared dinner');
+        await waitFor(() =>
+            expect(screen.queryByTestId('bulk-note-form')).toBeNull(),
+        );
+    });
+
+    it('applies the note on ⌘⏎, since Enter writes a new line', async () => {
+        const onNotesChange = vi.fn();
+        renderBar({ onNotesChange });
+
+        fireEvent.click(screen.getByTestId('bulk-note-trigger'));
+        const field = await screen.findByLabelText('Note');
+        fireEvent.change(field, { target: { value: 'Trip' } });
+        fireEvent.keyDown(field, { key: 'Enter', ctrlKey: true });
+
+        expect(onNotesChange).toHaveBeenCalledWith('Trip');
+    });
+
+    it('removes the notes when it is applied empty', async () => {
+        const onNotesChange = vi.fn();
+        renderBar({ onNotesChange, isSelectingAll: true });
+
+        fireEvent.click(screen.getByTestId('bulk-note-trigger'));
+        expect(await screen.findByTestId('bulk-note-form')).toHaveTextContent(
+            'Note for every matching transaction',
+        );
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Remove the notes of every matching transaction',
+            }),
+        );
+
+        expect(onNotesChange).toHaveBeenCalledWith(null);
+    });
+
+    it('never removes the notes on ⌘⏎, only on a click', async () => {
+        const onNotesChange = vi.fn();
+        renderBar({ onNotesChange });
+
+        fireEvent.click(screen.getByTestId('bulk-note-trigger'));
+        const field = await screen.findByLabelText('Note');
+        fireEvent.keyDown(field, { key: 'Enter', ctrlKey: true });
+
+        expect(onNotesChange).not.toHaveBeenCalled();
+        expect(
+            screen.getByRole('button', {
+                name: 'Remove the notes of 3 transactions',
+            }),
+        ).toBeInTheDocument();
+    });
+
+    it('opens as a drawer from the phone bar’s ⋯ menu', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: false }));
+        const onNotesChange = vi.fn();
+        renderBar({ onNotesChange, selectionMode: mobileSelection() });
+
+        openMoreActions();
+        fireEvent.click(await screen.findByText('Note'));
+
+        const drawer = await screen.findByRole('dialog', { name: 'Note' });
+        expect(drawer).toHaveAccessibleDescription('3 transactions selected');
+        fireEvent.change(screen.getByRole('textbox', { name: 'Note' }), {
+            target: { value: 'Trip' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+        expect(onNotesChange).toHaveBeenCalledWith('Trip');
     });
 });

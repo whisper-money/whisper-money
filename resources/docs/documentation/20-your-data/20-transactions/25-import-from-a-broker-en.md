@@ -1,13 +1,14 @@
 # Import from a broker
 
-Whisper Money recognises Trade Republic and MyInvestor exports. There are no columns to map: the file identifies itself, the cash is kept apart from the securities portfolio, and each part goes to its own account, created during the import if you don't have it yet.
+Whisper Money recognises Trade Republic, MyInvestor and Criptan exports. There are no columns to map: the file identifies itself, the cash is kept apart from the securities portfolio, and each part goes to its own account, created during the import if you don't have it yet.
 
 {{TOC}}
 
 ## Quick start
 
 1. Download the file from your broker, as explained under
-   [Trade Republic](#trade-republic) or [MyInvestor](#myinvestor).
+   [Trade Republic](#trade-republic), [MyInvestor](#myinvestor) or
+   [Criptan](#criptan).
 2. In **Transactions**, click **Import transactions**.
 3. Pick the broker's account. If you don't have it yet, click **Upload the file
    and we'll create it**.
@@ -73,6 +74,7 @@ portfolio. Each is imported on its own and goes to its own account.
 | ------------------------------- | --------------------------------------------------- | -------------------------------------------------------------- |
 | Current-account movements       | “MyInvestor”, a **Savings** account                 | One transaction per movement, and each day's balance.          |
 | Securities and funds operations | “MyInvestor · Portfolio”, an **Investment** account | What was invested each day and today's value. No transactions. |
+| One fund's gains and losses     | “MyInvestor · ISIN”, an **Investment** account      | What was invested each day and today's value. No transactions. |
 
 MyInvestor's **Órdenes** (orders) list is neither of them and can't be
 imported: the portfolio needs the securities operations file, `salida.xls` (see
@@ -104,6 +106,29 @@ today's is the file's last one. When it doesn't, today's balance is worked out b
 adding up the movements, and you can correct it.
 
 ![The broker step with a MyInvestor current-account Excel: the account to be created and today's balance taken from the file](/docs/documentation/broker-import-myinvestor-cash.png)
+
+### One fund's gains and losses
+
+A fund's **Plusvalías y minusvalías** export is a semicolon-separated CSV named
+`Plusvalías y minusvalías fondo <ISIN>.csv`, with the **Fecha fiscal**,
+**Inversión**, **Valor de mercado** and **Resultado fiscal** columns: one row per
+purchase you still hold. Upload it as it comes, without renaming it: the fund's
+ISIN is only in the file name. If the name doesn't carry it, the step asks you
+for the fund's name or ISIN.
+
+Each fund goes to its own investment account, named after its ISIN (rename it
+whenever you like). Each purchase adds to what was invested on its day, and today
+the fund is worth what its purchases are worth in the file. Download a newer file
+and import it again to update today's value: it goes to the same account, and the
+days before the last import keep the balances they had. A purchase that only
+shows up in the newer file, dated a few days before the last import, is taken
+into account too.
+
+A fund held by two people downloads as two files with the same ISIN, and the
+second one doesn't continue the first account's purchases. A file of a fund you
+have sold units of since the last import doesn't either. In both cases the step
+asks you where it goes: **Units were sold** updates the account the fund went to,
+**Another holder's** creates a new one. Nothing is merged without asking.
 
 ### Securities and funds operations
 
@@ -143,6 +168,35 @@ What is read from each operation:
   current account, they come in with its file.
 
 ![The broker step with MyInvestor's securities operations: what was invested, the current value still to fill in, and a warning about a pension-plan contribution with no ISIN](/docs/documentation/broker-import-myinvestor-securities.png)
+
+## Criptan
+
+Criptan's movements export is a CSV with one row per movement of your account:
+its first columns are `id`, `type`, `origin`, `o_amount`, `destination` and
+`d_amount`. Upload it as it comes; export the whole history, since what you hold
+is worked out from every movement in the file.
+
+| File            | Account                              | What is kept                                                                |
+| --------------- | ------------------------------------ | --------------------------------------------------------------------------- |
+| Movements (CSV) | “Criptan”, an **Investment** account | What was invested and what your crypto was worth each day. No transactions. |
+
+What is read from each movement:
+
+- **Euro deposits and withdrawals** add to and take off what was invested.
+- **Crypto received or sent** from or to another wallet counts as invested in
+  or taken out, at its price that day.
+- **Buys and sells** swap euros for crypto inside Criptan: they don't change
+  what was invested. If the file has no euro deposits (it starts after them),
+  the buys count as invested at what they cost instead.
+- **Rewards** (Savings, Earn, referrals) add to what you hold and count as a
+  gain, not as invested.
+- **Moves between your Criptan wallets** (into Savings or an Earn product, and
+  back) change nothing.
+
+Each past day is worth what you held at the latest price the file gives by then.
+Today's value uses today's market price when Whisper Money has one for the coin,
+and otherwise the file's last price; the step says which. If it doesn't match
+Criptan, type the total value Criptan shows in **Current value**.
 
 ## The import drawer, step by step
 

@@ -307,3 +307,86 @@ test('the transactions page sends the previous period with a date range', functi
             )
         );
 });
+
+describe('the user share', function () {
+    /**
+     * The analysis drawer's spending total for the same filters, as the
+     * summary card's total reads it (expenses are negative there).
+     */
+    function analysisSpendingFor(array $query): int
+    {
+        return -actingAs(test()->user)
+            ->getJson(route('api.transactions.analysis', $query))
+            ->assertSuccessful()
+            ->json('summary.expense');
+    }
+
+    test('the summary adds up each transaction share, as the analysis drawer does', function () {
+        $this->groceries->update(['type' => CategoryType::Expense]);
+
+        summaryTransaction('2025-11-12', -2536, attributes: ['ownership_percentage' => 50]);
+        summaryTransaction('2025-11-12', -1910);
+
+        $query = ['category_ids' => [$this->groceries->id]];
+
+        expect(filterSummaryFor($query))
+            ->count->toBe(2)
+            ->total->toBe(-3178)
+            ->average->toBe(-1589)
+            ->kind->toBe('expense')
+            ->and(analysisSpendingFor($query))->toBe(-3178);
+    });
+
+    test('an account share counts when the transaction has none of its own, a zero share counts nothing', function () {
+        $this->groceries->update(['type' => CategoryType::Expense]);
+        $sharedAccount = Account::factory()->create(['user_id' => $this->user->id, 'ownership_percentage' => 50]);
+
+        summaryTransaction('2025-11-12', -1000, attributes: ['account_id' => $sharedAccount->id]);
+        summaryTransaction('2025-11-12', -3000, attributes: ['account_id' => $sharedAccount->id, 'ownership_percentage' => 100]);
+        summaryTransaction('2025-11-11', -4000, attributes: ['ownership_percentage' => 0]);
+        summaryTransaction('2025-11-11', -600, attributes: ['ownership_percentage' => null]);
+
+        $query = ['category_ids' => [$this->groceries->id]];
+
+        expect(filterSummaryFor($query))
+            ->count->toBe(4)
+            ->total->toBe(-500 - 3000 - 0 - 600)
+            ->average->toBe(-1025)
+            ->kind->toBe('expense')
+            ->and(analysisSpendingFor($query))->toBe(-4100);
+    });
+
+    test('a share in another currency agrees with the analysis drawer', function () {
+        $this->groceries->update(['type' => CategoryType::Expense]);
+        ExchangeRate::factory()->create([
+            'base_currency' => 'eur',
+            'date' => '2025-11-12',
+            'rates' => ['eur' => 1.0, 'usd' => 2.0],
+        ]);
+
+        summaryTransaction('2025-11-12', -8000, 'USD', ['ownership_percentage' => 50]);
+        summaryTransaction('2025-11-12', -2536, attributes: ['ownership_percentage' => 50]);
+
+        $query = ['category_ids' => [$this->groceries->id]];
+
+        expect(filterSummaryFor($query))
+            ->total->toBe(-2000 - 1268)
+            ->and(analysisSpendingFor($query))->toBe(-3268);
+    });
+
+    test('the trend and the previous period add up shares too', function () {
+        summaryTransaction('2025-10-15', -2000, attributes: ['ownership_percentage' => 25]);
+        summaryTransaction('2025-11-15', -4000, attributes: ['ownership_percentage' => 50]);
+
+        $summary = filterSummaryFor([
+            'category_ids' => [$this->groceries->id],
+            'date_from' => '2025-11-01',
+            'date_to' => '2025-11-30',
+        ]);
+
+        expect($summary['total'])->toBe(-2000)
+            ->and($summary['previous']['total'])->toBe(-500)
+            ->and(collect($summary['trend'])->pluck('total', 'month')->only(['2025-10', '2025-11'])->all())
+            ->toBe(['2025-10' => -500, '2025-11' => -2000]);
+    });
+});

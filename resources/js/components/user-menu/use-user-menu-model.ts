@@ -1,8 +1,4 @@
 import { index as adminIndex } from '@/actions/App/Http/Controllers/AdminController';
-import { index as apiTokensIndex } from '@/actions/App/Http/Controllers/Settings/ApiTokenController';
-import { index as fullImportIndex } from '@/actions/App/Http/Controllers/Settings/FullImportController';
-import { index as mcpIndex } from '@/actions/App/Http/Controllers/Settings/McpTokenController';
-import { index as notificationsIndex } from '@/actions/App/Http/Controllers/Settings/NotificationPreferenceController';
 import DiscordIcon from '@/components/icons/DiscordIcon';
 import { usePrivacyMode } from '@/contexts/privacy-mode-context';
 import { useAppearance, type Appearance } from '@/hooks/use-appearance';
@@ -10,8 +6,9 @@ import {
     CHART_COLOR_SCHEMES,
     useChartColorScheme,
 } from '@/hooks/use-chart-color-scheme';
+import { useConnectionsNeedingAction } from '@/hooks/use-connections-needing-action';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
-import { settingsVisibility } from '@/lib/settings-visibility';
+import { useSettingsNav } from '@/hooks/use-settings-nav';
 import { resolveUrl } from '@/lib/utils';
 import {
     getMainNavItems,
@@ -19,12 +16,9 @@ import {
     getOrganizeNavItems,
 } from '@/providers/menu-item-provider';
 import { logout } from '@/routes';
-import { edit as editAccount } from '@/routes/account';
 import { index as progress } from '@/routes/achievements';
 import { edit as editAppearance } from '@/routes/appearance';
 import documentation from '@/routes/documentation';
-import { billing } from '@/routes/settings';
-import { index as connectionsIndex } from '@/routes/settings/connections';
 import {
     type AchievementsProgress,
     type ChartColorScheme,
@@ -35,10 +29,12 @@ import { __ } from '@/utils/i18n';
 import { router, usePage } from '@inertiajs/react';
 import {
     BookOpen,
+    CircleUser,
     Landmark,
     LifeBuoy,
     MessageSquare,
     Shield,
+    Wallet,
     type LucideIcon,
 } from 'lucide-react';
 import { type ComponentType } from 'react';
@@ -59,6 +55,8 @@ export interface UserMenuLink {
     /** Off for heavy pages nobody should load on a hover. */
     prefetch?: boolean;
     meta?: string;
+    /** How many things behind it need the user, e.g. broken connections. */
+    actionRequired?: string;
 }
 
 /** An entry that opens something in place (a dialog) instead of navigating. */
@@ -97,13 +95,13 @@ export interface UserMenuModel {
     isPro: boolean;
     achievements: AchievementsProgress | null;
     progressHref: string;
-    /** The main pages the phone's bottom bar leaves out (Budgets, maybe Accounts). */
+    /** The main pages the phone's bottom bar leaves out (Budgets, maybe Accounts, Connections). */
     money: UserMenuGroup;
     /** The second level, the pages people set up once in a while. */
     organize: UserMenuGroup;
     /** The reader's own pages: profile, plan and billing. */
     account: UserMenuGroup;
-    /** Preferences only: what the app does and connects to. */
+    /** The Settings page's own list, group by group. */
     settingsGroups: UserMenuGroup[];
     helpGroups: UserMenuGroup[];
     /** The theme, with the current one's label for the submenu trigger. */
@@ -120,6 +118,12 @@ export interface UserMenuModel {
     /** Undoes the pointer lock a closing menu can leave on <body>. */
     cleanup: () => void;
 }
+
+/** The settings pages that also sit on the menu's first level. */
+const SHORTCUT_ICONS: Record<string, LucideIcon> = {
+    profile: CircleUser,
+    billing: Wallet,
+};
 
 const DISCORD_URL = 'https://discord.gg/m8hUhx6D9D';
 const FEEDBACK_URL = 'https://whispermoney.userjot.com/';
@@ -162,6 +166,8 @@ export function useUserMenuModel({
     const { isPrivacyModeEnabled, togglePrivacyMode } = usePrivacyMode();
     const { appearance, updateAppearance } = useAppearance();
     const { scheme, saveScheme } = useChartColorScheme();
+    const settingsNav = useSettingsNav();
+    const connectionsNeedingAction = useConnectionsNeedingAction();
     const {
         auth,
         version,
@@ -171,14 +177,6 @@ export function useUserMenuModel({
         locale,
     } = usePage<SharedData>().props;
 
-    const visible = settingsVisibility({
-        subscriptionsEnabled,
-        isDemoAccount: auth.isDemoAccount ?? false,
-        isSharedAccount: auth.isSharedAccount ?? false,
-        // Shared on every page while the Forecast flag is on, so this is the
-        // answer the settings navigation reads.
-        showFullImport: features?.fullImportSettings ?? false,
-    });
     const isPro = auth.hasProPlan;
     const planLabel = subscriptionsEnabled
         ? isPro
@@ -202,7 +200,13 @@ export function useUserMenuModel({
             title: __('Money'),
             entries: getMoreNavItems(
                 getMainNavItems(features, auth.user?.locale ?? locale),
-            ).map(navLink),
+            ).map((item) => ({
+                ...navLink(item),
+                actionRequired:
+                    item.id === 'connections'
+                        ? connectionsNeedingAction?.count
+                        : undefined,
+            })),
         },
         organize: {
             id: 'organize',
@@ -211,74 +215,24 @@ export function useUserMenuModel({
         },
         account: {
             id: 'account',
-            title: __('Account'),
-            entries: [
-                ...(visible.userAccount
-                    ? [link('profile', __('Profile'), editAccount.url())]
-                    : []),
-                ...(visible.managePlan
-                    ? [
-                          link(
-                              'billing',
-                              __('Plan and billing'),
-                              billing.url(),
-                              {
-                                  meta: planLabel ?? undefined,
-                              },
-                          ),
-                      ]
-                    : []),
-            ],
+            title: __('Profile & settings'),
+            entries: settingsNav
+                .flatMap((group) => group.items)
+                .filter((item) => item.id in SHORTCUT_ICONS)
+                .map((item) => ({
+                    ...navLink(item),
+                    icon: SHORTCUT_ICONS[item.id],
+                    meta:
+                        item.id === 'billing'
+                            ? (planLabel ?? undefined)
+                            : undefined,
+                })),
         },
-        settingsGroups: nonEmpty([
-            {
-                id: 'preferences',
-                title: __('Preferences'),
-                entries: [
-                    ...(visible.notifications
-                        ? [
-                              link(
-                                  'notifications',
-                                  __('Notifications'),
-                                  notificationsIndex.url(),
-                              ),
-                          ]
-                        : []),
-                    link(
-                        'connections',
-                        __('Connections'),
-                        connectionsIndex.url(),
-                    ),
-                    ...(visible.fullImport
-                        ? [
-                              link(
-                                  'full-import',
-                                  __('Import from another app'),
-                                  fullImportIndex.url(),
-                              ),
-                          ]
-                        : []),
-                ],
-            },
-            {
-                id: 'integrations',
-                title: __('Integrations'),
-                entries: [
-                    ...(visible.aiConnector
-                        ? [
-                              link(
-                                  'ai-connector',
-                                  __('AI Connector (MCP)'),
-                                  mcpIndex.url(),
-                              ),
-                          ]
-                        : []),
-                    ...(visible.api
-                        ? [link('api', __('API'), apiTokensIndex.url())]
-                        : []),
-                ],
-            },
-        ]),
+        settingsGroups: settingsNav.map(({ id, title, items }) => ({
+            id,
+            title: __(title),
+            entries: items.map(navLink),
+        })),
         helpGroups: [
             {
                 id: 'help',
@@ -299,7 +253,6 @@ export function useUserMenuModel({
                     link('community', __('Community (Discord)'), DISCORD_URL, {
                         icon: DiscordIcon,
                         external: true,
-                        meta: '↗',
                     }),
                 ],
             },
@@ -310,7 +263,6 @@ export function useUserMenuModel({
                     link('feedback', __('Send feedback'), FEEDBACK_URL, {
                         icon: MessageSquare,
                         external: true,
-                        meta: '↗',
                     }),
                     {
                         kind: 'action',

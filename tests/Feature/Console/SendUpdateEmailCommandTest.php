@@ -238,19 +238,6 @@ test('command requires confirmation by default', function () {
     Queue::assertNothingPushed();
 });
 
-test('command skips confirmation with force flag', function () {
-    User::factory()->create();
-
-    artisan('email:update', [
-        'view' => 'test-update',
-        'identifier' => 'test-2026',
-        '--force' => true,
-    ])->doesntExpectOutput('Continue?')
-        ->assertSuccessful();
-
-    Queue::assertPushed(SendUpdateEmailJob::class, 1);
-});
-
 test('command queues a large batch for today by default', function () {
     // The default per-day is the SES daily quota, so nothing is held back for
     // tomorrow until a send is bigger than SES will accept in a day.

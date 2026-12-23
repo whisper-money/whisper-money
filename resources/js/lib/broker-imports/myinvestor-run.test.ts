@@ -105,7 +105,7 @@ describe('MyInvestor runs', () => {
         }));
     });
 
-    it('creates the MyInvestor savings account, imports the movements with their ids, then its daily balances', async () => {
+    it('creates the MyInvestor savings account named by its account number, imports the movements with their ids, then its daily balances', async () => {
         const broker = await cashImport();
         const onAccountCreated = vi.fn();
 
@@ -120,7 +120,7 @@ describe('MyInvestor runs', () => {
 
         expect(postedTo('/settings/accounts')).toEqual([
             {
-                name: 'MyInvestor',
+                name: 'MyInvestor ··0001',
                 type: 'savings',
                 currency_code: 'EUR',
                 bank_id: 'bank-mi',

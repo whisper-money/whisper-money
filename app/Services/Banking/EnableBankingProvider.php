@@ -5,6 +5,7 @@ namespace App\Services\Banking;
 use App\Contracts\BankingProviderInterface;
 use App\Enums\BankingProvider;
 use App\Exceptions\Banking\BankingRequestException;
+use App\Exceptions\Banking\EnableBankingAppAuthenticationException;
 use App\Exceptions\Banking\ExpiredBankingSessionException;
 use App\Exceptions\Banking\InaccessibleBankAccountException;
 use App\Exceptions\Banking\TransientBankingProviderException;
@@ -335,7 +336,7 @@ class EnableBankingProvider implements BankingProviderInterface
         $body = $this->errorBody($e);
 
         return $e->response->status() === 400
-            && ($body['error'] ?? null) === 'ASPSP_ERROR';
+            && ($body['error'] ?? null) === TransientBankingProviderException::BANK_CONNECTOR_FAILURE;
     }
 
     private function isTransientServerError(RequestException $e): bool
@@ -450,19 +451,53 @@ class EnableBankingProvider implements BankingProviderInterface
             ->connectTimeout(5)
             ->withToken($this->generateJwt())
             ->acceptJson()
-            ->throw(function ($response, RequestException $exception) {
+            ->throw(function (Response $response, RequestException $exception): void {
+                // Which endpoint failed tells one bad account apart from a
+                // whole connection or a provider-wide wave.
+                $path = $this->redactedPath($response->effectiveUri()?->getPath());
+
                 Log::log($this->isExpectedProviderOutcome($exception) ? 'warning' : 'error', 'EnableBanking API error', [
                     'status' => $response->status(),
-                    // Which endpoint failed tells one bad account apart from a
-                    // whole connection or a provider-wide wave.
-                    'path' => $this->redactedPath($response->effectiveUri()?->getPath()),
+                    'path' => $path,
                     // Capped like every other body this project logs: an error
                     // body is provider boilerplate today, but nothing guarantees
                     // a bank will not answer with account data on an error status.
                     'body' => Str::limit($response->body(), 500),
                     'exception' => get_class($exception),
                 ]);
+
+                if ($this->isRejectedAppCredentials($exception)) {
+                    throw new EnableBankingAppAuthenticationException($response->status(), $this->operationOf($path), $path, $exception);
+                }
             });
+    }
+
+    /**
+     * Whether Enable Banking refused us rather than the user: a 401 or 403 that
+     * is neither a session the user has to renew nor a bank asking for the user.
+     *
+     * Raised here, in the one place every call goes through, so no endpoint a
+     * sync touches can leak it as a RequestException the job would blame on
+     * the user's credentials. Being thrown from the client, it never reaches
+     * the `catch (RequestException)` ladders below: a new 401/403 case has to
+     * be named here, in `requiresReconnect` or `isPsuActionRequired`.
+     */
+    private function isRejectedAppCredentials(RequestException $e): bool
+    {
+        return in_array($e->response->status(), [401, 403], true)
+            && ! $this->requiresReconnect($e)
+            && ! $this->isPsuActionRequired($e);
+    }
+
+    /**
+     * The operation a redacted path names, in the vocabulary the classified
+     * exceptions already log: `transactions`, `balances`, `details`, `sessions`.
+     */
+    private function operationOf(?string $path): ?string
+    {
+        return collect(explode('/', (string) $path))
+            ->reject(fn (string $segment): bool => $segment === '' || $segment === '{id}')
+            ->last();
     }
 
     /**

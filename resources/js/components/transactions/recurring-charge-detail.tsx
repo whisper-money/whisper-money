@@ -2,6 +2,7 @@ import { update as moveKind } from '@/actions/App/Http/Controllers/Forecast/Fore
 import { RecurringChargeChart } from '@/components/transactions/recurring-charge-chart';
 import {
     ClassifiedByAi,
+    type DismissRecurringCharge,
     frequencyLabel,
     kindLabels,
     type RunRecurringAction,
@@ -24,6 +25,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useLocale } from '@/hooks/use-locale';
 import { useRecurringChargeHistory } from '@/hooks/use-recurring-charge-history';
 import { nextChargeLabel } from '@/lib/recurring-charges';
+import { cn } from '@/lib/utils';
 import {
     type ForecastRecurringCharge,
     type RecurringChargeHistory,
@@ -31,7 +33,7 @@ import {
 } from '@/types/forecast';
 import { formatDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, CircleOff } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 type Kind = NonNullable<ForecastRecurringCharge['kind']>;
@@ -119,10 +121,40 @@ interface KindControlsProps {
     charge: ForecastRecurringCharge;
     busy: boolean;
     run: RunRecurringAction;
+    dismiss: DismissRecurringCharge;
 }
 
-/** Unclassified: "What kind of charge is it?" and two big buttons. */
-function AskKind({ charge, busy, run }: KindControlsProps) {
+/** "Not recurring": quieter than the kinds, so it does not compete with them. */
+function NotRecurringButton({
+    charge,
+    busy,
+    dismiss,
+    size,
+    className,
+}: Omit<KindControlsProps, 'run'> & {
+    size?: 'sm' | 'default';
+    className?: string;
+}) {
+    return (
+        <Button
+            variant="outline"
+            size={size}
+            className={cn('text-muted-foreground', className)}
+            disabled={busy}
+            onClick={() => dismiss(charge)}
+            data-test="recurring-detail-not-recurring"
+        >
+            <CircleOff aria-hidden />
+            {__('Not recurring')}
+        </Button>
+    );
+}
+
+/**
+ * Unclassified: "What kind of charge is it?", two big buttons and a quieter
+ * "Not recurring".
+ */
+function AskKind({ charge, busy, run, dismiss }: KindControlsProps) {
     return (
         <div
             className="flex flex-col gap-3 rounded-xl border bg-muted/40 p-4"
@@ -159,42 +191,60 @@ function AskKind({ charge, busy, run }: KindControlsProps) {
                     );
                 })}
             </div>
+            <NotRecurringButton
+                charge={charge}
+                busy={busy}
+                dismiss={dismiss}
+                className="h-11 md:h-9"
+            />
         </div>
     );
 }
 
-/** Classified: "Charge type [Subscription | Fixed]", to move it over. */
-function SwitchKind({ charge, busy, run }: KindControlsProps) {
+/**
+ * Classified: "Charge type [Subscription | Fixed]", to move it over, and
+ * "Not recurring" under it.
+ */
+function SwitchKind({ charge, busy, run, dismiss }: KindControlsProps) {
     return (
-        <div className="flex items-center justify-between gap-3">
-            <span className="text-[13px] text-muted-foreground">
-                {__('Charge type')}
-            </span>
-            <ToggleGroup
-                type="single"
-                variant="outline"
+        <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+                <span className="text-[13px] text-muted-foreground">
+                    {__('Charge type')}
+                </span>
+                <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    value={charge.kind ?? ''}
+                    disabled={busy}
+                    onValueChange={(next) => {
+                        if (next && next !== charge.kind) {
+                            run(moveKind(), { key: charge.key, kind: next });
+                        }
+                    }}
+                    aria-label={__('Charge type')}
+                    data-test="recurring-detail-switch-kind"
+                >
+                    {kinds.map((kind) => (
+                        <ToggleGroupItem
+                            key={kind}
+                            value={kind}
+                            className="h-11 cursor-pointer px-3.5 text-[13px] aria-checked:bg-muted aria-checked:font-medium md:h-8"
+                            data-test={`recurring-detail-kind-option-${kind}`}
+                        >
+                            {kindLabels[kind].label()}
+                        </ToggleGroupItem>
+                    ))}
+                </ToggleGroup>
+            </div>
+            <NotRecurringButton
+                charge={charge}
+                busy={busy}
+                dismiss={dismiss}
                 size="sm"
-                value={charge.kind ?? ''}
-                disabled={busy}
-                onValueChange={(next) => {
-                    if (next && next !== charge.kind) {
-                        run(moveKind(), { key: charge.key, kind: next });
-                    }
-                }}
-                aria-label={__('Charge type')}
-                data-test="recurring-detail-switch-kind"
-            >
-                {kinds.map((kind) => (
-                    <ToggleGroupItem
-                        key={kind}
-                        value={kind}
-                        className="h-11 cursor-pointer px-3.5 text-[13px] aria-checked:bg-muted aria-checked:font-medium md:h-8"
-                        data-test={`recurring-detail-kind-option-${kind}`}
-                    >
-                        {kindLabels[kind].label()}
-                    </ToggleGroupItem>
-                ))}
-            </ToggleGroup>
+                className="h-11 self-end md:h-8"
+            />
         </div>
     );
 }
@@ -389,6 +439,7 @@ export function RecurringChargeDetail({
     charge,
     busy,
     run,
+    dismiss,
 }: KindControlsProps) {
     const { state, retry } = useRecurringChargeHistory(charge.key);
     const KindControls = charge.kind === null ? AskKind : SwitchKind;
@@ -399,7 +450,12 @@ export function RecurringChargeDetail({
             data-test="recurring-charge-detail"
         >
             <div className="px-6">
-                <KindControls charge={charge} busy={busy} run={run} />
+                <KindControls
+                    charge={charge}
+                    busy={busy}
+                    run={run}
+                    dismiss={dismiss}
+                />
             </div>
             {state.status === 'loading' && <HistorySkeleton />}
             {state.status === 'error' && (

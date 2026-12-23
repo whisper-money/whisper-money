@@ -285,4 +285,52 @@ describe('TransactionListRow', () => {
         expect(onMark).toHaveBeenCalledOnce();
         expect(onOpen).not.toHaveBeenCalled();
     });
+
+    describe('my share', () => {
+        const halfAccount = {
+            id: 'acc-1',
+            name: 'Joint',
+            ownership_percentage: 50,
+        };
+
+        it('reads as a row all yours, without a chip, when nothing is shared', () => {
+            renderRow();
+
+            expect(row()).toHaveTextContent('-€42.50');
+            expect(screen.queryByTestId('transaction-share-chip')).toBeNull();
+        });
+
+        it("shows your part, the account's dashed chip by the account and the total", () => {
+            renderRow({
+                transaction: buildTransaction({
+                    account: halfAccount,
+                } as never),
+            });
+
+            expect(row()).toHaveTextContent(
+                "Mercadona-€21.25Groceries·BJoint50%Your share, from the account's: 50%of €42.50",
+            );
+            const chip = screen.getByTestId('transaction-share-chip');
+            expect(chip.dataset.shareSource).toBe('account');
+            expect(chip.className).toContain('border-dashed');
+        });
+
+        it('fills the chip for a share set on the transaction, even all of it', () => {
+            renderRow({
+                transaction: buildTransaction({
+                    account: halfAccount,
+                    ownership_percentage: 100,
+                } as never),
+            });
+
+            expect(row()).toHaveTextContent('-€42.50');
+            expect(
+                screen.getByTestId('transaction-share-chip').dataset
+                    .shareSource,
+            ).toBe('transaction');
+            expect(
+                screen.getByTestId('transaction-share-total'),
+            ).toHaveTextContent('of €42.50');
+        });
+    });
 });

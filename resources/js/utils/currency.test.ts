@@ -10,10 +10,6 @@ import {
 } from './currency';
 
 describe('formatCurrency', () => {
-    it('formats a basic USD amount', () => {
-        expect(formatCurrency(1000, 'USD', 'en-US')).toBe('$10.00');
-    });
-
     it('formats a USD amount with thousands separator', () => {
         expect(formatCurrency(1234567, 'USD', 'en-US')).toBe('$12,345.67');
     });
@@ -77,14 +73,9 @@ describe('formatCurrency', () => {
         expect(formatCurrency(164545, 'USD', 'en-US')).toBe('$1,645.45');
     });
 
-    it('formats es-ES EUR 4-digit amounts with thousands separator', () => {
-        // In some ICU/CLDR versions, es-ES uses useGrouping:'auto' which omits the thousands
-        // separator for 4-digit numbers (1,000–9,999). We force useGrouping:'always' so that
-        // 1.560,07 € is shown instead of 1560,07 €.
-        const formatted = formatCurrency(156007, 'EUR', 'es-ES');
-        expect(formatted).toContain('1.560');
-    });
-
+    // In some ICU/CLDR versions, es-ES uses useGrouping:'auto' which omits the thousands
+    // separator for 4-digit numbers (1,000–9,999). We force useGrouping:'always' so that
+    // 1.560,07 € is shown instead of 1560,07 €.
     it('formats es-ES EUR amounts between 1,000 and 9,999 with thousands separator', () => {
         const cases = [
             { cents: 156007, expectedInteger: '1.560' },

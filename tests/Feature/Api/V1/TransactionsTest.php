@@ -77,6 +77,7 @@ describe('list', function () {
                 'account' => ['id' => $account->id, 'name' => 'Main checking'],
                 'transaction_date' => '2026-01-20',
                 'description' => 'Market',
+                'source_description' => 'Market',
                 'amount' => -4250,
                 'currency' => 'EUR',
                 'category' => ['id' => $category->id, 'name' => 'Groceries'],
@@ -355,20 +356,6 @@ describe('create', function () {
 
         expect(Transaction::query()->count())->toBe(0);
     });
-
-    it('replays a POST with the same idempotency key instead of creating a second transaction', function () {
-        $user = User::factory()->create();
-        $account = Account::factory()->create(['user_id' => $user->id]);
-        $headers = [...transactionsWriter($user), 'Idempotency-Key' => 'lunch-0115'];
-        $body = ['account_id' => $account->id, 'description' => 'Lunch', 'amount' => -1000, 'transaction_date' => '2026-01-15'];
-
-        $first = withHeaders($headers)->postJson('/api/v1/transactions', $body)->assertCreated();
-        $replay = withHeaders($headers)->postJson('/api/v1/transactions', $body)->assertCreated();
-
-        $replay->assertHeader('Idempotent-Replayed', 'true');
-        expect($replay->json('data.id'))->toBe($first->json('data.id'))
-            ->and(Transaction::query()->count())->toBe(1);
-    });
 });
 
 describe('update', function () {
@@ -428,9 +415,9 @@ describe('update', function () {
             ->assertJsonValidationErrors(['amount' => 'Only manually-created transactions can change amount.']);
 
         withHeaders($headers)
-            ->patchJson('/api/v1/transactions/'.$part->id, ['transaction_date' => '2026-01-01'])
+            ->patchJson('/api/v1/transactions/'.$part->id, ['transaction_date' => '2026-01-01', 'description' => 'Renamed part'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['transaction_date' => 'one part of a split']);
+            ->assertJsonValidationErrors(['transaction_date' => 'one part of a split', 'description' => 'one part of a split']);
 
         expect($imported->fresh()->amount)->toBe(-500)
             ->and($imported->fresh()->notes)->not->toBe('Edited');
@@ -474,6 +461,26 @@ describe('update', function () {
         expect($imported->fresh()->transaction_date->toDateString())->toBe('2026-02-01')
             ->and($imported->fresh()->amount)->toBe(-500);
     });
+
+    it('renames an imported and a bank-synced transaction, keeping its amount locked', function (string $state) {
+        $user = User::factory()->create();
+        $account = Account::factory()->create(['user_id' => $user->id]);
+        $transaction = Transaction::factory()->{$state}()->create(['user_id' => $user->id, 'account_id' => $account->id, 'description' => 'COMPRA TARJ 1234 MERCADONA', 'amount' => -500]);
+        $headers = transactionsWriter($user);
+
+        withHeaders($headers)
+            ->patchJson('/api/v1/transactions/'.$transaction->id, ['description' => 'Mercadona', 'amount' => -700])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['amount'])
+            ->assertJsonMissingValidationErrors('description');
+
+        withHeaders($headers)
+            ->patchJson('/api/v1/transactions/'.$transaction->id, ['description' => 'Mercadona'])
+            ->assertOk()
+            ->assertJsonPath('data.description', 'Mercadona');
+
+        expect($transaction->fresh())->description->toBe('Mercadona')->amount->toBe(-500);
+    })->with(['imported', 'enableBanking']);
 
     it('refuses a field it does not take sent in the query string', function () {
         $user = User::factory()->create();

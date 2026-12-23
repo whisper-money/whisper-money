@@ -11,7 +11,9 @@ use App\Models\Account;
 use App\Models\Bank;
 use App\Models\BankingConnection;
 use App\Services\AccountUserCurrencyService;
+use App\Services\Banking\EnableBankingSessionAccounts;
 use App\Services\Banking\Formatters\AccountNameFormatter;
+use App\Support\BankLogo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -20,7 +22,10 @@ use Inertia\Response;
 
 class ConnectionAccountController extends Controller
 {
-    public function __construct(private BankingProviderInterface $provider) {}
+    public function __construct(
+        private BankingProviderInterface $provider,
+        private EnableBankingSessionAccounts $sessionAccounts,
+    ) {}
 
     public function index(Request $request, BankingConnection $connection): Response
     {
@@ -48,7 +53,7 @@ class ConnectionAccountController extends Controller
 
         $bank = Bank::firstOrCreate(
             ['name' => $connection->aspsp_name, 'user_id' => null],
-            ['name' => $connection->aspsp_name, 'logo' => $connection->aspsp_logo],
+            ['name' => $connection->aspsp_name, 'logo' => BankLogo::acceptedOrNull($connection->aspsp_logo)],
         );
 
         $currentHolder = $connection->accounts()->where('external_account_id', $uid)->first();
@@ -141,7 +146,7 @@ class ConnectionAccountController extends Controller
         }
 
         try {
-            $session = $this->provider->getSession($connection->session_id);
+            $sessionUids = $this->sessionAccounts->uids($connection);
         } catch (\Throwable $e) {
             Log::warning('Failed to refresh EnableBanking session accounts', [
                 'connection_id' => $connection->id,
@@ -158,11 +163,8 @@ class ConnectionAccountController extends Controller
             ->filter()
             ->all();
 
-        $uids = collect($session['accounts_data'] ?? $session['accounts'])
-            ->map(fn ($account) => is_array($account) ? ($account['uid'] ?? null) : $account)
-            ->filter()
+        $uids = collect($sessionUids)
             ->reject(fn (string $uid) => in_array($uid, $knownUids, true))
-            ->unique()
             ->values();
 
         return $uids->map(function (string $uid): ?array {

@@ -1,7 +1,6 @@
 <?php
 
 use App\Features\Forecast;
-use App\Features\RecurringChargesInTransactions;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AchievementController;
 use App\Http\Controllers\Admin\IntegrationRequestController as AdminIntegrationRequestController;
@@ -33,6 +32,7 @@ use App\Http\Controllers\Forecast\ForecastRecurringChargeController;
 use App\Http\Controllers\Forecast\ForecastRecurringKindController;
 use App\Http\Controllers\Forecast\ForecastRecurringViewController;
 use App\Http\Controllers\Forecast\ForecastReviewController;
+use App\Http\Controllers\Forecast\ForecastSimulationController;
 use App\Http\Controllers\Forecast\ForecastSpikeController;
 use App\Http\Controllers\Forecast\ForecastStartOverController;
 use App\Http\Controllers\ForecastAlertSnoozeController;
@@ -256,13 +256,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('progress/uncategorized/snooze', UncategorizedPromptController::class)
             ->name('achievements.uncategorized.snooze');
 
-        // The second Pro offer, seen once after a free user's first import.
-        // Outside the paywall like the snooze above: the dialog is drawn by the
-        // app shell, wherever the user lands.
-        Route::post('subscribe/second-offer/shown', SecondOfferController::class)
+        // The second Pro offer, a row on the transactions list seen once after
+        // a free user's first import. Outside the paywall like the snooze above.
+        Route::get('subscribe/second-offer/backlog', [SecondOfferController::class, 'backlog'])
+            ->name('subscribe.second-offer.backlog');
+        Route::post('subscribe/second-offer/shown', [SecondOfferController::class, 'shown'])
             ->name('subscribe.second-offer.shown');
 
-        // The trial-ending banner, drawn by the app shell like the dialog above.
+        // The trial-ending banner, drawn by the app shell.
         Route::post('trial-banner/dismiss', TrialBannerDismissalController::class)
             ->name('trial-banner.dismiss');
 
@@ -369,25 +370,33 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
         Route::delete('forecast/items/{item}', [ForecastItemController::class, 'destroy'])->name('forecast.items.destroy');
         Route::post('forecast/items/{item}/drift', [ForecastItemDriftController::class, 'store'])->name('forecast.items.drift');
         Route::post('forecast/estimates', [ForecastEstimateController::class, 'store'])->name('forecast.estimates.store');
+        Route::post('forecast/simulation', [ForecastSimulationController::class, 'store'])->name('forecast.simulation.store');
+        Route::post('forecast/simulation/apply', [ForecastSimulationController::class, 'apply'])->name('forecast.simulation.apply');
+        Route::post('forecast/simulation/keep', [ForecastSimulationController::class, 'keep'])->name('forecast.simulation.keep');
+        Route::post('forecast/simulation/items/{item}', [ForecastSimulationController::class, 'storeChange'])->name('forecast.simulation.items.store');
+        Route::post('forecast/simulation/items/{item}/keep', [ForecastSimulationController::class, 'keepChange'])->name('forecast.simulation.items.keep');
+        Route::delete('forecast/simulation', [ForecastSimulationController::class, 'destroy'])->name('forecast.simulation.destroy');
         Route::post('forecast/spikes/{transaction}', [ForecastSpikeController::class, 'store'])->name('forecast.spikes.store');
         Route::patch('forecast/accounts/{account}', [ForecastAccountSettingController::class, 'update'])->name('forecast.accounts.update');
         Route::post('forecast/review', [ForecastReviewController::class, 'store'])->name('forecast.review.store');
         Route::post('forecast/start-over', [ForecastStartOverController::class, 'store'])->name('forecast.start-over');
         Route::post('forecast/alerts/{alert}/snooze', [ForecastAlertSnoozeController::class, 'store'])->name('forecast.alerts.snooze');
     });
-    // Classifying a recurring charge: the Transactions page's panel does it.
+    // The Transactions page's "Recurring charges" panel, open to every
+    // signed-in user: outside the Forecast group on purpose. Its writes are
+    // closed to the demo and press accounts, whose charges everybody shares.
+    // Classifying a recurring charge: the panel does it.
     Route::put('forecast/recurring-charges/kinds', [ForecastRecurringKindController::class, 'update'])
-        ->middleware(EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class))
+        ->middleware('block-shared')
         ->name('forecast.recurring-charges.kinds.update');
     // One charge's last 12 months, loaded when the panel opens it.
     Route::get('forecast/recurring-charges/{key}', [ForecastRecurringChargeController::class, 'show'])
-        ->middleware(EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class))
         ->where('key', '[0-9a-f]{40}')
         ->name('forecast.recurring-charges.show');
 
     // Opening the Transactions page's panel: the charges it shows are seen.
     Route::post('forecast/recurring-charges/views', [ForecastRecurringViewController::class, 'store'])
-        ->middleware(EnsureFeaturesAreActive::using(RecurringChargesInTransactions::class))
+        ->middleware('block-shared')
         ->name('forecast.recurring-charges.views.store');
 
     Route::get('accounts', [AccountController::class, 'index'])->name('accounts.list');

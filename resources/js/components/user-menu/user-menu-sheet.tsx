@@ -57,6 +57,9 @@ function EntryRow({
     entry: UserMenuEntry;
     onNavigate: () => void;
 }) {
+    const actionRequired =
+        entry.kind === 'link' ? entry.actionRequired : undefined;
+
     return (
         <UserMenuEntryElement
             entry={entry}
@@ -66,14 +69,25 @@ function EntryRow({
             {entry.kind === 'link' && entry.description ? (
                 <span className="flex flex-col gap-0.5 py-2">
                     {entry.label}
-                    <span className="text-[13px] text-muted-foreground">
-                        {entry.description}
-                    </span>
+                    {actionRequired ? (
+                        <span className="text-[13px] text-warning">
+                            {__('Action required')}
+                        </span>
+                    ) : (
+                        <span className="text-[13px] text-muted-foreground">
+                            {entry.description}
+                        </span>
+                    )}
                 </span>
             ) : (
                 entry.label
             )}
             <UserMenuEntryMeta entry={entry} className={META_CLASS} />
+            {actionRequired && (
+                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-warning px-1 text-xs font-medium text-warning-foreground tabular-nums">
+                    {actionRequired}
+                </span>
+            )}
         </UserMenuEntryElement>
     );
 }
@@ -227,7 +241,10 @@ function UserMenuSheetBody({
         label: string;
         meta?: string;
     }[] = [
-        { id: 'settings', label: __('Settings') },
+        // Shown by what the shared list holds, not by account type.
+        ...(menu.settingsGroups.length > 0
+            ? [{ id: 'settings' as const, label: __('Settings') }]
+            : []),
         {
             id: 'appearance',
             label: __('Appearance'),
@@ -327,7 +344,7 @@ function UserMenuSheetBody({
                                 onNavigate={close}
                             />
 
-                            {/* Account keeps its group even when a shared
+                            {/* The group stays even when a shared
                                 account has no profile or plan: the
                                 preferences below are in it too. */}
                             <div>

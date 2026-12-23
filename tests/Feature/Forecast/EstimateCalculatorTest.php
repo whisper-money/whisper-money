@@ -209,6 +209,15 @@ it('weighs a shared account by the user\'s share of it', function () {
     expect(estimatesFor($this->user)[$shared->id.'|'.$this->food->id.'|2026-12']->amount)->toBe(5000);
 });
 
+it('weighs a transaction by its own share over its account\'s', function () {
+    $shared = Account::factory()->create(['type' => AccountType::Checking, 'user_id' => $this->user->id, 'currency_code' => 'EUR', 'ownership_percentage' => 50]);
+    foreach (['2026-08-05', '2026-09-05', '2026-10-05'] as $date) {
+        forecastCharge($shared, $date, -40000, 'LUZ', $this->groceries, ['ownership_percentage' => 25]);
+    }
+
+    expect(estimatesFor($this->user)[$shared->id.'|'.$this->food->id.'|2026-12']->amount)->toBe(10000);
+});
+
 it('reads a young account from its first month only', function () {
     $young = Account::factory()->create(['type' => AccountType::Checking, 'user_id' => $this->user->id, 'currency_code' => 'EUR']);
     forecastCharge($young, '2026-10-08', -40000, 'LIDL', $this->groceries);

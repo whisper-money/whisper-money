@@ -5,11 +5,16 @@ namespace App\Services;
 use App\Models\Transaction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /**
- * How many transactions each day holds and what they add up to, for the day
- * headers of the transactions list.
+ * How many transactions each day holds and what the user's share of them adds
+ * up to, for the day headers of the transactions list.
+ *
+ * Each amount is weighed by the user's share of it, the transaction's own
+ * share, else its account's, else all of it ({@see Transaction::OWNED_AMOUNT_SQL}),
+ * as cash flow and the analysis drawer read it. The count stays one per row.
  *
  * Counted over every row the list's filters match, not over the page that was
  * served, so a day cut in two by the pagination shows its whole figure from
@@ -54,10 +59,10 @@ class TransactionDayTotals
      */
     public function forEveryDay(Builder $filtered, string $currency): array
     {
-        $groups = $filtered
+        $groups = $this->joinAccountShares($filtered)
             ->toBase()
             ->select('transactions.transaction_date', 'transactions.currency_code')
-            ->selectRaw('count(*) as transactions_count, sum(transactions.amount) as amount_sum')
+            ->selectRaw('count(*) as transactions_count, sum('.Transaction::OWNED_AMOUNT_SQL.') as amount_sum')
             ->groupBy('transactions.transaction_date', 'transactions.currency_code')
             ->get();
 
@@ -74,6 +79,29 @@ class TransactionDayTotals
                 'total' => $this->convertedTotal($day, $currency, $date),
             ])
             ->all();
+    }
+
+    /**
+     * Join each row's account share under the name {@see Transaction::OWNED_AMOUNT_SQL}
+     * reads it by. The filters leave columns like `user_id` and `currency_code`
+     * unqualified, which a join of the whole accounts table would make
+     * ambiguous, so only the two columns the share needs are joined. Like
+     * {@see Transaction::scopeJoinOwningAccount()}, it ignores the account's
+     * soft-delete scope, so the rows are exactly the ones the list shows.
+     * Joined on a copy, so the caller's query is left as it was handed in.
+     *
+     * @param  Builder<Transaction>  $filtered
+     * @return Builder<Transaction>
+     */
+    private function joinAccountShares(Builder $filtered): Builder
+    {
+        return (clone $filtered)->joinSub(
+            DB::table('accounts')->select('id', 'ownership_percentage'),
+            'accounts',
+            'accounts.id',
+            '=',
+            'transactions.account_id',
+        );
     }
 
     /**

@@ -5,10 +5,8 @@ namespace App\Http\Middleware;
 use App\Enums\AccountType;
 use App\Enums\BankingProvider;
 use App\Features\Forecast;
-use App\Features\RecurringChargesInTransactions;
 use App\Http\Controllers\OnboardingImportLinkController;
 use App\Models\BankingConnection;
-use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Achievements\Catalog;
 use App\Services\Achievements\Challenges;
@@ -35,6 +33,9 @@ class HandleInertiaRequests extends Middleware
 
     /** Enough for the banner to name every bank in practice, bounded on every response. */
     private const BANK_CONNECTION_ISSUES_LIMIT = 10;
+
+    /** The Pennant flags shared with every page as `features`. */
+    private const SHARED_FEATURES = [Forecast::class];
 
     public function __construct(
         private CurrencyOptions $currencyOptions,
@@ -76,7 +77,12 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
-        $showsSecondOffer = $this->memoize(fn (): bool => $this->showsSecondOffer($request, $user));
+
+        // Every flag the pages read, in one lookup before the controller runs,
+        // so a new flag costs no query of its own.
+        if ($user !== null) {
+            Feature::for($user)->loadMissing(self::SHARED_FEATURES);
+        }
 
         return [
             ...parent::share($request),
@@ -107,8 +113,7 @@ class HandleInertiaRequests extends Middleware
             'openBankingEnabled' => (bool) config('services.enablebanking.enabled'),
             'demoCredentials' => $this->demoCredentials($request, $user),
             'subscriptionsEnabled' => config('subscriptions.enabled', false),
-            'showSecondOffer' => $showsSecondOffer,
-            'secondOfferBacklog' => fn (): ?array => $showsSecondOffer() ? $this->uncategorizedBacklog($user) : null,
+            'showSecondOffer' => fn (): bool => $this->showsSecondOffer($request, $user),
             'trialEndingBanner' => fn (): ?array => $this->trialEndingBannerFor($request, $user),
             'aiCategorizationUpsellRate' => (int) config('ai_categorization.upsell_sample_rate'),
             'aiImportMappingEnabled' => $user !== null && $this->aiImportMappingGate->allows($user),
@@ -192,9 +197,10 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * Whether the app shell puts the second offer in front of the user:
-     * only once they are past onboarding and away from the paywall's own
-     * pages, where the dialog would argue with the screen it sits on.
+     * Whether the second offer may be put in front of the user (the
+     * transactions list shows it once they categorize a few movements by
+     * hand): only once they are past onboarding and away from the paywall's
+     * own pages, where it would argue with the screen it sits on.
      */
     private function showsSecondOffer(Request $request, ?User $user): bool
     {
@@ -239,58 +245,6 @@ class HandleInertiaRequests extends Middleware
         }
 
         return $this->trialEndingBanner->for($user);
-    }
-
-    /**
-     * What the second offer argues with: how many of the user's movements still
-     * have no category, and the three latest of them to show by name. Only
-     * read while the offer is on screen, so nobody else pays for the queries.
-     *
-     * @return array{count: int, recent: list<array{id: string, description: string, amount: int, currency_code: string}>}
-     */
-    private function uncategorizedBacklog(User $user): array
-    {
-        $uncategorized = fn () => $user->transactions()->pendingAiCategorization();
-
-        return [
-            'count' => $uncategorized()->count(),
-            'recent' => $uncategorized()
-                ->orderByDesc('transaction_date')
-                ->orderByDesc('created_at')
-                ->limit(3)
-                ->get(['id', 'description', 'amount', 'currency_code'])
-                ->map(fn (Transaction $transaction): array => [
-                    'id' => $transaction->id,
-                    'description' => (string) $transaction->description,
-                    'amount' => $transaction->amount,
-                    'currency_code' => $transaction->currency_code,
-                ])
-                ->all(),
-        ];
-    }
-
-    /**
-     * A closure that runs `$resolve` the first time it is called and hands back
-     * the same answer after that, for a lazy prop another one depends on.
-     *
-     * @template T
-     *
-     * @param  Closure(): T  $resolve
-     * @return Closure(): T
-     */
-    private function memoize(Closure $resolve): Closure
-    {
-        $resolved = false;
-        $value = null;
-
-        return function () use ($resolve, &$resolved, &$value): mixed {
-            if (! $resolved) {
-                $value = $resolve();
-                $resolved = true;
-            }
-
-            return $value;
-        };
     }
 
     /**
@@ -437,34 +391,36 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * The connections that stopped syncing until the user reconnects them, for
-     * the app-wide banner. An Enable Banking connection carries the URL that
-     * restarts its consent at the bank; one through an API-key provider is fixed
-     * by updating its credentials on the connections page, so it carries none.
+     * The connections that stopped syncing until the user acts, for the
+     * app-wide banner (see {@see BankingConnection::requiresUserAction()}). An
+     * Enable Banking connection carries the URL that restarts its consent at
+     * the bank; one through an API-key provider is fixed by updating its
+     * credentials on the connections page, so it carries none.
      *
      * Connections through a provider the user's plan does not include are left
      * out (a lapsed subscription, or the bank aggregator on the latam price):
      * the plan neither syncs nor reconnects them, so the warning would only
      * lead to a paywall the user never asked about.
      *
-     * @return list<array{id: string, aspsp_name: string, provider: string, reason: 'expired'|'error', reconnect_url: string|null}>
+     * @return list<array{id: string, aspsp_name: string, provider: string, reason: string, action: string, reconnect_url: string|null}>
      */
     private function bankConnectionIssuesFor(User $user): array
     {
         return $user->bankingConnections()
-            ->needingReconnect()
+            ->requiringUserAction()
             ->whereNotIn('provider', array_values(array_filter(
                 BankingProvider::cases(),
                 fn (BankingProvider $provider): bool => ! $user->canUseFeature($provider->planFeature()),
             )))
             ->orderBy('aspsp_name')
             ->limit(self::BANK_CONNECTION_ISSUES_LIMIT)
-            ->get(['id', 'aspsp_name', 'provider', 'status', 'valid_until'])
+            ->get(['id', 'aspsp_name', 'provider', 'status', 'valid_until', 'consecutive_sync_failures', 'action_required_reason', 'broken_at', 'updated_at'])
             ->map(fn (BankingConnection $connection): array => [
                 'id' => $connection->id,
                 'aspsp_name' => $connection->aspsp_name,
                 'provider' => $connection->provider->value,
-                'reason' => $connection->isExpired() ? 'expired' : 'error',
+                'reason' => $connection->actionRequiredReason()?->value,
+                'action' => $connection->userAction()->value,
                 'reconnect_url' => $connection->isEnableBanking()
                     ? route('open-banking.reconnect', $connection)
                     : null,
@@ -549,26 +505,21 @@ class HandleInertiaRequests extends Middleware
                 'fullImport' => false,
                 'fullImportSettings' => false,
                 'forecast' => false,
-                'recurringInTransactions' => false,
             ];
         }
 
-        // One query for every flag, however many of them get read below.
-        Feature::for($user)->load([Forecast::class, RecurringChargesInTransactions::class]);
+        $flags = Feature::for($user)->values(self::SHARED_FEATURES);
 
         return [
             'cashflow' => true,
             // Two answers, because Settings keeps the page past the window for
             // as long as an import can still be undone, while starting one is
-            // only offered inside it. The second costs a query once the window
-            // is closed, and only the Settings menu reads it, so only Settings
-            // pages pay for it — and, behind the Forecast flag, every page,
-            // since the reorganised user menu lists the Settings pages too.
+            // only offered inside it. The second costs an indexed query once
+            // the window is closed, on every page: the user menu lists the
+            // Settings pages wherever it is opened.
             'fullImport' => $user->canUseFullImport(),
-            'fullImportSettings' => (request()->is('settings', 'settings/*') || Feature::for($user)->active(Forecast::class))
-                && $user->canSeeFullImportSettings(),
-            'forecast' => Feature::for($user)->active(Forecast::class),
-            'recurringInTransactions' => RecurringChargesInTransactions::activeFor($user),
+            'fullImportSettings' => $user->canSeeFullImportSettings(),
+            'forecast' => $flags[Forecast::class],
         ];
     }
 
