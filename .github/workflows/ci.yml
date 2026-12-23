@@ -846,8 +846,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # The base branch's baseline, for the removed-tests check.
-          fetch-depth: 0
+          # The merge commit and its parents: the first one holds the base
+          # branch's baseline, for the removed-tests check.
+          fetch-depth: 2
 
       - name: Setup PHP & Composer Deps
         uses: ./.github/actions/setup-php-deps
@@ -914,11 +915,14 @@ jobs:
           # records the route with it. Not a real secret.
           STRIPE_WEBHOOK_SECRET: whsec_parity_inventory
 
-      # Tests leave the baseline only through a waiver (rust/README.md).
+      # Tests leave the baseline only through a waiver (rust/README.md). The
+      # base is the commit this run merged the PR into, not the branch as it is
+      # now: another PR merged meanwhile may have added tests to its baseline.
       - name: Baseline Removals
         id: removals
         run: |
-          git show "origin/$BASE_REF:parity/baseline.json" | jq -r '.tests[]' | sort > build/parity/baseline-base.txt
+          git show HEAD^1:parity/baseline.json > build/parity/baseline-base.json
+          jq -r '.tests[]' build/parity/baseline-base.json | sort > build/parity/baseline-base.txt
           jq -r '.tests[]' parity/baseline.json | sort > build/parity/baseline-head.txt
           jq -r 'keys[]' parity/waivers.json | sort > build/parity/waived.txt
           removed=$(comm -23 build/parity/baseline-base.txt build/parity/baseline-head.txt | comm -23 - build/parity/waived.txt)
@@ -927,8 +931,6 @@ jobs:
             echo "$removed"
             echo "failed=true" >> "$GITHUB_OUTPUT"
           fi
-        env:
-          BASE_REF: ${{ github.base_ref }}
 
       # parity/tests.json must match the tests, or the scorecard can't place
       # new ones (they show under "Tests the runs report but … lacks").
