@@ -36,6 +36,30 @@ All of them log to the container's output (`docker logs`). To run a command:
 Mount the PHP app's storage volume at `/app/storage`: it holds the bank logos, the cards, the
 OAuth keys and the Enable Banking key when its path is under it.
 
+## Running a part of it
+
+These are `true` unless set to `false`; the container refuses to start with anything else.
+
+| Variable | With `false` |
+| --- | --- |
+| `RUN_MIGRATIONS` | Never runs `migrate`. It runs `schema:check`, which only reads, and doesn't start when the database lacks a migration the image was built with, naming it. Migrations the image doesn't know are fine. |
+| `RUN_WORKERS` | No queue workers. What the web queues waits until another container's workers take it. |
+| `RUN_SCHEDULER` | No scheduler. |
+
+The server and `inertia-ssr` always run. A container beside a running PHP app, on its database, needs:
+
+```sh
+RUN_MIGRATIONS=false
+RUN_SCHEDULER=false
+DB_QUEUE_PREFIX=beta-
+```
+
+PHP keeps migrating the database and running the schedule. With the prefix, the container's workers
+read only its own jobs, so leave them on: with `RUN_WORKERS=false` too, those jobs never run. Without
+the prefix, PHP's workers take the web's jobs and fail them.
+
+After deploying PHP migrations, the container goes on with the schema it checked when it started.
+
 ## Settings
 
 The variables are the PHP app's. These have to change, and the container refuses to start with
