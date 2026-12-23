@@ -204,7 +204,7 @@ async fn payment_issue(user: &User) -> laravel::Result<Value> {
     if let Some(url) = user
         .payment_awaiting_confirmation()
         .await?
-        .and_then(|invoice| invoice.confirmation_url())
+        .and_then(|invoice| invoice.confirmation_url(None))
     {
         return Ok(json!({ "status": "requires_action", "action_url": url }));
     }

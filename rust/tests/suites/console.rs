@@ -15,6 +15,8 @@ mod drip_commands;
 mod drip_emails;
 #[path = "../drip_parity.rs"]
 mod drip_parity;
+#[path = "../dunning_parity.rs"]
+mod dunning_parity;
 #[path = "../email_verification.rs"]
 mod email_verification;
 #[path = "../inactive_emails.rs"]

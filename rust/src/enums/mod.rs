@@ -11,6 +11,7 @@ mod card;
 mod category;
 mod chart_color_scheme;
 mod drip_email_type;
+mod dunning_step;
 mod exit_survey;
 mod forecast;
 mod import;
@@ -42,6 +43,7 @@ pub use card::{CardFormat, CardTheme};
 pub use category::{CategoryCashflowDirection, CategoryDeletionStrategy, CategorySource, CategoryType, PALETTE};
 pub use chart_color_scheme::ChartColorScheme;
 pub use drip_email_type::DripEmailType;
+pub use dunning_step::DunningStep;
 pub use exit_survey::{
     CancellationOffer, CancellationOutcome, CancellationReason, FreePlanSurveyReason, PaywallGate, UpsellSource,
 };

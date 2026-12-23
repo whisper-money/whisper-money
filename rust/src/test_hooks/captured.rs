@@ -34,8 +34,9 @@ use crate::jobs::banking::{
 use crate::jobs::drip::{
     SendAchievementsEmailJob, SendAiConsentFollowUpEmailJob, SendConnectionExpiringEmailJob, SendFeedbackEmailJob,
     SendImportHelpEmailJob, SendInactiveBankedEmailJob, SendInactiveNoBankEmailJob, SendMonthlySummaryEmailJob,
-    SendMonthlySummaryReminderEmailJob, SendOnboardingReminderEmailJob, SendPaywallFollowUpEmailJob,
-    SendPromoCodeEmailJob, SendWelcomeEmailJob, WarmMonthlySummaryCardsJob,
+    SendMonthlySummaryReminderEmailJob, SendOnboardingReminderEmailJob, SendPaymentActionRequiredEmailJob,
+    SendPaymentFailedEmailJob, SendPaywallFollowUpEmailJob, SendPromoCodeEmailJob, SendWelcomeEmailJob,
+    WarmMonthlySummaryCardsJob,
 };
 use crate::jobs::newsletters::{DispatchNewsletterJob, SendNewsletterJob};
 use crate::jobs::updates::SendUpdateEmailJob;
@@ -57,7 +58,8 @@ use crate::mail::banking::{
 use crate::mail::drip::{
     AchievementsEmail, AiConsentFollowUpEmail, ConnectionExpiringEmail, FeedbackEmail, ImportHelpEmail,
     InactiveBankedEmail, InactiveNoBankEmail, MonthlySummaryEmail, MonthlySummaryReminderEmail,
-    OnboardingReminderEmail, PaywallFollowUpEmail, PromoCodeEmail, WelcomeEmail,
+    OnboardingReminderEmail, PaymentActionRequiredEmail, PaymentFailedEmail, PaywallFollowUpEmail, PromoCodeEmail,
+    WelcomeEmail,
 };
 use crate::mail::updates::UpdateEmail;
 use crate::mail::{
@@ -131,6 +133,8 @@ fn mail(fake: &MailFake) -> Vec<Value> {
         mail_of::<InactiveBankedEmail>(fake),
         mail_of::<UpdateEmail>(fake),
         mail_of::<ConnectionExpiringEmail>(fake),
+        mail_of::<PaymentFailedEmail>(fake),
+        mail_of::<PaymentActionRequiredEmail>(fake),
         mail_of::<MonthlySavingsGoalReminderEmail>(fake),
         mail_of::<NewsletterMail>(fake),
     ]
@@ -176,6 +180,8 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
         jobs_of::<SendInactiveNoBankEmailJob>(fake),
         jobs_of::<SendInactiveBankedEmailJob>(fake),
         jobs_of::<SendConnectionExpiringEmailJob>(fake),
+        jobs_of::<SendPaymentFailedEmailJob>(fake),
+        jobs_of::<SendPaymentActionRequiredEmailJob>(fake),
         jobs_of::<CategorizeUncategorizedTransactionsJob>(fake),
         jobs_of::<CategorizeImportedTransactionsJob>(fake),
         jobs_of::<CategorizeOnboardingTransactionsJob>(fake),

@@ -174,6 +174,15 @@ impl PhpValues {
         self.store.put(&self.key(key), serialized, ttl).await
     }
 
+    /// `Cache::add($key, true, $ttl)`: whether this is the first to claim `key`, in either backend.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the table can't be read or written.
+    pub async fn claim(&self, key: &str, ttl: Duration) -> laravel::Result<bool> {
+        self.store.add(&self.key(key), "b:1;".to_owned(), ttl).await
+    }
+
     fn key(&self, key: &str) -> String {
         format!("{}{key}", self.prefix)
     }

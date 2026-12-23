@@ -290,8 +290,9 @@ the other without a migration:
   Values don't carry over between the backends (PHP `serialize()`s them, Rust writes JSON); locks do.
   A value both backends share goes through `PhpValues`, which keeps PHP's serialization: the
   Stripe price ids under `stripe_price_id:*` that checkout and `email:update` cache for an hour, the
-  `stripe_lookup_keys_by_price_id` map that tells which tier a subscriber pays, cached for a day, and
-  the two figures of the trial-ending banner (`trial-first-charge:*`, `trial-progress:*`).
+  `stripe_lookup_keys_by_price_id` map that tells which tier a subscriber pays, cached for a day,
+  the two figures of the trial-ending banner (`trial-first-charge:*`, `trial-progress:*`), and the
+  Stripe events already announced on Discord (`discord:stripe-event:*`).
   They are shared only while PHP's `CACHE_STORE` is `database` too: on Redis, PHP's
   `stripe:sync-prices` wouldn't clear Rust's map, which could miss a new price for up to a day.
 - **Job middleware** (`src/queue/middleware.rs`), with PHP's lock keys: `RateLimited`
@@ -351,7 +352,7 @@ At the cutover:
    (`docker/supervisor/supervisord.conf`), so jobs keep their `--tries`.
 2. Wait until `SELECT COUNT(*) FROM jobs` is 0. Delayed rows (backoffs, releases, the quiet-hours
    delay of `SendDailyBankTransactionsSyncedEmailJob`, the onboarding drip's up to five days after a
-   sign-up) count: wait for them, or note what they are.
+   sign-up, the first email about a failed payment's ten minutes) count: wait for them, or note what they are.
 3. Retry with PHP's `queue:retry <uuid>` any PHP `failed_jobs` row that should still run, while
    PHP's workers are up (a retried PHP row that a Rust worker picks up fails again), and wait for
    the table to drain again.
@@ -376,6 +377,7 @@ guards as `when` filters. `budgets:generate-periods`, `savings-goals:generate-pe
 without overlapping for 60 minutes),
 `achievements:sweep` (04:30 Madrid), `banking:health --email` (09:30 Madrid), `email:inactive-no-bank` (09:45 Madrid), `email:inactive-banked`
 (09:47 Madrid), `email:connection-expiring` (09:50 Madrid), `email:paywall-follow-up` (10:00 Madrid),
+`email:payment-failed-reminders` (10:05 Madrid),
 `email:ai-consent-follow-up` (10:15 Madrid),
 `stats:daily-report` (09:00 Madrid), `stats:ai-cohort-report` (1st of the month, 09:00 Madrid), `email:user-emails-report` (1st of the month, 09:05
 Madrid), `banking:sync` (every six hours), `banks:check-logos` (weekly), `banking:cancel-free-enablebanking`
@@ -389,7 +391,6 @@ without overlapping) and the two Black Friday `email:update` sends (27 November 
 | Entry (`routes/console.php`) | When (PHP) | Ports with |
 | --- | --- | --- |
 | `email:subscription-resuming` | 09:55 Madrid | D6 |
-| `email:payment-failed-reminders` | 10:05 Madrid | D6 |
 
 PHP's `lastDayOfMonth('18:00')` writes the current month's last day into the expression each time
 `schedule:run` reads the schedule (`0 18 31 * *` in December); Rust's `last_day_of_month("18:00")`

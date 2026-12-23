@@ -5,7 +5,7 @@ use laravel::time::{Dates, Timestamp, ToSpan};
 
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Subscription, User, php_date};
-use crate::services::stripe_payment::billing_payment_url;
+use crate::services::stripe_payment::{billing_payment_url, payment_page_url};
 
 /// A row of `failed_invoices`: a subscription invoice Stripe could not collect, as the dunning
 /// emails and the in-app payment banner need it, kept in step from Stripe's webhooks.
@@ -63,10 +63,16 @@ impl FailedInvoice {
     }
 
     /// The page where the user confirms the payment with their bank, which sends them back to the
-    /// billing settings: `confirmationUrl()`. None without a payment to confirm.
+    /// billing settings, with `return_query` (such as UTM parameters) on their address:
+    /// `confirmationUrl()`. None without a payment to confirm.
     #[must_use]
-    pub fn confirmation_url(&self) -> Option<String> {
-        self.payment_intent_id.as_deref().map(billing_payment_url)
+    pub fn confirmation_url(&self, return_query: Option<&str>) -> Option<String> {
+        let id = self.payment_intent_id.as_deref()?;
+
+        Some(match return_query {
+            Some(query) => payment_page_url(id, &format!("{}?{query}", laravel::url::to("/settings/billing"))),
+            None => billing_payment_url(id),
+        })
     }
 }
 

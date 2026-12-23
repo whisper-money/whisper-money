@@ -82,6 +82,9 @@ fn schedule(schedule: &mut Schedule) {
     // @parity schedule:email:paywall-follow-up
     in_timezone(schedule.command("email:paywall-follow-up"), "0 10 * * *", MADRID);
 
+    // @parity schedule:email:payment-failed-reminders
+    in_timezone(schedule.command("email:payment-failed-reminders"), "5 10 * * *", MADRID);
+
     // @parity schedule:email:ai-consent-follow-up
     in_timezone(schedule.command("email:ai-consent-follow-up"), "15 10 * * *", MADRID);
 
