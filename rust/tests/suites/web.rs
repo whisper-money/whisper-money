@@ -151,6 +151,8 @@ mod users;
 mod validation_messages_parity;
 #[path = "../vite_tags.rs"]
 mod vite_tags;
+#[path = "../web_middleware_parity.rs"]
+mod web_middleware_parity;
 #[path = "../widget_data_parity.rs"]
 mod widget_data_parity;
 #[path = "../widget_manifests_parity.rs"]

@@ -14,6 +14,7 @@ use crate::http::auth_entry_point::{HOME, redirect_to_intended_or};
 use crate::http::middleware::{CONFIRMED_AT, current_language, seconds_since_confirmed};
 use crate::locale::Translations;
 use crate::models::User;
+use crate::support::timebox;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -41,10 +42,13 @@ pub async fn store(
     input: ValidRequest<Confirmation>,
 ) -> laravel::Result<Response> {
     let (form, request) = input.into_parts();
-    let confirmed = match &form.password {
-        Some(password) => hash::check(password, &user.password).await,
-        None => false,
+    let check = async {
+        Ok(match &form.password {
+            Some(password) => hash::check(password, &user.password).await,
+            None => false,
+        })
     };
+    let confirmed = timebox::call(check, |confirmed| *confirmed).await?;
 
     if !confirmed {
         let message = Translations::of(&current_language()).get("The provided password was incorrect.");

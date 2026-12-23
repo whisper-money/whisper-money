@@ -1,84 +1,105 @@
+use std::time::Duration;
+
 use laravel::http::{Middleware, Next};
 use laravel::prelude::*;
-use laravel::rate_limit::{Limit, Quota};
+use md5::Md5;
+use sha1::{Digest, Sha1};
 
-use super::auth::request_signature;
-use crate::support::rate_limiter;
+use crate::http::api_v1::TOO_MANY_ATTEMPTS;
+use crate::http::current_user;
+use crate::support::rate_limiter::{self, Hit};
 
 const REMAINING: &str = "x-ratelimit-remaining";
 
-/// The framework's `Throttle`, except that a request the cache can't count goes through, as every
-/// limiter's does in PHP ([`rate_limiter`]), where the framework answers a `500`. A signed-in user
-/// has a count of their own, and a guest their IP address's, unless [`by`](Self::by) names another.
+/// Laravel's `throttle` middleware (`ThrottleRequests`), counting in PHP's fixed window under PHP's
+/// keys. The framework's own refills a token bucket, and answers a `500` when the cache fails, where
+/// this lets the request through ([`rate_limiter`]).
+///
+/// Without a [`name`](Self::named) it is a `throttle:<max>,<minutes>`: as in PHP, all of those add to
+/// one count for each signed-in user, or each IP address for a guest, whatever the route and the
+/// maximum. A named one has a count of its own for each key.
+// @parity middleware:alias:throttle
 #[derive(Debug, Clone)]
 pub struct Throttle {
-    limit: Limit,
-    bucket: String,
+    max: u32,
+    decay: Duration,
     key: Option<String>,
 }
 
 impl Throttle {
-    /// Limits equal to each other share each client's count, unless they name a
-    /// [`bucket`](Self::bucket).
     #[must_use]
-    pub fn per_minute(max: u32) -> Self {
-        Self::new(Limit::per_minute(max), format!("{max}/minute"))
+    pub const fn per_minute(max: u32) -> Self {
+        Self::new(max, 60)
     }
 
     #[must_use]
-    pub fn per_hour(max: u32) -> Self {
-        Self::new(Limit::per_hour(max), format!("{max}/hour"))
+    pub const fn per_hour(max: u32) -> Self {
+        Self::new(max, 3600)
     }
 
-    const fn new(limit: Limit, bucket: String) -> Self {
+    const fn new(max: u32, seconds: u64) -> Self {
         Self {
-            limit,
-            bucket,
+            max,
+            decay: Duration::from_secs(seconds),
             key: None,
         }
     }
 
+    /// `RateLimiter::for($name, …->by($key))`.
     #[must_use]
-    pub fn bucket(mut self, bucket: &str) -> Self {
-        bucket.clone_into(&mut self.bucket);
+    pub fn named(mut self, name: &str, key: &str) -> Self {
+        self.key = Some(hex::encode(Md5::digest(format!("{name}{key}"))));
         self
     }
 
-    #[must_use]
-    pub fn by(mut self, key: String) -> Self {
-        self.key = Some(key);
-        self
+    /// Counts the request: what is left of the limit, or how long until it can be made again.
+    pub async fn attempt(&self, request: &Request) -> laravel::Result<Hit> {
+        let key = match &self.key {
+            Some(key) => key.clone(),
+            None => request_signature(request).await?,
+        };
+
+        Ok(rate_limiter::attempt(&key, u64::from(self.max), self.decay).await)
+    }
+
+    /// Tells the client what is left, unless an inner throttle already reported less.
+    pub fn report(&self, response: Response, remaining: u64) -> Response {
+        let reported = response
+            .headers()
+            .get(REMAINING)
+            .and_then(|value| value.to_str().ok()?.parse::<u64>().ok());
+        if reported.is_some_and(|reported| reported <= remaining) {
+            return response;
+        }
+
+        response
+            .with_header("x-ratelimit-limit", self.max.to_string())
+            .with_header(REMAINING, remaining.to_string())
     }
 }
 
 impl Middleware for Throttle {
     async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
-        let client = match &self.key {
-            Some(key) => key.clone(),
-            None => request_signature(&request).await?,
-        };
-        let quota = rate_limiter::take_slot(&format!("throttle|{}|{client}", self.bucket), self.limit).await?;
-
-        let response = next.run(request).await;
-
-        Ok(match quota {
-            Some(quota) => with_quota(response, quota),
-            None => response,
-        })
+        match self.attempt(&request).await? {
+            Hit::Allowed { remaining } => Ok(self.report(next.run(request).await, remaining)),
+            Hit::Throttled { retry_after, reset_at } => {
+                Err(laravel::abort_with(StatusCode::TOO_MANY_REQUESTS, TOO_MANY_ATTEMPTS)
+                    .with_header("x-ratelimit-limit", self.max.to_string())
+                    .with_header(REMAINING, "0")
+                    .with_header("retry-after", retry_after.to_string())
+                    .with_header("x-ratelimit-reset", reset_at.to_string()))
+            }
+        }
     }
 }
 
-/// Tells the client what is left, unless an inner throttle already reported less.
-fn with_quota(response: Response, quota: Quota) -> Response {
-    let reported = response
-        .headers()
-        .get(REMAINING)
-        .and_then(|value| value.to_str().ok()?.parse::<u32>().ok());
-    if reported.is_some_and(|reported| reported <= quota.remaining()) {
-        return response;
-    }
+/// Who an unnamed limit counts for (`resolveRequestSignature`): the signed-in user, or the IP address
+/// of a guest, after the domain no route has.
+async fn request_signature(request: &Request) -> laravel::Result<String> {
+    let client = match current_user(request).await? {
+        Some(user) => user.id.to_string(),
+        None => format!("|{}", request.ip()),
+    };
 
-    response
-        .with_header("x-ratelimit-limit", quota.limit().to_string())
-        .with_header(REMAINING, quota.remaining().to_string())
+    Ok(hex::encode(Sha1::digest(client)))
 }

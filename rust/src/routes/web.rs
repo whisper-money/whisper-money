@@ -23,9 +23,9 @@ use crate::http::middleware::{
     handle_appearance, hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_banking_connections,
     hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels, hide_deleted_savings_goals,
     hide_deleted_transactions, redirect_if_authenticated, require_password, run_to_the_end, set_locale,
-    set_sentry_user, throttle_api, throttle_converted_amounts, throttle_import_column_suggestions, throttle_login,
-    throttle_onboarding_import_link, throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
-    throttle_widget_errors, throttle_widget_state, track_last_active_at,
+    set_sentry_user, throttle_import_column_suggestions, throttle_login, throttle_onboarding_import_link,
+    throttle_password_confirmation, throttle_transaction_export, throttle_two_factor, throttle_widget_errors,
+    throttle_widget_state, track_last_active_at,
 };
 
 /// The middleware every page of the app itself sits behind, `['auth', 'verified', 'onboarded',
@@ -771,7 +771,7 @@ pub fn routes(route: &mut Router) {
     route
         .prefix("/api")
         .middleware(authenticate)
-        .middleware(throttle_api)
+        .middleware(Throttle::per_minute(300))
         .group(|route| {
             route.get("/exchange-rate", exchange_rate::show);
             route.get("/import/data", import_data::index);
@@ -790,7 +790,7 @@ pub fn routes(route: &mut Router) {
             });
             route
                 .post("/converted-amounts", converted_amounts::store)
-                .middleware(throttle_converted_amounts);
+                .middleware(Throttle::per_minute(30));
 
             route.get("/sync/transactions", transaction_sync::index);
 
