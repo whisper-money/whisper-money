@@ -14,10 +14,12 @@ use laravel::validation::{InvalidInput, Sometimes};
 use serde_json::Value;
 
 use crate::rules::strict_day;
+use crate::support::money::php_float_string;
 use crate::support::php_time;
 
 /// The request's input as PHP's `$request->all()` sees it: the body's fields, then the query
 /// string's, a body field winning over a query parameter of the same name.
+#[derive(Clone)]
 pub struct ApiInput {
     fields: IndexMap<String, Value>,
 }
@@ -345,6 +347,7 @@ pub fn uuid_value(value: &Value) -> Option<laravel::str::Uuid> {
 pub fn php_string(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
+        Value::Number(number) if number.is_f64() => php_float_string(number.as_f64().unwrap_or_default()),
         Value::Number(number) => number.to_string(),
         Value::Bool(true) => "1".to_owned(),
         Value::Bool(false) | Value::Null | Value::Array(_) | Value::Object(_) => String::new(),
@@ -521,6 +524,7 @@ impl<'a> Validator<'a> {
     fn attribute(&mut self, field: &str, value: Option<&Value>, siblings: &[&Value], rules: &[Rule<'_>]) {
         let shown = displayable(field);
         let present = value.is_some();
+        let blank = value.is_some_and(is_blank);
         let bail = rules.iter().any(|rule| matches!(rule, Rule::Bail));
         let sometimes = rules.iter().any(|rule| matches!(rule, Rule::Sometimes));
         let nullable = rules.iter().any(|rule| matches!(rule, Rule::Nullable));
@@ -532,7 +536,7 @@ impl<'a> Validator<'a> {
 
         for rule in rules {
             let implicit = rule.is_implicit();
-            if !implicit && (!present || (nullable && value.is_some_and(Value::is_null))) {
+            if !implicit && (!present || blank || (nullable && value.is_some_and(Value::is_null))) {
                 continue;
             }
             if matches!(rule, Rule::Exists(_)) && self.errors.contains_key(field) {
@@ -1076,11 +1080,19 @@ pub fn formatted_day(value: &Value) -> Option<Date> {
     overflowing_ymd(text).or_else(|| lenient_day(value))
 }
 
+/// Text with nothing in it (`presentOrRuleIsImplicit`), which only an implicit rule refuses. The API
+/// never sees one, its middleware reads it as null; an MCP tool does.
+fn is_blank(value: &Value) -> bool {
+    value.as_str().is_some_and(|text| text.trim().is_empty())
+}
+
 /// `after_or_equal:from` on a field with `date_format:Y-m-d`: the `from` sent, read the same way.
-/// With no `from` there is nothing to be after.
+/// With no `from` there is nothing to be after; an empty one reads as this moment, and `to` is a
+/// midnight, so it must be a later day.
 pub fn on_or_after_from(to: &Value, from: Option<&Value>) -> Option<String> {
     let fits = match from.filter(|from| !from.is_null()) {
         None => to.is_string() || to.is_number(),
+        Some(from) if is_blank(from) => formatted_day(to).is_some_and(|to| to > laravel::now().date()),
         Some(from) => {
             (to.is_string() || to.is_number())
                 && formatted_day(to)

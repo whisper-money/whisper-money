@@ -145,6 +145,9 @@ traffic must stay on PHP until they are all here.**
 `tests/mcp_parity.rs` replays the random messages PHP answered (`tests/fixtures/mcp-by-php.php`
 writes them), whole and spoiled, of both protocol generations. A tool ported goes in the generator's
 `$ported` list.
+`tests/mcp_read_tools_parity.rs` does the same with the tools that work out a figure, over whole
+random accounts (`tests/fixtures/mcp-read-tools-by-php.php`). They share their services with the web
+screens and `/api/v1`, and only `get_forecast` needs the user's `Forecast` flag.
 
 ## Exchange rates
 

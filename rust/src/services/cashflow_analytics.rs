@@ -1,8 +1,6 @@
 //! `App\Services\CashflowAnalyticsService`: the cashflow screen's figures for one user's whole
 //! account. The summary of a period against the one before it, the sankey of where the money came
 //! from and went, the monthly trend and the per-category breakdown.
-//!
-//! Partial: `forRange` (the public API and the `get_cashflow` MCP tool, D7 and D9) is not ported.
 
 use std::collections::HashMap;
 
@@ -59,6 +57,22 @@ impl Row {
     fn key(&self) -> (Option<Uuid>, bool) {
         (self.category_id, self.is_direct)
     }
+}
+
+/// The summary, the sankey and the trend of the whole months the period touches, as the public API
+/// and the MCP read them (`forRange`): `{summary, sankey, trend: {data}}`.
+///
+/// # Errors
+///
+/// Fails when the transactions, budgets or exchange rates can't be read.
+pub async fn for_range(user: &User, period: Period) -> laravel::Result<Value> {
+    let (first, last) = (period.from.date().first_of_month(), period.to.date().last_of_month());
+
+    Ok(json!({
+        "summary": summary(user, period).await?,
+        "sankey": sankey(user, period, None, None).await?,
+        "trend": { "data": trend(user, first, last, None).await? },
+    }))
 }
 
 /// The period's summary next to the previous one's (`summary`). Both carry the expense split by

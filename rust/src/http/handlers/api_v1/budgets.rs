@@ -303,7 +303,7 @@ fn php_array_has_items(value: Option<&Value>) -> bool {
 
 /// What a budget tracks: the categories or labels its pivot table links.
 #[derive(Clone, Copy)]
-enum Tracked {
+pub(crate) enum Tracked {
     Categories,
     Labels,
 }
@@ -329,13 +329,6 @@ fn resource(
     labels: &[TrackedRow],
     period: Option<&Value>,
 ) -> Value {
-    let of_budget = |rows: &[TrackedRow]| -> Vec<Value> {
-        rows.iter()
-            .filter(|row| row.pivot_budget_id == budget.id)
-            .map(|row| json!({ "id": row.id, "name": row.name }))
-            .collect()
-    };
-
     json!({
         "id": budget.id,
         "name": budget.name,
@@ -344,8 +337,8 @@ fn resource(
         "rollover_type": super::enum_value(budget.rollover_type),
         "expense_type": super::enum_value(budget.expense_type),
         "is_catch_all": budget.is_catch_all,
-        "categories": of_budget(categories),
-        "labels": of_budget(labels),
+        "categories": tracked_by(budget, categories),
+        "labels": tracked_by(budget, labels),
         "currency": user.currency_code,
         "current_period": period,
         "archived_at": budget.archived_at.map(php_date::iso8601),
@@ -354,10 +347,18 @@ fn resource(
     })
 }
 
+/// The budget's own among the categories or labels read, as every row shows them.
+pub(crate) fn tracked_by(budget: &Budget, rows: &[TrackedRow]) -> Vec<Value> {
+    rows.iter()
+        .filter(|row| row.pivot_budget_id == budget.id)
+        .map(|row| json!({ "id": row.id, "name": row.name }))
+        .collect()
+}
+
 /// A category or label a budget tracks, as the eager load of `categories:id,name` reads it. The
 /// query also selects the pivot's other key, unread, so it is PHP's to the column.
 #[derive(FromRow)]
-struct TrackedRow {
+pub(crate) struct TrackedRow {
     id: Uuid,
     name: String,
     pivot_budget_id: Uuid,
@@ -367,7 +368,7 @@ struct TrackedRow {
 /// of `categories:id,name` (or `labels:id,name`) runs. PHP shows them in the order the database
 /// hands them back, which follows the plan MySQL picks for that query: the same columns keep the
 /// same plan, so don't trim them or add an order.
-async fn tracked(budget_ids: &[Uuid], kind: Tracked) -> laravel::Result<Vec<TrackedRow>> {
+pub(crate) async fn tracked(budget_ids: &[Uuid], kind: Tracked) -> laravel::Result<Vec<TrackedRow>> {
     if budget_ids.is_empty() {
         return Ok(Vec::new());
     }
@@ -411,7 +412,7 @@ async fn tracked(budget_ids: &[Uuid], kind: Tracked) -> laravel::Result<Vec<Trac
 
 /// Each budget's period in progress (`currentPeriods`: the periods covering the owner's today,
 /// latest start first), as `BudgetPeriodResource` shows it.
-async fn current_periods(user: &User, budget_ids: &[Uuid]) -> laravel::Result<HashMap<Uuid, Value>> {
+pub(crate) async fn current_periods(user: &User, budget_ids: &[Uuid]) -> laravel::Result<HashMap<Uuid, Value>> {
     if budget_ids.is_empty() {
         return Ok(HashMap::new());
     }

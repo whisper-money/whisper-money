@@ -4,17 +4,13 @@
 use serde_json::{Map, Value, json};
 
 use crate::http::handlers::api_v1::enum_value;
-use crate::mcp::tool::{Tool, ToolCall};
+use crate::mcp::tool::{READ, Tool, ToolCall};
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, AutomationRule, Category, Label, User, php_date};
 use crate::services::achievements::progress;
 use crate::services::credit_cards::CreditCardStatements;
 use crate::space_resolver::owned_in_space;
 use crate::support::php_value;
-
-fn no_arguments() -> Value {
-    json!({})
-}
 
 fn space_argument() -> Value {
     json!({
@@ -29,9 +25,8 @@ fn space_argument() -> Value {
 pub static SPACES: Tool = Tool {
     name: "list_spaces",
     description: "List the spaces the user can access (personal and shared). Pass a space id to the other tools' `space` argument to query a specific one.",
-    read_only: true,
-    arguments: no_arguments,
     respond: |call| Box::pin(spaces(call)),
+    ..READ
 };
 
 async fn spaces(call: ToolCall) -> laravel::Result<Value> {
@@ -57,9 +52,9 @@ async fn spaces(call: ToolCall) -> laravel::Result<Value> {
 pub static ACCOUNTS: Tool = Tool {
     name: "list_accounts",
     description: "List the user's accounts in a space and whether each is bank-connected. Bookkeeping records only: no tool moves money between them or to anyone; the user does that at their bank.",
-    read_only: true,
     arguments: space_argument,
     respond: |call| Box::pin(accounts(call)),
+    ..READ
 };
 
 async fn accounts(mut call: ToolCall) -> laravel::Result<Value> {
@@ -104,9 +99,9 @@ async fn account_row(account: &Account, user: &User) -> laravel::Result<Value> {
 pub static CATEGORIES: Tool = Tool {
     name: "list_categories",
     description: "List the user's categories in a space. Categories form a tree via parent_id; use the ids to filter search_transactions or spending_by_category.",
-    read_only: true,
     arguments: space_argument,
     respond: |call| Box::pin(categories(call)),
+    ..READ
 };
 
 async fn categories(mut call: ToolCall) -> laravel::Result<Value> {
@@ -135,9 +130,9 @@ async fn categories(mut call: ToolCall) -> laravel::Result<Value> {
 pub static LABELS: Tool = Tool {
     name: "list_labels",
     description: "List the user's labels in a space. Use the ids with label_transaction or rule actions. Archived ones are listed and flagged: they work in filters but cannot be newly assigned.",
-    read_only: true,
     arguments: space_argument,
     respond: |call| Box::pin(labels(call)),
+    ..READ
 };
 
 async fn labels(mut call: ToolCall) -> laravel::Result<Value> {
@@ -166,9 +161,9 @@ async fn labels(mut call: ToolCall) -> laravel::Result<Value> {
 pub static AUTOMATION_RULES: Tool = Tool {
     name: "list_automation_rules",
     description: "List the user's automation rules in a space, lowest priority number first. Use the ids with update_automation_rule, delete_automation_rule and apply_automation_rule.",
-    read_only: true,
     arguments: space_argument,
     respond: |call| Box::pin(automation_rules(call)),
+    ..READ
 };
 
 async fn automation_rules(mut call: ToolCall) -> laravel::Result<Value> {
@@ -213,7 +208,6 @@ fn automation_rule_row(rule: &AutomationRule) -> Value {
 pub static ACHIEVEMENTS: Tool = Tool {
     name: "list_achievements",
     description: "List the user's medals: the ones earned, the next rung to aim at on each track with how far along they are, and the ones beyond it, which stay nameless. Plus the unlocked count and saving streak.",
-    read_only: true,
-    arguments: no_arguments,
     respond: |call| Box::pin(async move { progress::for_user(&call.user).await }),
+    ..READ
 };

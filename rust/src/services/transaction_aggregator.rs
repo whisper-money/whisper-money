@@ -10,7 +10,7 @@ use laravel::str::Uuid;
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 use laravel::validation::InvalidInput;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, Label, Space, Transaction, User};
@@ -83,22 +83,6 @@ const DIMENSION_COLUMNS: [(&str, &[(&str, &str)]); 8] = [
     ("type", &[("type", TYPE_SQL)]),
 ];
 
-/// The columns a bucket may have besides its metrics, in the order the resource writes them.
-const BUCKET_COLUMNS: [&str; 12] = [
-    "day",
-    "week",
-    "month",
-    "year",
-    "category_id",
-    "category_name",
-    "label_id",
-    "label_name",
-    "account_id",
-    "account_name",
-    "type",
-    "currency",
-];
-
 /// What to add up, already validated with every id the caller's own in the space.
 #[derive(Default)]
 pub struct Parameters {
@@ -167,6 +151,22 @@ impl BucketRow {
     }
 }
 
+/// The columns a bucket may have besides its metrics, in the order the API writes them.
+pub const BUCKET_COLUMNS: [&str; 12] = [
+    "day",
+    "week",
+    "month",
+    "year",
+    "category_id",
+    "category_name",
+    "label_id",
+    "label_name",
+    "account_id",
+    "account_name",
+    "type",
+    "currency",
+];
+
 /// A bucket: its columns (the dimensions', then `currency`) and metrics, in the order the
 /// dimensions and metrics were asked for.
 type Bucket = IndexMap<String, Value>;
@@ -209,7 +209,7 @@ pub async fn aggregate(user: &User, space: &Space, parameters: &Parameters) -> l
         "metrics": metrics,
         "from": parameters.from.to_string(),
         "to": parameters.to.to_string(),
-        "buckets": buckets.iter().map(shown).collect::<Vec<_>>(),
+        "buckets": buckets,
     }))
 }
 
@@ -477,17 +477,4 @@ fn too_many_buckets() -> laravel::Error {
     );
 
     refusal.into()
-}
-
-/// `AggregateBucketResource`: the columns the bucket has, in a fixed order.
-// @parity api-resource:App\Http\Resources\V1\AggregateBucketResource
-fn shown(bucket: &Bucket) -> Value {
-    let mut shown = Map::new();
-    for column in BUCKET_COLUMNS.iter().chain(METRICS.iter()) {
-        if let Some(value) = bucket.get(*column) {
-            shown.insert((*column).to_owned(), value.clone());
-        }
-    }
-
-    Value::Object(shown)
 }

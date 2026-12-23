@@ -243,7 +243,7 @@ pub async fn destroy(
 
 /// One label a transaction carries, as `TransactionResource` shows it.
 #[derive(FromRow)]
-struct CarriedLabel {
+pub(crate) struct CarriedLabel {
     id: Uuid,
     name: String,
     pivot_transaction_id: Uuid,
@@ -254,7 +254,7 @@ struct CarriedLabel {
 /// Which columns of a label PHP reads, which decides the plan MySQL picks and so the order the
 /// labels come back in.
 #[derive(Clone, Copy)]
-enum LabelColumns {
+pub(crate) enum LabelColumns {
     /// The eager load of `labels:id,name`, for a list or a single transaction.
     Shown,
     /// `$transaction->load('labels')`, every column, as a split loads each part's labels.
@@ -269,7 +269,7 @@ enum LabelColumns {
 /// # Errors
 ///
 /// Fails when the labels can't be read.
-async fn carried_labels(ids: &[Uuid], columns: LabelColumns) -> laravel::Result<Vec<CarriedLabel>> {
+pub(crate) async fn carried_labels(ids: &[Uuid], columns: LabelColumns) -> laravel::Result<Vec<CarriedLabel>> {
     if ids.is_empty() {
         return Ok(Vec::new());
     }
@@ -298,6 +298,15 @@ async fn carried_labels(ids: &[Uuid], columns: LabelColumns) -> laravel::Result<
         .await
 }
 
+/// The transaction's own labels among those read, as every row shows them.
+pub(crate) fn labels_of(transaction: &Transaction, carried: &[CarriedLabel]) -> Vec<Value> {
+    carried
+        .iter()
+        .filter(|label| label.pivot_transaction_id == transaction.id)
+        .map(|label| json!({ "id": label.id, "name": label.name }))
+        .collect()
+}
+
 /// `TransactionResource`, with the labels [`carried_labels`] read.
 // @parity api-resource:App\Http\Resources\V1\TransactionResource
 fn resource(transaction: &Transaction, carried: &[CarriedLabel]) -> Value {
@@ -306,12 +315,6 @@ fn resource(transaction: &Transaction, carried: &[CarriedLabel]) -> Value {
         .try_loaded()
         .filter(|account| account.deleted_at.is_none());
     let category = transaction.category.try_loaded().and_then(Option::as_ref);
-    let labels: Vec<Value> = carried
-        .iter()
-        .filter(|label| label.pivot_transaction_id == transaction.id)
-        .map(|label| json!({ "id": label.id, "name": label.name }))
-        .collect();
-
     json!({
         "id": transaction.id,
         "space_id": transaction.space_id,
@@ -322,7 +325,7 @@ fn resource(transaction: &Transaction, carried: &[CarriedLabel]) -> Value {
         "currency": transaction.currency_code,
         "category": category.map(|category| json!({ "id": category.id, "name": category.name })),
         "category_source": transaction.category_source.map(enum_value),
-        "labels": labels,
+        "labels": labels_of(transaction, carried),
         "source": enum_value(transaction.source),
         "creditor_name": transaction.creditor_name,
         "debtor_name": transaction.debtor_name,
@@ -333,7 +336,7 @@ fn resource(transaction: &Transaction, carried: &[CarriedLabel]) -> Value {
 }
 
 /// The relations [`resource`] reads besides the labels (`TransactionResource::Relations`).
-pub(super) fn with_resource_relations(query: laravel::db::Builder<Transaction>) -> laravel::db::Builder<Transaction> {
+pub(crate) fn with_resource_relations(query: laravel::db::Builder<Transaction>) -> laravel::db::Builder<Transaction> {
     query.with((Transaction::account, Transaction::category))
 }
 
@@ -373,7 +376,7 @@ fn rows_in_order<'a>(rows: &'a [Transaction], ids: &'a [Uuid]) -> impl Iterator<
     ids.iter().filter_map(|id| rows.iter().find(|row| row.id == *id))
 }
 
-fn date_rules() -> [Rule<'static>; 3] {
+pub(crate) fn date_rules() -> [Rule<'static>; 3] {
     [
         Rule::Sometimes,
         Rule::Check(&input::date),
@@ -382,13 +385,13 @@ fn date_rules() -> [Rule<'static>; 3] {
 }
 
 /// `TransactionSearch::query`'s filters, already validated.
-fn search(input: &ApiInput) -> Condition {
+pub(crate) fn search(input: &ApiInput) -> Condition {
     let text = |field: &str| input.get(field).map(php_string).filter(|text| !text.is_empty());
     // `Transaction::dateBound`: the day `Carbon::parse` reads, compared by MySQL as a string. One
     // MySQL doesn't read as a date (a year past 9999) matches no row: MySQL warns and the
     // comparison is false, as it is the first time a prepared statement runs with it (`None`).
     let bound = |field: &str| {
-        text(field).map(|sent| {
+        text(field).filter(|sent| !sent.trim().is_empty()).map(|sent| {
             let day =
                 php_time::carbon_parse(&sent, laravel::now().timestamp()).map_or(sent, |moment| moment.date_string());
             mysql_date::stored(&day).is_some().then_some(day)

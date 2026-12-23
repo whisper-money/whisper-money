@@ -10525,5 +10525,180 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/cancellation_parity.rs; the responses, requests and rows compared",
         "covered_by": "the_cancel_flow_does_what_php_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it searches transactions scoped to the user's space": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; text searches over random descriptions and spaces",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it returns the notes of a transaction so they can be read back": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; random rows with and without notes",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it filters transactions by label id": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; searches by one or more labels",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it rejects a label id the user cannot access": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; another member's label ids",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it never exposes another user's transactions": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; another member's rows in the same shared space",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it lists budgets with what the current period has spent and has left": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; budgets with spending in the period",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it says which currency the rolled-up figures are in": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; every figure of users in EUR, USD and JPY",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it formats the spending amounts in the user's currency": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; amounts formatted in EUR, USD and JPY",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it reports the remaining amount the app shows, ignoring carry-over": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; periods with a carried over amount",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it leaves archived budgets out of the list": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; random archived budgets",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it never exposes another user's budgets": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; another member's budgets in a shared space",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it searches transactions within an inclusive date range": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; ranges of plain dates, datetimes and ISO 8601 with offsets",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpAggregateTransactionsTest.php::it adds up only the caller's own transactions of the space, with formatted amounts": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; a shared space with another member's rows",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpAggregateTransactionsTest.php::it expands a category filter to its subcategories": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; category filters over a tree, with and without subcategories",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpAggregateTransactionsTest.php::it refuses an account, category or label of another member": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; another member's ids in each list",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpAggregateTransactionsTest.php::it takes a list as a comma-separated string too": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; lists sent as text",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpAggregateTransactionsTest.php::it refuses more buckets than the cap": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; years grouped by day",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardFiguresTest.php::it ranks spending by label with formatted amounts, the caller's own only": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; spending by label with another member's rows",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpDashboardFiguresTest.php::it refuses a spending by label range the API would refuse": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; ranges with a bound missing, reversed and too long",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpForecastTest.php::with the Forecast flag off > it cannot be called": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; users without the flag",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpForecastTest.php::it gives a Pro user the month in progress and the twelve after it, with the alert month and its cause": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; Pro users' forecasts with their alerts and causes",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpForecastTest.php::it marks every month below the threshold as strong, not only the worst one, each with its causes": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; months of every alert level",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpForecastTest.php::it never names a weekly line as a cause, since it comes every week like a monthly one": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; alerts of accounts with lines of every frequency",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpForecastTest.php::it adds every account up in the user's currency, and says when another account covers a shortfall": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; totals short, split and covered by a transfer",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpForecastTest.php::it stops at the horizon asked for": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; horizons of 3, 6 and 12 months",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpForecastTest.php::it refuses a horizon the page does not offer": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; a horizon of 24 months",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpForecastTest.php::it lists every included account on its own and can narrow to one": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; included and excluded accounts asked for by id",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpForecastTest.php::it reaches only the caller's own accounts": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; another member's account ids",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpForecastTest.php::it forecasts the space asked for, and only the caller's own accounts in it": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; a shared space with another member's accounts",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpForecastTest.php::it answers with no accounts when there is nothing to forecast": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; a user whose accounts are all left out",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::list_savings_goals returns both kinds, monthly ones with every month against its target": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; goals of both kinds with their months",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::list_savings_goals is read-only friendly": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; tokens with mcp:read alone",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpOwnRowsTest.php::it searches only the caller's own transactions of a shared space": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; another member's rows in the same shared space",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/Mcp/McpForecastTest.php::it refuses a user without a paid plan, like every MCP tool": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp.rs; one gate before any tool",
+        "covered_by": "blocks_read_tools_when_subscriptions_are_enabled_and_the_user_has_no_paid_plan"
+    },
+    "tests/Feature/Mcp/McpForecastTest.php::it never forecasts more than the month in progress and the next one without Pro": {
+        "class": "in-process",
+        "reason": "ported: rust/tests/forecast_page.rs",
+        "rust_port": "never_forecasts_more_than_the_month_in_progress_and_the_next_one_without_pro"
     }
 }

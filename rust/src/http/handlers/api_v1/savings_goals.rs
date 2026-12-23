@@ -519,6 +519,17 @@ async fn answer(user: &User, goal: SavingsGoal) -> laravel::Result<Json<Value>> 
 /// the months of the monthly ones each read in one batch (`SavingsGoalPresenter::many`).
 async fn shown(user: &User, mut goals: Vec<SavingsGoal>) -> laravel::Result<Vec<Value>> {
     goals.load(SavingsGoal::user).await?;
+    let mut rows = figures(&goals).await?;
+
+    Ok(goals
+        .iter()
+        .map(|goal| resource(user, goal, rows.remove(&goal.id).unwrap_or(Value::Null)))
+        .collect())
+}
+
+/// What `SavingsGoalPresenter` works out for each goal, by its id: the target and the progress of a
+/// one-off goal, the target and the months of a monthly one. Reads each goal's loaded `user`.
+pub(crate) async fn figures(goals: &[SavingsGoal]) -> laravel::Result<HashMap<Uuid, Value>> {
     let (monthly, one_off): (Vec<SavingsGoal>, Vec<SavingsGoal>) =
         goals.iter().cloned().partition(SavingsGoal::is_monthly);
 
@@ -553,10 +564,7 @@ async fn shown(user: &User, mut goals: Vec<SavingsGoal>) -> laravel::Result<Vec<
         );
     }
 
-    Ok(goals
-        .iter()
-        .map(|goal| resource(user, goal, rows.remove(&goal.id).unwrap_or(Value::Null)))
-        .collect())
+    Ok(rows)
 }
 
 /// `SavingsGoalPresenter::monthlyBlock`.

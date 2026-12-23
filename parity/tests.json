@@ -34540,9 +34540,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; a shared space with another member's rows"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpAggregateTransactionsTest.php::it expands a category filter to its subcategories",
@@ -34551,9 +34553,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; category filters over a tree, with and without subcategories"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpAggregateTransactionsTest.php::it refuses an account, category or label of another member",
@@ -34562,9 +34566,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; another member's ids in each list"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpAggregateTransactionsTest.php::it refuses more buckets than the cap",
@@ -34573,9 +34579,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; years grouped by day"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpAggregateTransactionsTest.php::it takes a list as a comma-separated string too",
@@ -34584,9 +34592,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; lists sent as text"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpDashboardFiguresTest.php::it gives the credit card usage the API gives, the caller's own cards only",
@@ -34621,9 +34631,11 @@
             "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; spending by label with another member's rows"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpDashboardFiguresTest.php::it refuses a spending by label range the API would refuse",
@@ -34634,9 +34646,11 @@
             "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; ranges with a bound missing, reversed and too long"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpDashboardToolsTest.php::dashboards > it creates a dashboard after the user's others",
@@ -35312,9 +35326,11 @@
             "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; totals short, split and covered by a transfer"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpForecastTest.php::it answers with no accounts when there is nothing to forecast",
@@ -35325,9 +35341,11 @@
             "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; a user whose accounts are all left out"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpForecastTest.php::it forecasts the space asked for, and only the caller's own accounts in it",
@@ -35338,9 +35356,11 @@
             "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; a shared space with another member's accounts"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpForecastTest.php::it gives a Pro user the month in progress and the twelve after it, with the alert month and its cause",
@@ -35351,9 +35371,11 @@
             "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; Pro users' forecasts with their alerts and causes"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpForecastTest.php::it is listed with the flag on",
@@ -35375,9 +35397,11 @@
             "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; included and excluded accounts asked for by id"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpForecastTest.php::it marks every month below the threshold as strong, not only the worst one, each with its causes",
@@ -35388,9 +35412,11 @@
             "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; months of every alert level"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpForecastTest.php::it never forecasts more than the month in progress and the next one without Pro",
@@ -35400,9 +35426,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported: rust/tests/forecast_page.rs"
         ],
-        "rust_port": null
+        "rust_port": "never_forecasts_more_than_the_month_in_progress_and_the_next_one_without_pro"
     },
     {
         "id": "tests/Feature/Mcp/McpForecastTest.php::it never names a weekly line as a cause, since it comes every week like a monthly one",
@@ -35413,9 +35440,11 @@
             "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; alerts of accounts with lines of every frequency"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpForecastTest.php::it reaches only the caller's own accounts",
@@ -35426,9 +35455,11 @@
             "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; another member's account ids"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpForecastTest.php::it refuses a horizon the page does not offer",
@@ -35439,9 +35470,11 @@
             "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; a horizon of 24 months"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpForecastTest.php::it refuses a user without a paid plan, like every MCP tool",
@@ -35452,9 +35485,11 @@
             "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp.rs; one gate before any tool"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "blocks_read_tools_when_subscriptions_are_enabled_and_the_user_has_no_paid_plan"
     },
     {
         "id": "tests/Feature/Mcp/McpForecastTest.php::it stops at the horizon asked for",
@@ -35465,9 +35500,11 @@
             "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; horizons of 3, 6 and 12 months"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpForecastTest.php::with the Forecast flag off > it cannot be called",
@@ -35478,9 +35515,11 @@
             "mcp-harness",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; users without the flag"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpForecastTest.php::with the Forecast flag off > it is not listed, and every other tool still is",
@@ -35727,9 +35766,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; another member's rows in the same shared space"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::a field of the other kind is refused instead of ignored",
@@ -35828,9 +35869,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; tokens with mcp:read alone"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::list_savings_goals returns both kinds, monthly ones with every month against its target",
@@ -35840,9 +35883,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; goals of both kinds with their months"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::list_savings_goals shows a month the daily command has not opened, without writing it",
@@ -35968,9 +36013,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; searches by one or more labels"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it formats the spending amounts in the user's currency",
@@ -35979,9 +36026,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; amounts formatted in EUR, USD and JPY"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it hands over exactly what the cashflow screen reads",
@@ -36012,9 +36061,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; random archived budgets"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it lists budgets with what the current period has spent and has left",
@@ -36024,9 +36075,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; budgets with spending in the period"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it lists the medals a reader has earned alongside the ones still to come",
@@ -36113,9 +36166,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; another member's budgets in a shared space"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it never exposes another user's medals",
@@ -36137,9 +36192,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; another member's rows in the same shared space"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it presents the credit limit and what is left of it",
@@ -36175,9 +36232,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; another member's label ids"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it rejects a space id the user cannot access",
@@ -36200,9 +36259,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; periods with a carried over amount"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it returns the notes of a transaction so they can be read back",
@@ -36211,9 +36272,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; random rows with and without notes"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it says which currency the rolled-up figures are in",
@@ -36222,9 +36285,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; every figure of users in EUR, USD and JPY"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it searches transactions scoped to the user's space",
@@ -36233,9 +36298,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; text searches over random descriptions and spaces"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it searches transactions within an inclusive date range",
@@ -36244,9 +36311,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_read_tools_parity.rs; ranges of plain dates, datetimes and ISO 8601 with offsets"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpToolsTest.php::it tells the agent on the accounts tool that nothing moves money",

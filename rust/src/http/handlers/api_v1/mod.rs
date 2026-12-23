@@ -106,6 +106,16 @@ impl Owned {
         }
     }
 
+    /// One and several of them, as an MCP tool's refusal and the tool that lists them say it.
+    #[must_use]
+    pub const fn names(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Accounts => ("account", "accounts"),
+            Self::Categories => ("category", "categories"),
+            Self::Labels => ("label", "labels"),
+        }
+    }
+
     /// `ChecksIdsInSpace::idsFoundInSpace`: which of the ids sent in `value` (the items of a list
     /// field too) name the caller's own live rows of this kind in the space, lowercased. One query
     /// for them all.
@@ -183,7 +193,7 @@ where
 }
 
 /// A field's value, or each item when it holds a list.
-fn id_values(value: Option<&Value>) -> Vec<&Value> {
+pub(crate) fn id_values(value: Option<&Value>) -> Vec<&Value> {
     match value {
         Some(Value::Array(items)) => items.iter().collect(),
         Some(Value::Object(items)) => items.values().collect(),

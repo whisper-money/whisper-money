@@ -157,7 +157,22 @@ pub async fn evolution(
     }
 }
 
-/// The totals and the evolution over the period, with the accounts that count in the net worth on
+/// The totals and the evolution over the period (`forRange`): `{granularity, current, evolution}`.
+///
+/// # Errors
+///
+/// Fails when the accounts, balances or exchange rates can't be read.
+pub async fn for_range(user: &User, period: Period, daily: bool, unknown_as_null: bool) -> laravel::Result<Value> {
+    let (from, to) = (period.from.date(), period.to.date());
+
+    Ok(json!({
+        "granularity": if daily { "daily" } else { "monthly" },
+        "current": totals(user, period).await?,
+        "evolution": evolution(user, from, to, daily, unknown_as_null).await?,
+    }))
+}
+
+/// [`for_range`], with the accounts that count in the net worth on
 /// its last day (`report`): `{granularity, current, evolution, counted_account_ids}`.
 ///
 /// # Errors
@@ -175,12 +190,10 @@ pub async fn report(user: &User, period: Period, daily: bool) -> laravel::Result
         .map(|account| account.id)
         .collect();
 
-    Ok(json!({
-        "granularity": if daily { "daily" } else { "monthly" },
-        "current": totals(user, period).await?,
-        "evolution": evolution(user, period.from.date(), period.to.date(), daily, false).await?,
-        "counted_account_ids": counted,
-    }))
+    let mut report = for_range(user, period, daily, false).await?;
+    report["counted_account_ids"] = json!(counted);
+
+    Ok(report)
 }
 
 /// The user's accounts, archived ones included.

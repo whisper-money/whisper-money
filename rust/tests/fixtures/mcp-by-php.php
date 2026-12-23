@@ -16,6 +16,7 @@
  */
 
 use App\Enums\AccountType;
+use App\Features\Forecast;
 use App\Mcp\Servers\WhisperMoneyServer;
 use App\Mcp\Tools;
 use App\Models\Account;
@@ -34,6 +35,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
 
 require __DIR__.'/forecast-scenarios.php';
 
@@ -46,10 +48,13 @@ const CAPABILITIES_KEY = 'io.modelcontextprotocol/clientCapabilities';
 config(['app.debug' => false, 'app.url' => ORIGIN, 'cache.default' => 'array', 'subscriptions.enabled' => false]);
 
 $ported = [
-    Tools\ListAccounts::class, Tools\ListCategories::class, Tools\ListLabels::class,
+    Tools\SearchTransactions::class, Tools\SpendingByCategory::class, Tools\SpendingByLabel::class, Tools\AggregateTransactions::class,
+    Tools\GetCashflow::class, Tools\GetNetWorth::class, Tools\GetForecast::class, Tools\GetCreditCardUsage::class, Tools\GetMonthlySavings::class,
+    Tools\ListAccounts::class, Tools\ListCategories::class, Tools\ListLabels::class, Tools\ListBudgets::class, Tools\ListSavingsGoals::class,
     Tools\ListAutomationRules::class, Tools\ListSpaces::class, Tools\ListAchievements::class,
 ];
-$toolNames = array_map(fn (string $tool): string => (new $tool)->name(), $ported);
+// The figures of the others are in `mcp-read-tools-by-php.php`.
+$toolNames = ['list_accounts', 'list_categories', 'list_labels', 'list_automation_rules', 'list_spaces', 'list_achievements', 'get_forecast'];
 app()->afterResolving(WhisperMoneyServer::class, function (WhisperMoneyServer $server) use ($ported): void {
     (function () use ($ported): void {
         $this->tools = $ported;
@@ -135,7 +140,7 @@ $message = function (array $spaceIds) use ($pick, $maybe, $toolNames): array {
         'resources/read', 'prompts/list', 'prompts/get', 'completion/complete', 'subscriptions/listen', 'skills/list', 'nope/x',
     ]);
     $cursor = fn (): mixed => $pick([
-        base64_encode('{"offset":'.mt_rand(0, 7).'}'), rtrim(base64_encode('{"offset":2}'), '='), base64_encode('{"offset":"3"}'),
+        base64_encode('{"offset":'.mt_rand(0, 18).'}'), rtrim(base64_encode('{"offset":2}'), '='), base64_encode('{"offset":"3"}'),
         base64_encode('{"offset":-4}'), base64_encode('[4]'), 'junk', '', ' ', null, 7, ['a'],
     ]);
     $params = match ($method) {
@@ -216,6 +221,7 @@ $headersOf = function (array $body, bool $modern) use ($pick, $maybe): array {
 
 $send = function (string $method, string $path, array $headers, string $body): array {
     Cache::flush();
+    Feature::flushCache();
     app('auth')->forgetGuards();
     $server = ['CONTENT_TYPE' => 'application/json'];
     foreach ($headers as $name => $value) {
@@ -258,6 +264,9 @@ for ($index = 0; $index < 25; $index++) {
     foreach ([[$user, $personal], [$user, $shared], [$other, $shared], [$other, $other->activeSpace()]] as [$owner, $space]) {
         $seed($owner, $space);
     }
+    if ($index % 2 === 0) {
+        Feature::for($user)->activate(Forecast::class);
+    }
     $tokens = [];
     foreach ([['mcp:read'], ['mcp:read', 'mcp:write'], ['*'], ['api:read'], ['mcp:write'], []] as $abilities) {
         $tokens[] = $user->createToken('t', $abilities)->plainTextToken;
@@ -268,7 +277,7 @@ for ($index = 0; $index < 25; $index++) {
     $spaceIds = Space::query()->whereIn('owner_id', $userIds)->pluck('id')->all();
     $accountIds = DB::table('accounts')->whereIn('user_id', $userIds)->pluck('id')->all();
     $inserts = [
-        $insert('users', 'id', $userIds), $insert('spaces', 'id', $spaceIds), $insert('space_user', 'space_id', $spaceIds),
+        $insert('users', 'id', $userIds), $insert('features', 'scope', [User::class.'|'.$user->id]), $insert('spaces', 'id', $spaceIds), $insert('space_user', 'space_id', $spaceIds),
         $insert('banks', 'id', DB::table('accounts')->whereIn('id', $accountIds)->pluck('bank_id')->filter()->unique()->values()->all()),
         $insert('banking_connections', 'user_id', $userIds), $insert('accounts', 'id', $accountIds),
         $insert('credit_card_details', 'account_id', $accountIds), $insert('transactions', 'account_id', $accountIds),
