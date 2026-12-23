@@ -462,3 +462,73 @@ async fn recurring_detector_reads_nothing_from_an_account_the_user_left_out_of_t
 
     Ok(())
 }
+
+#[laravel::test]
+async fn recurring_detector_tells_semiannual_bills_from_quarterly_and_yearly_ones(
+    _app: Application,
+) -> laravel::Result<()> {
+    let world = world().await?;
+    let ibi = |_, _: &str| "IBI AYUNTAMIENTO".to_owned();
+    monthly_with(&world.account, "2025-06-03", 3, 6, |_| -24_000, ibi, None).await?;
+
+    let bill = candidate_named(&world.user, "ibi ayuntamiento")
+        .await?
+        .expect("the bill");
+
+    assert_eq!(bill.frequency, ForecastFrequency::Semiannual);
+    assert_eq!(bill.next_date, day("2026-12-03"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn recurring_detector_ignores_three_purchases_that_fall_a_quarter_apart_by_chance(
+    _app: Application,
+) -> laravel::Result<()> {
+    let world = world().await?;
+    for (date, amount) in [("2026-04-17", -1190), ("2026-07-11", -510), ("2026-10-14", -160)] {
+        charge(&world.account, date, amount, "BAZAR LA NAVAL", None).await?;
+    }
+
+    assert!(recurring_candidates(&world.user).await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn recurring_detector_finds_a_bill_with_only_three_charges_whose_amount_moves_less_than_half(
+    _app: Application,
+) -> laravel::Result<()> {
+    let world = world().await?;
+    let amounts = |index| [-1190, -1000, -600][usize::try_from(index).expect("an index")];
+    let insurance = |_, _: &str| "SEGURO HOGAR MAPFRE".to_owned();
+    monthly_with(&world.account, "2026-04-17", 3, 3, amounts, insurance, None).await?;
+
+    let bill = candidate_named(&world.user, "seguro hogar mapfre")
+        .await?
+        .expect("the bill");
+
+    assert_eq!(bill.frequency, ForecastFrequency::Quarterly);
+    assert_eq!(bill.confidence, ForecastConfidence::Review);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn recurring_detector_finds_a_bill_of_four_charges_or_more_however_much_its_amount_moves(
+    _app: Application,
+) -> laravel::Result<()> {
+    let world = world().await?;
+    let amounts = |index| [-45_000, -3200, -120_000, -900, -61_000, -15_000][usize::try_from(index).expect("an index")];
+    let card = |_, _: &str| "PAGO TARJETA CREDITO".to_owned();
+    monthly_with(&world.account, "2026-06-05", 6, 1, amounts, card, None).await?;
+
+    let bill = candidate_named(&world.user, "pago tarjeta credito")
+        .await?
+        .expect("the bill");
+
+    assert_eq!(bill.frequency, ForecastFrequency::Monthly);
+    assert_eq!(bill.confidence, ForecastConfidence::Review);
+
+    Ok(())
+}

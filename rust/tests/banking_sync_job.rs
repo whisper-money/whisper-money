@@ -7,8 +7,11 @@ use app::enums::{BankingConnectionStatus, BankingSyncLogStatus, BankingSyncTrigg
 use app::jobs::banking::{SendDailyBankTransactionsSyncedEmailJob, SyncBankingConnectionJob};
 use app::mail::banking::BankTransactionsSyncedEmail;
 use app::models::{Account, Bank, BankingConnection, BankingSyncLog, Transaction, User, UserMailLog, UserSetting};
+use app::services::forecast::recurring;
+use app::support::php_cache::PhpValues;
 use laravel::mail;
 use laravel::model::create;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::json;
@@ -198,4 +201,62 @@ async fn only_log(connection: &BankingConnection) -> laravel::Result<BankingSync
         .await?;
     assert_eq!(logs.len(), 1, "one sync log");
     Ok(logs.remove(0))
+}
+
+/// Works out the space's recurring charges (none), which are kept from then on.
+async fn keep_charges(user: &User, space_id: Uuid) -> laravel::Result<()> {
+    assert!(recurring::kept(user, space_id).await?.is_empty());
+    assert!(are_kept(user, space_id).await?);
+
+    Ok(())
+}
+
+async fn are_kept(user: &User, space_id: Uuid) -> laravel::Result<bool> {
+    let key = format!("forecast:recurring-charges:v2:{}:{space_id}", user.id);
+
+    Ok(PhpValues::database()?.list(&key).await?.is_some())
+}
+
+#[laravel::test]
+async fn a_sync_that_brings_history_in_bulk_forgets_the_recurring_charges_kept_for_the_connections_space(
+    app: Application,
+) -> laravel::Result<()> {
+    use BankingSyncTrigger::{AccountLinked, AccountMapping, Connect, Manual, Reconnect, Scheduled};
+    let _mails = mail::fake();
+    let user = onboarded().await?;
+    let user = User::find(user.id).await?.expect("the user");
+    let space_id = user.current_space_id.expect("a space");
+
+    for (synced_before, full_sync, trigger, forgets) in [
+        (false, false, Scheduled, true),
+        (true, true, Scheduled, true),
+        (true, false, Connect, true),
+        (true, false, Reconnect, true),
+        (true, false, AccountLinked, true),
+        (true, false, AccountMapping, true),
+        (true, false, Scheduled, false),
+        (true, false, Manual, false),
+    ] {
+        // Without accounts the sync asks the bank nothing.
+        let connection = create!(BankingConnection::factory() {
+            user_id: user.id, space_id: Some(space_id), last_synced_at: synced_before.then(|| hours_ago(24)),
+        })
+        .await?;
+        keep_charges(&user, space_id).await?;
+
+        let job = SyncBankingConnectionJob {
+            banking_connection: connection,
+            full_sync,
+            trigger,
+        };
+        app.job(job).await.assert_succeeded();
+
+        assert_eq!(
+            are_kept(&user, space_id).await?,
+            !forgets,
+            "{trigger:?}, full {full_sync}"
+        );
+    }
+
+    Ok(())
 }

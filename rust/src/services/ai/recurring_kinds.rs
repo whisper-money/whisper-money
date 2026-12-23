@@ -36,7 +36,7 @@ pub async fn classify(user: &User, space_id: Uuid) -> laravel::Result<usize> {
         .await?
         .into_iter()
         .collect();
-    let pending: Vec<RecurringCharge> = recurring::for_user(user.id, space_id, user.local_today())
+    let pending: Vec<RecurringCharge> = recurring::kept(user, space_id)
         .await?
         .into_iter()
         .filter(|charge| !classified.contains(&charge.key))

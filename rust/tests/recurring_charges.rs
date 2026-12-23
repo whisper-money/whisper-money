@@ -4,8 +4,10 @@
 use app::enums::{AccountType, RecurringChargeKind, RecurringChargeKindSource};
 use app::models::{Account, ForecastRecurringKind, ForecastRecurringView, Transaction, User};
 use app::services::forecast::recurring;
+use app::support::php_cache::PhpValues;
 use laravel::http::Method;
 use laravel::model::create;
+use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::json;
@@ -222,6 +224,72 @@ async fn other_methods_are_refused_as_php_routes_them(app: Application) -> larav
         assert_eq!(response.status().as_u16(), status, "{method} {path} as the user");
         let response = app.request(method.clone(), &path).await;
         assert_eq!(response.status().as_u16(), status, "{method} {path} as a guest");
+    }
+
+    Ok(())
+}
+
+/// Whether the user's recurring charges are still kept once `request` is answered.
+async fn still_kept_after(user: &User, request: TestRequest) -> laravel::Result<bool> {
+    let space_id = user.current_space_id.expect("a space");
+    recurring::kept(user, space_id).await?;
+
+    let status = request.acting_as(user).await.status().as_u16();
+    assert!((200..400).contains(&status), "answered {status}");
+
+    let key = format!("forecast:recurring-charges:v2:{}:{space_id}", user.id);
+    Ok(PhpValues::database()?.list(&key).await?.is_some())
+}
+
+#[laravel::test]
+async fn a_row_a_file_import_posts_forgets_the_kept_charges_and_one_added_by_hand_does_not(
+    app: Application,
+) -> laravel::Result<()> {
+    let (user, _) = subscriber(&app).await?;
+    let account = Account::query()
+        .filter(Account::user_id.eq(user.id))
+        .first()
+        .await?
+        .expect("the account");
+
+    for (source, kept) in [("imported", false), ("manually_created", true)] {
+        let request = app.post("/transactions").json(json!({
+            "account_id": account.id,
+            "description": "Coffee",
+            "transaction_date": "2026-11-25",
+            "amount": -350,
+            "currency_code": "EUR",
+            "source": source,
+        }));
+
+        assert_eq!(still_kept_after(&user, request).await?, kept, "{source}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn covering_an_account_or_leaving_it_out_forgets_the_kept_charges_and_its_minimum_balance_does_not(
+    app: Application,
+) -> laravel::Result<()> {
+    let (user, _) = subscriber(&app).await?;
+    user.features().activate(app::features::forecast).await?;
+    let account = Account::query()
+        .filter(Account::user_id.eq(user.id))
+        .first()
+        .await?
+        .expect("the account");
+
+    for (setting, kept) in [
+        (json!({ "included": true }), false),
+        (json!({ "included": false }), false),
+        (json!({ "minimum_balance": 10_000 }), true),
+    ] {
+        let request = app
+            .patch(format!("/forecast/accounts/{}", account.id))
+            .json(setting.clone());
+
+        assert_eq!(still_kept_after(&user, request).await?, kept, "{setting}");
     }
 
     Ok(())

@@ -302,8 +302,9 @@ the other without a migration:
   A value both backends share goes through `PhpValues`, which keeps PHP's serialization: the
   Stripe price ids under `stripe_price_id:*` that checkout and `email:update` cache for an hour, the
   `stripe_lookup_keys_by_price_id` map that tells which tier a subscriber pays, cached for a day,
-  the landing page's banks (`popular-banks`), also for a day, the two figures of the trial-ending
-  banner (`upcoming-charge:*`, `trial-progress:*`), and the Stripe events already announced on
+  the landing page's banks (`popular-banks`), also for a day, the recurring charges worked out for a
+  user and space (`forecast:recurring-charges:v2:*`), for three days, the two figures of the
+  trial-ending banner (`upcoming-charge:*`, `trial-progress:*`), and the Stripe events already announced on
   Discord (`discord:stripe-event:*`) or answered with an email (`trial-ending:stripe-event:*`,
   `annual-renewal:stripe-event:*`, `subscription-cancelled:user:*`).
   They are shared only while PHP's `CACHE_STORE` is `database` too: on Redis, PHP's

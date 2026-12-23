@@ -365,3 +365,55 @@ async fn it_runs_on_the_ai_queue_once_per_user_and_space_at_a_time(app: Applicat
 
     Ok(())
 }
+
+#[laravel::test(app = configured)]
+async fn it_never_overwrites_a_charge_the_user_dismissed_as_not_recurring(app: Application) -> laravel::Result<()> {
+    let (user, space_id) = world(&app).await?;
+    let netflix = recurring::kept(&user, space_id)
+        .await?
+        .into_iter()
+        .find(|charge| charge.name == "Netflix")
+        .expect("the Netflix charge");
+    create!(ForecastRecurringKind {
+        user_id: user.id,
+        charge_key: netflix.key,
+        kind: Some(RecurringChargeKind::NotRecurring),
+        source: RecurringChargeKindSource::User,
+    })
+    .await?;
+    let jev = fake_jev_kinds(&[("Mapfre", Ok(("fixed", 0.9))), ("Basic Fit", Ok(("subscription", 0.9)))]);
+
+    recurring_kinds::classify(&user, space_id).await?;
+
+    jev.assert_sent_count(2);
+    assert_eq!(
+        stored_kinds(&user, space_id).await?["Netflix"],
+        json!({ "kind": "not_recurring", "source": "user" })
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = configured)]
+async fn it_never_stores_a_charge_as_not_recurring_whatever_the_ai_answers(app: Application) -> laravel::Result<()> {
+    let (user, space_id) = world(&app).await?;
+    let jev = fake_jev_kinds(&[
+        ("Mapfre", Ok(("not_recurring", 0.99))),
+        ("Netflix", Ok(("subscription", 0.97))),
+        ("Basic Fit", Ok(("fixed", 0.9))),
+    ]);
+
+    recurring_kinds::classify(&user, space_id).await?;
+
+    assert_eq!(
+        stored_kinds(&user, space_id).await?["Mapfre"],
+        json!({ "kind": null, "source": "ai" })
+    );
+    jev.assert_sent(|request| {
+        let body = sent_body(request);
+
+        body["questions"]["kind"]["criteria"].get("not_recurring").is_none()
+    });
+
+    Ok(())
+}

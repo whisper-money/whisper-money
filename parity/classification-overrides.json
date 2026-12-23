@@ -868,6 +868,16 @@
         "reason": "ported to cargo test",
         "rust_port": "it_never_asks_again_about_a_charge_the_user_or_the_ai_already_classified"
     },
+    "tests/Feature/Ai/ClassifyRecurringChargesTest.php::it never overwrites a charge the user dismissed as not recurring": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_never_overwrites_a_charge_the_user_dismissed_as_not_recurring"
+    },
+    "tests/Feature/Ai/ClassifyRecurringChargesTest.php::it never stores a charge as not recurring, whatever the AI answers": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_never_stores_a_charge_as_not_recurring_whatever_the_ai_answers"
+    },
     "tests/Feature/Ai/ClassifyRecurringChargesTest.php::it runs on the AI queue, once per user and space at a time": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -4712,10 +4722,20 @@
         "reason": "ported to cargo test",
         "rust_port": "it_lets_the_owner_view_update_and_delete_their_forecast_rows"
     },
+    "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it clears past drops and kept charges when the user starts over": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_recurring_charges_clears_past_drops_and_kept_charges_when_the_user_starts_over"
+    },
     "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it keeps lowering the forecast by what a past drop took off": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "forecast_recurring_charges_keeps_lowering_the_forecast_by_what_a_past_drop_took_off"
+    },
+    "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it lists semiannual charges and yearly ones paid only twice, the first more than 18 months ago": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "forecast_recurring_charges_lists_semiannual_charges_and_yearly_ones_paid_only_twice"
     },
     "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it lists the outgoing charges only, the most expensive a month first, at the median of their last three charges": {
         "class": "in-process",
@@ -4902,6 +4922,51 @@
         "reason": "ported to cargo test",
         "rust_port": "recurring_charge_detail_takes_a_refund_linked_to_the_charge_off_what_it_cost"
     },
+    "tests/Feature/Forecast/RecurringChargesCacheTest.php::it always works them out afresh for a caller that names its own today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_charges_are_always_fresh_for_a_caller_that_names_its_own_today"
+    },
+    "tests/Feature/Forecast/RecurringChargesCacheTest.php::it forgets them on start over": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_charges_are_forgotten_on_start_over"
+    },
+    "tests/Feature/Forecast/RecurringChargesCacheTest.php::it forgets them when a file import posts a row, and keeps them for a row the user adds by hand": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_row_a_file_import_posts_forgets_the_kept_charges_and_one_added_by_hand_does_not"
+    },
+    "tests/Feature/Forecast/RecurringChargesCacheTest.php::it forgets them when the forecast covers an account or stops covering it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "covering_an_account_or_leaving_it_out_forgets_the_kept_charges_and_its_minimum_balance_does_not"
+    },
+    "tests/Feature/Forecast/RecurringChargesCacheTest.php::it keeps each space apart": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_charges_keep_each_space_apart"
+    },
+    "tests/Feature/Forecast/RecurringChargesCacheTest.php::it keeps finding no charge too, so a history without one is not worked out on every visit": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_charges_keep_finding_none_too"
+    },
+    "tests/Feature/Forecast/RecurringChargesCacheTest.php::it reads back the same charges from a store that serializes them": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_charges_are_kept_as_php_keeps_them"
+    },
+    "tests/Feature/Forecast/RecurringChargesCacheTest.php::it works the charges out once and reads them back without touching the history for three days": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_charges_are_worked_out_once_and_read_back_for_three_days"
+    },
+    "tests/Feature/Forecast/RecurringChargesCacheTest.php::it works them out again once three days have gone": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_charges_are_worked_out_again_once_three_days_have_gone"
+    },
     "tests/Feature/Forecast/RecurringDetectorTest.php::it continues after the occurrence an early charge paid": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -4917,6 +4982,16 @@
         "reason": "ported to cargo test",
         "rust_port": "recurring_detector_falls_back_to_amount_and_day_when_a_description_says_nothing_stable"
     },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it finds a bill of four charges or more however much its amount moves": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_finds_a_bill_of_four_charges_or_more_however_much_its_amount_moves"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it finds a bill with only three charges whose amount moves less than half": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_finds_a_bill_with_only_three_charges_whose_amount_moves_less_than_half"
+    },
     "tests/Feature/Forecast/RecurringDetectorTest.php::it finds a monthly bill whose references and dates change every month": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -4931,6 +5006,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "recurring_detector_ignores_frequent_shopping_and_subscriptions_that_stopped"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it ignores three purchases that fall a quarter apart by chance": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_ignores_three_purchases_that_fall_a_quarter_apart_by_chance"
     },
     "tests/Feature/Forecast/RecurringDetectorTest.php::it keeps a tolerance of a tenth of the amount for a charge that never moved": {
         "class": "in-process",
@@ -4966,6 +5046,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "recurring_detector_tells_bimonthly_and_quarterly_bills_from_monthly_ones"
+    },
+    "tests/Feature/Forecast/RecurringDetectorTest.php::it tells semiannual bills from quarterly and yearly ones": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "recurring_detector_tells_semiannual_bills_from_quarterly_and_yearly_ones"
     },
     "tests/Feature/Forecast/RefreshForecastsCommandTest.php::it does nothing for users without the flag, and resolves it for nobody": {
         "class": "in-process",
@@ -5242,6 +5327,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_fails_a_retry_that_finds_the_import_halfway_through_its_preparation"
+    },
+    "tests/Feature/FullImport/FullImportRunTest.php::it forgets the recurring charges kept for the space once the import has finished, not before": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_forgets_the_recurring_charges_kept_for_the_space_once_the_import_has_finished_not_before"
     },
     "tests/Feature/FullImport/FullImportRunTest.php::it imports a Money Pro export and names a clashing category after it": {
         "class": "portable",
@@ -9341,6 +9431,11 @@
         "class": "in-process",
         "reason": "covered by another test: the same replies and earlier runs, against PHP's",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a sync that brings history in bulk forgets the recurring charges kept for the connection's space, a routine one does not": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_sync_that_brings_history_in_bulk_forgets_the_recurring_charges_kept_for_the_connections_space"
     },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::an account the current session does not cover is unlinked instead of expiring the connection": {
         "class": "in-process",

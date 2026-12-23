@@ -16,6 +16,7 @@ use crate::rules::{StorableDate, TransactionShare, parse_day};
 use crate::services::ai::override_handler::CategoryOverrideHandler;
 use crate::services::banking::balance_sync;
 use crate::services::budget_transactions::BudgetTransactions;
+use crate::services::forecast::recurring;
 use crate::services::manual_balance::{self, BalanceContribution};
 
 /// `StoreTransactionRequest`.
@@ -202,6 +203,13 @@ pub async fn store(
         manual_balance::apply_created(&BalanceContribution::from(&transaction)).await?;
     }
     recalculate_balance_history_if_backdated(&transaction).await?;
+    // A file import posts its rows one at a time: forgetting on each keeps the recurring charges
+    // from being frozen on a partial history.
+    if source == TransactionSource::Imported
+        && let Some(space_id) = transaction.space_id
+    {
+        recurring::forget(user.id, space_id).await?;
+    }
 
     let mut written = with_labels(transaction.id).await?;
     let data = written.as_object_mut().or_abort(500)?;

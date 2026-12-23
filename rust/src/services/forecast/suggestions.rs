@@ -236,7 +236,7 @@ pub fn groups(transactions: &[Transaction]) -> Vec<(String, Vec<&Transaction>)> 
 
 /// A line for every fingerprint charged exactly twice about a year apart, by about the same amount,
 /// that hasn't stopped (`AnnualSuggester::suggest()`).
-fn annual(
+pub(crate) fn annual(
     groups: &[(String, Vec<&Transaction>)],
     legs: &HashMap<Uuid, TransferLeg>,
     today: Date,

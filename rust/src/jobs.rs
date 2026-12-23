@@ -28,6 +28,7 @@ use crate::services::automation_rules::applier::{self, apply_rule_actions_to_tra
 use crate::services::automation_rules::{AutomationRuleService, EagerLoads};
 use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::forecast::matcher::ForecastMatcher;
+use crate::services::forecast::recurring;
 use crate::services::historical_balances::{self, BalanceLine};
 use crate::services::imports::{self, undoer};
 use crate::services::transaction_filters::{Checker, Source, re_evaluation_filters};
@@ -554,9 +555,14 @@ impl ProcessFullImportJob {
                 "Full import resumed"
             );
             Self { import }.dispatch().await?;
+            return Ok(());
         }
 
-        Ok(())
+        // The history arrived in bulk: the charges kept for the space are worked out again.
+        match import.space_id {
+            Some(space_id) => recurring::forget(import.user_id, space_id).await,
+            None => Ok(()),
+        }
     }
 
     /// Whatever the import wrote before failing stays linked to it, which is what lets Settings

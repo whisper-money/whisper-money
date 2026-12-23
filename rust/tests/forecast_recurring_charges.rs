@@ -1,15 +1,18 @@
 //! The recurring charges the user pays (`App\Services\Forecast\RecurringCharges`) and what one of
 //! them cost (`RecurringChargeHistory`), ported from the in-process tests of
-//! `tests/Feature/Forecast/ForecastRecurringChargesTest.php` and `RecurringChargeDetailTest.php`.
-//! The tests that go through HTTP are ported with the controllers; "clears past drops and kept
-//! charges when the user starts over" waits for `ForecastStartOver`, which is not ported yet.
+//! `tests/Feature/Forecast/ForecastRecurringChargesTest.php`, `RecurringChargeDetailTest.php`
+//! and `RecurringChargesCacheTest.php`. The tests that go through HTTP are ported with the
+//! controllers.
 
-use app::enums::{AccountType, CategoryType, ForecastFrequency};
+use app::enums::{AccountType, CategoryType, ForecastFrequency, ForecastSuggestionKind};
 use app::models::{
-    Account, AccountBalance, Category, ForecastEstimateAdjustment, ForecastRecurringDrop, Transaction, User,
+    Account, AccountBalance, Category, ForecastDismissal, ForecastEstimateAdjustment, ForecastRecurringDrop,
+    Transaction, User,
 };
 use app::services::forecast::plan;
 use app::services::forecast::recurring::{self, RecurringCharge};
+use app::services::forecast::start_over::start_over;
+use app::support::php_cache::PhpValues;
 use laravel::model::create;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -286,6 +289,172 @@ async fn recurring_charge_detail_takes_a_refund_linked_to_the_charge_off_what_it
     assert_eq!(history["total"], json!(10_693 - 500));
     assert_eq!(history["lastCharge"], json!(-500));
     assert_eq!(history["transactions"][0]["amount"], json!(500));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn forecast_recurring_charges_lists_semiannual_charges_and_yearly_ones_paid_only_twice(
+    app: Application,
+) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    for (date, amount) in [("2025-03-14", -8900), ("2026-03-16", -9400)] {
+        let names = (Some("Linea Directa"), None);
+        charge(&world.checking, date, amount, "LINEA DIRECTA SEGURO COCHE", None, names).await?;
+    }
+    for date in ["2025-06-20", "2025-12-19", "2026-06-22"] {
+        let names = (Some("Ayuntamiento"), None);
+        charge(&world.checking, date, -24_000, "IBI AYUNTAMIENTO", None, names).await?;
+    }
+
+    let insurance = charge_named(&world, "Linea Directa").await?;
+    assert_eq!(insurance.frequency, ForecastFrequency::Yearly);
+    assert_eq!(insurance.yearly, 9150);
+    assert_eq!(insurance.next_charge_on, day("2027-03-15"));
+    let tax = charge_named(&world, "Ayuntamiento").await?;
+    assert_eq!(tax.frequency, ForecastFrequency::Semiannual);
+    assert_eq!(tax.monthly, 4000);
+    assert_eq!(tax.next_charge_on, day("2026-12-20"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn forecast_recurring_charges_clears_past_drops_and_kept_charges_when_the_user_starts_over(
+    app: Application,
+) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    past_netflix_drop(&world).await?;
+    create!(ForecastDismissal::factory() {
+        user_id: world.user.id,
+        fingerprint: charge_named(&world, "Basic Fit").await?.key,
+        kind: ForecastSuggestionKind::Kept,
+    })
+    .await?;
+
+    start_over(&world.user, world.space_id).await?;
+
+    assert_eq!(ForecastRecurringDrop::query().count().await?, 0);
+    assert_eq!(ForecastDismissal::query().count().await?, 0);
+
+    Ok(())
+}
+
+/// `recurringChargeNames()`: what the space's charges are, kept or not.
+async fn kept_names(world: &World) -> laravel::Result<Vec<String>> {
+    let charges = recurring::kept(&world.user, world.space_id).await?;
+
+    Ok(charges.into_iter().map(|charge| charge.name).collect())
+}
+
+/// `bookSpotify()`: what tells a kept answer from a fresh one.
+async fn book_spotify(world: &World) -> laravel::Result<()> {
+    for month in ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"] {
+        let (date, names) = (format!("{month}-15"), (Some("Spotify"), None));
+        charge(&world.checking, &date, -1099, "SPOTIFY", Some(&world.leisure), names).await?;
+    }
+
+    Ok(())
+}
+
+const HISTORY: [&str; 3] = ["Mapfre", "Basic Fit", "Netflix"];
+
+#[laravel::test]
+async fn recurring_charges_are_worked_out_once_and_read_back_for_three_days(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    assert_eq!(kept_names(&world).await?, HISTORY);
+    book_spotify(&world).await?;
+
+    assert_eq!(kept_names(&world).await?, HISTORY);
+    app.travel_to("2026-11-29T11:59:00Z".parse::<Timestamp>()?);
+    assert_eq!(kept_names(&world).await?, HISTORY);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn recurring_charges_are_worked_out_again_once_three_days_have_gone(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    kept_names(&world).await?;
+    book_spotify(&world).await?;
+
+    app.travel_to("2026-11-29T12:01:00Z".parse::<Timestamp>()?);
+
+    assert!(kept_names(&world).await?.contains(&"Spotify".to_owned()));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn recurring_charges_are_always_fresh_for_a_caller_that_names_its_own_today(
+    app: Application,
+) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    kept_names(&world).await?;
+    book_spotify(&world).await?;
+
+    let fresh = recurring::for_user(world.user.id, world.space_id, day(TODAY)).await?;
+
+    assert!(fresh.iter().any(|charge| charge.name == "Spotify"));
+    assert_eq!(kept_names(&world).await?, HISTORY);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn recurring_charges_keep_each_space_apart(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    kept_names(&world).await?;
+
+    assert!(recurring::kept(&world.user, Uuid::nil()).await?.is_empty());
+
+    Ok(())
+}
+
+/// PHP reads and writes the same row, so what Rust keeps must be an array PHP can unserialize.
+#[laravel::test]
+async fn recurring_charges_are_kept_as_php_keeps_them(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    let fresh = recurring::kept(&world.user, world.space_id).await?;
+
+    assert_eq!(recurring::kept(&world.user, world.space_id).await?, fresh);
+    let key = format!("forecast:recurring-charges:v2:{}:{}", world.user.id, world.space_id);
+    let kept = PhpValues::database()?.list(&key).await?.expect("a list");
+    assert_eq!(kept.len(), 3);
+    assert_eq!(kept[2]["name"], "Netflix");
+    assert_eq!(kept[2]["frequency"], "monthly");
+    assert_eq!(kept[2]["amount"], 1599);
+    assert_eq!(kept[2]["lastChargedOn"], "2026-11-05");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn recurring_charges_are_forgotten_on_start_over(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    kept_names(&world).await?;
+    book_spotify(&world).await?;
+
+    start_over(&world.user, world.space_id).await?;
+
+    assert!(kept_names(&world).await?.contains(&"Spotify".to_owned()));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn recurring_charges_keep_finding_none_too(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-11-26T12:00:00Z".parse::<Timestamp>()?);
+    let user = create!(User::factory() { currency_code: "EUR" }).await?;
+    let user = User::find(user.id).await?.expect("the user");
+    let space_id = user.current_space_id.expect("a current space");
+    assert!(recurring::kept(&user, space_id).await?.is_empty());
+
+    recurring_charges_history(&user).await?;
+
+    assert!(recurring::kept(&user, space_id).await?.is_empty());
+    app.travel_to("2026-11-29T12:01:00Z".parse::<Timestamp>()?);
+    assert_eq!(recurring::kept(&user, space_id).await?.len(), 3);
 
     Ok(())
 }
