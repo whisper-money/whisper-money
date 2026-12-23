@@ -2355,7 +2355,7 @@
                 "files": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/middleware/handle_inertia_requests.rs:252"
+            "rust_ref": "rust/src/http/middleware/handle_inertia_requests.rs:251"
         },
         {
             "id": "config:auth.registration_enabled",
