@@ -2,7 +2,7 @@
 //! hand to refresh the public integrations page.
 
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use laravel::console::{Console, command};
 use laravel::http::client::{self as http, Error, PendingRequest, Response};
@@ -27,7 +27,7 @@ const COLLAPSE_FLOOR: usize = 5;
 
 /// Guzzle's default, which PHP's check goes out with. A logo is cleared on the server's first
 /// refusal, so a CDN that knows PHP's client must not meet a new one.
-const USER_AGENT: &str = "GuzzleHttp/8";
+pub(super) const USER_AGENT: &str = "GuzzleHttp/8";
 
 /// Validate bank logo URLs and clear broken links
 // @parity command:banks:check-logos
@@ -42,15 +42,7 @@ pub async fn check_bank_logos(console: &mut Console) -> laravel::Result<u8> {
         return Ok(0);
     }
 
-    // PHP always knows its own `public/`; here it hangs from `APP_BASE_PATH`. With that one wrong,
-    // every local logo would read as missing and be cleared.
-    let public = laravel::config().app.base_path.join("public");
-    if !public.is_dir() {
-        return Err(laravel::Error::msg(format!(
-            "{} is not a directory: check APP_BASE_PATH. No logo was checked.",
-            public.display()
-        )));
-    }
+    let public = public_directory()?;
 
     let mut updated_banks = Vec::new();
     for mut bank in banks {
@@ -92,6 +84,20 @@ pub async fn check_bank_logos(console: &mut Console) -> laravel::Result<u8> {
     );
 
     Ok(0)
+}
+
+/// PHP always knows its own `public/`; here it hangs from `APP_BASE_PATH`. With that one wrong, every
+/// local logo would read as missing and be cleared, and a new one be stored where nobody serves it.
+pub(super) fn public_directory() -> laravel::Result<PathBuf> {
+    let public = laravel::config().app.base_path.join("public");
+    if !public.is_dir() {
+        return Err(laravel::Error::msg(format!(
+            "{} is not a directory: check APP_BASE_PATH. No logo was checked or changed.",
+            public.display()
+        )));
+    }
+
+    Ok(public)
 }
 
 /// Whether a logo still shows: a local one by its file, a remote one by what its server answers.

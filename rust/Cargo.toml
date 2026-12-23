@@ -50,6 +50,7 @@ ctr = "0.10"
 getrandom = "0.4"
 hex = "0.4"
 hmac = "0.13"
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "webp"] }  # bank logos; no AVIF, which needs the native dav1d
 imagesize = "0.15.0"
 indexmap = "2"
 laravel-rust = { version = "0.4", features = ["database-mysql", "ses"] }
