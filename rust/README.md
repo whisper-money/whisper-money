@@ -260,7 +260,7 @@ leave. Import mapping and summaries come in the following D5 parts.
 admin Discord (`src/services/discord.rs`, which trims embed text to Discord's limits as PHP does),
 opened by a short summary the model writes from this run's figures and the previous run's
 (`src/services/ai/report_summarizer.rs`). The previous figures are kept in the cache, which PHP and
-Rust don't share (only locks are), so the first Rust run after the switch has no baseline and the
+Rust don't share, so the first Rust run after the switch has no baseline and the
 summary describes the figures alone. Any model failure leaves the summary out, never the report.
 `tests/ai_cohort_report_parity.rs` runs the command over the random signups
 `tests/fixtures/ai-cohort-report-by-php.php` made and compares the prompt byte for byte, the Discord
@@ -293,7 +293,8 @@ the other without a migration:
 - **The `database` cache store** (`src/support/php_cache.rs`) keeps values in `cache` and locks in
   `cache_locks` with PHP's `int` expirations. Every lock the queue and scheduler take lives there:
   overlap locks, unique-job locks, rate limits and `queue:restart` signals, shared by every process.
-  Values don't carry over between the backends (PHP `serialize()`s them, Rust writes JSON); locks do.
+  Values don't carry over between the backends (PHP `serialize()`s them, Rust writes JSON); locks do,
+  with the same `CACHE_PREFIX`, which [production](#cutover) doesn't use.
   A value both backends share goes through `PhpValues`, which keeps PHP's serialization: the
   Stripe price ids under `stripe_price_id:*` that checkout and `email:update` cache for an hour, the
   `stripe_lookup_keys_by_price_id` map that tells which tier a subscriber pays, cached for a day,
@@ -313,7 +314,7 @@ the other without a migration:
   and skips the dispatch when it's held; `ReleaseUniqueLock` frees it after a successful run and
   `release_unique_lock` in the job's `failed` hook). The app's jobs use no other middleware. Keys
   carry PHP's prefix (`CACHE_PREFIX`, or `Str::slug(APP_NAME)` and `-cache-`), so a lock one backend
-  holds blocks the other. As in PHP, a run cut short by its timeout leaves its overlap lock until
+  holds blocks the other while both have the same prefix. As in PHP, a run cut short by its timeout leaves its overlap lock until
   `expire_after`, so give `expire_after` a little more than the job's timeout (as
   `RebuildCatchAllBudgetPeriods`' 600 seconds does); `ReleaseUniqueLock` must wrap any middleware
   that may release the job (such as `RateLimited`), or it would free the lock of a job still queued.
@@ -436,6 +437,9 @@ CACHE_PREFIX=rust-cache-
 
 Neither is temporary: keep both after the switch. Changing the queue's strands the jobs that have it.
 
+Stop every container of either app with `docker stop -t 3600`, or as long in the platform's settings:
+its workers finish their job first. Docker's ten seconds cut the job off, and it may run twice.
+
 ### 1. Rehearse on a copy of production
 
 `rust/scripts/f4-local-rehearsal.sh` ([Rehearsing](../docker/rust/README.md#rehearsing-on-a-copy-of-a-database)).
@@ -448,7 +452,7 @@ schedule, the migrations and Stripe's webhooks.
 
 1. `git log origin/v1.x..origin/main` is empty: everything PHP has in production is in `v1.x`.
 2. Build and publish the image, which CI doesn't do yet. Never tag it `latest` or `production`:
-   those are PHP's.
+   those are PHP's. Build it for the server's architecture (`--platform`).
 
    ```sh
    docker build -f Dockerfile.rust --build-arg SENTRY_RELEASE=whisper-money@$(git rev-parse HEAD) \
@@ -465,7 +469,7 @@ schedule, the migrations and Stripe's webhooks.
    | `LOG_CHANNEL`, `SESSION_DRIVER`, `CACHE_STORE` | Unset, or [Rust's](../docker/rust/README.md#settings) | It doesn't start with PHP's. |
    | `RUN_MIGRATIONS`, `RUN_SCHEDULER` | `false` | They're PHP's until the switch. |
    | `APP_URL` | `https://<beta host>` | Any host but this one and its subdomains gets a `400`. The links in mails sent from the beta go to the beta. |
-   | `SESSION_DOMAIN` | Unset | With a domain both hosts share, each app overwrites the other's `XSRF-TOKEN` cookie. |
+   | `SESSION_DOMAIN` | Unset | With a domain both hosts share, each app overwrites the other's `XSRF-TOKEN` cookie. If PHP's covers the beta host, use another domain. |
    | `REGISTRATION_ENABLED` | `false` | New users stay on PHP. |
    | `SENTRY_ENVIRONMENT` | `beta` | Tells its errors apart. |
 
@@ -557,15 +561,16 @@ a batched `email:update`, longer).
    ```
 
    It comes back if the container restarts: don't deploy or restart PHP until step 5.
-3. Start the Rust container for the domain: the beta's settings, with production's `APP_URL`,
+3. Stop the beta's container: it reads the same queues, and would mail production's users links to the
+   beta. Then start the Rust container for the domain: the beta's settings, with production's `APP_URL`,
    `SESSION_DOMAIN`, `REGISTRATION_ENABLED` and `SENTRY_ENVIRONMENT`, and without `RUN_MIGRATIONS` and
    `RUN_SCHEDULER`, so it migrates (which changes nothing) and runs the schedule.
 4. Point the domain at it in the proxy. Check `/up`, a sign-in, `/api/v1` and `/mcp/oauth` with a live
-   token, and in Stripe's dashboard that the next webhooks get a `200`. Stop the beta's container, or
-   leave it on its host with `RUN_SCHEDULER=false`.
+   token, and in Stripe's dashboard that the next webhooks get a `200`.
 5. Replace the PHP container with three that only run what it left queued. They have the same image,
-   variables and volume, restart on their own, and run as `www-data` one of these commands each instead
-   of the image's:
+   variables and volume, except `CACHE_STORE=database` (the image's Redis doesn't run in them) and no
+   health check (they serve no web). They restart on their own, and each runs, as `www-data`, one of
+   these commands instead of the image's:
 
    ```sh
    php artisan queue:work database --queue=emails --sleep=1 --tries=5 --max-time=3600
@@ -590,6 +595,9 @@ For the first day, watch Sentry, `queue:failed`, and that the hourly and morning
 
 Rust writes what PHP reads, so there is no data to restore: the backup is for a disaster. That holds
 while Rust has no migrations of its own, so **add none until rolling back is ruled out**.
+
+Unless it's urgent, do it in the same hour as the switch. Otherwise, run by hand what was due while
+neither scheduler was running.
 
 1. Stop Rust's scheduler, `docker exec <rust> supervisorctl stop scheduler`, so the two never run at
    once. It comes back if the container restarts: set `RUN_SCHEDULER=false` too if it has to.
