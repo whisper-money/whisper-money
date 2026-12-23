@@ -27,11 +27,11 @@ use crate::queue::middleware::WithoutOverlapping;
 use crate::services::automation_rules::applier::{self, apply_rule_actions_to_transactions};
 use crate::services::automation_rules::{AutomationRuleService, EagerLoads};
 use crate::services::budget_transactions::BudgetTransactions;
-use crate::services::forecast;
 use crate::services::forecast::matcher::ForecastMatcher;
 use crate::services::historical_balances::{self, BalanceLine};
 use crate::services::imports::{self, undoer};
 use crate::services::transaction_filters::{Checker, Source, re_evaluation_filters};
+use crate::services::{error_tracking, forecast};
 use crate::support::php_time::Moment;
 
 /// The part of a loan's balance history older than the last twelve months, which the request
@@ -521,6 +521,7 @@ pub struct ProcessFullImportJob {
 impl ProcessFullImportJob {
     async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
         let mut import = self.import;
+        error_tracking::set_tag("full_import_id", import.id);
 
         // Processing without resolved accounts means an earlier attempt died while creating
         // them: running the preparation again would create them twice.
@@ -598,6 +599,7 @@ pub struct UndoImportJob {
 impl UndoImportJob {
     async fn handle(self, _attempt: &Attempt) -> laravel::Result<()> {
         let mut import = self.import;
+        error_tracking::set_tag("full_import_id", import.id);
         if import.status != ImportStatus::Undoing || import.undone_at.is_some() {
             return Ok(());
         }

@@ -33,8 +33,8 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░` 83.1 % | 4,707 of the 5,664 tests in scope (`parity/tests.json`) are in the baseline: 2,591 pass against Rust, 1,668 are ported to `cargo test`, 448 are covered by a cross-check or another test |
-| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░` 85.5 % | 966 done, 44 partial and 146 missing of the 1,156 items in scope (`parity/inventory.json`; partial counts half) |
+| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░` 83.2 % | 4,710 of the 5,664 tests in scope (`parity/tests.json`) are in the baseline: 2,591 pass against Rust, 1,668 are ported to `cargo test`, 451 are covered by a cross-check or another test |
+| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░` 85.5 % | 967 done, 43 partial and 146 missing of the 1,156 items in scope (`parity/inventory.json`; partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 | Out of scope | not counted | 294 tests and 12 inventory items that go away with PHP or run once before the cutover, listed with a reason in `parity/out-of-scope.json` |
 
@@ -50,7 +50,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | feature | 3 | 3 | 0 | 0 | 100.0 % |
 | form-request | 151 | 135 | 10 | 6 | 92.7 % |
 | inertia | 59 | 55 | 1 | 3 | 94.1 % |
-| job | 45 | 36 | 2 | 7 | 82.2 % |
+| job | 45 | 37 | 1 | 7 | 83.3 % |
 | listener | 24 | 16 | 0 | 8 | 66.7 % |
 | mailable | 38 | 27 | 2 | 9 | 73.7 % |
 | mcp | 53 | 14 | 3 | 36 | 29.2 % |

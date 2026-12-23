@@ -17,6 +17,8 @@ use laravel::db::{self, Builder, Expr, Values, col, values};
 use laravel::queue::{Driver, Failed, QueueSizes, Reservation, ReservedJob};
 use serde_json::Value;
 
+use crate::services::error_tracking::without_scope;
+
 /// The start of `failed_jobs.exception` for a job PHP queued, which the Rust worker can't run.
 pub const PHP_JOB_FAILURE: &str = "Queued by the PHP app";
 
@@ -97,7 +99,7 @@ impl Driver for PhpDatabaseQueue {
     type Job = ReservedRow;
 
     async fn push(&self, queue: &str, payload: String, delay: Duration) -> laravel::Result<()> {
-        self.jobs().insert(row(queue, payload, delay)).await?;
+        self.jobs().insert(row(queue, without_scope(payload), delay)).await?;
 
         Ok(())
     }

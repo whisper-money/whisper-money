@@ -47,6 +47,8 @@ mod dashboards;
 mod dashboards_parity;
 #[path = "../encryption.rs"]
 mod encryption;
+#[path = "../error_tracking.rs"]
+mod error_tracking;
 #[path = "../features.rs"]
 mod features;
 #[path = "../hashing.rs"]

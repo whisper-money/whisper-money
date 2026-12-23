@@ -25,6 +25,7 @@ pub mod demo;
 pub mod description_tokenizer;
 pub mod discord;
 pub mod documentation;
+pub mod error_tracking;
 pub mod estimate_transactions;
 pub mod exchange_rates;
 pub mod forecast;

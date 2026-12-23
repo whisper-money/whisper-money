@@ -6,17 +6,18 @@ use laravel::prelude::*;
 use crate::http::handlers::mcp;
 use crate::http::handlers::oauth::{client, discovery, token};
 use crate::http::middleware::{
-    authenticate_mcp_oauth, authenticate_mcp_token, deny_framing, read_json_bodies_as_php, throttle_by_ip,
-    throttle_mcp, validate_mcp_headers, validate_mcp_origin,
+    authenticate_mcp_oauth, authenticate_mcp_token, deny_framing, read_json_bodies_as_php, set_sentry_route,
+    throttle_by_ip, throttle_mcp, validate_mcp_headers, validate_mcp_origin,
 };
 
 pub fn routes(route: &mut Router) {
     #[cfg(feature = "test-hooks")]
     route
         .middleware(crate::test_hooks::exercised::mark_app_route)
+        .middleware(set_sentry_route)
         .group(endpoints);
     #[cfg(not(feature = "test-hooks"))]
-    endpoints(route);
+    route.middleware(set_sentry_route).group(endpoints);
 }
 
 fn endpoints(route: &mut Router) {

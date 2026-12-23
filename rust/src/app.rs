@@ -8,14 +8,17 @@ use laravel::view::minijinja::value::Rest;
 use laravel::{Application, inertia, model};
 
 use crate::config::proxies::Proxies;
+use crate::config::sentry::Sentry;
 use crate::features::PennantStore;
 use crate::http::middleware::{
     APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE, block_shared_account_hijacks,
-    handle_appearance, match_php_api_responses, reject_unrouted_paths, set_locale, track_last_active_at,
+    handle_appearance, match_php_api_responses, reject_unrouted_paths, set_locale, set_sentry_request,
+    set_sentry_route, set_sentry_user, track_last_active_at,
 };
 use crate::mail::transport;
 use crate::models::User;
 use crate::queue::php_database::PhpDatabaseQueue;
+use crate::services::error_tracking::ErrorTracker;
 use crate::support::php_cache::{self, PhpDatabaseCache};
 use crate::support::vite;
 use crate::{config, queue, routes};
@@ -23,13 +26,33 @@ use crate::{config, queue, routes};
 /// The path of the framework's health check, which answers before routing and any middleware.
 pub const HEALTH_CHECK: &str = "/up";
 
+/// What keeps the connection to Sentry open, when there is one.
+struct SentryConnection(#[expect(dead_code, reason = "held for its `Drop`")] Option<sentry::ClientInitGuard>);
+
 pub fn configure() -> ApplicationBuilder {
+    let tracker = ErrorTracker::default();
+    let (starting, reporting, logging_to) = (tracker.clone(), tracker.clone(), tracker);
+
     Application::configure()
         // Rust's own baseline schema, a copy of the PHP app's dump (rust/README.md, "The database
         // schema"). `migrate` loads it into a new database; the migrations it records are squashed.
         .with_schema(laravel::db::schema!("database/schema"))
-        // Pennant's rows: the built-in `database` store would file users under `User|<id>`.
-        .with_services(|app| {
+        .with_logging(move |logging, config| {
+            let sentry = config.section::<Sentry>();
+            if sentry.dsn.is_some() {
+                logging.layer(ErrorTracker::traces());
+                if sentry.enable_logs {
+                    logging.layer(logging_to.logs(config.logging.level.as_str()));
+                }
+            }
+        })
+        .with_services(move |app| {
+            // Kept by the container, so what is still queued is sent when the application ends.
+            app.singleton(move |_| {
+                let starting = starting.clone();
+                async move { Ok(SentryConnection(starting.start(laravel::config().section::<Sentry>()))) }
+            });
+            // Pennant's rows: the built-in `database` store would file users under `User|<id>`.
             app.features().extend("database", |app| async move {
                 let config = &app.config().features;
 
@@ -76,7 +99,14 @@ pub fn configure() -> ApplicationBuilder {
                 });
             });
         })
-        .with_errors(|errors, _| {
+        .booted(|app| async move { app.resolve::<SentryConnection>().await.map(drop) })
+        .with_errors(move |errors, config| {
+            if config.section::<Sentry>().dsn.is_some() {
+                errors
+                    .capture_backtraces(true)
+                    .report_all(move |error| reporting.report(error));
+            }
+
             // Laravel answers a CSRF failure with 419 (`TokenMismatchException`), which the frontend
             // reads as an expired session (`session-expiry-recovery.ts`).
             errors.status::<TokenMismatch>(419);
@@ -98,6 +128,7 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_middleware(|middleware, config| {
             middleware.prepend(match_php_api_responses);
+            middleware.prepend(set_sentry_request);
             middleware.trust_proxies(&config.section::<Proxies>().trusted);
 
             // The frontend writes these itself and the root view reads them before any script runs.
@@ -107,19 +138,24 @@ pub fn configure() -> ApplicationBuilder {
                 CHART_COLOR_SCHEME_COOKIE,
             ]));
 
-            // Partial: Sentry doesn't learn the request's user (`SetSentryUser`), and no `Link`
-            // header preloads the page's assets (`AddLinkHeadersForPreloadedAssets`). The middleware
-            // that writes to the user runs before the shared props are read, so the page shows the
-            // user as they leave it, as in PHP, where the props are read after them. The
-            // shared-account block runs inside Inertia, as in PHP, so its redirect becomes a 303.
+            // Partial: no `Link` header preloads the page's assets (`AddLinkHeadersForPreloadedAssets`).
+            // The middleware that writes to the user runs before the shared props are read, so the
+            // page shows the user as they leave it, as in PHP, where the props are read after them.
+            // The shared-account block runs inside Inertia, as in PHP, so its redirect becomes a 303.
             // @parity middleware:group:web partial
             middleware.web(|web| {
                 web.prepend(reject_unrouted_paths)
+                    .prepend(set_sentry_route)
                     .append(handle_appearance)
                     .append(set_locale)
+                    .append(set_sentry_user)
                     .append(track_last_active_at)
                     .append(inertia::middleware(HandleInertiaRequests))
                     .append(block_shared_account_hijacks);
+            });
+
+            middleware.api(|api| {
+                api.prepend(set_sentry_route);
             });
 
             // First in each group, so a response the group's other middleware cut short is marked too.
