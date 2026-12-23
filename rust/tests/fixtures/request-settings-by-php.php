@@ -26,7 +26,7 @@ $pick = fn (array $from): mixed => $from[mt_rand(0, count($from) - 1)];
 
 $codes = config('format_locales.options');
 $tags = [...$codes, 'es', 'fr', 'en', 'de', 'pt', 'zh', '*', 'es-xx', 'en-ZZ', 'fr-BE', 'x-klingon', 'i-default', ''];
-$recase = function (string $tag) use ($pick): string {
+$recase = function (string $tag): string {
     return match (mt_rand(0, 4)) {
         0 => strtolower($tag),
         1 => strtoupper($tag),
