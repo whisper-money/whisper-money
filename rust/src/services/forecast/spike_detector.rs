@@ -118,7 +118,7 @@ fn monthly_median(baseline: &[&Transaction], today: Date) -> i64 {
     median_of(totals.into_values().collect())
 }
 
-/// What the charge cost the user: the share of the account they own, positive.
+/// What the charge cost the user: their share of it, positive.
 fn spend(transaction: &Transaction) -> i64 {
     -transaction.owner_share_of(transaction.amount)
 }

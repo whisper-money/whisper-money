@@ -12,7 +12,7 @@
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use laravel::db;
+use laravel::db::{self, col};
 use laravel::model::{ModelList, Relation, row, update};
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
@@ -23,6 +23,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Budget, BudgetPeriod, BudgetTransaction, Category, Label, Transaction};
 use crate::services::budget_notifications;
 use crate::services::exchange_rates::ExchangeRates;
+use crate::support::ownership_share::OwnershipShare;
 
 /// How many transactions a backfill, or snapshots a resnapshot, reads per batch.
 pub const CHUNK_SIZE: usize = 500;
@@ -298,37 +299,63 @@ impl BudgetTransactions {
             .map_or((0, 0), |drift| (drift.stale.len(), drift.missing)))
     }
 
-    /// Rewrites every snapshot of the account's transactions after its ownership share changed,
-    /// then clears the limit alerts of the periods they count towards: `reweighAccountSnapshots()`.
-    /// Rows booked in the owner's currency are rewritten in one SQL update, rounding as
-    /// [`Account::share_of_amount`] does (MySQL rounds half away from zero too); the others need
-    /// a rate per day and are re-snapshotted one by one. Returns the rows rewritten.
+    /// Rewrites every snapshot of the account's transactions after its ownership share changed:
+    /// `reweighAccountSnapshots()`. A transaction with its own share comes out as it was. Returns
+    /// the rows rewritten.
     ///
     /// # Errors
     ///
     /// Fails when the snapshots can't be read or written.
     pub async fn reweigh_account_snapshots(&mut self, account: &Account) -> laravel::Result<u64> {
-        let account_id = account.id;
+        self.reweigh_snapshots(&SnapshotScope::Account(account.id)).await
+    }
+
+    /// Rewrites every snapshot of these transactions after their own share changed, or was reset to
+    /// inherit their account's: `reweighTransactionSnapshots()`. Returns the rows rewritten.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the snapshots can't be read or written.
+    pub async fn reweigh_transaction_snapshots(&mut self, transaction_ids: Vec<Uuid>) -> laravel::Result<u64> {
+        if transaction_ids.is_empty() {
+            return Ok(0);
+        }
+
+        self.reweigh_snapshots(&SnapshotScope::Transactions(transaction_ids))
+            .await
+    }
+
+    /// Rewrites the snapshots in `scope`, then clears the limit alerts of the periods they count
+    /// towards. Rows booked in the owner's currency are rewritten in one SQL update, rounding as
+    /// [`Transaction::owner_share_of`] does; the others need a rate per day and are re-snapshotted
+    /// one by one.
+    async fn reweigh_snapshots(&mut self, scope: &SnapshotScope) -> laravel::Result<u64> {
+        // A joined update takes no built condition: the scope not asked for matches nothing.
+        let (account_id, ids) = match scope {
+            SnapshotScope::Account(account_id) => (Some(*account_id), vec![Uuid::nil()]),
+            SnapshotScope::Transactions(ids) => (None, ids.clone()),
+            SnapshotScope::User(_) => return Ok(0),
+        };
         let mut reweighed = db::query!(
             "update budget_transactions
              join transactions on transactions.id = budget_transactions.transaction_id
              join accounts on accounts.id = transactions.account_id
              join users on users.id = transactions.user_id
-             set budget_transactions.amount = -(round(transactions.amount * accounts.ownership_percentage / 100))
-             where accounts.id = {account_id}
-             and budget_transactions.amount <> -(round(transactions.amount * accounts.ownership_percentage / 100))
+             set budget_transactions.amount = -(round(transactions.amount * coalesce(transactions.ownership_percentage, accounts.ownership_percentage, 100) / 100))
+             where (transactions.account_id = {account_id} or transactions.id in ({...ids}))
+             and budget_transactions.amount <> -(round(transactions.amount * coalesce(transactions.ownership_percentage, accounts.ownership_percentage, 100) / 100))
              and lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), users.currency_code)) = lower(users.currency_code)"
         )
         .update()
         .await?;
 
-        let foreign = foreign_currency_snapshot_ids(ForeignScope::Account(account_id)).await?;
+        let foreign = foreign_currency_snapshot_ids(scope).await?;
         reweighed += self.resnapshot(&foreign).await?;
 
         if reweighed > 0 {
             reset_limit_alerts(
                 BudgetPeriod::budget_transactions
-                    .exists_where(BudgetTransaction::transaction.exists_where(Transaction::account_id.eq(account_id))),
+                    .exists_where(BudgetTransaction::transaction.exists_where(scope.condition())),
             )
             .await?;
         }
@@ -405,12 +432,14 @@ impl BudgetTransactions {
             .rates
             .convert(&source, currency, transaction.amount, transaction.transaction_date)
             .await?;
-        let owned = transaction
+        // A deleted account's share still counts here, unlike in `Transaction::owner_share_of`.
+        let account_share = transaction
             .account
             .try_loaded()
-            .map_or(converted, |account| account.share_of_amount(converted));
+            .map(|account| account.ownership_percentage);
+        let share = OwnershipShare::effective(transaction.ownership_percentage.as_ref(), account_share);
 
-        Ok(-owned)
+        Ok(-share.of(converted))
     }
 
     async fn preload_rates(&mut self, transactions: &[Transaction], currency: &str) -> laravel::Result<()> {
@@ -427,12 +456,23 @@ impl BudgetTransactions {
     }
 }
 
-/// Whose snapshots [`foreign_currency_snapshot_ids`] reads.
-#[derive(Clone, Copy, Debug)]
-pub enum ForeignScope {
+/// Which transactions' snapshots to read or rewrite.
+#[derive(Clone, Debug)]
+pub enum SnapshotScope {
     /// Every user's, or one user's.
     User(Option<Uuid>),
     Account(Uuid),
+    Transactions(Vec<Uuid>),
+}
+
+impl SnapshotScope {
+    fn condition(&self) -> db::Condition {
+        match self {
+            Self::User(user_id) => db::all([user_id.map(|user_id| Transaction::user_id.eq(user_id))]),
+            Self::Account(account_id) => Transaction::account_id.eq(*account_id),
+            Self::Transactions(ids) => Transaction::id.is_in(ids.clone()),
+        }
+    }
 }
 
 /// Every snapshot of a transaction booked in a currency other than its owner's, deleted
@@ -442,27 +482,21 @@ pub enum ForeignScope {
 /// # Errors
 ///
 /// Fails when the snapshots can't be read.
-pub async fn foreign_currency_snapshot_ids(scope: ForeignScope) -> laravel::Result<Vec<Uuid>> {
-    let (user_id, account_id) = match scope {
-        ForeignScope::User(user_id) => (user_id, None),
-        ForeignScope::Account(account_id) => (None, Some(account_id)),
-    };
-
-    db::query!(
-        "select budget_transactions.id from budget_transactions
-         join transactions on transactions.id = budget_transactions.transaction_id
-         join accounts on accounts.id = transactions.account_id
-         join users on users.id = transactions.user_id
-         where ({user_id} is null or transactions.user_id = {user_id})
-         and ({account_id} is null or accounts.id = {account_id})
-         and not (lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), users.currency_code)) = lower(users.currency_code))
-         order by budget_transactions.id"
-    )
-    .select()
-    .await?
-    .iter()
-    .map(|row| row.try_get("id"))
-    .collect()
+pub async fn foreign_currency_snapshot_ids(scope: &SnapshotScope) -> laravel::Result<Vec<Uuid>> {
+    db::table("budget_transactions")
+        .join(
+            "transactions",
+            col("transactions.id").eq(col("budget_transactions.transaction_id")),
+        )
+        .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
+        .join("users", col("users.id").eq(col("transactions.user_id")))
+        .filter(scope.condition())
+        .filter(db::raw!(
+            "not (lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), users.currency_code)) = lower(users.currency_code))"
+        ))
+        .order_by("budget_transactions.id")
+        .pluck::<Uuid>("budget_transactions.id")
+        .await
 }
 
 /// Periods that already sent a limit alert, the ones [`reset_limit_alerts`] clears

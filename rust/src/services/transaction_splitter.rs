@@ -202,6 +202,7 @@ async fn create_part(original: &Transaction, part: &Part) -> laravel::Result<Tra
         .transaction_date(original.transaction_date)
         .source_date(original.source_date)
         .amount(part.amount)
+        .ownership_percentage(original.ownership_percentage.clone())
         .currency_code(original.currency_code.clone())
         .notes(original.notes.clone())
         .source(original.source)

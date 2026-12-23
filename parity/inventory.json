@@ -5514,7 +5514,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/bulk.rs:123"
+            "rust_ref": "rust/src/http/handlers/transactions/bulk.rs:137"
         },
         {
             "id": "form-request:App\\Http\\Requests\\ChooseFreePlanRequest",
@@ -5892,7 +5892,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/services/transaction_filters.rs:116"
+            "rust_ref": "rust/src/services/transaction_filters.rs:117"
         },
         {
             "id": "form-request:App\\Http\\Requests\\OpenBanking\\ConnectBinanceRequest",
@@ -6722,7 +6722,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:24"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:25"
         },
         {
             "id": "form-request:App\\Http\\Requests\\SyncSavingsGoalTransactionsRequest",
@@ -6904,7 +6904,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:104"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:105"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Widgets\\LoadLazyWidgetDataRequest",
@@ -8990,7 +8990,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/account.rs:79"
+            "rust_ref": "rust/src/models/account.rs:80"
         },
         {
             "id": "listener:closure:eloquent.updated: App\\Models\\Account@app/Models/Account.php",
@@ -12614,8 +12614,8 @@
                     "App\\Models\\Transaction"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:360"
         },
         {
             "id": "observer:App\\Models\\Transaction::updating",
@@ -12639,7 +12639,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/transaction.rs:141"
+            "rust_ref": "rust/src/models/transaction.rs:145"
         },
         {
             "id": "observer:App\\Models\\User::created",
@@ -12672,7 +12672,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/account.rs:268"
+            "rust_ref": "rust/src/models/account.rs:258"
         },
         {
             "id": "policy:App\\Policies\\AutomationRulePolicy",
@@ -13048,7 +13048,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/models/transaction.rs:376"
+            "rust_ref": "rust/src/models/transaction.rs:389"
         },
         {
             "id": "policy:App\\Policies\\WidgetDefinitionPolicy",
@@ -13822,7 +13822,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:384"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:399"
         },
         {
             "id": "route:DELETE /transactions/{transaction}/split",
@@ -18653,7 +18653,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/bulk.rs:40"
+            "rust_ref": "rust/src/http/handlers/transactions/bulk.rs:45"
         },
         {
             "id": "route:PATCH /transactions/{transaction}",
@@ -18675,7 +18675,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:260"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:263"
         },
         {
             "id": "route:PATCH /widgets/{widget}/state",
@@ -21381,7 +21381,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:159"
+            "rust_ref": "rust/src/http/handlers/transactions/writes.rs:162"
         },
         {
             "id": "route:POST /transactions/export",

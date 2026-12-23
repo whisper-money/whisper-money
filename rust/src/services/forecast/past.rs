@@ -79,10 +79,7 @@ fn flows(transactions: &[Transaction], ids: &[Uuid]) -> HashMap<(Uuid, String), 
         if !ids.contains(&transaction.account_id) || legs.contains_key(&transaction.id) {
             continue;
         }
-        let Some(account) = transaction.account.try_loaded() else {
-            continue;
-        };
-        let share = account.share_of_amount(transaction.amount);
+        let share = transaction.owner_share_of(transaction.amount);
         let entry = flows
             .entry((transaction.account_id, month_key(transaction.transaction_date)))
             .or_default();

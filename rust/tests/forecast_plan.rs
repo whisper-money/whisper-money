@@ -18,7 +18,8 @@ use app::services::forecast::plan::{self, ForecastPlan};
 use app::services::forecast::projector::{self, ProjectedMonth, ProjectionInput};
 use app::services::forecast::timing::{self, ByMonthAndDay};
 use app::services::forecast::transfers::{self, TransferEstimate, TransferLeg};
-use laravel::model::create;
+use laravel::model::{create, update};
+use laravel::numeric::Decimal;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::civil::Date;
@@ -725,6 +726,36 @@ async fn estimate_calculator_weighs_a_shared_account_by_the_users_share_of_it(
     assert_eq!(
         estimates[&estimate_key(&shared, Some(&world.food), "2026-12")].amount,
         5000
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn estimate_calculator_weighs_a_transaction_by_its_own_share_over_its_accounts(
+    _app: Application,
+) -> laravel::Result<()> {
+    let world = estimate_world().await?;
+    let shared = create!(Account::factory() {
+        user_id: world.user.id,
+        r#type: AccountType::Checking,
+        currency_code: "EUR",
+        ownership_percentage: 50_i8,
+    })
+    .await?;
+    for on in ["2026-08-05", "2026-09-05", "2026-10-05"] {
+        let mut row = charge(&shared, on, -40_000, "LUZ", Some(&world.groceries)).await?;
+        update!(row {
+            ownership_percentage: Decimal::from(25)
+        })
+        .await?;
+    }
+
+    let estimates = estimates_for(&world.user).await?;
+
+    assert_eq!(
+        estimates[&estimate_key(&shared, Some(&world.food), "2026-12")].amount,
+        10_000
     );
 
     Ok(())

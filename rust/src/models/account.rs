@@ -14,6 +14,7 @@ use crate::models::{
     AccountBalance, AccountImportConfig, Bank, BankingConnection, CreditCardDetail, LoanDetail, RealEstateDetail,
     Space, Transaction, User, php_date,
 };
+use crate::support::ownership_share::OwnershipShare;
 
 /// A row of `accounts`: a bank account, card, loan, investment or property the user tracks.
 ///
@@ -113,22 +114,11 @@ impl Account {
     }
 
     /// The owner's share of an amount held in this account, in the same minor units, rounded half
-    /// away from zero as PHP's `round` does.
+    /// away from zero. For balances: a transaction may carry its own share
+    /// ([`Transaction::owner_share_of`](crate::models::Transaction::owner_share_of)).
     #[must_use]
     pub fn share_of_amount(&self, amount: i64) -> i64 {
-        let percentage = i64::from(self.ownership_percentage);
-        if percentage >= 100 {
-            return amount;
-        }
-
-        #[allow(
-            clippy::cast_precision_loss,
-            clippy::cast_possible_truncation,
-            reason = "minor units fit an f64"
-        )]
-        let share = ((amount * percentage) as f64 / 100.0).round() as i64;
-
-        share
+        OwnershipShare::from(self.ownership_percentage).of(amount)
     }
 
     /// The real estate detail's linked loan, appended to the JSON as `linked_loan_account_id`:

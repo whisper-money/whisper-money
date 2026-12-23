@@ -26112,9 +26112,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "estimate_calculator_weighs_a_transaction_by_its_own_share_over_its_accounts"
     },
     {
         "id": "tests/Feature/Forecast/ForecastAccountsByTypeTest.php::a projection-only account that falls below zero > it never stores an alert, so no email, bell or dashboard card",
@@ -29747,9 +29748,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_forecast_reads_each_transaction_at_the_owners_share_of_it"
     },
     {
         "id": "tests/Feature/Forecast/ForecastTransactionShareTest.php::it judges a spike on the owner's share of the charge",
@@ -29758,9 +29760,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_spike_is_judged_on_the_owners_share_of_the_charge"
     },
     {
         "id": "tests/Feature/Forecast/ForecastTransactionShareTest.php::it keeps no share-weighted amount in the cached recurring charges, so a share change needs no forget",
@@ -29769,9 +29772,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_recurring_charge_is_what_the_bank_bills_whatever_the_share"
     },
     {
         "id": "tests/Feature/Forecast/ForecastTransactionShareTest.php::it measures the backtest against the owner's share of what really moved",
@@ -29780,9 +29784,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_backtest_measures_against_the_owners_share_of_what_moved"
     },
     {
         "id": "tests/Feature/Forecast/ForecastTransactionShareTest.php::it reads the transaction's own share from the history, not only its account's",
@@ -29791,9 +29796,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_forecast_reads_each_transaction_at_the_owners_share_of_it"
     },
     {
         "id": "tests/Feature/Forecast/ForecastTransactionShareTest.php::it weighs the uncategorized money by each transaction's share",
@@ -29802,9 +29808,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_uncategorized_money_counts_the_owners_share"
     },
     {
         "id": "tests/Feature/Forecast/RecurringChargeDetailTest.php::it answers 404 for a charge the user does not pay, another user's included",
@@ -33358,9 +33365,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_deleted_accounts_share_still_weighs_its_snapshots"
     },
     {
         "id": "tests/Feature/LabelBudgetReassignmentTest.php::re-evaluating the rules over the whole history queues one silent job per chunk",
@@ -56828,9 +56836,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "budget_snapshots_and_their_email_hold_the_transaction_share"
     },
     {
         "id": "tests/Feature/SharedAccountOwnershipTest.php::a fully owned account still counts in full towards a budget",
@@ -56864,9 +56873,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "accounts_are_fully_owned_by_default"
     },
     {
         "id": "tests/Feature/SharedAccountOwnershipTest.php::changing an account share re-weighs the budget amounts already recorded",
@@ -56947,9 +56957,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "budget_snapshots_and_their_email_hold_the_transaction_share"
     },
     {
         "id": "tests/Feature/SharedAccountOwnershipTest.php::the ownership percentage must stay between 1 and 100",
@@ -62607,9 +62618,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "budget_snapshots_and_their_email_hold_the_transaction_share"
     },
     {
         "id": "tests/Feature/TransactionShareFiguresTest.php::budgets > a bulk share edit re-weighs the budget snapshots without waiting for the queue",
@@ -62629,9 +62641,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_new_share_rewrites_the_snapshots_as_assigning_them_would_and_rearms_the_alerts"
     },
     {
         "id": "tests/Feature/TransactionShareFiguresTest.php::budgets > changing the account share leaves a transaction with its own share alone",
@@ -62640,9 +62653,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_new_share_rewrites_the_snapshots_as_assigning_them_would_and_rearms_the_alerts"
     },
     {
         "id": "tests/Feature/TransactionShareFiguresTest.php::budgets > editing a transaction share re-weighs its budget snapshot, and resetting it inherits again",
@@ -62661,9 +62675,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "budget_snapshots_and_their_email_hold_the_transaction_share"
     },
     {
         "id": "tests/Feature/TransactionShareFiguresTest.php::budgets > the PHP and SQL budget paths round a two-decimal share identically",
@@ -62672,9 +62687,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_new_share_rewrites_the_snapshots_as_assigning_them_would_and_rearms_the_alerts"
     },
     {
         "id": "tests/Feature/TransactionShareFiguresTest.php::budgets > the budget email shows the transaction share it counted",
@@ -62683,9 +62699,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "budget_snapshots_and_their_email_hold_the_transaction_share"
     },
     {
         "id": "tests/Feature/TransactionShareFiguresTest.php::figures > every figure weighs a transaction by its own share first",
@@ -62694,9 +62711,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_figure_weighs_a_transaction_by_its_own_share_first"
     },
     {
         "id": "tests/Feature/TransactionShareFiguresTest.php::figures > identical shared rows round per row",
@@ -62705,9 +62723,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "rows_of_one_account_are_weighed_apart_and_round_per_row"
     },
     {
         "id": "tests/Feature/TransactionShareFiguresTest.php::figures > income is weighed by the transaction share too",
@@ -62726,9 +62745,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "rows_of_one_account_are_weighed_apart_and_round_per_row"
     },
     {
         "id": "tests/Feature/TransactionShareFiguresTest.php::figures > the PHP share matches the SQL share",
@@ -62737,9 +62757,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_share_rounds_each_amount_half_away_from_zero"
     },
     {
         "id": "tests/Feature/TransactionShareFiguresTest.php::figures > the balance stays on the account share whatever the transactions carry",
@@ -62824,9 +62845,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_share_rounds_each_amount_half_away_from_zero"
     },
     {
         "id": "tests/Feature/TransactionShareTest.php::payload > it serves the override and the share that applies with every row",

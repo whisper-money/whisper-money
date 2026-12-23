@@ -1,9 +1,12 @@
 //! Validation rules shared by several forms, ported from `app/Rules`.
 
+use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
 use laravel::time::civil::{Date, DateTime};
 use laravel::validation::{Field, InvalidInput, Message, Rule, RuleError, ValidationRule};
 use serde_json::{Map, Value};
+
+use crate::support::money::php_float_string;
 
 const MIN_YEAR: i16 = 1900;
 const MAX_YEAR: i16 = 9999;
@@ -34,6 +37,85 @@ impl ValidationRule for StorableDate {
         }
 
         Ok(())
+    }
+}
+
+/// The rules of a transaction's share (`ValidatesTransactionShare`): `numeric`, `between:0,100` and
+/// `decimal:0,2`. Laravel runs them all, so one value may fail several.
+#[derive(Clone, Copy)]
+pub enum TransactionShare {
+    Numeric,
+    Between,
+    Decimals,
+}
+
+impl TransactionShare {
+    pub const ALL: [Self; 3] = [Self::Numeric, Self::Between, Self::Decimals];
+
+    /// The message `value` fails this rule with; `null` resets the share and passes (`nullable`).
+    #[must_use]
+    pub fn refusal(self, value: &Value) -> Option<&'static str> {
+        if value.is_null() {
+            return None;
+        }
+        let number = share_number(value);
+
+        match self {
+            Self::Numeric => number.is_none().then_some("The :attribute field must be a number."),
+            Self::Between => {
+                #[allow(clippy::cast_precision_loss, reason = "a length far below 2^52")]
+                let size = number.unwrap_or_else(|| match value {
+                    // What isn't a number is sized as text or a list.
+                    Value::String(text) => text.chars().count() as f64,
+                    Value::Array(items) => items.len() as f64,
+                    Value::Object(fields) => fields.len() as f64,
+                    _ => 0.0,
+                });
+                (!(0.0..=100.0).contains(&size)).then_some("The :attribute field must be between 0 and 100.")
+            }
+            Self::Decimals => (number.is_none() || !has_two_decimals_at_most(value))
+                .then_some("The :attribute field must have 0-2 decimal places."),
+        }
+    }
+
+    /// The share a value that passed every rule sets; `None` inherits the account's.
+    #[must_use]
+    pub fn read(value: &Value) -> Option<Decimal> {
+        share_number(value).and_then(|share| format!("{share:.2}").parse().ok())
+    }
+}
+
+fn share_number(value: &Value) -> Option<f64> {
+    match value {
+        Value::Number(number) => number.as_f64(),
+        Value::String(text) => php_numeric(text),
+        _ => None,
+    }
+}
+
+/// `^[+-]?\d*\.?(\d*)$` with at most two digits after the point, so `1e1` fails it.
+fn has_two_decimals_at_most(value: &Value) -> bool {
+    let written = match value {
+        Value::Number(number) => php_float_string(number.as_f64().unwrap_or_default()),
+        Value::String(text) => text.clone(),
+        _ => return false,
+    };
+    let unsigned = written.strip_prefix(['+', '-']).unwrap_or(&written);
+    let (whole, fraction) = unsigned.split_once('.').unwrap_or((unsigned, ""));
+
+    fraction.len() <= 2 && whole.bytes().chain(fraction.bytes()).all(|byte| byte.is_ascii_digit())
+}
+
+impl ValidationRule for TransactionShare {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        let Some(value) = field.value else {
+            return Ok(());
+        };
+        // What isn't JSON (a file) is no number either.
+        let value = value.deserialize::<Value>().unwrap_or(Value::Bool(true));
+
+        self.refusal(&value)
+            .map_or(Ok(()), |message| Err(field.reject(message)))
     }
 }
 

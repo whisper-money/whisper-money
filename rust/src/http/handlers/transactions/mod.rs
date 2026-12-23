@@ -28,14 +28,14 @@ use crate::services::ai::gate;
 use crate::services::forecast::recurring;
 use crate::services::transaction_filters::ListQuery;
 use crate::services::transaction_totals::{self, summarize};
+use crate::support::money::php_json_float;
 
 /// A page of the list, newest first, with what each row shows (its account and bank, category,
 /// labels and the parts of its split), the day totals of the days it touches and, for a filtered
 /// list, the deferred summary of every matching row. Serving rows newer than the last visit moves
 /// the visit's marker up to them. The "Recurring charges"
 /// panel, deferred once per visit, whose charges nobody classified yet go to the AI.
-// Missing: `effective_ownership_percentage` on the rows, totals weighed by each transaction's own
-// share, and listing only the banks of the user's accounts.
+// Missing: listing only the banks of the user's accounts.
 // @parity route:GET /transactions partial
 // @parity inertia:transactions/index partial
 pub async fn index(request: Request) -> laravel::Result<Page> {
@@ -134,7 +134,8 @@ pub(crate) fn with_row_relations(query: laravel::db::Builder<Transaction>) -> la
     ))
 }
 
-/// A row as the list holds it: the model's array with `ai_categorized` appended, the rule that
+/// A row as the list holds it: the model's array with `ai_categorized` and the share that applies
+/// (`effective_ownership_percentage`) appended, the rule that
 /// categorized it as only its `id` and `origin`, and a split part's siblings as only what the table
 /// reads of them (`SPLIT_SIBLING_COLUMNS`).
 pub(crate) fn row_json(transaction: &Transaction) -> laravel::Result<Value> {
@@ -144,6 +145,10 @@ pub(crate) fn row_json(transaction: &Transaction) -> laravel::Result<Value> {
     };
 
     fields.insert("ai_categorized".to_owned(), json!(transaction.ai_categorized()));
+    fields.insert(
+        "effective_ownership_percentage".to_owned(),
+        php_json_float(transaction.ownership_share().percentage()),
+    );
     if let Some(rule) = transaction.categorized_by_rule.try_loaded() {
         let rule: Option<&AutomationRule> = rule.as_ref();
         let origin: Option<RuleOrigin> = rule.map(|rule| rule.origin);

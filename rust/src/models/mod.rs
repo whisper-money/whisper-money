@@ -248,8 +248,10 @@ pub(crate) mod php_json {
 /// `php_float::serialize_option` on an `Option<Decimal>`.
 pub(crate) mod php_float {
     use laravel::numeric::Decimal;
-    use serde::Serializer;
     use serde::ser::Error;
+    use serde::{Serialize, Serializer};
+
+    use crate::support::money::php_json_float;
 
     pub fn serialize<S: Serializer>(value: &Decimal, serializer: S) -> Result<S::Ok, S::Error> {
         let float = value
@@ -262,6 +264,15 @@ pub(crate) mod php_float {
     pub fn serialize_option<S: Serializer>(value: &Option<Decimal>, serializer: S) -> Result<S::Ok, S::Error> {
         match value {
             Some(value) => serialize(value, serializer),
+            None => serializer.serialize_none(),
+        }
+    }
+
+    /// A share in percent, written as `json_encode` writes a float: `50.0` goes out as `50`.
+    #[allow(clippy::ref_option, reason = "serde's `with` passes the field by reference")]
+    pub fn serialize_share<S: Serializer>(share: &Option<Decimal>, serializer: S) -> Result<S::Ok, S::Error> {
+        match share.as_ref().and_then(Decimal::to_f64) {
+            Some(share) => php_json_float(share).serialize(serializer),
             None => serializer.serialize_none(),
         }
     }

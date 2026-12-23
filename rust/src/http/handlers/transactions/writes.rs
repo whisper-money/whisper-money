@@ -12,9 +12,10 @@ use crate::events::{TransactionCreated, TransactionUpdated};
 use crate::jobs::banking::RecalculateHistoricalBalancesJob;
 use crate::models::concerns::Archivable;
 use crate::models::{Account, AccountBalance, Category, Label, Transaction, TransactionPolicy, User};
-use crate::rules::{StorableDate, parse_day};
+use crate::rules::{StorableDate, TransactionShare, parse_day};
 use crate::services::ai::override_handler::CategoryOverrideHandler;
 use crate::services::banking::balance_sync;
+use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::manual_balance::{self, BalanceContribution};
 
 /// `StoreTransactionRequest`.
@@ -113,6 +114,8 @@ pub struct UpdateTransaction {
     debtor_name: Sometimes<Option<String>>,
     #[validate(each(required, uuid))]
     label_ids: Sometimes<Option<Vec<String>>>,
+    #[validate(TransactionShare::Numeric, TransactionShare::Between, TransactionShare::Decimals)]
+    ownership_percentage: Sometimes<Option<Value>>,
     #[validate(StorableDate)]
     transaction_date: Sometimes<String>,
     #[validate(invalid = "The selected account id is invalid.")]
@@ -310,6 +313,9 @@ pub async fn update(
     if let Sometimes::Present(debtor_name) = form.debtor_name {
         edit = edit.debtor_name(debtor_name);
     }
+    if let Sometimes::Present(share) = form.ownership_percentage {
+        edit = edit.ownership_percentage(share.as_ref().and_then(TransactionShare::read));
+    }
     if !original.is_split_part()
         && let Some(date) = form.transaction_date.present().and_then(|date| parse_day(date))
     {
@@ -346,6 +352,15 @@ pub async fn update(
         }
         .dispatch()
         .await?;
+    }
+    // Budget amounts are snapshots: a new share only reaches them if something rewrites them. PHP
+    // hooks every save; this is the only one that can change the share (the bulk edit reweighs
+    // itself).
+    // @parity observer:App\Models\Transaction::updated
+    if changed.contains(&"ownership_percentage") {
+        BudgetTransactions::default()
+            .reweigh_transaction_snapshots(vec![transaction.id])
+            .await?;
     }
 
     if is_true(form.update_balance.as_ref()) {

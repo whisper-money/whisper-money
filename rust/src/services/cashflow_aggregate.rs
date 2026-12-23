@@ -9,6 +9,7 @@
 use std::collections::HashMap;
 
 use laravel::db::{self, Condition, FromRow, col};
+use laravel::numeric::Decimal;
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
@@ -21,6 +22,7 @@ use crate::services::period::Period;
 use crate::services::transaction_currency::source_currency;
 use crate::support::dates::{month_starts, year_month};
 use crate::support::money::{php_json_float, php_round_to};
+use crate::support::ownership_share::OwnershipShare;
 
 /// Nobody keeps more than everything that came in, however refunds push the formula.
 const MAX_SAVINGS_RATE: f64 = 100.0;
@@ -87,6 +89,7 @@ struct Group {
     amount_sign: i64,
     row_date: Option<Date>,
     row_amount: Option<i64>,
+    row_share: Option<Decimal>,
     amount_sum: i64,
     row_count: i64,
 }
@@ -200,7 +203,8 @@ async fn groups(
         let amount = match (group.row_amount, group.row_date) {
             (Some(row_amount), Some(row_date)) => {
                 let converted = rates.convert(&source(&group), currency, row_amount, row_date).await?;
-                account.map_or(converted, |account| account.share_of_amount(converted)) * group.row_count
+                let account_share = account.map(|account| account.ownership_percentage);
+                OwnershipShare::effective(group.row_share.as_ref(), account_share).of(converted) * group.row_count
             }
             _ => group.amount_sum,
         };
@@ -313,18 +317,23 @@ async fn grouped_rows(window: Condition, currency: &str, bucket: Bucket) -> lara
             )
         }
     };
-    // A row is exact as a sum only when it is in the user's currency and its account is fully
-    // owned; compared as binary so MySQL's collation can't call two codes equal that PHP's `!==` tells
+    // A row is exact as a sum only when it is in the user's currency and the user owns all of it (its
+    // own share, else its account's); compared as binary so MySQL's collation can't call two codes equal that PHP's `!==` tells
     // apart.
     let row_date = db::raw!(
-        "case when coalesce(accounts.ownership_percentage, 100) < 100 \
+        "case when coalesce(transactions.ownership_percentage, accounts.ownership_percentage, 100) < 100 \
          or cast(lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), '')) as binary) \
          <> cast(lower({currency}) as binary) then transactions.transaction_date end"
     );
     let row_amount = db::raw!(
-        "case when coalesce(accounts.ownership_percentage, 100) < 100 \
+        "case when coalesce(transactions.ownership_percentage, accounts.ownership_percentage, 100) < 100 \
          or cast(lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), '')) as binary) \
          <> cast(lower({currency}) as binary) then transactions.amount end"
+    );
+    let row_share = db::raw!(
+        "case when coalesce(transactions.ownership_percentage, accounts.ownership_percentage, 100) < 100 \
+         or cast(lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), '')) as binary) \
+         <> cast(lower({currency}) as binary) then transactions.ownership_percentage end"
     );
 
     db::table("transactions")
@@ -339,6 +348,7 @@ async fn grouped_rows(window: Condition, currency: &str, bucket: Bucket) -> lara
                 .alias("amount_sign"),
             row_date.alias("row_date"),
             row_amount.alias("row_amount"),
+            row_share.alias("row_share"),
             db::raw!("cast(sum(transactions.amount) as signed)").alias("amount_sum"),
             db::raw!("count(*)").alias("row_count"),
         ))
@@ -350,6 +360,7 @@ async fn grouped_rows(window: Condition, currency: &str, bucket: Bucket) -> lara
             "amount_sign",
             "row_date",
             "row_amount",
+            "row_share",
         ])
         .order_by(db::raw!("min(concat(transactions.transaction_date, transactions.id))"))
         .get::<Group>()

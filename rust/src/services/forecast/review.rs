@@ -262,7 +262,7 @@ async fn uncategorized_share(user: &User, space_id: Uuid, account_ids: &[Uuid], 
         let Some(account) = transaction.account.try_loaded() else {
             continue;
         };
-        let amount = account.share_of_amount(transaction.amount).abs();
+        let amount = transaction.owner_share_of(transaction.amount).abs();
         if amount == 0 {
             continue;
         }
