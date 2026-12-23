@@ -24,6 +24,7 @@ use crate::mail::transport;
 use crate::queue::php_database::PhpDatabaseQueue;
 use crate::services::error_tracking::ErrorTracker;
 use crate::support::php_cache::{self, PhpDatabaseCache};
+use crate::support::php_sessions::PhpDatabaseSessions;
 use crate::support::vite;
 use crate::{config, queue, routes};
 
@@ -81,6 +82,10 @@ pub fn configure() -> ApplicationBuilder {
                         settings: store.settings::<php_cache::Settings>()?.clone(),
                     })
                 });
+            // In the place of the framework's driver, which can't write PHP's table.
+            app.sessions().extend("database", |app| async move {
+                Ok(PhpDatabaseSessions::new(&app.config().session))
+            });
             // `config/mail.php`'s mailers the framework lacks, and the checks every send passes.
             app.mail()
                 .extend(config::mail::SMTP, |_app, mailer| async move {

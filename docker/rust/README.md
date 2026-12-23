@@ -73,7 +73,7 @@ PHP's values:
 | Variable | PHP | Rust | With PHP's value |
 | --- | --- | --- | --- |
 | `LOG_CHANNEL` | `stack` | `stderr` (or `daily`) | The framework refuses to start. `LOG_STACK` isn't read. |
-| `SESSION_DRIVER` | `database`, `redis` | `file` (or `cookie`) | `/login` answers `500`; the `redis` driver isn't compiled in. |
+| `SESSION_DRIVER` | `database`, `redis` | `database` | `database` is fine ([Signing in](../../rust/README.md#signing-in)). The `redis` driver isn't compiled in. |
 | `CACHE_STORE` | `redis` | `database` | No Redis support is compiled in, and the processes share their locks in the cache. |
 | `QUEUE_CONNECTION` | `database` | `database` | |
 
@@ -83,7 +83,8 @@ sets `SERVER_PORT=80`, `SERVER_HOST=0.0.0.0` and `INERTIA_SSR=true`.
 
 - In production, Rust answers `400` to hosts that aren't `APP_URL`'s or its subdomains (`/up` aside).
 - `REDIS_HOST` and `REDIS_PORT` aren't read, nor are nginx's and php-fpm's settings.
-- A request may take 60 seconds and a JSON or form body 8 MB, as on PHP; an upload, 16 MB.
+- A request may take 60 seconds and a JSON or form body 8 MB, as on PHP; an upload, 16 MB. A command run
+  from `/admin/commands` isn't cut off: like PHP's, it may use 60 seconds of processor time.
 - `TRUSTED_PROXIES` means the same: nothing sits between the platform's proxy and the app.
 
 ## Beside PHP, on its database
@@ -104,6 +105,9 @@ and of `queue:work` keep the plain names. Without the variable, the names are PH
 - The cache needs a prefix too, `CACHE_PREFIX=rust-cache-`. With PHP's `CACHE_STORE` on `database`, both
   write the `cache` table under the same keys, each in a format the other can't read: PHP answers
   `500`. The locks are then each app's own.
+- Sessions need nothing: both apps keep theirs in the `sessions` table, under different ids
+  ([Signing in](../../rust/README.md#signing-in)). Give both the same `SESSION_LIFETIME`, and no
+  `SESSION_COOKIE`.
 - The prefixes cover nothing else. The container also runs the scheduler and migrates the database
   when it starts: beside PHP, the scheduler has to be off, or every scheduled task runs twice.
 

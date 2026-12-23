@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
-use laravel::process::{Process, ProcessTimedOut};
+use laravel::process::Process;
 use laravel::validation::{Rule, Rules, ValidatesRequest};
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -54,9 +54,13 @@ const COMMANDS: &[(&str, &[(&str, bool)])] = &[
     ("Users", &[("user:delete", true), ("ai:delete-consent", true)]),
 ];
 
-/// How long a run may take. PHP's `set_time_limit()` kills the request outright; here the command
-/// is stopped and what it printed comes back as a failed run.
-const RUN_TIMEOUT_SECONDS: i64 = 60;
+/// Starts the command, given as arguments, with PHP's `set_time_limit(60)`: seconds of processor time,
+/// so the ones it spends waiting for the database or a provider don't count. What it prints comes in
+/// one stream, in the order it printed it.
+const RUN: &str = r#"ulimit -t 60; exec "$@" 2>&1"#;
+
+/// What a command killed by that limit, or by anything else, says last.
+const KILLED: &str = "\nThe command was killed before it finished. It may use at most 60 seconds of processor time.\n";
 
 /// What the free-text arguments may be made of: `RunAdminCommandRequest::ARGUMENTS_PATTERN`. They
 /// are split as Symfony's `StringInput` splits them ([`tokenize`]), never by a shell.
@@ -183,13 +187,16 @@ pub async fn run(request: Request) -> laravel::Result<Redirect> {
     Ok(back(&request).with("commandResult", serde_json::to_value(result)?))
 }
 
-/// The exit code and everything the command printed, standard output first. A command that can't
-/// start or runs out of time is a failed run with the reason as its last line, as PHP reports a
-/// command that throws. The arguments go over as bytes, as PHP's console gets them.
+/// Runs the command as another process of this app. PHP runs it in the request's own process, but a
+/// command here owns its arguments, exit code and output as a process does.
 async fn execute(line: &str) -> laravel::Result<(i32, String)> {
     let started = std::env::current_exe().map(|program| {
+        let command = ["sh", "-c", RUN, "sh"].map(OsString::from);
         let arguments = tokenize(line).into_iter().map(OsString::from_vec);
-        Process::new(std::iter::once(program.into_os_string()).chain(arguments)).timeout(RUN_TIMEOUT_SECONDS.seconds())
+        Process::new(command.into_iter().chain([program.into_os_string()]).chain(arguments))
+            // Its log lines share the stream with what it prints; as JSON they can be told apart.
+            .env("LOG_FORMAT", "json")
+            .forever()
     });
     let finished = match started {
         Ok(process) => process.run().await,
@@ -197,24 +204,73 @@ async fn execute(line: &str) -> laravel::Result<(i32, String)> {
     };
 
     Ok(match finished {
-        Ok(result) => (
-            result.exit_code().unwrap_or(1),
-            format!("{}{}", result.output(), result.error_output()),
-        ),
+        Ok(result) => {
+            let (mut printed, logged) = without_log_lines(&result.output());
+            eprint!("{logged}");
+            if result.exit_code().is_none() {
+                printed.push_str(KILLED);
+            }
+            let exit_code = result.exit_code().unwrap_or(1);
+            // The only trace of a run whose admin left the page before it ended.
+            tracing::info!(command = line, exit_code, "an admin command ran");
+
+            (exit_code, printed)
+        }
         Err(error) => {
             tracing::warn!(command = line, %error, "an admin command run failed");
-            let printed = error
-                .downcast_ref::<ProcessTimedOut>()
-                .map(|timed_out| format!("{}{}", timed_out.result().output(), timed_out.result().error_output()))
-                .unwrap_or_default();
-            (1, format!("{printed}{error}\n"))
+            (1, format!("{error}\n"))
         }
     })
+}
+
+/// What a command printed and, apart, the lines it logged, which go to this process's log as PHP's do.
+fn without_log_lines(output: &str) -> (String, String) {
+    output.split_inclusive('\n').partition(|line| !is_log_line(line))
+}
+
+fn is_log_line(line: &str) -> bool {
+    line.starts_with('{')
+        && serde_json::from_str::<Map<String, Value>>(line)
+            .is_ok_and(|line| ["time", "level", "target"].iter().all(|key| line.contains_key(*key)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_command_runs_with_phps_processor_time_and_prints_to_one_stream_in_order() {
+        let limit = || {
+            let ran = std::process::Command::new("sh").args(["-c", "ulimit -t"]).output();
+            ran.expect("sh runs").stdout
+        };
+        let before = limit();
+        let printing = "echo one; echo two >&2; echo three; ulimit -t; exit 3";
+        let ran = std::process::Command::new("sh")
+            .args(["-c", RUN, "sh", "sh", "-c", printing])
+            .output()
+            .expect("sh runs");
+
+        assert_eq!(String::from_utf8_lossy(&ran.stdout), "one\ntwo\nthree\n60\n");
+        assert!(ran.stderr.is_empty());
+        assert_eq!(ran.status.code(), Some(3));
+        // This process, which serves every request, isn't under the limit.
+        assert_eq!(limit(), before);
+    }
+
+    #[test]
+    fn log_lines_are_told_apart_from_what_the_command_prints() {
+        let log = "{\"time\":\"2026-12-23T22:37:52Z\",\"level\":\"info\",\"message\":\"Mail logged\",\"target\":\"laravel::mail\"}\n";
+        let output = format!("Building…\n{log}{{\"banks\":3}}\n{{ not JSON\n\nDone");
+
+        assert_eq!(
+            without_log_lines(&output),
+            (
+                "Building…\n{\"banks\":3}\n{ not JSON\n\nDone".to_owned(),
+                log.to_owned()
+            )
+        );
+    }
 
     #[test]
     fn every_line_is_found_with_whether_it_takes_arguments() {

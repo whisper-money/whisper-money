@@ -89,7 +89,7 @@ write_app_settings() {
             "APP_URL=$url" "SESSION_DOMAIN=" "SESSION_SECURE_COOKIE=false" \
             "MAIL_MAILER=log" "LOG_LEVEL=info" \
             "RUN_MIGRATIONS=true" "RUN_WORKERS=false" "RUN_SCHEDULER=false" \
-            "LOG_CHANNEL=stderr" "SESSION_DRIVER=file" "CACHE_STORE=database" "QUEUE_CONNECTION=database"
+            "LOG_CHANNEL=stderr" "SESSION_DRIVER=database" "CACHE_STORE=database" "QUEUE_CONNECTION=database"
         for blank in DB_URL DATABASE_URL DB_WRITE_URL DB_READ_HOSTS PROD_DB_URL \
             STRIPE_KEY STRIPE_SECRET STRIPE_WEBHOOK_SECRET \
             ENABLEBANKING_APP_ID GEMINI_API_KEY OLLAMA_API_KEY OPENAI_COMPATIBLE_API_KEY TYPESAFE_API_KEY \

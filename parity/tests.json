@@ -5876,9 +5876,9 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "override: checks PHP's process-wide set_time_limit() in the test process; the Rust run is its own process with its own timeout, ported to cargo test"
+            "override: checks PHP's process-wide set_time_limit() in the test process; the Rust run is a process of its own with its own limit, ported to cargo test"
         ],
-        "rust_port": "admin::commands::a_command_that_runs_out_of_time_is_a_failed_run_with_what_it_printed"
+        "rust_port": "http::handlers::admin::commands::tests::a_command_runs_with_phps_processor_time_and_prints_to_one_stream_in_order"
     },
     {
         "id": "tests/Feature/AdminTest.php::a signed-in user who is not the admin gets a 404, not a 403",

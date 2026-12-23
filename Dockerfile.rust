@@ -106,7 +106,7 @@ ENV SENTRY_RELEASE=${SENTRY_RELEASE} \
     SERVER_PORT=80 \
     INERTIA_SSR=true \
     LOG_CHANNEL=stderr \
-    SESSION_DRIVER=file \
+    SESSION_DRIVER=database \
     CACHE_STORE=database \
     QUEUE_CONNECTION=database
 

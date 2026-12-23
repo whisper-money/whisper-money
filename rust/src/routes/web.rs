@@ -1,5 +1,5 @@
 use laravel::cookie::EncryptCookies;
-use laravel::http::middleware::{PreventRequestForgery, ValidateSignature};
+use laravel::http::middleware::{PreventRequestForgery, Timeout, ValidateSignature};
 use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
 use laravel::session::StartSession;
@@ -575,7 +575,11 @@ pub fn routes(route: &mut Router) {
             route.get("/admin", overview::index);
             route.get("/admin/users", users::index);
             route.get("/admin/commands", commands::index);
-            route.post("/admin/run", commands::run);
+            // As long as the command takes: `commands::run` limits it as PHP does.
+            route
+                .post("/admin/run", commands::run)
+                .middleware(Timeout::none())
+                .middleware(run_to_the_end);
             route.get("/admin/integration-requests", integration_requests::index);
             route.patch(
                 "/admin/integration-requests/{integration_request}",
