@@ -5,6 +5,7 @@ pub mod ai_import_mapping;
 pub mod ai_monthly_summary;
 pub mod assets;
 pub mod cache;
+pub mod cashier;
 pub mod cors;
 mod database;
 pub mod full_import;

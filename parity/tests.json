@@ -33994,9 +33994,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; events about unknown customers and subscriptions stamp nothing"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php::keeps the date of an answer already stamped",
@@ -34004,9 +34006,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; answers with a date keep it through later conversions"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php::leaves the answers alone for anything but a subscription starting",
@@ -34014,9 +34018,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; renewals, other statuses and other event types stamp nothing"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php::only stamps the answers of the subscriber",
@@ -34024,9 +34030,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; the other user's answer stays null through every event"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php::stamps the answers of a user who starts a trial or a paid plan",
@@ -34035,9 +34043,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; created events that are trialing or active stamp converted_at"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/MarkFreePlanSurveyResponsesConvertedTest.php::stamps the answers once a checkout that needed 3-D Secure turns active",
@@ -34045,9 +34055,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; updated events whose previous status was incomplete stamp converted_at"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/MarketingEmailOptOutTest.php::it answers a one-click POST with an empty 200",
@@ -50073,9 +50085,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; events naming another source leave a filled upsell_source as it was"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::does not overwrite an already-recorded preselected plan",
@@ -50083,9 +50097,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; events naming another plan leave a filled preselected_plan as it was"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::leaves the preselected plan empty when the metadata names no plan",
@@ -50093,9 +50109,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; events with an unknown or missing plan leave the column null"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::leaves the upsell source empty without a known value in the metadata",
@@ -50103,9 +50121,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; events with a bogus, empty or missing upsell source leave the column null"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::persists the preselected plan from stripe metadata onto the local subscription",
@@ -50113,9 +50133,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; events whose metadata names a plan fill the empty column"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::persists the preselected plan without an upsell source",
@@ -50123,9 +50145,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; each metadata key is drawn on its own, so a plan comes without a source"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::persists the upsell source from stripe metadata onto the local subscription",
@@ -50133,9 +50157,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; events whose metadata names a known upsell source fill the empty column"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/PlanFeatureTest.php::every feature is available when subscriptions are disabled",
@@ -56708,9 +56734,11 @@
             "mocks",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; the requests sent are compared, and none is made for those events"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::cancelling while paused > ends the plan today, since nothing was paid for the month running",
@@ -56793,9 +56821,11 @@
             "mocks",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; a retrieved subscription without a pause clears both columns"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::syncing from Stripe > a pause moved elsewhere keeps the start the app gave it",
@@ -56806,9 +56836,11 @@
             "mocks",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; another resumes_at moves the end and keeps the start"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::syncing from Stripe > a pause set after one that ended starts afresh",
@@ -56819,9 +56851,11 @@
             "mocks",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; a stored window already over gets a new start"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::syncing from Stripe > a pause set elsewhere starts at the end of the current period",
@@ -56832,9 +56866,11 @@
             "mocks",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; a pause first seen from Stripe starts at the item's current_period_end"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::syncing from Stripe > a pause the app set is kept as the app stored it",
@@ -56845,9 +56881,11 @@
             "mocks",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; Stripe's resumes_at an hour ahead of the stored one keeps the window"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::syncing from Stripe > an old event cannot lift a pause Stripe still has",
@@ -56858,9 +56896,11 @@
             "mocks",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/stripe_webhooks_parity.rs; events without a pause while the retrieved subscription has one keep it"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "webhooks_do_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::taking the pause > a Stripe failure leaves the plan and the answer as they were",

@@ -44,6 +44,7 @@ pub mod period;
 pub mod resend;
 pub mod savings_goals;
 pub mod signup_chart;
+pub mod stripe;
 pub mod stripe_prices;
 pub mod stuck_cohort_report;
 pub mod transaction_aggregator;

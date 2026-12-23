@@ -108,3 +108,25 @@ impl PaywallGate {
     /// Every case, in the PHP enum's order.
     pub const ALL: [Self; 3] = [Self::Soft, Self::FormerSubscriber, Self::Hard];
 }
+
+/// The upsell point a checkout started from, carried through Stripe as subscription metadata and
+/// stored in `subscriptions.upsell_source`.
+///
+/// Partial: where each point returns to and whether it grants the AI consent come with the checkout.
+// @parity enum:App\Enums\UpsellSource partial
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum UpsellSource {
+    AiCategorization,
+    Connections,
+    Accounts,
+    OnboardingBank,
+    OnboardingBroker,
+    OnboardingAi,
+    SecondOffer,
+    Paywall,
+    Billing,
+    Api,
+    Mcp,
+    Forecast,
+}

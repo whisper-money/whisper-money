@@ -3,6 +3,7 @@
 use laravel::event::Event;
 use laravel::queue::Queueable;
 use serde::Serialize;
+use serde_json::Value;
 
 use crate::models::{Transaction, User};
 use crate::parity::PortOf;
@@ -97,6 +98,28 @@ pub struct RecoveryCodeReplaced {
 
 impl PortOf for RecoveryCodeReplaced {
     const PHP_CLASS: &'static str = "Laravel\\Fortify\\Events\\RecoveryCodeReplaced";
+}
+
+/// Stripe sent a webhook whose signature holds: `Laravel\Cashier\Events\WebhookReceived`, dispatched
+/// before anything is done about it, whatever its type.
+#[derive(Clone, Debug, Event, Queueable, Serialize)]
+pub struct WebhookReceived {
+    pub payload: Value,
+}
+
+impl PortOf for WebhookReceived {
+    const PHP_CLASS: &'static str = "Laravel\\Cashier\\Events\\WebhookReceived";
+}
+
+/// A webhook Cashier acts on was acted on: `Laravel\Cashier\Events\WebhookHandled`. The local
+/// subscription is already in step with the payload.
+#[derive(Clone, Debug, Event, Serialize)]
+pub struct WebhookHandled {
+    pub payload: Value,
+}
+
+impl PortOf for WebhookHandled {
+    const PHP_CLASS: &'static str = "Laravel\\Cashier\\Events\\WebhookHandled";
 }
 
 /// A transaction was created: `App\Events\TransactionCreated`, which the PHP model dispatches on

@@ -20,7 +20,7 @@ use crate::events::{
     Login, PasswordReset, RecoveryCodeReplaced, RecoveryCodesGenerated, Registered, TransactionCreated,
     TransactionDeleted, TransactionUpdated, TwoFactorAuthenticationChallenged, TwoFactorAuthenticationConfirmed,
     TwoFactorAuthenticationDisabled, TwoFactorAuthenticationEnabled, TwoFactorAuthenticationFailed,
-    ValidTwoFactorAuthenticationCodeProvided, Verified,
+    ValidTwoFactorAuthenticationCodeProvided, Verified, WebhookHandled, WebhookReceived,
 };
 use crate::jobs::ai::{
     CategorizeImportedTransactionsJob, CategorizeOnboardingTransactionsJob, CategorizeTransactionWithAi,
@@ -209,6 +209,8 @@ fn events(fake: &EventFake) -> Vec<Value> {
         events_of::<TransactionCreated>(fake),
         events_of::<TransactionUpdated>(fake),
         events_of::<TransactionDeleted>(fake),
+        events_of::<WebhookReceived>(fake),
+        events_of::<WebhookHandled>(fake),
         model_events_of::<User>(fake, "App\\Models\\User"),
     ]
     .concat()

@@ -41,7 +41,9 @@ pub use card::{CardFormat, CardTheme};
 pub use category::{CategoryCashflowDirection, CategoryDeletionStrategy, CategorySource, CategoryType, PALETTE};
 pub use chart_color_scheme::ChartColorScheme;
 pub use drip_email_type::DripEmailType;
-pub use exit_survey::{CancellationOffer, CancellationOutcome, CancellationReason, FreePlanSurveyReason, PaywallGate};
+pub use exit_survey::{
+    CancellationOffer, CancellationOutcome, CancellationReason, FreePlanSurveyReason, PaywallGate, UpsellSource,
+};
 pub use forecast::{
     ForecastAlertLevel, ForecastConfidence, ForecastEstimateBasis, ForecastEstimateKind, ForecastExclusionReason,
     ForecastFrequency, ForecastItemKind, ForecastItemSource, ForecastMatchedBy, ForecastSpikeAnswer,
