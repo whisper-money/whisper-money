@@ -277,4 +277,17 @@ mod tests {
             assert!(php.contains(&description), "{}", tool.name);
         }
     }
+
+    /// The two figures are constants in `welcome.tsx`: only this keeps them honest as tools change.
+    /// A tool behind a feature flag is not public, so the page does not count it yet.
+    #[test]
+    fn the_landing_page_claims_the_number_of_tools_the_server_exposes() {
+        let landing = include_str!("../../../resources/js/pages/welcome.tsx");
+        let public: Vec<_> = tools::ALL.iter().filter(|tool| !tool.needs_forecast).collect();
+        let reads = public.iter().filter(|tool| tool.effect == tool::Effect::Reads).count();
+        let writes = public.len() - reads;
+
+        assert!(landing.contains(&format!("const MCP_READ_TOOL_COUNT = {reads};")));
+        assert!(landing.contains(&format!("const MCP_WRITE_TOOL_COUNT = {writes};")));
+    }
 }

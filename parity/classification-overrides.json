@@ -6032,6 +6032,21 @@
         "class": "in-process",
         "reason": "about PHP's serialized job payloads (SerializesModels::__unserialize); Rust never reads them, and its own payloads always carry `marketing`"
     },
+    "tests/Feature/Mcp/ClaudeCodePluginTest.php::it bundles both skills inside the plugin directory": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_plugin_bundles_both_skills_inside_its_directory"
+    },
+    "tests/Feature/Mcp/ClaudeCodePluginTest.php::it lists a plugin whose manifest carries the same name": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_marketplace_lists_a_plugin_whose_manifest_carries_the_same_name"
+    },
+    "tests/Feature/Mcp/ClaudeCodePluginTest.php::it points the plugin at the OAuth MCP endpoint this app serves": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_plugin_points_at_the_oauth_endpoint_this_app_serves"
+    },
     "tests/Feature/Mcp/McpAggregateTransactionsTest.php::it adds up only the caller's own transactions of the space, with formatted amounts": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; a shared space with another member's rows",
@@ -6517,6 +6532,11 @@
         "reason": "covered by another test: rust/tests/mcp_read_tools_parity.rs; goals of both kinds with their months",
         "covered_by": "the_read_tools_answer_as_php_does"
     },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::list_savings_goals shows a month the daily command has not opened, without writing it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "list_savings_goals_shows_a_month_the_daily_command_has_not_opened_without_writing_it"
+    },
     "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::savings goal tools work inside the space they are given": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
@@ -6631,6 +6651,11 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/mcp_parity.rs; cards with a limit and no statement dates",
         "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/Mcp/McpToolsTest.php::it presents the next credit card payment": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "list_accounts_presents_the_next_credit_card_payment"
     },
     "tests/Feature/Mcp/McpToolsTest.php::it rejects a label id the user cannot access": {
         "class": "in-process",
@@ -11941,6 +11966,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "forecast_alerts_read_the_lowest_month_below_zero_as_a_strong_problem"
+    },
+    "tests/Unit/Mcp/LandingToolCountTest.php::it claims on the landing page the number of tools the server exposes": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_landing_page_claims_the_number_of_tools_the_server_exposes"
     },
     "tests/Unit/Mcp/ToolAnnotationsTest.php::it declares all three MCP hints on every tool": {
         "class": "in-process",
