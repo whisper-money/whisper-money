@@ -15893,9 +15893,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; revocations answering 401, 500 and a timeout, the rows and mails left compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::cancelling_free_connections_does_what_php_does"
     },
     {
         "id": "tests/Feature/CancelFreeEnableBankingConnectionsCommandTest.php::leaves connections it must not cancel alone",
@@ -15907,9 +15909,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; connections under six hours old, of subscribed users and of other providers, with the output and rows compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::cancelling_free_connections_does_what_php_does"
     },
     {
         "id": "tests/Feature/CancelFreeEnableBankingConnectionsCommandTest.php::revokes old enable banking connections for free users and keeps accounts manual",
@@ -15921,9 +15925,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; free users, with the revoked session, the connection, its accounts and the mail compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::cancelling_free_connections_does_what_php_does"
     },
     {
         "id": "tests/Feature/CancelFreeEnableBankingConnectionsCommandTest.php::sends one email per user when multiple connections are removed",
@@ -15935,9 +15941,11 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; users with several connections, the mails and their counts compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::cancelling_free_connections_does_what_php_does"
     },
     {
         "id": "tests/Feature/CancelUnpaidSubscriptionTest.php::a Stripe error keeps the subscription and tells the user",
@@ -18262,9 +18270,11 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; logos answering 404 beside good ones, the output, rows and report compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/CheckBankLogosCommandTest.php::command clears broken logos without emailing when ADMIN_EMAIL is missing",
@@ -18276,9 +18286,11 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; no admin address, the output, rows and absent report compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/CheckBankLogosCommandTest.php::command clears locally hosted logos whose file is missing",
@@ -18290,9 +18302,11 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; a missing local file, the rows and requests compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/CheckBankLogosCommandTest.php::command does not send report when no broken logos are found",
@@ -18304,9 +18318,11 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; banks whose logos all work, the output and absent report compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/CheckBankLogosCommandTest.php::command falls back to get request when head request is not allowed",
@@ -18318,9 +18334,11 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; HEAD answering 405, both requests and the rows compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/CheckBankLogosCommandTest.php::command keeps locally hosted logos without making http requests",
@@ -18332,9 +18350,11 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; a local file that exists, the rows and requests compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/CheckBankLogosCommandTest.php::the broken logo report goes to every admin in ADMIN_EMAIL",
@@ -18346,9 +18366,11 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; two admin addresses, the recipients and output compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/DeleteAiConsentCommandTest.php::deletes all AI consent records for a user by email",
@@ -24091,9 +24113,11 @@
         "reasons": [
             "artisan",
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; several ids, the output, requests and rows compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::disconnecting_by_id_does_what_php_does"
     },
     {
         "id": "tests/Feature/DisconnectBankingConnectionsCommandTest.php::fails when no matching connections found",
@@ -24103,9 +24127,11 @@
         "reasons": [
             "artisan",
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; unknown ids only, the exit code, output and absent requests compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::disconnecting_by_id_does_what_php_does"
     },
     {
         "id": "tests/Feature/DisconnectBankingConnectionsCommandTest.php::hard deletes linked accounts with delete-accounts flag",
@@ -24115,9 +24141,11 @@
         "reasons": [
             "artisan",
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; --delete-accounts, the accounts, transactions and balances left compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::disconnecting_by_id_does_what_php_does"
     },
     {
         "id": "tests/Feature/DisconnectBankingConnectionsCommandTest.php::warns about missing ids and fails",
@@ -24127,9 +24155,11 @@
         "reasons": [
             "artisan",
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; known and unknown ids together, the exit code, output and rows compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::disconnecting_by_id_does_what_php_does"
     },
     {
         "id": "tests/Feature/DiscordReportEmbedLimitsTest.php::it keeps every scheduled report inside Discord's embed limits",
@@ -31870,9 +31900,11 @@
         "reasons": [
             "artisan",
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; repeated names and the test bank, the written file compared byte for byte"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::syncing_the_institutions_writes_what_php_writes"
     },
     {
         "id": "tests/Feature/IntegrationsPageTest.php::the sync command refuses to overwrite when a country loses most of its banks",
@@ -31882,9 +31914,11 @@
         "reasons": [
             "artisan",
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; one bank under half of a committed country: the refusal, the exit code and no file"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::a_catalogue_that_lost_most_of_its_banks_is_not_written_without_force"
     },
     {
         "id": "tests/Feature/IntegrationsPageTest.php::the worldwide group comes first and is not counted as a country",
@@ -56708,9 +56742,11 @@
             "needs-hook:Mail::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/banks.rs; paused users, the output, requests and rows compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::cancelling_free_connections_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionPauseTest.php::access while paused > the plan stays on until the pause starts",

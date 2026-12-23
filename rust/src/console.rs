@@ -8,6 +8,7 @@ pub mod ai_eval;
 pub mod api_docs;
 pub mod backfills;
 pub mod banking;
+pub mod banks;
 pub mod budgets;
 pub mod categories;
 pub mod demo;
@@ -97,6 +98,14 @@ fn schedule(schedule: &mut Schedule) {
 
     // @parity schedule:banking:sync
     schedule.command("banking:sync").every_six_hours();
+
+    // @parity schedule:banks:check-logos
+    schedule.command("banks:check-logos").weekly();
+
+    // @parity schedule:banking:cancel-free-enablebanking
+    schedule
+        .command("banking:cancel-free-enablebanking")
+        .last_day_of_month("18:00");
 
     // Hourly, because the send hour is each reader's own: a pass picks whoever it is now 9am for.
     // @parity schedule:email:monthly-summary

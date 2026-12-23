@@ -18,6 +18,7 @@ pub mod php_random;
 pub mod php_serialize;
 pub mod php_str;
 pub mod php_time;
+pub mod php_url;
 pub mod php_value;
 pub mod rate_limiter;
 pub mod request_exception;

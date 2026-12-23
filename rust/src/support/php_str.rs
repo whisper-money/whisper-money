@@ -1,5 +1,6 @@
 //! PHP's and Laravel's string helpers whose output Rust must match character for character.
 
+use std::cmp::Ordering;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -409,6 +410,81 @@ const WIDE: [(u32, u32); 123] = [
     (0x20000, 0x2FFFD),
     (0x30000, 0x3FFFD),
 ];
+
+/// `strnatcasecmp()`: runs of digits compare as numbers, whitespace is skipped and ASCII letters
+/// compare without case, byte by byte. What `sortBy(…, SORT_NATURAL | SORT_FLAG_CASE)` orders with.
+#[must_use]
+pub fn natural_case_cmp(left: &str, right: &str) -> Ordering {
+    let (left, right) = (left.as_bytes(), right.as_bytes());
+    if left.is_empty() || right.is_empty() {
+        return left.len().cmp(&right.len());
+    }
+    // Only the zeros that open the string are padding: further on, `1.010` is below `1.9`.
+    let (mut at_left, mut at_right) = (past_zeros(left), past_zeros(right));
+
+    loop {
+        at_left = past_whitespace(left, at_left);
+        at_right = past_whitespace(right, at_right);
+        let (from_left, from_right) = (byte_at(left, at_left), byte_at(right, at_right));
+        if from_left.is_ascii_digit() && from_right.is_ascii_digit() {
+            let run_left = digits_from(left, at_left);
+            let run_right = digits_from(right, at_right);
+            // A run that starts with 0 is a fraction: the first different digit decides. Otherwise
+            // the longer run is the larger number.
+            let by_digit = run_left.cmp(run_right);
+            let order = if from_left == b'0' || from_right == b'0' {
+                by_digit
+            } else {
+                run_left.len().cmp(&run_right.len()).then(by_digit)
+            };
+            if order.is_ne() {
+                return order;
+            }
+            at_left += run_left.len();
+            at_right += run_right.len();
+            if at_left == left.len() || at_right == right.len() {
+                return (at_left < left.len()).cmp(&(at_right < right.len()));
+            }
+        }
+
+        let order = byte_at(left, at_left)
+            .to_ascii_uppercase()
+            .cmp(&byte_at(right, at_right).to_ascii_uppercase());
+        if order.is_ne() {
+            return order;
+        }
+        at_left += 1;
+        at_right += 1;
+        if at_left >= left.len() || at_right >= right.len() {
+            return (at_left < left.len()).cmp(&(at_right < right.len()));
+        }
+    }
+}
+
+fn past_zeros(text: &[u8]) -> usize {
+    let mut at = 0;
+    while byte_at(text, at) == b'0' && byte_at(text, at + 1).is_ascii_digit() {
+        at += 1;
+    }
+    at
+}
+
+fn past_whitespace(text: &[u8], mut at: usize) -> usize {
+    while matches!(byte_at(text, at), b' ' | 9..=13) {
+        at += 1;
+    }
+    at
+}
+
+/// The byte at `at`, or the NUL that ends a C string.
+fn byte_at(text: &[u8], at: usize) -> u8 {
+    text.get(at).copied().unwrap_or(0)
+}
+
+fn digits_from(text: &[u8], at: usize) -> &[u8] {
+    let rest = text.get(at..).unwrap_or_default();
+    &rest[..rest.iter().take_while(|byte| byte.is_ascii_digit()).count()]
+}
 
 #[cfg(test)]
 mod tests {
