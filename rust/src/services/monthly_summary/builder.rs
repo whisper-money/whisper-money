@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use laravel::db::{self, col};
+use laravel::db::{self, AssertSqlSafe, col};
 use laravel::model::ModelList;
 use laravel::str::Uuid;
 use laravel::time::ToSpan;
@@ -26,6 +26,7 @@ use crate::services::net_worth;
 use crate::services::savings_goals::monthly;
 use crate::support::dates::{end_of_day, year_month};
 use crate::support::money::{php_json_float, php_round, php_round_to};
+use crate::support::ownership_share::OWNED_AMOUNT_SQL;
 
 /// Months of history the payload carries: enough for a sparkline, a trend and a streak.
 const HISTORY_MONTHS: i64 = 12;
@@ -270,8 +271,7 @@ async fn spending_in(user_id: Uuid, month: Date) -> laravel::Result<Vec<Spent>> 
         )
         .select((
             col("transactions.category_id"),
-            db::raw!("cast(sum(round(transactions.amount * accounts.ownership_percentage / 100)) as signed)")
-                .alias("total_amount"),
+            db::raw!(AssertSqlSafe(format!("cast(sum({OWNED_AMOUNT_SQL}) as signed)"))).alias("total_amount"),
         ))
         .group_by(["transactions.category_id"])
         .get()

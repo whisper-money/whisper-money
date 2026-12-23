@@ -2,12 +2,13 @@
 //! day's count and total, for the list's day headers) and `App\Services\TransactionFilterSummary`
 //! (count, total, average, the six-month trend and the period before, for the filter summary).
 //!
-//! Both come from SQL aggregates rather than the rows: each currency is summed over a day, then
-//! converted once at that day's rate, so the headers and the summary agree to the cent.
+//! Both come from SQL aggregates rather than the rows: the user's share of each row is summed per
+//! currency over a day, then converted once at that day's rate, so the headers and the summary agree
+//! to the cent. Counts and kind stay one per row, whatever its share.
 
 use std::collections::HashMap;
 
-use laravel::db::{self, Condition, FromRow};
+use laravel::db::{self, AssertSqlSafe, Condition, FromRow, col};
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 use serde::Serialize;
@@ -16,6 +17,7 @@ use serde_json::{Value, json};
 use crate::models::Transaction;
 use crate::services::exchange_rates::ExchangeRates;
 use crate::services::transaction_filters::TransactionFilters;
+use crate::support::ownership_share::OWNED_AMOUNT_SQL;
 
 /// How many months the trend covers, the filter's last month included.
 const TREND_MONTHS: i32 = 6;
@@ -74,13 +76,15 @@ pub async fn for_days(matching: Condition, dates: &[Date], currency: &str) -> la
 ///
 /// Fails when the rows or the rates can't be read.
 pub async fn for_every_day(matching: Condition, currency: &str) -> laravel::Result<Vec<(Date, DayTotal)>> {
+    // The join ignores the account's deletion, so the rows are the ones the list shows.
     let groups = db::table("transactions")
+        .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
         .filter(matching)
         .select((
             "transactions.transaction_date",
             "transactions.currency_code",
             db::raw!("count(*)").alias("transactions_count"),
-            db::raw!("sum(transactions.amount)").alias("amount_sum"),
+            db::raw!(AssertSqlSafe(format!("cast(sum({OWNED_AMOUNT_SQL}) as signed)"))).alias("amount_sum"),
         ))
         .group_by(["transactions.transaction_date", "transactions.currency_code"])
         .get::<DayCurrency>()

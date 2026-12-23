@@ -11,6 +11,7 @@ mod html_entities;
 pub mod money;
 pub mod mysql_date;
 pub mod ordered_uuid;
+pub mod ownership_share;
 pub mod period_selection;
 pub mod php_cache;
 pub mod php_json;

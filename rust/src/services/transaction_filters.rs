@@ -4,6 +4,7 @@
 
 use laravel::db::{self, Condition};
 use laravel::model::Relation;
+use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
@@ -15,7 +16,7 @@ use crate::currencies::{self, CURRENCIES};
 use crate::enums::{CashflowBlock, CategorySource, CategoryType};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, Label, Transaction};
-use crate::rules::parse_day;
+use crate::rules::{TransactionShare, parse_day};
 use crate::services::cashflow_block;
 
 /// The `filters.*` of `BulkReEvaluateRulesRequest`, which `ReEvaluateTransactionRulesJob` applies
@@ -597,6 +598,15 @@ impl<'a> Checker<'a> {
         }
 
         number
+    }
+
+    /// The rules of a transaction's share; `None` inherits the account's.
+    pub fn transaction_share(&mut self, field: &str, value: &Value) -> Option<Decimal> {
+        for message in TransactionShare::ALL.into_iter().filter_map(|rule| rule.refusal(value)) {
+            self.fail(field, message.replace(":attribute", &self.label(field)));
+        }
+
+        TransactionShare::read(value)
     }
 
     /// An enum rule (`Rule::enum`, `in:…`): one of the backing values.

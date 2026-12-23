@@ -24,6 +24,7 @@ use laravel::time::civil::Date;
 use crate::enums::{AccountType, CategorySource, CategoryType, LabelSource, RuleOrigin, TransactionSource};
 use crate::models::concerns::{self, BelongsToSpace, SoftDeletes};
 use crate::models::{Account, AutomationRule, BudgetTransaction, Category, Label, Space, User, php_date, php_float};
+use crate::support::ownership_share::OwnershipShare;
 
 /// A row of `transactions`: one movement of money on an account.
 ///
@@ -58,6 +59,9 @@ pub struct Transaction {
     pub transaction_date: Date,
     pub source_date: Option<Date>,
     pub amount: i64,
+    /// The user's share of this row, in percent, over its account's; `None` inherits the account's.
+    #[serde(serialize_with = "php_float::serialize_share")]
+    pub ownership_percentage: Option<Decimal>,
     pub currency_code: String,
     pub notes: Option<String>,
     #[default]
@@ -215,14 +219,23 @@ impl Transaction {
                 .is_some_and(|rule| rule.origin == RuleOrigin::Ai)
     }
 
-    /// The owner's share of `amount` under the loaded account's ownership, or the full amount when
-    /// the account isn't loaded.
+    /// The user's share of this transaction: its own when set, otherwise the loaded
+    /// account's, otherwise (none loaded, or deleted) all of it.
+    #[must_use]
+    pub fn ownership_share(&self) -> OwnershipShare {
+        let account = self.account.try_loaded().filter(|account| !account.is_deleted());
+
+        OwnershipShare::effective(
+            self.ownership_percentage.as_ref(),
+            account.map(|account| account.ownership_percentage),
+        )
+    }
+
+    /// The owner's share of an amount this transaction holds. Balances never read this: they stay
+    /// on the account's share ([`Account::share_of_amount`]).
     #[must_use]
     pub fn owner_share_of(&self, amount: i64) -> i64 {
-        self.account
-            .try_loaded()
-            .filter(|account| !account.is_deleted())
-            .map_or(amount, |account| account.share_of_amount(amount))
+        self.ownership_share().of(amount)
     }
 
     /// The ids of the labels it carries, from the loaded relation when there is one.

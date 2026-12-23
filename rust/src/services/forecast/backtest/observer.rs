@@ -394,20 +394,20 @@ async fn actual_flows(
     let parents = history::parent_categories(user.id).await?;
     let transactions = history::estimable_transactions(user.id, space_id, from, to).await?;
     let legs = pair(&transactions);
-    let included: HashMap<Uuid, &Account> = accounts.iter().map(|account| (account.id, account)).collect();
+    let included: HashSet<Uuid> = accounts.iter().map(|account| account.id).collect();
     let mut flows = Flows::default();
 
     for transaction in &transactions {
         let Some(kind) = side_of(transaction) else { continue };
-        let Some(account) = included.get(&transaction.account_id) else {
+        if !included.contains(&transaction.account_id) {
             continue;
-        };
+        }
         if legs.get(&transaction.id).is_some_and(|leg| leg.is_internal()) {
             continue;
         }
 
         let parent = transaction.category_id.and_then(|id| parents.get(&id)).copied();
-        let share = account.share_of_amount(transaction.amount);
+        let share = transaction.owner_share_of(transaction.amount);
         flows.add(
             transaction.account_id,
             kind,

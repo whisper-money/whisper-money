@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use laravel::db::{self, FromRow, col};
+use laravel::db::{self, AssertSqlSafe, FromRow, col};
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
@@ -17,6 +17,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, Transaction, User};
 use crate::services::cashflow_aggregate::{self, CashflowAggregate};
 use crate::services::period::Period;
+use crate::support::ownership_share::OWNED_AMOUNT_SQL;
 
 /// How many categories [`compared_expense`] ranks.
 const TOP_CATEGORIES: usize = 10;
@@ -137,8 +138,7 @@ pub async fn for_period(user_id: Uuid, period: Period, drill_parent_id: Option<U
         )
         .select((
             "transactions.category_id",
-            db::raw!("cast(sum(round(transactions.amount * accounts.ownership_percentage / 100)) as signed)")
-                .alias("total_amount"),
+            db::raw!(AssertSqlSafe(format!("cast(sum({OWNED_AMOUNT_SQL}) as signed)"))).alias("total_amount"),
         ))
         .group_by(["transactions.category_id"])
         .get::<Spent>()
@@ -206,9 +206,9 @@ pub async fn expense_total(user: &User, period: Period) -> laravel::Result<i64> 
                 & col("categories.type").eq(CategoryType::Expense)
                 & col("categories.deleted_at").is_null(),
         )
-        .value(db::raw!(
-            "cast(sum(round(transactions.amount * accounts.ownership_percentage / 100)) as signed)"
-        ))
+        .value(db::raw!(AssertSqlSafe(format!(
+            "cast(sum({OWNED_AMOUNT_SQL}) as signed)"
+        ))))
         .await?;
 
     Ok((-sum.unwrap_or(0)).max(0))

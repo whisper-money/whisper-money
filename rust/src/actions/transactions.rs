@@ -262,6 +262,10 @@ pub fn changed_columns(before: &Transaction, after: &Transaction) -> Vec<&'stati
         ("source_date", before.source_date != after.source_date),
         ("account_id", before.account_id != after.account_id),
         ("amount", before.amount != after.amount),
+        (
+            "ownership_percentage",
+            before.ownership_percentage != after.ownership_percentage,
+        ),
         ("currency_code", before.currency_code != after.currency_code),
     ];
     let mut changed: Vec<&'static str> = differs

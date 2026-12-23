@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use laravel::db::Condition;
+use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::validation::InvalidInput;
@@ -16,6 +17,7 @@ use crate::jobs::ReassignTransactionsToBudgets;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Transaction, User};
 use crate::services::ai::override_handler::CategoryOverrideHandler;
+use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::transaction_filters::{Checker, Source, TransactionFilters};
 
 /// What `BulkUpdateTransactionsRequest` accepted: which rows, and what to write on them.
@@ -26,16 +28,19 @@ struct BulkUpdate {
     matches_nothing: bool,
     category_id: Option<Option<Uuid>>,
     notes: Option<Option<String>>,
+    /// `Some(None)` resets the rows to their account's share.
+    ownership_percentage: Option<Option<Decimal>>,
     label_ids: Option<Vec<String>>,
 }
 
-/// Sets the category, the notes or the labels of the ticked rows, or of every row the filters on
+/// Sets the category, the notes, the user's share or the labels of the ticked rows, or of every row the filters on
 /// screen match. Ids naming a row that isn't the user's refuse the whole batch.
 ///
-/// As in PHP, the category and the notes go through one mass update (which bumps `updated_at`) and
+/// As in PHP, the category, the notes and the share go through one mass update (which bumps `updated_at`) and
 /// the labels through the pivot, so no `TransactionUpdated` is dispatched: the budget
 /// reassignment is queued instead. A new category over an AI or rule assignment is learned from
-/// first, row by row, while the rows still hold the old one.
+/// first, row by row, while the rows still hold the old one, and a new share re-weighs the budget
+/// snapshots at once.
 // @parity route:PATCH /transactions/bulk
 pub async fn update(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input: Map<String, Value> = request.parse()?;
@@ -71,7 +76,8 @@ pub async fn update(Authenticated(user): Authenticated<User>, request: Request) 
         )
             .into_response());
     }
-    if form.category_id.is_none() && form.notes.is_none() && labels.is_none() {
+    let edits_columns = form.category_id.is_some() || form.notes.is_some() || form.ownership_percentage.is_some();
+    if !edits_columns && labels.is_none() {
         return Ok((
             StatusCode::BAD_REQUEST,
             Json(json!({ "message": "No update data provided." })),
@@ -85,19 +91,27 @@ pub async fn update(Authenticated(user): Authenticated<User>, request: Request) 
             overrides.record(row, category_id).await?;
         }
     }
-    if form.category_id.is_some() || form.notes.is_some() {
+    if edits_columns {
         let mut edit = Transaction::query().filter(selection).update();
         if let Some(category_id) = form.category_id {
             edit = edit
                 .category_id(category_id)
                 .category_source(category_id.map(|_| CategorySource::Manual))
-                .ai_confidence(None::<laravel::numeric::Decimal>)
+                .ai_confidence(None::<Decimal>)
                 .categorized_by_rule_id(None::<Uuid>);
         }
         if let Some(notes) = form.notes {
             edit = edit.notes(notes);
         }
+        if let Some(share) = &form.ownership_percentage {
+            edit = edit.ownership_percentage(share.clone());
+        }
         edit.await?;
+    }
+    if form.ownership_percentage.is_some() {
+        BudgetTransactions::default()
+            .reweigh_transaction_snapshots(rows.iter().map(|row| row.id).collect())
+            .await?;
     }
     if let Some(labels) = labels {
         for row in &rows {
@@ -192,6 +206,10 @@ impl BulkUpdate {
 
         let notes = input.get("notes").map(|value| check.string("notes", Some(value), None));
 
+        let ownership_percentage = input
+            .get("ownership_percentage")
+            .map(|value| check.transaction_share("ownership_percentage", value));
+
         let label_ids = input.get("label_ids").map(|value| {
             check
                 .array("label_ids", Some(value))
@@ -218,6 +236,7 @@ impl BulkUpdate {
             matches_nothing,
             category_id,
             notes,
+            ownership_percentage,
             label_ids,
         })
     }

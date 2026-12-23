@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, Label, Space, Transaction, User};
 use crate::space_resolver::owned_in_space;
+use crate::support::ownership_share::OWNED_AMOUNT_SQL;
 
 /// The dimensions that are a period.
 pub const TIME_DIMENSIONS: [&str; 4] = ["day", "week", "month", "year"];
@@ -41,8 +42,6 @@ const MAX_BUCKETS: usize = 1000;
 const TYPE_SQL: &str = "case when categories.id is not null then categories.type when transactions.amount < 0 then 'expense' else 'income' end";
 
 const CURRENCY_SQL: &str = "upper(coalesce(nullif(transactions.currency_code, ''), accounts.currency_code))";
-
-const OWNED_AMOUNT_SQL: &str = "round(transactions.amount * accounts.ownership_percentage / 100)";
 
 /// The columns each dimension comes back as, with the SQL selecting them.
 const DIMENSION_COLUMNS: [(&str, &[(&str, &str)]); 8] = [

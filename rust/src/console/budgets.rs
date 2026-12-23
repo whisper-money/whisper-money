@@ -12,7 +12,7 @@ use crate::currencies;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Budget, BudgetPeriod, BudgetTransaction, Label, Transaction, User};
 use crate::services::budget_periods;
-use crate::services::budget_transactions::{self, BudgetTransactions, ForeignScope};
+use crate::services::budget_transactions::{self, BudgetTransactions, SnapshotScope};
 use crate::support::money::{number_format, to_major};
 
 /// How far ahead of the owner's today the chain is kept (`PERIODS_KEPT_AHEAD`).
@@ -232,7 +232,7 @@ pub async fn resnapshot_foreign_currency_budgets(
     }
 
     let mut service = BudgetTransactions::default();
-    let ids = budget_transactions::foreign_currency_snapshot_ids(ForeignScope::User(user_id)).await?;
+    let ids = budget_transactions::foreign_currency_snapshot_ids(&SnapshotScope::User(user_id)).await?;
     let mut changes: Vec<(Uuid, Tally)> = Vec::new();
     let mut tally_of: HashMap<Uuid, usize> = HashMap::new();
     for chunk in ids.chunks(budget_transactions::CHUNK_SIZE) {

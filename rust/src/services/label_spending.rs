@@ -2,7 +2,7 @@
 //! against the period before, for the dashboard's top labels card (`topForPeriod`) and the public
 //! API (`comparedForPeriod`).
 
-use laravel::db::{self, FromRow, col};
+use laravel::db::{self, AssertSqlSafe, FromRow, col};
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
@@ -10,6 +10,7 @@ use crate::enums::{CategoryType, LabelSource};
 use crate::models::Transaction;
 use crate::models::concerns::SoftDeletes;
 use crate::services::period::Period;
+use crate::support::ownership_share::OWNED_AMOUNT_SQL;
 
 /// How many labels the card ranks.
 const LIMIT: usize = 10;
@@ -104,8 +105,7 @@ async fn for_period(user_id: Uuid, period: Period) -> laravel::Result<Vec<LabelS
             "labels.id",
             "labels.name",
             "labels.color",
-            db::raw!("cast(-sum(round(transactions.amount * accounts.ownership_percentage / 100)) as signed)")
-                .alias("total_amount"),
+            db::raw!(AssertSqlSafe(format!("cast(-sum({OWNED_AMOUNT_SQL}) as signed)"))).alias("total_amount"),
         ))
         .group_by(["labels.id", "labels.name", "labels.color"])
         .get::<LabelSpending>()

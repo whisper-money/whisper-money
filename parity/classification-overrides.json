@@ -11886,5 +11886,115 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the same webhooks and commands with the drip off",
         "covered_by": "no_billing_email_goes_out_with_the_drip_off_as_in_php"
+    },
+    "tests/Feature/Forecast/ForecastTransactionShareTest.php::it reads the transaction's own share from the history, not only its account's": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_forecast_reads_each_transaction_at_the_owners_share_of_it"
+    },
+    "tests/Feature/Forecast/ForecastTransactionShareTest.php::it counts the owner's share of each transaction in the past months": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_forecast_reads_each_transaction_at_the_owners_share_of_it"
+    },
+    "tests/Feature/Forecast/ForecastTransactionShareTest.php::it weighs the uncategorized money by each transaction's share": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_uncategorized_money_counts_the_owners_share"
+    },
+    "tests/Feature/Forecast/ForecastTransactionShareTest.php::it judges a spike on the owner's share of the charge": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_spike_is_judged_on_the_owners_share_of_the_charge"
+    },
+    "tests/Feature/Forecast/ForecastTransactionShareTest.php::it measures the backtest against the owner's share of what really moved": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_backtest_measures_against_the_owners_share_of_what_moved"
+    },
+    "tests/Feature/Forecast/ForecastTransactionShareTest.php::it keeps no share-weighted amount in the cached recurring charges, so a share change needs no forget": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_recurring_charge_is_what_the_bank_bills_whatever_the_share"
+    },
+    "tests/Feature/Forecast/EstimateCalculatorTest.php::it weighs a transaction by its own share over its account's": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "estimate_calculator_weighs_a_transaction_by_its_own_share_over_its_accounts"
+    },
+    "tests/Feature/LabelBudgetReassignmentTest.php::it still weighs a transaction by a soft deleted account's ownership share": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_deleted_accounts_share_still_weighs_its_snapshots"
+    },
+    "tests/Feature/SharedAccountOwnershipTest.php::accounts are fully owned by default": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "accounts_are_fully_owned_by_default"
+    },
+    "tests/Feature/SharedAccountOwnershipTest.php::a budget counts only the owner share of a transaction on a shared account": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "budget_snapshots_and_their_email_hold_the_transaction_share"
+    },
+    "tests/Feature/SharedAccountOwnershipTest.php::the historical backfill counts only the owner share of a shared account": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "budget_snapshots_and_their_email_hold_the_transaction_share"
+    },
+    "tests/Feature/TransactionShareFiguresTest.php::figures > every figure weighs a transaction by its own share first": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_figure_weighs_a_transaction_by_its_own_share_first"
+    },
+    "tests/Feature/TransactionShareFiguresTest.php::figures > rows of one account with different shares are weighed apart": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "rows_of_one_account_are_weighed_apart_and_round_per_row"
+    },
+    "tests/Feature/TransactionShareFiguresTest.php::figures > identical shared rows round per row": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "rows_of_one_account_are_weighed_apart_and_round_per_row"
+    },
+    "tests/Feature/TransactionShareFiguresTest.php::figures > the PHP share matches the SQL share": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_share_rounds_each_amount_half_away_from_zero"
+    },
+    "tests/Feature/TransactionShareFiguresTest.php::budgets > a budget snapshot takes the transaction share": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "budget_snapshots_and_their_email_hold_the_transaction_share"
+    },
+    "tests/Feature/TransactionShareFiguresTest.php::budgets > the budget email shows the transaction share it counted": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "budget_snapshots_and_their_email_hold_the_transaction_share"
+    },
+    "tests/Feature/TransactionShareFiguresTest.php::budgets > reassigning transactions to budgets snapshots their own share": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "budget_snapshots_and_their_email_hold_the_transaction_share"
+    },
+    "tests/Feature/TransactionShareFiguresTest.php::budgets > changing the account share leaves a transaction with its own share alone": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_new_share_rewrites_the_snapshots_as_assigning_them_would_and_rearms_the_alerts"
+    },
+    "tests/Feature/TransactionShareFiguresTest.php::budgets > the PHP and SQL budget paths round a two-decimal share identically": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_new_share_rewrites_the_snapshots_as_assigning_them_would_and_rearms_the_alerts"
+    },
+    "tests/Feature/TransactionShareFiguresTest.php::budgets > a share edit lets a budget notify again on the next crossing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_new_share_rewrites_the_snapshots_as_assigning_them_would_and_rearms_the_alerts"
+    },
+    "tests/Feature/TransactionShareTest.php::payload > it reads a transaction as wholly the user's when neither it nor an account says otherwise": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_share_rounds_each_amount_half_away_from_zero"
     }
 }
