@@ -1,15 +1,19 @@
 //! The tools the server offers.
 
+mod accounts;
 mod analytics;
+mod categories;
 mod forecast;
+mod labels;
 mod listings;
 mod planning;
+mod transaction_writes;
 mod transactions;
 
 use super::tool::Tool;
 
 /// In the order `WhisperMoneyServer` lists them. The tools missing here are still PHP's alone.
-pub const ALL: [&Tool; 17] = [
+pub const ALL: [&Tool; 33] = [
     &transactions::SEARCH,
     &analytics::SPENDING_BY_CATEGORY,
     &analytics::SPENDING_BY_LABEL,
@@ -27,4 +31,20 @@ pub const ALL: [&Tool; 17] = [
     &listings::AUTOMATION_RULES,
     &listings::SPACES,
     &listings::ACHIEVEMENTS,
+    &accounts::CREATE_ACCOUNT,
+    &accounts::UPDATE_ACCOUNT,
+    &transaction_writes::CREATE_TRANSACTION,
+    &transaction_writes::UPDATE_TRANSACTION,
+    &transaction_writes::DELETE_TRANSACTION,
+    &transaction_writes::SPLIT_TRANSACTION,
+    &transaction_writes::MERGE_TRANSACTION_SPLITS,
+    &transaction_writes::CATEGORIZE_TRANSACTION,
+    &transaction_writes::LABEL_TRANSACTION,
+    &accounts::CREATE_BALANCE,
+    &categories::CREATE_CATEGORY,
+    &categories::UPDATE_CATEGORY,
+    &categories::DELETE_CATEGORY,
+    &labels::CREATE_LABEL,
+    &labels::UPDATE_LABEL,
+    &labels::DELETE_LABEL,
 ];

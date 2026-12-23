@@ -39,26 +39,7 @@ pub async fn store(
     );
 
     let mut validator = Validator::new(&input);
-    validator
-        .field(
-            "splits",
-            &[Rule::Required, Rule::Array, Rule::Min(2), Rule::Max(MAX_PARTS as i64)],
-        )
-        .wildcard("splits.*.amount", &[Rule::Required, Rule::Integer])
-        .wildcard(
-            "splits.*.category_id",
-            &[Rule::Nullable, Rule::String, Rule::Check(&categories)],
-        )
-        .wildcard("splits.*.label_ids", &[Rule::Nullable, Rule::Array, Rule::Max(100)])
-        .wildcard(
-            "splits.*.label_ids.*",
-            &[
-                Rule::Required,
-                Rule::String,
-                Rule::Distinct { ignore_case: true },
-                Rule::Check(&labels),
-            ],
-        );
+    part_rules(&mut validator, &categories, &labels);
     let mut refusals = validator.unknown_field_refusals();
     if transaction.is_split_part() {
         refusals.insert(
@@ -107,8 +88,42 @@ pub async fn destroy(
     Ok(Json(json!({ "data": shown })))
 }
 
+/// `TransactionSplitter::partRules`, with what else is asked of each category and label.
+pub(crate) fn part_rules(
+    validator: &mut Validator<'_>,
+    categories: &dyn Fn(&Value) -> Option<String>,
+    labels: &dyn Fn(&Value) -> Option<String>,
+) {
+    validator
+        .field(
+            "splits",
+            &[Rule::Required, Rule::Array, Rule::Min(2), Rule::Max(MAX_PARTS as i64)],
+        )
+        .wildcard("splits.*.amount", &[Rule::Required, Rule::Integer])
+        .wildcard(
+            "splits.*.category_id",
+            &[Rule::Nullable, Rule::String, Rule::Check(categories)],
+        )
+        .wildcard("splits.*.label_ids", &[Rule::Nullable, Rule::Array, Rule::Max(100)])
+        .wildcard(
+            "splits.*.label_ids.*",
+            &[
+                Rule::Required,
+                Rule::String,
+                Rule::Distinct { ignore_case: true },
+                Rule::Check(labels),
+            ],
+        );
+}
+
+/// The category a part names. Empty text or "0", which only an MCP tool lets through, names none that
+/// exists: writing the part fails, as PHP's does.
+fn category_id(sent: &str) -> Uuid {
+    laravel_uuid(sent).unwrap_or_else(Uuid::nil)
+}
+
 /// `SplitTransactionRequest::splits`: the parts sent, read once they passed the rules.
-fn sent_parts(input: &ApiInput) -> Vec<Part> {
+pub(crate) fn sent_parts(input: &ApiInput) -> Vec<Part> {
     let parts: Vec<&Value> = match input.get("splits") {
         Some(Value::Array(parts)) => parts.iter().collect(),
         Some(Value::Object(parts)) => parts.values().collect(),
@@ -119,7 +134,7 @@ fn sent_parts(input: &ApiInput) -> Vec<Part> {
         .into_iter()
         .map(|part| Part {
             amount: part.get("amount").map(int_value).unwrap_or_default(),
-            category_id: part.get("category_id").and_then(Value::as_str).and_then(laravel_uuid),
+            category_id: part.get("category_id").and_then(Value::as_str).map(category_id),
             label_ids: sent_ids(part.get("label_ids")),
         })
         .collect()

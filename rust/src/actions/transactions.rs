@@ -206,6 +206,43 @@ pub async fn update(
     Ok((transaction, balance_updated))
 }
 
+/// Sets the category, or clears it, as a manual choice even when it doesn't change, which forgets
+/// how it was guessed: `TransactionWriter::categorize`.
+///
+/// # Errors
+///
+/// Fails when the row can't be written.
+pub async fn categorize(mut transaction: Transaction, category_id: Option<Uuid>) -> laravel::Result<Transaction> {
+    let original = transaction.clone();
+    let categorized = Transaction {
+        category_id,
+        category_source: category_id.map(|_| CategorySource::Manual),
+        ai_confidence: None,
+        categorized_by_rule_id: None,
+        ..original.clone()
+    };
+    let changed = changed_columns(&original, &categorized);
+    if changed.is_empty() {
+        return Ok(transaction);
+    }
+
+    transaction
+        .update()
+        .category_id(categorized.category_id)
+        .category_source(categorized.category_source)
+        .ai_confidence(None::<Decimal>)
+        .categorized_by_rule_id(None::<Uuid>)
+        .await?;
+    TransactionUpdated {
+        transaction: transaction.clone(),
+        changed: changed.into_iter().map(str::to_owned).collect(),
+    }
+    .dispatch()
+    .await?;
+
+    Ok(transaction)
+}
+
 /// The columns an edit wrote, by name, `updated_at` with them (`wasChanged()`).
 #[must_use]
 pub fn changed_columns(before: &Transaction, after: &Transaction) -> Vec<&'static str> {
@@ -270,6 +307,32 @@ pub async fn delete(mut transaction: Transaction, update_balance: bool) -> larav
 /// Fails when the links can't be written or the job can't be queued.
 pub async fn replace_labels(transaction: &Transaction, label_ids: Vec<Uuid>) -> laravel::Result<()> {
     transaction.sync_labels(label_ids).await?;
+
+    reassign_budgets(transaction).await
+}
+
+/// Links the labels of `add` that aren't `carried` already and drops those of `remove`, leaving the others,
+/// then as [`replace_labels`]: `TransactionLabeler::change`.
+///
+/// # Errors
+///
+/// Fails when the links can't be written or the job can't be queued.
+pub async fn change_labels(
+    transaction: &Transaction,
+    carried: &[Uuid],
+    mut add: Vec<Uuid>,
+    remove: Vec<Uuid>,
+) -> laravel::Result<()> {
+    add.retain(|id| !carried.contains(id));
+    transaction.attach_labels(add).await?;
+    if !remove.is_empty() {
+        transaction.labels().detach(remove).await?;
+    }
+
+    reassign_budgets(transaction).await
+}
+
+async fn reassign_budgets(transaction: &Transaction) -> laravel::Result<()> {
     ReassignTransactionsToBudgets {
         transaction_ids: vec![transaction.id],
         notify: false,

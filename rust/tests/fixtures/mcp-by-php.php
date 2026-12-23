@@ -52,9 +52,13 @@ $ported = [
     Tools\GetCashflow::class, Tools\GetNetWorth::class, Tools\GetForecast::class, Tools\GetCreditCardUsage::class, Tools\GetMonthlySavings::class,
     Tools\ListAccounts::class, Tools\ListCategories::class, Tools\ListLabels::class, Tools\ListBudgets::class, Tools\ListSavingsGoals::class,
     Tools\ListAutomationRules::class, Tools\ListSpaces::class, Tools\ListAchievements::class,
+    Tools\CreateAccount::class, Tools\UpdateAccount::class, Tools\CreateTransaction::class, Tools\UpdateTransaction::class, Tools\DeleteTransaction::class,
+    Tools\SplitTransaction::class, Tools\MergeTransactionSplits::class, Tools\CategorizeTransaction::class, Tools\LabelTransaction::class, Tools\CreateBalance::class,
+    Tools\CreateCategory::class, Tools\UpdateCategory::class, Tools\DeleteCategory::class, Tools\CreateLabel::class, Tools\UpdateLabel::class, Tools\DeleteLabel::class,
 ];
-// The figures of the others are in `mcp-read-tools-by-php.php`.
-$toolNames = ['list_accounts', 'list_categories', 'list_labels', 'list_automation_rules', 'list_spaces', 'list_achievements', 'get_forecast'];
+// The figures of the others are in `mcp-read-tools-by-php.php`, and what the writes do in
+// `mcp-write-tools-by-php.php`: `delete_label` is here for who may write, and finds no label.
+$toolNames = ['list_accounts', 'list_categories', 'list_labels', 'list_automation_rules', 'list_spaces', 'list_achievements', 'get_forecast', 'delete_label'];
 app()->afterResolving(WhisperMoneyServer::class, function (WhisperMoneyServer $server) use ($ported): void {
     (function () use ($ported): void {
         $this->tools = $ported;
@@ -140,7 +144,7 @@ $message = function (array $spaceIds) use ($pick, $maybe, $toolNames): array {
         'resources/read', 'prompts/list', 'prompts/get', 'completion/complete', 'subscriptions/listen', 'skills/list', 'nope/x',
     ]);
     $cursor = fn (): mixed => $pick([
-        base64_encode('{"offset":'.mt_rand(0, 18).'}'), rtrim(base64_encode('{"offset":2}'), '='), base64_encode('{"offset":"3"}'),
+        base64_encode('{"offset":'.mt_rand(0, 34).'}'), rtrim(base64_encode('{"offset":2}'), '='), base64_encode('{"offset":"3"}'),
         base64_encode('{"offset":-4}'), base64_encode('[4]'), 'junk', '', ' ', null, 7, ['a'],
     ]);
     $params = match ($method) {

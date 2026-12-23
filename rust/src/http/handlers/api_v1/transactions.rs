@@ -19,7 +19,7 @@ use crate::currencies;
 use crate::enums::TransactionSource;
 use crate::http::handlers::php_boolean;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, Label, Transaction, TransactionPolicy, User, php_date};
+use crate::models::{Account, Label, Space, Transaction, TransactionPolicy, User, php_date};
 use crate::rules::laravel_uuid;
 use crate::space_resolver::owned_in_space;
 use crate::support::{mysql_date, php_time};
@@ -27,7 +27,7 @@ use crate::support::{mysql_date, php_time};
 /// The most recent day first.
 const LATEST_FIRST: Order = &[("transaction_date", Direction::Desc), ("id", Direction::Desc)];
 
-const SPLIT_PART_UNDELETABLE: &str = "This transaction is one part of a split, so deleting it on its own would leave the rest no longer adding up. Merge the split back first.";
+pub(crate) const SPLIT_PART_UNDELETABLE: &str = "This transaction is one part of a split, so deleting it on its own would leave the rest no longer adding up. Merge the split back first.";
 
 /// The caller's transactions in the space matching the filters, the most recent day first.
 // @parity route:GET /api/v1/transactions
@@ -104,10 +104,6 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
         Some(space) => space,
         None => space_of(&mut user, &input).await?,
     };
-    let label_ids = sent_ids(input.get("label_ids"));
-    if let Some(label) = Label::first_newly_archived(&label_ids, &[]).await? {
-        invalid!(label_ids => label.archived_message());
-    }
     let account = owned(
         Account::query(),
         &user,
@@ -116,9 +112,45 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
     )
     .await?;
 
+    let Recorded {
+        id,
+        day,
+        balance_updated,
+    } = record(&user, &space, &account, &input).await?;
+
+    let Json(mut answer) = written(id, balance_updated).await?;
+    answer["data"]["transaction_date"] = json!(day);
+
+    Ok((StatusCode::CREATED, Json(answer)).into_response())
+}
+
+/// A transaction just recorded.
+pub(crate) struct Recorded {
+    pub id: Uuid,
+    /// The day the model answers with, which it holds as sent: it isn't read back from the row.
+    pub day: String,
+    pub balance_updated: bool,
+}
+
+/// Records the validated input in the account, unless one of its labels is archived.
+///
+/// # Errors
+///
+/// Fails on an archived label, on a date the database can't store, or when a row can't be written.
+pub(crate) async fn record(
+    user: &User,
+    space: &Space,
+    account: &Account,
+    input: &ApiInput,
+) -> laravel::Result<Recorded> {
+    let label_ids = sent_ids(input.get("label_ids"));
+    if let Some(label) = Label::first_newly_archived(&label_ids, &[]).await? {
+        invalid!(label_ids => label.archived_message());
+    }
+
     let sent_date = input.get("transaction_date").map(php_string).unwrap_or_default();
     let (held, stored_date) = created_day(&sent_date)?;
-    let update_balance = balance_asked(&input);
+    let update_balance = balance_asked(input);
     // A day past what MySQL holds can't move a balance: PHP's adjuster fails on it.
     let transaction_date = match held.date() {
         Some(day) => day,
@@ -137,13 +169,13 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
         debtor_name: filled_text(input.get("debtor_name")),
     };
     let (transaction, balance_updated) =
-        transactions::create(&user, &space, &account, fields, label_ids, update_balance).await?;
+        transactions::create(user, space, account, fields, label_ids, update_balance).await?;
 
-    let Json(mut answer) = written(transaction.id, balance_updated).await?;
-    // The model answers with the day it holds, not the row's: it isn't read back.
-    answer["data"]["transaction_date"] = json!(held.date_string());
-
-    Ok((StatusCode::CREATED, Json(answer)).into_response())
+    Ok(Recorded {
+        id: transaction.id,
+        day: held.date_string(),
+        balance_updated,
+    })
 }
 
 // @parity route:GET /api/v1/transactions/{transaction}
@@ -185,30 +217,39 @@ pub async fn update(
     field_rules(&mut validator, &codes, &categories, false);
     let mut refusals = validator.unknown_field_refusals();
     let locked = locked_core_fields(&transaction, &input);
-    if let Some(error) = locked_core_field_error(&transaction, &locked) {
+    if let Some(error) = locked_core_field_error(&transaction, &locked, "") {
         for field in locked {
             refusals.insert(field.to_owned(), error.clone());
         }
     }
     validator.add_refusals(refusals).finish()?;
 
-    let changes = TransactionChanges {
+    let (transaction, balance_updated) =
+        transactions::update(transaction, changes(&input)?, balance_asked(&input)).await?;
+
+    written(transaction.id, balance_updated).await
+}
+
+/// What the validated input of an edit changes.
+///
+/// # Errors
+///
+/// Fails on a date the database can't store.
+pub(crate) fn changes(input: &ApiInput) -> laravel::Result<TransactionChanges> {
+    Ok(TransactionChanges {
         description: input.get("description").map(php_string),
         amount: input.get("amount").map(int_value),
         transaction_date: input.get("transaction_date").map(edited_day).transpose()?,
         currency_code: input.get("currency_code").map(php_string),
         account_id: input.get("account_id").and_then(input::uuid_value),
-        notes: optional_text(&input, "notes"),
-        creditor_name: optional_text(&input, "creditor_name"),
-        debtor_name: optional_text(&input, "debtor_name"),
+        notes: optional_text(input, "notes"),
+        creditor_name: optional_text(input, "creditor_name"),
+        debtor_name: optional_text(input, "debtor_name"),
         category_id: match input.get("category_id") {
             Some(value) => Sometimes::Present(filled_text(Some(value)).and_then(|id| laravel_uuid(&id))),
             None => Sometimes::Missing,
         },
-    };
-    let (transaction, balance_updated) = transactions::update(transaction, changes, balance_asked(&input)).await?;
-
-    written(transaction.id, balance_updated).await
+    })
 }
 
 /// Deletes any transaction but one part of a split, a bank's or an import's included.
@@ -372,7 +413,7 @@ pub(super) async fn shown(transaction: &Transaction) -> laravel::Result<Value> {
     ))
 }
 
-fn rows_in_order<'a>(rows: &'a [Transaction], ids: &'a [Uuid]) -> impl Iterator<Item = &'a Transaction> {
+pub(crate) fn rows_in_order<'a>(rows: &'a [Transaction], ids: &'a [Uuid]) -> impl Iterator<Item = &'a Transaction> {
     ids.iter().filter_map(|id| rows.iter().find(|row| row.id == *id))
 }
 
@@ -450,19 +491,8 @@ fn field_rules<'a>(
     categories: &dyn Fn(&Value) -> Option<String>,
     creating: bool,
 ) {
-    let presence = || if creating { Rule::Required } else { Rule::Sometimes };
+    core_field_rules(validator, codes, creating);
     validator
-        .field("description", &[presence(), Rule::String, Rule::Max(1000)])
-        .field("amount", &[presence(), Rule::Integer])
-        .field(
-            "transaction_date",
-            &[
-                presence(),
-                Rule::Check(&input::date),
-                Rule::Check(&input::storable_date),
-            ],
-        )
-        .field("currency_code", &[Rule::Sometimes, Rule::String, Rule::OneOf(codes)])
         .field(
             "category_id",
             &[Rule::Sometimes, Rule::Nullable, Rule::String, Rule::Check(categories)],
@@ -482,6 +512,23 @@ fn field_rules<'a>(
         .field("update_balance", &[Rule::Sometimes, Rule::Boolean]);
 }
 
+/// The first of [`field_rules`], which the MCP tools share.
+pub(crate) fn core_field_rules(validator: &mut Validator<'_>, codes: &[&str], creating: bool) {
+    let presence = || if creating { Rule::Required } else { Rule::Sometimes };
+    validator
+        .field("description", &[presence(), Rule::String, Rule::Max(1000)])
+        .field("amount", &[presence(), Rule::Integer])
+        .field(
+            "transaction_date",
+            &[
+                presence(),
+                Rule::Check(&input::date),
+                Rule::Check(&input::storable_date),
+            ],
+        )
+        .field("currency_code", &[Rule::Sometimes, Rule::String, Rule::OneOf(codes)]);
+}
+
 /// The fields a bank's or an import's transaction keeps from there, in this order.
 const CORE_FIELDS: [&str; 7] = [
     "description",
@@ -495,7 +542,7 @@ const CORE_FIELDS: [&str; 7] = [
 
 /// `TransactionWriteRules::lockedCoreFields`: the core fields sent that this transaction can't
 /// change. A part of a split takes none, a bank's or an import's only its day.
-fn locked_core_fields(transaction: &Transaction, input: &ApiInput) -> Vec<&'static str> {
+pub(crate) fn locked_core_fields(transaction: &Transaction, input: &ApiInput) -> Vec<&'static str> {
     let sent = CORE_FIELDS.into_iter().filter(|field| input.has(field));
     if transaction.is_split_part() {
         return sent.collect();
@@ -507,8 +554,9 @@ fn locked_core_fields(transaction: &Transaction, input: &ApiInput) -> Vec<&'stat
     Vec::new()
 }
 
-/// `TransactionWriteRules::lockedCoreFieldError`: why `locked` can't change.
-fn locked_core_field_error(transaction: &Transaction, locked: &[&str]) -> Option<String> {
+/// `TransactionWriteRules::lockedCoreFieldError`: why `locked` can't change. `labels_hint` ends the
+/// message, naming where the labels are changed.
+pub(crate) fn locked_core_field_error(transaction: &Transaction, locked: &[&str], labels_hint: &str) -> Option<String> {
     if locked.is_empty() {
         return None;
     }
@@ -516,11 +564,11 @@ fn locked_core_field_error(transaction: &Transaction, locked: &[&str]) -> Option
 
     Some(if transaction.is_split_part() {
         format!(
-            "This transaction is one part of a split, so it cannot change {fields} — those come from the original. Notes and category_id can still be edited here."
+            "This transaction is one part of a split, so it cannot change {fields} — those come from the original. Notes and category_id can still be edited here{labels_hint}."
         )
     } else {
         format!(
-            "Only manually-created transactions can change {fields}. This one came from a bank or import, so those fields are locked; transaction_date, notes and category_id can still be edited here."
+            "Only manually-created transactions can change {fields}. This one came from a bank or import, so those fields are locked; transaction_date, notes and category_id can still be edited here{labels_hint}."
         )
     })
 }
@@ -556,7 +604,7 @@ fn optional_text(input: &ApiInput, field: &str) -> Sometimes<Option<String>> {
 }
 
 /// `$request->boolean('update_balance')`.
-fn balance_asked(input: &ApiInput) -> bool {
+pub(crate) fn balance_asked(input: &ApiInput) -> bool {
     input.get("update_balance").is_some_and(php_boolean)
 }
 

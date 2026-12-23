@@ -35700,9 +35700,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpOwnRowsTest.php::it refuses another member's account and category on a new transaction, and takes your own",
@@ -35711,9 +35713,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpOwnRowsTest.php::it refuses to change or delete another member's category or label, or nest under their category",
@@ -35722,9 +35726,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpOwnRowsTest.php::it refuses to change, categorize or delete another member's transaction",
@@ -35733,9 +35739,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpOwnRowsTest.php::it refuses to label, split or merge another member's transaction, and their labels and categories on your own",
@@ -35744,9 +35752,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpOwnRowsTest.php::it refuses to rename or delete the label of a savings goal, like the API",
@@ -35755,9 +35765,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpOwnRowsTest.php::it searches only the caller's own transactions of a shared space",
@@ -36336,9 +36348,11 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; read-only tokens are refused, and the rows of `mcp_tool_calls` compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpUsageMetricsTest.php::it does not record calls rejected by the plan gate",
@@ -36410,9 +36424,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it accepts an amount exception and keeps the amount a number",
@@ -36446,9 +36462,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it applies an automation rule to existing transactions once the dry run is turned off",
@@ -36470,9 +36488,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it changes only the fields update_account is passed",
@@ -36482,9 +36502,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a budget with its periods and backfills the transactions already in range",
@@ -36518,9 +36540,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a credit card with its statement dates",
@@ -36530,9 +36554,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a loan with its details and backfills the balance history",
@@ -36543,9 +36569,11 @@
             "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave; rust/tests/settings_accounts.rs asserts that the same action queues GenerateHistoricalLoanBalancesJob"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a manual account with a balance for today",
@@ -36555,9 +36583,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a manual transaction and defaults the currency to the account",
@@ -36567,9 +36597,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a property with its details and backfills the value history",
@@ -36580,9 +36612,11 @@
             "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave; rust/tests/settings_accounts.rs asserts that the same action queues GenerateHistoricalRealEstateBalancesJob"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a quarterly budget on the calendar quarter, ignoring the start day",
@@ -36605,9 +36639,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a weekly credit card and switches it back to monthly through update_account",
@@ -36617,9 +36653,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it creates, updates and deletes a category",
@@ -36629,9 +36667,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it creates, updates and deletes a label",
@@ -36641,9 +36681,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it creates, updates and deletes an automation rule",
@@ -36677,9 +36719,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it demands a property type only while the property is being created",
@@ -36689,9 +36733,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it edits a budget and moves the new amount onto the period in progress",
@@ -36713,9 +36759,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it edits one field of a property without being asked for its type again",
@@ -36725,9 +36773,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it edits the loan details of an account that already has them",
@@ -36737,9 +36787,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it hands a large apply to the queue instead of running it inline",
@@ -36762,9 +36814,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it leaves the fields the agent did not pass alone",
@@ -36786,9 +36840,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it lets a connected account move between the types the sync can write into",
@@ -36798,9 +36854,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it lets a read-only token list automation rules but never apply one",
@@ -36834,9 +36892,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it merges a split back from any of its parts",
@@ -36846,9 +36906,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it moves a subcategory under a different parent and cascades the type down its subtree",
@@ -36858,9 +36920,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it moves a transaction onto a connected account, unwinding only the manual side",
@@ -36870,9 +36934,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it moves an imported transaction to another date but keeps its amount locked",
@@ -36882,9 +36948,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it names every loan field it needs rather than half-creating a loan detail",
@@ -36894,9 +36962,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it never creates a bank-connected account, pointing at the app instead",
@@ -36906,9 +36976,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it never lets a write tool touch another user's data",
@@ -36918,9 +36990,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it never moves a credit card balance",
@@ -36930,9 +37004,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it previews an automation rule against existing transactions and changes nothing",
@@ -36954,9 +37030,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses a balance on a credit card that takes a credit limit",
@@ -36966,9 +37044,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses a budget that tracks nothing",
@@ -37002,9 +37082,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses an invalid split",
@@ -37014,9 +37096,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to change what the bank sync owns on a connected account",
@@ -37026,9 +37110,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to delete another user's budget",
@@ -37050,9 +37136,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to edit a core field of an imported transaction, naming the field",
@@ -37062,9 +37150,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to edit an account owned by another member of the space",
@@ -37074,9 +37164,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to edit an archived budget",
@@ -37110,9 +37202,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to link a property that is already answering to another loan",
@@ -37122,9 +37216,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to merge a transaction that was never split",
@@ -37134,9 +37230,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to record a balance on a connected account",
@@ -37146,9 +37244,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to record a balance on a credit card",
@@ -37158,9 +37258,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to split one part of a split again",
@@ -37170,9 +37272,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it rejects a bare list of conditions that is missing its and/or wrapper",
@@ -37218,9 +37322,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it rejects a write tool called with a read-only token",
@@ -37242,9 +37348,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it renames a bank-connected account, which the sync never rewrites",
@@ -37254,9 +37362,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it requires an automation rule to have at least one action",
@@ -37278,9 +37388,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it sets and clears the credit limit through update_account, keeping the dates",
@@ -37290,9 +37402,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it sets and clears the statement dates of a credit card through update_account",
@@ -37302,9 +37416,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it soft-deletes an imported transaction, as the app does",
@@ -37314,9 +37430,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it splits a transaction into parts and keeps the original out of every list",
@@ -37326,9 +37444,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it still deletes an archived budget",
@@ -37363,9 +37483,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it tells the agent which id was missing and where to find valid ones",
@@ -37399,9 +37521,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it writes notes on an imported transaction and clears them again",
@@ -37411,9 +37535,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it writes notes on one part of a split",
@@ -37423,9 +37549,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/McpLaunchEmailTest.php::it renders the launch email in English",

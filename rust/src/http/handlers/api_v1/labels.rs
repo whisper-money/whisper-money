@@ -45,28 +45,14 @@ pub async fn show(
 // @parity form-request:App\Http\Requests\Api\V1\StoreLabelRequest
 pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
-    Validator::new(&input)
-        .field("name", &[Rule::Required, Rule::String, Rule::Max(255)])
-        .field("color", &[Rule::Required, Rule::OneOf(&PALETTE)])
-        .refuse_unknown_fields()
-        .finish()?;
+    let mut validator = Validator::new(&input);
+    create_rules(&mut validator);
+    validator.refuse_unknown_fields().finish()?;
 
     let space = space_of(&mut user, &input).await?;
-    let name = input.text("name").unwrap_or_default();
-    assert_name_free(user.id, &space, name, None).await?;
-    let label = create!(Label {
-        user_id: user.id,
-        space_id: Some(space.id),
-        name: name,
-        color: input.text("color").unwrap_or_default(),
-    })
-    .await?;
+    let label = create(&user, &space, &input).await?;
 
-    Ok((
-        StatusCode::CREATED,
-        Json(json!({ "data": resource(&Label::find_or_fail(label.id).await?) })),
-    )
-        .into_response())
+    Ok((StatusCode::CREATED, Json(json!({ "data": resource(&label) }))).into_response())
 }
 
 /// Changes the fields sent: the name, the color, or whether the label is archived (an archived
@@ -82,45 +68,12 @@ pub async fn update(
     let space = space_of(&mut user, &input).await?;
     let mut label = owned(Label::query(), &user, &space, &id).await?;
     let mut validator = Validator::new(&input);
-    validator
-        .field("name", &[Rule::Sometimes, Rule::String, Rule::Max(255)])
-        .field("color", &[Rule::Sometimes, Rule::OneOf(&PALETTE)])
-        .field("archived", &[Rule::Sometimes, Rule::Boolean])
-        .refuse_unknown_fields();
-    if label.source == LabelSource::SavingsGoal {
-        if input.has("name") {
-            validator.add(
-                "name",
-                "This label carries the name of the savings goal it tracks, so it is renamed with the goal. Its color can still be changed.",
-            );
-        }
-        if input.has("archived") {
-            validator.add(
-                "archived",
-                "This label tracks a savings goal's contributions, so it cannot be archived on its own. Archive the goal instead.",
-            );
-        }
-    }
+    update_rules(&mut validator);
+    validator.refuse_unknown_fields();
+    refuse_goal_label_edit(&mut validator, &label, &input);
     validator.finish()?;
 
-    let name = match input.text("name") {
-        Some(name) => {
-            assert_name_free(label.user_id, &space, name, Some(label.id)).await?;
-            name.to_owned()
-        }
-        None => label.name.clone(),
-    };
-    let archived_at = match input.get("archived") {
-        Some(archived) if !php_empty(archived) => Some(label.archived_at.unwrap_or_else(|| laravel::now().timestamp())),
-        Some(_) => None,
-        None => label.archived_at,
-    };
-    update!(label {
-        name: name,
-        color: input.text("color").map_or_else(|| label.color.clone(), str::to_owned),
-        archived_at: archived_at,
-    })
-    .await?;
+    change(&mut label, &space, &input).await?;
 
     Ok(Json(json!({ "data": resource(&label) })))
 }
@@ -138,20 +91,113 @@ pub async fn destroy(
     let mut label = owned(Label::query(), &user, &space, &id).await?;
     let mut validator = Validator::new(&input);
     validator.refuse_unknown_fields();
+    refuse_goal_label_deletion(&mut validator, &label);
+    validator.finish()?;
+
+    delete(&mut label).await?;
+
+    Ok(Json(json!({ "id": label.id, "deleted": true })))
+}
+
+/// `LabelWriter::createRules`.
+pub(crate) fn create_rules(validator: &mut Validator<'_>) {
+    validator
+        .field("name", &[Rule::Required, Rule::String, Rule::Max(255)])
+        .field("color", &[Rule::Required, Rule::OneOf(&PALETTE)]);
+}
+
+/// `LabelWriter::updateRules`.
+pub(crate) fn update_rules(validator: &mut Validator<'_>) {
+    validator
+        .field("name", &[Rule::Sometimes, Rule::String, Rule::Max(255)])
+        .field("color", &[Rule::Sometimes, Rule::OneOf(&PALETTE)])
+        .field("archived", &[Rule::Sometimes, Rule::Boolean]);
+}
+
+/// `LabelWriter::savingsGoalLabelErrors` of an edit: a goal's label is renamed and archived with it.
+pub(crate) fn refuse_goal_label_edit(validator: &mut Validator<'_>, label: &Label, input: &ApiInput) {
+    if label.source != LabelSource::SavingsGoal {
+        return;
+    }
+    if input.has("name") {
+        validator.add(
+            "name",
+            "This label carries the name of the savings goal it tracks, so it is renamed with the goal. Its color can still be changed.",
+        );
+    }
+    if input.has("archived") {
+        validator.add(
+            "archived",
+            "This label tracks a savings goal's contributions, so it cannot be archived on its own. Archive the goal instead.",
+        );
+    }
+}
+
+/// `LabelWriter::savingsGoalLabelErrors` of a deletion.
+pub(crate) fn refuse_goal_label_deletion(validator: &mut Validator<'_>, label: &Label) {
     if label.source == LabelSource::SavingsGoal {
         validator.add(
             "label",
             "This label tracks a savings goal's contributions, so it can only go away with the goal.",
         );
     }
-    validator.finish()?;
+}
 
-    update!(label {
-        deleted_at: laravel::now().timestamp()
+/// Creates the validated label.
+///
+/// # Errors
+///
+/// Fails when the name is taken, or when the row can't be written.
+pub(crate) async fn create(user: &User, space: &Space, input: &ApiInput) -> laravel::Result<Label> {
+    let name = input.text("name").unwrap_or_default();
+    assert_name_free(user.id, space, name, None).await?;
+    let label = create!(Label {
+        user_id: user.id,
+        space_id: Some(space.id),
+        name: name,
+        color: input.text("color").unwrap_or_default(),
     })
     .await?;
 
-    Ok(Json(json!({ "id": label.id, "deleted": true })))
+    Label::find_or_fail(label.id).await
+}
+
+/// Writes the validated edit of the label.
+///
+/// # Errors
+///
+/// Fails when the name is taken, or when the row can't be written.
+pub(crate) async fn change(label: &mut Label, space: &Space, input: &ApiInput) -> laravel::Result<()> {
+    let name = match input.text("name") {
+        Some(name) => {
+            assert_name_free(label.user_id, space, name, Some(label.id)).await?;
+            name.to_owned()
+        }
+        None => label.name.clone(),
+    };
+    let archived_at = match input.get("archived") {
+        Some(archived) if !php_empty(archived) => Some(label.archived_at.unwrap_or_else(|| laravel::now().timestamp())),
+        Some(_) => None,
+        None => label.archived_at,
+    };
+    update!(label {
+        name: name,
+        color: input.text("color").map_or_else(|| label.color.clone(), str::to_owned),
+        archived_at: archived_at,
+    })
+    .await
+}
+
+/// Soft-deletes the label.
+///
+/// # Errors
+///
+/// Fails when the row can't be written.
+pub(crate) async fn delete(label: &mut Label) -> laravel::Result<()> {
+    update!(label {
+        deleted_at: laravel::now().timestamp()
+    })
+    .await
 }
 
 /// `LabelResource`.

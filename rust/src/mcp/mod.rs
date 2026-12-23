@@ -48,8 +48,16 @@ pub enum Reply {
     Stream(String),
 }
 
-/// Answers a message sent by `user`'s assistant.
-pub async fn answer(raw: &[u8], user: &User) -> Reply {
+/// Whose assistant is calling.
+pub struct Caller {
+    pub user: User,
+    /// Whether it may change anything: an assistant the user signed in always, a personal access
+    /// token when it carries `mcp:write`.
+    pub can_write: bool,
+}
+
+/// Answers a message sent by `caller`'s assistant.
+pub async fn answer(raw: &[u8], caller: &Caller) -> Reply {
     let call = match message::parse(raw) {
         Ok(Message::Notification) => return Reply::Accepted,
         Ok(Message::Call(call)) => call,
@@ -62,13 +70,13 @@ pub async fn answer(raw: &[u8], user: &User) -> Reply {
         };
     }
 
-    match result(&call, user).await {
+    match result(&call, caller).await {
         Ok(result) => Reply::Json(StatusCode::OK, encode(&envelope(&call, result))),
         Err(error) => refused(&error),
     }
 }
 
-async fn result(call: &Call, user: &User) -> Result<Value, RpcError> {
+async fn result(call: &Call, caller: &Caller) -> Result<Value, RpcError> {
     call.supported()?;
     let not_found = || call.error(METHOD_NOT_FOUND, format!("The method [{}] was not found.", call.method));
     if !call.is_legacy() && matches!(call.method.as_str(), "initialize" | "ping") {
@@ -94,7 +102,7 @@ async fn result(call: &Call, user: &User) -> Result<Value, RpcError> {
             "instructions": INSTRUCTIONS.trim_end(),
         })),
         "tools/list" => {
-            let forecasts = forecasts(call, user).await?;
+            let forecasts = forecasts(call, &caller.user).await?;
             let tools = tools::ALL
                 .iter()
                 .filter(|tool| forecasts || !tool.needs_forecast)
@@ -103,7 +111,7 @@ async fn result(call: &Call, user: &User) -> Result<Value, RpcError> {
 
             pagination::page(call, "tools", tools)
         }
-        "tools/call" => Ok(tool_named(call, user).await?.call(user, arguments).await),
+        "tools/call" => Ok(tool_named(call, &caller.user).await?.call(caller, arguments).await),
         "resources/list" => pagination::page(call, "resources", Vec::new()),
         "resources/templates/list" => pagination::page(call, "resourceTemplates", Vec::new()),
         "resources/read" => Err(unknown_resource(call)?),

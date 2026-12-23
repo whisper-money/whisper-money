@@ -15,7 +15,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:86"
+            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:107"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\AccountResource",
@@ -40,7 +40,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/accounts.rs:109"
+            "rust_ref": "rust/src/http/handlers/api_v1/accounts.rs:104"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\AchievementResource",
@@ -284,7 +284,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:227"
+            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:277"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CreditCardUsageResource",
@@ -339,7 +339,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:159"
+            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:205"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\MonthlySavingsResource",
@@ -523,7 +523,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:312"
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:353"
         },
         {
             "id": "command:achievements:sweep",
@@ -4965,7 +4965,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:191"
+            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:122"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\DeleteLabelRequest",
@@ -4975,7 +4975,7 @@
                 "rules": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:131"
+            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:84"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\DeleteTransactionRequest",
@@ -4987,7 +4987,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:217"
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:258"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\MergeTransactionSplitsRequest",
@@ -4997,7 +4997,7 @@
                 "rules": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/transaction_splits.rs:87"
+            "rust_ref": "rust/src/http/handlers/api_v1/transaction_splits.rs:68"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\NetWorthRequest",
@@ -5088,7 +5088,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:37"
+            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:38"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\StoreAccountRequest",
@@ -5319,7 +5319,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:110"
+            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:85"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\UpdateLabelRequest",
@@ -5333,7 +5333,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:76"
+            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:62"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\UpdateSavingsGoalRequest",
@@ -5373,7 +5373,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:165"
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:197"
         },
         {
             "id": "form-request:App\\Http\\Requests\\ArchiveAccountRequest",
@@ -9639,7 +9639,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/transactions.rs:134"
+            "rust_ref": "rust/src/mcp/tools/transactions.rs:151"
         },
         {
             "id": "mcp:tool:apply_automation_rule",
@@ -9717,8 +9717,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/transaction_writes.rs:253"
         },
         {
             "id": "mcp:tool:create_account",
@@ -9867,8 +9867,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/accounts.rs:47"
         },
         {
             "id": "mcp:tool:create_automation_rule",
@@ -9972,8 +9972,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/accounts.rs:122"
         },
         {
             "id": "mcp:tool:create_budget",
@@ -10141,8 +10141,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/categories.rs:13"
         },
         {
             "id": "mcp:tool:create_dashboard",
@@ -10230,8 +10230,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/labels.rs:12"
         },
         {
             "id": "mcp:tool:create_savings_goal",
@@ -10387,8 +10387,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/transaction_writes.rs:21"
         },
         {
             "id": "mcp:tool:create_widget",
@@ -10525,8 +10525,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/categories.rs:101"
         },
         {
             "id": "mcp:tool:delete_label",
@@ -10558,8 +10558,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/labels.rs:72"
         },
         {
             "id": "mcp:tool:delete_transaction",
@@ -10595,8 +10595,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/transaction_writes.rs:138"
         },
         {
             "id": "mcp:tool:get_cashflow",
@@ -10849,8 +10849,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/transaction_writes.rs:289"
         },
         {
             "id": "mcp:tool:list_accounts",
@@ -10897,7 +10897,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/listings.rs:208"
+            "rust_ref": "rust/src/mcp/tools/listings.rs:211"
         },
         {
             "id": "mcp:tool:list_automation_rules",
@@ -10923,7 +10923,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/listings.rs:161"
+            "rust_ref": "rust/src/mcp/tools/listings.rs:164"
         },
         {
             "id": "mcp:tool:list_budgets",
@@ -11096,8 +11096,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/transaction_writes.rs:226"
         },
         {
             "id": "mcp:tool:place_widget",
@@ -11319,7 +11319,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/transactions.rs:27"
+            "rust_ref": "rust/src/mcp/tools/transactions.rs:28"
         },
         {
             "id": "mcp:tool:set_widget_state",
@@ -11486,8 +11486,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/transaction_writes.rs:167"
         },
         {
             "id": "mcp:tool:update_account",
@@ -11638,8 +11638,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/accounts.rs:81"
         },
         {
             "id": "mcp:tool:update_automation_rule",
@@ -11827,8 +11827,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/categories.rs:42"
         },
         {
             "id": "mcp:tool:update_label",
@@ -11894,8 +11894,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/labels.rs:39"
         },
         {
             "id": "mcp:tool:update_savings_goal",
@@ -12039,8 +12039,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/transaction_writes.rs:87"
         },
         {
             "id": "mcp:tool:update_widget",
@@ -13091,7 +13091,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:191"
+            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:122"
         },
         {
             "id": "route:DELETE /api/v1/labels/{label}",
@@ -13111,7 +13111,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:131"
+            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:84"
         },
         {
             "id": "route:DELETE /api/v1/transactions/{transaction}",
@@ -13131,7 +13131,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:217"
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:258"
         },
         {
             "id": "route:DELETE /budgets/{budget}",
@@ -13272,7 +13272,7 @@
                 "vendor": "laravel/mcp"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/mcp.rs:44"
+            "rust_ref": "rust/src/http/handlers/mcp.rs:53"
         },
         {
             "id": "route:DELETE /mcp/oauth",
@@ -13292,7 +13292,7 @@
                 "vendor": "laravel/mcp"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/mcp.rs:44"
+            "rust_ref": "rust/src/http/handlers/mcp.rs:53"
         },
         {
             "id": "route:DELETE /oauth/authorize",
@@ -14761,7 +14761,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:20"
+            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:21"
         },
         {
             "id": "route:GET /api/v1/achievements",
@@ -15201,7 +15201,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:150"
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:182"
         },
         {
             "id": "route:GET /budgets",
@@ -15843,7 +15843,7 @@
                 "vendor": "laravel/mcp"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/mcp.rs:44"
+            "rust_ref": "rust/src/http/handlers/mcp.rs:53"
         },
         {
             "id": "route:GET /mcp/oauth",
@@ -15863,7 +15863,7 @@
                 "vendor": "laravel/mcp"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/mcp.rs:44"
+            "rust_ref": "rust/src/http/handlers/mcp.rs:53"
         },
         {
             "id": "route:GET /newsletters/open/{recipientId}",
@@ -17807,7 +17807,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:110"
+            "rust_ref": "rust/src/http/handlers/api_v1/categories.rs:85"
         },
         {
             "id": "route:PATCH /api/v1/labels/{label}",
@@ -17827,7 +17827,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:76"
+            "rust_ref": "rust/src/http/handlers/api_v1/labels.rs:62"
         },
         {
             "id": "route:PATCH /api/v1/savings-goals/{savings_goal}",
@@ -17867,7 +17867,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:165"
+            "rust_ref": "rust/src/http/handlers/api_v1/transactions.rs:197"
         },
         {
             "id": "route:PATCH /budgets/{budget}",
@@ -19028,7 +19028,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:37"
+            "rust_ref": "rust/src/http/handlers/api_v1/balances.rs:38"
         },
         {
             "id": "route:POST /api/v1/automation-rules",
@@ -19188,7 +19188,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/transaction_splits.rs:87"
+            "rust_ref": "rust/src/http/handlers/api_v1/transaction_splits.rs:68"
         },
         {
             "id": "route:POST /api/v1/transactions/{transaction}/split",
@@ -19687,7 +19687,7 @@
                 "vendor": "laravel/mcp"
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/mcp.rs:18"
+            "rust_ref": "rust/src/http/handlers/mcp.rs:22"
         },
         {
             "id": "route:POST /mcp/oauth",
@@ -19713,7 +19713,7 @@
                 "vendor": "laravel/mcp"
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/mcp.rs:18"
+            "rust_ref": "rust/src/http/handlers/mcp.rs:22"
         },
         {
             "id": "route:POST /notifications/read-all",

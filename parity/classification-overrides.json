@@ -10755,5 +10755,325 @@
         "class": "in-process",
         "reason": "warms PHP's in-memory cache with Stripe's invoice, which never reaches the Rust server; ported to cargo test, where the cross-check covers every threshold",
         "rust_port": "the_banner_reads_the_figures_php_cached"
+    },
+    "tests/Feature/Mcp/McpOwnRowsTest.php::it refuses a balance on another member's account of a shared space": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpOwnRowsTest.php::it refuses another member's account and category on a new transaction, and takes your own": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpOwnRowsTest.php::it refuses to change or delete another member's category or label, or nest under their category": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpOwnRowsTest.php::it refuses to change, categorize or delete another member's transaction": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpOwnRowsTest.php::it refuses to label, split or merge another member's transaction, and their labels and categories on your own": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpOwnRowsTest.php::it refuses to rename or delete the label of a savings goal, like the API": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpUsageMetricsTest.php::it does not record a write rejected because the token is read-only": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; read-only tokens are refused, and the rows of `mcp_tool_calls` compared",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it accepts a credit card charged the same day its statement closes": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it adds a label to an imported transaction": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it categorizes an imported transaction": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it changes only the fields update_account is passed": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a credit card with its credit limit": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a credit card with its statement dates": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a loan with its details and backfills the balance history": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave; rust/tests/settings_accounts.rs asserts that the same action queues GenerateHistoricalLoanBalancesJob",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a manual account with a balance for today": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a manual transaction and defaults the currency to the account": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a property with its details and backfills the value history": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave; rust/tests/settings_accounts.rs asserts that the same action queues GenerateHistoricalRealEstateBalancesJob",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a transaction on a connected account without touching its balances": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a weekly credit card and switches it back to monthly through update_account": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates, updates and deletes a category": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates, updates and deletes a label": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it deletes a manual transaction": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it demands a property type only while the property is being created": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it edits a manual transaction": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it edits one field of a property without being asked for its type again": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it edits the loan details of an account that already has them": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it leaves the balance alone when only the notes change": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it leaves the statement dates alone when update_account is not passed them": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it lets a connected account move between the types the sync can write into": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it links a new loan to the property it is the mortgage of": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it merges a split back from any of its parts": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it moves a subcategory under a different parent and cascades the type down its subtree": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it moves a transaction onto a connected account, unwinding only the manual side": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it moves an imported transaction to another date but keeps its amount locked": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it names every loan field it needs rather than half-creating a loan detail": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it never creates a bank-connected account, pointing at the app instead": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it never lets a write tool touch another user's data": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it never moves a credit card balance": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it records a balance on a manual account": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses a balance on a credit card that takes a credit limit": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses a category from outside the space": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses an invalid split": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to change what the bank sync owns on a connected account": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to delete one part of a split": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to edit a core field of an imported transaction, naming the field": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to edit an account owned by another member of the space": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to edit one part of a split": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to link a property that is already answering to another loan": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to merge a transaction that was never split": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to record a balance on a connected account": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to record a balance on a credit card": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to split one part of a split again": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it rejects a weekly credit card charged more than a week after closing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it rejects statement dates that do not make sense through update_account": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it renames a bank-connected account, which the sync never rewrites": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it restricts the very first account to a primary currency": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it sets and clears the credit limit through update_account, keeping the dates": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it sets and clears the statement dates of a credit card through update_account": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it soft-deletes an imported transaction, as the app does": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it splits a transaction into parts and keeps the original out of every list": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it takes over a derived snapshot when recording a balance for its day": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it writes notes on a bank-synced transaction and returns them": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it writes notes on an imported transaction and clears them again": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it writes notes on one part of a split": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     }
 }

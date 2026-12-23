@@ -76,7 +76,7 @@ async fn accounts(mut call: ToolCall) -> laravel::Result<Value> {
 
 /// `PresentsAccounts`: a credit card also carries its limit, its statement and what is in use of
 /// it, without the day-by-day series the app's chart reads.
-async fn account_row(account: &Account, user: &User) -> laravel::Result<Value> {
+pub(super) async fn account_row(account: &Account, user: &User) -> laravel::Result<Value> {
     let bank = account.bank.try_loaded().and_then(Option::as_ref);
     let mut row = Map::from_iter([
         ("id".to_owned(), json!(account.id)),
@@ -143,18 +143,21 @@ async fn labels(mut call: ToolCall) -> laravel::Result<Value> {
         .get()
         .await?
         .iter()
-        .map(|label| {
-            json!({
-                "id": label.id,
-                "name": label.name,
-                "color": label.color,
-                "archived": label.is_archived(),
-                "archived_at": label.archived_at.map(php_date::iso8601),
-            })
-        })
+        .map(label_row)
         .collect();
 
     Ok(json!({ "space_id": space.id, "labels": labels }))
+}
+
+/// `PresentsLabels`.
+pub(super) fn label_row(label: &Label) -> Value {
+    json!({
+        "id": label.id,
+        "name": label.name,
+        "color": label.color,
+        "archived": label.is_archived(),
+        "archived_at": label.archived_at.map(php_date::iso8601),
+    })
 }
 
 // @parity mcp:tool:list_automation_rules

@@ -20,8 +20,8 @@ use crate::rules::laravel_uuid;
 use crate::space_resolver::owned_in_space;
 
 pub(crate) const TYPES: &[&str] = &["income", "expense", "transfer", "savings", "investment"];
-const DIRECTIONS: &[&str] = &["hidden", "inflow", "outflow"];
-const STRATEGIES: &[&str] = &["reparent", "promote", "cascade"];
+pub(crate) const DIRECTIONS: &[&str] = &["hidden", "inflow", "outflow"];
+pub(crate) const STRATEGIES: &[&str] = &["reparent", "promote", "cascade"];
 
 const NAME_TAKEN: &str = "A category with that name already exists at this level.";
 
@@ -55,12 +55,9 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
     let input = ApiInput::read(&mut request).await?;
     let parent_in_space = ParentInSpace::look_up(&mut user, &input).await?;
     let in_space = |value: &Value| parent_in_space.check(value);
-    Validator::new(&input)
-        .field("name", &[Rule::Required, Rule::String, Rule::Max(255)])
-        .field("icon", &[Rule::Required, Rule::String, Rule::Max(255)])
-        .field("color", &[Rule::Required, Rule::OneOf(&PALETTE)])
-        .field("type", &[Rule::Required, Rule::OneOf(TYPES)])
-        .field("cashflow_direction", &[Rule::Sometimes, Rule::OneOf(DIRECTIONS)])
+    let mut validator = Validator::new(&input);
+    field_rules(&mut validator, true);
+    validator
         .field(
             "parent_id",
             &[
@@ -76,29 +73,7 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
 
     let space = space_of(&mut user, &input).await?;
     let parent = parent_of(&user, &space, &input).await?;
-    if let Some(parent) = &parent {
-        assert_placement(parent, None).await?;
-    }
-    let kind = match &parent {
-        Some(parent) => parent.r#type,
-        None => input.text("type").and_then(enum_from).or_abort(422)?,
-    };
-    let name = input.text("name").unwrap_or_default();
-    assert_name_free(user.id, &space, name, parent.as_ref().map(|parent| parent.id), None).await?;
-
-    let created = create!(Category {
-        user_id: user.id,
-        space_id: Some(space.id),
-        name: name,
-        icon: input.text("icon"),
-        color: input.text("color"),
-        r#type: kind,
-        cashflow_direction: cashflow_direction_for(kind, parent.as_ref(), input.text("cashflow_direction")),
-        parent_id: parent.as_ref().map(|parent| parent.id),
-    })
-    .await;
-    let category = refuse_name_taken_elsewhere(created)?;
-    let category = Category::find_or_fail(category.id).await?;
+    let category = create(&user, &space, &input, parent.as_ref()).await?;
 
     Ok((StatusCode::CREATED, Json(json!({ "data": resource(&category) }))).into_response())
 }
@@ -114,15 +89,12 @@ pub async fn update(
 ) -> laravel::Result<Json<Value>> {
     let input = ApiInput::read(&mut request).await?;
     let space = space_of(&mut user, &input).await?;
-    let mut category = owned(Category::query(), &user, &space, &id).await?;
+    let category = owned(Category::query(), &user, &space, &id).await?;
     let parent_in_space = ParentInSpace::look_up(&mut user, &input).await?;
     let in_space = |value: &Value| parent_in_space.check(value);
-    Validator::new(&input)
-        .field("name", &[Rule::Sometimes, Rule::String, Rule::Max(255)])
-        .field("icon", &[Rule::Sometimes, Rule::String, Rule::Max(255)])
-        .field("color", &[Rule::Sometimes, Rule::OneOf(&PALETTE)])
-        .field("type", &[Rule::Sometimes, Rule::OneOf(TYPES)])
-        .field("cashflow_direction", &[Rule::Sometimes, Rule::OneOf(DIRECTIONS)])
+    let mut validator = Validator::new(&input);
+    field_rules(&mut validator, false);
+    validator
         .field(
             "parent_id",
             &[
@@ -136,27 +108,118 @@ pub async fn update(
         .refuse_unknown_fields()
         .finish()?;
 
+    let parent = parent_of(&user, &space, &input).await?;
+    let category = change(category, &space, &input, parent).await?;
+
+    Ok(Json(json!({ "data": resource(&category) })))
+}
+
+/// Deletes the category, uncategorizing its transactions. Its children are moved up to its own
+/// parent (`reparent`, the default), to the root level (`promote`), or deleted with it
+/// (`cascade`).
+// @parity route:DELETE /api/v1/categories/{category}
+// @parity form-request:App\Http\Requests\Api\V1\DeleteCategoryRequest
+pub async fn destroy(
+    Authenticated(mut user): Authenticated<User>,
+    Params(id): Params<String>,
+    mut request: Request,
+) -> laravel::Result<Json<Value>> {
+    let input = ApiInput::read(&mut request).await?;
+    let space = space_of(&mut user, &input).await?;
+    let category = owned(Category::query(), &user, &space, &id).await?;
+    let mut validator = Validator::new(&input);
+    strategy_rule(&mut validator);
+    validator.refuse_unknown_fields().finish()?;
+
+    let strategy = delete(&category, &input).await?;
+
+    Ok(Json(json!({
+        "id": category.id,
+        "deleted": true,
+        "strategy": enum_value(strategy),
+    })))
+}
+
+/// `CategoryWriter::createRules` and `updateRules`.
+pub(crate) fn field_rules(validator: &mut Validator<'_>, creating: bool) {
+    let presence = || if creating { Rule::Required } else { Rule::Sometimes };
+    validator
+        .field("name", &[presence(), Rule::String, Rule::Max(255)])
+        .field("icon", &[presence(), Rule::String, Rule::Max(255)])
+        .field("color", &[presence(), Rule::OneOf(&PALETTE)])
+        .field("type", &[presence(), Rule::OneOf(TYPES)])
+        .field("cashflow_direction", &[Rule::Sometimes, Rule::OneOf(DIRECTIONS)]);
+}
+
+/// Creates the validated category under `parent`, or as a root: `CategoryWriter::create`.
+///
+/// # Errors
+///
+/// Fails when the parent is too deep or the name is taken, or when the row can't be written.
+pub(crate) async fn create(
+    user: &User,
+    space: &Space,
+    input: &ApiInput,
+    parent: Option<&Category>,
+) -> laravel::Result<Category> {
+    if let Some(parent) = parent {
+        assert_placement(parent, None).await?;
+    }
+    let kind = match parent {
+        Some(parent) => parent.r#type,
+        None => input.text("type").and_then(enum_from).or_abort(422)?,
+    };
+    let name = input.text("name").unwrap_or_default();
+    assert_name_free(user.id, space, name, parent.map(|parent| parent.id), None).await?;
+
+    let created = create!(Category {
+        user_id: user.id,
+        space_id: Some(space.id),
+        name: name,
+        icon: input.text("icon"),
+        color: input.text("color"),
+        r#type: kind,
+        cashflow_direction: cashflow_direction_for(kind, parent, input.text("cashflow_direction")),
+        parent_id: parent.map(|parent| parent.id),
+    })
+    .await;
+
+    Category::find_or_fail(refuse_name_taken_elsewhere(created)?.id).await
+}
+
+/// Writes the validated edit. `parent` is where a `parent_id` sent moves the category, `None` for
+/// the root level: `CategoryWriter::update`.
+///
+/// # Errors
+///
+/// Fails when it can't go under the parent or the name is taken there, or when a row can't be
+/// written.
+pub(crate) async fn change(
+    mut category: Category,
+    space: &Space,
+    input: &ApiInput,
+    parent: Option<Category>,
+) -> laravel::Result<Category> {
     let parent = if input.has("parent_id") {
-        let parent = parent_of(&user, &space, &input).await?;
         if let Some(parent) = &parent {
             assert_placement(parent, Some(&category)).await?;
         }
         parent
     } else {
-        current_parent(&category, &space).await?
+        current_parent(&category, space).await?
     };
     let kind = match &parent {
         Some(parent) => parent.r#type,
         None => input.text("type").and_then(enum_from).unwrap_or(category.r#type),
     };
-    let requested_direction = match input.text("cashflow_direction") {
+    let requested_direction = match input.text("cashflow_direction").filter(|sent| !sent.trim().is_empty()) {
         Some(direction) => direction.to_owned(),
         None => enum_value(category.cashflow_direction),
     };
     let name = input.text("name").unwrap_or(&category.name).to_owned();
     assert_name_free(
         category.user_id,
-        &space,
+        space,
         &name,
         parent.as_ref().map(|parent| parent.id),
         Some(category.id),
@@ -178,29 +241,20 @@ pub async fn update(
     })
     .await?;
 
-    Ok(Json(
-        json!({ "data": resource(&Category::find_or_fail(category.id).await?) }),
-    ))
+    Category::find_or_fail(category.id).await
 }
 
-/// Deletes the category, uncategorizing its transactions. Its children are moved up to its own
-/// parent (`reparent`, the default), to the root level (`promote`), or deleted with it
-/// (`cascade`).
-// @parity route:DELETE /api/v1/categories/{category}
-// @parity form-request:App\Http\Requests\Api\V1\DeleteCategoryRequest
-pub async fn destroy(
-    Authenticated(mut user): Authenticated<User>,
-    Params(id): Params<String>,
-    mut request: Request,
-) -> laravel::Result<Json<Value>> {
-    let input = ApiInput::read(&mut request).await?;
-    let space = space_of(&mut user, &input).await?;
-    let category = owned(Category::query(), &user, &space, &id).await?;
-    Validator::new(&input)
-        .field("strategy", &[Rule::Sometimes, Rule::OneOf(STRATEGIES)])
-        .refuse_unknown_fields()
-        .finish()?;
+/// The rule of what happens to a deleted category's children.
+pub(crate) fn strategy_rule(validator: &mut Validator<'_>) {
+    validator.field("strategy", &[Rule::Sometimes, Rule::OneOf(STRATEGIES)]);
+}
 
+/// Deletes the category with the strategy sent (`reparent` when none is), which it gives back.
+///
+/// # Errors
+///
+/// Fails when a child's name is taken where it goes, or when the rows can't be written.
+pub(crate) async fn delete(category: &Category, input: &ApiInput) -> laravel::Result<CategoryDeletionStrategy> {
     let strategy = input.text("strategy").and_then(enum_from).unwrap_or_default();
     let deleted = db::transaction(async |_| match strategy {
         CategoryDeletionStrategy::Cascade => category.delete_subtree().await,
@@ -215,11 +269,7 @@ pub async fn destroy(
         result => result?,
     }
 
-    Ok(Json(json!({
-        "id": category.id,
-        "deleted": true,
-        "strategy": enum_value(strategy),
-    })))
+    Ok(strategy)
 }
 
 /// `CategoryResource`.

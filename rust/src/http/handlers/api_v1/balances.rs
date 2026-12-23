@@ -2,10 +2,11 @@
 //! and `AccountBalanceRecorder`: an account's balance snapshots, one a day.
 
 use laravel::prelude::*;
+use laravel::validation::Sometimes;
 use serde_json::{Value, json};
 
 use super::cursor::{self, Direction, Order};
-use super::input::{self, ApiInput, Rule, Validator, int_value, php_string};
+use super::input::{self, ApiInput, Rule, Validator, filled_text, int_value, is_empty};
 use super::{owned, space_of};
 use crate::actions::account_balances::{self, Recorded};
 use crate::enums::AccountType;
@@ -44,6 +45,21 @@ pub async fn store(
     let account = owned(Account::query(), &user, &space, &id).await?;
 
     let mut validator = Validator::new(&input);
+    field_rules(&mut validator);
+    validator.refuse_unknown_fields();
+    if let Some(reason) = unwritable(&account) {
+        validator.add("account", reason);
+    }
+    validator.finish()?;
+
+    let (data, created) = record(&account, &input).await?;
+    let status = if created { StatusCode::CREATED } else { StatusCode::OK };
+
+    Ok((status, Json(json!({ "data": data }))).into_response())
+}
+
+/// `AccountBalanceRecorder::rules`.
+pub(crate) fn field_rules(validator: &mut Validator<'_>) {
     validator
         .field("balance", &[Rule::Required, Rule::Integer])
         .field(
@@ -54,20 +70,26 @@ pub async fn store(
                 Rule::Check(&input::storable_date),
             ],
         )
-        .field("invested_amount", &[Rule::Sometimes, Rule::Nullable, Rule::Integer])
-        .refuse_unknown_fields();
-    if let Some(reason) = unwritable(&account) {
-        validator.add("account", reason);
-    }
-    validator.finish()?;
+        .field("invested_amount", &[Rule::Sometimes, Rule::Nullable, Rule::Integer]);
+}
 
-    // A null invested amount leaves the stored one alone.
-    let invested_amount = input.filled_as_some("invested_amount", |value| Some(int_value(value)));
+/// Records the validated input as the account's balance of the day sent (today when none is),
+/// and gives it back as [`resource`] shows it, with whether the day was new.
+///
+/// # Errors
+///
+/// Fails when the balance can't be written, or the database can't store the day.
+pub(crate) async fn record(account: &Account, input: &ApiInput) -> laravel::Result<(Value, bool)> {
+    // An invested amount sent empty leaves the stored one alone.
+    let invested_amount = input
+        .get("invested_amount")
+        .filter(|value| !is_empty(value))
+        .map_or(Sometimes::Missing, |value| Sometimes::Present(Some(int_value(value))));
     let balance = int_value(input.get("balance").unwrap_or(&Value::Null));
-    let sent = input.get("balance_date").map(php_string);
+    let sent = filled_text(input.get("balance_date"));
     let Recorded { balance, created } = match &sent {
-        Some(sent) => account_balances::record_as_sent(&account, sent, balance, invested_amount).await?,
-        None => account_balances::record(&account, account.owner_today().await?, balance, invested_amount).await?,
+        Some(sent) => account_balances::record_as_sent(account, sent, balance, invested_amount).await?,
+        None => account_balances::record(account, account.owner_today().await?, balance, invested_amount).await?,
     };
     let mut data = resource(&balance);
     // A new balance answers with the day Eloquent's date cast reads in the date sent (a number is
@@ -76,9 +98,8 @@ pub async fn store(
         let held = php_time::eloquent_date(&sent, laravel::now().timestamp()).or_abort(500)?;
         data["balance_date"] = json!(held.date_string());
     }
-    let status = if created { StatusCode::CREATED } else { StatusCode::OK };
 
-    Ok((status, Json(json!({ "data": data }))).into_response())
+    Ok((data, created))
 }
 
 /// `AccountBalanceResource`.
@@ -96,7 +117,7 @@ fn resource(balance: &AccountBalance) -> Value {
 
 /// `AccountBalanceRecorder::unwritableErrors`: a connected account's balances come from the bank,
 /// and a credit card has none.
-fn unwritable(account: &Account) -> Option<&'static str> {
+pub(crate) fn unwritable(account: &Account) -> Option<&'static str> {
     if account.is_connected() {
         return Some(
             "That account is connected to a bank, so its balances come from the sync and a manual snapshot would be overwritten. Only non-connected (manual) accounts accept balances.",

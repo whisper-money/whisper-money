@@ -55,15 +55,26 @@ pub async fn owned<M>(query: Builder<M>, user: &User, space: &Space, id: &str) -
 where
     M: Model + BelongsToSpace + SoftDeletes,
 {
+    find_owned(query, user, space, id).await?.or_abort(404)
+}
+
+/// The caller's own live row with this id in the space, if there is one.
+///
+/// # Errors
+///
+/// Fails when the row can't be read.
+pub(crate) async fn find_owned<M>(query: Builder<M>, user: &User, space: &Space, id: &str) -> laravel::Result<Option<M>>
+where
+    M: Model + BelongsToSpace + SoftDeletes,
+{
     let Some(id) = laravel_uuid(id) else {
-        laravel::abort!(404);
+        return Ok(None);
     };
 
     query
         .filter(owned_in_space::<M>(user, space) & M::not_deleted() & col("id").eq(id))
         .first()
-        .await?
-        .or_abort(404)
+        .await
 }
 
 /// The strings a list of enum cases is stored and shown as, for `Rule::in`.
