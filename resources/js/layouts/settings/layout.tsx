@@ -29,7 +29,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
         <div className="flex flex-col gap-8 p-6">
             <PageHeader
                 title={__('Settings')}
-                description={__('Manage your profile and account settings')}
+                description={__('Preferences, integrations and your profile')}
             />
 
             <div className="flex flex-col lg:flex-row lg:space-x-12">

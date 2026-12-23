@@ -514,13 +514,11 @@ class HandleInertiaRequests extends Middleware
             'cashflow' => true,
             // Two answers, because Settings keeps the page past the window for
             // as long as an import can still be undone, while starting one is
-            // only offered inside it. The second costs a query once the window
-            // is closed, and only the Settings menu reads it, so only Settings
-            // pages pay for it — and, behind the Forecast flag, every page,
-            // since the reorganised user menu lists the Settings pages too.
+            // only offered inside it. The second costs an indexed query once
+            // the window is closed, on every page: the user menu lists the
+            // Settings pages wherever it is opened.
             'fullImport' => $user->canUseFullImport(),
-            'fullImportSettings' => (request()->is('settings', 'settings/*') || $flags[Forecast::class])
-                && $user->canSeeFullImportSettings(),
+            'fullImportSettings' => $user->canSeeFullImportSettings(),
             'forecast' => $flags[Forecast::class],
         ];
     }
