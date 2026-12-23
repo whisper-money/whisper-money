@@ -2,18 +2,21 @@
 
 mod accounts;
 mod analytics;
+mod automation_rules;
+mod budgets;
 mod categories;
 mod forecast;
 mod labels;
 mod listings;
 mod planning;
+mod savings_goals;
 mod transaction_writes;
 mod transactions;
 
 use super::tool::Tool;
 
 /// In the order `WhisperMoneyServer` lists them. The tools missing here are still PHP's alone.
-pub const ALL: [&Tool; 33] = [
+pub const ALL: [&Tool; 42] = [
     &transactions::SEARCH,
     &analytics::SPENDING_BY_CATEGORY,
     &analytics::SPENDING_BY_LABEL,
@@ -47,4 +50,13 @@ pub const ALL: [&Tool; 33] = [
     &labels::CREATE_LABEL,
     &labels::UPDATE_LABEL,
     &labels::DELETE_LABEL,
+    &automation_rules::CREATE_AUTOMATION_RULE,
+    &automation_rules::UPDATE_AUTOMATION_RULE,
+    &automation_rules::DELETE_AUTOMATION_RULE,
+    &automation_rules::APPLY_AUTOMATION_RULE,
+    &budgets::CREATE_BUDGET,
+    &budgets::UPDATE_BUDGET,
+    &budgets::DELETE_BUDGET,
+    &savings_goals::CREATE_SAVINGS_GOAL,
+    &savings_goals::UPDATE_SAVINGS_GOAL,
 ];

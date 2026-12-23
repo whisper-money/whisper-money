@@ -24,20 +24,20 @@ use crate::services::savings_goals::{self, GoalChanges, MonthlyTarget, NewGoal, 
 use crate::space_resolver::owned_in_space;
 use crate::support::money;
 
-const KINDS: [&str; 2] = ["one_off", "monthly"];
-const TARGET_TYPES: [&str; 2] = ["amount", "income_rate"];
+pub(crate) const KINDS: [&str; 2] = ["one_off", "monthly"];
+pub(crate) const TARGET_TYPES: [&str; 2] = ["amount", "income_rate"];
 
 /// The fields only one kind of goal takes (`SavingsGoalWriteRules::KIND_ONLY_FIELDS`): sent for
 /// the other kind, they are refused rather than dropped.
-const ONE_OFF_FIELDS: [&str; 3] = ["target_amount", "initial_amount", "target_date"];
-const MONTHLY_FIELDS: [&str; 4] = [
+pub(crate) const ONE_OFF_FIELDS: [&str; 3] = ["target_amount", "initial_amount", "target_date"];
+pub(crate) const MONTHLY_FIELDS: [&str; 4] = [
     "monthly_target_type",
     "monthly_target_amount",
     "monthly_target_rate",
     "notify_on_month_end_reminder",
 ];
 /// Monthly too, but only a new goal takes it: an edit doesn't know the field.
-const AUTO_TAG: &str = "auto_tag_account_id";
+pub(crate) const AUTO_TAG: &str = "auto_tag_account_id";
 
 /// The caller's goals in the space, newest first, archived ones included.
 // @parity route:GET /api/v1/savings-goals
@@ -67,9 +67,7 @@ pub async fn show(
 // @parity form-request:App\Http\Requests\Api\V1\StoreSavingsGoalRequest
 pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
-    let kind = input
-        .get("kind")
-        .and_then(|value| enum_from::<SavingsGoalKind>(&php_string(value)));
+    let kind = sent_kind(&input);
     let name_taken = name_taken(&user, &input, None).await?;
 
     // The account is looked up in the space inside its rule, so a bad `space` answers alone once
@@ -101,7 +99,14 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
         .map(|account| account.id.to_string().to_lowercase())
         .collect();
     let feed_refusal = match &account {
-        Some(account) => feed_refusal(account).await?,
+        Some(account) => {
+            feed_refusal(
+                account,
+                "Pick an account of type savings from GET /api/v1/accounts.",
+                "tag contributions to the goal with its label.",
+            )
+            .await?
+        }
         None => None,
     };
 
@@ -146,9 +151,14 @@ pub async fn update(
     answer(&user, fresh(goal.id).await?).await
 }
 
+/// The kind a new goal's input names, when it is a valid one.
+pub(crate) fn sent_kind(input: &ApiInput) -> Option<SavingsGoalKind> {
+    input.get("kind").and_then(|value| enum_from(&php_string(value)))
+}
+
 /// `ValidatesSavingsGoalName`'s `unique` rule: a live label of the user's, in any space, already
 /// has the name sent (the goal's own label aside).
-async fn name_taken(user: &User, input: &ApiInput, own_label: Option<Uuid>) -> laravel::Result<bool> {
+pub(crate) async fn name_taken(user: &User, input: &ApiInput, own_label: Option<Uuid>) -> laravel::Result<bool> {
     let Some(name) = input.text("name") else {
         return Ok(false);
     };
@@ -162,10 +172,14 @@ async fn name_taken(user: &User, input: &ApiInput, own_label: Option<Uuid>) -> l
 
 /// `SavingsGoalWriteRules::autoTagAccountRefusal`: only a savings account no other running goal
 /// already feeds, since rules stop at their first match.
-async fn feed_refusal(account: &Account) -> laravel::Result<Option<String>> {
+pub(crate) async fn feed_refusal(
+    account: &Account,
+    pick_hint: &str,
+    link_hint: &str,
+) -> laravel::Result<Option<String>> {
     if account.r#type != AccountType::Savings {
         return Ok(Some(format!(
-            "Account {} is not a savings account. Pick an account of type savings from GET /api/v1/accounts.",
+            "Account {} is not a savings account. {pick_hint}",
             account.id
         )));
     }
@@ -174,7 +188,7 @@ async fn feed_refusal(account: &Account) -> laravel::Result<Option<String>> {
     };
 
     Ok(Some(format!(
-        "Account {} already feeds the running goal \"{}\" ({}). Pick another savings account, or leave auto_tag_account_id out and tag contributions to the goal with its label.",
+        "Account {} already feeds the running goal \"{}\" ({}). Pick another savings account, or leave auto_tag_account_id out and {link_hint}",
         account.id, owner.name, owner.id
     )))
 }
@@ -282,7 +296,7 @@ fn validate_edit(input: &ApiInput, goal: &SavingsGoal, user: &User, name_taken: 
 
 /// `ValidatesMonthlySavingsTarget::monthlyTargetRules`, the type `required` on a new goal and
 /// `required_with` either value on an edit.
-fn monthly_target_rules<'a>(validator: &mut Validator<'a>, type_presence: Rule<'a>) {
+pub(crate) fn monthly_target_rules<'a>(validator: &mut Validator<'a>, type_presence: Rule<'a>) {
     validator
         .field("monthly_target_type", &[type_presence, Rule::OneOf(&TARGET_TYPES)])
         .field(
@@ -311,7 +325,7 @@ fn monthly_target_rules<'a>(validator: &mut Validator<'a>, type_presence: Rule<'
 
 /// `ValidatesOneOffSavingsTarget::oneOffTargetRules`: a new goal needs a total and a date ahead;
 /// an edit changes only what it sends, and keeps a passed date editable from 1900 on.
-fn one_off_target_rules(validator: &mut Validator<'_>, creating: bool) {
+pub(crate) fn one_off_target_rules(validator: &mut Validator<'_>, creating: bool) {
     let after_today = date_compare(laravel::now().date(), "after today", |day, today| day > today);
     let from_1900 = date_compare(date(1900, 1, 1), "after or equal to 1900-01-01", |day, floor| {
         day >= floor
@@ -352,7 +366,7 @@ fn one_off_target_rules(validator: &mut Validator<'_>, creating: bool) {
 }
 
 /// The fields of the other kind, refused when sent with a value (`prohibited`).
-fn prohibit(validator: &mut Validator<'_>, fields: &[&'static str]) {
+pub(crate) fn prohibit(validator: &mut Validator<'_>, fields: &[&'static str]) {
     for field in fields {
         validator.field(field, &[Rule::Prohibited]);
     }
@@ -360,7 +374,7 @@ fn prohibit(validator: &mut Validator<'_>, fields: &[&'static str]) {
 
 /// The web forms' `unique` message worded for a program, which a new goal of no valid kind
 /// doesn't get (`SavingsGoalWriteRules::otherKindFieldRules`).
-fn name_unique_message(reworded: bool, name: &Value) -> String {
+pub(crate) fn name_unique_message(reworded: bool, name: &Value) -> String {
     if reworded {
         format!(
             "A label or goal named \"{}\" already exists. Pick another name.",
@@ -372,7 +386,7 @@ fn name_unique_message(reworded: bool, name: &Value) -> String {
 }
 
 /// `otherKindFieldRules`' messages: a field of the other kind names the kind it belongs to.
-fn other_kind_messages(validator: &mut Validator<'_>, kind: SavingsGoalKind) {
+pub(crate) fn other_kind_messages(validator: &mut Validator<'_>, kind: SavingsGoalKind) {
     let (fields, other): (&[&str], &str) = match kind {
         SavingsGoalKind::Monthly => (&ONE_OFF_FIELDS, "one_off"),
         SavingsGoalKind::OneOff => (&MONTHLY_FIELDS, "monthly"),
@@ -392,7 +406,7 @@ fn other_kind_messages(validator: &mut Validator<'_>, kind: SavingsGoalKind) {
 }
 
 /// `amountLimitMessages`: the bounds with the figure in the user's money next to the minor units.
-fn amount_limit_messages(validator: &mut Validator<'_>, user: &User) {
+pub(crate) fn amount_limit_messages(validator: &mut Validator<'_>, user: &User) {
     let currency = &user.currency_code;
     for (field, min) in [
         ("target_amount", 1),
@@ -432,7 +446,7 @@ fn date_compare(
 }
 
 /// The goal a valid create input describes (`createFromInput`'s reading of it).
-fn new_goal(input: &ApiInput, kind: Option<SavingsGoalKind>, account: Option<Account>) -> NewGoal {
+pub(crate) fn new_goal(input: &ApiInput, kind: Option<SavingsGoalKind>, account: Option<Account>) -> NewGoal {
     let monthly = kind == Some(SavingsGoalKind::Monthly);
 
     NewGoal {
@@ -459,7 +473,7 @@ fn new_goal(input: &ApiInput, kind: Option<SavingsGoalKind>, account: Option<Acc
 }
 
 /// The edit a valid input asks of `goal` (`update`'s reading of it): only what was sent.
-fn goal_changes(input: &ApiInput, goal: &SavingsGoal) -> GoalChanges {
+pub(crate) fn goal_changes(input: &ApiInput, goal: &SavingsGoal) -> GoalChanges {
     let mut changes = GoalChanges {
         name: input.text("name").map(str::to_owned),
         ..GoalChanges::default()

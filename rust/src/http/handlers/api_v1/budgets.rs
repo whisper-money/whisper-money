@@ -12,9 +12,9 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use super::cursor::{self, NEWEST_FIRST};
-use super::input::{ApiInput, Rule, Validator, int_value, php_string};
+use super::input::{ApiInput, Rule, Validator, int_value, is_empty, php_string};
 use super::{Owned, enum_from, found_among, sent_ids};
-use crate::enums::{BudgetPeriodType, RolloverType};
+use crate::enums::{BudgetExpenseType, BudgetPeriodType, RolloverType};
 use crate::http::handlers::php_boolean;
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Budget, BudgetPeriod, BudgetTransaction, SavingsGoal, User, php_date};
@@ -24,8 +24,8 @@ use crate::services::budgets::{self, BudgetChanges, NewBudget};
 /// `Budget::MAX_ALLOCATED_AMOUNT`, the same as a savings goal's.
 const MAX_ALLOCATED_AMOUNT: i64 = SavingsGoal::MAX_AMOUNT;
 
-const PERIOD_TYPES: [&str; 5] = ["monthly", "weekly", "biweekly", "yearly", "quarterly"];
-const ROLLOVER_TYPES: [&str; 2] = ["carry_over", "reset"];
+pub(crate) const PERIOD_TYPES: [&str; 5] = ["monthly", "weekly", "biweekly", "yearly", "quarterly"];
+pub(crate) const ROLLOVER_TYPES: [&str; 2] = ["carry_over", "reset"];
 const EXPENSE_TYPES: [&str; 2] = ["fixed", "variable"];
 
 /// What a budget is built on (`UpdateBudgetRequest::FixedFields`): its periods are calculated over
@@ -71,26 +71,13 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut request: Reques
     let labels = Owned::Labels.found_of_user(&user, input.get("label_ids")).await?;
     let is_catch_all = input.get("is_catch_all").is_some_and(php_boolean);
     let refusals = tracking_refusals(&user, is_catch_all, &input).await?;
-    let period_type = input
-        .get("period_type")
-        .and_then(|value| enum_from::<BudgetPeriodType>(&php_string(value)));
-    validate_new(&input, period_type, &categories, &labels, refusals)?;
+    validate_new(&input, &categories, &labels, refusals)?;
 
     let budget = budgets::create(
         &user,
         NewBudget {
-            name: input.text("name").unwrap_or_default().to_owned(),
-            period_type: period_type.or_abort(422)?,
-            period_start_day: input
-                .get("period_start_day")
-                .filter(|day| !day.is_null())
-                .and_then(|day| i32::try_from(int_value(day)).ok()),
-            rollover_type: input
-                .text("rollover_type")
-                .and_then(enum_from::<RolloverType>)
-                .or_abort(422)?,
             expense_type: input.text("expense_type").and_then(enum_from).unwrap_or_default(),
-            is_catch_all,
+            ..new_budget(&input, is_catch_all)?
         },
         input.get("allocated_amount").map_or(0, int_value),
         &sent_ids(input.get("category_ids")),
@@ -101,11 +88,60 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut request: Reques
     Ok((StatusCode::CREATED, answer(&user, &fresh(budget.id).await?).await?).into_response())
 }
 
+/// The budget a valid create input describes, of the default expense type.
+///
+/// # Errors
+///
+/// Fails when the period or the rollover isn't a valid one.
+pub(crate) fn new_budget(input: &ApiInput, is_catch_all: bool) -> laravel::Result<NewBudget> {
+    Ok(NewBudget {
+        name: input.text("name").unwrap_or_default().to_owned(),
+        period_type: period_type(input).or_abort(422)?,
+        period_start_day: input
+            .get("period_start_day")
+            .filter(|day| !is_empty(day))
+            .and_then(|day| i32::try_from(int_value(day)).ok()),
+        rollover_type: input
+            .text("rollover_type")
+            .and_then(enum_from::<RolloverType>)
+            .or_abort(422)?,
+        expense_type: BudgetExpenseType::default(),
+        is_catch_all,
+    })
+}
+
+fn period_type(input: &ApiInput) -> Option<BudgetPeriodType> {
+    input.get("period_type").and_then(|value| enum_from(&php_string(value)))
+}
+
+/// `BudgetService::createRules`, but `is_catch_all`'s, which each caller has in its own place.
+pub(crate) fn create_rules(validator: &mut Validator<'_>, input: &ApiInput) {
+    // The day's range depends on the period type, and is left unchecked for one that isn't.
+    let mut start_day = vec![Rule::Sometimes, Rule::Nullable, Rule::Integer];
+    if let Some(period_type) = period_type(input) {
+        let range = period_type.start_day_range();
+        start_day.extend([Rule::Min(i64::from(*range.start())), Rule::Max(i64::from(*range.end()))]);
+    }
+
+    validator
+        .field("name", &[Rule::Required, Rule::String, Rule::Max(255)])
+        .field("allocated_amount", &allocated_amount_rules(Rule::Required))
+        .field("period_type", &[Rule::Required, Rule::OneOf(&PERIOD_TYPES)])
+        .field("rollover_type", &[Rule::Required, Rule::OneOf(&ROLLOVER_TYPES)])
+        .field("period_start_day", &start_day);
+}
+
+/// `BudgetService::updateRules`.
+pub(crate) fn update_rules(validator: &mut Validator<'_>) {
+    validator
+        .field("name", &[Rule::Sometimes, Rule::String, Rule::Max(255)])
+        .field("allocated_amount", &allocated_amount_rules(Rule::Sometimes));
+}
+
 /// `StoreBudgetRequest`'s rules, with the ids found among the caller's categories and labels and
 /// the `after` hook's refusals.
 fn validate_new(
     input: &ApiInput,
-    period_type: Option<BudgetPeriodType>,
     categories: &[String],
     labels: &[String],
     refusals: IndexMap<String, String>,
@@ -117,20 +153,10 @@ fn validate_new(
     let label_is_owned = found_among(labels, || {
         "The :attribute is not one of your labels. A budget can only track your own labels.".to_owned()
     });
-    // The day's range depends on the period type, and is left unchecked for one that isn't.
-    let mut start_day = vec![Rule::Sometimes, Rule::Nullable, Rule::Integer];
-    if let Some(period_type) = period_type {
-        let range = period_type.start_day_range();
-        start_day.extend([Rule::Min(i64::from(*range.start())), Rule::Max(i64::from(*range.end()))]);
-    }
 
     let mut validator = Validator::new(input);
+    create_rules(&mut validator, input);
     validator
-        .field("name", &[Rule::Required, Rule::String, Rule::Max(255)])
-        .field("allocated_amount", &allocated_amount_rules(Rule::Required))
-        .field("period_type", &[Rule::Required, Rule::OneOf(&PERIOD_TYPES)])
-        .field("rollover_type", &[Rule::Required, Rule::OneOf(&ROLLOVER_TYPES)])
-        .field("period_start_day", &start_day)
         .field("expense_type", &[Rule::Sometimes, Rule::OneOf(&EXPENSE_TYPES)])
         .field("is_catch_all", &[Rule::Sometimes, Rule::Boolean])
         .field("category_ids", &[Rule::Sometimes, Rule::Array, Rule::Max(100)])
@@ -177,10 +203,8 @@ pub async fn update(
 
     let input = ApiInput::read(&mut request).await?;
     let mut validator = Validator::new(&input);
-    validator
-        .field("name", &[Rule::Sometimes, Rule::String, Rule::Max(255)])
-        .field("allocated_amount", &allocated_amount_rules(Rule::Sometimes))
-        .field("expense_type", &[Rule::Sometimes, Rule::OneOf(&EXPENSE_TYPES)]);
+    update_rules(&mut validator);
+    validator.field("expense_type", &[Rule::Sometimes, Rule::OneOf(&EXPENSE_TYPES)]);
     let mut refusals = validator.unknown_field_refusals();
     for field in FIXED_FIELDS.into_iter().filter(|field| input.has(field)) {
         refusals.insert(
@@ -254,32 +278,49 @@ fn allocated_amount_rules(presence: Rule<'static>) -> [Rule<'static>; 4] {
     [presence, Rule::Integer, Rule::Min(0), Rule::Max(MAX_ALLOCATED_AMOUNT)]
 }
 
-/// `BudgetService::trackingRefusals` and the catch-all's own refusal, on the input as sent:
-/// something to watch, one running catch-all at most, and nothing named for a catch-all.
-async fn tracking_refusals(
+/// `BudgetService::trackingRefusals`: a new budget needs something to watch, and only one running
+/// catch-all is allowed. The field refused and why, or `None`.
+///
+/// # Errors
+///
+/// Fails when the budgets can't be read.
+pub(crate) async fn tracking_refusal(
     user: &User,
     is_catch_all: bool,
-    input: &ApiInput,
-) -> laravel::Result<IndexMap<String, String>> {
-    let names_some = |field: &str| php_array_has_items(input.get(field));
-    let mut refusals = IndexMap::new();
-    if !is_catch_all && !names_some("category_ids") && !names_some("label_ids") {
-        refusals.insert(
-            "category_ids".to_owned(),
-            "Pass at least one category or label to track, or set is_catch_all to true.".to_owned(),
-        );
-    } else if is_catch_all
+    names_some: bool,
+) -> laravel::Result<Option<(&'static str, &'static str)>> {
+    if !is_catch_all && !names_some {
+        return Ok(Some((
+            "category_ids",
+            "Pass at least one category or label to track, or set is_catch_all to true.",
+        )));
+    }
+    if is_catch_all
         && Budget::query()
             .filter(Budget::user_id.eq(user.id) & Budget::active() & Budget::is_catch_all.eq(true))
             .exists()
             .await?
     {
-        refusals.insert(
-            "is_catch_all".to_owned(),
-            "This account already has a catch-all budget.".to_owned(),
-        );
+        return Ok(Some(("is_catch_all", "This account already has a catch-all budget.")));
     }
-    if is_catch_all && (names_some("category_ids") || names_some("label_ids")) {
+
+    Ok(None)
+}
+
+/// [`tracking_refusal`] and the catch-all's own, which takes nothing named, on the input as sent.
+async fn tracking_refusals(
+    user: &User,
+    is_catch_all: bool,
+    input: &ApiInput,
+) -> laravel::Result<IndexMap<String, String>> {
+    let names_some = ["category_ids", "label_ids"]
+        .into_iter()
+        .any(|field| php_array_has_items(input.get(field)));
+    let mut refusals = IndexMap::new();
+    if let Some((field, message)) = tracking_refusal(user, is_catch_all, names_some).await? {
+        refusals.insert(field.to_owned(), message.to_owned());
+    }
+    if is_catch_all && names_some {
         refusals.insert(
             "is_catch_all".to_owned(),
             "A catch-all budget tracks every expense category no other budget tracks: leave category_ids and label_ids out."

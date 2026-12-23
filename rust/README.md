@@ -164,7 +164,8 @@ message, `mod.rs` answers each method, `tool.rs` holds the gates every tool shar
 tools. The instructions the assistant reads are `resources/mcp/instructions.md`, a copy of the
 `#[Instructions]` of `WhisperMoneyServer`: change both until the cutover.
 
-Not every tool is ported: `tools::ALL` lists the ones that are, and any other is answered "not found".
+Every tool is ported but the ones of custom dashboards and widgets (`list_dashboards`, `create_widget`,
+`render_widget`…): `tools::ALL` lists the ones that are, and any other is answered "not found".
 The `ui://whisper-money/widget-preview` resource is missing too, and with it the `extensions` capability. **MCP
 traffic must stay on PHP until they are all here.**
 

@@ -22,6 +22,34 @@ const SUPPORTED_VARIABLES: [&str; 9] = [
     "amount",
 ];
 
+/// The format, for the MCP schema (`RuleConditions::Description`).
+pub const DESCRIPTION: &str = r#"A single JsonLogic object. {"and":[...]} and {"or":[...]} take a list of
+conditions and nest freely, so an "any of these, but not that" rule is one
+"and" whose items are an "or" and a negation.
+Variables, all lowercase: description, notes, creditor_name, debtor_name,
+account_name, bank_name, category, transaction_date (YYYY-MM-DD) and amount.
+Note: amount here is in MAJOR units (e.g. 12.50), not the minor units every
+other tool takes. Text is compared lowercased, so write values in lowercase.
+One condition per operator:
+contains {"in":["netflix",{"var":"description"}]};
+does not contain {"!":{"in":["netflix",{"var":"description"}]}};
+equals {"==":[{"var":"creditor_name"},"netflix international b.v."]};
+is not {"!=":[{"var":"creditor_name"},"netflix international b.v."]};
+is empty {"==":[{"var":"creditor_name"},null]};
+is not empty {"!=":[{"var":"creditor_name"},null]};
+greater/less than {">":[{"var":"amount"},100]} and {"<":[{"var":"amount"},0]};
+amount equals / is not {"==":[{"var":"amount"},-14]} and {"!=":[{"var":"amount"},-14]}
+(signed: an expense is negative, so a 14 charge is -14).
+"does not contain" and "is not" also match a transaction whose field is empty
+or null, which is what an exception usually means.
+Example, either merchant and only expenses:
+{"and":[{"or":[{"in":["uber",{"var":"description"}]},{"in":["cabify",{"var":"description"}]}]},{"<":[{"var":"amount"},0]}]}
+Example, an exception: everything from amazon except the prime subscription:
+{"and":[{"in":["amazon",{"var":"description"}]},{"!":{"in":["amazon prime",{"var":"description"}]}}]}
+Example, an amount exception: every github charge except the 14 subscription:
+{"and":[{"in":["github",{"var":"description"}]},{"!=":[{"var":"amount"},-14]}]}
+Only these operators are accepted: and, or, !, ==, !=, >, >=, <, <=, in, var."#;
+
 /// How deep the objects and lists of a condition may nest.
 const MAX_DEPTH: usize = 20;
 

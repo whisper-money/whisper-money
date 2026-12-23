@@ -983,7 +983,7 @@ fn wildcard_regex(pattern: &str, exact: bool) -> regex::Regex {
 }
 
 /// `validateRequired`: `null`, blank text and an empty list fail; `0` and `false` pass.
-pub(super) fn is_empty(value: &Value) -> bool {
+pub(crate) fn is_empty(value: &Value) -> bool {
     match value {
         Value::Null => true,
         Value::String(text) => text.trim().is_empty(),

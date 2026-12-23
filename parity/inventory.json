@@ -144,7 +144,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:255"
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:257"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\BudgetPeriodResource",
@@ -163,7 +163,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:445"
+            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:486"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\BudgetResource",
@@ -188,7 +188,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:325"
+            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:366"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\CashflowBudgetResource",
@@ -434,7 +434,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:611"
+            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:625"
         },
         {
             "id": "api-resource:App\\Http\\Resources\\V1\\SpaceResource",
@@ -4943,7 +4943,7 @@
                 "rules": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:101"
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:109"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\DeleteBudgetRequest",
@@ -4953,7 +4953,7 @@
                 "rules": []
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:213"
+            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:237"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\DeleteCategoryRequest",
@@ -5140,7 +5140,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:60"
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:68"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\StoreBudgetRequest",
@@ -5288,7 +5288,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:83"
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:91"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\UpdateBudgetRequest",
@@ -5302,7 +5302,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:165"
+            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:191"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\UpdateCategoryRequest",
@@ -5352,7 +5352,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:125"
+            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:130"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Api\\V1\\UpdateTransactionRequest",
@@ -9679,8 +9679,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/automation_rules.rs:179"
         },
         {
             "id": "mcp:tool:categorize_transaction",
@@ -9926,8 +9926,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/automation_rules.rs:22"
         },
         {
             "id": "mcp:tool:create_balance",
@@ -10051,8 +10051,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/budgets.rs:19"
         },
         {
             "id": "mcp:tool:create_category",
@@ -10308,8 +10308,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/savings_goals.rs:22"
         },
         {
             "id": "mcp:tool:create_transaction",
@@ -10454,8 +10454,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/automation_rules.rs:156"
         },
         {
             "id": "mcp:tool:delete_budget",
@@ -10483,8 +10483,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/budgets.rs:137"
         },
         {
             "id": "mcp:tool:delete_category",
@@ -10944,7 +10944,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/planning.rs:15"
+            "rust_ref": "rust/src/mcp/tools/planning.rs:16"
         },
         {
             "id": "mcp:tool:list_categories",
@@ -11043,7 +11043,7 @@
                 }
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/mcp/tools/planning.rs:58"
+            "rust_ref": "rust/src/mcp/tools/planning.rs:68"
         },
         {
             "id": "mcp:tool:list_spaces",
@@ -11699,8 +11699,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/automation_rules.rs:60"
         },
         {
             "id": "mcp:tool:update_budget",
@@ -11736,8 +11736,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/budgets.rs:94"
         },
         {
             "id": "mcp:tool:update_category",
@@ -11966,8 +11966,8 @@
                     "openWorldHint": true
                 }
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mcp/tools/savings_goals.rs:163"
         },
         {
             "id": "mcp:tool:update_transaction",
@@ -13051,7 +13051,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:101"
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:109"
         },
         {
             "id": "route:DELETE /api/v1/budgets/{budget}",
@@ -13071,7 +13071,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:213"
+            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:237"
         },
         {
             "id": "route:DELETE /api/v1/categories/{category}",
@@ -14941,7 +14941,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:36"
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:44"
         },
         {
             "id": "route:GET /api/v1/automation-rules/{automation_rule}",
@@ -14961,7 +14961,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:47"
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:55"
         },
         {
             "id": "route:GET /api/v1/budgets",
@@ -17767,7 +17767,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:83"
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:91"
         },
         {
             "id": "route:PATCH /api/v1/budgets/{budget}",
@@ -17787,7 +17787,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:165"
+            "rust_ref": "rust/src/http/handlers/api_v1/budgets.rs:191"
         },
         {
             "id": "route:PATCH /api/v1/categories/{category}",
@@ -17847,7 +17847,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:125"
+            "rust_ref": "rust/src/http/handlers/api_v1/savings_goals.rs:130"
         },
         {
             "id": "route:PATCH /api/v1/transactions/{transaction}",
@@ -19048,7 +19048,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:60"
+            "rust_ref": "rust/src/http/handlers/api_v1/automation_rules.rs:68"
         },
         {
             "id": "route:POST /api/v1/automation-rules/{automation_rule}/apply",

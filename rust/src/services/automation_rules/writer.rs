@@ -1,5 +1,5 @@
 //! `App\Services\AutomationRules\AutomationRuleWriter`: creating and editing a rule through
-//! `/api/v1/automation-rules` (and, later, the rule MCP tools). The conditions arrive checked
+//! `/api/v1/automation-rules` and the rule MCP tools. The conditions arrive checked
 //! against [`super::conditions`] and the category and labels already found in the space. A rule
 //! always keeps at least one action, a category or labels.
 //!
@@ -13,6 +13,7 @@ use serde_json::Value;
 
 use crate::enums::RuleOrigin;
 use crate::models::{AutomationRule, Label, Space, User};
+use crate::support::php_json;
 
 /// The fields of a write, as sent: on an edit, a missing one is left alone.
 #[derive(Default)]
@@ -50,7 +51,14 @@ pub async fn create(
         .origin(RuleOrigin::User)
         .title(fields.title.unwrap_or_default())
         .priority(fields.priority.unwrap_or_default())
-        .rules_json(fields.rules_json.unwrap_or(Value::Null));
+        .rules_json(
+            fields
+                .rules_json
+                .as_ref()
+                .map(stored)
+                .transpose()?
+                .unwrap_or(Value::Null),
+        );
     if let Some(category_id) = category_id {
         create = create.action_category_id(category_id);
     }
@@ -94,10 +102,14 @@ pub async fn update(
         Sometimes::Present(note) => note,
         Sometimes::Missing => rule.action_note.clone(),
     };
+    let rules_json = match &fields.rules_json {
+        Some(conditions) => stored(conditions)?,
+        None => rule.rules_json.clone(),
+    };
     update!(rule {
         title: fields.title.unwrap_or_else(|| rule.title.clone()),
         priority: fields.priority.unwrap_or(rule.priority),
-        rules_json: fields.rules_json.unwrap_or_else(|| rule.rules_json.clone()),
+        rules_json: rules_json,
         action_category_id: category_id,
         action_note: action_note,
         updated_at: laravel::now().timestamp(),
@@ -108,6 +120,25 @@ pub async fn update(
     }
 
     AutomationRule::find_or_fail(rule.id).await
+}
+
+/// The conditions as PHP's `json_encode` saves them: `12.0` is stored as `12`.
+fn stored(conditions: &Value) -> laravel::Result<Value> {
+    Ok(serde_json::from_str(&php_json::encode(conditions))?)
+}
+
+/// Soft-deletes the rule, which stamps `updated_at` too, as Eloquent does.
+///
+/// # Errors
+///
+/// Fails when the row can't be written.
+pub async fn delete(rule: &mut AutomationRule) -> laravel::Result<()> {
+    let now = laravel::now().timestamp();
+    update!(rule {
+        deleted_at: now,
+        updated_at: now,
+    })
+    .await
 }
 
 /// `ArchivedLabelGuard::ensureAssignable` under `action_label_ids`.

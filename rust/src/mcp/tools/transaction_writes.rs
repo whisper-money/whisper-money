@@ -45,7 +45,7 @@ pub static CREATE_TRANSACTION: Tool = Tool {
 async fn create_transaction(mut call: ToolCall) -> laravel::Result<Value> {
     validate(&call, true)?;
     let space = call.space().await?;
-    let account = call.account(&space).await?;
+    let account = call.account(&space, "account_id").await?;
     call.own_ids(&space, "label_ids", Owned::Labels).await?;
     if call.filled("category_id") {
         call.category(&space, "category_id").await?;
@@ -118,7 +118,7 @@ async fn update_transaction(mut call: ToolCall) -> laravel::Result<Value> {
     }
     validate(&call, false)?;
     if call.arguments.has("account_id") {
-        call.account(&space).await?;
+        call.account(&space, "account_id").await?;
     }
     if call.filled("category_id") {
         call.category(&space, "category_id").await?;

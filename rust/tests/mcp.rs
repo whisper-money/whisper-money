@@ -1,7 +1,10 @@
 //! Who the MCP tools work for, and the calls they count. What they answer is checked against PHP in
 //! `mcp_parity.rs`.
 
-use app::models::{McpToolCall, PersonalAccessToken, User};
+use app::jobs::ApplySingleAutomationRuleJob;
+use app::models::{Account, AutomationRule, Category, McpToolCall, PersonalAccessToken, Transaction, User};
+use laravel::model::create;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
@@ -13,12 +16,18 @@ fn with_subscriptions() -> Application {
 
 /// The result of calling `tool` with a new read-only token of the user's.
 async fn call(app: &Application, user: &User, tool: &str) -> laravel::Result<Value> {
-    let (_, token) = PersonalAccessToken::issue(user, "Claude Code", vec!["mcp:read".to_owned()], None).await?;
+    call_with(app, user, &["mcp:read"], json!({ "name": tool })).await
+}
+
+/// The result of a call with a new token of the user's that has `abilities`.
+async fn call_with(app: &Application, user: &User, abilities: &[&str], params: Value) -> laravel::Result<Value> {
+    let abilities = abilities.iter().map(ToString::to_string).collect();
+    let (_, token) = PersonalAccessToken::issue(user, "Claude Code", abilities, None).await?;
     let response = app
         .post("/mcp")
         .header("Accept", "application/json, text/event-stream")
         .header("Authorization", format!("Bearer {token}"))
-        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": tool } }))
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params }))
         .await;
     response.assert_ok();
     let answer: Value = serde_json::from_str(&response.text()).expect("JSON");
@@ -85,6 +94,45 @@ async fn the_demo_account_never_drives_the_server(app: Application) -> laravel::
         "The demo account cannot be connected to an AI assistant."
     );
     assert!(recorded(&demo).await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_large_apply_goes_to_the_queue_instead_of_running_inline(app: Application) -> laravel::Result<()> {
+    let queue = laravel::queue::fake();
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let category = create!(Category::factory() { user_id: user.id }).await?;
+    let rule = create!(AutomationRule::factory() {
+        user_id: user.id,
+        rules_json: json!({ "in": ["grocery", { "var": "description" }] }),
+        action_category_id: Some(category.id),
+    })
+    .await?;
+    for _ in 0..101 {
+        create!(Transaction::factory() {
+            user_id: user.id,
+            account_id: account.id,
+            description: "Grocery Store",
+            category_id: None::<Uuid>,
+        })
+        .await?;
+    }
+
+    let arguments = json!({ "automation_rule_id": rule.id, "dry_run": false });
+    let params = json!({ "name": "apply_automation_rule", "arguments": arguments });
+    let result = call_with(&app, &user, &["mcp:read", "mcp:write"], params).await?;
+
+    let answer: Value = serde_json::from_str(text(&result)).expect("JSON");
+    assert_eq!((&answer["status"], &answer["total"]), (&json!("queued"), &json!(101)));
+    queue.assert_pushed_times::<ApplySingleAutomationRuleJob>(1);
+    let categorized = Transaction::query()
+        .filter(Transaction::user_id.eq(user.id))
+        .filter(Transaction::category_id.eq(category.id))
+        .count()
+        .await?;
+    assert_eq!(categorized, 0);
 
     Ok(())
 }

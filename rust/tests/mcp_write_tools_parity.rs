@@ -1,5 +1,4 @@
-//! The MCP tools that write transactions, accounts, balances, categories and labels, against PHP:
-//! the calls `fixtures/mcp-write-tools-by-php.php` made as random users, made again over the same
+//! The MCP tools that write (all but the dashboard and widget ones), against PHP: the calls `fixtures/mcp-write-tools-by-php.php` made as random users, made again over the same
 //! rows. Each must say the same and leave the same rows, with an id the call made up as `new`.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -127,6 +126,8 @@ async fn the_write_tools_answer_and_write_as_php_does(app: Application) -> larav
 
         let mut before = state(world, &known).await?;
         for (number, call) in world["calls"].as_array().expect("calls").iter().enumerate() {
+            // PHP starts each call with an empty cache, which the matches of a rule are kept in.
+            cache::flush().await?;
             app.travel_to(text(call, "at").parse::<Timestamp>()?);
             let response = app
                 .post("/mcp")
@@ -189,7 +190,7 @@ async fn the_write_tools_answer_and_write_as_php_does(app: Application) -> larav
     }
 
     assert!(
-        done.len() == 16 && done.values().all(|times| *times >= 8),
+        done.len() == 25 && done.values().all(|times| *times >= 8),
         "too few writes to compare: {done:?}"
     );
     assert!(

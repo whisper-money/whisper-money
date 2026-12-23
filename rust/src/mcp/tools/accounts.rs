@@ -99,7 +99,7 @@ pub static UPDATE_ACCOUNT: Tool = Tool {
 
 async fn update_account(mut call: ToolCall) -> laravel::Result<Value> {
     let space = call.space().await?;
-    let mut account = call.account(&space).await?;
+    let mut account = call.account(&space, "account_id").await?;
     account_input::validate_tool_update(&call.user, &account, &call.arguments).await?;
 
     let changes = account_input::account_changes(&call.arguments);
@@ -142,7 +142,7 @@ async fn create_balance(mut call: ToolCall) -> laravel::Result<Value> {
     validator.finish()?;
 
     let space = call.space().await?;
-    let account = call.account(&space).await?;
+    let account = call.account(&space, "account_id").await?;
     if let Some(reason) = balances::unwritable(&account) {
         return Err(refused("account_id", reason));
     }

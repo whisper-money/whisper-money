@@ -55,6 +55,8 @@ $ported = [
     Tools\CreateAccount::class, Tools\UpdateAccount::class, Tools\CreateTransaction::class, Tools\UpdateTransaction::class, Tools\DeleteTransaction::class,
     Tools\SplitTransaction::class, Tools\MergeTransactionSplits::class, Tools\CategorizeTransaction::class, Tools\LabelTransaction::class, Tools\CreateBalance::class,
     Tools\CreateCategory::class, Tools\UpdateCategory::class, Tools\DeleteCategory::class, Tools\CreateLabel::class, Tools\UpdateLabel::class, Tools\DeleteLabel::class,
+    Tools\CreateAutomationRule::class, Tools\UpdateAutomationRule::class, Tools\DeleteAutomationRule::class, Tools\ApplyAutomationRule::class,
+    Tools\CreateBudget::class, Tools\UpdateBudget::class, Tools\DeleteBudget::class, Tools\CreateSavingsGoal::class, Tools\UpdateSavingsGoal::class,
 ];
 // The figures of the others are in `mcp-read-tools-by-php.php`, and what the writes do in
 // `mcp-write-tools-by-php.php`: `delete_label` is here for who may write, and finds no label.
@@ -280,8 +282,10 @@ for ($index = 0; $index < 25; $index++) {
     $userIds = [$user->id, $other->id];
     $spaceIds = Space::query()->whereIn('owner_id', $userIds)->pluck('id')->all();
     $accountIds = DB::table('accounts')->whereIn('user_id', $userIds)->pluck('id')->all();
+    // Rust adds flags of its own as it resolves them, numbered from wherever the test database is at.
+    $withoutId = fn (?string $sql): ?string => $sql === null ? null : preg_replace("/\\(`id`, (.*?) VALUES \\('\\d+', /", '($1 VALUES (', $sql);
     $inserts = [
-        $insert('users', 'id', $userIds), $insert('features', 'scope', [User::class.'|'.$user->id]), $insert('spaces', 'id', $spaceIds), $insert('space_user', 'space_id', $spaceIds),
+        $insert('users', 'id', $userIds), $withoutId($insert('features', 'scope', [User::class.'|'.$user->id])), $insert('spaces', 'id', $spaceIds), $insert('space_user', 'space_id', $spaceIds),
         $insert('banks', 'id', DB::table('accounts')->whereIn('id', $accountIds)->pluck('bank_id')->filter()->unique()->values()->all()),
         $insert('banking_connections', 'user_id', $userIds), $insert('accounts', 'id', $accountIds),
         $insert('credit_card_details', 'account_id', $accountIds), $insert('transactions', 'account_id', $accountIds),

@@ -1,12 +1,14 @@
 <?php
 
 /*
- * What the MCP tools that write transactions, accounts, balances, categories and labels answer and
- * leave in the database, for `mcp_write_tools_parity.rs`: random users with rows of their own and of
+ * What the MCP tools that write (all but the dashboard and widget ones) answer and leave in the
+ * database, for `mcp_write_tools_parity.rs`: random users with rows of their own and of
  * another member in a space they share, whose assistant calls each tool with random arguments, some
  * of them spoiled. Jobs run at once, so what a write sets off is compared too.
  *
- * The last worlds are scripted: the calls of `McpWriteToolsTest` and `McpOwnRowsTest`, one by one.
+ * The worlds past the sixteenth are scripted: the calls of `McpWriteToolsTest`, `McpOwnRowsTest`
+ * and `McpSavingsGoalToolsTest`, one by one. The last ones are random again, over rules, budgets and
+ * savings goals.
  *
  * Each call keeps the rows it wrote, read by the query in `state`, with every id it made up as `new`.
  *
@@ -37,6 +39,7 @@ use App\Models\SavingsGoal;
 use App\Models\Space;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\SavingsGoals\SavingsGoalPeriodService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\DatabaseTransactionsManager;
@@ -147,6 +150,38 @@ $seed = function (User $user, Space $space, CarbonImmutable $now) use ($pick, $m
         $original = $transaction(['deleted_at' => $now, 'amount' => -1000]);
         foreach ([-300, -700] as $amount) {
             $transaction(['split_parent_id' => $original->id, 'amount' => $amount, 'account_id' => $original->account_id, 'source' => $original->source]);
+        }
+    }
+};
+
+/** Rows of `$user` in `$space` for the tools that plan: rules, budgets, goals and a savings account they feed on. */
+$seedPlans = function (User $user, Space $space, CarbonImmutable $now) use ($pick, $maybe): void {
+    $owned = ['user_id' => $user->id, 'space_id' => $space->id];
+    $rows = fn (string $model): array => $model::query()->where($owned)->orderBy('id')->get()->all();
+    [$categories, $labels] = [$rows(Category::class), $rows(Label::class)];
+    foreach ([['spent', 'description'], ['casa', 'description'], ['café', 'creditor_name'], ['ñu', 'description'], ['nowhere', 'notes'], ['mid', 'description']] as $index => [$word, $variable]) {
+        $rule = AutomationRule::factory()->create([...$owned, 'title' => "Rule {$index}", 'priority' => $index, 'rules_json' => ['in' => [$word, ['var' => $variable]]],
+            'action_category_id' => $index % 3 === 0 ? null : $pick($categories)->id, 'action_note' => $maybe(30) ? 'noted' : null, 'deleted_at' => $index === 4 ? $now : null]);
+        foreach ($index % 3 === 0 ? [0, 1] : $pick([[], [2]]) as $label) {
+            $rule->labels()->attach($labels[$label]->id);
+        }
+    }
+    foreach ([['archived_at' => $now], ['deleted_at' => $now], ['name' => 'Plain'], ['name' => 'Weekly', 'period_type' => 'weekly', 'period_start_day' => 1]] as $extra) {
+        $budget = Budget::factory()->monthly()->forCategories($pick($categories))->create([...$owned, 'name' => 'Food', ...$extra]);
+        foreach ([-1, 0, 1] as $month) {
+            $start = $now->startOfMonth()->addMonths($month);
+            BudgetPeriod::factory()->create(['budget_id' => $budget->id, 'start_date' => $start->toDateString(), 'end_date' => $start->endOfMonth()->toDateString(), 'allocated_amount' => 50_000]);
+        }
+    }
+    $account = Account::factory()->create([...$owned, 'type' => AccountType::Savings, 'name' => 'Hucha '.($space->personal ? 1 : 2), 'currency_code' => $user->currency_code]);
+    foreach ([0, 1, 1, 40, 70] as $back) {
+        Transaction::factory()->create([...$owned, 'account_id' => $account->id, 'currency_code' => $user->currency_code, 'category_id' => null, 'amount' => mt_rand(-500, 30_000), 'transaction_date' => $now->subDays($back)->toDateString()]);
+    }
+    $goal = fn (array $extra): array => [...$owned, 'created_at' => $now->subMonths(2), 'name' => 'Goal '.mt_rand(1, 999_999), ...$extra];
+    foreach ([SavingsGoal::factory()->monthly(), SavingsGoal::factory()->incomeRate(12.5), SavingsGoal::factory()->monthly()->state(['notify_on_month_end_reminder' => false]), SavingsGoal::factory()->archived(500), SavingsGoal::factory()->state(['deleted_at' => $now]), SavingsGoal::factory()->state(['target_date' => '2030-01-01'])] as $factory) {
+        $made = $factory->create($goal([]));
+        if ($made->isMonthly()) {
+            app(SavingsGoalPeriodService::class)->advance($made);
         }
     }
 };
@@ -363,6 +398,194 @@ $scripts = [
             ['create_category', ['name' => 'Child', 'icon' => 'Home', 'color' => 'red', 'type' => 'expense', 'parent_id' => $theirCategory->id], $gone('category', $theirCategory->id)],
         ]);
     },
+    // Automation rules.
+    function (User $user): array {
+        $owned = ['user_id' => $user->id];
+        $account = Account::factory()->create($owned);
+        $category = Category::factory()->create([...$owned, 'name' => 'Groceries']);
+        $label = Label::factory()->create([...$owned, 'name' => 'Essentials']);
+        $archived = Label::factory()->create([...$owned, 'archived_at' => now()]);
+        foreach ([['Grocery Store', -1_000, '2026-01-15'], ['Grocery Store', -1_000, '2026-01-14'], ['Coffee Shop', -500, '2026-01-13']] as [$description, $amount, $day]) {
+            Transaction::factory()->create([...$owned, 'account_id' => $account->id, 'category_id' => null, 'description' => $description, 'amount' => $amount, 'transaction_date' => $day]);
+        }
+        $grocery = ['in' => ['grocery', ['var' => 'description']]];
+        $rule = AutomationRule::factory()->create([...$owned, 'priority' => 1, 'rules_json' => $grocery, 'action_category_id' => $category->id]);
+        $rule->labels()->attach($label->id);
+        $bare = AutomationRule::factory()->create([...$owned, 'priority' => 2, 'rules_json' => $grocery, 'action_category_id' => $category->id]);
+        $new = fn (mixed $conditions): array => ['title' => 'New rule', 'priority' => 0, 'rules_json' => $conditions, 'action_category_id' => $category->id];
+
+        return [
+            ['create_automation_rule', [...$new($grocery), 'title' => 'Grocery rule']],
+            ['create_automation_rule', $new(json_encode($grocery))],
+            ['create_automation_rule', $new('not json'), 'non-empty JsonLogic object'],
+            ['create_automation_rule', $new(['or' => [$grocery], 'and' => [$grocery]])],
+            ['create_automation_rule', $new(['and' => [['or' => [['in' => ['amazon', ['var' => 'description']]], ['in' => ['amazon', ['var' => 'creditor_name']]]]], ['!' => ['in' => ['amazon prime', ['var' => 'description']]]], ['<' => [['var' => 'amount'], 0]]]])],
+            ['create_automation_rule', $new(['and' => [['in' => ['github', ['var' => 'description']]], ['!=' => [['var' => 'amount'], -14]]]])],
+            ['create_automation_rule', $new(['>' => [['var' => 'amount'], 12.0]])],
+            ['create_automation_rule', $new(['in' => ['netflix', ['var' => 'merchant']]]), 'merchant'],
+            ['create_automation_rule', $new(['contains' => [['var' => 'description'], 'netflix']]), 'contains'],
+            ['create_automation_rule', $new(['and' => [['!' => ['in' => ['netflix', ['var' => 'payee']]]]]]), 'payee'],
+            ['create_automation_rule', $new(['in' => ['netflix', ['var' => ['description', ['log' => 'x']]]]]), 'plain value'],
+            ['create_automation_rule', $new(array_reduce(range(1, 25), fn (array $node): array => ['!' => $node], $grocery)), '20 levels'],
+            ['create_automation_rule', $new([$grocery]), 'non-empty JsonLogic object'],
+            ['create_automation_rule', ['title' => 'No action', 'priority' => 0, 'rules_json' => ['==' => [1, 1]]], 'action'],
+            ['create_automation_rule', [...$new($grocery), 'action_label_ids' => [$archived->id]], 'archived'],
+            ['create_automation_rule', [...$new($grocery), 'action_label_ids' => [$label->id, $label->id], 'action_note' => ' ']],
+            ['apply_automation_rule', ['automation_rule_id' => $rule->id, 'dry_run' => false], 'This token is read-only.', 2],
+            ['apply_automation_rule', ['automation_rule_id' => $rule->id]],
+            ['apply_automation_rule', ['automation_rule_id' => $rule->id, 'dry_run' => false]],
+            ['apply_automation_rule', ['automation_rule_id' => $rule->id]],
+            ['apply_automation_rule', ['automation_rule_id' => $rule->id, 'dry_run' => null, 'only_uncategorized' => false]],
+            ['update_automation_rule', ['automation_rule_id' => $rule->id, 'title' => 'Supermarket rule']],
+            ['update_automation_rule', ['automation_rule_id' => $rule->id, 'action_category_id' => null, 'rules_json' => json_encode(['==' => [['var' => 'amount'], -10]])]],
+            ['update_automation_rule', ['automation_rule_id' => $rule->id, 'action_label_ids' => []], 'at least one action'],
+            ['update_automation_rule', ['automation_rule_id' => $bare->id, 'action_category_id' => ''], 'at least one action'],
+            ['delete_automation_rule', ['automation_rule_id' => $rule->id]],
+            ['delete_automation_rule', ['automation_rule_id' => 'no-such-rule'], 'Call list_automation_rules to see valid ids.'],
+        ];
+    },
+    // More matches than an apply goes over at once: the queue takes them.
+    function (User $user): array {
+        $owned = ['user_id' => $user->id];
+        $account = Account::factory()->create($owned);
+        Transaction::factory()->count(101)->create([...$owned, 'account_id' => $account->id, 'category_id' => null, 'description' => 'Grocery Store', 'amount' => -1_000, 'transaction_date' => '2026-01-15']);
+        $rule = AutomationRule::factory()->create([...$owned, 'rules_json' => ['in' => ['grocery', ['var' => 'description']]], 'action_category_id' => Category::factory()->create($owned)->id]);
+
+        return [['apply_automation_rule', ['automation_rule_id' => $rule->id, 'dry_run' => false]]];
+    },
+    // Budgets.
+    function (User $user, User $other, Space $shared, CarbonImmutable $now): array {
+        $owned = ['user_id' => $user->id];
+        $category = Category::factory()->create([...$owned, 'name' => 'Groceries', 'type' => 'expense']);
+        $deleted = Category::factory()->create([...$owned, 'deleted_at' => $now]);
+        $label = Label::factory()->create($owned);
+        $archivedLabel = Label::factory()->create([...$owned, 'archived_at' => $now]);
+        Transaction::factory()->create([...$owned, 'account_id' => Account::factory()->create($owned)->id, 'category_id' => $category->id, 'transaction_date' => $now->subDays(2)->toDateString(), 'amount' => -7_500]);
+        Budget::factory()->archived()->catchAll()->create($owned);
+        $archived = Budget::factory()->archived()->create([...$owned, 'name' => 'Food Budget']);
+        $foreign = Budget::factory()->create(['user_id' => $other->id]);
+        [$edited, $kept, $dropped] = array_map(function (int $day) use ($owned, $now): Budget {
+            $budget = Budget::factory()->create([...$owned, 'name' => 'Food Budget', 'period_type' => 'monthly', 'period_start_day' => $day, 'rollover_type' => 'reset']);
+            foreach ([-1, 0, 1] as $month) {
+                $start = $now->startOfMonth()->addMonths($month);
+                $budget->periods()->create(['start_date' => $start, 'end_date' => $start->endOfMonth(), 'allocated_amount' => 50_000, 'carried_over_amount' => 0]);
+            }
+
+            return $budget;
+        }, [1, 4, 1]);
+        $new = ['name' => 'Food Budget', 'allocated_amount' => 50_000, 'period_type' => 'monthly', 'rollover_type' => 'reset'];
+
+        return [
+            ['create_budget', $new, 'at least one category or label'],
+            ['create_budget', [...$new, 'period_start_day' => 1, 'category_ids' => [$category->id]]],
+            ['create_budget', [...$new, 'period_type' => 'quarterly', 'rollover_type' => 'carry_over', 'period_start_day' => 15, 'category_ids' => [$category->id], 'expense_type' => 'fixed']],
+            ['create_budget', [...$new, 'period_type' => 'weekly', 'period_start_day' => 15, 'category_ids' => [$category->id]], 'period start day'],
+            ['create_budget', [...$new, 'category_ids' => [Category::factory()->create(['user_id' => $other->id])->id]], 'not categories you own'],
+            ['create_budget', [...$new, 'category_ids' => [$category->id, $deleted->id]], 'not categories you own'],
+            ['create_budget', [...$new, 'label_ids' => [Label::factory()->create(['user_id' => $other->id])->id]], 'not labels you own'],
+            ['create_budget', [...$new, 'label_ids' => [$archivedLabel->id]], 'archived'],
+            ['create_budget', [...$new, 'label_ids' => [$label->id], 'period_start_day' => '']],
+            ['create_budget', [...$new, 'is_catch_all' => true]],
+            ['create_budget', [...$new, 'is_catch_all' => true], 'catch-all'],
+            ['create_budget', [...$new, 'period_type' => ['monthly'], 'category_ids' => [$category->id]], 'internal server error'],
+            ['update_budget', ['budget_id' => $edited->id, 'name' => 'Groceries Budget', 'allocated_amount' => 60_000]],
+            ['update_budget', ['budget_id' => $kept->id, 'name' => 'Renamed']],
+            ['update_budget', ['budget_id' => $kept->id, 'period_type' => 'weekly', 'period_start_day' => 15]],
+            ['update_budget', ['budget_id' => $foreign->id, 'name' => 'Hijacked'], 'list_budgets'],
+            ['update_budget', ['budget_id' => $archived->id, 'name' => 'Groceries Budget'], 'archived'],
+            ['delete_budget', ['budget_id' => $foreign->id], 'list_budgets'],
+            ['delete_budget', ['budget_id' => $dropped->id]],
+            ['delete_budget', ['budget_id' => $archived->id]],
+        ];
+    },
+    // Savings goals.
+    function (User $user, User $other, Space $shared, CarbonImmutable $now): array {
+        $owned = ['user_id' => $user->id];
+        $goal = function (array $extra, User $owner) use ($now): SavingsGoal {
+            $goal = SavingsGoal::factory()->monthly()->create(['user_id' => $owner->id, 'created_at' => $now->subMonths(2), ...$extra]);
+            app(SavingsGoalPeriodService::class)->advance($goal);
+
+            return $goal;
+        };
+        $savings = fn (array $extra = []): Account => Account::factory()->create([...$owned, 'type' => AccountType::Savings, 'currency_code' => $user->currency_code, ...$extra]);
+        [$rainy, $spare, $elsewhere] = [$savings(['name' => 'Rainy day']), $savings(['name' => 'Spare']), $savings(['space_id' => $shared->id])];
+        $checking = Account::factory()->create([...$owned, 'type' => AccountType::Checking]);
+        Transaction::factory()->create([...$owned, 'account_id' => $rainy->id, 'currency_code' => $user->currency_code, 'category_id' => null, 'amount' => 25_000, 'transaction_date' => $now->toDateString()]);
+        Label::factory()->create([...$owned, 'name' => 'Taken']);
+        $theirs = $goal([], $other);
+        $archived = $goal(['name' => 'Old', 'archived_at' => $now], $user);
+        [$fund, $emergency] = [$goal(['name' => 'Fund'], $user), $goal(['name' => 'Emergency'], $user)];
+        $oneOff = SavingsGoal::factory()->create([...$owned, 'target_amount' => 100_000, 'target_date' => '2030-01-01']);
+        $sharedGoal = $goal(['space_id' => $shared->id], $user);
+        $monthly = ['name' => 'New fund', 'kind' => 'monthly', 'monthly_target_type' => 'amount', 'monthly_target_amount' => 30_000];
+        $once = ['name' => 'House', 'kind' => 'one_off', 'target_amount' => 1_000_000];
+        $tooMuch = SavingsGoal::MAX_AMOUNT + 1;
+
+        return [
+            ['create_savings_goal', $monthly, 'This token is read-only.', 2],
+            ['create_savings_goal', [...$monthly, 'auto_tag_account_id' => $rainy->id]],
+            ['create_savings_goal', [...$monthly, 'name' => 'Japan trip', 'auto_tag_account_id' => $rainy->id], 'already feeds the running goal'],
+            ['create_savings_goal', [...$monthly, 'name' => 'Loud', 'auto_tag_account_id' => strtoupper($spare->id)]],
+            ['create_savings_goal', [...$monthly, 'name' => 'Household', 'auto_tag_account_id' => $elsewhere->id, 'space' => $shared->id]],
+            ['create_savings_goal', [...$once, 'initial_amount' => 50_000]],
+            ['create_savings_goal', ['name' => 'X', 'kind' => 'monthly'], 'monthly target type'],
+            ['create_savings_goal', ['name' => 'X', 'kind' => 'monthly', 'monthly_target_type' => 'income_rate', 'monthly_target_rate' => 120], 'monthly target rate'],
+            ['create_savings_goal', ['name' => 'X', 'kind' => 'one_off'], 'target amount'],
+            ['create_savings_goal', ['name' => 'X', 'kind' => 'both', 'monthly_target_amount' => 'x'], 'selected kind is invalid'],
+            ['create_savings_goal', ['name' => 'X', 'kind' => ['monthly']], 'internal server error'],
+            ['create_savings_goal', [...$once, 'name' => 'Taken'], 'already exists'],
+            ['create_savings_goal', [...$monthly, 'name' => 'Taken', 'space' => $shared->id], 'already exists'],
+            ['create_savings_goal', [...$monthly, 'name' => 'X', 'auto_tag_account_id' => $checking->id], 'savings account'],
+            ['create_savings_goal', [...$monthly, 'name' => 'X', 'auto_tag_account_id' => $elsewhere->id], 'No account with id'],
+            ['create_savings_goal', [...$monthly, 'name' => 'X', 'auto_tag_account_id' => ''], 'auto_tag_account_id is empty'],
+            ['create_savings_goal', [...$monthly, 'name' => 'X', 'auto_tag_account_id' => null], 'auto_tag_account_id is empty'],
+            ['create_savings_goal', [...$monthly, 'name' => 'X', 'auto_tag_account_id' => 'nope'], 'valid UUID'],
+            ['create_savings_goal', [...$once, 'name' => 'X', 'auto_tag_account_id' => $spare->id], 'only applies to monthly goals'],
+            ['create_savings_goal', [...$once, 'name' => 'X', 'target_date' => ''], 'internal server error'],
+            ['create_savings_goal', [...$monthly, 'name' => 'X', 'monthly_target_amount' => 0], 'at least 1, which is'],
+            ['create_savings_goal', [...$once, 'name' => 'X', 'target_amount' => $tooMuch], 'at most 100000000000, which is'],
+            ['create_savings_goal', [...$once, 'name' => 'X', 'initial_amount' => -1], 'at least 0, which is'],
+            ['create_savings_goal', [...$once, 'name' => 'X', 'initial_amount' => $tooMuch], 'at most 100000000000, which is'],
+            ['update_savings_goal', ['savings_goal_id' => $emergency->id, 'name' => 'Rainy', 'monthly_target_type' => 'income_rate', 'monthly_target_rate' => 15, 'notify_on_month_end_reminder' => false]],
+            ['update_savings_goal', ['savings_goal_id' => $theirs->id, 'name' => 'Mine'], 'No savings goal with id'],
+            ['update_savings_goal', ['savings_goal_id' => $archived->id, 'name' => 'Back'], 'archived'],
+            ['update_savings_goal', ['savings_goal_id' => $fund->id, 'name' => 'Taken'], 'already exists'],
+            ['update_savings_goal', ['savings_goal_id' => $fund->id, 'name' => 'Fund']],
+            ['update_savings_goal', ['savings_goal_id' => $fund->id, 'monthly_target_type' => 'amount', 'monthly_target_amount' => $tooMuch], 'at most 100000000000, which is'],
+            ['update_savings_goal', ['savings_goal_id' => $fund->id, 'kind' => 'one_off'], 'kind is fixed once created'],
+            ['update_savings_goal', ['savings_goal_id' => $fund->id], 'Nothing to change'],
+            ['update_savings_goal', ['savings_goal_id' => $fund->id, 'target_amount' => 500], 'target_amount only applies to one_off goals; this one is monthly.'],
+            ['update_savings_goal', ['savings_goal_id' => $fund->id, 'target_date' => null]],
+            ['update_savings_goal', ['savings_goal_id' => $oneOff->id, 'monthly_target_type' => 'amount', 'monthly_target_amount' => 500], 'monthly_target_type only applies to monthly goals; this one is one_off.'],
+            ['update_savings_goal', ['savings_goal_id' => $oneOff->id, 'target_date' => ''], 'internal server error'],
+            ['update_savings_goal', ['savings_goal_id' => $fund->id, 'name' => 'Unsaved', 'monthly_target_type' => ''], 'internal server error'],
+            ['update_savings_goal', ['savings_goal_id' => $fund->id, 'name' => 'Unsaved', 'notify_on_month_end_reminder' => ''], 'internal server error'],
+            ['update_savings_goal', ['savings_goal_id' => $oneOff->id, 'target_amount' => 200_000, 'target_date' => null]],
+            ['update_savings_goal', ['savings_goal_id' => $sharedGoal->id, 'name' => 'Elsewhere'], 'No savings goal with id'],
+            ['update_savings_goal', ['savings_goal_id' => $sharedGoal->id, 'space' => $shared->id, 'name' => 'Shared fund']],
+        ];
+    },
+    // Another member's rules and goals in the space they share.
+    function (User $user, User $other, Space $shared): array {
+        $theirs = ['user_id' => $other->id, 'space_id' => $shared->id];
+        $rule = AutomationRule::factory()->create($theirs);
+        $category = Category::factory()->create($theirs);
+        $label = Label::factory()->create($theirs);
+        $goal = SavingsGoal::factory()->create($theirs);
+        $account = Account::factory()->create([...$theirs, 'type' => 'savings']);
+        $noRule = "No automation rule with id {$rule->id} in space {$shared->id}.";
+        $new = ['title' => 'Groceries', 'priority' => 0, 'rules_json' => ['in' => ['grocery', ['var' => 'description']]]];
+
+        return array_map(fn (array $call): array => [$call[0], [...$call[1], 'space' => $shared->id], $call[2]], [
+            ['update_automation_rule', ['automation_rule_id' => $rule->id, 'title' => 'Mine'], $noRule],
+            ['apply_automation_rule', ['automation_rule_id' => $rule->id], $noRule],
+            ['delete_automation_rule', ['automation_rule_id' => $rule->id], $noRule],
+            ['create_automation_rule', [...$new, 'action_category_id' => $category->id], "No category with id {$category->id} in space {$shared->id}."],
+            ['create_automation_rule', [...$new, 'action_label_ids' => [$label->id]], 'One or more label ids are not labels of yours'],
+            ['update_savings_goal', ['savings_goal_id' => $goal->id, 'name' => 'Mine'], "No savings goal with id {$goal->id} in space {$shared->id}."],
+            ['create_savings_goal', ['name' => 'Rainy day', 'kind' => 'monthly', 'monthly_target_type' => 'amount', 'monthly_target_amount' => 30_000, 'auto_tag_account_id' => $account->id], "No account with id {$account->id} in space {$shared->id}."],
+        ]);
+    },
 ];
 
 $ask = function (string $token, string $tool, array $arguments): array {
@@ -387,6 +610,10 @@ $stateQuery = function (array $userIds): string {
         'account_balances' => $accounts, 'loan_details' => $accounts, 'real_estate_details' => $accounts, 'credit_card_details' => $accounts,
         'label_transaction' => "transaction_id IN (SELECT id FROM transactions WHERE user_id IN {$in})",
         'budget_transactions' => "transaction_id IN (SELECT id FROM transactions WHERE user_id IN {$in})",
+        'automation_rules' => "user_id IN {$in}", 'budgets' => "user_id IN {$in}", 'savings_goals' => "user_id IN {$in}",
+        'automation_rule_labels' => "automation_rule_id IN (SELECT id FROM automation_rules WHERE user_id IN {$in})",
+        ...array_fill_keys(['budget_category', 'budget_label', 'budget_periods'], "budget_id IN (SELECT id FROM budgets WHERE user_id IN {$in})"),
+        'savings_goal_periods' => "savings_goal_id IN (SELECT id FROM savings_goals WHERE user_id IN {$in})",
         'mcp_tool_calls' => "user_id IN {$in}", 'users' => "id IN {$in}",
     ];
     $queries = [];
@@ -401,7 +628,8 @@ $stateQuery = function (array $userIds): string {
 };
 
 $worlds = [];
-for ($index = 0; $index < 16 + count($scripts); $index++) {
+for ($index = 0; $index < 21 + count($scripts); $index++) {
+    $plans = $index >= 16 + count($scripts);
     DB::beginTransaction();
     fake()->unique(true);
     $now = CarbonImmutable::parse($pick(['2026-03-31 22:30:00', '2026-06-14 09:00:00', '2026-10-01 05:15:00', '2027-01-02 12:00:00']), 'UTC');
@@ -412,10 +640,13 @@ for ($index = 0; $index < 16 + count($scripts); $index++) {
     $shared->members()->attach($user->id, ['id' => (string) Str::uuid(), 'role' => 'member']);
     $personal = $user->activeSpace();
     // One in four has nothing yet: the first account sets the user's currency.
-    $isNew = $index % 4 === 3;
-    $script = $index < 16 ? null : $scripts[$index - 16]($user, $other, $shared, $now);
+    $isNew = ! $plans && $index % 4 === 3;
+    $script = $index < 16 || $plans ? null : $scripts[$index - 16]($user, $other, $shared, $now);
     foreach ($script !== null ? [] : [...$isNew ? [] : [[$user, $personal], [$user, $shared]], [$other, $shared]] as [$owner, $space]) {
         $seed($owner, $space, $now);
+        if ($plans) {
+            $seedPlans($owner, $space, $now);
+        }
     }
     $banks = Bank::factory()->count(2)->create();
     $tokens = array_map(fn (array $abilities): string => $user->createToken('t', $abilities)->plainTextToken, [['mcp:read', 'mcp:write'], ['*'], ['mcp:read']]);
@@ -435,7 +666,7 @@ for ($index = 0; $index < 16 + count($scripts); $index++) {
         $insert('credit_card_details', 'account_id', $accountIds), $insert('loan_details', 'account_id', $accountIds), $insert('real_estate_details', 'account_id', $accountIds),
         $insert('categories', 'user_id', $userIds), $insert('labels', 'user_id', $userIds), $insert('transactions', 'id', $transactionIds), $insert('label_transaction', 'transaction_id', $transactionIds),
         $insert('budgets', 'id', $budgetIds), $insert('budget_category', 'budget_id', $budgetIds), $insert('budget_label', 'budget_id', $budgetIds), $insert('budget_periods', 'budget_id', $budgetIds),
-        $insert('budget_transactions', 'transaction_id', $transactionIds), $insert('savings_goals', 'id', $goalIds),
+        $insert('budget_transactions', 'transaction_id', $transactionIds), $insert('savings_goals', 'id', $goalIds), $insert('savings_goal_periods', 'savings_goal_id', $goalIds),
         $insert('automation_rules', 'user_id', $userIds), $insert('automation_rule_labels', 'automation_rule_id', DB::table('automation_rules')->whereIn('user_id', $userIds)->pluck('id')->all()),
     ]));
     preg_match_all('/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/', implode("\n", $sql), $known);
@@ -447,7 +678,7 @@ for ($index = 0; $index < 16 + count($scripts); $index++) {
 
     $rowsOf = [];
     foreach ([$personal->id, $shared->id] as $spaceId) {
-        foreach (['accounts', 'categories', 'labels', 'transactions'] as $table) {
+        foreach (['accounts', 'categories', 'labels', 'transactions', 'automation_rules', 'budgets', 'savings_goals'] as $table) {
             $rowsOf[$spaceId][$table] = DB::table($table)->where(['user_id' => $user->id, 'space_id' => $spaceId])->orderBy('id')->get()->all();
         }
     }
@@ -507,6 +738,10 @@ for ($index = 0; $index < 16 + count($scripts); $index++) {
 
         $tool = $pick(['create_account', 'create_account', 'update_account', 'update_account', 'update_account', 'create_transaction', 'create_transaction', 'update_transaction', 'update_transaction', 'update_transaction', 'delete_transaction', 'split_transaction', 'split_transaction',
             'merge_transaction_splits', 'categorize_transaction', 'categorize_transaction', 'label_transaction', 'label_transaction', 'create_balance', 'create_balance', 'create_category', 'create_category', 'update_category', 'update_category', 'delete_category', 'create_label', 'update_label', 'update_label', 'delete_label']);
+        if ($plans) {
+            $tool = $pick(['create_automation_rule', 'create_automation_rule', 'update_automation_rule', 'update_automation_rule', 'apply_automation_rule', 'apply_automation_rule', 'delete_automation_rule',
+                'create_budget', 'create_budget', 'create_budget', 'update_budget', 'update_budget', 'delete_budget', 'create_savings_goal', 'create_savings_goal', 'create_savings_goal', 'update_savings_goal', 'update_savings_goal', 'update_savings_goal']);
+        }
         if ($isNew && $call < 8) {
             $tool = 'create_account';
         }
@@ -515,7 +750,45 @@ for ($index = 0; $index < 16 + count($scripts); $index++) {
         $labelFields = ['name' => [70, fn (): mixed => $maybe(25) && $rowsOf[$here]['labels'] !== [] ? $pick($rowsOf[$here]['labels'])->name : $text()], 'color' => [70, fn (): mixed => $maybe(94) ? $pick(PALETTE) : $pick(['mauve', '', null])]];
         $manual = fn (object $transaction): bool => $transaction->source === 'manually_created' && $transaction->split_parent_id === null;
         $transactionFields = ['description' => [40, fn (): mixed => $text(1000)], 'amount' => [40, $amount], 'transaction_date' => [40, $date], 'currency_code' => [15, $code], 'category_id' => [30, fn (): mixed => $maybe(80) ? $row('categories') : null], 'creditor_name' => [20, $text], 'debtor_name' => [15, $text], 'notes' => [30, $text], 'update_balance' => [60, $flag]];
+        $conditions = function () use ($pick, $maybe): mixed {
+            $one = fn (): array => $pick([['in' => [$pick(['spent', 'casa', 'hucha', 'café', 'x']), ['var' => $pick(['description', 'creditor_name', 'account_name'])]]], ['<' => [['var' => 'amount'], $pick([0, -100, 12.5, 3.0])]], ['!=' => [['var' => 'creditor_name'], null]], ['==' => [['var' => 'category'], 'x']]]);
+            $sent = $pick([$one(), $one(), ['and' => [$one(), $one()]], ['or' => [$one(), ['!' => $one()]]], ['or' => [$one()], 'and' => [$one()]]]);
+
+            return $maybe(85) ? ($maybe(80) ? $sent : json_encode($sent)) : $pick([null, '', 'x', '[]', [], [$sent], ['regex' => ['x']], ['in' => ['x', ['var' => 'payee']]], 5, '5', ['0' => $sent], new stdClass]);
+        };
+        $whole = fn (int $max): Closure => fn (): mixed => $maybe(88) ? mt_rand(0, $max) : $pick([-1, '7', '', ' ', null, 1.5, 5.0, 'x', true, ['a'], 3_000_000_000, 100_000_000_001]);
+        $goalName = fn (): mixed => $maybe(8) ? $pick($rowsOf[$here]['labels'])->name : $text();
+        $ruleFields = ['title' => [90, $text], 'priority' => [90, $whole(9)], 'rules_json' => [96, $conditions], 'action_category_id' => [60, fn (): mixed => $maybe(85) ? $row('categories') : null], 'action_label_ids' => [50, $labels], 'action_note' => [30, $text]];
+        $ahead = fn (): mixed => $maybe(80) ? $now->addDays(mt_rand(1, 900))->toDateString() : $pick([$now->toDateString(), '1899-12-31', '2100-01-02', '2030-1-1', 'tomorrow', '2030-02-30', '', null, 5, ['a']]);
+        $onceFields = ['target_amount' => [85, $whole(900_000)], 'initial_amount' => [40, $whole(9_000)], 'target_date' => [50, $ahead]];
+        $monthlyFields = ['monthly_target_type' => [92, fn (): mixed => $maybe(94) ? $pick(['amount', 'income_rate']) : $pick(['x', '', null])], 'monthly_target_amount' => [70, $whole(90_000)], 'monthly_target_rate' => [70, fn (): mixed => $maybe(88) ? mt_rand(1, 10_000) / 100 : $pick([0, 100.01, 12.345, '15', '15.50', '1e1', '', null, 'x', true])], 'notify_on_month_end_reminder' => [40, $flag]];
+        $half = fn (array $fields): array => array_map(fn (array $field): array => [$field[0] / 2, $field[1]], $fields);
         $arguments = match ($tool) {
+            'create_automation_rule' => $some($ruleFields),
+            'update_automation_rule' => ['automation_rule_id' => $row('automation_rules'), ...$some($half($ruleFields))],
+            'delete_automation_rule' => ['automation_rule_id' => $row('automation_rules')],
+            'apply_automation_rule' => ['automation_rule_id' => $row('automation_rules'), ...$some(['dry_run' => [65, fn (): mixed => $maybe(80) ? false : $flag()], 'only_uncategorized' => [50, $flag]])],
+            'create_budget' => (function () use ($some, $text, $whole, $pick, $maybe, $row, $labels, $flag): array {
+                $type = $maybe(95) ? $pick(['monthly', 'weekly', 'biweekly', 'yearly', 'quarterly']) : $pick(['x', '', null, 5, ['monthly']]);
+
+                return ['name' => $text(), 'allocated_amount' => $whole(90_000)(), 'period_type' => $type, 'rollover_type' => $maybe(95) ? $pick(['carry_over', 'reset']) : $pick(['x', '', null]),
+                    ...$some(['period_start_day' => [60, $whole($type === 'weekly' || $type === 'biweekly' ? 6 : 31)], 'category_ids' => [70, fn (): mixed => $maybe(90) ? [$row('categories', null, 97), $row('categories', null, 97)] : $pick([[], null, '', $row('categories')])], 'label_ids' => [40, $labels], 'is_catch_all' => [15, $flag], 'expense_type' => [5, fn (): string => 'fixed']])];
+            })(),
+            'update_budget' => ['budget_id' => $row('budgets'), ...$some(['name' => [50, $text], 'allocated_amount' => [60, $whole(90_000)], 'period_type' => [5, fn (): string => 'weekly']])],
+            'delete_budget' => ['budget_id' => $row('budgets')],
+            'create_savings_goal' => (function () use ($some, $goalName, $onceFields, $monthlyFields, $pick, $maybe, $row): array {
+                $kind = $maybe(95) ? $pick(['one_off', 'monthly', 'monthly']) : $pick(['x', '', null, 5, ['monthly']]);
+                $fields = ['one_off' => $onceFields, 'monthly' => [...$monthlyFields, 'auto_tag_account_id' => [35, fn (): mixed => $row('accounts', fn (object $account): bool => $account->type === 'savings' || $maybe(8))]]];
+                $asked = $fields[is_string($kind) ? $kind : ''] ?? [...$onceFields, ...$monthlyFields];
+
+                return ['name' => $goalName(), 'kind' => $kind, ...$some($asked), ...$maybe(6) ? $some([...$fields['monthly'], ...$onceFields]) : []];
+            })(),
+            'update_savings_goal' => (function () use ($some, $half, $goalName, $onceFields, $monthlyFields, $maybe, $row, $rowsOf, $here): array {
+                $id = $row('savings_goals');
+                $isMonthly = collect($rowsOf[$here]['savings_goals'])->firstWhere('id', $id)?->kind === 'monthly';
+
+                return ['savings_goal_id' => $id, ...$some(['name' => [40, $goalName], 'kind' => [4, fn (): string => 'monthly'], ...$half($maybe(94) === $isMonthly ? $monthlyFields : $onceFields)])];
+            })(),
             'create_account' => (function () use ($anyType, $details, $some, $text, $code, $amount, $row, $pick, $maybe, $banks): array {
                 $type = $anyType();
 
@@ -571,7 +844,7 @@ for ($index = 0; $index < 16 + count($scripts); $index++) {
         $token = $tokens[$maybe(95) ? $pick([0, 0, 1]) : 2];
         if ($script !== null) {
             [$tool, $arguments] = $script[$call];
-            $token = $tokens[0];
+            $token = $tokens[$script[$call][3] ?? 0];
         }
 
         // A minute apart, so a row written again shows in its `updated_at`.
