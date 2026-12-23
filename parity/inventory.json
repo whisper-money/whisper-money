@@ -7922,7 +7922,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:165"
+            "rust_ref": "rust/src/jobs/ai.rs:166"
         },
         {
             "id": "job:App\\Jobs\\CategorizeOnboardingTransactionsJob",
@@ -7937,7 +7937,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:325"
+            "rust_ref": "rust/src/jobs/ai.rs:327"
         },
         {
             "id": "job:App\\Jobs\\CategorizeUncategorizedTransactionsJob",
@@ -7954,7 +7954,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:59"
+            "rust_ref": "rust/src/jobs/ai.rs:60"
         },
         {
             "id": "job:App\\Jobs\\ClassifyRecurringChargesJob",
@@ -7971,7 +7971,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:246"
+            "rust_ref": "rust/src/jobs/ai.rs:248"
         },
         {
             "id": "job:App\\Jobs\\DispatchNewsletterJob",
@@ -8363,7 +8363,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:475"
+            "rust_ref": "rust/src/jobs/ai.rs:477"
         },
         {
             "id": "job:App\\Jobs\\MatchTransactionsToForecast",
@@ -8378,7 +8378,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs.rs:673"
+            "rust_ref": "rust/src/jobs.rs:675"
         },
         {
             "id": "job:App\\Jobs\\ProcessFullImportJob",
@@ -8460,7 +8460,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:984"
+            "rust_ref": "rust/src/jobs/banking.rs:1002"
         },
         {
             "id": "job:App\\Jobs\\RetryTransientAiCategorizationJob",
@@ -8476,7 +8476,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/ai.rs:358"
+            "rust_ref": "rust/src/jobs/ai.rs:360"
         },
         {
             "id": "job:App\\Jobs\\SendDailyBankTransactionsSyncedEmailJob",
@@ -8493,7 +8493,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:812"
+            "rust_ref": "rust/src/jobs/banking.rs:830"
         },
         {
             "id": "job:App\\Jobs\\SendNewsletterJob",
@@ -8542,7 +8542,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:682"
+            "rust_ref": "rust/src/jobs/banking.rs:700"
         },
         {
             "id": "job:App\\Jobs\\SyncBankingConnectionJob",
@@ -8559,7 +8559,7 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/jobs/banking.rs:77"
         },
         {
@@ -8576,7 +8576,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/jobs/banking.rs:741"
+            "rust_ref": "rust/src/jobs/banking.rs:759"
         },
         {
             "id": "job:App\\Jobs\\UndoImportJob",
@@ -8592,7 +8592,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:592"
+            "rust_ref": "rust/src/jobs.rs:593"
         },
         {
             "id": "job:App\\Jobs\\WarmMonthlySummaryCardsJob",
@@ -8620,7 +8620,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:245"
+            "rust_ref": "rust/src/listeners.rs:264"
         },
         {
             "id": "listener:App\\Listeners\\AssignTransactionToBudget@handle",
@@ -8633,7 +8633,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:131"
+            "rust_ref": "rust/src/listeners.rs:150"
         },
         {
             "id": "listener:App\\Listeners\\CategorizeTransactionWithAi@handle",
@@ -8645,7 +8645,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:265"
+            "rust_ref": "rust/src/listeners.rs:284"
         },
         {
             "id": "listener:App\\Listeners\\DropOverlongRecipientNames@handle",
@@ -8693,7 +8693,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:399"
+            "rust_ref": "rust/src/listeners.rs:418"
         },
         {
             "id": "listener:App\\Listeners\\MatchTransactionToForecast@handle",
@@ -8706,7 +8706,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:202"
+            "rust_ref": "rust/src/listeners.rs:221"
         },
         {
             "id": "listener:App\\Listeners\\PersistCheckoutAttributionFromStripe@handle",
@@ -8718,7 +8718,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:360"
+            "rust_ref": "rust/src/listeners.rs:379"
         },
         {
             "id": "listener:App\\Listeners\\PostStripeEventToDiscord@handle",
@@ -8742,7 +8742,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:77"
+            "rust_ref": "rust/src/listeners.rs:96"
         },
         {
             "id": "listener:App\\Listeners\\SendAnnualRenewalReminder@handle",
@@ -8802,7 +8802,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:291"
+            "rust_ref": "rust/src/listeners.rs:310"
         },
         {
             "id": "listener:App\\Listeners\\SyncUserToResendListener@handle",
@@ -8814,7 +8814,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:109"
+            "rust_ref": "rust/src/listeners.rs:128"
         },
         {
             "id": "listener:App\\Listeners\\UnassignTransactionFromBudget@handle",
@@ -8826,7 +8826,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:170"
+            "rust_ref": "rust/src/listeners.rs:189"
         },
         {
             "id": "listener:App\\Listeners\\UnmatchTransactionFromForecast@handle",
@@ -8838,7 +8838,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:237"
+            "rust_ref": "rust/src/listeners.rs:256"
         },
         {
             "id": "listener:App\\Listeners\\UpdateLastLoggedInAt@handle",
@@ -8850,7 +8850,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:39"
+            "rust_ref": "rust/src/listeners.rs:58"
         },
         {
             "id": "listener:closure:Illuminate\\Auth\\Events\\Registered@app/Providers/FortifyServiceProvider.php",
@@ -8862,7 +8862,7 @@
                 ]
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/listeners.rs:67"
+            "rust_ref": "rust/src/listeners.rs:86"
         },
         {
             "id": "listener:closure:eloquent.created: App\\Models\\User@app/Models/User.php",
@@ -9430,7 +9430,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/jobs.rs:757"
+            "rust_ref": "rust/src/jobs.rs:759"
         },
         {
             "id": "mailable:App\\Mail\\MonthlySavingsGoalReminderEmail",
@@ -12341,7 +12341,7 @@
                 ]
             },
             "rust_status": "partial",
-            "rust_ref": "rust/src/app.rs:116"
+            "rust_ref": "rust/src/app.rs:146"
         },
         {
             "id": "notification:App\\Notifications\\AchievementUnlocked",
@@ -17170,7 +17170,7 @@
                 "vendor": "laravel/framework"
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/app.rs:90"
+            "rust_ref": "rust/src/app.rs:120"
         },
         {
             "id": "route:GET /user/confirm-password",

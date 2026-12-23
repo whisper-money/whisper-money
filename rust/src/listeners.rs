@@ -3,6 +3,8 @@
 use laravel::db::values;
 use laravel::event::{Event, listener};
 use laravel::model::update;
+use laravel::queue::JobTimedOut;
+use laravel::queue::events::{JobOutcome, JobProcessed};
 use laravel::time::{Timestamp, ToSpan};
 use serde::Deserialize;
 use serde_json::Value;
@@ -28,10 +30,27 @@ use crate::notifications::VerifyEmailNotification;
 use crate::pricing::PLANS;
 use crate::services::automation_rules::AutomationRuleService;
 use crate::services::budget_transactions::BudgetTransactions;
+use crate::services::error_tracking;
 use crate::services::forecast::{audience, matcher};
 use crate::services::resend::ResendService;
 use crate::services::stripe::Stripe;
 use crate::services::stripe_subscription::timestamp;
+
+/// Reports each failed attempt of a job, as PHP's worker does. The framework reports only the one a
+/// job fails for good with, and logs a warning for the ones it retries. A timeout kills PHP's worker
+/// before it can report it.
+#[listener]
+pub async fn report_retried_job(event: Event<JobProcessed>) -> laravel::Result<()> {
+    if event.outcome == JobOutcome::Retrying
+        && let Some(error) = &event.error
+        && !error.is::<JobTimedOut>()
+        && !error_tracking::is_expected(error)
+    {
+        laravel::report(error.clone());
+    }
+
+    Ok(())
+}
 
 /// Records when the user last signed in, without firing model events:
 /// `App\Listeners\UpdateLastLoggedInAt`.

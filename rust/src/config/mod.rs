@@ -16,6 +16,7 @@ pub mod passwords;
 pub mod proxies;
 pub mod queue;
 pub mod registration;
+pub mod sentry;
 pub mod services;
 pub mod subscriptions;
 pub mod widgets;

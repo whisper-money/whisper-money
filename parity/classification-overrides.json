@@ -10700,5 +10700,20 @@
         "class": "in-process",
         "reason": "ported: rust/tests/forecast_page.rs",
         "rust_port": "never_forecasts_more_than_the_month_in_progress_and_the_next_one_without_pro"
+    },
+    "tests/Feature/SentryUserMiddlewareTest.php::it sets sentry user context with id and email only": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/error_tracking.rs; sentry-by-php.php; json GET sentry-probe user",
+        "covered_by": "sentry_gets_what_php_sends_it_of_a_failed_request"
+    },
+    "tests/Feature/SentryUserMiddlewareTest.php::it leaves sentry user context empty for guests": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/error_tracking.rs; sentry-by-php.php; json GET sentry-probe guest",
+        "covered_by": "sentry_gets_what_php_sends_it_of_a_failed_request"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::it sets sentry user and banking connection context for sync jobs": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/error_tracking.rs; sentry-by-php.php; json job SyncBankingConnectionJob",
+        "covered_by": "sentry_gets_the_scope_php_gives_each_job"
     }
 }

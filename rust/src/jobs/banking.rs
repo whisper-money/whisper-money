@@ -29,6 +29,7 @@ use crate::services::banking::{
     interactive_brokers, kraken, wise,
 };
 use crate::services::currency_api::CurrencyApi;
+use crate::services::error_tracking;
 use crate::support::{php_str, php_value};
 
 /// The unique lock outlives a worker that died mid-run, comfortably longer than tries × (timeout +
@@ -72,8 +73,7 @@ const EXHAUSTED_ALLOWANCE_WORDINGS: [&str; 6] = [
 /// connection off without failing the job, a refused credential parks it for good (out of its
 /// scheduled retries), anything else fails the attempt and, on the last one, leaves the connection
 /// in Error, spending one of its scheduled retries unless the provider was only down.
-// @parity job:App\Jobs\SyncBankingConnectionJob partial
-// TODO: the Sentry scope (connection tag and user) PHP sets for the run.
+// @parity job:App\Jobs\SyncBankingConnectionJob
 #[derive(Queueable, Serialize)]
 pub struct SyncBankingConnectionJob {
     #[serde(rename = "bankingConnection")]
@@ -98,6 +98,7 @@ impl SyncBankingConnectionJob {
             started: Instant::now(),
         };
         run.user = run.owner().await?;
+        run.describe_to_sentry();
 
         run.sync(self.full_sync, attempt).await
     }
@@ -184,6 +185,23 @@ struct SyncRun {
 }
 
 impl SyncRun {
+    /// The job's `setSentryContext()`: which connection a failure is about, and whose it is.
+    fn describe_to_sentry(&self) {
+        let connection = &self.connection;
+        error_tracking::set_tag("banking_connection_id", connection.id);
+        error_tracking::set_context(
+            "banking_connection",
+            Map::from_iter([
+                ("id".to_owned(), json!(connection.id)),
+                ("provider".to_owned(), json!(connection.provider)),
+                ("status".to_owned(), json!(connection.status)),
+            ]),
+        );
+        if let Some(user) = &self.user {
+            error_tracking::set_user(user);
+        }
+    }
+
     async fn owner(&self) -> laravel::Result<Option<User>> {
         User::query()
             .filter(User::id.eq(self.connection.user_id) & User::not_deleted())

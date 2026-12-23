@@ -63,6 +63,7 @@ regex-automata = "0.4"
 roxmltree = "0.21"  # reads Interactive Brokers' Flex statements, which arrive as XML
 ring = "0.17"  # RS256 for Enable Banking's JWT; already in the tree through rustls
 qrcode = { version = "0.15", default-features = false, features = ["std"] }
+sentry = { version = "0.49", default-features = false, features = ["contexts", "logs", "reqwest", "rustls", "tracing"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }  # byte-exact bodies sent to the AI providers keep their key order
 sha2 = "0.11"
@@ -70,6 +71,7 @@ sha1 = "0.11"
 subtle = "2"
 tokio = { version = "1", default-features = false, features = ["rt", "sync"] }  # `task_local!`, for the token meter of ai:categorization-eval, `spawn_blocking`, and the answer of `run_to_the_end`
 tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry"] }  # the layers Sentry's logs and traces go through
 twox-hash = { version = "2", default-features = false, features = ["xxhash3_64", "xxhash3_128"] }
 
 [dev-dependencies]
@@ -78,6 +80,10 @@ base64 = "0.22"
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 # The app itself is not optimized: `opt-level = 1` took most of a build's time and memory.
 [profile.dev]
+debug = "line-tables-only"
+
+# Sentry's stack traces name files and lines only with them.
+[profile.release]
 debug = "line-tables-only"
 
 # Dependencies are compiled once, so they are worth optimizing.

@@ -46783,9 +46783,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/error_tracking.rs; sentry-by-php.php; json job SyncBankingConnectionJob"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "sentry_gets_the_scope_php_gives_each_job"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::kraken sync stores the portfolio and invested amount and advances the ledger cursor",
@@ -53421,9 +53423,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/error_tracking.rs; sentry-by-php.php; json GET sentry-probe guest"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "sentry_gets_what_php_sends_it_of_a_failed_request"
     },
     {
         "id": "tests/Feature/SentryUserMiddlewareTest.php::it sets sentry user context with id and email only",
@@ -53431,9 +53435,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/error_tracking.rs; sentry-by-php.php; json GET sentry-probe user"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "sentry_gets_what_php_sends_it_of_a_failed_request"
     },
     {
         "id": "tests/Feature/Services/Demo/DemoTransactionsProviderTest.php::the month in progress always has transactions, ending today at the latest",

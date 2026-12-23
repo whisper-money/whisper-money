@@ -20,6 +20,7 @@ use crate::parity::PortOf;
 use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique_pending, release_unique_lock};
 use crate::services::ai::categorization::{self, BackfillProgress, ProgressSink};
 use crate::services::ai::{gate, recurring_kinds, rule_suggestions};
+use crate::services::error_tracking;
 
 /// The unique lock outlives a worker that died mid-run, comfortably longer than a full run.
 const UNIQUE_FOR: Duration = Duration::from_secs(1800);
@@ -174,6 +175,7 @@ impl CategorizeImportedTransactionsJob {
     }
 
     async fn handle(self) -> laravel::Result<()> {
+        error_tracking::set_tag("full_import_id", self.import.id);
         let Some(mut import) = self.import.fresh().await? else {
             return Ok(());
         };

@@ -23,7 +23,7 @@ use crate::http::middleware::{
     ensure_user_is_admin, ensure_user_is_subscribed, handle_appearance, hide_deleted_accounts,
     hide_deleted_automation_rules, hide_deleted_banking_connections, hide_deleted_budgets, hide_deleted_categories,
     hide_deleted_labels, hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated,
-    require_password, run_to_the_end, set_locale, throttle_api, throttle_converted_amounts,
+    require_password, run_to_the_end, set_locale, set_sentry_user, throttle_api, throttle_converted_amounts,
     throttle_import_column_suggestions, throttle_login, throttle_onboarding_import_link,
     throttle_password_confirmation, throttle_transaction_export, throttle_two_factor, throttle_widget_errors,
     throttle_widget_state, track_last_active_at,
@@ -859,6 +859,7 @@ pub fn routes(route: &mut Router) {
         .without_middleware::<PreventRequestForgery>()
         .without_middleware::<handle_appearance>()
         .without_middleware::<set_locale>()
+        .without_middleware::<set_sentry_user>()
         .without_middleware::<track_last_active_at>()
         .without_middleware::<block_shared_account_hijacks>()
         .without_middleware::<HandleInertiaRequests>();
@@ -874,6 +875,7 @@ pub fn routes(route: &mut Router) {
         .without_middleware::<handle_appearance>()
         .without_middleware::<set_locale>()
         .without_middleware::<track_last_active_at>()
+        .without_middleware::<set_sentry_user>()
         .without_middleware::<block_shared_account_hijacks>()
         .without_middleware::<HandleInertiaRequests>()
         .group(|route| {

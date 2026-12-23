@@ -349,25 +349,43 @@ without overlapping for 60 minutes),
 `email:ai-consent-follow-up` (10:15 Madrid),
 `stats:daily-report` (09:00 Madrid), `stats:ai-cohort-report` (1st of the month, 09:00 Madrid), `email:user-emails-report` (1st of the month, 09:05
 Madrid), `banking:sync` (every six hours), `banks:check-logos` (weekly), `banking:cancel-free-enablebanking`
-(last day of the month, 18:00) and `email:monthly-summary` (hourly) are ported; the others aren't yet:
+(last day of the month, 18:00), `email:monthly-summary` (hourly), `demo:reset --press` (04:00 Madrid),
+`demo:reset --review` (04:10 Madrid, when `app.review.password` is set), `model:prune` (`Import` at
+04:45 Madrid, `ApiRequest` at 04:50 Madrid), `real-estate:apply-revaluation` and
+`loans:generate-balances` (1st of the month, 00:00), `newsletters:send-scheduled` (every minute,
+without overlapping) and the two Black Friday `email:update` sends (27 November and 1 December 2026,
+09:00 Madrid) are ported; the others aren't yet:
 
 | Entry (`routes/console.php`) | When (PHP) | Ports with |
 | --- | --- | --- |
-| `demo:reset --press` | 04:00 Madrid | E9 |
-| `demo:reset --review` | 04:10 Madrid, when `app.review.password` is set | E9 |
-| `real-estate:apply-revaluation` | 1st of the month, 00:00 | E6 |
-| `loans:generate-balances` | 1st of the month, 00:00 | E6 |
 | `email:subscription-resuming` | 09:55 Madrid | D6 |
 | `email:payment-failed-reminders` | 10:05 Madrid | D6 |
-| `newsletters:send-scheduled` | every minute, without overlapping | E4 |
-| `model:prune` (`Import`) | 04:45 Madrid | D1 |
-| `model:prune` (`ApiRequest`) | 04:50 Madrid | D7 |
-| `email:update black-friday-2026` | 27 November 09:00 Madrid, 2026 only | none: already sent |
-| `email:update black-friday-last-day-2026` | 1 December 09:00 Madrid, 2026 only | none: already sent |
 
 PHP's `lastDayOfMonth('18:00')` writes the current month's last day into the expression each time
 `schedule:run` reads the schedule (`0 18 31 * *` in December); Rust's `last_day_of_month("18:00")`
 is due on the same days. `onOneServer` isn't used: one container runs the scheduler.
+
+## Sentry and logs
+
+With `APP_ENV=production` and a DSN (`SENTRY_LARAVEL_DSN`, or `SENTRY_DSN`), errors, log lines and
+traces go to Sentry (`src/services/error_tracking.rs`), as from PHP: each failed attempt of a job,
+the user's id and email, the request without its cookies, and the tags and context the bank
+sync and import jobs set. It reads PHP's `SENTRY_RELEASE`, `SENTRY_ENVIRONMENT`,
+`SENTRY_SAMPLE_RATE`, `SENTRY_TRACES_SAMPLE_RATE` and `SENTRY_ENABLE_LOGS`. What differs:
+
+- issues start afresh: an error's type and stack are Rust's, and it is always marked unhandled;
+- the request's body is left out: PHP sends it (up to 10 kB), with whatever the user typed in it;
+- a trace is named with its method too (`GET /accounts/{account}`) and doesn't continue the one of an
+  incoming `sentry-trace` header;
+- breadcrumbs, feature flags and profiles are not sent, and `SENTRY_PROFILES_SAMPLE_RATE` and the
+  `SENTRY_BREADCRUMBS_*` and `SENTRY_TRACE_*` switches do nothing;
+- a trace carries its request and its job's tags, but not the user, and requests that match no route
+  are traced too (the SDK decides before routing), so scanners count against the traces quota;
+- `SENTRY_ENABLE_LOGS` alone turns the log lines on, from `LOG_LEVEL` up but never below `info`;
+  PHP also needs `sentry_logs` in `LOG_STACK`.
+
+**At the cutover**, set `LOG_CHANNEL=stderr` (or `daily`): the framework refuses to start with PHP's
+`LOG_CHANNEL=stack`, and doesn't read `LOG_STACK`.
 
 ## Parity markers
 
