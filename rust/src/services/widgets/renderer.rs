@@ -202,8 +202,8 @@ async fn draw(
     jobs: &[Value],
     timeout: i64,
 ) -> Result<Vec<Value>, String> {
-    // Named as short as PHP's: the browser cuts what the widget logs at a length, its page's path in it.
-    let scratch = Scratch(std::env::temp_dir().join(format!("wm-widget-{}", laravel::str::random(6))));
+    // As long a name as PHP's: the browser cuts what the widget logs at a length, its page's path in it.
+    let scratch = Scratch(std::env::temp_dir().join(format!("wm-widget-{}", laravel::str::random(19))));
     let html = Scratch(scratch.0.with_extension("html"));
     let job = json!({
         "html": html.0.to_string_lossy(),
