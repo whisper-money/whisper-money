@@ -4495,6 +4495,7 @@
         "tests/Feature/SplitTransactionTest.php::it keeps a part amount locked even when the original was created by hand",
         "tests/Feature/SplitTransactionTest.php::it keeps the category each part was given, even when an automation rule matches",
         "tests/Feature/SplitTransactionTest.php::it keeps the dedup fingerprint on the original and off the parts, so a re-sync cannot recreate it",
+        "tests/Feature/SplitTransactionTest.php::it lists a savings goal's split parts with the other parts loaded, so they can be merged back there",
         "tests/Feature/SplitTransactionTest.php::it lists the parts and not the original, with the other parts loaded",
         "tests/Feature/SplitTransactionTest.php::it moves the budget from the original to the parts, and back again on merge",
         "tests/Feature/SplitTransactionTest.php::it refuses splits that do not divide the original",
