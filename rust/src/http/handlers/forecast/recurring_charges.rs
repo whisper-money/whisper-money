@@ -76,15 +76,38 @@ pub async fn show(
 /// `UpdateRecurringChargeKindRequest`.
 // @parity form-request:App\Http\Requests\Forecast\UpdateRecurringChargeKindRequest
 #[laravel::input]
-#[validate(authenticated)]
 pub struct UpdateRecurringChargeKind {
     #[validate(required, string, ChargeKey)]
     key: String,
-    #[validate(required, invalid = "The selected kind is invalid.")]
-    kind: RecurringChargeKind,
+    /// `null` puts the charge back to unclassified; leaving it out is an error (`present`).
+    #[validate(invalid = "The selected kind is invalid.")]
+    kind: Sometimes<Option<RecurringChargeKind>>,
 }
 
-/// Says whether a charge is a subscription or a fixed cost, over whatever the AI said.
+impl ValidatesRequest for UpdateRecurringChargeKind {
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        request.authenticated().await
+    }
+
+    async fn rules(&self, _request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        Ok(if self.kind.is_missing() {
+            rules.field("kind", [Rule::custom(NotPresent)])
+        } else {
+            rules
+        })
+    }
+}
+
+struct NotPresent;
+
+impl ValidationRule for NotPresent {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        Err(field.reject("The :attribute field must be present."))
+    }
+}
+
+/// Says a charge is a subscription, a fixed cost or not recurring, over whatever the AI said, or
+/// puts it back to unclassified without sending it to the AI again.
 // @parity route:PUT /forecast/recurring-charges/kinds
 pub async fn update_kind(
     Authenticated(mut user): Authenticated<User>,
@@ -93,6 +116,7 @@ pub async fn update_kind(
     let (form, request) = input.into_parts();
     let space_id = user.active_space().await?.id;
     let charge = charge(&user, space_id, &form.key).await?;
+    let kind = form.kind.present().copied().flatten();
 
     let existing = ForecastRecurringKind::query()
         .filter(
@@ -105,7 +129,7 @@ pub async fn update_kind(
     match existing {
         Some(mut row) => {
             update!(row {
-                kind: Some(form.kind),
+                kind: kind,
                 source: RecurringChargeKindSource::User,
             })
             .await?;
@@ -115,7 +139,7 @@ pub async fn update_kind(
                 user_id: user.id,
                 space_id: Some(space_id),
                 charge_key: charge.key,
-                kind: Some(form.kind),
+                kind: kind,
                 source: RecurringChargeKindSource::User,
             })
             .await?;

@@ -6021,16 +6021,6 @@
         "reason": "ported to cargo test",
         "rust_port": "the_daily_digest_waits_for_eight_in_the_morning_where_the_user_lives"
     },
-    "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php::it asks the user to reconnect the bank by name, with a button to do it": {
-        "class": "in-process",
-        "reason": "ported to cargo test",
-        "rust_port": "banking_mails_render_as_php_renders_them"
-    },
-    "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php::it is translated into the locale it is rendered in": {
-        "class": "in-process",
-        "reason": "ported to cargo test",
-        "rust_port": "banking_mails_render_as_php_renders_them"
-    },
     "tests/Feature/MonthlySavingsGoalNotificationsTest.php::months filled in after an outage do not each ring the bell": {
         "class": "in-process",
         "reason": "ported to cargo test",

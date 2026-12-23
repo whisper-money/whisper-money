@@ -324,7 +324,7 @@ pub fn drip_onboarding_reminder(lines: &Translations, user_name: &str, onboardin
         )
         .bold_line_pair(
             &lines.get("Want to connect your bank directly?"),
-            &lines.get("We support Open Banking connections so your transactions sync automatically. Head to Settings > Connections to get started."),
+            &lines.get("We support Open Banking connections so your transactions sync automatically. Head to Connections to get started."),
         )
         .bold_line_pair(
             &lines.get("Something not working?"),
@@ -355,7 +355,7 @@ pub fn drip_import_help(lines: &Translations, user_name: &str, dashboard_url: &s
             &lines.get("Check that everything looks correct and click \"Import\". Your transactions are stored securely and never sold or shared with advertisers."),
         )
         .subheading(&lines.get("Prefer to Connect Your Bank?"))
-        .line(&lines.get("We also support Open Banking connections so your transactions sync automatically. Head to Settings > Connections to link your bank directly."))
+        .line(&lines.get("We also support Open Banking connections so your transactions sync automatically. Head to Connections to link your bank directly."))
         .subheading(&lines.get("Prefer to Start Fresh?"))
         .line(&lines.get("You can also manually add transactions and account balances. Some users prefer to start tracking from today rather than importing history - that's totally fine! Do whatever works best for you."))
         .button(&lines.get("Go to Dashboard"), dashboard_url, ButtonColor::Primary)
@@ -525,7 +525,7 @@ pub fn drip_connection_expiring(
         .line(&lines.get("You can renew it right now, before it runs out, and nothing will stop syncing. It takes the same two minutes as connecting the bank did."))
         .button(&lines.get("Renew Connection"), reconnect_url, ButtonColor::Primary)
         .line(&lines.line_with(
-            "If the button does not work, open your connection settings and reconnect :provider from there.",
+            "If the button does not work, open Connections in Whisper Money and reconnect :provider from there.",
             &[("provider", provider)],
         ))
         .lines(&founders_signature(lines))

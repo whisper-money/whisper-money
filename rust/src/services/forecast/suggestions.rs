@@ -10,11 +10,12 @@ use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 use serde::Serialize;
 
-use crate::enums::{ForecastConfidence, ForecastFrequency, ForecastSuggestionKind};
+use crate::enums::{ForecastConfidence, ForecastFrequency, ForecastSuggestionKind, RecurringChargeKind};
 use crate::models::concerns::{Archivable, BelongsToSpace, SoftDeletes};
-use crate::models::{ForecastDismissal, ForecastItem, Transaction, User};
+use crate::models::{ForecastDismissal, ForecastItem, ForecastRecurringKind, Transaction, User};
 use crate::services::description_tokenizer;
 use crate::services::forecast::calendar::{add_months, month_start};
+use crate::services::forecast::recurring::RecurringCharge;
 use crate::services::forecast::transfers::{self, TransferLeg};
 use crate::services::forecast::{enum_value, history, median_of, plan};
 use crate::support::money::{php_round, to_minor};
@@ -103,12 +104,14 @@ pub async fn for_user(user_id: Uuid, space_id: Uuid, today: Date) -> laravel::Re
     let legs = transfers::pair(&transactions);
     let groups = groups(&transactions);
     let (dismissed, planned) = known_keys(user_id, space_id).await?;
+    let not_recurring = not_recurring_keys(user_id, space_id).await?;
 
     Ok(annual(&groups, &legs, today)
         .into_iter()
         .filter(|candidate| {
             !dismissed.contains(&format!("{}|{}", enum_value(&candidate.kind), candidate.identity()))
                 && !planned.contains(&format!("{}|{}", candidate.account_id, candidate.identity()))
+                && !not_recurring.contains(&RecurringCharge::key_of(candidate.account_id, &candidate.identity()))
         })
         .collect())
 }
@@ -180,6 +183,20 @@ async fn known_keys(user_id: Uuid, space_id: Uuid) -> laravel::Result<(HashSet<S
         .collect();
 
     Ok((dismissed, planned))
+}
+
+/// The keys of the charges the user said are not recurring.
+async fn not_recurring_keys(user_id: Uuid, space_id: Uuid) -> laravel::Result<HashSet<String>> {
+    Ok(ForecastRecurringKind::query()
+        .filter(
+            ForecastRecurringKind::user_id.eq(user_id)
+                & ForecastRecurringKind::for_space(space_id)
+                & ForecastRecurringKind::kind.eq(Some(RecurringChargeKind::NotRecurring)),
+        )
+        .pluck(ForecastRecurringKind::charge_key)
+        .await?
+        .into_iter()
+        .collect())
 }
 
 /// The words that name a charge's counterparty: its creditor's, else its description's

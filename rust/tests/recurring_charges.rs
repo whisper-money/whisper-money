@@ -99,6 +99,11 @@ async fn the_user_sets_a_charges_kind_over_the_ais(app: Application) -> laravel:
         .assert_invalid(&["key", "kind"]);
     app.put("/forecast/recurring-charges/kinds")
         .acting_as(&user)
+        .json(json!({ "key": key }))
+        .await
+        .assert_invalid(&["kind"]);
+    app.put("/forecast/recurring-charges/kinds")
+        .acting_as(&user)
         .json(json!({ "key": "a".repeat(40), "kind": "fixed" }))
         .await
         .assert_not_found();
@@ -169,6 +174,7 @@ async fn the_transactions_page_defers_the_panel_once(app: Application) -> larave
         .equals("recurringCharges.charges.0.key", key)
         .equals("recurringCharges.charges.0.isNew", true)
         .equals("recurringCharges.unreviewedCount", 1)
+        .equals("recurringCharges.dismissed", json!([]))
         .equals(
             "recurringCharges.totals",
             json!([{ "currencyCode": "EUR", "monthly": 1299, "yearly": 15588 }]),

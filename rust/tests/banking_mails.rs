@@ -1,12 +1,11 @@
-//! The mails about bank connections and logos against PHP's (`BankingConnectionExpiredEmailTest.php`):
+//! The mails about bank connections and logos against PHP's:
 //! the subject, the HTML and the text part of each, in every language, as
 //! `fixtures/banking-mails-by-php.php` rendered them.
 
 use app::mail::banking::{
-    BankTransactionsSyncedEmail, BankingConnectionAuthFailedEmail, BankingConnectionExpiredEmail,
-    BrokenBankLogosReportEmail, ClearedLogo, EnableBankingConnectionsCancelledEmail,
+    BankTransactionsSyncedEmail, BrokenBankLogosReportEmail, ClearedLogo, EnableBankingConnectionsCancelledEmail,
 };
-use app::models::{BankingConnection, User};
+use app::models::User;
 use laravel::mail::{self, Mailable};
 use laravel::model::update;
 use laravel::testing::prelude::*;
@@ -34,11 +33,8 @@ async fn banking_mails_render_as_php_renders_them(app: Application) -> laravel::
     app.travel_to("2026-06-01T12:00:00Z".parse::<Timestamp>()?);
     let fixture: Value = serde_json::from_str(include_str!("fixtures/banking-mails-by-php.json"))?;
     let mut user = User::factory().create().await?;
-    let mut connection = BankingConnection::factory().create().await?;
-    connection.id = fixture["connection_id"].as_str().expect("an id").parse()?;
-    connection.aspsp_name = fixture["bank"].as_str().expect("a bank").to_owned();
     let cases = fixture["cases"].as_array().expect("cases");
-    assert_eq!(cases.len(), 20);
+    assert_eq!(cases.len(), 14);
 
     for case in cases {
         let locale = case["locale"].as_str().expect("a locale");
@@ -48,14 +44,6 @@ async fn banking_mails_render_as_php_renders_them(app: Application) -> laravel::
         })
         .await?;
         let (subject, html, text) = match case["mail"].as_str() {
-            Some("expired") => rendered(BankingConnectionExpiredEmail {
-                user: user.clone(),
-                banking_connection: connection.clone(),
-            })?,
-            Some("auth_failed") => rendered(BankingConnectionAuthFailedEmail {
-                user: user.clone(),
-                banking_connection: connection.clone(),
-            })?,
             Some("cancelled") => rendered(EnableBankingConnectionsCancelledEmail {
                 user: user.clone(),
                 removed_connections_count: case["count"].as_i64().expect("a count"),

@@ -2619,8 +2619,6 @@
         "tests/Feature/Mail/BankHealthAlertEmailTest.php::one broken bank is named in the subject",
         "tests/Feature/Mail/BankHealthAlertEmailTest.php::several broken banks are counted in the subject",
         "tests/Feature/Mail/BankHealthAlertEmailTest.php::the body lists each bank with its reason and a dry-run command ready to paste",
-        "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php::it asks the user to reconnect the bank by name, with a button to do it",
-        "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php::it is translated into the locale it is rendered in",
         "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php::it carries a signed one-click unsubscribe link, in the body and in the headers",
         "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php::it is translated into the app locale, the month name included",
         "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php::it names the month and the deadline the summary goes out on anyway",

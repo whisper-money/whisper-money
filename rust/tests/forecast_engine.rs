@@ -774,7 +774,7 @@ fn forecast_engine_fixtures_cover_every_frequency() {
     frequencies.sort_by_key(|frequency| format!("{frequency:?}"));
     frequencies.dedup();
 
-    assert_eq!(frequencies.len(), 6);
+    assert_eq!(frequencies.len(), 7);
 }
 
 /// Replays every scenario `fixtures/forecast-engine-by-php.php` worked out in PHP: the same

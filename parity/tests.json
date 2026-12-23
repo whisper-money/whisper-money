@@ -34841,38 +34841,6 @@
         "covered_by": "bank_health::the_alert_renders_as_php_renders_it"
     },
     {
-        "id": "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php::it asks the user to reconnect the bank by name, with a button to do it",
-        "file": "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php",
-        "suite": "Feature",
-        "class": "in-process",
-        "reasons": [
-            "no-http-call",
-            "override: ported to cargo test"
-        ],
-        "rust_port": "banking_mails_render_as_php_renders_them"
-    },
-    {
-        "id": "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php::it goes out on the emails queue, rate limited and retried",
-        "file": "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php",
-        "suite": "Feature",
-        "class": "in-process",
-        "reasons": [
-            "no-http-call"
-        ],
-        "rust_port": null
-    },
-    {
-        "id": "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php::it is translated into the locale it is rendered in",
-        "file": "tests/Feature/Mail/BankingConnectionExpiredEmailTest.php",
-        "suite": "Feature",
-        "class": "in-process",
-        "reasons": [
-            "no-http-call",
-            "override: ported to cargo test"
-        ],
-        "rust_port": "banking_mails_render_as_php_renders_them"
-    },
-    {
         "id": "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php::it carries a signed one-click unsubscribe link, in the body and in the headers",
         "file": "tests/Feature/Mail/MonthlySummaryReminderEmailTest.php",
         "suite": "Feature",

@@ -8366,6 +8366,13 @@
                             "Groceries at the market"
                         ]
                     },
+                    "source_description": {
+                        "type": "string",
+                        "description": "The description the bank sync or the import file stored, kept as it was when `description` is renamed. Read-only; on a manually-created transaction it follows `description`.",
+                        "examples": [
+                            "MERCADONA VALENCIA 1234"
+                        ]
+                    },
                     "amount": {
                         "type": "integer",
                         "description": "The signed amount, in the minor units of `currency`: negative for an expense, positive for income.",
@@ -8451,7 +8458,7 @@
                     },
                     "source": {
                         "type": "string",
-                        "description": "Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its description, amount, currency, account or counterparty names; notes and the category can be changed on any, the date on any but one part of a split, and any but one part of a split can be deleted.",
+                        "description": "Where the transaction came from: `manually_created` (recorded by hand), `imported` (from a file), `enablebanking` or `wise` (a bank sync). Only a manually-created one can change its amount, currency, account or counterparty names; notes and the category can be changed on any, the date and description on any but one part of a split, and any but one part of a split can be deleted.",
                         "enum": [
                             "manually_created",
                             "imported",
@@ -8521,6 +8528,7 @@
                     "account",
                     "transaction_date",
                     "description",
+                    "source_description",
                     "amount",
                     "currency",
                     "category",
