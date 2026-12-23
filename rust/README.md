@@ -455,8 +455,9 @@ pub async fn show(/* … */) -> Page {
 - `<id>` is the item's `id` in `parity/inventory.json`, copied as is (`route:GET /up`,
   `job:App\Jobs\SyncBankingConnectionJob`, `mcp:tool:list_labels`, `command:achievements:sweep`).
 - Only comments may separate a marker from its code (more markers, doc comments): a blank line or a
-  closing brace after a marker is an error. `rust_ref` is the `path:line` of that code, attributes
-  such as `#[...]` included. Markers only count in `rust/src`, never on test code.
+  closing brace after a marker is an error. `rust_ref` is the file of that code, without a line, so
+  two branches that touch one file don't leave each other's inventory out of date: search the file for
+  the id. Markers only count in `rust/src`, never on test code.
 - Items with no marker are `missing`. When several markers claim one item, `done` wins over
   `partial`, and an item marked `done` that has any other marker is reported as a warning: once
   the work is done, remove the stale markers. Several `partial` markers are fine.

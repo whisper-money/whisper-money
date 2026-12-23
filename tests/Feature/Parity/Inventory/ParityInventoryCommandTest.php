@@ -85,7 +85,7 @@ test('takes the Rust status of every item from the markers, and the share Rust i
     $output = INVENTORY_COMMAND_SCRATCH.'/inventory.json';
     File::ensureDirectoryExists(dirname(base_path($output)));
     File::put(base_path($output), json_encode(['items' => [
-        ['id' => 'job:App\Jobs\SyncBankingConnectionJob', 'rust_status' => 'done', 'rust_ref' => 'rust/src/gone.rs:1'],
+        ['id' => 'job:App\Jobs\SyncBankingConnectionJob', 'rust_status' => 'done', 'rust_ref' => 'rust/src/gone.rs'],
     ]]));
 
     $this->artisan('parity:inventory', ['--output' => $output, '--rust' => INVENTORY_COMMAND_RUST.'/valid'])
@@ -96,9 +96,9 @@ test('takes the Rust status of every item from the markers, and the share Rust i
 
     $items = collect(json_decode(File::get(base_path($output)), true)['items'])->keyBy('id');
 
-    expect($items['route:GET /up'])->toMatchArray(['rust_status' => 'done', 'rust_ref' => INVENTORY_COMMAND_RUST.'/valid/pages.rs:8'])
-        ->and($items['route:GET /privacy'])->toMatchArray(['rust_status' => 'done', 'rust_ref' => INVENTORY_COMMAND_RUST.'/valid/pages.rs:2'])
-        ->and($items['inertia:privacy'])->toMatchArray(['rust_status' => 'done', 'rust_ref' => INVENTORY_COMMAND_RUST.'/valid/routes/web.rs:11'])
+    expect($items['route:GET /up'])->toMatchArray(['rust_status' => 'done', 'rust_ref' => INVENTORY_COMMAND_RUST.'/valid/pages.rs'])
+        ->and($items['route:GET /privacy'])->toMatchArray(['rust_status' => 'done', 'rust_ref' => INVENTORY_COMMAND_RUST.'/valid/pages.rs'])
+        ->and($items['inertia:privacy'])->toMatchArray(['rust_status' => 'done', 'rust_ref' => INVENTORY_COMMAND_RUST.'/valid/routes/web.rs'])
         ->and($items['job:App\Jobs\SyncBankingConnectionJob'])->toMatchArray(['rust_status' => 'missing', 'rust_ref' => null]);
 
     $this->artisan('parity:inventory', ['--output' => $output, '--rust' => INVENTORY_COMMAND_RUST.'/valid', '--check' => true])->assertSuccessful();

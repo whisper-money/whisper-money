@@ -16,7 +16,7 @@ test('a new item gets the default rust status', function () {
     expect($merged)->toBe([[
         'id' => 'job:App\Jobs\A',
         'kind' => 'job',
-        'source' => 'app/Jobs/A.php:9',
+        'source' => 'app/Jobs/A.php',
         'signature' => [],
         'rust_status' => 'missing',
         'rust_ref' => null,
@@ -42,13 +42,23 @@ test('merging keeps the fields other steps own, refreshes the generated ones and
 
     expect(array_column($merged, 'id'))->toBe(['job:App\Jobs\A', 'job:App\Jobs\B'])
         ->and($merged[0])->toMatchArray([
-            'source' => 'app/Jobs/A.php:9',
+            'source' => 'app/Jobs/A.php',
             'signature' => ['constructor' => []],
             'rust_status' => 'missing',
             'rust_ref' => null,
             'notes' => 'a field a later step added',
         ])
-        ->and($merged[1])->toMatchArray(['rust_status' => 'partial', 'rust_ref' => 'rust/src/jobs/b.rs:7']);
+        ->and($merged[1])->toMatchArray(['rust_status' => 'partial', 'rust_ref' => 'rust/src/jobs/b.rs']);
+});
+
+test('code that moves within its files leaves the inventory as it was', function () {
+    $render = fn (int $line): string => app(InventoryRepository::class)->render(
+        base_path(INVENTORY_SCRATCH.'/missing.json'),
+        [InventoryItem::make('job', 'App\Jobs\A', "app/Jobs/A.php:{$line}")],
+        ['job:App\Jobs\A' => ['rust_status' => 'done', 'rust_ref' => "rust/src/jobs/a.rs:{$line}"]],
+    );
+
+    expect($render(9))->toBe($render(10));
 });
 
 test('lists the vanished ids that had progress recorded on them', function () {

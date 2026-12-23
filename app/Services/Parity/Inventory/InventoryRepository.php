@@ -13,6 +13,10 @@ use RuntimeException;
  * the Rust markers own. Any other field a later step added to an item is kept
  * for items whose id still exists. Which tests cover an item is not here but
  * in `parity/coverage.json`, so that the inventory stays small.
+ *
+ * `source` and `rust_ref` are written without their line: it moves with any
+ * change above it, and two branches that touch one file would each leave the
+ * other's inventory out of date.
  */
 class InventoryRepository
 {
@@ -95,10 +99,11 @@ class InventoryRepository
     public function merge(array $existing, array $items, array $rust): array
     {
         $merged = array_map(function (InventoryItem $item) use ($existing, $rust): array {
-            $generated = ['id' => $item->id, 'kind' => $item->kind, 'source' => $item->source, 'signature' => $item->signature];
+            $generated = ['id' => $item->id, 'kind' => $item->kind, 'source' => $this->withoutLine($item->source), 'signature' => $item->signature];
+            $claimed = $rust[$item->id] ?? self::NOT_IN_RUST;
             $onDisk = array_diff_key($existing[$item->id] ?? [], $generated, self::MOVED_OUT);
 
-            return $generated + array_merge(self::DEFAULTS, $onDisk, $rust[$item->id] ?? self::NOT_IN_RUST);
+            return $generated + array_merge(self::DEFAULTS, $onDisk, $claimed, ['rust_ref' => $this->withoutLine($claimed['rust_ref'])]);
         }, $items);
 
         usort($merged, fn (array $a, array $b): int => strcmp($a['id'], $b['id']));
@@ -112,6 +117,14 @@ class InventoryRepository
     public function encode(array $items): string
     {
         return JsonFile::encode(['items' => $items]);
+    }
+
+    /**
+     * The path of a `path:line`.
+     */
+    private function withoutLine(?string $source): ?string
+    {
+        return $source === null ? null : preg_replace('/:\d+$/', '', $source);
     }
 
     /**

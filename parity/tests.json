@@ -49881,6 +49881,16 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php::code that moves within its files leaves the inventory as it was",
+        "file": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php::drops the covered_by an older inventory carried, now in parity/coverage.json",
         "file": "tests/Feature/Parity/Inventory/InventoryRepositoryTest.php",
         "suite": "Feature",
