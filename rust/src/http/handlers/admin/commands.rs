@@ -240,6 +240,11 @@ mod tests {
 
     #[test]
     fn a_command_runs_with_phps_processor_time_and_prints_to_one_stream_in_order() {
+        let limit = || {
+            let ran = std::process::Command::new("sh").args(["-c", "ulimit -t"]).output();
+            ran.expect("sh runs").stdout
+        };
+        let before = limit();
         let printing = "echo one; echo two >&2; echo three; ulimit -t; exit 3";
         let ran = std::process::Command::new("sh")
             .args(["-c", RUN, "sh", "sh", "-c", printing])
@@ -249,6 +254,8 @@ mod tests {
         assert_eq!(String::from_utf8_lossy(&ran.stdout), "one\ntwo\nthree\n60\n");
         assert!(ran.stderr.is_empty());
         assert_eq!(ran.status.code(), Some(3));
+        // This process, which serves every request, isn't under the limit.
+        assert_eq!(limit(), before);
     }
 
     #[test]
