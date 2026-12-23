@@ -22,6 +22,7 @@ pub struct Passwords {
     pub reset_throttle_seconds: i64,
     /// `auth.verification.expire`, which `config/auth.php` doesn't set: minutes a verification
     /// link works.
+    // @parity config:auth.verification.expire
     pub verification_expiry_minutes: i64,
 }
 

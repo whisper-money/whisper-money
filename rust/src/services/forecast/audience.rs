@@ -85,6 +85,7 @@ const USER_SCOPE: &str = "App\\Models\\User|";
 /// # Errors
 ///
 /// Fails when the stored values, the users or the flag can't be read.
+// @parity config:pennant.stores.database
 pub async fn users() -> laravel::Result<Vec<User>> {
     let scopes: Vec<String> = db::table("features")
         .filter(col("name").eq(FEATURE_NAME) & col("value").eq("true"))

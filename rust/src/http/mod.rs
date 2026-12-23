@@ -30,6 +30,7 @@ pub async fn current_user(request: &Request) -> laravel::Result<Option<User>> {
 /// # Errors
 ///
 /// Fails when a parity test's config can't be read.
+// @parity config:app.url
 pub async fn app_url(path: &str) -> laravel::Result<String> {
     let root: String = crate::parity::config("app.url", || laravel::config().app.url.clone()).await?;
 

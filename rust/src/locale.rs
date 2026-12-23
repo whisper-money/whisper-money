@@ -2,6 +2,7 @@
 //! translated into (`App\Enums\Locale`, two letters, `lang/<language>.json`), and the region
 //! amounts and dates are written in (`App\Services\FormatLocaleOptions`, such as `es-MX`).
 
+use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -9,13 +10,17 @@ use std::time::UNIX_EPOCH;
 
 use serde_json::{Map, Value};
 
+use crate::rules::php_float_cast;
+
 /// The languages the app is translated into, as `App\Enums\Locale` lists them.
+// @parity enum:App\Enums\Locale
 pub const LANGUAGES: &[&str] = &["en", "es", "fr"];
 
 /// The language nothing else names: `app.locale` and `app.fallback_locale`.
 pub const DEFAULT_LANGUAGE: &str = "en";
 
 /// The regions amounts and dates may be written in: `config/format_locales.php`'s `options`.
+// @parity config:format_locales.options
 pub const FORMAT_LOCALES: &[&str] = &[
     "ar-KW", "ar-SA", "cs-CZ", "da-DK", "de-CH", "de-DE", "en-AU", "en-CA", "en-GB", "en-GH", "en-IE", "en-IN",
     "en-NG", "en-NZ", "en-PK", "en-SG", "en-US", "es-419", "es-AR", "es-BO", "es-CL", "es-CO", "es-DO", "es-ES",
@@ -52,6 +57,8 @@ pub fn format_locale_from_header(accept_language: Option<&str>, language: Option
 }
 
 /// What a language formatted like before regions existed: `FormatLocaleOptions::fallbackFor()`.
+// @parity config:format_locales.fallbacks
+// @parity config:format_locales.default
 pub fn fallback_format_locale(language: Option<&str>) -> &'static str {
     match language.and_then(|language| language.get(..2)) {
         Some("es") => "es-ES",
@@ -75,24 +82,41 @@ pub fn requested_format_locale(accept_language: Option<&str>) -> Option<&'static
         })
 }
 
-/// The header's tags sorted by quality, highest first, keeping their order on ties: the order
-/// Symfony's `AcceptHeader` gives them in.
+/// The header's tags sorted by quality, highest first, keeping their order on ties: the keys of
+/// Symfony's `AcceptHeader::all()`. Its quality is PHP's `(float)` of the last `q` (`q=abc` is 0);
+/// a tag with any other parameter (`es-GT;level=1`) keeps it in its key and names no region, and a
+/// repeated tag takes the place and quality of its last copy. Quoted values aren't read.
 fn preferred_tags(header: &str) -> Vec<&str> {
-    let mut tags: Vec<(&str, f64)> = header
-        .split(',')
-        .filter_map(|item| {
-            let mut parts = item.split(';').map(str::trim);
-            let tag = parts.next().filter(|tag| !tag.is_empty())?;
-            let quality = parts
-                .find_map(|parameter| parameter.strip_prefix("q="))
-                .and_then(|quality| quality.parse().ok())
-                .unwrap_or(1.0);
+    let mut tags: Vec<(&str, f64)> = Vec::new();
 
-            Some((tag, quality))
-        })
-        .collect();
+    for item in header.split(',') {
+        let mut parts = item.split(';').map(str::trim).filter(|part| !part.is_empty());
+        let Some(tag) = parts.next().and_then(|tag| tag.split('=').next()).map(str::trim) else {
+            continue;
+        };
+        let mut quality = 1.0;
+        let mut has_other_parameters = false;
+        for parameter in parts {
+            let (name, value) = parameter
+                .split_once('=')
+                .map_or((parameter, None), |(name, value)| (name.trim(), Some(value.trim())));
+            if name.eq_ignore_ascii_case("q") {
+                quality = value.map_or(1.0, php_float_cast);
+            } else {
+                has_other_parameters = true;
+            }
+        }
+        if has_other_parameters || tag.is_empty() {
+            continue;
+        }
 
-    tags.sort_by(|(_, first), (_, second)| second.total_cmp(first));
+        // A repeated tag moves to its last copy, so the list stays in the order PHP ties on.
+        tags.retain(|(seen, _)| *seen != tag);
+        tags.push((tag, quality));
+    }
+
+    // PHP's `<=>`: -0 and 0 tie. `php_float_cast` never gives NaN.
+    tags.sort_by(|(_, first), (_, second)| second.partial_cmp(first).unwrap_or(Ordering::Equal));
 
     tags.into_iter().map(|(tag, _)| tag).collect()
 }

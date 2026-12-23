@@ -7,8 +7,10 @@ use crate::services::documentation::api_reference::OPEN_API_SPEC as SPEC;
 
 const APP_URL: &str = "{{APP_URL}}";
 
-/// The spec, with the server and OAuth URLs on the app's own address, cacheable for an hour.
+/// The spec, with the server and OAuth URLs on the app's own address, cacheable for an hour. The
+/// server URL's `/api/v1` is `scramble.api_path`, baked into the spec when it was generated.
 // @parity route:GET /api/v1/openapi.json
+// @parity config:scramble.api_path
 pub async fn show() -> laravel::Result<Response> {
     let app_url = crate::http::app_url("").await?;
     let spec = SPEC.replace(APP_URL, &json_string_content(&app_url)?);

@@ -7,9 +7,11 @@ use crate::parity;
 #[derive(Clone, Debug, Section)]
 pub struct Registration {
     /// `auth.registration_enabled`: off, the sign-up form and its endpoint answer `403`.
+    // @parity config:auth.registration_enabled
     #[env("REGISTRATION_ENABLED", default = true)]
     pub enabled: bool,
     /// `mail.email_verification_enabled`: off, a new user starts out verified.
+    // @parity config:mail.email_verification_enabled
     #[env("EMAIL_VERIFICATION_ENABLED", default = true)]
     pub verifies_email: bool,
 }
