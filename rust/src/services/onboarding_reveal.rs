@@ -17,7 +17,7 @@ use crate::services::estimate_transactions;
 use crate::services::exchange_rates::ExchangeRates;
 use crate::services::net_worth;
 use crate::services::transaction_currency::converted_amounts;
-use crate::support::dates::{add_months_overflowing, year_month};
+use crate::support::dates::{add_months_overflowing, utc, year_month};
 
 /// How far back a month worth revealing may be found.
 const MONTHS_READ: i32 = 12;
@@ -243,9 +243,9 @@ async fn assets(user: &User) -> laravel::Result<Value> {
     let mut balances = Vec::new();
     for account in accounts
         .iter()
-        .filter(|account| net_worth::counts_on(account, &[], now))
+        .filter(|account| net_worth::counts_on(account, &[], utc(now)))
     {
-        let balance = net_worth::contribution_of(account, &lookup, now, currency, &mut rates).await?;
+        let balance = net_worth::contribution_of(account, &lookup, now.date(), currency, &mut rates).await?;
         balances.push((account, balance));
     }
     balances.sort_by_key(|(_, balance)| std::cmp::Reverse(*balance));

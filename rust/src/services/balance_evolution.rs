@@ -5,8 +5,8 @@
 //! Points are JSON maps rather than a struct: PHP orders their keys differently for a recorded
 //! month and a projected one, and the chart reads them in that order.
 
-use laravel::time::ToSpan;
-use laravel::time::civil::{Date, DateTime, date};
+use laravel::time::civil::{Date, date};
+use laravel::time::{Timestamp, ToSpan};
 use serde_json::{Map, Value, json};
 
 use crate::enums::AccountType;
@@ -14,30 +14,34 @@ use crate::models::{Account, LoanDetail, RealEstateDetail, User};
 use crate::services::balance_lookup::BalanceLookup;
 use crate::services::exchange_rates::ExchangeRates;
 use crate::services::loan_amortization;
-use crate::support::dates::{days_between, end_of_day, month_ends, utc, year_month};
+use crate::services::period::Period;
+use crate::support::dates::{days_between, end_of_day, unix_seconds, utc, year_month};
 use crate::support::money::php_round;
 
 const MONTHS_PROJECTED: i64 = 12;
 
 type Point = Map<String, Value>;
 
-/// The account's balance at the end of each month from `start`'s to `end`'s, then, for a loan or
-/// a property, the next twelve months projected from the owner's today.
+/// The account's balance at the end of each month of the period, then, for a loan or a property, the next twelve months projected from the owner's today.
 ///
 /// # Errors
 ///
 /// Fails when the details, balances or exchange rates can't be read.
-pub async fn monthly(user: &User, account: Account, start: Date, end: Date) -> laravel::Result<Value> {
+pub async fn monthly(user: &User, account: Account, period: Period) -> laravel::Result<Value> {
     let chart = Chart::load(user, account).await?;
     let mut rates = ExchangeRates::default();
-    let lookup = chart.lookup(start.first_of_month(), end).await?;
+    let lookup = chart
+        .lookup(period.from.date().first_of_month(), period.to.date())
+        .await?;
 
     let mut points = Vec::new();
     let mut last_value = None;
-    for month_end in month_ends(start, end) {
+    for month_end in period.month_ends() {
         let mut point = Point::new();
         point.insert("month".into(), json!(year_month(month_end)));
-        let (value, entries) = chart.point_at(&lookup, end_of_day(month_end), &mut rates).await?;
+        let (value, entries) = chart
+            .point_at(&lookup, month_end, period.day_end(month_end), &mut rates)
+            .await?;
         point.extend(entries);
         points.push(point);
         last_value = Some(value);
@@ -59,21 +63,22 @@ pub async fn monthly(user: &User, account: Account, start: Date, end: Date) -> l
     Ok(chart.response(points))
 }
 
-/// The account's balance at the end of every day from `start` to `end`.
+/// The account's balance at the end of every day of the period.
 ///
 /// # Errors
 ///
 /// Fails when the details, balances or exchange rates can't be read.
-pub async fn daily(user: &User, account: Account, start: Date, end: Date) -> laravel::Result<Value> {
+pub async fn daily(user: &User, account: Account, period: Period) -> laravel::Result<Value> {
     let chart = Chart::load(user, account).await?;
     let mut rates = ExchangeRates::default();
-    let lookup = chart.lookup(start, end).await?;
+    let lookup = chart.lookup(period.from.date(), period.to.date()).await?;
 
     let mut points = Vec::new();
-    for day in days_between(start, end) {
+    for day in days_between(period.from.date(), period.last_whole_day()) {
         let mut point = Point::new();
         point.insert("date".into(), json!(day.to_string()));
-        point.extend(chart.point_at(&lookup, end_of_day(day), &mut rates).await?.1);
+        let (_, entries) = chart.point_at(&lookup, day, period.day_end(day), &mut rates).await?;
+        point.extend(entries);
         points.push(point);
     }
 
@@ -125,19 +130,19 @@ impl Chart {
         BalanceLookup::for_accounts(&ids, from, to).await
     }
 
-    /// The balance, invested amount and linked mortgage at `at`, each with its equivalent in the
+    /// The balance, invested amount and linked mortgage on `day`, which ends at `at`, each with its equivalent in the
     /// user's currency when that isn't the account's (`balancePointAt`), and the balance alone.
     async fn point_at(
         &self,
         lookup: &BalanceLookup,
-        at: DateTime,
+        day: Date,
+        at: Timestamp,
         rates: &mut ExchangeRates,
     ) -> laravel::Result<(i64, Point)> {
-        let day = at.date();
         let currency = self.account.currency_code.as_str();
         let value = lookup.balance_at(self.account.id, day);
         let mut point = Point::new();
-        point.insert("timestamp".into(), json!(utc(at).as_second()));
+        point.insert("timestamp".into(), json!(unix_seconds(at)));
         point.insert("value".into(), json!(value));
 
         if self.account.r#type.supports_invested_amount() {

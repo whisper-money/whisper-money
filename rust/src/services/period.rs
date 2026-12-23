@@ -3,15 +3,20 @@
 
 use laravel::db::Condition;
 use laravel::time::civil::{Date, DateTime, Time};
-use laravel::time::{SignedDuration, ToSpan};
+use laravel::time::{SignedDuration, Timestamp, ToSpan};
 
 use crate::models::Transaction;
-use crate::support::dates::{end_of_day, months_between};
+use crate::support::dates::{add_months_overflowing, end_of_day, floor_seconds, month_ends, months_between, utc};
 use crate::support::php_time::Moment;
 
 /// Both bounds as wall times, in the app's timezone (UTC) unless the text they were read from names
 /// another. A plain day is its midnight, as `Carbon::parse('Y-m-d')` reads it;
 /// [`previous`](Self::previous) can end a period on the last microsecond of a day.
+///
+/// Unlike PHP, a bound that names a place (`2026-01-01 Europe/Madrid`) keeps the offset it was read
+/// with all year. Between two of them on either side of a clock change, a chart can miss its last
+/// point or gain one, its points can be an hour off, and a whole month can be compared with itself.
+/// An offset (`+01:00`) or an abbreviation (`CET`) has no seasons in PHP either.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Period {
     pub from: DateTime,
@@ -73,10 +78,17 @@ impl Period {
         Transaction::transaction_date.between(first, last)
     }
 
-    /// Seconds east of UTC of `from`'s clock.
+    /// The instant the period ends at.
     #[must_use]
-    pub const fn offset(self) -> i64 {
-        self.offsets.0
+    pub fn ends_at(self) -> Timestamp {
+        utc(self.to) - SignedDuration::from_secs(self.offsets.1)
+    }
+
+    /// The last instant of a day of the period, on `from`'s clock: a chart walks its days and
+    /// months from there.
+    #[must_use]
+    pub fn day_end(self, day: Date) -> Timestamp {
+        utc(end_of_day(day)) - SignedDuration::from_secs(self.offsets.0)
     }
 
     /// Seconds `from`'s clock is ahead of `to`'s: 0 unless they name different timezones.
@@ -96,9 +108,24 @@ impl Period {
     /// The last day reached going a day at a time from `from`, at its time of day.
     #[must_use]
     pub fn last_whole_day(self) -> Date {
-        self.from
-            .date()
-            .saturating_add(self.elapsed().as_secs().div_euclid(DAY).days())
+        // A fraction of a second short of a day is short of it.
+        let whole_days = floor_seconds(self.elapsed().as_nanos()).div_euclid(DAY);
+
+        self.from.date().saturating_add(whole_days.days())
+    }
+
+    /// The last day of each month reached going a month at a time from `from`'s to `to`'s.
+    #[must_use]
+    pub fn month_ends(self) -> Vec<Date> {
+        let last = self.to.date();
+        // `to`'s month starts, on its own clock, before it does on `from`'s.
+        let last = if self.ahead() < 0 {
+            last.first_of_month().saturating_sub(1.day())
+        } else {
+            last
+        };
+
+        month_ends(self.from.date(), last)
     }
 
     /// The time from one bound to the other, negative in a range given backwards.
@@ -114,26 +141,61 @@ impl Period {
 
         if from.day() == 1 && to == to.last_of_month() {
             // `diffInMonths` counts a part of a month too, and adding or subtracting months drops it
-            // once rounded to a millionth, about a second. So near to a whole month, how long that one
-            // is makes no difference.
-            let whole = months_between(from, to.tomorrow().unwrap_or(to));
-            let past_midnight = self.elapsed() - from.at(0, 0, 0, 0).duration_until(to.at(0, 0, 0, 0));
-            let months = f64::from(whole) + past_midnight.as_secs_f64() / (30 * DAY) as f64;
+            // once rounded to a millionth, about a second.
+            let months = self.months_to(self.to.saturating_add(1.day()));
             let months = (months * 1e6).round() / 1e6;
             let previous_from = from.saturating_sub(truncated(months).months());
             let previous_to = previous_from
                 .saturating_add(truncated(months - 1.0).months())
                 .last_of_month();
 
-            return Self::at(previous_from.to_datetime(self.from.time()), end_of_day(previous_to));
+            return self.on_from_clock(previous_from.to_datetime(self.from.time()), end_of_day(previous_to));
         }
 
         // Carbon 3's `diffInDays` is signed, and counts parts of a day: a range given backwards moves
         // forward.
-        Self::at(
+        self.on_from_clock(
             self.from.saturating_sub(self.elapsed()).saturating_sub(1.day()),
             self.from.saturating_sub(1.day()),
         )
+    }
+
+    /// `$from->diffInMonths($end)`, `end` on `to`'s clock: whole months, and the part of the next one.
+    /// Carbon reads both in UTC when they name different timezones.
+    fn months_to(self, end: DateTime) -> f64 {
+        let clock = |at: DateTime, offset: i64| {
+            if self.ahead() == 0 {
+                at
+            } else {
+                at.saturating_sub(SignedDuration::from_secs(offset))
+            }
+        };
+        let (from, to) = (clock(self.from, self.offsets.0), clock(end, self.offsets.1));
+        let (sign, start, end) = if from <= to { (1.0, from, to) } else { (-1.0, to, from) };
+        let in_month = |at: DateTime| (at.day(), at.time());
+        let mut whole = months_between(from.date(), to.date());
+        if whole > 0 && in_month(from) > in_month(to) {
+            whole -= 1;
+        } else if whole < 0 && in_month(from) < in_month(to) {
+            whole += 1;
+        }
+        let whole = whole.abs();
+        let after = |months: i32| add_months_overflowing(start.date(), months).to_datetime(start.time());
+        let (floor, ceil) = (after(whole), after(whole + 1));
+        if floor >= end {
+            return sign * f64::from(whole);
+        }
+
+        sign * (f64::from(whole) + end.duration_since(floor).as_secs_f64() / ceil.duration_since(floor).as_secs_f64())
+    }
+
+    /// Another period, both of its bounds on this one's `from`'s clock.
+    const fn on_from_clock(self, from: DateTime, to: DateTime) -> Self {
+        Self {
+            from,
+            to,
+            offsets: (self.offsets.0, self.offsets.0),
+        }
     }
 }
 
@@ -225,6 +287,13 @@ mod tests {
                 "2026-06-30 05:00",
                 "2026-02-01T06:00:00",
                 "2026-03-31T23:59:59.999999",
+            ),
+            // March as Spain writes it: summer time starts on the 29th.
+            (
+                "2026-03-01T00:00:00+01:00",
+                "2026-03-31T00:00:00+02:00",
+                "2026-02-01T00:00:00",
+                "2026-02-28T23:59:59.999999",
             ),
             (
                 "2026-03-01 18:30",

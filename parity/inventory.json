@@ -4680,7 +4680,7 @@
                     "category_id"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs"
         },
         {
@@ -14303,7 +14303,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs"
         },
         {
@@ -14326,7 +14326,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs"
         },
         {
@@ -14372,7 +14372,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs"
         },
         {
@@ -14395,7 +14395,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs"
         },
         {
@@ -14418,7 +14418,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/cashflow/analytics.rs"
         },
         {
@@ -14464,7 +14464,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/dashboard/balance_evolution.rs"
         },
         {
@@ -14487,7 +14487,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/dashboard/balance_evolution.rs"
         },
         {
@@ -14510,7 +14510,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/dashboard/spending.rs"
         },
         {
@@ -14533,7 +14533,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/dashboard/net_worth.rs"
         },
         {
@@ -14556,7 +14556,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/dashboard/net_worth.rs"
         },
         {
@@ -14579,7 +14579,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/dashboard/net_worth.rs"
         },
         {
@@ -14602,7 +14602,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/dashboard/spending.rs"
         },
         {

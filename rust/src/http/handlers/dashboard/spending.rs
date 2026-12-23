@@ -3,31 +3,16 @@
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use super::Range;
+use super::{drill_parent, validated_period};
+use crate::http::handlers::api_v1::input::{ApiInput, Rule, uuid};
 use crate::models::User;
-use crate::rules::laravel_uuid;
 use crate::services::category_spending;
-use crate::services::period::Period;
-
-/// The range's top categories, drilled into `parent` when it is given.
-#[laravel::query]
-pub struct CategoryRange {
-    from: Option<String>,
-    to: Option<String>,
-    parent: Option<String>,
-}
 
 /// What was spent on expense categories in the range and in the period before
 /// (`monthlySpending`): `{current, previous}`, never below 0.
-///
-/// Partial: see [`crate::rules::RawInput::date`] for the dates it reads differently.
-// @parity route:GET /api/dashboard/monthly-spending partial
-pub async fn monthly(
-    Authenticated(user): Authenticated<User>,
-    Query(range): Query<Range>,
-) -> laravel::Result<Json<Value>> {
-    let (from, to) = range.validated()?;
-    let period = Period::new(from, to);
+// @parity route:GET /api/dashboard/monthly-spending
+pub async fn monthly(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
+    let period = validated_period(&ApiInput::query(&request), |_| {})?;
 
     Ok(Json(json!({
         "current": category_spending::expense_total(&user, period).await?,
@@ -37,26 +22,17 @@ pub async fn monthly(
 
 /// The range's ten top spending categories up the tree, each against the period before
 /// (`topCategories`): with `parent`, that category's children and what sits on it directly.
-///
-/// Partial: see [`crate::rules::RawInput::date`] for the dates it reads differently.
-// @parity route:GET /api/dashboard/top-categories partial
+// @parity route:GET /api/dashboard/top-categories
 pub async fn categories(
     Authenticated(user): Authenticated<User>,
-    Query(query): Query<CategoryRange>,
+    request: Request,
 ) -> laravel::Result<Json<Vec<Value>>> {
-    let parent = query.parent.filter(|parent| !parent.is_empty());
-    let parent_id = parent.as_deref().map(laravel_uuid);
-    let range = Range {
-        from: query.from,
-        to: query.to,
-    };
-    let (from, to) = range.validated_with(|input| {
-        if parent_id.is_some_and(|id| id.is_none()) {
-            input.reject("parent", "The parent field must be a valid UUID.");
-        }
+    let input = ApiInput::query(&request);
+    let period = validated_period(&input, |validator| {
+        validator.field("parent", &[Rule::Nullable, Rule::Check(&uuid)]);
     })?;
 
-    let spending = category_spending::compared_expense(&user, Period::new(from, to), parent_id.flatten()).await?;
+    let spending = category_spending::compared_expense(&user, period, drill_parent(&input)).await?;
 
     Ok(Json(spending.categories))
 }

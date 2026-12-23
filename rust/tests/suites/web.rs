@@ -3,6 +3,8 @@
 #[path = "../support/mod.rs"]
 mod support;
 
+#[path = "../analytics_routes_parity.rs"]
+mod analytics_routes_parity;
 #[path = "../api_reference.rs"]
 mod api_reference;
 #[path = "../api_v1.rs"]

@@ -7,7 +7,7 @@ use laravel::time::civil::Date;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use super::input::{ApiInput, Rule, Validator, date, date_format, on_or_after_from, uuid_value};
+use super::input::{ApiInput, Rule, Validator, date, date_format, on_or_after_from, uuid, uuid_value};
 use super::savings_goals::current_month;
 use crate::enums::SavingsGoalMonthStatus;
 use crate::models::concerns::SoftDeletes;
@@ -340,13 +340,6 @@ fn range_of(input: &ApiInput) -> Option<(Date, Date)> {
 /// `PeriodComparator::monthsTouched`.
 fn months_touched(from: Date, to: Date) -> i32 {
     (i32::from(to.year()) - i32::from(from.year())) * 12 + i32::from(to.month()) - i32::from(from.month()) + 1
-}
-
-/// Laravel's `uuid`, for a [`Rule::Check`].
-fn uuid(value: &Value) -> Option<String> {
-    uuid_value(value)
-        .is_none()
-        .then(|| "The :attribute field must be a valid UUID.".to_owned())
 }
 
 /// The caller's live categories among the id sent (`exists:categories` scoped to them).

@@ -54,8 +54,7 @@ pub async fn net_worth_evolution(user: &User) -> laravel::Result<Value> {
     let mut evolution = account_metrics::net_worth_evolution(
         &user.currency_code,
         &accounts,
-        add_months_overflowing(today, -12),
-        today,
+        Period::new(add_months_overflowing(today, -12), today),
         today,
         true,
     )
