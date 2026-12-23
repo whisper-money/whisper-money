@@ -51,4 +51,4 @@ pub use preloaded_assets::add_link_headers_for_preloaded_assets;
 pub use sentry::{set_sentry_request, set_sentry_route, set_sentry_user};
 pub use shared_accounts::{block_demo, block_shared, block_shared_account_hijacks};
 pub use throttle::Throttle;
-pub use unrouted_paths::reject_unrouted_paths;
+pub use unrouted_paths::{reject_unreadable_paths, reject_unrouted_paths};

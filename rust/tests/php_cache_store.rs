@@ -1,6 +1,6 @@
 //! The `database` cache store over PHP's `cache` table: `add` as `DatabaseStore::add` runs it.
 
-use laravel::db::{self, values};
+use laravel::db;
 use laravel::prelude::*;
 use laravel::stream::{self, StreamExt};
 use laravel::task;
@@ -38,7 +38,16 @@ async fn claim() -> laravel::Result<String> {
     Ok(laravel::cache::add("claimed", 1_u64, 1.minutes()).await?.to_string())
 }
 
+/// Takes a lock and keeps it, as dispatching a unique job does.
+async fn lock() -> laravel::Result<String> {
+    Ok(laravel::cache::lock("claimed", 1.minutes())?
+        .acquire()
+        .await?
+        .to_string())
+}
+
 /// The application with production's cache and a page that claims a key, as a rate limited one does,
+/// and another that takes a lock, as dispatching a unique job does,
 /// without `refresh_database()`:
 /// its one connection would answer the requests one by one.
 fn claiming_page() -> Application {
@@ -49,6 +58,7 @@ fn claiming_page() -> Application {
             ("APP_ENV", "testing"),
             ("CACHE_STORE", "database"),
             ("DB_CACHE_TABLE", &format!("{COMMITTED}.cache")),
+            ("DB_CACHE_LOCK_TABLE", &format!("{COMMITTED}.cache_locks")),
             ("FEATURE_STORE", "memory"),
             ("OTEL_SDK_DISABLED", "true"),
             ("QUEUE_CONNECTION", "sync"),
@@ -57,13 +67,10 @@ fn claiming_page() -> Application {
         .with_routing(|routing, _| {
             routing.web(|route| {
                 route.get("/_claim", claim);
+                route.get("/_lock", lock);
             });
         })
         .create()
-}
-
-fn cache() -> db::Builder {
-    db::table(format!("{COMMITTED}.cache"))
 }
 
 async fn run(sql: String) -> laravel::Result<()> {
@@ -75,25 +82,24 @@ async fn run(sql: String) -> laravel::Result<()> {
     Ok(())
 }
 
-/// MySQL cancels all but one of the inserts that wait for a row another process gives up (here one it
-/// rolls back), for a deadlock. The first requests after a rate limit expired met it that way, over
-/// the rows they deleted, and some answered `500`.
-#[laravel::test(app = claiming_page)]
-async fn requests_that_add_a_key_together_agree_on_one(app: Application) -> laravel::Result<()> {
+/// The answers of eight requests for `path` that arrive while another process holds the row they would
+/// all insert into `table`, and then gives it up.
+async fn answers_over_a_row_given_up(app: &Application, path: &str, table: &str) -> laravel::Result<Vec<String>> {
+    let rows = db::table(format!("{COMMITTED}.{table}"));
+    let held = if table == "cache" { "value" } else { "owner" };
     run(format!("DROP DATABASE IF EXISTS {COMMITTED}")).await?;
     run(format!("CREATE DATABASE {COMMITTED}")).await?;
     run(format!(
-        "CREATE TABLE {COMMITTED}.cache (`key` VARCHAR(255) PRIMARY KEY, value MEDIUMTEXT NOT NULL, expiration INT NOT NULL)"
+        "CREATE TABLE {COMMITTED}.{table} (`key` VARCHAR(255) PRIMARY KEY, {held} MEDIUMTEXT NOT NULL, expiration INT NOT NULL)"
     ))
     .await?;
-    app.get("/_claim").await.assert_ok();
-    let key: String = cache().value("key").await?.expect("the claimed key");
-    cache().delete().await?;
+    app.get(path).await.assert_ok();
+    let key: String = rows.clone().value("key").await?.expect("the claimed key");
+    rows.delete().await?;
 
+    let insert = format!("INSERT INTO {COMMITTED}.{table} VALUES ('{key}', '1', {})", i32::MAX);
     let given_up = task::spawn(db::transaction(async move |_| {
-        cache()
-            .insert(values! { key: key, value: "1", expiration: i32::MAX })
-            .await?;
+        run(insert).await?;
         task::sleep(500.milliseconds()).await;
 
         Err::<(), _>(laravel::Error::msg("given up"))
@@ -101,7 +107,7 @@ async fn requests_that_add_a_key_together_agree_on_one(app: Application) -> lara
     task::sleep(100.milliseconds()).await;
     let mut answers: Vec<String> = stream::iter(0..8)
         .map(|_| async {
-            let response = app.get("/_claim").await;
+            let response = app.get(path).await;
             if response.status() == 200 {
                 response.text()
             } else {
@@ -115,9 +121,24 @@ async fn requests_that_add_a_key_together_agree_on_one(app: Application) -> lara
     run(format!("DROP DATABASE {COMMITTED}")).await?;
 
     answers.sort();
+    Ok(answers)
+}
+
+const ONE_OF_THEM: [&str; 8] = ["false", "false", "false", "false", "false", "false", "false", "true"];
+
+/// MySQL cancels all but one of the inserts that wait for a row another process gives up (here one it
+/// rolls back), for a deadlock. The first requests after a rate limit expired met it that way, over
+/// the rows they deleted, and some answered `500`; so did those of an import, over the lock of the
+/// job each transaction dispatches, and their labels and balance were never saved.
+#[laravel::test(app = claiming_page)]
+async fn requests_that_write_a_row_together_agree_on_one(app: Application) -> laravel::Result<()> {
     assert_eq!(
-        answers,
-        ["false", "false", "false", "false", "false", "false", "false", "true"]
+        answers_over_a_row_given_up(&app, "/_claim", "cache").await?,
+        ONE_OF_THEM
+    );
+    assert_eq!(
+        answers_over_a_row_given_up(&app, "/_lock", "cache_locks").await?,
+        ONE_OF_THEM
     );
 
     Ok(())

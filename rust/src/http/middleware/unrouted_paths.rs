@@ -25,6 +25,23 @@ pub async fn reject_unrouted_paths(request: Request, next: Next) -> laravel::Res
     Ok(next.run(request).await)
 }
 
+/// The longest file name the file system takes, in bytes.
+const LONGEST_NAME: usize = 255;
+
+/// A path that no route takes and is too long to look up in `public/`. The file server answers it a
+/// bare `500`, with no body, and PHP a `404`: a file that can't be named isn't there.
+#[middleware]
+pub async fn reject_unreadable_paths(request: Request, next: Next) -> laravel::Result<Response> {
+    let too_long = request.path().len() > LONGEST_NAME;
+    let response = next.run(request).await;
+    let bare = response.error().is_none() && !response.headers().contains_key("content-type");
+    if too_long && bare && response.status() == StatusCode::INTERNAL_SERVER_ERROR {
+        laravel::abort!(404);
+    }
+
+    Ok(response)
+}
+
 fn refuses(path: &str) -> bool {
     if let Some(slug) = path.strip_prefix("documentation/") {
         return !slug.trim_end_matches('/').is_empty() && documentation::route_slug(slug).is_none();

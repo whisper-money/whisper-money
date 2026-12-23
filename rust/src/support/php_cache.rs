@@ -397,13 +397,16 @@ impl Store for PhpDatabaseCache {
         Ok(true)
     }
 
-    /// `DatabaseLock::acquire`: insert the lock, or take it over once it has expired.
+    /// `DatabaseLock::acquire`: insert the lock, or take it over once it has expired. As in PHP, an
+    /// insert that fails has not acquired it: MySQL ends all but one of the inserts that meet over a
+    /// lock being released in a deadlock, and the request they come from has to go on.
     async fn acquire_lock(&self, name: &str, owner: &str, ttl: Duration) -> laravel::Result<bool> {
         let locks = self.locks()?;
         let expiration = expiration(ttl);
         let inserted = locks
             .insert_or_ignore(values! { key: name, owner: owner, expiration: expiration })
-            .await?;
+            .await
+            .unwrap_or(0);
 
         Ok(inserted > 0
             || locks

@@ -6,12 +6,13 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::session::Session;
 use laravel::time::{Timestamp, ToSpan};
-use laravel::validation::{ValidRequest, ValidatesRequest};
+use laravel::validation::{Rules, ValidRequest, ValidatesRequest};
 use serde_json::{Value, json};
 
 use super::access_tokens::{RotateAccessToken, Screen, reissue};
 use crate::config::accounts::Accounts;
 use crate::enums::{AccessTokenType, ApiTokenExpiry};
+use crate::http::session_users::CurrentPassword;
 use crate::models::{PersonalAccessToken, User, php_date};
 
 const SCREEN: Screen = Screen {
@@ -31,7 +32,7 @@ pub struct StoreApiToken {
     name: String,
     #[validate(required, one_of(["read", "read_write"]))]
     scope: String,
-    #[validate(required, current_password)]
+    #[validate(required)]
     #[allow(dead_code)]
     password: laravel::hash::Password,
     #[validate(one_of(["30_days", "90_days", "1_year", "never"]))]
@@ -44,6 +45,10 @@ impl ValidatesRequest for StoreApiToken {
             Some(user) => user.has_pro_plan().await,
             None => Ok(false),
         }
+    }
+
+    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        Ok(rules.field("password", [CurrentPassword::of(request).await?]))
     }
 }
 

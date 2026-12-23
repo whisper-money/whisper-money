@@ -209,14 +209,17 @@ async fn changing_the_email_address_is_throttled_after_six_attempts(app: Applica
     Ok(())
 }
 
-/// The session is tied to the password hash: changing the password refreshes it for this device.
 #[laravel::test]
 async fn changing_the_password_keeps_the_user_signed_in(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
+    let user = User::factory().without_two_factor().create().await?;
+    let device = app
+        .post("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await;
 
     let response = app
         .put("/settings/password")
-        .acting_as(&user)
+        .with_cookies_from(&device)
         .from("http://localhost/settings/password")
         .form([
             ("current_password", "password"),
@@ -232,6 +235,59 @@ async fn changing_the_password_keeps_the_user_signed_in(app: Application) -> lar
         .assert_ok();
     let user = User::find(user.id).await?.expect("the user");
     assert!(laravel::hash::check("new-password", &user.password).await);
+
+    Ok(())
+}
+
+/// PHP doesn't use `AuthenticateSession`, so the other devices' sessions go on; their remember
+/// cookies hold the old password's hash, so `SessionGuard` refuses them.
+#[laravel::test]
+async fn changing_the_password_keeps_the_other_sessions_and_ends_their_remember_cookies(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().without_two_factor().create().await?;
+    let other_device = app
+        .post("/login")
+        .form([
+            ("email", user.email.as_str()),
+            ("password", "password"),
+            ("remember", "on"),
+        ])
+        .await;
+    let remembered = other_device.cookie("remember_web").expect("a remember cookie");
+
+    app.get("/settings/password")
+        .cookie("remember_web", &remembered)
+        .await
+        .assert_ok();
+
+    app.put("/settings/password")
+        .acting_as(&user)
+        .form([
+            ("current_password", "wrong-password"),
+            ("password", "new-password"),
+            ("password_confirmation", "new-password"),
+        ])
+        .await
+        .assert_session_has("errors.default.current_password", json!(["The password is incorrect."]));
+    app.put("/settings/password")
+        .acting_as(&user)
+        .form([
+            ("current_password", "password"),
+            ("password", "new-password"),
+            ("password_confirmation", "new-password"),
+        ])
+        .await
+        .assert_redirect();
+
+    app.get("/settings/password")
+        .with_cookies_from(&other_device)
+        .await
+        .assert_ok();
+    app.get("/settings/password")
+        .cookie("remember_web", &remembered)
+        .await
+        .assert_redirect();
 
     Ok(())
 }
