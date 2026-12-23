@@ -1,4 +1,4 @@
-#!/usr/bin/env bun
+#!/usr/bin/env node
 // Stands in for scripts/render-widget.mjs under both backends: answers a job with renders drawn
 // from a hash of it, and echoes in each one's html what the page was told, so a job that differs
 // shows as a different answer.

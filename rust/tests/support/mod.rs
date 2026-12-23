@@ -9,10 +9,12 @@ pub mod logs;
 pub mod provider_replay;
 pub mod stripe_replay;
 
+use std::collections::HashMap;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
 use laravel::db;
+use laravel::process::{self, FakeResult, Invocation};
 use serde_json::{Value, json};
 
 /// Inserts a scenario's rows as PHP left them. Rates are shared by every user: each scenario
@@ -167,4 +169,35 @@ pub fn root_without_a_build() -> PathBuf {
     }
 
     base
+}
+
+/// Bun, printing for each source of `compiled` what it printed for PHP: `[{source, output, exit_code}]`.
+///
+/// # Panics
+///
+/// When the list isn't one, or the source isn't in it.
+pub fn bun(compiled: &Value) -> impl Fn(&Invocation) -> FakeResult + Send + Sync + 'static {
+    let outputs: HashMap<String, (String, i32)> = compiled
+        .as_array()
+        .expect("the compiled sources")
+        .iter()
+        .map(|entry| {
+            (
+                entry["source"].as_str().expect("a source").to_owned(),
+                (
+                    entry["output"].as_str().expect("an output").to_owned(),
+                    i32::try_from(entry["exit_code"].as_i64().expect("an exit code")).expect("an exit code"),
+                ),
+            )
+        })
+        .collect();
+
+    move |invocation| {
+        let input: Value = serde_json::from_slice(invocation.input().expect("the source")).expect("JSON");
+        let (output, exit_code) = outputs
+            .get(input["source"].as_str().expect("a source"))
+            .expect("a source PHP compiled");
+
+        process::result().output(output.clone()).exit_code(*exit_code)
+    }
 }

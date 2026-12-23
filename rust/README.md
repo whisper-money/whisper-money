@@ -185,7 +185,7 @@ screens and `/api/v1`, and only `get_forecast` needs the user's `Forecast` flag.
 `tests/mcp_write_tools_parity.rs` does it with the tools that write, and compares the rows each call
 leaves too (`tests/fixtures/mcp-write-tools-by-php.php`). They write through the functions of the
 `/api/v1` handlers. `tests/fixtures/mcp-dashboard-tools-by-php.php` writes the calls of the dashboard and
-widget tools, compiled for real and drawn by a stand-in of the browser. A write tool
+widget tools, with Bun answering as it answered PHP and a stand-in of the browser (it needs Node). A write tool
 needs a token with `mcp:write`, or any OAuth one.
 
 ## Exchange rates

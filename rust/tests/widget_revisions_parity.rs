@@ -6,10 +6,10 @@
 
 use std::collections::HashMap;
 
-use crate::support::{first_difference, replay};
+use crate::support::{bun, first_difference, replay};
 use app::models::User;
 use laravel::db;
-use laravel::process::{self, Invocation, ProcessFake};
+use laravel::process;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -23,31 +23,6 @@ fn app_with_subscriptions() -> Application {
     app::testing::configure()
         .with_env("SUBSCRIPTIONS_ENABLED", "true")
         .create()
-}
-
-/// Bun, printing for each source what it printed for PHP.
-fn bun(compiled: &[Value]) -> ProcessFake {
-    let outputs: HashMap<String, (String, i32)> = compiled
-        .iter()
-        .map(|entry| {
-            (
-                entry["source"].as_str().expect("a source").to_owned(),
-                (
-                    entry["output"].as_str().expect("an output").to_owned(),
-                    i32::try_from(entry["exit_code"].as_i64().expect("an exit code")).expect("an exit code"),
-                ),
-            )
-        })
-        .collect();
-
-    process::fake().with("*", move |invocation: &Invocation| {
-        let input: Value = serde_json::from_slice(invocation.input().expect("the source")).expect("JSON");
-        let (output, exit_code) = outputs
-            .get(input["source"].as_str().expect("a source"))
-            .expect("a source PHP compiled");
-
-        process::result().output(output.clone()).exit_code(*exit_code)
-    })
 }
 
 async fn send(app: &Application, user: &User, step: &Value) -> Value {
@@ -174,7 +149,7 @@ fn known_difference(rust: &Value, php: &Value, plan: Option<&str>) -> Option<&'s
 async fn reverting_a_widget_answers_as_php_does(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let scenarios = fixture["scenarios"].as_array().expect("scenarios");
-    let _bun = bun(fixture["compiled"].as_array().expect("the compiled sources"));
+    let _bun = process::fake().with("*", bun(&fixture["compiled"]));
     let (mut steps, mut mismatches) = (0, Vec::new());
     let mut known_differences: HashMap<&str, usize> = HashMap::new();
     let mut statuses: HashMap<String, usize> = HashMap::new();

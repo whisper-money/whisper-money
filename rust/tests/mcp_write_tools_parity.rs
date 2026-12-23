@@ -8,12 +8,13 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use laravel::cache;
 use laravel::db::{self, Row};
 use laravel::http::client as http;
+use laravel::process::{self, FakeResult, Invocation};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use regex::Regex;
 use serde_json::Value;
 
-use crate::support::{first_difference, replay, root_without_a_build};
+use crate::support::{bun, first_difference, replay, root_without_a_build};
 
 fn as_the_fixture() -> Application {
     app::testing::configure()
@@ -134,6 +135,19 @@ fn with_a_preview_build() -> Application {
         .create()
 }
 
+/// The fixture's browser run for real, with Node: the compiler is a fake, so every process is.
+fn browser(invocation: &Invocation) -> FakeResult {
+    let output = std::process::Command::new(invocation.program())
+        .args(invocation.arguments())
+        .output()
+        .expect("node");
+
+    process::result()
+        .output(output.stdout)
+        .error_output(output.stderr)
+        .exit_code(output.status.code().unwrap_or(1))
+}
+
 /// Makes the calls of `worlds` again. How many times each tool did its work, once every call said
 /// and wrote what it did in PHP.
 async fn replay_calls<'a>(app: &Application, worlds: &'a [Value]) -> laravel::Result<BTreeMap<&'a str, usize>> {
@@ -251,8 +265,16 @@ async fn the_write_tools_answer_and_write_as_php_does(app: Application) -> larav
 
 #[laravel::test(app = with_a_preview_build)]
 async fn the_dashboard_and_widget_tools_answer_and_write_as_php_does(app: Application) -> laravel::Result<()> {
-    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/mcp-dashboard-tools-by-php.json"))?;
-    let done = replay_calls(&app, &worlds).await;
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/mcp-dashboard-tools-by-php.json"))?;
+    let bun = bun(&fixture["compiled"]);
+    let _processes = process::fake().with("*", move |invocation: &Invocation| {
+        if invocation.input().is_some() {
+            bun(invocation)
+        } else {
+            browser(invocation)
+        }
+    });
+    let done = replay_calls(&app, fixture["worlds"].as_array().expect("the worlds")).await;
     std::fs::remove_dir_all(&laravel::config().app.base_path)?;
     let done = done?;
 

@@ -8,7 +8,8 @@
  * of `render_widget` is `fake-widget-browser.mjs`, and the preview's build two short files.
  *
  * Each call keeps the rows it wrote, read by the query in `state`, with every id it made up as `new`,
- * and what it handed to the widget preview.
+ * and what it handed to the widget preview. `compiled` is what Bun printed for each source compiled, so
+ * the Rust test can stand in for it.
  *
  * Regenerate from the repository root, against a migrated scratch database:
  *
@@ -33,6 +34,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 
@@ -63,6 +65,7 @@ $source = fn (string $text): string => <<<TSX
         return <p className="text-sm">{$text} {accounts.data.length}</p>;
     }
     TSX;
+$compiledSources = [];
 $badSources = ['', '   ', 'export default 5;', "import fs from 'fs';\nexport default function W() { return <p>x</p>; }", 'export default function W() { return <p', "export default function W() { fetch('/x'); return <iframe className=\"nope\" />; }"];
 $manifest = function () use ($pick, $maybe): array {
     $data = ['accounts' => ['endpoint' => 'GET /accounts', ...($maybe(30) ? ['params' => []] : [])]];
@@ -263,6 +266,7 @@ for ($index = 0; $index < 10; $index++) {
         $at = $now->addMinutes($call + 1);
         Carbon::setTestNow($at);
         $before = $state();
+        array_push($compiledSources, $arguments['source'] ?? null, ...DB::table('widget_definitions')->pluck('source')->all());
         $asked = $ask($token, $tool, $arguments);
         $after = $state();
         $wrote = array_values(array_diff($after, $before));
@@ -276,4 +280,10 @@ for ($index = 0; $index < 10; $index++) {
 }
 File::deleteDirectory($public);
 
-echo json_encode($worlds, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n";
+$compiled = [];
+foreach (array_values(array_unique(array_filter($compiledSources, is_string(...)))) as $source) {
+    $result = Process::path(base_path())->input(json_encode(['source' => $source]))->run([config('widgets.compiler.bun_binary'), base_path('scripts/widgets/compile-widget.ts')]);
+    $compiled[] = ['source' => $source, 'exit_code' => $result->exitCode(), 'output' => $result->output()];
+}
+
+echo json_encode(['worlds' => $worlds, 'compiled' => $compiled], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n";
