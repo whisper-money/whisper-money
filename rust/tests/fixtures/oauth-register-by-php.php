@@ -49,9 +49,16 @@ $anyUri = fn (): mixed => match (mt_rand(0, 14)) {
     default => $goodUri(),
 };
 $uris = function () use ($anyUri, $goodUri, $pick): mixed {
-    return match (mt_rand(0, 15)) {
+    return match (mt_rand(0, 17)) {
         0 => $pick([null, '', [], 'https://evil.test/cb', 'https://claude.ai/cb', 5, false, 'x']),
         1 => ['web' => $goodUri(), 'cli' => $anyUri()],
+        // Keys a dotted path can't tell apart, some of them hiding a URI that has to be refused.
+        15 => $pick([
+            fn (): array => ['a' => $goodUri(), 'a.b' => $anyUri()], fn (): array => ['' => $anyUri()], fn (): array => ['.b' => $anyUri()],
+            fn (): array => ['' => 'HTTPS://evil.test/cb'], fn (): array => ['.b' => 'javascript:alert(1)'],
+            fn (): array => ['a.b' => 'HTTPS://evil.test/cb', 'a' => $goodUri()], fn (): array => ['*' => $anyUri()],
+            fn (): array => [1 => $goodUri(), 0 => $goodUri()],
+        ])(),
         2 => array_map(fn (): string => $goodUri(), range(1, $pick([9, 10, 11]))),
         3, 4, 5 => [$anyUri(), $anyUri(), $anyUri()],
         default => [$anyUri()],
@@ -67,7 +74,7 @@ $page = fn (): mixed => $pick([
 ]);
 
 $registrations = [];
-for ($i = 0; $i < 900; $i++) {
+for ($i = 0; $i < 1200; $i++) {
     $input = [];
     foreach (['client_name' => [$name, 7], 'name' => [$name, 3], 'redirect_uris' => [$uris, 19], 'logo_uri' => [$page, 2], 'client_uri' => [$page, 2]] as $field => [$value, $odds]) {
         if (mt_rand(0, 19) < $odds + ($field === 'client_name' ? 5 : 0)) {
@@ -94,6 +101,7 @@ for ($i = 0; $i < 900; $i++) {
     }
 
     DB::beginTransaction();
+    $before = DB::table('oauth_clients')->pluck('id');
     $fields = [];
     if ($kind === 'form') {
         parse_str($body, $fields);
@@ -105,7 +113,7 @@ for ($i = 0; $i < 900; $i++) {
     if ($id !== null) {
         $json['client_id'] = strlen($id);
     }
-    $rows = DB::table('oauth_clients')->when($id === null, fn ($query) => $query->whereRaw('1 = 0'))->get()
+    $rows = DB::table('oauth_clients')->whereNotIn('id', $before)->get()
         ->map(fn (stdClass $row): array => [
             'owner_type' => $row->owner_type, 'owner_id' => $row->owner_id, 'name' => $row->name, 'secret' => $row->secret,
             'provider' => $row->provider, 'redirect_uris' => $row->redirect_uris, 'grant_types' => $row->grant_types, 'revoked' => $row->revoked,

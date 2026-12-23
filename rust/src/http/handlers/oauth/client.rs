@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::enums::OAuthScope;
 use crate::http::handlers::api_v1::input::{ApiInput, Rule, Validator};
 use crate::rules::is_url;
-use crate::services::oauth::registration::{self, GRANT_TYPES, is_allowed_redirect_uri, is_permitted_redirect_uri};
+use crate::services::oauth::registration::{self, GRANT_TYPES, is_allowed_redirect_uri, leads_off_the_allowlist};
 
 // @parity route:POST /oauth/register
 pub async fn store(mut request: Request) -> laravel::Result<Response> {
@@ -51,19 +51,17 @@ pub async fn store(mut request: Request) -> laravel::Result<Response> {
 
 /// A form's `redirect_uris[0]=…` as the list it is in PHP, where it reads as an object here.
 fn as_php_list(uris: Value) -> Value {
-    let Value::Object(fields) = &uris else {
-        return uris;
-    };
-
-    (0..fields.len())
-        .map(|index| fields.get(&index.to_string()).cloned())
-        .collect::<Option<Vec<_>>>()
-        .map_or_else(|| uris.clone(), Value::Array)
+    match uris {
+        Value::Object(fields) if fields.keys().enumerate().all(|(index, key)| *key == index.to_string()) => {
+            Value::Array(fields.into_iter().map(|(_, uri)| uri).collect())
+        }
+        _ => uris,
+    }
 }
 
 /// The key of the first redirect URI that leads off the allowlist. A lone one counts as a list.
 fn unpermitted_redirect_uri(sent: Option<&Value>) -> Option<String> {
-    let refused = |uri: &Value| uri.as_str().is_some_and(|uri| !is_permitted_redirect_uri(uri));
+    let refused = |uri: &Value| uri.as_str().is_some_and(leads_off_the_allowlist);
 
     match sent? {
         Value::Array(uris) => uris.iter().position(refused).map(|index| index.to_string()),

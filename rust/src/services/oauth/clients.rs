@@ -6,6 +6,7 @@ use laravel::db::{self, FromRow, col};
 use laravel::hash;
 use laravel::str::Uuid;
 use regex::Regex;
+use serde_json::Value;
 
 /// A client that wasn't revoked.
 #[derive(Clone, Debug)]
@@ -45,7 +46,7 @@ impl Client {
             .map(|row| Self {
                 id: row.id,
                 name: row.name,
-                redirect_uris: serde_json::from_str(&row.redirect_uris).unwrap_or_default(),
+                redirect_uris: stored_redirect_uris(&row.redirect_uris),
                 grant_types: serde_json::from_str(&row.grant_types).unwrap_or_default(),
                 secret: row.secret.filter(|secret| !secret.is_empty()),
             }))
@@ -83,6 +84,23 @@ impl Client {
     }
 }
 
+/// A client's `redirect_uris`: a list, or the values of an object, which registering accepts too.
+#[must_use]
+pub fn stored_redirect_uris(column: &str) -> Vec<String> {
+    match serde_json::from_str(column) {
+        Ok(Value::Array(uris)) => texts(uris),
+        Ok(Value::Object(uris)) => texts(uris.into_iter().map(|(_, uri)| uri)),
+        _ => Vec::new(),
+    }
+}
+
+fn texts(values: impl IntoIterator<Item = Value>) -> Vec<String> {
+    values
+        .into_iter()
+        .filter_map(|value| value.as_str().map(str::to_owned))
+        .collect()
+}
+
 static LOOPBACK: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^(?i:http)://([^/?#@]*@)?(127\.0\.0\.1|\[::1\])(?::[0-9]*)?([/?#].*)?$").expect("a valid pattern")
 });
@@ -107,6 +125,15 @@ mod tests {
             grant_types: Vec::new(),
             secret: None,
         }
+    }
+
+    #[test]
+    fn redirect_uris_stored_under_keys_are_read_as_a_list() {
+        let uris = ["https://claude.ai/cb"];
+
+        assert_eq!(stored_redirect_uris(r#"["https:\/\/claude.ai\/cb"]"#), uris);
+        assert_eq!(stored_redirect_uris(r#"{"web":"https:\/\/claude.ai\/cb"}"#), uris);
+        assert!(stored_redirect_uris("").is_empty());
     }
 
     #[test]

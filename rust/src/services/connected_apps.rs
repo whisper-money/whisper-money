@@ -13,6 +13,7 @@ use crate::enums::OAuthScope;
 use crate::http::handlers::translate;
 use crate::models::{User, php_date};
 use crate::services::oauth::DEADLOCK_ATTEMPTS;
+use crate::services::oauth::clients::stored_redirect_uris;
 use crate::support::php_url::PhpUrl;
 
 /// `mcp.verified_apps`: the verified app's name, and the exact hosts it redirects to.
@@ -215,7 +216,7 @@ fn scope_labels(tokens: &[HeldToken]) -> Vec<String> {
 }
 
 fn redirect_uris_of(client: &Client) -> Vec<String> {
-    serde_json::from_str(&client.redirect_uris).unwrap_or_default()
+    stored_redirect_uris(&client.redirect_uris)
 }
 
 /// `VerifiedOAuthApps::nameFor`: the verified app every one of the redirect URIs belongs to.
