@@ -14,6 +14,7 @@
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Env;
+use Sentry\Dsn;
 
 require __DIR__.'/../../../vendor/autoload.php';
 $app = require __DIR__.'/../../../bootstrap/app.php';
@@ -116,7 +117,7 @@ $truthy = fn (mixed $value): ?string => $value ? (string) $value : null;
 // which the cross-check reads as no DSN.
 $dsn = function (mixed $value): ?string {
     try {
-        return $value ? (string) \Sentry\Dsn::createFromString((string) $value) : null;
+        return $value ? (string) Dsn::createFromString((string) $value) : null;
     } catch (Throwable) {
         return null;
     }
