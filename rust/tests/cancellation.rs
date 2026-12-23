@@ -111,7 +111,10 @@ async fn an_offer_taken_meanwhile_is_not_given_twice(_app: Application) -> larav
     .await?;
 
     assert!(!subscriptions::apply_retention_coupon(&user, &subscription).await?);
-    assert_eq!(subscriptions::extend_trial(&user, &mut subscription).await?, None);
+    assert_eq!(
+        subscriptions::extend_trial(&user, &mut subscription, false).await?,
+        None
+    );
     assert!(stripe.sent().is_empty());
 
     Ok(())

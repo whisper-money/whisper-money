@@ -299,13 +299,18 @@ pub fn extended_trial_end(trial_ends_at: Timestamp) -> Timestamp {
 }
 
 /// Gives a trial two more weeks, once per user, ever, and answers its new end, or none when it can't be
-/// extended: `ExtendTrial`. Nothing is prorated: there is nothing to bill until it ends.
+/// extended: `ExtendTrial`. Nothing is prorated: there is nothing to bill until it ends. With
+/// `reactivate`, the same update takes back a cancellation set for the trial's end.
 ///
 /// # Errors
 ///
 /// Fails with a [`StripeError`] when Stripe can't be asked or refuses, which leaves the extension for
 /// the user to take, and when a row can't be read or written.
-pub async fn extend_trial(user: &User, subscription: &mut Subscription) -> laravel::Result<Option<Timestamp>> {
+pub async fn extend_trial(
+    user: &User,
+    subscription: &mut Subscription,
+    reactivate: bool,
+) -> laravel::Result<Option<Timestamp>> {
     let Some(trial_ends_at) = subscription.trial_ends_at.map(extended_trial_end) else {
         return Ok(None);
     };
@@ -322,28 +327,39 @@ pub async fn extend_trial(user: &User, subscription: &mut Subscription) -> larav
         return Ok(None);
     }
 
-    let extended = Stripe::new()
-        .update_subscription(
-            &subscription.stripe_id,
-            &[
-                ("trial_end", &trial_ends_at.as_second().to_string()),
-                ("proration_behavior", "none"),
-            ],
-        )
-        .await;
-    if let Err(error) = extended {
-        update!(User::query().filter(User::id.eq(user.id)) {
-            trial_extended_at: None
+    let trial_end = trial_ends_at.as_second().to_string();
+    let mut changes = vec![("trial_end", trial_end.as_str()), ("proration_behavior", "none")];
+    if reactivate {
+        changes.push(("cancel_at_period_end", "false"));
+    }
+    let extended = match Stripe::new()
+        .update_subscription(&subscription.stripe_id, &changes)
+        .await
+    {
+        Ok(extended) => extended,
+        Err(error) => {
+            update!(User::query().filter(User::id.eq(user.id)) {
+                trial_extended_at: None
+            })
+            .await?;
+
+            return Err(error.into());
+        }
+    };
+
+    if reactivate {
+        update!(subscription {
+            trial_ends_at: trial_ends_at,
+            ends_at: None,
+            stripe_status: required(&extended, "status")?,
         })
         .await?;
-
-        return Err(error.into());
+    } else {
+        update!(subscription {
+            trial_ends_at: trial_ends_at
+        })
+        .await?;
     }
-
-    update!(subscription {
-        trial_ends_at: trial_ends_at
-    })
-    .await?;
 
     Ok(Some(trial_ends_at))
 }

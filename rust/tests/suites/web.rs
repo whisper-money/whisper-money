@@ -121,6 +121,10 @@ mod subscriptions;
 mod system_widgets;
 #[path = "../test_hooks.rs"]
 mod test_hooks;
+#[path = "../trial.rs"]
+mod trial;
+#[path = "../trial_parity.rs"]
+mod trial_parity;
 #[path = "../two_factor_challenge.rs"]
 mod two_factor_challenge;
 #[path = "../two_factor_settings.rs"]

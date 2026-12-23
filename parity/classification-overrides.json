@@ -10715,5 +10715,45 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/error_tracking.rs; sentry-by-php.php; json job SyncBankingConnectionJob",
         "covered_by": "sentry_gets_the_scope_php_gives_each_job"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension from the email > a Stripe failure leaves the cancellation and the extension as they were": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/trial_parity.rs; Stripe refusing or down, with the rows afterwards",
+        "covered_by": "a_trial_about_to_end_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension from the email > extends the trial and takes back the cancellation in one Stripe update": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/trial_parity.rs; the exact update, the message and the rows afterwards",
+        "covered_by": "a_trial_about_to_end_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension from the email > is refused when Stripe shows a discount on the subscription": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/trial_parity.rs; subscriptions with a discount or a pause in Stripe, with the requests sent",
+        "covered_by": "a_trial_about_to_end_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension from the email > is refused when it no longer applies, without reaching Stripe": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/trial_parity.rs; users extended already, paying, not cancelled and seeded, with the requests sent",
+        "covered_by": "a_trial_about_to_end_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension from the email > the page shows the new trial end and the first charge without asking Stripe": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/trial_parity.rs; the page and the requests sent",
+        "covered_by": "a_trial_about_to_end_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension > can also take back a cancellation set for the trial end": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/trial_parity.rs; the exact update and the rows afterwards",
+        "covered_by": "a_trial_about_to_end_does_what_php_does"
+    },
+    "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension from the email > brings a signed-out reader back to the page once signed in": {
+        "class": "in-process",
+        "reason": "compares an address in the session with route(), which names the test's host and not the Rust server's; ported to cargo test",
+        "rust_port": "a_logged_out_reader_of_the_email_lands_back_on_the_extension"
+    },
+    "tests/Feature/Subscriptions/TrialEndingBannerTest.php::a trial at a threshold gets the banner with the first charge Stripe will take": {
+        "class": "in-process",
+        "reason": "warms PHP's in-memory cache with Stripe's invoice, which never reaches the Rust server; ported to cargo test, where the cross-check covers every threshold",
+        "rust_port": "the_banner_reads_the_figures_php_cached"
     }
 }

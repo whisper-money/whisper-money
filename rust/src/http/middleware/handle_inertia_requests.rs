@@ -20,7 +20,7 @@ use crate::models::{Subscription, Transaction, User, UserSetting, php_date};
 use crate::services::achievements::{catalog, challenges};
 use crate::services::ai::gate;
 use crate::services::user_collection_versions::CollectionVersions;
-use crate::services::{notification_feed, subscribed_plan};
+use crate::services::{notification_feed, subscribed_plan, trial_ending_banner};
 use crate::{currencies, features, parity, pricing};
 
 /// The cookie the sidebar's toggle writes (unencrypted, see `src/app.rs`).
@@ -61,8 +61,6 @@ impl inertia::Middleware for HandleInertiaRequests {
             .render()
     }
 
-    /// A guest gets every prop as PHP shares it. For a logged-in user, the trial banner still answers
-    /// as for a user without one, until it is ported.
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user = current_user(request).await?;
         let session = request.session()?;
@@ -136,7 +134,14 @@ impl inertia::Middleware for HandleInertiaRequests {
                     None => Ok(Value::Null),
                 })
             },
-            trialEndingBanner => Value::Null,
+            trialEndingBanner => {
+                // For the app shell only: the subscription screens and onboarding draw none.
+                let reader = user.clone().filter(|user| user.is_onboarded() && !is_subscription_flow);
+                inertia::lazy(async move || match reader {
+                    Some(user) => trial_ending_banner::shown_to(&user).await.map(Value::from),
+                    None => Ok(Value::Null),
+                })
+            },
             aiCategorizationUpsellRate => services.ai_categorization_upsell_rate,
             aiImportMappingEnabled => ai_import_mapping_enabled,
             pricing => pricing(user.as_ref(), &subscriptions),

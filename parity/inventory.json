@@ -5571,8 +5571,8 @@
                     "dismissal_key"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/trial_banner_dismissal.rs:13"
         },
         {
             "id": "form-request:App\\Http\\Requests\\ExportTransactionsRequest",
@@ -5613,8 +5613,8 @@
             "signature": {
                 "rules": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/trial_extension.rs:20"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Forecast\\ForecastItemActionRequest",
@@ -7569,7 +7569,7 @@
                 "renders": 1
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/billing/mod.rs:23"
+            "rust_ref": "rust/src/http/handlers/settings/billing/mod.rs:24"
         },
         {
             "id": "inertia:settings/categories",
@@ -7736,8 +7736,8 @@
                 "dynamic": false,
                 "renders": 1
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/trial_extension.rs:37"
         },
         {
             "id": "inertia:subscription/free-plan",
@@ -16542,7 +16542,7 @@
                 "vendor": null
             },
             "rust_status": "done",
-            "rust_ref": "rust/src/http/handlers/settings/billing/mod.rs:23"
+            "rust_ref": "rust/src/http/handlers/settings/billing/mod.rs:24"
         },
         {
             "id": "route:GET /settings/billing/extend-trial",
@@ -16562,8 +16562,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/trial_extension.rs:37"
         },
         {
             "id": "route:GET /settings/billing/portal",
@@ -20669,8 +20669,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/settings/billing/trial_extension.rs:67"
         },
         {
             "id": "route:POST /settings/billing/pause/resume",
@@ -21128,8 +21128,8 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/trial_banner_dismissal.rs:26"
         },
         {
             "id": "route:POST /two-factor-challenge",

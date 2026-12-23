@@ -7,10 +7,19 @@ use tokio::sync::oneshot;
 /// deploy waits for it too.
 #[middleware]
 pub async fn run_to_the_end(request: Request, next: Next) -> laravel::Result<Response> {
+    finished(next.run(request)).await
+}
+
+/// What `work` answers, finished though whoever waits for it leaves halfway.
+///
+/// # Errors
+///
+/// Fails when the work can't be started or panics.
+pub async fn finished<T: Send + 'static>(work: impl Future<Output = T> + Send + 'static) -> laravel::Result<T> {
     let (answer, answered) = oneshot::channel();
     laravel::task::background(async move {
         // Nobody is left to answer when the browser is gone.
-        let _ = answer.send(next.run(request).await);
+        let _ = answer.send(work.await);
 
         Ok(())
     })?;

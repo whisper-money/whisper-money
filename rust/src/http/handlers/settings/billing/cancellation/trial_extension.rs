@@ -24,7 +24,7 @@ pub async fn store(
             return Ok(no_longer_available());
         }
 
-        let trial_ends_at = match subscriptions::extend_trial(&user, subscription).await {
+        let trial_ends_at = match subscriptions::extend_trial(&user, subscription, false).await {
             Err(error) => return not_updated(error),
             Ok(None) => return Ok(no_longer_available()),
             Ok(Some(trial_ends_at)) => trial_ends_at,

@@ -40,6 +40,7 @@ pub mod subscribe;
 pub mod test_hooks;
 pub mod transaction_sync;
 pub mod transactions;
+pub mod trial_banner_dismissal;
 pub mod uncategorized_prompt;
 pub mod widgets;
 

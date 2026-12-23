@@ -50,11 +50,17 @@ impl fmt::Display for StripeError {
 impl std::error::Error for StripeError {}
 
 impl StripeError {
-    /// Whether Stripe refused the request as made, rather than its key, the card or the pace:
-    /// `InvalidRequestException`.
+    /// Whether Stripe refused the request as made, rather than its key or the card:
+    /// `InvalidRequestException`, which the SDK's `RateLimitException` extends.
     #[must_use]
     pub fn is_invalid_request(&self) -> bool {
-        matches!(self, Self::Api { status: 400 | 404, .. })
+        matches!(
+            self,
+            Self::Api {
+                status: 400 | 404 | 429,
+                ..
+            }
+        )
     }
 
     /// Whether the card was declined, or needs its owner to confirm: `CardException`.

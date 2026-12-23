@@ -6,6 +6,7 @@ pub mod pause;
 pub mod portal;
 pub mod resumption;
 pub mod standard_plan;
+pub mod trial_extension;
 pub mod unpaid_subscription;
 
 use laravel::inertia::{self, props};

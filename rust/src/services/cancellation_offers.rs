@@ -37,6 +37,26 @@ pub async fn cancellable_subscription(user: &User) -> laravel::Result<Option<Sub
     }
 }
 
+/// The user's own `default` subscription when it is a trial set to cancel at its end that may still be
+/// extended: `CanceledTrialExtension`, the opposite of what the cancel flow extends. Only what is stored
+/// here is checked, so the email and the page that offer it never ask Stripe.
+///
+/// # Errors
+///
+/// Fails when the subscription or a setting can't be read.
+pub async fn extendable_canceled_trial(user: &User) -> laravel::Result<Option<Subscription>> {
+    match user.default_subscription().await? {
+        Some(subscription)
+            if subscription.on_grace_period()
+                && !subscription.has_incomplete_payment()
+                && can_extend_trial(user, &subscription).await? =>
+        {
+            Ok(Some(subscription))
+        }
+        _ => Ok(None),
+    }
+}
+
 /// The offers one request makes a user on their subscription, which Stripe is asked about once.
 pub struct CancellationOffers<'a> {
     user: &'a User,

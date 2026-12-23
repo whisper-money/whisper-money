@@ -56735,9 +56735,11 @@
             "mocks",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/trial_parity.rs; the exact update and the rows afterwards"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "a_trial_about_to_end_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension > is given only once per user",
@@ -56840,19 +56842,22 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/trial_parity.rs; Stripe refusing or down, with the rows afterwards"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "a_trial_about_to_end_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension from the email > brings a signed-out reader back to the page once signed in",
         "file": "tests/Feature/SubscriptionCancellationFlowTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: compares an address in the session with route(), which names the test's host and not the Rust server's; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_logged_out_reader_of_the_email_lands_back_on_the_extension"
     },
     {
         "id": "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension from the email > extends the trial and takes back the cancellation in one Stripe update",
@@ -56862,9 +56867,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/trial_parity.rs; the exact update, the message and the rows afterwards"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "a_trial_about_to_end_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension from the email > is refused when Stripe shows a discount on the subscription",
@@ -56873,9 +56880,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/trial_parity.rs; subscriptions with a discount or a pause in Stripe, with the requests sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "a_trial_about_to_end_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension from the email > is refused when it no longer applies, without reaching Stripe",
@@ -56884,9 +56893,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/trial_parity.rs; users extended already, paying, not cancelled and seeded, with the requests sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "a_trial_about_to_end_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionCancellationFlowTest.php::the trial extension from the email > the page says when it no longer applies, and offers to keep the plan while it is set to cancel",
@@ -56906,9 +56917,11 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: rust/tests/trial_parity.rs; the page and the requests sent"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "a_trial_about_to_end_does_what_php_does"
     },
     {
         "id": "tests/Feature/SubscriptionCancellationFlowTest.php::the yearly switch > a card that needs confirming goes to the payment page",
@@ -59097,12 +59110,13 @@
         "id": "tests/Feature/Subscriptions/TrialEndingBannerTest.php::a trial at a threshold gets the banner with the first charge Stripe will take",
         "file": "tests/Feature/Subscriptions/TrialEndingBannerTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: warms PHP's in-memory cache with Stripe's invoice, which never reaches the Rust server; ported to cargo test, where the cross-check covers every threshold"
         ],
-        "rust_port": null
+        "rust_port": "the_banner_reads_the_figures_php_cached"
     },
     {
         "id": "tests/Feature/Subscriptions/TrialEndingBannerTest.php::a trial set to cancel gets the banner without a charge, and nothing is counted for it",

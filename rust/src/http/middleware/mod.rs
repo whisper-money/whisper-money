@@ -14,7 +14,7 @@ pub(crate) mod shared_collections;
 mod shared_queries;
 mod unrouted_paths;
 
-pub use abandoned_requests::run_to_the_end;
+pub use abandoned_requests::{finished, run_to_the_end};
 pub use api_v1::{
     ApiCaller, authenticate_api_request, ensure_api_access, handle_idempotency_key, match_php_api_responses,
     read_json_bodies_as_php, record_api_request, reject_malformed_api_ids, required_ability,
