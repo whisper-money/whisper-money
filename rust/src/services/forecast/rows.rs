@@ -75,6 +75,9 @@ pub struct LineRow {
     pub name: String,
     pub kind: String,
     pub source: String,
+    /// Whether it is the line the user is simulating; an estimated transfer never says.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub simulated: Option<bool>,
     pub anchor_date: Date,
     pub direction: Option<&'static str>,
     pub counterparty_name: Option<String>,
@@ -274,6 +277,7 @@ async fn assemble(
                 enum_value(&item.frequency)
             },
             source: enum_value(&item.source),
+            simulated: Some(line.simulated),
             anchor_date: item.anchor_date,
             direction: is_transfer.then_some(if incoming { "in" } else { "out" }),
             counterparty_name: if is_transfer {
@@ -747,6 +751,7 @@ fn transfer_row(estimates: &[&TransferEstimate], side: Uuid, current_month: &str
         name: first.to_account_name.clone(),
         kind: "transfer".to_owned(),
         source: "estimate".to_owned(),
+        simulated: None,
         anchor_date: usual.date,
         direction: Some(if incoming { "in" } else { "out" }),
         counterparty_name: Some(if incoming || all_accounts {

@@ -6,19 +6,17 @@
 
 use laravel::prelude::*;
 use laravel::str::Uuid;
-use laravel::time::civil::Date;
 use laravel::validation::invalid;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use super::scope::{self, MAX_AMOUNT};
-use crate::enums::ForecastFrequency;
 use crate::http::handlers::{php_boolean, translate};
 use crate::http::redirects::back;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, ForecastItem, User};
 use crate::rules::RawInput;
 use crate::services::forecast::calendar::{month_key, on_day};
-use crate::services::forecast::item_writer::{self, NewForecastLine};
+use crate::services::forecast::item_writer::{self, ItemEdit, NewForecastLine};
 use crate::services::forecast::occurrences::{self, ExpandableItem};
 use crate::services::forecast::{drift, edit_window};
 
@@ -33,115 +31,105 @@ const ANY_FREQUENCY: [&str; 7] = [
 ];
 const ONE_TIME_OR_YEARLY: [&str; 2] = ["once", "yearly"];
 
+/// The fields that describe a line, and a change to one: what a simulation holds.
+const LINE_FIELDS: [&str; 9] = [
+    "type",
+    "name",
+    "account_id",
+    "destination_account_id",
+    "category_id",
+    "amount",
+    "date",
+    "frequency",
+    "ends_on",
+];
+const CHANGE_FIELDS: [&str; 5] = ["scope", "occurrence_date", "amount", "frequency", "day"];
+
+/// The fields of the body named, those it has (`$this->safe()->only()`).
+fn only(body: &Value, names: &[&str]) -> Map<String, Value> {
+    names
+        .iter()
+        .filter_map(|name| Some(((*name).to_owned(), body.get(*name)?.clone())))
+        .collect()
+}
+
 /// `StoreForecastItemRequest`: a concrete line the user adds: a one-off or yearly charge or income,
 /// or a transfer to another of their accounts or out of the app. What repeats every month or so is
 /// already in its category's estimate, so only a transfer takes those repetitions. The amount comes
 /// positive; its sign follows from the type. It starts today or later, and without Pro within the
 /// next month.
 // @parity form-request:App\Http\Requests\Forecast\StoreForecastItemRequest
-async fn validated_new_line(user: &User, space_id: Uuid, body: &Value) -> laravel::Result<NewForecastLine> {
+///
+/// Answers the fields that describe the line, as validated (`lineFields()`).
+pub async fn validated_line_fields(user: &User, space_id: Uuid, body: &Value) -> laravel::Result<Map<String, Value>> {
     let included = scope::included_accounts(user.id, space_id).await?;
     let is_transfer = body.get("type").and_then(Value::as_str) == Some("transfer");
     let mut input = RawInput::default();
 
-    let kind = input
-        .required("type", body.get("type"))
-        .and_then(|value| input.one_of("type", value, &["expense", "income", "transfer"]));
-    let name = match scope::nullable(body, "name") {
-        Some(name) => input.text("name", name, 255),
-        None if !is_transfer => {
-            input.reject("name", "The name field is required unless type is in transfer.");
-            None
-        }
-        None => None,
-    };
-    let account_id = input
-        .required("account_id", body.get("account_id"))
-        .and_then(|value| scope::account(&mut input, "account_id", value, &included));
-    let destination = scope::nullable(body, "destination_account_id").and_then(|value| {
+    if let Some(kind) = input.required("type", body.get("type")) {
+        input.one_of("type", kind, &["expense", "income", "transfer"]);
+    }
+    if let Some(name) = scope::nullable(body, "name") {
+        input.text("name", name, 255);
+    } else if !is_transfer {
+        input.reject("name", "The name field is required unless type is in transfer.");
+    }
+    if let Some(account) = input.required("account_id", body.get("account_id")) {
+        scope::account(&mut input, "account_id", account, &included);
+    }
+    if let Some(destination) = scope::nullable(body, "destination_account_id") {
         if !is_transfer {
             input.reject(
                 "destination_account_id",
                 "The destination account id field is prohibited unless type is in transfer.",
             );
-            None
-        } else if value.as_str().is_some() && value == &body["account_id"] {
+        } else if destination.is_string() && destination == &body["account_id"] {
             input.reject(
                 "destination_account_id",
                 "The destination account id field and account id must be different.",
             );
-            None
         } else {
-            scope::account(&mut input, "destination_account_id", value, &included)
+            scope::account(&mut input, "destination_account_id", destination, &included);
         }
-    });
+    }
     let external = body.get("destination_external").map(|value| {
         input.boolean("destination_external", value);
         php_boolean(value)
     });
-    let category_id = scope::nullable(body, "category_id").and_then(|value| {
-        let Some(id) = value.as_str() else {
-            input.reject("category_id", "The category id field must be a string.");
-            return None;
-        };
-        Some((id.to_owned(), is_transfer))
-    });
-    let category_id = match category_id {
-        Some((_, true)) => {
-            input.reject(
+    if let Some(category) = scope::nullable(body, "category_id") {
+        match category.as_str() {
+            None => input.reject("category_id", "The category id field must be a string."),
+            Some(_) if is_transfer => input.reject(
                 "category_id",
                 "The category id field is prohibited when type is transfer.",
-            );
-            None
-        }
-        Some((id, false)) => {
-            if scope::owns_category(user.id, &id, false).await? {
-                id.parse::<Uuid>().ok()
-            } else {
+            ),
+            Some(id) if !scope::owns_category(user.id, id, false).await? => {
                 input.reject("category_id", "The selected category id is invalid.");
-                None
             }
+            Some(_) => {}
         }
-        None => None,
-    };
-    let amount = input
-        .required("amount", body.get("amount"))
-        .and_then(|value| scope::integer_between(&mut input, "amount", value, 1, MAX_AMOUNT));
+    }
+    if let Some(amount) = input.required("amount", body.get("amount")) {
+        scope::integer_between(&mut input, "amount", amount, 1, MAX_AMOUNT);
+    }
     let date = input.day("date", body.get("date"));
-    let frequency = input.required("frequency", body.get("frequency")).and_then(|value| {
+    if let Some(frequency) = input.required("frequency", body.get("frequency")) {
         let choices: &[&str] = if is_transfer {
             &ANY_FREQUENCY
         } else {
             &ONE_TIME_OR_YEARLY
         };
-        scope::choice::<ForecastFrequency>(&mut input, "frequency", value, choices)
-    });
-    let ends_on = scope::nullable(body, "ends_on").and_then(|value| {
-        let ends_on = input.day("ends_on", Some(value))?;
-        if date.is_some_and(|date| ends_on < date) {
-            input.reject("ends_on", "The ends on field must be a date after or equal to date.");
-            return None;
-        }
-
-        Some(ends_on)
-    });
-    let line = (|| {
-        let amount = amount?;
-        Some(NewForecastLine {
-            ends_on,
-            category_id,
-            destination_account_id: destination,
-            destination_external: kind? == "transfer" && destination.is_none(),
-            ..NewForecastLine::new(
-                account_id?,
-                name.map_or_else(String::new, |name| name.trim().to_owned()),
-                if kind? == "income" { amount } else { -amount },
-                frequency?,
-                date?,
-            )
-        })
-    })();
-    let mut line = input.validated(line)?;
+        input.one_of("frequency", frequency, choices);
+    }
+    if let Some(ends_on) = scope::nullable(body, "ends_on")
+        && let Some(ends_on) = input.day("ends_on", Some(ends_on))
+        && date.is_some_and(|date| ends_on < date)
+    {
+        input.reject("ends_on", "The ends on field must be a date after or equal to date.");
+    }
+    input.validated(Some(()))?;
+    let fields = only(body, &LINE_FIELDS);
+    let line = NewForecastLine::from_input(&fields)?;
 
     // `after()`: all three checks run, whatever the first finds.
     let mut late = RawInput::default();
@@ -163,25 +151,33 @@ async fn validated_new_line(user: &User, space_id: Uuid, body: &Value) -> larave
         );
     }
     late.validated(Some(()))?;
-    // PHP's `trim($name) ?: __('Transfer')`: "0" is as empty as "".
-    if line.name.is_empty() || line.name == "0" {
-        line.name = translate("Transfer");
-    }
 
-    Ok(line)
+    Ok(fields)
 }
 
-/// Whether the two accounts hold the same currency.
+/// Whether the two accounts hold the same currency, whichever case each is stored in: PHP counts
+/// them in SQL, where the collation ignores it.
 async fn same_currency(account_id: Uuid, destination_id: Uuid) -> laravel::Result<bool> {
     let accounts = Account::query()
         .filter(Account::id.is_in(vec![account_id, destination_id]) & Account::not_deleted())
         .get()
         .await?;
-    let mut currencies: Vec<&str> = accounts.iter().map(|account| account.currency_code.as_str()).collect();
+    let mut currencies: Vec<String> = accounts
+        .iter()
+        .map(|account| account.currency_code.to_ascii_uppercase())
+        .collect();
     currencies.sort_unstable();
     currencies.dedup();
 
     Ok(currencies.len() == 1)
+}
+
+/// Checks and adds the line the body describes.
+pub async fn add_line(user: &User, space_id: Uuid, body: &Value) -> laravel::Result<()> {
+    let fields = validated_line_fields(user, space_id, body).await?;
+    item_writer::create(user, space_id, NewForecastLine::from_input(&fields)?).await?;
+
+    Ok(())
 }
 
 /// Adds a one-off or yearly line, or a transfer.
@@ -189,43 +185,39 @@ async fn same_currency(account_id: Uuid, destination_id: Uuid) -> laravel::Resul
 pub async fn store(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let body = scope::body(&request)?;
     let space_id = user.active_space().await?.id;
-    let line = validated_new_line(&user, space_id, &body).await?;
-    item_writer::create(&user, space_id, line).await?;
+    add_line(&user, space_id, &body).await?;
 
     Ok(back(&request))
 }
 
-/// What `UpdateForecastItemRequest` reads of a change to one occurrence of a line ("only this
-/// month") or to it and every one after it ("from this month on"). `occurrence_date` is the date
-/// the schedule gives the occurrence. The amount comes positive and keeps the line's sign; a new
-/// repetition only applies from here on.
-struct ItemChange {
-    from_here: bool,
-    occurrence_date: Date,
-    amount: Option<i64>,
-    frequency: Option<ForecastFrequency>,
-    day: Option<i8>,
-}
-
+/// `UpdateForecastItemRequest`: a change to one occurrence of a line ("only this month") or to it
+/// and every one after it ("from this month on"). `occurrence_date` is the date the schedule gives
+/// the occurrence. The amount comes positive and keeps the line's sign; a new repetition only
+/// applies from here on. Answers the fields that describe the change (`editFields()`).
 // @parity form-request:App\Http\Requests\Forecast\UpdateForecastItemRequest
-async fn validated_change(user: &User, item: &ForecastItem, body: &Value) -> laravel::Result<ItemChange> {
+pub async fn validated_change_fields(
+    user: &User,
+    item: &ForecastItem,
+    body: &Value,
+) -> laravel::Result<Map<String, Value>> {
     let mut input = RawInput::default();
     let scope_of = input
         .required("scope", body.get("scope"))
         .and_then(|value| input.one_of("scope", value, &["occurrence", "from_here"]));
     let occurrence_date = input.day("occurrence_date", body.get("occurrence_date"));
-    let amount = scope::nullable(body, "amount")
-        .and_then(|value| scope::integer_between(&mut input, "amount", value, 1, MAX_AMOUNT));
-    let frequency = scope::nullable(body, "frequency").and_then(|value| {
-        if scope_of != Some("from_here") {
+    if let Some(amount) = scope::nullable(body, "amount") {
+        scope::integer_between(&mut input, "amount", amount, 1, MAX_AMOUNT);
+    }
+    if let Some(frequency) = scope::nullable(body, "frequency") {
+        if scope_of == Some("from_here") {
+            input.one_of("frequency", frequency, &ANY_FREQUENCY);
+        } else {
             input.reject(
                 "frequency",
                 "The frequency field is prohibited unless scope is in from_here.",
             );
-            return None;
         }
-        scope::choice::<ForecastFrequency>(&mut input, "frequency", value, &ANY_FREQUENCY)
-    });
+    }
     let day = scope::nullable(body, "day").and_then(|value| {
         let day = input.integer("day", Some(value))?;
         if !(1..=31).contains(&day) {
@@ -235,30 +227,29 @@ async fn validated_change(user: &User, item: &ForecastItem, body: &Value) -> lar
 
         i8::try_from(day).ok()
     });
-    let change = input.validated(
-        scope_of
-            .zip(occurrence_date)
-            .map(|(scope_of, occurrence_date)| ItemChange {
-                from_here: scope_of == "from_here",
-                occurrence_date,
-                amount,
-                frequency,
-                day,
-            }),
-    )?;
+    let occurrence_date = input.validated(occurrence_date)?;
 
     let schedule = ExpandableItem::load(item.id).await?.without_overrides();
-    let on_schedule = !occurrences::expand([&schedule], change.occurrence_date, change.occurrence_date).is_empty();
-    if !on_schedule || !edit_window::allows_occurrence(user, item.id, change.occurrence_date).await? {
+    let on_schedule = !occurrences::expand([&schedule], occurrence_date, occurrence_date).is_empty();
+    if !on_schedule || !edit_window::allows_occurrence(user, item.id, occurrence_date).await? {
         invalid!(occurrence_date => translate("This month can no longer be changed."));
     }
-    if let Some(day) = change.day
-        && !edit_window::allows_new_date(user, on_day(change.occurrence_date, day)).await?
+    if let Some(day) = day
+        && !edit_window::allows_new_date(user, on_day(occurrence_date, day)).await?
     {
         invalid!(day => translate("Choose a day from today within the months you can plan."));
     }
 
-    Ok(change)
+    Ok(only(body, &CHANGE_FIELDS))
+}
+
+/// Checks and stores the change to the line the body describes.
+pub async fn change_line(user: &User, item: ForecastItem, body: &Value) -> laravel::Result<()> {
+    let fields = validated_change_fields(user, &item, body).await?;
+    let edit = ItemEdit::from_input(&ExpandableItem::load(item.id).await?, &fields)?;
+    item_writer::change(user, item, &edit).await?;
+
+    Ok(())
 }
 
 /// Changes one occurrence of a line, or it and every one after it.
@@ -270,34 +261,7 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     let space_id = user.active_space().await?.id;
     scope::editable_item(&user, space_id, &item).await?;
-    let body = scope::body(&request)?;
-    let change = validated_change(&user, &item, &body).await?;
-    let amount = match change.amount {
-        // The amount comes positive and keeps the sign of the line on that occurrence.
-        Some(amount) => {
-            let income = item_writer::amount_on(item.id, change.occurrence_date)
-                .await?
-                .unwrap_or(0)
-                > 0;
-            Some(if income { amount } else { -amount })
-        }
-        None => None,
-    };
-
-    if change.from_here {
-        item_writer::change_from_here(
-            &user,
-            item,
-            change.occurrence_date,
-            amount,
-            change.frequency,
-            change.day,
-        )
-        .await?;
-    } else {
-        let moved_to = change.day.map(|day| on_day(change.occurrence_date, day));
-        item_writer::change_occurrence(&item, change.occurrence_date, amount, moved_to).await?;
-    }
+    change_line(&user, item, &scope::body(&request)?).await?;
 
     Ok(back(&request))
 }
@@ -334,7 +298,14 @@ pub async fn accept_drift(
     if !edit_window::allows_month(&user, &month_key(from)).await? {
         invalid!(drift => nothing());
     }
-    item_writer::change_from_here(&user, item, from, Some(suggestion.amount), None, None).await?;
+    let edit = ItemEdit {
+        from_here: true,
+        occurrence_date: from,
+        amount: Some(suggestion.amount),
+        frequency: None,
+        day: None,
+    };
+    item_writer::change(&user, item, &edit).await?;
 
     Ok(back(&request))
 }

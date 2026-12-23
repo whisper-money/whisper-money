@@ -56,27 +56,67 @@ impl Converter {
     }
 }
 
+/// The context's accounts added up, with what they were converted with.
+struct Total {
+    months: Vec<ProjectedMonth>,
+    converted: ProjectionInput,
+    /// The currency of each account counted, by its id.
+    currencies: HashMap<Uuid, String>,
+    unconverted: Vec<String>,
+    converter: Converter,
+}
+
+impl Total {
+    async fn of(context: &ForecastContext) -> laravel::Result<Self> {
+        let mut converter = Converter {
+            user_currency: context.user_currency.clone(),
+            today: context.today,
+            rates: ExchangeRates::default(),
+        };
+        let unconverted = unconverted(context, &mut converter.rates).await?;
+        let currencies: HashMap<Uuid, String> = context
+            .included
+            .iter()
+            .filter(|account| !unconverted.contains(&account.currency_code))
+            .map(|account| (account.id, account.currency_code.clone()))
+            .collect();
+        let converted = converted(&context.plan.input, &currencies, &mut converter).await?;
+        let mut months = project(&converted).total;
+        months.truncate(context.visible_count);
+
+        Ok(Self {
+            months,
+            converted,
+            currencies,
+            unconverted,
+            converter,
+        })
+    }
+}
+
+/// The total of the context's accounts over the months shown, in the user's currency (`total()`).
+/// Empty when no account's currency has a rate today.
+///
+/// # Errors
+///
+/// Fails when the rates can't be read.
+pub async fn total(context: &ForecastContext) -> laravel::Result<Vec<ProjectedMonth>> {
+    Ok(Total::of(context).await?.months)
+}
+
 /// The view of the context's accounts together.
 ///
 /// # Errors
 ///
 /// Fails when the rates, the history or the plan's rows can't be read.
 pub async fn present(context: &ForecastContext) -> laravel::Result<Value> {
-    let mut converter = Converter {
-        user_currency: context.user_currency.clone(),
-        today: context.today,
-        rates: ExchangeRates::default(),
-    };
-    let unconverted = unconverted(context, &mut converter.rates).await?;
-    let currencies: HashMap<Uuid, String> = context
-        .included
-        .iter()
-        .filter(|account| !unconverted.contains(&account.currency_code))
-        .map(|account| (account.id, account.currency_code.clone()))
-        .collect();
-    let converted = converted(&context.plan.input, &currencies, &mut converter).await?;
-    let mut total = project(&converted).total;
-    total.truncate(context.visible_count);
+    let Total {
+        months: total,
+        converted,
+        currencies,
+        unconverted,
+        mut converter,
+    } = Total::of(context).await?;
     let months: Vec<String> = total.iter().map(|month| month.month.clone()).collect();
     let until = horizon_end(
         context.today,

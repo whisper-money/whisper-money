@@ -187,6 +187,33 @@ pub async fn balance_trends(accounts: &[Account], start: Date) -> laravel::Resul
 pub struct PlanItem {
     pub item: ForecastItem,
     pub expandable: ExpandableItem,
+    /// Whether it is as the user is simulating it, not as it is stored.
+    pub simulated: bool,
+}
+
+impl PlanItem {
+    /// A stored line whose versions, by date, and overrides are loaded.
+    #[must_use]
+    pub fn stored(item: ForecastItem) -> Self {
+        Self {
+            expandable: ExpandableItem::from_model(&item),
+            item,
+            simulated: false,
+        }
+    }
+
+    /// A stored line, reading its versions and overrides.
+    ///
+    /// # Errors
+    ///
+    /// Fails when they can't be read.
+    pub async fn load(item: ForecastItem) -> laravel::Result<Self> {
+        Ok(Self {
+            expandable: ExpandableItem::load(item.id).await?,
+            item,
+            simulated: false,
+        })
+    }
 }
 
 /// What the forecast is worked out from (`Data\ForecastPlan`): the projector's input, the
@@ -239,11 +266,40 @@ pub async fn build(
     horizon_months: i32,
     start: Date,
 ) -> laravel::Result<ForecastPlan> {
+    build_simulating(user, space_id, account_ids, horizon_months, start, &[]).await
+}
+
+/// [`build`] with the lines as what the user is simulating leaves them: worked out as if they were
+/// stored, in place of the stored ones with the same id, while their account is still in the
+/// forecast.
+///
+/// # Errors
+///
+/// Fails when anything the plan reads can't be read.
+///
+/// # Panics
+///
+/// When `horizon_months` is below 1.
+pub async fn build_simulating(
+    user: &User,
+    space_id: Uuid,
+    account_ids: Option<&[Uuid]>,
+    horizon_months: i32,
+    start: Date,
+    simulated: &[PlanItem],
+) -> laravel::Result<ForecastPlan> {
     assert!(horizon_months >= 1, "a forecast spans at least one month");
     let settings = settings(user.id, space_id).await?;
     let included = included(user.id, space_id, &settings).await?;
     let included_ids: Vec<Uuid> = included.iter().map(|account| account.id).collect();
-    let items = items(user.id, space_id, &included_ids).await?;
+    let mut items = items(user.id, space_id, &included_ids).await?;
+    items.retain(|line| simulated.iter().all(|simulated| simulated.item.id != line.item.id));
+    items.extend(
+        simulated
+            .iter()
+            .filter(|line| included_ids.contains(&line.item.account_id))
+            .cloned(),
+    );
     let expandables: Vec<&ExpandableItem> = items.iter().map(|line| &line.expandable).collect();
     let occurrences = expand(expandables, start, horizon_end(start, horizon_months));
     let item_categories: HashMap<String, Option<Uuid>> = items
@@ -327,13 +383,7 @@ async fn items(user_id: Uuid, space_id: Uuid, account_ids: &[Uuid]) -> laravel::
         .get()
         .await?;
 
-    Ok(items
-        .into_iter()
-        .map(|item| PlanItem {
-            expandable: ExpandableItem::from_model(&item),
-            item,
-        })
-        .collect())
+    Ok(items.into_iter().map(PlanItem::stored).collect())
 }
 
 /// Each selected account from its balance at the start of `start`, with its rate, wanted minimum

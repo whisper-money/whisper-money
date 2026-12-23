@@ -14,16 +14,17 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::enums::{AccountType, ForecastAlertLevel};
-use crate::models::{Account, User};
+use crate::models::{Account, ForecastItem, User};
 use crate::services::forecast::accounts::is_projection_only;
 use crate::services::forecast::alerts;
 use crate::services::forecast::all_accounts;
 use crate::services::forecast::calendar::{horizon_end, month_key};
 use crate::services::forecast::context::{ForecastContext, PAST_MONTHS, extend, lowest_point, period_end};
 use crate::services::forecast::past;
-use crate::services::forecast::plan::{self, ForecastPlan};
+use crate::services::forecast::plan::{self, ForecastPlan, PlanItem};
 use crate::services::forecast::projector::ProjectedMonth;
 use crate::services::forecast::rows;
+use crate::services::forecast::simulation_verdict::{self, Verdict};
 use crate::services::forecast::trend::BalanceTrend;
 
 /// The `account` query value of the view of every account together.
@@ -42,11 +43,13 @@ enum Scope {
     All,
 }
 
-/// The page's `forecast` and `projectionInput` props.
+/// The page's `forecast`, `projectionInput` and `simulation` props.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ForecastPage {
     pub forecast: Value,
     pub projection_input: Option<Value>,
+    /// What the line being simulated does, if any.
+    pub simulation: Option<Value>,
 }
 
 /// One pill per account, marked when it has a problem.
@@ -72,6 +75,11 @@ pub struct MonthColumn {
 /// The page of `account` (`None` opens the day-to-day money; [`ALL_ACCOUNTS`] and [`MY_ACCOUNTS`]
 /// show several accounts together) over the month in progress and `horizon` more.
 ///
+/// With a simulation (the lines as it leaves them: the new one, or the one changed first) the whole
+/// page is worked out with them, and `simulation` compares each account it moves with and without
+/// it, says whether it improves the user's money and, when the view shows it, gives the line the
+/// chart draws without it (`baseline`).
+///
 /// # Errors
 ///
 /// Fails with a 404 when the account is not one the forecast includes, or when anything the page
@@ -81,6 +89,7 @@ pub async fn present(
     space_id: Uuid,
     account: Option<&str>,
     horizon: i32,
+    simulated: &[PlanItem],
 ) -> laravel::Result<ForecastPage> {
     let today = user.local_today();
     let is_pro = user.has_pro_plan().await?;
@@ -109,11 +118,19 @@ pub async fn present(
         return Ok(ForecastPage {
             forecast,
             projection_input: None,
+            simulation: None,
         });
     }
 
     let first_id = included[0].id;
-    let context = ForecastContext::build(user, space_id, today, included.clone(), horizon, is_pro).await?;
+    let context = ForecastContext::build(user, space_id, today, included.clone(), horizon, is_pro, simulated).await?;
+    let simulation = match simulated.first() {
+        Some(line) => {
+            let without = ForecastContext::build(user, space_id, today, included.clone(), horizon, is_pro, &[]).await?;
+            Some(Simulation::of(without, &context, &line.item).await?)
+        }
+        None => None,
+    };
 
     if scope != Scope::Account {
         let shown = if scope == Scope::Mine {
@@ -131,9 +148,14 @@ pub async fn present(
             }),
         );
         extend(&mut forecast, all_accounts::present(&shown).await?);
+        let simulation = match simulation {
+            Some(simulation) => Some(simulation.over_total(&shown).await?),
+            None => None,
+        };
 
         return Ok(ForecastPage {
             forecast,
+            simulation,
             projection_input: Some(projection_input(&context.plan, None, today, context.visible_count)),
         });
     }
@@ -178,6 +200,7 @@ pub async fn present(
 
     Ok(ForecastPage {
         forecast,
+        simulation: simulation.map(|simulation| simulation.over_account(selected.id)),
         projection_input: Some(projection_input(
             &context.plan,
             Some(selected.id),
@@ -185,6 +208,88 @@ pub async fn present(
             context.visible_count,
         )),
     })
+}
+
+/// What the simulated line does to each account it moves (the one it leaves and, for a transfer
+/// between the user's accounts, the one it reaches), month by month (`simulation()`).
+struct Simulation {
+    without: ForecastContext,
+    moved: Vec<Uuid>,
+    accounts: Vec<Value>,
+    verdict: Verdict,
+}
+
+impl Simulation {
+    async fn of(without: ForecastContext, with: &ForecastContext, line: &ForecastItem) -> laravel::Result<Self> {
+        let verdict = simulation_verdict::judge(&without, with, line).await?;
+        let mut moved = Vec::new();
+        let mut accounts = Vec::new();
+        for (id, role) in [(Some(line.account_id), "from"), (line.destination_account_id, "to")] {
+            let Some(account) = with.included.iter().find(|account| Some(account.id) == id) else {
+                continue;
+            };
+            let months = without
+                .visible_months(account.id)
+                .iter()
+                .zip(with.visible_months(account.id));
+            moved.push(account.id);
+            accounts.push(json!({
+                "id": account.id,
+                "name": account.name,
+                "currencyCode": account.currency_code,
+                "role": role,
+                "threshold": with.threshold(account.id),
+                "months": months.map(|(before, after)| json!({
+                    "month": after.month,
+                    "before": before.close,
+                    "after": after.close,
+                    "beforeMin": before.min,
+                    "afterMin": after.min,
+                })).collect::<Vec<_>>(),
+            }));
+        }
+
+        Ok(Self {
+            without,
+            moved,
+            accounts,
+            verdict,
+        })
+    }
+
+    /// With the close of the account shown without the line, when the line moves it.
+    fn over_account(self, id: Uuid) -> Value {
+        let baseline = self
+            .moved
+            .contains(&id)
+            .then(|| baseline_of(self.without.visible_months(id)));
+
+        self.with_baseline(baseline)
+    }
+
+    /// With the total of the accounts the view counts without the line, when it moves any of them.
+    async fn over_total(self, shown: &ForecastContext) -> laravel::Result<Value> {
+        let is_shown = shown.included.iter().any(|account| self.moved.contains(&account.id));
+        let baseline = if is_shown {
+            let without = self.without.narrowed_to(shown.included.clone());
+            Some(baseline_of(&all_accounts::total(&without).await?))
+        } else {
+            None
+        };
+
+        Ok(self.with_baseline(baseline))
+    }
+
+    fn with_baseline(self, baseline: Option<Value>) -> Value {
+        json!({ "accounts": self.accounts, "verdict": self.verdict, "baseline": baseline })
+    }
+}
+
+fn baseline_of(months: &[ProjectedMonth]) -> Value {
+    months
+        .iter()
+        .map(|month| json!({ "month": month.month, "close": month.close }))
+        .collect()
 }
 
 /// The forecast for readers without the page (`overview`): what the MCP's `get_forecast` answers
@@ -227,7 +332,7 @@ pub async fn overview(
     let context = if accounts.is_empty() {
         None
     } else {
-        Some(ForecastContext::build(user, space_id, today, included, horizon, is_pro).await?)
+        Some(ForecastContext::build(user, space_id, today, included, horizon, is_pro, &[]).await?)
     };
     let all = match &context {
         Some(context) if account.is_none() => Some(all_accounts::present(context).await?),

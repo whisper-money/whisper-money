@@ -37,6 +37,8 @@ pub mod rest_of_month;
 pub mod review;
 pub mod review_confirmation;
 pub mod rows;
+pub mod simulation;
+pub mod simulation_verdict;
 pub mod snapshots;
 pub mod spike_answers;
 pub mod spike_detector;
