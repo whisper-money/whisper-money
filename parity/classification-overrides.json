@@ -9690,5 +9690,10 @@
         "class": "in-process",
         "reason": "warms PHP's in-memory cache with Stripe's price map, which never reaches the Rust server; ported to cargo test",
         "rust_port": "a_latam_subscriber_cannot_reauthorize_reconnect_or_sync_a_bank"
+    },
+    "tests/Feature/Mcp/McpOAuthTest.php::it runs the whole authorization server on the configured dedicated host": {
+        "class": "in-process",
+        "reason": "ported to cargo test: the PHP test reads the documents from a second host, which only an in-process request can; the port compares them whole with PHP's",
+        "rust_port": "the_configured_authorization_server_is_the_issuer"
     }
 }

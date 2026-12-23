@@ -35441,11 +35441,12 @@
         "id": "tests/Feature/Mcp/McpOAuthTest.php::it runs the whole authorization server on the configured dedicated host",
         "file": "tests/Feature/Mcp/McpOAuthTest.php",
         "suite": "Feature",
-        "class": "portable",
+        "class": "in-process",
         "reasons": [
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test: the PHP test reads the documents from a second host, which only an in-process request can; the port compares them whole with PHP's"
         ],
-        "rust_port": null
+        "rust_port": "the_configured_authorization_server_is_the_issuer"
     },
     {
         "id": "tests/Feature/Mcp/McpOAuthTest.php::it serves authorization server metadata advertising PKCE and both OAuth scopes",

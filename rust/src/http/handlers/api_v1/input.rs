@@ -653,6 +653,16 @@ impl<'a> Validator<'a> {
         self.errors.is_empty()
     }
 
+    /// The first message of a field whose name starts so (`$validator->errors()->first('field*')`).
+    #[must_use]
+    pub fn first_error(&self, prefix: &str) -> Option<&str> {
+        self.errors
+            .iter()
+            .find(|(field, _)| field.starts_with(prefix))
+            .and_then(|(_, messages)| messages.first())
+            .map(String::as_str)
+    }
+
     /// The `422` when anything failed.
     ///
     /// # Errors
