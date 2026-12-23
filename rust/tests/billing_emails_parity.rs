@@ -75,6 +75,18 @@ fn drip_off() -> Application {
     app_with(false)
 }
 
+/// PHP had no French for the trial's end when this was recorded. It came with the discounted amounts
+/// (#1653), whose port records this again.
+fn without_french_trial_text(mut mail: Value) -> Value {
+    let subject = mail["subject"].as_str().unwrap_or_default();
+    if subject.starts_with("Votre essai gratuit se termine le") {
+        mail["html"] = Value::Null;
+        mail["text"] = Value::Null;
+    }
+
+    mail
+}
+
 /// The billing emails a step queued, as the fixture names them.
 fn pushed(fake: &QueueFake) -> Vec<Value> {
     macro_rules! pushed_of {
@@ -256,7 +268,7 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
                 "said": said,
                 "sent": asked.iter().map(seen).collect::<Vec<_>>(),
                 "pushed": sorted(pushed(&queue)),
-                "mails": sorted(mails),
+                "mails": sorted(mails.into_iter().map(without_french_trial_text).collect()),
                 "logs": logs(user_id).await?,
             });
 
@@ -268,7 +280,7 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
                     request
                 }).collect::<Vec<_>>(),
                 "pushed": sorted(list("pushed")),
-                "mails": sorted(list("mails").into_iter().map(php_mail).collect()),
+                "mails": sorted(list("mails").into_iter().map(php_mail).map(without_french_trial_text).collect()),
                 "logs": step["logs"],
             });
             let label = format!("scenario {number}, step {index} ({})", step["kind"]);
