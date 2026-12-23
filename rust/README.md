@@ -5,13 +5,8 @@ The future backend of Whisper Money, built with [Laravel for Rust](https://larav
 `v1.0.0`, once the parity scorecard says it does everything the PHP app does. Until then the PHP
 app is the reference: same MySQL database, same React frontend.
 
-It implements little yet: `/up`, two Inertia pages (`/privacy`, `/terms`) with the props the PHP
-app shares with every page (`HandleInertiaRequests`) and the `web` middleware around them, signing
-in, out and up ([Signing in](#signing-in)), creating, editing and deleting accounts and banks from
-settings, the session-authenticated balance API (`/api/accounts/{account}/balances…`), the
-accounts page behind the app's own middleware (`auth`, `verified`, `onboarded`, `subscribed`), the
-credit card, loan and property details of an account with the balance history they draw, the
-currency conversions ([Exchange rates](#exchange-rates)), and the test hooks below.
+It implements everything the PHP app does but a few one-off and development commands; how production
+moves to it is in [Cutover](#cutover).
 What it implements is tracked with [parity markers](#parity-markers).
 
 ## How it fits in the repository
@@ -83,9 +78,6 @@ login and register responses, and the `auth`, `guest` and `throttle:login` middl
 (`src/http/middleware/auth.rs`). A user with confirmed two-factor authentication isn't signed
 in: `login.id` and `login.remember` go in the session and the login redirects to
 `/two-factor-challenge`, as Fortify does ([Two-factor authentication](#two-factor-authentication)).
-Password reset, email verification and password confirmation come next.
-Until the pages behind them are ported, signing in, up or out ends on the 404 fallback
-(`/dashboard`, `/onboarding`, `/`): don't cut over before they are.
 
 What carries over from PHP and what doesn't, for the cutover:
 
@@ -93,7 +85,7 @@ What carries over from PHP and what doesn't, for the cutover:
   (`tests/hashing.rs`).
 - **Sessions don't.** PHP keeps them PHP-serialized in its session store (`SESSION_DRIVER`,
   `database` in production) under `login_web_<sha1>`; Laravel for Rust keeps its own JSON
-  session (`_auth.web`) under the same cookie name.
+  session (`_auth.web`), in a cookie of another name.
   Neither reads the other's.
 - **Remember-me cookies don't either.** PHP's is `remember_web_<sha1>` holding
   `id|token|password hash`; Laravel for Rust's is `remember_web` holding JSON with a signature.
@@ -169,7 +161,7 @@ tools. The instructions the assistant reads are `resources/mcp/instructions.md`,
 
 Every tool is ported, and so is the `ui://whisper-money/widget-preview` resource, the page chat
 clients draw a widget in after `create_widget`, `update_widget` and `get_widget`. The MCP traffic still
-goes to PHP: moving it is a routing change of its own. What the widget tools need:
+goes to PHP, and moves with the domain at the [cutover](#5-full-switch). What the widget tools need:
 
 - The preview is PHP's build, `public/build/widget-preview` under `APP_BASE_PATH` (`bun run build`).
   Without it the page says the preview is not available, and `render_widget` answers an error of ours.
@@ -268,7 +260,7 @@ leave. Import mapping and summaries come in the following D5 parts.
 admin Discord (`src/services/discord.rs`, which trims embed text to Discord's limits as PHP does),
 opened by a short summary the model writes from this run's figures and the previous run's
 (`src/services/ai/report_summarizer.rs`). The previous figures are kept in the cache, which PHP and
-Rust don't share (only locks are), so the first Rust run after the switch has no baseline and the
+Rust don't share, so the first Rust run after the switch has no baseline and the
 summary describes the figures alone. Any model failure leaves the summary out, never the report.
 `tests/ai_cohort_report_parity.rs` runs the command over the random signups
 `tests/fixtures/ai-cohort-report-by-php.php` made and compares the prompt byte for byte, the Discord
@@ -301,7 +293,8 @@ the other without a migration:
 - **The `database` cache store** (`src/support/php_cache.rs`) keeps values in `cache` and locks in
   `cache_locks` with PHP's `int` expirations. Every lock the queue and scheduler take lives there:
   overlap locks, unique-job locks, rate limits and `queue:restart` signals, shared by every process.
-  Values don't carry over between the backends (PHP `serialize()`s them, Rust writes JSON); locks do.
+  Values don't carry over between the backends (PHP `serialize()`s them, Rust writes JSON); locks do,
+  with the same `CACHE_PREFIX`, which [production](#cutover) doesn't use.
   A value both backends share goes through `PhpValues`, which keeps PHP's serialization: the
   Stripe price ids under `stripe_price_id:*` that checkout and `email:update` cache for an hour, the
   `stripe_lookup_keys_by_price_id` map that tells which tier a subscriber pays, cached for a day,
@@ -310,8 +303,10 @@ the other without a migration:
   trial-ending banner (`upcoming-charge:*`, `trial-progress:*`), and the Stripe events already announced on
   Discord (`discord:stripe-event:*`) or answered with an email (`trial-ending:stripe-event:*`,
   `annual-renewal:stripe-event:*`, `subscription-cancelled:user:*`).
-  They are shared only while PHP's `CACHE_STORE` is `database` too: on Redis, PHP's
-  `stripe:sync-prices` wouldn't clear Rust's map, which could miss a new price for up to a day.
+  They are shared only while PHP's `CACHE_STORE` is `database` too and both have the same
+  `CACHE_PREFIX`. In production they don't ([Cutover](#cutover)), because any other key both use
+  breaks the one that reads it. So PHP's `stripe:sync-prices` doesn't clear Rust's map, which can miss
+  a new price for up to a day.
 - **Job middleware** (`src/queue/middleware.rs`), with PHP's lock keys: `RateLimited`
   (`rate_limited_emails()` is the `emails` limiter, 10 a second, `releaseAfter(1)`),
   `WithoutOverlapping` (`laravel-queue-overlap:<class>:<key>`, `release_after`, `expire_after`) and
@@ -319,7 +314,7 @@ the other without a migration:
   and skips the dispatch when it's held; `ReleaseUniqueLock` frees it after a successful run and
   `release_unique_lock` in the job's `failed` hook). The app's jobs use no other middleware. Keys
   carry PHP's prefix (`CACHE_PREFIX`, or `Str::slug(APP_NAME)` and `-cache-`), so a lock one backend
-  holds blocks the other. As in PHP, a run cut short by its timeout leaves its overlap lock until
+  holds blocks the other while both have the same prefix. As in PHP, a run cut short by its timeout leaves its overlap lock until
   `expire_after`, so give `expire_after` a little more than the job's timeout (as
   `RebuildCatchAllBudgetPeriods`' 600 seconds does); `ReleaseUniqueLock` must wrap any middleware
   that may release the job (such as `RateLimited`), or it would free the lock of a job still queued.
@@ -360,29 +355,9 @@ A row PHP queued holds a PHP-serialized job, which the Rust worker can't run, an
 holds JSON, which PHP's worker can't. The Rust worker doesn't drop a PHP row: it moves it to
 `failed_jobs` with an `exception` starting with `Queued by the PHP app (<class>)` and reports it.
 
-**Before the cutover**, every entry of PHP's schedule must have its own in Rust's: with one missing,
-its work (periods, bank syncs, emails…) silently stops once PHP's scheduler does.
-Compare `whisper-money schedule:list` with `php artisan schedule:list`. Run the
-[one-off backfills](#one-off-backfills-to-run-in-php-before-the-cutover) in PHP too.
-
-At the cutover:
-
-1. Stop PHP's scheduler and put the app in maintenance (or stop the web processes), so nothing
-   queues more PHP jobs. Leave PHP's queue workers running, with their production flags
-   (`docker/supervisor/supervisord.conf`), so jobs keep their `--tries`.
-2. Wait until `SELECT COUNT(*) FROM jobs` is 0. Delayed rows count (backoffs, releases, the
-   quiet-hours delay of `SendDailyBankTransactionsSyncedEmailJob`, the onboarding drip's up to five
-   days after a sign-up, the ten minutes the first email about a failed payment waits, the hour the
-   cancellation email waits): wait for them, or note what they are.
-3. Retry with PHP's `queue:retry <uuid>` any PHP `failed_jobs` row that should still run, while
-   PHP's workers are up (a retried PHP row that a Rust worker picks up fails again), and wait for
-   the table to drain again.
-4. Stop PHP's workers, start Rust's workers and scheduler.
-5. If a `failed_jobs` row says `Queued by the PHP app` (something queued after step 2), run its work
-   again from Rust (the command or action that queues it), never with `queue:retry`.
-
-Rolling back is the same in reverse: drain Rust's queue before PHP's workers start, since PHP can't
-run Rust's rows. PHP's `failed_jobs` rows stay where they are.
+So each app runs its own rows until none are left: [Cutover](#cutover) has the steps. If a
+`failed_jobs` row says `Queued by the PHP app`, run its work again from Rust (the command or action that
+queues it), never with `queue:retry`.
 
 Rust's `queue:failed`, `queue:retry`, `queue:forget` and `queue:flush` (`src/console/failed_jobs.rs`)
 work over PHP's `failed_jobs` columns and answer as PHP's do, for the rows of both backends, except
@@ -395,14 +370,14 @@ PHP's, so there are none in Rust either.
 
 ### The schedule
 
-`routes/console.php` has 28 entries. An entry is ported with the command it runs, in the task that
+`routes/console.php` has 29 entries. An entry is ported with the command it runs, in the task that
 ports the command, as `src/console.rs` shows: `in_timezone(schedule.command("…"), "0 4 * * *",
 MADRID)` for `->dailyAt('04:00')->timezone('Europe/Madrid')` (the framework evaluates schedules in UTC
 only), `without_overlapping_for(60.minutes())` for `->withoutOverlapping(60)`, and the PHP `->when()`
 guards as `when` filters. `budgets:generate-periods`, `savings-goals:generate-periods` and `forecast:refresh` (hourly,
 without overlapping for 60 minutes),
 `achievements:sweep` (04:30 Madrid), `banking:health --email` (09:30 Madrid), `email:inactive-no-bank` (09:45 Madrid), `email:inactive-banked`
-(09:47 Madrid), `email:connection-expiring` (09:50 Madrid), `email:subscription-resuming` (09:55 Madrid), `email:paywall-follow-up` (10:00 Madrid),
+(09:47 Madrid), `email:connection-expiring` (09:50 Madrid), `email:bank-reconnect` (09:52 Madrid), `email:subscription-resuming` (09:55 Madrid), `email:paywall-follow-up` (10:00 Madrid),
 `email:payment-failed-reminders` (10:05 Madrid),
 `email:ai-consent-follow-up` (10:15 Madrid),
 `stats:daily-report` (09:00 Madrid), `stats:ai-cohort-report` (1st of the month, 09:00 Madrid), `email:user-emails-report` (1st of the month, 09:05
@@ -437,8 +412,211 @@ sync and import jobs set. It reads PHP's `SENTRY_RELEASE`, `SENTRY_ENVIRONMENT`,
 - `SENTRY_ENABLE_LOGS` alone turns the log lines on, from `LOG_LEVEL` up but never below `info`;
   PHP also needs `sentry_logs` in `LOG_STACK`.
 
-**At the cutover**, set `LOG_CHANNEL=stderr` (or `daily`): the framework refuses to start with PHP's
-`LOG_CHANNEL=stack`, and doesn't read `LOG_STACK`.
+`LOG_CHANNEL` has to be `stderr` (the image's) or `daily`: the framework refuses to start with PHP's
+`stack`, and doesn't read `LOG_STACK`.
+
+## Cutover
+
+How production goes from the PHP image to the Rust one (F4). The steps go in order, and each one can
+be undone. The commands say `<php>` and `<rust>` for the containers; what the image needs is in
+[The production image](../docker/rust/README.md).
+
+Both apps run at once, on the same database and storage volume, during the beta and again for a few
+days after the switch. That is safe only with these two variables on **every** Rust container, from
+the beta on:
+
+```sh
+DB_QUEUE_PREFIX=rust-
+CACHE_PREFIX=rust-cache-
+```
+
+- Without the first, each app's workers take the other's jobs and fail them.
+- Without the second, when PHP's `CACHE_STORE` is `database` too, each app finds the other's cached
+  values under its own keys and can't read them: PHP answers `500`, and so does Rust in places (the
+  currency rates). The price is that locks, rate limits and "already sent" marks aren't shared either.
+
+Neither is temporary: keep both after the switch. Changing the queue's strands the jobs that have it.
+
+Stop every container of either app with `docker stop -t 3600`, or as long in the platform's settings:
+its workers finish their job first. Docker's ten seconds cut the job off, and it may run twice.
+
+### 1. Rehearse on a copy of production
+
+`rust/scripts/f4-local-rehearsal.sh` ([Rehearsing](../docker/rust/README.md#rehearsing-on-a-copy-of-a-database)).
+Go on once it passes and the main screens show the right figures for a few real accounts.
+
+### 2. Beta host
+
+A Rust container beside PHP, on a host of its own, for the people testing it. PHP keeps the domain, the
+schedule, the migrations and Stripe's webhooks.
+
+1. `git log origin/v1.x..origin/main` is empty: everything PHP has in production is in `v1.x`.
+2. Build and publish the image, which CI doesn't do yet. Never tag it `latest` or `production`:
+   those are PHP's. Build it for the server's architecture (`--platform`).
+
+   ```sh
+   docker build -f Dockerfile.rust --build-arg SENTRY_RELEASE=whisper-money@$(git rev-parse HEAD) \
+       -t ghcr.io/whisper-money/whisper-money:rust-$(git rev-parse --short HEAD) .
+   docker push ghcr.io/whisper-money/whisper-money:rust-$(git rev-parse --short HEAD)
+   ```
+
+3. Start it with PHP's storage volume at `/app/storage` and PHP's variables, `APP_KEY` and
+   `PASSPORT_*` included, except:
+
+   | Variable | Value | Why |
+   | --- | --- | --- |
+   | `DB_QUEUE_PREFIX`, `CACHE_PREFIX` | As above | |
+   | `LOG_CHANNEL`, `SESSION_DRIVER`, `CACHE_STORE` | Unset, or [Rust's](../docker/rust/README.md#settings) | It doesn't start with PHP's. |
+   | `RUN_MIGRATIONS`, `RUN_SCHEDULER` | `false` | They're PHP's until the switch. |
+   | `APP_URL` | `https://<beta host>` | Any host but this one and its subdomains gets a `400`. The links in mails sent from the beta go to the beta. |
+   | `SESSION_DOMAIN` | Unset | With a domain both hosts share, each app overwrites the other's `XSRF-TOKEN` cookie. If PHP's covers the beta host, use another domain. |
+   | `REGISTRATION_ENABLED` | `false` | New users stay on PHP. |
+   | `SENTRY_ENVIRONMENT` | `beta` | Tells its errors apart. |
+
+   Leave `ENABLEBANKING_REDIRECT_URL` as it is: the bank sends the user back to PHP, which finds the
+   connection by its state token and finishes it.
+4. The app has no list of who may use the beta: any user can sign in there. To limit it, do it in the
+   proxy.
+5. Check it:
+   - `docker exec <rust> supervisorctl status`: `server`, `inertia-ssr` and the six workers `RUNNING`,
+     `scheduler` `STOPPED`;
+   - sign in with a password and with two-factor, and compare the dashboard, accounts and
+     transactions with PHP's;
+   - call `/api/v1` with a live OAuth token, and refresh on `/oauth/token` one that PHP issued
+     ([OAuth access tokens](#oauth-access-tokens)): this proves the keys and `APP_KEY`;
+   - do something that queues a job (a budget with history), and see it finish.
+
+Watch Sentry, and `docker exec <rust> whisper-money queue:failed`.
+
+**To go back**: remove the host from the proxy. Once
+`SELECT COUNT(*) FROM jobs WHERE queue LIKE 'rust-%'` is 0, stop the container. PHP reads everything
+the beta wrote.
+
+### 3. Jobs of the beta's users
+
+What a user does on the beta queues its jobs on Rust: imports, budgets, categorization, mails. That
+needs nothing more.
+
+**Scheduled work can't be moved user by user.** PHP's scheduler goes over every user, and nothing in
+either app leaves some of them to the other. To try Rust's on one user, run by hand the commands that
+take `--user`:
+
+```sh
+docker exec -u www-data <rust> whisper-money banking:sync --user=<email>
+docker exec -u www-data <rust> whisper-money achievements:sweep --user=<email>
+```
+
+PHP still runs its own for that user, and the two don't share locks: keep away from PHP's `banking:sync`
+(every six hours, at 00, 06, 12 and 18 UTC), or both may sync a connection at once. Don't run by hand
+the commands that mail every user: PHP sends those too.
+
+### 4. One-off backfills to run in PHP before the cutover
+
+Three PHP commands bring old rows in line with a change that shipped. Both backends write new rows
+that way, so Rust doesn't have them (`parity/out-of-scope.json`): run each in PHP against
+production before the switch. Run it with `--dry-run -v` first, then without, then dry-run again.
+
+- `php artisan banking:backfill-ibans` fills `accounts.iban` for Enable Banking accounts that lack
+  it, with one Enable Banking request per account (the dry run makes them too). It's done when the
+  last line says `updated for 0 account(s)` and `Failed: 0`. Any `Failed`, a 429 or a timeout for
+  instance, exits 1: run it again. Accounts whose bank sends no IBAN, or whose session expired, are
+  skipped and still show as missing; connecting or reconnecting a bank fills the IBAN in both
+  backends.
+- `php artisan banking:backfill-descriptions` strips the ISO 20022 remittance tag from imported
+  descriptions (the transaction keeps `original_description`) and rewrites the automation rules
+  that match on it, without keeping the old rule: back up `automation_rules` first. The bank sync
+  formats new descriptions in both (`TransactionDescriptionFormatter`,
+  `src/services/banking/transaction_description.rs`).
+- `php artisan pricing:backfill-latam-price-arm` puts the existing non-paying users in Latin
+  America on the `latam` price, once, when that price is switched on: skip it if it already ran at
+  that launch, since a second run also moves the users whose trial or subscription ended since then.
+  It refuses to write unless `SUBSCRIPTION_LATAM_PRICING` is on, and with it on, sign-up sets the
+  price for new users in both (`CreateNewUser::priceArm()`, `src/actions/create_new_user.rs`). If
+  the price is switched on only after the cutover, port this command first.
+
+### 5. Full switch
+
+The domain moves to Rust, with no maintenance window. PHP stays behind with no traffic, running only
+the jobs it had queued: Rust can't run them, and some wait for days (the onboarding emails, up to five;
+a batched `email:update`, longer).
+
+**Before the day:**
+
+- Repeat steps 2.1 and 2.2, and run the beta on that same image.
+- Both apps have the same schedule: compare the commands of `whisper-money schedule:list` and
+  `php artisan schedule:list` (not the times: Rust checks Madrid's hour apart, so its list doesn't show
+  it). Work missing from Rust's would silently stop.
+- The [backfills](#4-one-off-backfills-to-run-in-php-before-the-cutover) are done.
+- `config/mcp.php`'s `redirect_domains` are in `src/services/oauth/registration.rs` too.
+- Write down the PHP image's tag and variables: the rollback needs both.
+- Tell users they'll have to sign in again once ([Signing in](#signing-in)).
+
+**The day**, between 11:05 and 11:55 in Madrid, when nothing but `newsletters:send-scheduled` is due:
+
+1. Back up the database.
+2. Stop PHP's scheduler:
+
+   ```sh
+   docker exec <php> supervisorctl -c /etc/supervisor/conf.d/supervisord.conf stop scheduler
+   ```
+
+   It comes back if the container restarts: don't deploy or restart PHP until step 5.
+3. Stop the beta's container: it reads the same queues, and would mail production's users links to the
+   beta. Then start the Rust container for the domain: the beta's settings, with production's `APP_URL`,
+   `SESSION_DOMAIN`, `REGISTRATION_ENABLED` and `SENTRY_ENVIRONMENT`, and without `RUN_MIGRATIONS` and
+   `RUN_SCHEDULER`, so it migrates (which changes nothing) and runs the schedule.
+4. Point the domain at it in the proxy. Check `/up`, a sign-in, `/api/v1` and `/mcp/oauth` with a live
+   token, and in Stripe's dashboard that the next webhooks get a `200`.
+5. Replace the PHP container with three that only run what it left queued. They have the same image,
+   variables and volume, except `CACHE_STORE=database` (the image's Redis doesn't run in them) and no
+   health check (they serve no web). They restart on their own, and each runs, as `www-data`, one of
+   these commands instead of the image's:
+
+   ```sh
+   php artisan queue:work database --queue=emails --sleep=1 --tries=5 --max-time=3600
+   php artisan queue:work database --queue=budgets,default,ai --sleep=3 --tries=3 --max-time=3600
+   php artisan queue:work database --queue=cards --sleep=5 --tries=1 --max-time=3600
+   ```
+
+   Never put PHP in maintenance (`artisan down`) for this: its workers stop taking jobs.
+6. When this is empty, remove them:
+
+   ```sql
+   SELECT queue, COUNT(*), FROM_UNIXTIME(MAX(available_at)) FROM jobs
+   WHERE queue NOT LIKE 'rust-%' GROUP BY queue;
+   ```
+
+   First look at PHP's `queue:failed`, and retry what should still run with `queue:retry <uuid>`. Never
+   `queue:retry all`: the table has Rust's rows too.
+
+For the first day, watch Sentry, `queue:failed`, and that the hourly and morning commands ran.
+
+### Rolling back
+
+Rust writes what PHP reads, so there is no data to restore: the backup is for a disaster. That holds
+while Rust has no migrations of its own, so **add none until rolling back is ruled out**.
+
+Unless it's urgent, do it in the same hour as the switch. Otherwise, run by hand what was due while
+neither scheduler was running.
+
+1. Stop Rust's scheduler, `docker exec <rust> supervisorctl stop scheduler`, so the two never run at
+   once. It comes back if the container restarts: set `RUN_SCHEDULER=false` too if it has to.
+2. Start the PHP image with the tag and variables written down; its workers and scheduler start with
+   it. Remove the three containers of step 5, if they're still there.
+3. `docker exec -u www-data <php> php artisan cache:clear`: what PHP had cached is from before the
+   switch, and some of it (the recurring charges) lasts three days.
+4. Point the domain back at PHP, and check it as in step 4.
+5. Leave the Rust container up, without traffic or scheduler, until
+   `SELECT COUNT(*) FROM jobs WHERE queue LIKE 'rust-%'` is 0 (up to five days, for new sign-ups).
+   PHP can't run those rows.
+
+Users sign in again. OAuth tokens, two-factor and passwords go on working.
+
+### After it
+
+Once the PHP containers are gone and rolling back is ruled out: publish the Rust image from CI, edit
+`templates/coolify/whisper-money.yaml` ([Settings](../docker/rust/README.md#settings)), and let Rust
+own the schema ([The database schema](#the-database-schema)).
 
 ## Parity markers
 
@@ -571,30 +749,6 @@ cp database/schema/mysql-schema.sql rust/database/schema/mysql-schema.sql
 dump misses a migration file, with the command that refreshes it), and `parity:schema` measures
 the schemas both apps build from scratch (`php artisan parity:schema`: PHP's dump and migrations
 against Rust's `migrate:fresh`), which the `parity` check holds at its floor.
-
-### One-off backfills to run in PHP before the cutover
-
-Three PHP commands bring old rows in line with a change that shipped. Both backends write new rows
-that way, so Rust doesn't have them (`parity/out-of-scope.json`): run each in PHP against
-production before the cutover. Run it with `--dry-run -v` first, then without, then dry-run again.
-
-- `php artisan banking:backfill-ibans` fills `accounts.iban` for Enable Banking accounts that lack
-  it, with one Enable Banking request per account (the dry run makes them too). It's done when the
-  last line says `updated for 0 account(s)` and `Failed: 0`. Any `Failed`, a 429 or a timeout for
-  instance, exits 1: run it again. Accounts whose bank sends no IBAN, or whose session expired, are
-  skipped and still show as missing; connecting or reconnecting a bank fills the IBAN in both
-  backends.
-- `php artisan banking:backfill-descriptions` strips the ISO 20022 remittance tag from imported
-  descriptions (the transaction keeps `original_description`) and rewrites the automation rules
-  that match on it, without keeping the old rule: back up `automation_rules` first. The bank sync
-  formats new descriptions in both (`TransactionDescriptionFormatter`,
-  `src/services/banking/transaction_description.rs`).
-- `php artisan pricing:backfill-latam-price-arm` puts the existing non-paying users in Latin
-  America on the `latam` price, once, when that price is switched on: skip it if it already ran at
-  that launch, since a second run also moves the users whose trial or subscription ended since then.
-  It refuses to write unless `SUBSCRIPTION_LATAM_PRICING` is on, and with it on, sign-up sets the
-  price for new users in both (`CreateNewUser::priceArm()`, `src/actions/create_new_user.rs`). If
-  the price is switched on only after the cutover, port this command first.
 
 ## Running Pest against Rust
 
@@ -839,7 +993,7 @@ passing in it are listed in the scorecard.
 **Out of scope.** `parity/out-of-scope.json` lists what Rust will never do, each entry with a reason
 reviewed in the PR that adds it: PHP dev tooling that goes away at the cutover (the `parity:*`
 commands and their tests, `crap`, the e2e fixture), the
-[one-off backfills](#one-off-backfills-to-run-in-php-before-the-cutover) to run in PHP before it,
+[one-off backfills](#4-one-off-backfills-to-run-in-php-before-the-cutover) to run in PHP before it,
 operator tools production doesn't depend on, and code nothing calls. Its `tests` are test files or single test IDs and its `inventory` item ids, always
 spelled out: there are no patterns, and an entry matching nothing is an error. They leave the
 denominators and show on a line of their own. A baseline test put there is a regression until it is
