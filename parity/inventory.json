@@ -1018,8 +1018,8 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/drip.rs"
         },
         {
             "id": "command:email:bank-reconnect-backfill",
@@ -1033,8 +1033,8 @@
                 ],
                 "aliases": []
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console/drip.rs"
         },
         {
             "id": "command:email:connection-expiring",
@@ -1178,7 +1178,7 @@
                 "options": [],
                 "aliases": []
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/console/test_emails.rs"
         },
         {
@@ -3674,7 +3674,7 @@
                     "BankReconnect": "bank_reconnect"
                 }
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/enums/drip_email_type.rs"
         },
         {
@@ -8118,8 +8118,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/jobs/drip.rs"
         },
         {
             "id": "job:App\\Jobs\\Drip\\SendConnectionExpiringEmailJob",
@@ -9196,8 +9196,8 @@
                     "Illuminate\\Contracts\\Queue\\ShouldQueue"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/mail/drip.rs"
         },
         {
             "id": "mailable:App\\Mail\\Drip\\CancelledAfterPayingEmail",
@@ -22010,8 +22010,8 @@
                 "without_overlapping": false,
                 "on_one_server": false
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/console.rs"
         },
         {
             "id": "schedule:email:connection-expiring",

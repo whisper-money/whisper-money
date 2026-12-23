@@ -1,5 +1,5 @@
 //! The drip campaign's commands: the morning runs that write to readers stuck at the paywall, to
-//! inactive readers and to those whose bank consent runs out, whose payment failed or whose pause ends,
+//! inactive readers and to those whose bank consent runs out or whose bank broke, whose payment failed or whose pause ends,
 //! and the two that write to someone by hand: `email:test-scheduled-drip`, which queues the onboarding
 //! campaign, and `email:subscription-cancelled`.
 
@@ -15,9 +15,10 @@ use crate::config::accounts::Accounts;
 use crate::config::mail::DripEmails;
 use crate::enums::{BankingConnectionStatus, BankingProvider, DripEmailType, DunningStep};
 use crate::jobs::drip::{
-    SendConnectionExpiringEmailJob, SendFeedbackEmailJob, SendImportHelpEmailJob, SendInactiveBankedEmailJob,
-    SendInactiveNoBankEmailJob, SendOnboardingReminderEmailJob, SendPaywallFollowUpEmailJob, SendPromoCodeEmailJob,
-    SendSubscriptionCancelledEmailJob, SendSubscriptionResumingEmailJob, SendWelcomeEmailJob,
+    SendBankReconnectEmailJob, SendConnectionExpiringEmailJob, SendFeedbackEmailJob, SendImportHelpEmailJob,
+    SendInactiveBankedEmailJob, SendInactiveNoBankEmailJob, SendOnboardingReminderEmailJob,
+    SendPaywallFollowUpEmailJob, SendPromoCodeEmailJob, SendSubscriptionCancelledEmailJob,
+    SendSubscriptionResumingEmailJob, SendWelcomeEmailJob,
 };
 use crate::models::concerns::SoftDeletes;
 use crate::models::subscription::{BILLING_STATUSES, stripe_status};
@@ -304,6 +305,95 @@ pub async fn send_connection_expiring_emails(console: &mut Console) -> laravel::
     }
 
     console.info(format!("Queued {queued} connection-expiring email(s)."));
+
+    Ok(())
+}
+
+/// How many days late a reminder may still go out, so a missed run, or a connection the sync only
+/// flagged late, doesn't cost the user theirs. It is also why the schedule never reaches a connection
+/// broken long before the reminders shipped: those are `email:bank-reconnect-backfill`'s.
+const RECONNECT_CATCH_UP_DAYS: i64 = 7;
+
+/// Remind users whose bank connection broke 3 and 10 days ago, and is still broken, to reconnect it
+///
+/// It queues the same connections every day of the catch-up window: the job drops what it already sent.
+// @parity command:email:bank-reconnect
+#[command("email:bank-reconnect")]
+pub async fn send_bank_reconnect_emails(console: &mut Console) -> laravel::Result<()> {
+    if !DripEmails::enabled().await? {
+        console.info("Drip emails are disabled. Nothing to do.");
+        return Ok(());
+    }
+
+    let now = laravel::now().timestamp();
+    let awaiting = BankingConnection::awaiting_reconnect_reminder(&Accounts::current().await?);
+    let by_step = SendBankReconnectEmailJob::REMINDER_DAYS
+        .into_iter()
+        .map(|after_days| {
+            let due = awaiting.clone()
+                & BankingConnection::broken_at.le(now - (after_days * 24).hours())
+                & BankingConnection::broken_at.gt(now - ((after_days + RECONNECT_CATCH_UP_DAYS) * 24).hours());
+
+            (after_days, due)
+        })
+        .collect();
+    let jobs = SendBankReconnectEmailJob::per_user(by_step).await?;
+    let queued = jobs.len();
+    for job in jobs {
+        job.dispatch().await?;
+    }
+
+    console.info(format!(
+        "Dispatched {queued} bank-reconnect job(s); each drops what was already sent."
+    ));
+
+    Ok(())
+}
+
+/// One-off: send the bank-reconnect reminder to users whose connection broke more than 10 days ago
+///
+/// Run by hand and never scheduled: these were already broken for longer than the last step when the
+/// reminders shipped, so the daily run never reaches them. It sends the last step's email, so running
+/// it twice sends nothing new.
+// @parity command:email:bank-reconnect-backfill
+#[command("email:bank-reconnect-backfill")]
+pub async fn send_bank_reconnect_backfill(
+    /// Print how many emails would go out without sending any
+    #[arg(long)]
+    dry_run: bool,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    if !DripEmails::enabled().await? {
+        console.info("Drip emails are disabled. Nothing to do.");
+        return Ok(());
+    }
+
+    let [_, after_days] = SendBankReconnectEmailJob::REMINDER_DAYS;
+    let broken = BankingConnection::awaiting_reconnect_reminder(&Accounts::current().await?)
+        & BankingConnection::broken_at.le(laravel::now().timestamp() - (after_days * 24).hours());
+    let candidates = BankingConnection::query().filter(broken.clone()).count().await?;
+    let (mut emails, mut covered) = (0, 0);
+
+    for job in SendBankReconnectEmailJob::per_user(vec![(after_days, broken)]).await? {
+        if !job.would_send().await? {
+            continue;
+        }
+
+        emails += 1;
+        covered += job.due_connections().await?.len();
+        if !dry_run {
+            job.dispatch().await?;
+        }
+    }
+
+    console.info(format!(
+        "Broken for more than {after_days} days and not reconnected: {candidates} connection(s)."
+    ));
+    console.info(if dry_run {
+        format!("Would queue {emails} email(s) covering {covered} connection(s). Dry run: nothing was sent.")
+    } else {
+        format!("Queued {emails} email(s) covering {covered} connection(s).")
+    });
 
     Ok(())
 }

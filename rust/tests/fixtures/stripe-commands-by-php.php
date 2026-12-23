@@ -22,8 +22,6 @@
  *         > rust/tests/fixtures/stripe-commands-by-php.json
  */
 
-use App\Mail\BankingConnectionActionRequiredEmail;
-use App\Mail\Drip\BankReconnectEmail;
 use App\Models\Account;
 use App\Models\FailedInvoice;
 use App\Models\Space;
@@ -125,17 +123,14 @@ $snapshot = function () use ($tables): array {
 };
 
 $markdown = app(Markdown::class);
-// The broken bank connection emails of `email:test` aren't in Rust yet: they come with the port of those mails.
-$bankMails = [BankingConnectionActionRequiredEmail::class, BankReconnectEmail::class];
-$bankLines = '/^.*Sent: Bank.*\n/mu';
 // The fake keeps the mailable; what is sent renders in its own language, or the app's.
-$mails = fn (): array => Mail::sent(Mailable::class)->reject(fn (Mailable $mail): bool => in_array($mail::class, $bankMails, true))->map(fn (Mailable $mail): array => $mail->withLocale($mail->locale ?? 'en', function () use ($mail, $markdown): array {
+$mails = fn (): array => Mail::sent(Mailable::class)->map(fn (Mailable $mail): array => $mail->withLocale($mail->locale ?? 'en', function () use ($mail, $markdown): array {
     $envelope = $mail->envelope();
 
     return [
         'class' => $mail::class,
         'to' => [$mail->to[0]['address'], $mail->to[0]['name'] ?? null],
-        'from' => [$envelope->from->address, $envelope->from->name],
+        'from' => [$envelope->from->address ?? config('mail.from.address'), $envelope->from->name ?? config('mail.from.name')],
         'reply_to' => array_map(fn ($address): array => [$address->address, $address->name], $envelope->replyTo),
         'subject' => $envelope->subject,
         'headers' => method_exists($mail, 'headers') ? $mail->headers()->text : [],
@@ -347,7 +342,7 @@ for ($index = 0; $index < (int) ($argv[1] ?? 250); $index++) {
         'sql' => $rows,
         'exit' => $exit,
         'threw' => $threw,
-        'output' => preg_replace($bankLines, '', Artisan::output()),
+        'output' => Artisan::output(),
         'stripe' => $stripe->sent,
         'http' => Http::recorded()->map(fn (array $pair): array => ['url' => $pair[0]->url(), 'body' => $pair[0]->body()])->values()->all(),
         'mails' => $mails(),

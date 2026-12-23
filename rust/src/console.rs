@@ -85,6 +85,9 @@ fn schedule(schedule: &mut Schedule) {
     // @parity schedule:email:connection-expiring
     in_timezone(schedule.command("email:connection-expiring"), "50 9 * * *", MADRID);
 
+    // @parity schedule:email:bank-reconnect
+    in_timezone(schedule.command("email:bank-reconnect"), "52 9 * * *", MADRID);
+
     // @parity schedule:email:subscription-resuming
     in_timezone(schedule.command("email:subscription-resuming"), "55 9 * * *", MADRID);
 

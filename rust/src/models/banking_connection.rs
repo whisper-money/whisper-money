@@ -1,15 +1,16 @@
 //! The `banking_connections` table: `App\Models\BankingConnection`.
 
 use laravel::crypt::Encrypted;
-use laravel::db::{self, Condition, FromRow, col};
+use laravel::db::{self, Builder, Condition, FromRow, col};
 use laravel::model::{
-    BelongsTo, Changes, Draft, Faker, HasMany, HasOne, Hooks, IntoCreate, create, factory, model, update,
+    BelongsTo, Changes, Draft, Faker, HasMany, HasOne, Hooks, IntoCreate, Relation, create, factory, model, update,
 };
 use laravel::str::Uuid;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::config::accounts::Accounts;
 use crate::enums::{
     BankingConnectionActionReason, BankingConnectionStatus, BankingConnectionUserAction, BankingProvider, PlanFeature,
 };
@@ -195,9 +196,10 @@ pub struct LogContext<'a> {
     pub aspsp_country: &'a str,
 }
 
-/// What tells whether a connection needs its owner. The pages that show it on every visit read these
-/// columns alone, since loading the model decrypts the connection's credentials.
-#[derive(Clone, Debug, FromRow)]
+/// What tells whether a connection needs its owner. The pages that show it on every visit and the
+/// reminders to reconnect read these columns alone, since loading the model decrypts the connection's
+/// credentials and fails when they can't be.
+#[derive(Clone, Debug, FromRow, Serialize)]
 pub struct ConnectionHealth {
     pub id: Uuid,
     pub aspsp_name: String,
@@ -211,6 +213,32 @@ pub struct ConnectionHealth {
 }
 
 impl ConnectionHealth {
+    /// The connections meeting `condition`, by bank name.
+    pub fn of(condition: Condition) -> Builder {
+        db::table("banking_connections")
+            .select([
+                "id",
+                "aspsp_name",
+                "provider",
+                "status",
+                "valid_until",
+                "consecutive_sync_failures",
+                "action_required_reason",
+                "broken_at",
+                "updated_at",
+            ])
+            .filter(condition)
+            .order_by("aspsp_name")
+    }
+
+    #[must_use]
+    pub fn is_expired(&self) -> bool {
+        self.status == BankingConnectionStatus::Expired
+            || self
+                .valid_until
+                .is_some_and(|valid_until| valid_until < laravel::now().timestamp())
+    }
+
     /// Whether the connection stopped syncing until its owner reconnects it or updates its
     /// credentials. Must agree with [`BankingConnection::requiring_user_action`].
     #[must_use]
@@ -325,6 +353,31 @@ impl BankingConnection {
                     | Self::action_required_reason.is_in(BankingConnectionActionReason::STAYING_IN_SCHEDULED_ROTATION)))
     }
 
+    /// Connections with no Active sibling for the same bank: the user hasn't already replaced a broken
+    /// one by connecting the bank afresh.
+    #[must_use]
+    pub fn without_active_replacement() -> Condition {
+        db::raw!(
+            "NOT EXISTS (SELECT 1 FROM banking_connections AS replacement
+              WHERE replacement.user_id = banking_connections.user_id
+                AND replacement.aspsp_name = banking_connections.aspsp_name
+                AND replacement.status = 'active' AND replacement.deleted_at IS NULL)"
+        )
+        .into()
+    }
+
+    /// Connections the reconnect reminders are about: broken until the user acts, not replaced by a
+    /// fresh connection to the same bank, and owned by someone who reads their mail, which leaves out
+    /// the shared demo and press accounts.
+    #[must_use]
+    pub fn awaiting_reconnect_reminder(accounts: &Accounts) -> Condition {
+        Self::not_deleted()
+            & Self::requiring_user_action()
+            & Self::without_active_replacement()
+            & Self::broken_at.is_not_null()
+            & Self::user.exists_where(User::excluding_shared_accounts(accounts) & User::not_deleted())
+    }
+
     /// Connections without a successful sync since `since`; never-synced ones included.
     #[must_use]
     pub fn not_synced_since(since: Timestamp) -> Condition {
@@ -435,10 +488,7 @@ impl BankingConnection {
 
     #[must_use]
     pub fn is_expired(&self) -> bool {
-        self.status == BankingConnectionStatus::Expired
-            || self
-                .valid_until
-                .is_some_and(|valid_until| valid_until < laravel::now().timestamp())
+        self.health().is_expired()
     }
 
     #[must_use]
@@ -451,7 +501,8 @@ impl BankingConnection {
         self.health().required_action_reason()
     }
 
-    fn health(&self) -> ConnectionHealth {
+    #[must_use]
+    pub fn health(&self) -> ConnectionHealth {
         ConnectionHealth {
             id: self.id,
             aspsp_name: self.aspsp_name.clone(),

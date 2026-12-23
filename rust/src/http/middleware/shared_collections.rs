@@ -140,20 +140,7 @@ async fn bank_connection_issues(user: &User) -> laravel::Result<Vec<BankConnecti
         shown &= BankingConnection::provider.ne(BankingProvider::EnableBanking);
     }
 
-    let connections: Vec<ConnectionHealth> = db::table("banking_connections")
-        .select([
-            "id",
-            "aspsp_name",
-            "provider",
-            "status",
-            "valid_until",
-            "consecutive_sync_failures",
-            "action_required_reason",
-            "broken_at",
-            "updated_at",
-        ])
-        .filter(shown)
-        .order_by("aspsp_name")
+    let connections: Vec<ConnectionHealth> = ConnectionHealth::of(shown)
         .limit(BANK_CONNECTION_ISSUES_LIMIT)
         .get()
         .await?;

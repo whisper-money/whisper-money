@@ -21,10 +21,12 @@ use super::{MarketingUnsubscribe, one_click_unsubscribe};
 use crate::actions::subscriptions::TRIAL_EXTENSION_DAYS;
 use crate::config::ai_monthly_summary::AiMonthlySummary;
 use crate::config::mail::DripFrom;
-use crate::enums::{CardFormat, CardTheme, DunningStep};
+use crate::enums::{BankingProvider, CardFormat, CardTheme, DunningStep};
 use crate::http::handlers::email_unsubscribe;
 use crate::locale::Translations;
-use crate::models::{Achievement, BankingConnection, FailedInvoice, MonthlySummary, Transaction, User};
+use crate::models::{
+    Achievement, BankingConnection, ConnectionHealth, FailedInvoice, MonthlySummary, Transaction, User,
+};
 use crate::parity::PortOf;
 use crate::services::achievements::card::{self, Card};
 use crate::services::achievements::{catalog, progress};
@@ -697,6 +699,85 @@ impl Mailable for ConnectionExpiringEmail {
 
 impl PortOf for ConnectionExpiringEmail {
     const PHP_CLASS: &'static str = "App\\Mail\\Drip\\ConnectionExpiringEmail";
+}
+
+/// Some of the reader's banks stopped syncing days ago and are still broken
+/// (`App\Mail\Drip\BankReconnectEmail`).
+// @parity mailable:App\Mail\Drip\BankReconnectEmail
+#[derive(Clone, Debug, Serialize)]
+pub struct BankReconnectEmail {
+    pub user: User,
+    /// The broken connections, at least one.
+    #[serde(rename = "bankingConnections")]
+    pub banking_connections: Vec<ConnectionHealth>,
+    /// Whether a reminder about one of them already went out, so this one says they are still broken.
+    #[serde(rename = "isFollowUp")]
+    pub is_follow_up: bool,
+}
+
+impl BankReconnectEmail {
+    fn subject(&self, lines: &Translations) -> String {
+        if self.banking_connections.len() > 1 {
+            return lines.get(if self.is_follow_up {
+                "Your banks are still not syncing"
+            } else {
+                "Your banks have stopped syncing"
+            });
+        }
+        let provider = self
+            .banking_connections
+            .first()
+            .map_or("", |connection| connection.aspsp_name.as_str());
+
+        lines.line_with(
+            if self.is_follow_up {
+                ":provider is still not syncing"
+            } else {
+                ":provider has stopped syncing"
+            },
+            &[("provider", provider)],
+        )
+    }
+}
+
+impl Mailable for BankReconnectEmail {
+    fn build(&self) -> laravel::Result<Message> {
+        let locale = self.user.preferred_locale();
+        let lines = Translations::of(locale);
+        let utm = utm_parameters("bank-reconnect");
+        let banks: Vec<views::BankToReconnect<'_>> = self
+            .banking_connections
+            .iter()
+            .map(|connection| {
+                let at_the_bank = connection.provider == BankingProvider::EnableBanking;
+                // Straight to the bank's consent screen, or to where the credentials are updated.
+                let url = if at_the_bank {
+                    BankingConnection::reconnect_url(connection.id)
+                } else {
+                    laravel::url::to("/settings/connections")
+                };
+
+                views::BankToReconnect {
+                    provider: &connection.aspsp_name,
+                    broken_on: connection
+                        .broken_at
+                        .map(|broken_at| long_date(app_date(broken_at), locale))
+                        .unwrap_or_default(),
+                    is_expired: connection.is_expired(),
+                    reconnects_from_email: at_the_bank,
+                    url: format!("{url}?{utm}"),
+                }
+            })
+            .collect();
+        let subject = self.subject(&lines);
+        let body = views::drip_bank_reconnect(&lines, &self.user.name, &subject, &banks);
+
+        Ok(body.into_message(replying_message(subject), &lines))
+    }
+}
+
+impl PortOf for BankReconnectEmail {
+    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\BankReconnectEmail";
 }
 
 /// The day's medals in one message, with a picture of the first few

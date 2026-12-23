@@ -2,8 +2,7 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
 /// Which email a `user_mail_logs` row records, stored in `user_mail_logs.email_type`.
-// `BankReconnect` isn't ported yet.
-// @parity enum:App\Enums\DripEmailType partial
+// @parity enum:App\Enums\DripEmailType
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum DripEmailType {
@@ -32,11 +31,12 @@ pub enum DripEmailType {
     AchievementsUnlocked,
     PaymentFailed,
     PaymentActionRequired,
+    BankReconnect,
 }
 
 impl DripEmailType {
     /// Every case, in the PHP enum's order.
-    pub const ALL: [Self; 25] = [
+    pub const ALL: [Self; 26] = [
         Self::BankTransactionsSynced,
         Self::Welcome,
         Self::OnboardingReminder,
@@ -62,6 +62,7 @@ impl DripEmailType {
         Self::AchievementsUnlocked,
         Self::PaymentFailed,
         Self::PaymentActionRequired,
+        Self::BankReconnect,
     ];
 
     /// The emails that sell the app rather than run it: the ones "Product news and offers"
@@ -120,6 +121,7 @@ impl DripEmailType {
             Self::AchievementsUnlocked => "achievements_unlocked",
             Self::PaymentFailed => "payment_failed",
             Self::PaymentActionRequired => "payment_action_required",
+            Self::BankReconnect => "bank_reconnect",
         }
     }
 

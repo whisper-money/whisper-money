@@ -7,19 +7,19 @@ use laravel::model::create;
 use laravel::time::ToSpan;
 
 use super::php_output;
-use crate::enums::DunningStep;
+use crate::enums::{BankingConnectionActionReason, BankingProvider, DunningStep};
+use crate::mail::banking::BankingConnectionActionRequiredEmail;
 use crate::mail::drip::{
-    AnnualRenewalEmail, FeedbackEmail, ImportHelpEmail, InactiveBankedEmail, InactiveNoBankEmail,
+    AnnualRenewalEmail, BankReconnectEmail, FeedbackEmail, ImportHelpEmail, InactiveBankedEmail, InactiveNoBankEmail,
     OnboardingReminderEmail, PaymentActionRequiredEmail, PaymentFailedEmail, PromoCodeEmail, WelcomeEmail,
 };
 use crate::models::concerns::SoftDeletes;
-use crate::models::{DEFAULT_LOCALE, FailedInvoice, User};
+use crate::models::{BankingConnection, DEFAULT_LOCALE, FailedInvoice, User};
 use crate::services::while_away_recap::Recap;
 use crate::support::email;
 
 /// Send all application emails to a specific email address for testing
-// Missing: the broken bank connection emails, which come with the port of those mails.
-// @parity command:email:test partial
+// @parity command:email:test
 #[command("email:test")]
 pub async fn send_test_emails(
     /// The email address to send all test emails to
@@ -159,7 +159,71 @@ async fn send_all(inbox: &mut Inbox<'_>, user: &User) -> laravel::Result<()> {
         inbox.receive(name, Ok(action_required(step))).await;
     }
 
+    let expired = broken_connection(user, BankingConnectionActionReason::ConsentExpired).await?;
+    let refused = broken_connection(user, BankingConnectionActionReason::AuthFailed).await?;
+    for (name, connection, reason) in [
+        (
+            "Banking Connection Action Required Email (expired consent)",
+            &expired,
+            BankingConnectionActionReason::ConsentExpired,
+        ),
+        (
+            "Banking Connection Action Required Email (credentials)",
+            &refused,
+            BankingConnectionActionReason::AuthFailed,
+        ),
+    ] {
+        let mail = BankingConnectionActionRequiredEmail {
+            user: reader(),
+            banking_connection: connection.clone(),
+            reason,
+        };
+        inbox.receive(name, Ok(mail)).await;
+    }
+    for (name, banking_connections) in [
+        ("Bank Reconnect Email (one bank)", vec![expired.health()]),
+        (
+            "Bank Reconnect Email (several banks)",
+            vec![expired.health(), refused.health()],
+        ),
+    ] {
+        let mail = BankReconnectEmail {
+            user: reader(),
+            banking_connections,
+            is_follow_up: false,
+        };
+        inbox.receive(name, Ok(mail)).await;
+    }
+
     Ok(())
+}
+
+/// `sampleBrokenConnection()`: a consent at BBVA that ran out, or Indexa Capital's refused key. Deleted
+/// as it is made, like [`failed_invoice`].
+async fn broken_connection(user: &User, reason: BankingConnectionActionReason) -> laravel::Result<BankingConnection> {
+    let broken_at = laravel::now().timestamp() - (12 * 24).hours();
+    let expired = reason == BankingConnectionActionReason::ConsentExpired;
+
+    db::transaction(async |_| {
+        let connection = create!(BankingConnection {
+            user_id: user.id,
+            provider: if expired {
+                BankingProvider::EnableBanking
+            } else {
+                BankingProvider::IndexaCapital
+            },
+            aspsp_name: if expired { "BBVA" } else { "Indexa Capital" },
+            aspsp_country: "ES",
+            status: reason.status(),
+            valid_until: expired.then_some(broken_at),
+            broken_at: Some(broken_at),
+        })
+        .await?;
+        connection.clone().delete().await?;
+
+        Ok(connection)
+    })
+    .await
 }
 
 /// `sampleFailedInvoice()`. The framework only makes a model by saving it, so it is deleted in the same
