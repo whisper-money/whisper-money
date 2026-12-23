@@ -3,9 +3,6 @@
 //! (`ValidatesSavingsGoalName`, `ValidatesOneOffSavingsTarget`, `ValidatesMonthlySavingsTarget`,
 //! `ValidatesAutoTagAccount`, `NamesSavingsGoalAttributes`).
 //!
-//! Partial: Laravel's own rule messages are English (the Rust port has no `lang/*/validation.php`);
-//! the app's messages and the field names are translated.
-//!
 //! Checked by hand rather than through `Valid<T>`: which rules apply depends on the goal's kind,
 //! some messages are the app's own in the user's language, and the amount bounds are stated in
 //! the user's money.

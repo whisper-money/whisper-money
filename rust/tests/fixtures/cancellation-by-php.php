@@ -8,8 +8,8 @@
  * someone else's or on none, with Stripe answering anything it may: discounts, pauses and schedules set there,
  * unknown period ends, cards refused or waiting on their bank, refusals and outages.
  *
- * What a refused input says is recorded as the fields it is about: the framework's own messages are
- * English in Rust, whatever the language.
+ * What a refused input says is recorded as the fields it is about: what it says is compared, in every
+ * language, in `validation_messages_parity.rs`.
  *
  * Recorded per step: the response (status, JSON, where it redirects), what the session is left holding,
  * every request sent to Stripe with the answer it got, and the rows afterwards. `{answer}` in a URI is

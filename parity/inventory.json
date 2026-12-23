@@ -6696,7 +6696,7 @@
                     "name"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs"
         },
         {
@@ -6880,7 +6880,7 @@
                     "target_date"
                 ]
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/savings_goals/mod.rs"
         },
         {

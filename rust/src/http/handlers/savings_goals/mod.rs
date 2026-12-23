@@ -32,7 +32,7 @@ pub struct Window {
     recent: Option<String>,
 }
 
-// @parity form-request:App\Http\Requests\StoreSavingsGoalRequest partial
+// @parity form-request:App\Http\Requests\StoreSavingsGoalRequest
 // @parity route:POST /savings-goals
 pub async fn store(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let space = user.active_space().await?;
@@ -401,7 +401,7 @@ pub async fn update_counting(
     Ok(to_show(savings_goal.id))
 }
 
-// @parity form-request:App\Http\Requests\UpdateSavingsGoalRequest partial
+// @parity form-request:App\Http\Requests\UpdateSavingsGoalRequest
 // @parity route:PATCH /savings-goals/{savingsGoal}
 pub async fn update(
     Authenticated(user): Authenticated<User>,

@@ -147,6 +147,8 @@ mod user_records;
 mod user_settings;
 #[path = "../users.rs"]
 mod users;
+#[path = "../validation_messages_parity.rs"]
+mod validation_messages_parity;
 #[path = "../vite_tags.rs"]
 mod vite_tags;
 #[path = "../widget_data_parity.rs"]

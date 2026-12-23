@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::rows::user_row;
 use crate::http::middleware::current_language;
-use crate::locale::pagination_line;
+use crate::locale::php_line;
 use crate::models::User;
 use crate::models::concerns::SoftDeletes;
 
@@ -34,9 +34,9 @@ fn with_translated_links(mut page: Value) -> Value {
     let language = current_language();
     if let Some(links) = page.get_mut("links").and_then(Value::as_array_mut) {
         let last = links.len().saturating_sub(1);
-        for (index, key) in [(0, "previous"), (last, "next")] {
+        for (index, key) in [(0, "pagination.previous"), (last, "pagination.next")] {
             if let Some(link) = links.get_mut(index) {
-                link["label"] = Value::from(pagination_line(key, &language));
+                link["label"] = Value::from(php_line(&language, key));
             }
         }
     }

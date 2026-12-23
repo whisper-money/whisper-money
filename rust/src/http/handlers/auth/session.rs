@@ -56,7 +56,7 @@ pub async fn create(session: Session) -> laravel::Result<Page> {
 pub async fn store(auth: Auth<User>, session: Session, input: ValidRequest<Credentials>) -> laravel::Result<Response> {
     let (credentials, request) = input.into_parts();
     let Some(user) = authenticate(&auth, &credentials).await? else {
-        invalid!(email => locale::failed_login_message(&current_language()));
+        invalid!(email => locale::php_line(&current_language(), "auth.failed"));
     };
 
     if user.has_enabled_two_factor_authentication() {
