@@ -2444,8 +2444,8 @@
             "signature": {
                 "files": 3
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/config/database.rs"
         },
         {
             "id": "config:documentation.default",
