@@ -57,7 +57,7 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
     let kind = account_input::validate_store(&user, &input).await?;
     let space = space_of(&mut user, &input).await?;
 
-    let form = account_input::new_account(&input, kind, space.id)?;
+    let form = account_input::new_account(&input, kind, Some(space.id))?;
     let account = Box::pin(accounts::create(&user, form)).await?;
     let account = reload(account.id).await?;
 
@@ -82,7 +82,7 @@ pub async fn update(
     let mut account = owned(Account::query(), &user, &space, &id).await?;
     account_input::validate_update(&user, &account, &input).await?;
 
-    let changes = account_input::account_changes(&input);
+    let changes = account_input::account_changes(&input)?;
     let details = account_input::detail_changes(&input, requested_type(&input).unwrap_or(account.r#type));
     db::transaction(async |_| {
         let missing = Box::pin(accounts::update(&mut account, changes, details)).await?;

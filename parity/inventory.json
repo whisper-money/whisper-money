@@ -6261,8 +6261,8 @@
                     "type"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/settings/accounts.rs"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/account_input.rs"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\StoreApiTokenRequest",
@@ -6378,8 +6378,8 @@
                     "type"
                 ]
             },
-            "rust_status": "partial",
-            "rust_ref": "rust/src/http/handlers/settings/accounts.rs"
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/api_v1/account_input.rs"
         },
         {
             "id": "form-request:App\\Http\\Requests\\Settings\\UpdateAutomationRuleRequest",
@@ -18355,7 +18355,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/settings/accounts.rs"
         },
         {
@@ -20717,7 +20717,7 @@
                 ],
                 "vendor": null
             },
-            "rust_status": "partial",
+            "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/settings/accounts.rs"
         },
         {

@@ -7,6 +7,8 @@ mod support;
 mod account_balances;
 #[path = "../account_details.rs"]
 mod account_details;
+#[path = "../account_forms_parity.rs"]
+mod account_forms_parity;
 #[path = "../account_page.rs"]
 mod account_page;
 #[path = "../account_types.rs"]

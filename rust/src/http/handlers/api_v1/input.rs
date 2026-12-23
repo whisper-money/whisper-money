@@ -669,6 +669,14 @@ impl<'a> Validator<'a> {
         self
     }
 
+    /// Reports the errors in the order a request writes its rules in, for fields validated in
+    /// another; one it doesn't name goes last.
+    pub fn in_order(&mut self, fields: &[&str]) -> &mut Self {
+        let place = |field: &String| fields.iter().position(|name| name == field).unwrap_or(fields.len());
+        self.errors.sort_by(|one, _, other, _| place(one).cmp(&place(other)));
+        self
+    }
+
     /// Adds an error the way an `after` hook does: appended to the field's own messages.
     pub fn add(&mut self, field: impl Into<String>, message: impl Into<String>) -> &mut Self {
         self.errors.entry(field.into()).or_default().push(message.into());
