@@ -8,6 +8,7 @@ pub mod ai_eval;
 pub mod api_docs;
 pub mod backfills;
 pub mod bank_health;
+pub mod bank_logo;
 pub mod bank_notices;
 pub mod banking;
 pub mod banks;

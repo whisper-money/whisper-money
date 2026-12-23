@@ -21147,9 +21147,11 @@
             "artisan",
             "needs-hook:Http::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_logo.rs; pictures of 1 to 250 pixels, stored at their size without the resize line"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/SetBankLogoCommandTest.php::downloads and stores a square image as the bank logo",
@@ -21160,9 +21162,11 @@
             "artisan",
             "needs-hook:Http::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_logo.rs; PNG and JPEG pictures over 250 pixels among five formats, the output, the logo and the stored picture compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/SetBankLogoCommandTest.php::fails when bank uuid does not exist",
@@ -21171,9 +21175,11 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_logo.rs; an ID that is no UUID, an unknown one and a deleted bank"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/SetBankLogoCommandTest.php::fails when downloaded content is not a valid image",
@@ -21183,9 +21189,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_logo.rs; text, an empty body, an SVG and a truncated PNG"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/SetBankLogoCommandTest.php::fails when http request returns an error status",
@@ -21195,9 +21203,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_logo.rs; 404 and 500 answers"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/SetBankLogoCommandTest.php::fails when image is not square",
@@ -21207,9 +21217,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_logo.rs; pictures that are not square, with no logo left"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/SetBankLogoCommandTest.php::fails when url does not point to an image",
@@ -21219,9 +21231,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_logo.rs; HTML, octet-stream and missing content types"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/SetBankLogoCommandTest.php::prompts for bank uuid and url when no arguments are provided",
@@ -21232,9 +21246,11 @@
             "artisan",
             "needs-hook:Http::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_logo.rs; both questions asked and the logo stored"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_logo::asks_for_the_bank_and_the_url_it_is_not_given"
     },
     {
         "id": "tests/Feature/Console/SetupMainUserCommandTest.php::it asks for user identifier when not provided as argument",

@@ -10095,5 +10095,45 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/billing_parity.rs; the move to standard from any other price or status",
         "covered_by": "billing_does_what_php_does"
+    },
+    "tests/Feature/Console/SetBankLogoCommandTest.php::does not resize images already within 250px": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_logo.rs; pictures of 1 to 250 pixels, stored at their size without the resize line",
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
+    },
+    "tests/Feature/Console/SetBankLogoCommandTest.php::downloads and stores a square image as the bank logo": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_logo.rs; PNG and JPEG pictures over 250 pixels among five formats, the output, the logo and the stored picture compared",
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
+    },
+    "tests/Feature/Console/SetBankLogoCommandTest.php::fails when bank uuid does not exist": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_logo.rs; an ID that is no UUID, an unknown one and a deleted bank",
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
+    },
+    "tests/Feature/Console/SetBankLogoCommandTest.php::fails when downloaded content is not a valid image": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_logo.rs; text, an empty body, an SVG and a truncated PNG",
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
+    },
+    "tests/Feature/Console/SetBankLogoCommandTest.php::fails when http request returns an error status": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_logo.rs; 404 and 500 answers",
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
+    },
+    "tests/Feature/Console/SetBankLogoCommandTest.php::fails when image is not square": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_logo.rs; pictures that are not square, with no logo left",
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
+    },
+    "tests/Feature/Console/SetBankLogoCommandTest.php::fails when url does not point to an image": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_logo.rs; HTML, octet-stream and missing content types",
+        "covered_by": "bank_logo::setting_a_logo_does_what_php_does"
+    },
+    "tests/Feature/Console/SetBankLogoCommandTest.php::prompts for bank uuid and url when no arguments are provided": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/console_commands/bank_logo.rs; both questions asked and the logo stored",
+        "covered_by": "bank_logo::asks_for_the_bank_and_the_url_it_is_not_given"
     }
 }
