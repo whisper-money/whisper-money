@@ -1,8 +1,7 @@
 //! The environment as the PHP app's `env()` reads it, for the config sections that mirror
 //! `config/*.php`: production runs Rust with PHP's environment file, so every setting must come
-//! out as PHP makes it. [`apply`] lists the sections read this way; the billing ones
-//! (`subscriptions`, `cashier`), `sentry`, `oauth`, `proxies` and the mail transport still read
-//! the framework's way.
+//! out as PHP makes it. [`apply`] lists the sections read this way; the mail transport reads it in
+//! its own section (`config::mail`).
 //!
 //! The framework's `Env` reads a blank variable, `null` and `empty` as unset, so the default
 //! applies, and parses `on`/`off`/`yes`/`no` as booleans. PHP's `env()` returns `''` for a blank
@@ -61,7 +60,38 @@ impl Value {
         match self {
             Self::Null => false,
             Self::Bool(value) => *value,
-            Self::Text(text) => !(text.is_empty() || text == "0"),
+            Self::Text(text) => !is_falsy(text),
+        }
+    }
+
+    /// The value's `(string)` when it is truthy, for a consumer that tests it so (`?:`, `if ($x)`,
+    /// `empty()`): null, false, `''` and `'0'` give none.
+    #[must_use]
+    pub fn to_truthy_text(&self) -> Option<String> {
+        self.to_bool().then(|| self.to_text())
+    }
+
+    /// `filter_var($value, FILTER_VALIDATE_BOOLEAN)`: true only for `'1'`, `'true'`, `'on'` and
+    /// `'yes'` (trimmed, in any case), and for `true`.
+    #[must_use]
+    pub fn to_filter_bool(&self) -> bool {
+        match self {
+            Self::Null => false,
+            Self::Bool(value) => *value,
+            Self::Text(text) => matches!(
+                crate::support::php_str::trim(text).to_ascii_lowercase().as_str(),
+                "1" | "true" | "on" | "yes"
+            ),
+        }
+    }
+
+    /// The value as `json_encode()` writes it, for a setting PHP hands the frontend as it is.
+    #[must_use]
+    pub fn to_json(&self) -> serde_json::Value {
+        match self {
+            Self::Null => serde_json::Value::Null,
+            Self::Bool(value) => serde_json::Value::Bool(*value),
+            Self::Text(text) => serde_json::Value::String(text.clone()),
         }
     }
 
@@ -127,9 +157,39 @@ impl Value {
         self.to_text()
             .split(',')
             .map(crate::support::php_str::trim)
-            .filter(|item| !item.is_empty() && *item != "0")
+            .filter(|item| !is_falsy(item))
             .map(str::to_owned)
             .collect()
+    }
+
+    /// `array_values(array_filter(explode(',', (string) $value)))`: as [`Value::to_list`], but each
+    /// item kept as written.
+    #[must_use]
+    pub fn to_untrimmed_list(&self) -> Vec<String> {
+        self.to_text()
+            .split(',')
+            .filter(|item| !is_falsy(item))
+            .map(str::to_owned)
+            .collect()
+    }
+}
+
+/// Whether PHP reads the string as false: `''` and `'0'`.
+#[must_use]
+pub fn is_falsy(text: &str) -> bool {
+    text.is_empty() || text == "0"
+}
+
+/// PHP's truthiness of a setting PHP keeps as `env()` returned it: `if (config('…'))`.
+#[must_use]
+pub fn is_truthy(value: &serde_json::Value) -> bool {
+    match value {
+        serde_json::Value::Null => false,
+        serde_json::Value::Bool(value) => *value,
+        serde_json::Value::String(text) => !is_falsy(text),
+        serde_json::Value::Number(number) => number.as_f64().is_some_and(|number| number != 0.0),
+        serde_json::Value::Array(items) => !items.is_empty(),
+        serde_json::Value::Object(_) => true,
     }
 }
 
@@ -167,6 +227,17 @@ impl<'a> PhpEnv<'a> {
         PhpEnv {
             raw: Box::new(move |key| vars.get(key).cloned()),
         }
+    }
+
+    /// [`PhpEnv::from_vars`] from pairs, for a test.
+    #[must_use]
+    pub fn from_pairs(pairs: &[(&str, &str)]) -> PhpEnv<'static> {
+        Self::from_vars(
+            pairs
+                .iter()
+                .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
+                .collect(),
+        )
     }
 
     /// `env($key)`: `None` when the variable isn't set.
@@ -254,11 +325,24 @@ fn parse_dotenv(contents: &str) -> HashMap<String, String> {
 
 /// Replaces each section that mirrors a `config/*.php` file with the values PHP reads from the
 /// same environment. Runs as a config file, after the derived sections are read.
+///
+/// # Panics
+///
+/// In production, on a Sentry DSN that doesn't parse: PHP's SDK refuses to start on it too, and
+/// starting without it would leave the app with no error tracking unnoticed.
 pub fn apply(config: &mut Config, env: &Env) {
     let env = PhpEnv::new(env);
+    if let Err(dsn) = super::sentry::Sentry::dsn(&env) {
+        panic!("`SENTRY_LARAVEL_DSN` (or `SENTRY_DSN`) isn't a DSN Sentry can read: `{dsn}`");
+    }
 
     config
         .set(super::accounts::Accounts::from_php_env(&env))
+        .set(super::cashier::Cashier::from_php_env(&env))
+        .set(super::oauth::OAuth::from_php_env(&env))
+        .set(super::proxies::Proxies::from_php_env(&env))
+        .set(super::sentry::Sentry::from_php_env(&env))
+        .set(super::subscriptions::Subscriptions::from_php_env(&env))
         .set(super::achievements::Achievements::from_php_env(&env))
         .set(super::ai::AiCategorization::from_php_env(&env))
         .set(super::ai::AiSuggestions::from_php_env(&env))

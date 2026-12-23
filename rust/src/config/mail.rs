@@ -1,8 +1,9 @@
-use laravel::config::mail::{Mail, MailerConfig};
+use laravel::config::mail::{Mail, MailerConfig, Ses};
+use laravel::config::queue::AwsCredentials;
 use laravel::config::{self, Env};
 use laravel::mail::Address;
 
-use crate::config::php_env::PhpEnv;
+use crate::config::php_env::{PhpEnv, Value};
 use crate::mail::transport::{Guarded, Smtp};
 
 /// The mailer every send goes through ([`Guarded`]), which hands the message to the one
@@ -26,54 +27,92 @@ pub fn sender(env: &PhpEnv) -> (String, String) {
 }
 
 /// `config/mail.php`: its mailers by the same names (`ses`, `resend`, `smtp`, `log`, `array`,
-/// `failover` over `smtp` then `log`), `ses` by default, and its sender.
+/// `failover` over `smtp` then `log`), `ses` by default, and its sender, with `config/services.php`'s
+/// SES and Resend keys, all read as PHP reads them. What PHP doesn't read is left to the framework:
+/// `MAIL_QUEUE`, `MAIL_QUEUE_CONNECTION`, `MAIL_LOGO_URL`, `SES_CONFIGURATION_SET` and the SES
+/// stand-in's `AWS_ENDPOINT_URL_SESV2`.
 ///
-/// Partial: no `postmark`, `sendmail` or `roundrobin` mailer (none is used).
+/// Partial: no `postmark`, `sendmail` or `roundrobin` mailer (none is used), and no `MAIL_URL`.
 #[config::section]
 fn mail(env: &Env) -> Mail {
     let mut mail = Mail::from_env(env);
+    let env = PhpEnv::new(env);
 
-    let (address, name) = sender(&PhpEnv::new(env));
+    let (address, name) = sender(&env);
     mail.from = Address::new(address).with_name(name);
 
-    // `MAIL_MAILER` as `config/mail.php` reads it, `ses` unless set. Naming the guarded mailer
-    // itself would make every send hand the message back to itself.
-    let delivery = env
-        .get::<String>("MAIL_MAILER")
-        .filter(|mailer| mailer != GUARDED)
-        .unwrap_or_else(|| SES.to_owned());
+    if let Some(MailerConfig::Ses(ses)) = mail.mailers.get_mut(SES) {
+        configure_ses(ses, &env);
+    }
+    if let Some(MailerConfig::Resend(resend)) = mail.mailers.get_mut("resend") {
+        resend.key = resend_key(&env);
+    }
 
-    mail.add_mailer(
-        SMTP,
-        MailerConfig::custom(SMTP).settings(Smtp {
-            scheme: env.get("MAIL_SCHEME"),
-            host: env.get("MAIL_HOST").unwrap_or_else(|| "127.0.0.1".to_owned()),
-            port: env.get("MAIL_PORT").unwrap_or(2525),
-            username: env.get("MAIL_USERNAME"),
-            password: env.get("MAIL_PASSWORD"),
-            local_domain: env.get("MAIL_EHLO_DOMAIN").or_else(|| app_host(env)),
-        }),
-    )
-    .add_mailer(ARRAY, MailerConfig::custom(ARRAY))
-    .add_mailer("failover", MailerConfig::failover([SMTP, "log"]))
-    .add_mailer(
-        GUARDED,
-        MailerConfig::custom(GUARDED).settings(Guarded { mailer: delivery }),
-    );
+    mail.add_mailer(SMTP, MailerConfig::custom(SMTP).settings(smtp(&env)))
+        .add_mailer(ARRAY, MailerConfig::custom(ARRAY))
+        .add_mailer("failover", MailerConfig::failover([SMTP, "log"]))
+        .add_mailer(
+            GUARDED,
+            MailerConfig::custom(GUARDED).settings(Guarded { mailer: delivery(&env) }),
+        );
     mail.default = GUARDED.to_owned();
 
     mail
 }
 
-/// `parse_url(APP_URL, PHP_URL_HOST)`.
-fn app_host(env: &Env) -> Option<String> {
-    let url = env
-        .get::<String>("APP_URL")
-        .unwrap_or_else(|| "http://localhost".to_owned());
-    let rest = url.split_once("://").map_or(url.as_str(), |(_, rest)| rest);
-    let host = rest.split(['/', ':', '?', '#']).next()?;
+/// The mailer `MAIL_MAILER` names, `ses` unless set. A blank or null one names no mailer, so
+/// sending fails as in PHP. Naming the guarded mailer itself would make every send hand the
+/// message back to itself.
+#[must_use]
+pub fn delivery(env: &PhpEnv) -> String {
+    Some(env.value("MAIL_MAILER", SES).to_text())
+        .filter(|mailer| mailer != GUARDED)
+        .unwrap_or_else(|| SES.to_owned())
+}
 
-    (!host.is_empty()).then(|| host.to_owned())
+/// `services.resend.key`, the Resend mailer's key: empty, sending fails.
+#[must_use]
+pub fn resend_key(env: &PhpEnv) -> String {
+    env.value("RESEND_API_KEY", Value::Null).to_text()
+}
+
+/// `mail.mailers.smtp`, with what Symfony makes of falsy parts: no scheme picks `smtps` on port
+/// 465, and no username (or password) means no authentication. PHP hands a port that isn't a number to Symfony, which fails to send; Rust
+/// reads its leading number, and 0 fails to connect.
+#[must_use]
+pub fn smtp(env: &PhpEnv) -> Smtp {
+    Smtp {
+        scheme: env.value("MAIL_SCHEME", Value::Null).to_truthy_text(),
+        host: env.value("MAIL_HOST", "127.0.0.1").to_text(),
+        port: env.value("MAIL_PORT", "2525").to_int_as(0, u16::MAX),
+        username: env.value("MAIL_USERNAME", Value::Null).to_truthy_text(),
+        password: env.value("MAIL_PASSWORD", Value::Null).to_truthy_text(),
+        local_domain: match env.get("MAIL_EHLO_DOMAIN") {
+            Some(domain) => domain.to_optional_text(),
+            None => app_host(&env.value("APP_URL", "http://localhost").to_text()),
+        },
+    }
+}
+
+/// `services.ses` as `MailManager::addSesCredentials()` takes it: the key and secret only when
+/// neither is empty (`''`, `'0'`), else the credentials the AWS SDK finds, and the token only
+/// when it isn't empty either.
+pub fn configure_ses(ses: &mut Ses, env: &PhpEnv) {
+    let filled = |name: &str| env.value(name, Value::Null).to_truthy_text();
+
+    ses.region = Some(env.value("AWS_DEFAULT_REGION", "us-east-1").to_text());
+    ses.credentials = filled("AWS_ACCESS_KEY_ID")
+        .zip(filled("AWS_SECRET_ACCESS_KEY"))
+        .map(|(key, secret)| AwsCredentials {
+            key,
+            secret,
+            token: filled("AWS_SESSION_TOKEN"),
+        });
+}
+
+/// `parse_url($url, PHP_URL_HOST)`.
+fn app_host(url: &str) -> Option<String> {
+    crate::support::php_url::PhpUrl::parse(url)?.host.map(str::to_owned)
 }
 
 /// `mail.drip_from`: the drip emails come from the two of us, not from the app's no-reply address.

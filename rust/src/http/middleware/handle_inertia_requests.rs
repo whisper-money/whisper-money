@@ -119,7 +119,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             openBankingEnabled => services.open_banking_enabled,
             demoCredentials => (accounts.demo_enabled && wants_demo)
                 .then(|| json!({ "email": accounts.demo_email, "password": accounts.demo_password })),
-            subscriptionsEnabled => subscriptions.enabled,
+            subscriptionsEnabled => subscriptions.enabled_as_set.clone(),
             showSecondOffer => {
                 // Away from the paywall's own pages, where the offer would argue with the screen it sits on.
                 let reader = user.clone().filter(|user| user.is_onboarded() && !is_subscription_flow);
@@ -295,7 +295,7 @@ fn pricing(user: Option<&User>, subscriptions: &Subscriptions) -> Value {
             "description": "80% off your first period",
             "badge": "Founder Promotion",
         },
-        "currency": subscriptions.currency.to_uppercase(),
+        "currency": subscriptions.currency.to_ascii_uppercase(),
         "secondOfferDiscount": pricing::second_offer_discount(subscriptions),
     });
 
