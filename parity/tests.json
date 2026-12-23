@@ -65851,6 +65851,16 @@
         "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
+        "id": "tests/Unit/Parity/RustServerTest.php::it starts again on another port when another server took its own",
+        "file": "tests/Unit/Parity/RustServerTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Unit/Parity/RustTestModulesTest.php::it runs every file of rust/tests/: each is a module of one of its test binaries",
         "file": "tests/Unit/Parity/RustTestModulesTest.php",
         "suite": "Unit",

@@ -25,6 +25,12 @@ final class RustServer
     private const int BOOT_TIMEOUT_SECONDS = 30;
 
     /**
+     * Tries at a new port when the server exits while starting: another worker can take the free
+     * port between `freePort()` and the server binding it.
+     */
+    private const int START_ATTEMPTS = 3;
+
+    /**
      * Runs the server with its output in a log file (a pipe nobody reads would fill up and block
      * it), and stops it when the PHP process that started it is gone, even after a `kill -9`
      * that runs no shutdown function. Arguments: server binary, log file, PHP process ID.
@@ -115,7 +121,23 @@ final class RustServer
     private static function start(array $environment): self
     {
         $binary = self::binary();
-        $port = self::freePort();
+
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return self::launch($binary, self::freePort(), $environment);
+            } catch (RustServerExited $exited) {
+                if ($attempt === self::START_ATTEMPTS) {
+                    throw $exited;
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, string>  $environment
+     */
+    private static function launch(string $binary, int $port, array $environment): self
+    {
         $log = sys_get_temp_dir()."/parity-rust-server-{$port}.log";
 
         $process = new Process(
@@ -151,7 +173,15 @@ final class RustServer
 
         while (microtime(true) < $deadline) {
             if ($this->process?->isRunning() === false) {
-                throw new RuntimeException("The Rust server exited while starting:\n".$this->logTail());
+                throw new RustServerExited("The Rust server exited while starting:\n".$this->logTail());
+            }
+
+            // Until it says so, what answers at the URL may be another worker's server, holding the
+            // port this one couldn't bind.
+            if (! $this->announcesItsUrl()) {
+                usleep(50_000);
+
+                continue;
             }
 
             try {
@@ -170,6 +200,21 @@ final class RustServer
         throw new RuntimeException("The Rust server at {$this->url} wasn't healthy after ".self::BOOT_TIMEOUT_SECONDS." seconds:\n".$this->logTail());
     }
 
+    /**
+     * Whether the server's own log says it listens at its URL, which it prints once it has bound
+     * the port. A server started at a URL it doesn't own has no log to read and is taken at its word.
+     */
+    private function announcesItsUrl(): bool
+    {
+        if ($this->log === null) {
+            return true;
+        }
+
+        $log = @file_get_contents($this->log);
+
+        return $log !== false && str_contains($log, "Server running at `{$this->url}`");
+    }
+
     private function logTail(): string
     {
         $log = $this->log === null ? false : @file_get_contents($this->log);
@@ -179,7 +224,7 @@ final class RustServer
 
     /**
      * A port nothing listens on, from the OS. Another process could take it before the server
-     * binds it; the health check then fails loudly instead of testing the wrong server.
+     * binds it: the server then exits while starting, and `start()` tries another.
      */
     private static function freePort(): int
     {
