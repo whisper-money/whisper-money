@@ -16,11 +16,12 @@ use crate::config::accounts::Accounts;
 use crate::mail::banking::{BrokenBankLogosReportEmail, ClearedLogo};
 use crate::models::Bank;
 use crate::models::concerns::SoftDeletes;
+use crate::services::banking::bank_logo;
 use crate::services::banking::enable_banking::EnableBankingProvider;
 use crate::services::marketing::content;
 use crate::services::marketing::integrations_page::{CATALOGUE, TEST_INSTITUTION, committed_counts};
 use crate::support::php_json::{self, Flags};
-use crate::support::{php_str, php_url};
+use crate::support::php_str;
 
 /// Below this, a country is too small for a drop to mean anything.
 const COLLAPSE_FLOOR: usize = 5;
@@ -100,13 +101,14 @@ pub(super) fn public_directory() -> laravel::Result<PathBuf> {
     Ok(public)
 }
 
-/// Whether a logo still shows: a local one by its file, a remote one by what its server answers.
+/// Whether a logo is one we keep and still shows: a local one by its file, a remote one by what its
+/// server answers. One we don't keep is never requested.
 async fn has_working_image(logo: &str, public: &Path) -> laravel::Result<bool> {
+    if !bank_logo::is_accepted(logo).await? {
+        return Ok(false);
+    }
     if logo.starts_with('/') {
         return Ok(public.join(logo.trim_start_matches('/')).is_file());
-    }
-    if !php_url::is_valid(logo) {
-        return Ok(false);
     }
 
     let Some(head) = answered(asking(http::head(logo)).send().await)? else {
@@ -123,8 +125,12 @@ async fn has_working_image(logo: &str, public: &Path) -> laravel::Result<bool> {
         .is_some_and(|response| response.successful() && is_image(&response)))
 }
 
+/// Redirects aren't followed, so the only URLs fetched are the ones we keep.
 fn asking(request: PendingRequest) -> PendingRequest {
-    request.user_agent(USER_AGENT).timeout(10.seconds())
+    request
+        .user_agent(USER_AGENT)
+        .timeout(10.seconds())
+        .configure_transport(|transport| transport.redirect(http::reqwest::redirect::Policy::none()))
 }
 
 /// The response, or none when the server can't be reached or the URL can't be requested, which

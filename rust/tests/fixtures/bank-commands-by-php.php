@@ -8,7 +8,7 @@
  *   status, some sharing a session, some deleted, created either side of the six-hour cutoff, and
  *   accounts with movements and balances. Enable Banking answers a revocation with a success, an
  *   error or a timeout.
- * - `logos`: `banks:check-logos` over banks whose logo is a local file (there or not), an invalid URL
+ * - `logos`: `banks:check-logos` over banks whose logo is a local file (there or not), an invalid URL, one we don't keep
  *   or a remote one, each server answering HEAD and GET its own way, with zero to two admins.
  * - `institutions`: `banks:sync-institutions --force` over random catalogues (repeated names, the test
  *   bank, no name, no logo), with the file it writes. The refusal to write depends on the committed
@@ -45,6 +45,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 
 require __DIR__.'/forecast-scenarios.php';
 
@@ -238,6 +239,9 @@ foreach (range(1, 100) as $number) {
 }
 
 $logos = [];
+// The uploads' URL as the Rust tests have it.
+config(['filesystems.disks.public.url' => 'http://localhost/storage']);
+Storage::forgetDisk('public');
 foreach (range(1, 100) as $number) {
     DB::beginTransaction();
     DB::table('banks')->delete();
@@ -247,15 +251,23 @@ foreach (range(1, 100) as $number) {
             null,
             '/images/banks/logos/bbva.png', '/images/banks/logos/missing.png', '/images', '//images/banks/logos/bbva.png',
             'not a url', 'https://exa mple.com/a.png', '', 'images/banks/logos/bbva.png', 'https://bänk.test/a.png',
-            ...array_fill(0, 12, "https://bank-{$index}.test/logo.png"),
+            '/images/banks/logos/../../favicon.ico', '/images/banks/logos/a\\b.png', 'https://bank.test/logo.png',
+            'http://localhost/storage/banks/logos/uploaded.png', 'http://localhost/storage/banks/logos/%2e%2e/x.png',
+            'http://localhost/storage/banks/logosx/a.png', 'http://localhost/storage/other/a.png',
+            'http://enablebanking.com/a.png', 'https://enablebanking.com:443/a.png', 'https://u:p@enablebanking.com/a.png',
+            'https://enablebanking.com/a/../b.png', 'https://enablebanking.com/a?x=../b', 'https://enablebanking.com/',
+            'https://cdn.enablebanking.com/a.png', 'HTTPS://EnableBanking.com/Up.png', 'https://enablebanking.com/a%2E%2e/b.png',
+            'https://storage.googleapis.com/other/a.png', 'https://storage.googleapis.com/gc-prd-institution_icons-production/a.png',
+            'https://whisper.money/storage/banks/logos/a.png',
+            ...array_fill(0, 24, "https://cdn-logos.gocardless.com/ais/bank-{$index}.png"),
         ]);
         $bankIds[] = Bank::factory()->create([
             'name' => $pick(['Banco & Uno', 'BBVA', 'Caixa *Geral*']), 'logo' => $logo,
             'deleted_at' => $maybe(8) ? now()->subDay() : null,
         ])->id;
         foreach (['HEAD', 'GET'] as $method) {
-            $replies["{$method} https://bank-{$index}.test/logo.png"] = $maybe(8) ? 'timeout' : [
-                'status' => $pick($method === 'HEAD' ? [200, 200, 200, 204, 304, 403, 404, 405, 405, 500] : [200, 200, 200, 200, 404, 500]),
+            $replies["{$method} https://cdn-logos.gocardless.com/ais/bank-{$index}.png"] = $maybe(8) ? 'timeout' : [
+                'status' => $pick($method === 'HEAD' ? [200, 200, 200, 204, 302, 304, 403, 404, 405, 405, 500] : [200, 200, 200, 200, 404, 500]),
                 'type' => $pick(['image/png', 'IMAGE/SVG+XML', 'application/octet-stream', 'binary; application/octet-stream', 'text/html', null, 'ximage/png']),
                 'body' => '',
             ];

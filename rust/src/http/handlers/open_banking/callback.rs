@@ -38,6 +38,27 @@ struct Finish {
 pub async fn show(auth: Auth<User>, request: Request) -> laravel::Result<Response> {
     let query = query_input(&request);
     let mut connection = connection_from_state(query.get("state")).await?;
+    let signed_in: Option<User> = auth.user().await?;
+
+    // Refused before the code is exchanged, leaving the connection as it was. Nobody signed in is not
+    // refused for that: the state token is all Safari has when a PWA hands it the redirect.
+    if let (Some(connection), Some(signed_in)) = (&connection, &signed_in)
+        && signed_in.id != connection.user_id
+    {
+        // Presence only: the state token and the code are credentials.
+        tracing::warn!(
+            connection_id = %connection.id,
+            has_state = query.contains_key("state"),
+            has_code = query.contains_key("code"),
+            "EnableBanking callback does not belong to the signed-in user"
+        );
+        let message = translate(
+            "This bank connection was started from a different account. Sign in with that account and connect the bank again.",
+        );
+
+        return finish_with_error(signed_in, message, None).respond(true);
+    }
+
     let owner = match &connection {
         Some(connection) => {
             User::query()
@@ -47,7 +68,6 @@ pub async fn show(auth: Auth<User>, request: Request) -> laravel::Result<Respons
         }
         None => None,
     };
-    let signed_in: Option<User> = auth.user().await?;
     let Some(user) = owner.or_else(|| signed_in.clone()) else {
         // Presence only: the state token and the code are credentials.
         tracing::warn!(

@@ -21,6 +21,7 @@
  *         > rust/tests/fixtures/open-banking-authorization-by-php.json
  */
 
+use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
 use App\Enums\BankingProvider;
 use App\Jobs\SyncBankingConnectionJob;
@@ -235,6 +236,8 @@ $effects = function (array $userIds, array $known) use ($label): array {
         'valid_until' => $row->valid_until,
         'error_message' => $row->error_message,
         'consecutive_sync_failures' => (int) $row->consecutive_sync_failures,
+        'broken_at' => $row->broken_at,
+        'action_required_reason' => $row->action_required_reason,
         'pending_accounts_data' => json_decode($row->pending_accounts_data ?? 'null', true),
         'deleted' => $row->deleted_at !== null,
     ])->sortBy('id')->values()->all();
@@ -297,11 +300,14 @@ foreach ($groups as $group) {
                 'provider' => $maybe(92) ? BankingProvider::EnableBanking : BankingProvider::Wise,
                 'aspsp_name' => $name,
                 'aspsp_country' => $country,
+                'aspsp_logo' => $pick([null, 'https://cdn.example.com/l.png', 'https://enablebanking.com/brands/ES/Test%20Bank/']),
                 'status' => $status,
                 'state_token' => $token,
                 'valid_until' => $maybe(85) ? now()->addDays(mt_rand(-30, 90)) : null,
                 'error_message' => $maybe(30) ? 'It broke' : null,
                 'consecutive_sync_failures' => mt_rand(0, 3),
+                'broken_at' => $maybe(40) ? now()->subDays(2) : null,
+                'action_required_reason' => $maybe(40) ? $pick(BankingConnectionActionReason::cases()) : null,
                 'pending_accounts_data' => $status === BankingConnectionStatus::AwaitingMapping ? [['uid' => 'uid-x', 'currency' => 'EUR']] : null,
                 'deleted_at' => $maybe(12) ? now() : null,
             ]);
@@ -352,7 +358,7 @@ foreach ($groups as $group) {
                 'authorize' => ['POST', '/open-banking/authorize', $maybe(85) ? array_filter([
                     'aspsp_name' => $maybe(10) ? $pick(['', '  ', 5]) : $pick([...array_column($banks, 0), ' Test Bank ']),
                     'country' => $maybe(10) ? $pick(['E', 'ESP', '', 7]) : $pick(['ES', 'PT', 'es']),
-                    'logo' => $maybe(50) ? $pick(['https://cdn.example.com/l.png', 'not a url', '', 'ftp://x/y.png']) : null,
+                    'logo' => $maybe(50) ? $pick(['https://cdn.example.com/l.png', 'https://enablebanking.com/brands/ES/Test%20Bank/', 'https://enablebanking.com/brands/ES/Test%20Bank/', 'not a url', '', 'ftp://x/y.png']) : null,
                 ], fn (mixed $value): bool => $value !== null) : $pick([[], ['aspsp_name' => 'Test Bank']])],
                 'reauthorize' => ['POST', '/open-banking/connections/'.$target().'/reauthorize', null],
                 'reconnect' => ['GET', '/open-banking/connections/'.$target().'/reconnect', null],

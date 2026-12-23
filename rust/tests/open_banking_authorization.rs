@@ -604,3 +604,78 @@ async fn the_reconnect_link_goes_to_the_bank_or_back_with_the_outage(app: Applic
 
     Ok(())
 }
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn a_callback_is_refused_when_someone_else_is_signed_in(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let provider = http::fake().with("api.enablebanking.com/sessions", session(json!([{ "uid": "a" }])));
+    let owner = User::factory().onboarded().create().await?;
+    let connection = pending_with_state(&owner, "state-1").await?;
+    let message = "This bank connection was started from a different account. Sign in with that account and connect the bank again.";
+
+    let someone_else = User::factory().onboarded().create().await?;
+    for query in ["code=c", "error=access_denied"] {
+        app.get(format!("/open-banking/callback?{query}&state=state-1"))
+            .acting_as(&someone_else)
+            .await
+            .assert_redirect_to("http://localhost/settings/connections")
+            .assert_session_has("error", message);
+    }
+    // Still onboarding: the bank isn't theirs to retry, so it isn't named.
+    let newcomer = User::factory().not_onboarded().create().await?;
+    app.get("/open-banking/callback?code=c&state=state-1")
+        .acting_as(&newcomer)
+        .await
+        .assert_redirect_to("http://localhost/onboarding?step=create-account")
+        .assert_session_has("error", message);
+
+    assert!(provider.sent().is_empty(), "the code isn't spent");
+    let untouched = fresh(&connection).await?;
+    assert_eq!(untouched.status, BankingConnectionStatus::Pending);
+    assert_eq!(untouched.state_token.as_deref(), Some("state-1"));
+    assert!(untouched.deleted_at.is_none());
+
+    app.get("/open-banking/callback?code=c&state=state-1")
+        .acting_as(&owner)
+        .await
+        .assert_redirect();
+    assert_eq!(
+        fresh(&connection).await?.status,
+        BankingConnectionStatus::AwaitingMapping
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn a_logo_on_the_host_the_client_claims_is_not_one_of_our_uploads(app: Application) -> laravel::Result<()> {
+    let _http = http::fake().with("api.enablebanking.com/auth", authorized());
+    let user = User::factory().onboarded().create().await?;
+
+    for (logo, kept) in [
+        ("http://evil.localhost:8443/storage/banks/logos/x.png", None),
+        (
+            "http://localhost/storage/banks/logos/x.png",
+            Some("http://localhost/storage/banks/logos/x.png"),
+        ),
+    ] {
+        let response = app
+            .post("/open-banking/authorize")
+            .acting_as(&user)
+            .header("host", "evil.localhost:8443")
+            .header("x-forwarded-host", "evil.localhost:8443")
+            .json(json!({ "aspsp_name": "Test Bank", "country": "ES", "logo": logo }))
+            .await;
+        response.assert_ok();
+        let body: Value = serde_json::from_str(&response.text())?;
+        let id: laravel::str::Uuid = serde_json::from_value(body["connection_id"].clone())?;
+        let connection = BankingConnection::query()
+            .filter(BankingConnection::id.eq(id))
+            .first()
+            .await?
+            .expect("the connection");
+        assert_eq!(connection.aspsp_logo.as_deref(), kept);
+    }
+
+    Ok(())
+}

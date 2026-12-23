@@ -18110,9 +18110,11 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the same logos, requests and rows"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/CheckBankLogosCommandTest.php::command does not follow redirects from a logo host",
@@ -18186,9 +18188,11 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the same logos, requests and rows"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
     },
     {
         "id": "tests/Feature/Console/CheckBankLogosCommandTest.php::the broken logo report goes to every admin in ADMIN_EMAIL",
@@ -43929,9 +43933,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_callback_is_refused_when_someone_else_is_signed_in"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback logs the bank behind an authorization error",
@@ -43985,9 +43990,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_callback_is_refused_when_someone_else_is_signed_in"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback rejects a non-string authorization code instead of failing",
@@ -44029,9 +44035,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_callback_is_refused_when_someone_else_is_signed_in"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback with error and no description falls back to a generic message",
@@ -44337,9 +44344,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: the connection's logo after the same requests"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_authorization_flow_answers_as_in_php"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::starting bank authorization stores a logo from a known logo host",
@@ -44348,9 +44357,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: the connection's logo after the same requests"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_authorization_flow_answers_as_in_php"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::the first connection callback also repoints an existing same-bank sibling",
@@ -44620,9 +44631,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_our_own_logos_and_the_listed_hosts_are_kept"
     },
     {
         "id": "tests/Feature/OpenBanking/BankLogoTest.php::logos outside the configured logo hosts are dropped",
@@ -44630,9 +44642,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_our_own_logos_and_the_listed_hosts_are_kept"
     },
     {
         "id": "tests/Feature/OpenBanking/BankLogoTest.php::logos uploaded to this app are accepted whatever its host",
@@ -44641,9 +44654,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_our_own_logos_and_the_listed_hosts_are_kept"
     },
     {
         "id": "tests/Feature/OpenBanking/BankLogoTest.php::the logo host list comes from config",
@@ -44652,9 +44666,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_logo_host_list_can_be_configured"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingClientTransientErrorTest.php::a provider 500 is logged as a warning, so an outage is not an error",
@@ -45540,9 +45555,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "adding_a_bank_account_needs_a_session_that_can_be_read"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionAccountTest.php::map create adds a new synced account and dispatches a sync",
@@ -45552,9 +45568,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_bank_accounts_the_session_covers_can_be_added"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionAccountTest.php::map create does not give the shared bank a logo from an unknown host",
@@ -45564,9 +45581,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: the user's currency and the banks after the same requests"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "managing_connections_answers_as_in_php"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionAccountTest.php::map create stores the user currency when the bank reports the XXX placeholder",
@@ -45576,9 +45595,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: the user's currency and the banks after the same requests"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "managing_connections_answers_as_in_php"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionAccountTest.php::map link moves an account the connection already syncs without asking the bank",
@@ -45588,9 +45609,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "one_bank_account_moves_between_accounts_and_stops_syncing"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionAccountTest.php::map link moves syncing to another account and unlinks the previous one",
@@ -45610,9 +45632,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "one_bank_account_moves_between_accounts_and_stops_syncing"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionAccountTest.php::map reads the session's accounts_data when the bank returns it",
@@ -45622,9 +45645,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_bank_accounts_the_session_covers_can_be_added"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionAccountTest.php::map refuses when the bank session cannot be read",
@@ -45634,9 +45658,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "adding_a_bank_account_needs_a_session_that_can_be_read"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionAccountTest.php::map rejects a bank account another connection of the user syncs",
@@ -45646,9 +45671,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_bank_accounts_the_session_covers_can_be_added"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionAccountTest.php::map rejects a bank account the connection's session does not cover",
@@ -45658,9 +45684,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_bank_accounts_the_session_covers_can_be_added"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionAccountTest.php::map rejects a new bank account on a connection without a bank session",
@@ -45670,9 +45697,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "adding_a_bank_account_needs_a_session_that_can_be_read"
     },
     {
         "id": "tests/Feature/OpenBanking/ConnectionAccountTest.php::refresh discovers bank accounts that are not yet synced",

@@ -21,8 +21,8 @@ use crate::models::{
 };
 use crate::queue::EMAILS;
 use crate::services::account_user_currency;
-use crate::services::banking::account_name;
 use crate::services::banking::enable_banking::EnableBankingProvider;
+use crate::services::banking::{account_name, bank_logo};
 use crate::support::php_value;
 
 /// What a failed sync writes on its connection.
@@ -283,14 +283,16 @@ pub async fn link_account(
     account_user_currency::sync_from_first_account(user, account).await
 }
 
-/// The public bank of the connection's name, created with the connection's logo when there is
-/// none: `Bank::firstOrCreate`.
+/// The public bank of the connection's name, created with the connection's logo, if it is one we
+/// keep, when there is none: `Bank::firstOrCreate`.
 ///
 /// # Errors
 ///
 /// Fails when the database can't be written.
 pub async fn public_bank(connection: &BankingConnection) -> laravel::Result<Bank> {
-    public_bank_named(&connection.aspsp_name, connection.aspsp_logo.clone()).await
+    let logo = bank_logo::accepted(connection.aspsp_logo.as_deref()).await?;
+
+    public_bank_named(&connection.aspsp_name, logo).await
 }
 
 /// The public bank of that name, created with `logo` when there is none: `Bank::firstOrCreate`.
@@ -310,7 +312,7 @@ pub async fn public_bank_named(name: &str, logo: Option<String>) -> laravel::Res
     }
 }
 
-/// [`public_bank`], given the connection's logo when it has none yet.
+/// [`public_bank`], given the connection's logo when it has none yet: `sharedBankFor()`.
 ///
 /// # Errors
 ///
@@ -318,12 +320,9 @@ pub async fn public_bank_named(name: &str, logo: Option<String>) -> laravel::Res
 pub async fn public_bank_with_logo(connection: &BankingConnection) -> laravel::Result<Bank> {
     let mut bank = public_bank(connection).await?;
     if bank.logo.as_deref().is_none_or(str::is_empty)
-        && let Some(logo) = connection.aspsp_logo.as_deref().filter(|logo| !logo.is_empty())
+        && let Some(logo) = bank_logo::accepted(connection.aspsp_logo.as_deref()).await?
     {
-        update!(bank {
-            logo: Some(logo.to_owned())
-        })
-        .await?;
+        update!(bank { logo: Some(logo) }).await?;
     }
 
     Ok(bank)

@@ -65,14 +65,9 @@ pub async fn index(
 }
 
 /// The bank accounts the consent covers that no connection of the user's syncs yet, each with the
-/// details the session leaves out. A provider failure reads as none to offer. Repeated uids are
-/// dropped as text, where PHP's `unique()` compares them loosely (`"1"` and `"01"` are one).
+/// details the session leaves out. A provider failure reads as none to offer.
 async fn discover_accounts(connection: &BankingConnection) -> laravel::Result<Vec<Value>> {
-    let Some(session_id) = connection
-        .session_id
-        .as_deref()
-        .filter(|session| !session.is_empty() && *session != "0")
-    else {
+    let Some(session_id) = session_id(connection) else {
         return Ok(Vec::new());
     };
     if connection.provider != BankingProvider::EnableBanking || !connection.is_active() {
@@ -80,9 +75,8 @@ async fn discover_accounts(connection: &BankingConnection) -> laravel::Result<Ve
     }
 
     let provider = EnableBankingProvider::configured().await?;
-    let session = match provider.session(session_id).await {
-        Ok(session @ (Value::Object(_) | Value::Array(_))) => session,
-        Ok(_) => return Ok(Vec::new()),
+    let session_uids = match session_uids(&provider, session_id).await {
+        Ok(uids) => uids,
         Err(error) => {
             tracing::warn!(
                 connection_id = %connection.id,
@@ -104,9 +98,8 @@ async fn discover_accounts(connection: &BankingConnection) -> laravel::Result<Ve
     let known_uids: HashSet<String> = known_uids.into_iter().flatten().collect();
 
     let mut discovered = Vec::new();
-    let mut seen = HashSet::new();
-    for uid in session_uids(&session)? {
-        if known_uids.contains(&uid) || !seen.insert(uid.clone()) {
+    for uid in session_uids {
+        if known_uids.contains(&uid) {
             continue;
         }
 
@@ -127,9 +120,23 @@ async fn discover_accounts(connection: &BankingConnection) -> laravel::Result<Ve
     Ok(discovered)
 }
 
-/// The account uids a session lists: `accounts_data` when it has it, else `accounts`, each one an
-/// account's `uid` or the uid itself.
-fn session_uids(session: &Value) -> laravel::Result<Vec<String>> {
+/// The connection's session at the provider, if it has one.
+fn session_id(connection: &BankingConnection) -> Option<&str> {
+    connection
+        .session_id
+        .as_deref()
+        .filter(|session| !session.is_empty() && *session != "0")
+}
+
+/// The uids of the accounts the session covers now, once each: `EnableBankingSessionAccounts::uids`.
+/// It lists them in `accounts_data` when it has it, else in `accounts`, each one an account's `uid`
+/// or the uid itself; entries without one are dropped. Repeats are
+/// told as text, where PHP's `unique()` compares them loosely (`"1"` and `"01"` are one).
+async fn session_uids(provider: &EnableBankingProvider, session_id: &str) -> laravel::Result<Vec<String>> {
+    let session = provider.session(session_id).await?;
+    if !session.is_object() && !session.is_array() {
+        return Err(laravel::Error::msg("the session is not an array"));
+    }
     let accounts = match session.get("accounts_data").filter(|accounts| !accounts.is_null()) {
         Some(accounts) => accounts,
         None => session
@@ -143,16 +150,16 @@ fn session_uids(session: &Value) -> laravel::Result<Vec<String>> {
         scalar => vec![scalar],
     };
 
-    listed
+    let mut seen = HashSet::new();
+    Ok(listed
         .into_iter()
-        .map(|account| match account {
-            Value::Object(_) => &account["uid"],
-            Value::Array(_) => &Value::Null,
-            uid => uid,
+        .filter_map(|account| match account {
+            Value::Object(_) => account["uid"].as_str(),
+            uid => uid.as_str(),
         })
-        .filter(|uid| php_value::bool(uid))
-        .map(|uid| php_value::string(uid).ok_or_else(|| laravel::Error::msg("An account uid must be a string")))
-        .collect()
+        .filter(|uid| !uid.is_empty() && seen.insert(*uid))
+        .map(ToOwned::to_owned)
+        .collect())
 }
 
 /// `MapConnectionAccountRequest`.
@@ -172,7 +179,6 @@ pub async fn map(Authenticated(user): Authenticated<User>, request: Request) -> 
     authorized_request(&user, &connection)?;
     let input = validated_map(&user, &trimmed_object(request.parse()?)).await?;
 
-    let bank = public_bank(&connection).await?;
     let current_holder = Account::query()
         .filter(
             Account::banking_connection_id.eq(connection.id)
@@ -181,6 +187,15 @@ pub async fn map(Authenticated(user): Authenticated<User>, request: Request) -> 
         )
         .first()
         .await?;
+    if current_holder.is_none()
+        && let Some(message) = refused_bank_account(&connection, &input.bank_account_uid).await?
+    {
+        let mut checks = RawInput::default();
+        checks.reject("bank_account_uid", &translate(message));
+        checks.validated(None::<()>)?;
+    }
+
+    let bank = public_bank(&connection).await?;
     let iban = match &current_holder {
         Some(holder) => holder.iban.clone(),
         None => input.iban.clone(),
@@ -236,7 +251,37 @@ pub async fn map(Authenticated(user): Authenticated<User>, request: Request) -> 
     ))
 }
 
-/// `MapConnectionAccountRequest`: `bank_account_uid` `required|string`, `action`
+/// Why a bank account the connection doesn't sync yet can't be added to it, if it can't: only the ones
+/// its current session covers can.
+async fn refused_bank_account(connection: &BankingConnection, uid: &str) -> laravel::Result<Option<&'static str>> {
+    const NOT_COVERED: &str = "This bank account is not part of this connection.";
+
+    let session_id = session_id(connection).filter(|_| connection.provider == BankingProvider::EnableBanking);
+    let Some(session_id) = session_id else {
+        return Ok(Some(NOT_COVERED));
+    };
+    if !connection.is_active() {
+        return Ok(Some("Reconnect this bank to add accounts from it."));
+    }
+
+    let covered = async { session_uids(&EnableBankingProvider::configured().await?, session_id).await };
+    match covered.await {
+        Ok(uids) if uids.iter().any(|covered| covered == uid) => Ok(None),
+        Ok(_) => Ok(Some(NOT_COVERED)),
+        Err(error) => {
+            tracing::warn!(
+                connection_id = %connection.id,
+                error = %error,
+                "Failed to read EnableBanking session accounts while mapping"
+            );
+            Ok(Some(
+                "We could not check this account with your bank right now. Please try again in a few minutes.",
+            ))
+        }
+    }
+}
+
+/// `MapConnectionAccountRequest`: `bank_account_uid` `required|string|max:255`, `action`
 /// `required|in:create,link`, `existing_account_id` `nullable|uuid|required_if:action,link` and one
 /// of the user's accounts, trashed ones included, `currency` `nullable|string|size:3`, `name`
 /// `nullable|string|max:255` and `iban` `nullable|string|max:34`.
@@ -245,7 +290,7 @@ async fn validated_map(user: &User, input: &Map<String, Value>) -> laravel::Resu
     let mut checks = RawInput::default();
     let uid = checks
         .required("bank_account_uid", input.get("bank_account_uid"))
-        .and_then(|uid| checks.text("bank_account_uid", uid, usize::MAX));
+        .and_then(|uid| checks.text("bank_account_uid", uid, 255));
     let action = checks
         .required("action", input.get("action"))
         .and_then(|action| checks.one_of("action", action, &["create", "link"]));

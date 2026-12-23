@@ -12,7 +12,7 @@ use crate::enums::{BankingConnectionStatus, BankingProvider};
 use crate::models::{BankingConnection, User};
 use crate::rules::{RawInput, trimmed_object};
 use crate::services::banking::enable_banking::{Authorization, EnableBankingProvider};
-use crate::services::banking::{BankingError, TransientFailure};
+use crate::services::banking::{BankingError, TransientFailure, bank_logo};
 
 /// `StartAuthorizationRequest`: `aspsp_name` `required|string`, `country` `required|string|size:2`,
 /// `logo` `nullable|string|url`.
@@ -61,7 +61,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
         state_token: Some(state_token),
         aspsp_name: aspsp_name,
         aspsp_country: country,
-        aspsp_logo: logo,
+        aspsp_logo: bank_logo::accepted(logo.as_deref()).await?,
         status: BankingConnectionStatus::Pending,
     })
     .await?;

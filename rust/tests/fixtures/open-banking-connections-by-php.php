@@ -23,6 +23,7 @@
  */
 
 use App\Enums\AccountType;
+use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
 use App\Enums\BankingProvider;
 use App\Jobs\SyncBankingConnectionJob;
@@ -74,7 +75,7 @@ config([
     'services.enablebanking.redirect_url' => 'https://example.com/callback',
 ]);
 
-$banks = [['Test Bank', 'ES', 'https://cdn.example.com/test.png'], ['Revolut', 'ES', null], ['Caixa Geral', 'PT', 'https://cdn.example.com/cgd.png']];
+$banks = [['Test Bank', 'ES', 'https://enablebanking.com/brands/ES/Test%20Bank/'], ['Revolut', 'ES', null], ['Caixa Geral', 'PT', 'https://cdn.example.com/cgd.png']];
 $uids = ['uid-a', 'uid-b', 'uid-c', 'uid-d', 'uid-e'];
 
 /** The provider's canned replies for one step, consumed in order; a request past them is a 404. */
@@ -220,6 +221,8 @@ $effects = function (array $userIds, array $labels): array {
         'session_id' => $row->session_id,
         'error_message' => $row->error_message,
         'consecutive_sync_failures' => (int) $row->consecutive_sync_failures,
+        'broken_at' => $row->broken_at,
+        'action_required_reason' => $row->action_required_reason,
         'rate_limited_until' => $row->rate_limited_until,
         'pending_accounts_data' => json_decode($row->pending_accounts_data ?? 'null', true),
         'deleted' => $row->deleted_at !== null,
@@ -257,8 +260,8 @@ $allOps = ['index', 'sync', 'sync', 'destroy', 'destroy', 'map-show', 'map-show'
 $groups = [
     ['subscriptions' => false, 'users' => 110, 'ops' => $allOps],
     ['subscriptions' => true, 'users' => 40, 'ops' => $allOps],
-    // What reaches the provider: a refresh of the manage page and disconnecting.
-    ['subscriptions' => false, 'users' => 50, 'ops' => ['manage', 'manage', 'destroy']],
+    // What reaches the provider: a refresh of the manage page, adding an account and disconnecting.
+    ['subscriptions' => false, 'users' => 70, 'ops' => ['manage', 'manage', 'map-one', 'map-one', 'destroy']],
 ];
 $fixture = ['groups' => []];
 $scenarioNumber = 0;
@@ -339,6 +342,8 @@ foreach ($groups as $group) {
                 'valid_until' => $maybe(85) ? now()->addDays(mt_rand(-30, 90)) : null,
                 'error_message' => $maybe(30) ? 'It broke' : null,
                 'consecutive_sync_failures' => mt_rand(0, 3),
+                'broken_at' => $maybe(40) ? now()->subDays(2) : null,
+                'action_required_reason' => $maybe(40) ? $pick(BankingConnectionActionReason::cases()) : null,
                 'rate_limited_until' => $maybe(30) ? now()->addMinutes(mt_rand(-120, 600)) : null,
                 'pending_accounts_data' => $pending,
                 'created_at' => now()->subHours(mt_rand(1, 900)),
@@ -379,16 +384,17 @@ foreach ($groups as $group) {
             $live = DB::table('banking_connections')->where('user_id', $user->id)->whereNull('deleted_at')->pluck('id')->all();
             $syncing = DB::table('banking_connections')->where('user_id', $user->id)->whereNull('deleted_at')
                 ->where('provider', BankingProvider::EnableBanking->value)->where('status', BankingConnectionStatus::Active->value)->pluck('id')->all();
-            $target = in_array($op, ['manage', 'destroy'], true) && $syncing !== [] && $maybe(70)
+            $target = in_array($op, ['manage', 'destroy', 'map-one'], true) && $syncing !== [] && $maybe(70)
                 ? $pick($syncing)
                 : ($live !== [] && $maybe(75) ? $pick($live) : ($maybe(85) ? $pick($connectionIds) : $pick([(string) Str::uuid(), 'not-a-uuid'])));
             $connectionId = fn (): string => $target;
             // Only rows both apps share: a row a step made has another id in each.
             $linked = DB::table('accounts')->where('banking_connection_id', $target)->whereIn('id', $accountIds)->whereNull('deleted_at')->pluck('id')->all();
             $accountId = fn (): mixed => $linked !== [] && $maybe(50) ? $pick($linked) : ($maybe(85) && $accountIds !== [] ? $pick($accountIds) : $pick([(string) Str::uuid(), 'not-a-uuid', '', 5, null]));
-            $uid = fn (): mixed => $maybe(90) ? $pick($uids) : $pick(['', 7, null, ['x']]);
+            $uid = fn (): mixed => $maybe(90) ? $pick($uids) : $pick(['', 7, null, ['x'], str_repeat('u', 256)]);
             $answers = $planned = match ($op) {
                 'destroy' => [$answer('revoke', $ibans)],
+                'map-one' => [$answer('session', $ibans)],
                 'manage' => [$answer('session', $ibans), ...array_map(fn (): array => $answer('account', $ibans), range(1, 5))],
                 default => [],
             };

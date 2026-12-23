@@ -2372,6 +2372,11 @@
         "reason": "covered by another test: rust/tests/console_commands/banks.rs; a missing local file, the rows and requests compared",
         "covered_by": "banks::checking_the_logos_does_what_php_does"
     },
+    "tests/Feature/Console/CheckBankLogosCommandTest.php::command clears logos outside the logo hosts without requesting them": {
+        "class": "in-process",
+        "reason": "covered by another test: the same logos, requests and rows",
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
+    },
     "tests/Feature/Console/CheckBankLogosCommandTest.php::command does not send report when no broken logos are found": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/console_commands/banks.rs; banks whose logos all work, the output and absent report compared",
@@ -2385,6 +2390,11 @@
     "tests/Feature/Console/CheckBankLogosCommandTest.php::command keeps locally hosted logos without making http requests": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/console_commands/banks.rs; a local file that exists, the rows and requests compared",
+        "covered_by": "banks::checking_the_logos_does_what_php_does"
+    },
+    "tests/Feature/Console/CheckBankLogosCommandTest.php::command only requests the logos on the logo hosts": {
+        "class": "in-process",
+        "reason": "covered by another test: the same logos, requests and rows",
         "covered_by": "banks::checking_the_logos_does_what_php_does"
     },
     "tests/Feature/Console/CheckBankLogosCommandTest.php::the broken logo report goes to every admin in ADMIN_EMAIL": {
@@ -8367,10 +8377,25 @@
         "reason": "ported to cargo test",
         "rust_port": "callback_without_a_session_renders_the_completion_page"
     },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback is refused when the signed-in user does not own the connection": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_callback_is_refused_when_someone_else_is_signed_in"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback refused for another user during onboarding does not name the bank": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_callback_is_refused_when_someone_else_is_signed_in"
+    },
     "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback rejects a non-string authorization code instead of failing": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "callback_clears_the_state_token_when_the_session_exchange_fails"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback with a state token still finalizes when the owner is signed in": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_callback_is_refused_when_someone_else_is_signed_in"
     },
     "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback with existing accounts skips mapping on reconnect": {
         "class": "in-process",
@@ -8436,6 +8461,16 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "users_can_start_bank_authorization"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::starting bank authorization drops a logo from any other host": {
+        "class": "in-process",
+        "reason": "covered by another test: the connection's logo after the same requests",
+        "covered_by": "the_authorization_flow_answers_as_in_php"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::starting bank authorization stores a logo from a known logo host": {
+        "class": "in-process",
+        "reason": "covered by another test: the connection's logo after the same requests",
+        "covered_by": "the_authorization_flow_answers_as_in_php"
     },
     "tests/Feature/OpenBanking/AuthorizationControllerTest.php::users can start bank authorization": {
         "class": "in-process",
@@ -8526,6 +8561,26 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_balance_the_bank_reports_is_stored_as_reported"
+    },
+    "tests/Feature/OpenBanking/BankLogoTest.php::logos from the configured logo hosts are accepted": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_our_own_logos_and_the_listed_hosts_are_kept"
+    },
+    "tests/Feature/OpenBanking/BankLogoTest.php::logos outside the configured logo hosts are dropped": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_our_own_logos_and_the_listed_hosts_are_kept"
+    },
+    "tests/Feature/OpenBanking/BankLogoTest.php::logos uploaded to this app are accepted whatever its host": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_our_own_logos_and_the_listed_hosts_are_kept"
+    },
+    "tests/Feature/OpenBanking/BankLogoTest.php::the logo host list comes from config": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_logo_host_list_can_be_configured"
     },
     "tests/Feature/OpenBanking/BankingClientTransientErrorTest.php::an indexa capital 404 on performance still degrades to an empty result": {
         "class": "in-process",
@@ -8746,6 +8801,61 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "treats_usd_stablecoins_as_usd_when_valuing"
+    },
+    "tests/Feature/OpenBanking/ConnectionAccountTest.php::map asks to reconnect before adding an account from an inactive connection": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "adding_a_bank_account_needs_a_session_that_can_be_read"
+    },
+    "tests/Feature/OpenBanking/ConnectionAccountTest.php::map create adds a new synced account and dispatches a sync": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_bank_accounts_the_session_covers_can_be_added"
+    },
+    "tests/Feature/OpenBanking/ConnectionAccountTest.php::map create does not give the shared bank a logo from an unknown host": {
+        "class": "in-process",
+        "reason": "covered by another test: the user's currency and the banks after the same requests",
+        "covered_by": "managing_connections_answers_as_in_php"
+    },
+    "tests/Feature/OpenBanking/ConnectionAccountTest.php::map create stores the user currency when the bank reports the XXX placeholder": {
+        "class": "in-process",
+        "reason": "covered by another test: the user's currency and the banks after the same requests",
+        "covered_by": "managing_connections_answers_as_in_php"
+    },
+    "tests/Feature/OpenBanking/ConnectionAccountTest.php::map link moves an account the connection already syncs without asking the bank": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "one_bank_account_moves_between_accounts_and_stops_syncing"
+    },
+    "tests/Feature/OpenBanking/ConnectionAccountTest.php::map link rejects a non-transactional target account": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "one_bank_account_moves_between_accounts_and_stops_syncing"
+    },
+    "tests/Feature/OpenBanking/ConnectionAccountTest.php::map reads the session's accounts_data when the bank returns it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_bank_accounts_the_session_covers_can_be_added"
+    },
+    "tests/Feature/OpenBanking/ConnectionAccountTest.php::map refuses when the bank session cannot be read": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "adding_a_bank_account_needs_a_session_that_can_be_read"
+    },
+    "tests/Feature/OpenBanking/ConnectionAccountTest.php::map rejects a bank account another connection of the user syncs": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_bank_accounts_the_session_covers_can_be_added"
+    },
+    "tests/Feature/OpenBanking/ConnectionAccountTest.php::map rejects a bank account the connection's session does not cover": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_bank_accounts_the_session_covers_can_be_added"
+    },
+    "tests/Feature/OpenBanking/ConnectionAccountTest.php::map rejects a new bank account on a connection without a bank session": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "adding_a_bank_account_needs_a_session_that_can_be_read"
     },
     "tests/Feature/OpenBanking/ConnectionAccountTest.php::refresh discovers bank accounts that are not yet synced": {
         "class": "in-process",
