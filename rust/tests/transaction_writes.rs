@@ -112,6 +112,7 @@ async fn a_created_transaction_answers_with_what_php_filled(app: Application) ->
             "id",
             "labels",
             "source",
+            "source_description",
             "transaction_date",
             "updated_at",
             "user_id",

@@ -255,6 +255,10 @@ pub fn changed_columns(before: &Transaction, after: &Transaction) -> Vec<&'stati
             before.categorized_by_rule_id != after.categorized_by_rule_id,
         ),
         ("description", before.description != after.description),
+        (
+            "source_description",
+            before.source_description != after.source_description,
+        ),
         ("notes", before.notes != after.notes),
         ("creditor_name", before.creditor_name != after.creditor_name),
         ("debtor_name", before.debtor_name != after.debtor_name),

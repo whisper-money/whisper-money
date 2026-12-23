@@ -1100,11 +1100,11 @@ fn is_blank(value: &Value) -> bool {
 
 /// `after_or_equal:from` on a field with `date_format:Y-m-d`: the `from` sent, read the same way.
 /// With no `from` there is nothing to be after; an empty one reads as this moment, and `to` is a
-/// midnight, so it must be a later day.
+/// midnight, so it must be a later day. Spaces alone are no date, so nothing is after them.
 pub fn on_or_after_from(to: &Value, from: Option<&Value>) -> Option<String> {
     let fits = match from.filter(|from| !from.is_null()) {
         None => to.is_string() || to.is_number(),
-        Some(from) if is_blank(from) => formatted_day(to).is_some_and(|to| to > laravel::now().date()),
+        Some(Value::String(from)) if from.is_empty() => formatted_day(to).is_some_and(|to| to > laravel::now().date()),
         Some(from) => {
             (to.is_string() || to.is_number())
                 && formatted_day(to)

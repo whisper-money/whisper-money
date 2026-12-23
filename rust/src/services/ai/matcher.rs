@@ -224,7 +224,8 @@ fn uncategorized(user_id: Uuid) -> Condition {
     Transaction::user_id.eq(user_id) & Transaction::category_id.is_null() & Transaction::not_deleted()
 }
 
-/// `LOWER(field) = token` or `LOWER(field) LIKE %token%`, the token trimmed and lowercased.
+/// `LOWER(field) = token` or `LOWER(field) LIKE %token%`, the token trimmed and lowercased. A
+/// rule's `description` matches the text the transaction arrived with, not the user's rename.
 fn matches(condition: &TokenCondition) -> Condition {
     let token = php_str::trim(&condition.token).to_lowercase();
     let pattern = match condition.operator {
@@ -234,8 +235,12 @@ fn matches(condition: &TokenCondition) -> Condition {
 
     // `db::raw!` takes a literal, so each column has its own arm.
     match (condition.field, condition.operator) {
-        (Field::Description, Operator::Equals) => db::raw!("LOWER(description) = {pattern}").into(),
-        (Field::Description, Operator::Contains) => db::raw!("LOWER(description) LIKE {pattern}").into(),
+        (Field::Description, Operator::Equals) => {
+            db::raw!("LOWER(COALESCE(source_description, description)) = {pattern}").into()
+        }
+        (Field::Description, Operator::Contains) => {
+            db::raw!("LOWER(COALESCE(source_description, description)) LIKE {pattern}").into()
+        }
         (Field::CreditorName, Operator::Equals) => db::raw!("LOWER(creditor_name) = {pattern}").into(),
         (Field::CreditorName, Operator::Contains) => db::raw!("LOWER(creditor_name) LIKE {pattern}").into(),
         (Field::DebtorName, Operator::Equals) => db::raw!("LOWER(debtor_name) = {pattern}").into(),

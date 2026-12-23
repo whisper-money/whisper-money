@@ -41,10 +41,6 @@ fn settled(text: &str, limit: &Value) -> Value {
             day.sort_by_key(by("id"));
         }
         for row in rows {
-            // Comes with the port of renaming bank rows (#1727).
-            if let Some(row) = row.as_object_mut() {
-                row.retain(|key, _| key != "source_description");
-            }
             if let Some(labels) = row["labels"].as_array_mut() {
                 labels.sort_by_key(by("id"));
             }

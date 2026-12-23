@@ -6295,9 +6295,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/ai_rule_learning_parity.rs; the recorded scenarios have renamed rows"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "rules_learned_are_the_ones_php_learns"
     },
     {
         "id": "tests/Feature/Ai/AiRuleLearnerTest.php::it learns a rule that categorizes a future transaction from the same merchant",
@@ -6719,9 +6721,11 @@
             "needs-hook:Http::fake",
             "needs-hook:config",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/ai_categorization_parity.rs; the recorded batches have renamed rows"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "jev_categorizes_as_in_php"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it splits a batch between jev and gemini at random by the ratio",
@@ -6875,9 +6879,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/ai_categorization_parity.rs; the recorded batches have renamed rows"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "gemini_categorizes_as_in_php"
     },
     {
         "id": "tests/Feature/Ai/CategorizeTransactionsTest.php::it skips results whose category index does not resolve",
@@ -7539,9 +7545,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/ai_rule_suggestions_parity.rs; the recorded worlds have renamed rows"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_default_settings_suggest_as_in_php"
     },
     {
         "id": "tests/Feature/Ai/RuleSuggestionConsolidatorTest.php::it collapses a substring chain down to the broadest token",
@@ -7853,9 +7861,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/ai_rule_suggestions_parity.rs; the recorded worlds have renamed rows"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_default_settings_suggest_as_in_php"
     },
     {
         "id": "tests/Feature/Ai/RuleSuggestionGuardTest.php::it keeps a valid suggestion and computes group size + samples",
@@ -38443,9 +38453,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/mcp_write_tools_parity.rs; the recorded calls rename imported and bank rows"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Mcp/McpWriteToolsTest.php::it requires an automation rule to have at least one action",
@@ -63124,9 +63136,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_row_the_backfill_has_not_reached_falls_back_to_its_description"
     },
     {
         "id": "tests/Feature/TransactionSourceDescriptionConsumersTest.php::it finds a renamed transaction by either text",
@@ -63144,9 +63157,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_renamed_charge_stays_in_its_recurring_group"
     },
     {
         "id": "tests/Feature/TransactionSourceDescriptionConsumersTest.php::it matches a rule on the original text after the user renames the transaction",
@@ -63192,9 +63206,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_row_the_backfill_has_not_reached_falls_back_to_its_description"
     },
     {
         "id": "tests/Feature/TransactionSourceDescriptionTest.php::it fills source_description on a row the per-account import posts",
@@ -63210,9 +63225,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_split_part_gets_the_original_source_description"
     },
     {
         "id": "tests/Feature/TransactionSourceDescriptionTest.php::it keeps a manual row in sync when its description changes, on the web and through the writer",
@@ -63228,9 +63244,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "renaming_a_bank_row_leaves_its_source_description_alone"
     },
     {
         "id": "tests/Feature/TransactionSourceDescriptionTest.php::it records the description a row arrived with unless the insert set its own",
@@ -63238,9 +63255,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_row_records_the_description_it_arrived_with_unless_the_insert_set_its_own"
     },
     {
         "id": "tests/Feature/TransactionSourceDescriptionTest.php::it treats the text the legacy bulk endpoint writes as the source description",

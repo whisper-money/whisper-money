@@ -285,6 +285,7 @@ foreach ($groups as $group) {
                 ...$owned,
                 'account_id' => $account->id,
                 'description' => $merchant === null ? $pick($generic) : $pick(['', 'COMPRA ', 'Bizum a ']).$merchant.$pick(['', ' 15/06', ' *1234']),
+                ...($maybe(25) ? ['source_description' => $pick(['', '0', $pick($merchants).' 1234', $pick($generic)])] : []),
                 'creditor_name' => $field === 'creditor_name' ? $merchant : ($maybe(5) ? '' : null),
                 'debtor_name' => $field === 'debtor_name' ? $merchant : null,
                 'amount' => $maybe(3) ? 0 : ($maybe(80) ? -1 : 1) * $pick([mt_rand(1, 99), mt_rand(100, 90_000), mt_rand(1, 3_000_000_000)]),
@@ -294,6 +295,8 @@ foreach ($groups as $group) {
                 'deleted_at' => $maybe(5) ? now() : null,
             ])->id;
         }
+        // Rows the user renamed carry the text they arrived with; the backfill hasn't reached a few.
+        DB::table('transactions')->whereIn('id', array_filter($transactionIds, fn (): bool => $maybe(10)))->update(['source_description' => null]);
 
         foreach (range(1, mt_rand(0, 2)) as $priority) {
             AutomationRule::query()->create([

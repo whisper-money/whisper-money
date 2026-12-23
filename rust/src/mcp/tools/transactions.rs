@@ -115,6 +115,7 @@ fn transaction_row(transaction: &Transaction, labels: &[CarriedLabel]) -> Value 
         "id": transaction.id,
         "date": transaction.transaction_date.to_string(),
         "description": transaction.description,
+        "source_description": transaction.source_text(),
         "amount": transaction.amount,
         "currency": transaction.currency_code,
         "category_id": transaction.category_id,

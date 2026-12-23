@@ -18,11 +18,11 @@ use serde_json::{Map, Value, json};
 
 use super::backend::BackendError;
 use super::catalog::CategoryCatalog;
-use super::usage;
+use super::{signals, usage};
 use crate::config::ai::{AiCategorization, TypeSafe};
 use crate::enums::CategoryCashflowDirection;
 use crate::models::Transaction;
-use crate::support::{money, php_json, php_value};
+use crate::support::{php_json, php_value};
 
 const ENDPOINT: &str = "https://api.typesafe.ai/v1/systemone";
 
@@ -179,13 +179,7 @@ fn body(transaction: &Transaction, catalog: &CategoryCatalog) -> Value {
 
     json!({
         "model": model(),
-        "state": {
-            "text": transaction.description,
-            "amount": money::to_major(transaction.amount, &transaction.currency_code),
-            "direction": direction,
-            "creditor_name": transaction.creditor_name,
-            "debtor_name": transaction.debtor_name,
-        },
+        "state": signals::of(transaction),
         "questions": {
             "category": {
                 "type": "choice",

@@ -89,6 +89,8 @@ mod open_banking_connections_parity;
 mod transaction_bulk;
 #[path = "../transaction_listener_registration.rs"]
 mod transaction_listener_registration;
+#[path = "../transaction_renames.rs"]
+mod transaction_renames;
 #[path = "../transaction_shares_parity.rs"]
 mod transaction_shares_parity;
 #[path = "../transaction_splits_export.rs"]

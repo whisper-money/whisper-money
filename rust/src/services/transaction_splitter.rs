@@ -198,6 +198,7 @@ async fn create_part(original: &Transaction, part: &Part) -> laravel::Result<Tra
         .import_id(original.import_id)
         .split_parent_id(Some(original.id))
         .description(original.description.clone())
+        .source_description(original.source_description.clone())
         .original_description(original.original_description.clone())
         .transaction_date(original.transaction_date)
         .source_date(original.source_date)

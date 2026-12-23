@@ -1,13 +1,14 @@
 //! `App\Services\Ai\GeminiCategorizationBackend` and its `TransactionCategorizationAgent`: the whole
 //! chunk in one structured prompt to the configured laravel/ai provider.
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::catalog::CategoryCatalog;
 use super::client::{self, Prompt};
+use super::signals;
 use crate::config::ai::AiCategorization;
 use crate::models::Transaction;
-use crate::support::{money, php_json};
+use crate::support::php_json;
 
 /// `TransactionCategorizationAgent::instructions()`.
 pub const INSTRUCTIONS: &str = include_str!("prompts/transaction_categorization.txt");
@@ -63,14 +64,10 @@ pub async fn categorize_with(
     let transactions: Vec<Value> = chunk
         .iter()
         .map(|transaction| {
-            json!({
-                "ref": transaction.id,
-                "text": transaction.description,
-                "amount": money::to_major(transaction.amount, &transaction.currency_code),
-                "direction": if transaction.amount < 0 { "outflow" } else { "inflow" },
-                "creditor_name": transaction.creditor_name,
-                "debtor_name": transaction.debtor_name,
-            })
+            let mut item = Map::from_iter([("ref".to_owned(), json!(transaction.id))]);
+            item.extend(signals::of(transaction));
+
+            Value::Object(item)
         })
         .collect();
     let text = php_json::encode_unescaped(&json!({ "transactions": transactions, "categories": catalog.options() }));

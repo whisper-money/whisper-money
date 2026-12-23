@@ -250,6 +250,7 @@ foreach ($groups as $group) {
                 ...$owned,
                 'account_id' => $account->id,
                 'description' => $maybe(5) ? $pick(['', '0', '   ']) : $pick(['', 'COMPRA ', 'Bizum a ', 'Pago en ']).$merchant.$pick($noise).$pick($noise),
+                ...($maybe(25) ? ['source_description' => $maybe(10) ? $pick(['', '0', '   ']) : $pick(['', 'COMPRA ']).$pick($pool).$pick($noise)] : []),
                 'creditor_name' => $signal === 'creditor_name' ? $merchant.$pick(['', '', ' ', '  S.A.']) : ($maybe(5) ? $pick(['', '   ']) : null),
                 'debtor_name' => $signal === 'debtor_name' ? $merchant : ($maybe(3) ? '' : null),
                 'amount' => $maybe(3) ? 0 : ($maybe(75) ? -1 : 1) * $pick([mt_rand(1, 99), mt_rand(100, 90_000), mt_rand(1, 3_000_000)]),
@@ -259,6 +260,8 @@ foreach ($groups as $group) {
                 'deleted_at' => $maybe(5) ? now() : null,
             ])->id;
         }
+        // Rows the user renamed carry the text they arrived with; the backfill hasn't reached a few.
+        DB::table('transactions')->whereIn('id', array_filter($transactionIds, fn (): bool => $maybe(10)))->update(['source_description' => null]);
 
         // The aggregator reads unordered, so MySQL's plan picks the order: by id through the
         // category index, by date through the budget-lookup one. Dates that rise with the ids make

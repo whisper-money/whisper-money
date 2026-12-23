@@ -118,6 +118,7 @@ $seed = function (User $user) use ($maybe): array {
                 'category_id' => $categories->isNotEmpty() && $maybe(70) ? $categories->random()->id : null,
                 'space_id' => $space?->id,
                 'transaction_date' => now()->subDays(mt_rand(0, 90))->toDateString(),
+                ...($maybe(25) ? ['source_description' => 'ACME '.mt_rand(1, 99)] : []),
             ]);
             if ($labels->isNotEmpty() && $maybe(40)) {
                 $transaction->labels()->attach($labels->random()->id);

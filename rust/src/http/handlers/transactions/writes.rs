@@ -245,8 +245,8 @@ impl StoreTransaction {
     /// only the columns it filled from the input, the owner and what the insert itself set.
     fn sent(&self, key: &str) -> bool {
         match key {
-            "id" | "user_id" | "account_id" | "description" | "transaction_date" | "amount" | "currency_code"
-            | "source" | "created_at" | "updated_at" | "labels" => true,
+            "id" | "user_id" | "account_id" | "description" | "source_description" | "transaction_date" | "amount"
+            | "currency_code" | "source" | "created_at" | "updated_at" | "labels" => true,
             "category_id" => !self.category_id.is_missing(),
             "notes" => !self.notes.is_missing(),
             "creditor_name" => !self.creditor_name.is_missing(),

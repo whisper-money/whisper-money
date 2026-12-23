@@ -226,13 +226,13 @@ const fn minimum_token_length(operator: Operator) -> usize {
     }
 }
 
-/// The first few distinct texts of the matches: the description, or the matched field when the
-/// description is empty or `"0"` (PHP's `?:`). Distinct as `unique()` tells them, loosely: `"10"`
+/// The first few distinct texts of the matches: the description they arrived with, or the matched
+/// field when it is empty or `"0"` (PHP's `?:`). Distinct as `unique()` tells them, loosely: `"10"`
 /// and `"1e1"` are one.
 fn samples(matches: &[Transaction], field: Field) -> Vec<String> {
     let mut samples: Vec<String> = Vec::new();
     for transaction in matches {
-        let text = match transaction.description.as_str() {
+        let text = match transaction.source_text() {
             "" | "0" => field.value_of(transaction),
             description => description,
         };

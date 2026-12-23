@@ -134,8 +134,13 @@ $seed = function (User $user, Space $space, CarbonImmutable $now) use ($pick, $m
             ...$owned, 'account_id' => $on->id, 'currency_code' => $on->currency_code, 'category_id' => $category, 'amount' => $pick([-1, -1, 1]) * mt_rand(40, 90_000),
             'category_source' => $category === null ? null : $pick(['manual', 'rule', 'ai', null]), 'ai_confidence' => $category !== null && $maybe(30) ? 0.75 : null,
             'description' => $name('spent'), 'transaction_date' => $day(35), 'notes' => $pick([null, "line\ntwo"]), 'creditor_name' => $pick([null, 'Café Ñ/1']),
+            ...($maybe(25) ? ['source_description' => $name($pick(['spent', 'casa', 'mid']))] : []),
             'source' => $pick([TransactionSource::ManuallyCreated, TransactionSource::ManuallyCreated, TransactionSource::EnableBanking, TransactionSource::Imported]), ...$extra,
         ]);
+        // The backfill hasn't reached a few.
+        if ($maybe(10)) {
+            DB::table('transactions')->where('id', $created->id)->update(['source_description' => null]);
+        }
         foreach ($pick([[], [], [0], [1], [1, 2], [4]]) as $label) {
             DB::table('label_transaction')->insert(['id' => (string) Str::uuid7(), 'label_id' => $labels[$label]->id, 'transaction_id' => $created->id]);
         }
@@ -326,7 +331,10 @@ $scripts = [
             ['update_transaction', ['transaction_id' => $edited->id, 'description' => 'Fresh description']],
             ['update_transaction', ['transaction_id' => $moved->id, 'account_id' => $bank->id, 'update_balance' => true]],
             ['update_transaction', ['transaction_id' => $noted->id, 'notes' => 'Just an annotation', 'update_balance' => true]],
-            ['update_transaction', ['transaction_id' => $locked->id, 'description' => 'Hacked', 'amount' => -1], 'description, amount'],
+            ['update_transaction', ['transaction_id' => $locked->id, 'description' => 'Renamed', 'amount' => -1, 'currency_code' => 'USD'], 'can change amount, currency_code.'],
+            ['update_transaction', ['transaction_id' => $locked->id, 'description' => 'Mercadona']],
+            ['update_transaction', ['transaction_id' => $synced->id, 'description' => 'Netflix']],
+            ['update_transaction', ['transaction_id' => $part->id, 'description' => 'Renamed part'], 'split'],
             ['update_transaction', ['transaction_id' => $locked->id, 'transaction_date' => '2026-02-01']],
             ['update_transaction', ['transaction_id' => $locked->id, 'amount' => -700], 'Only manually-created transactions can change amount.'],
             ['update_transaction', ['transaction_id' => $locked->id, 'notes' => 'Reimbursed by work']],
@@ -740,7 +748,7 @@ for ($index = 0; $index < 21 + count($scripts); $index++) {
             'merge_transaction_splits', 'categorize_transaction', 'categorize_transaction', 'label_transaction', 'label_transaction', 'create_balance', 'create_balance', 'create_category', 'create_category', 'update_category', 'update_category', 'delete_category', 'create_label', 'update_label', 'update_label', 'delete_label']);
         if ($plans) {
             $tool = $pick(['create_automation_rule', 'create_automation_rule', 'update_automation_rule', 'update_automation_rule', 'apply_automation_rule', 'apply_automation_rule', 'delete_automation_rule',
-                'create_budget', 'create_budget', 'create_budget', 'update_budget', 'update_budget', 'delete_budget', 'create_savings_goal', 'create_savings_goal', 'create_savings_goal', 'update_savings_goal', 'update_savings_goal', 'update_savings_goal']);
+                'create_budget', 'create_budget', 'create_budget', 'update_budget', 'update_budget', 'delete_budget', 'delete_budget', 'create_savings_goal', 'create_savings_goal', 'create_savings_goal', 'update_savings_goal', 'update_savings_goal', 'update_savings_goal']);
         }
         if ($isNew && $call < 8) {
             $tool = 'create_account';

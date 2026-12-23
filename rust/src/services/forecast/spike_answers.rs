@@ -37,7 +37,7 @@ pub async fn answer(
         .delete()
         .await?;
     transaction.load(Transaction::account).await?;
-    let fingerprint = suggestions::fingerprint(Some(&transaction.description), transaction.creditor_name.as_deref());
+    let fingerprint = suggestions::fingerprint(Some(transaction.source_text()), transaction.creditor_name.as_deref());
 
     Ok(Some(build(
         &[&*transaction],

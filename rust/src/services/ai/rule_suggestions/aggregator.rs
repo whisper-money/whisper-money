@@ -20,11 +20,19 @@ const SAMPLE_LIMIT: usize = 5;
 
 #[derive(db::FromRow)]
 struct Uncategorized {
+    source_description: Option<String>,
     description: String,
     creditor_name: Option<String>,
     debtor_name: Option<String>,
     amount: i64,
     currency_code: String,
+}
+
+impl Uncategorized {
+    /// [`Transaction::source_text`](crate::models::Transaction::source_text).
+    fn source_text(&self) -> &str {
+        self.source_description.as_deref().unwrap_or(&self.description)
+    }
 }
 
 struct Group {
@@ -47,6 +55,7 @@ pub async fn groups_for(user_id: Uuid) -> laravel::Result<Vec<Value>> {
     let transactions: Vec<Uncategorized> = db::table("transactions")
         .select([
             "id",
+            "source_description",
             "description",
             "creditor_name",
             "debtor_name",
@@ -92,7 +101,11 @@ pub async fn groups_for(user_id: Uuid) -> laravel::Result<Vec<Value>> {
         let group = &mut groups[at];
         group.count += 1;
         group.amount_sum += money::to_major(transaction.amount, &transaction.currency_code);
-        let sample = normalize(&transaction.description);
+        let sample = normalize(match transaction.source_text() {
+            // PHP's `?:`.
+            "" | "0" => raw,
+            text => text,
+        });
         if !sample.is_empty() && group.samples.len() < SAMPLE_LIMIT && !group.samples.contains(&sample) {
             group.samples.push(sample);
         }
@@ -158,7 +171,7 @@ fn grouping_signal(transaction: &Uncategorized) -> (Field, &str) {
         return (Field::DebtorName, debtor);
     }
 
-    (Field::Description, &transaction.description)
+    (Field::Description, transaction.source_text())
 }
 
 /// Laravel's `filled()` on a string: set and not blank once trimmed.

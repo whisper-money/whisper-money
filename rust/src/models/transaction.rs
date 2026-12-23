@@ -54,6 +54,8 @@ pub struct Transaction {
     #[serde(skip)]
     pub ai_model: Option<String>,
     pub description: String,
+    /// The description as it arrived, kept as it was when a bank or imported row is renamed.
+    pub source_description: Option<String>,
     #[serde(skip)]
     pub original_description: Option<String>,
     pub transaction_date: Date,
@@ -120,7 +122,15 @@ impl Hooks for Transaction {
     /// A transaction lives in its account's space (the account is the tenant anchor), so bank-sync
     /// inserts land in the right space whichever space the syncing user is viewing; the owner's
     /// current space otherwise.
+    ///
+    /// It also keeps the description it arrives with, unless the writer sets its own.
+    // @parity observer:App\Models\Transaction::creating
     async fn creating(draft: &mut Draft<Self>) -> laravel::Result<()> {
+        if draft.get(Self::source_description).is_none_or(Option::is_none) {
+            let description = draft.get(Self::description).cloned();
+            draft.set(Self::source_description, description);
+        }
+
         if draft.get(Self::space_id).is_none_or(Option::is_none)
             && let Some(&account_id) = draft.get(Self::account_id)
         {
@@ -141,8 +151,14 @@ impl Hooks for Transaction {
     /// Keeps the date the source gave a row once the user moves it onto another day, so the sync
     /// watermark and the derived balance history stay on the source's timeline. Only the first move
     /// records it; manual rows have no source timeline and keep it empty.
+    ///
+    /// A manual row has no source text of its own either: renaming it renames its source.
+    // @parity observer:App\Models\Transaction::updating
     // @parity observer:App\Models\Transaction::updating#2
     async fn updating(&mut self, changes: &Changes<Self>) -> laravel::Result<()> {
+        if self.source == TransactionSource::ManuallyCreated && changes.has(Self::description) {
+            self.source_description = Some(self.description.clone());
+        }
         if self.source == TransactionSource::ManuallyCreated
             || self.source_date.is_some()
             || !changes.has(Self::transaction_date)
@@ -170,6 +186,19 @@ impl Transaction {
     #[must_use]
     pub const fn is_split_part(&self) -> bool {
         self.split_parent_id.is_some()
+    }
+
+    /// The description as it arrived, or the current one for a row the backfill of
+    /// `source_description` hasn't reached (`sourceDescriptionOrDescription`).
+    #[must_use]
+    pub fn source_text(&self) -> &str {
+        self.source_description.as_deref().unwrap_or(&self.description)
+    }
+
+    /// Whether the user renamed the row away from the text it arrived with.
+    #[must_use]
+    pub fn is_description_edited(&self) -> bool {
+        self.source_text() != self.description
     }
 
     /// The type of the loaded category: `None` when it is unloaded or there is none.
