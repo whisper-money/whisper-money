@@ -18,7 +18,7 @@ use crate::http::handlers::api_v1::input::{ApiInput, php_string};
 use crate::http::handlers::api_v1::{Owned, find_owned, id_values, sent_ids};
 use crate::mcp::Caller;
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
-use crate::models::{Account, Category, Label, McpToolCall, Space, Transaction, User};
+use crate::models::{Account, AutomationRule, Category, Label, McpToolCall, SavingsGoal, Space, Transaction, User};
 use crate::space_resolver;
 use crate::support::php_json;
 
@@ -262,17 +262,17 @@ impl ToolCall {
             .ok_or_else(|| refused(field, format!("No {noun} with id {id} in space {}. {hint}", space.id)))
     }
 
-    /// The account `account_id` names.
+    /// The account `field` names.
     ///
     /// # Errors
     ///
     /// Fails with the message for the assistant when it names none of the caller's in the space, or
     /// when the row can't be read.
-    pub async fn account(&self, space: &Space) -> laravel::Result<Account> {
+    pub async fn account(&self, space: &Space, field: &str) -> laravel::Result<Account> {
         self.own_row(
             Account::query(),
             space,
-            "account_id",
+            field,
             "account",
             "Call list_accounts to see valid ids.",
         )
@@ -323,6 +323,38 @@ impl ToolCall {
         .await
     }
 
+    /// The automation rule `automation_rule_id` names.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::account`].
+    pub async fn automation_rule(&self, space: &Space) -> laravel::Result<AutomationRule> {
+        self.own_row(
+            AutomationRule::query(),
+            space,
+            "automation_rule_id",
+            "automation rule",
+            "Call list_automation_rules to see valid ids.",
+        )
+        .await
+    }
+
+    /// The savings goal `savings_goal_id` names, archived or not.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::account`].
+    pub async fn savings_goal(&self, space: &Space) -> laravel::Result<SavingsGoal> {
+        self.own_row(
+            SavingsGoal::query(),
+            space,
+            "savings_goal_id",
+            "savings goal",
+            "Call list_savings_goals to see valid ids.",
+        )
+        .await
+    }
+
     /// `$request->string()` of a list is an error of PHP's, not text.
     ///
     /// # Errors
@@ -352,6 +384,19 @@ impl ToolCall {
         Ok(items.into_iter().map(php_string).collect())
     }
 
+    /// `requestedIds`: the ids sent in `field`, each once, without the ones PHP takes for none.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::texts`].
+    pub fn requested_ids(&self, field: &str) -> laravel::Result<IndexSet<String>> {
+        Ok(self
+            .texts(field)?
+            .into_iter()
+            .filter(|id| !matches!(id.as_str(), "" | "0"))
+            .collect())
+    }
+
     /// `ownRowsInSpace`: the ids sent in `field`, all of which must name the caller's own live rows
     /// of this kind in the space.
     ///
@@ -359,11 +404,7 @@ impl ToolCall {
     ///
     /// Fails with the message for the assistant when one doesn't, or when the rows can't be read.
     pub async fn own_ids(&self, space: &Space, field: &str, kind: Owned) -> laravel::Result<Vec<Uuid>> {
-        let ids: IndexSet<String> = self
-            .texts(field)?
-            .into_iter()
-            .filter(|id| !matches!(id.as_str(), "" | "0"))
-            .collect();
+        let ids = self.requested_ids(field)?;
 
         let sent = json!(ids);
         if kind.found(&self.user, space, Some(&sent)).await?.len() != ids.len() {

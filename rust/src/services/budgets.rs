@@ -1,8 +1,8 @@
 //! `App\Services\BudgetService`: creating, editing, archiving and deleting a budget, so every
 //! surface seeds periods, backfills history and moves the allocated amount the same way.
 //!
-//! Partial: `createRules()`, `updateRules()` and `trackingRefusals()` serve the MCP tools too
-//! (D9), which aren't ported yet; `/api/v1/budgets` checks them in its handler.
+//! `createRules()`, `updateRules()` and `trackingRefusals()`, which the MCP tools share, are with
+//! `/api/v1/budgets`' handler.
 
 use laravel::db;
 use laravel::model::{create, update};

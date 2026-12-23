@@ -186,7 +186,7 @@ async fn automation_rules(mut call: ToolCall) -> laravel::Result<Value> {
 }
 
 /// `PresentsAutomationRules`, from a rule with its labels loaded.
-fn automation_rule_row(rule: &AutomationRule) -> Value {
+pub(super) fn automation_rule_row(rule: &AutomationRule) -> Value {
     let labels: Vec<Value> = rule
         .labels
         .try_loaded()

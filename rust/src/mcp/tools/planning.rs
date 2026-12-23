@@ -1,5 +1,6 @@
 //! The tools that list what the user plans: budgets and savings goals.
 
+use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
@@ -8,7 +9,7 @@ use crate::http::handlers::api_v1::enum_value;
 use crate::http::handlers::api_v1::savings_goals::figures;
 use crate::mcp::tool::{READ, Tool, ToolCall};
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Budget, SavingsGoal};
+use crate::models::{Budget, SavingsGoal, User};
 use crate::space_resolver::owned_in_space;
 
 // @parity mcp:tool:list_budgets
@@ -39,7 +40,16 @@ async fn budgets(call: ToolCall) -> laravel::Result<Value> {
     }))
 }
 
-/// `PresentsBudgets`: the row every budget tool answers with.
+/// `PresentsBudgets`: the row every budget tool answers with, of one budget as it now is.
+pub(super) async fn shown_budget(user: &User, id: Uuid) -> laravel::Result<Value> {
+    let budget = Budget::find_or_fail(id).await?;
+    let categories = tracked(&[id], Tracked::Categories).await?;
+    let labels = tracked(&[id], Tracked::Labels).await?;
+    let periods = current_periods(user, &[id]).await?;
+
+    Ok(budget_row(&budget, &categories, &labels, periods.get(&id)))
+}
+
 fn budget_row(budget: &Budget, categories: &[TrackedRow], labels: &[TrackedRow], period: Option<&Value>) -> Value {
     json!({
         "id": budget.id,
@@ -84,6 +94,15 @@ async fn savings_goals(mut call: ToolCall) -> laravel::Result<Value> {
             .map(|goal| savings_goal_row(goal, figures.remove(&goal.id)))
             .collect::<Vec<_>>(),
     }))
+}
+
+/// `SavingsGoalPresenter::one`: one goal as it now is.
+pub(super) async fn shown_savings_goal(id: Uuid) -> laravel::Result<Value> {
+    let mut goals = vec![SavingsGoal::find_or_fail(id).await?];
+    goals.load(SavingsGoal::user).await?;
+    let figures = figures(&goals).await?.remove(&id);
+
+    Ok(savings_goal_row(&goals[0], figures))
 }
 
 /// `SavingsGoalPresenter::row`: the row every savings goal tool answers with.

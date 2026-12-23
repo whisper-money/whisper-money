@@ -11305,5 +11305,235 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
         "covered_by": "payments_that_fail_are_chased_as_php_chases_them"
+    },
+    "tests/Feature/Mcp/McpEndpointAuthTest.php::it rejects the demo account, whose credentials are public and data is shared": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp.rs; one gate before any tool",
+        "covered_by": "the_demo_account_never_drives_the_server"
+    },
+    "tests/Feature/Mcp/McpOwnRowsTest.php::it lists and changes only the caller's own savings goals, auto-tagging only their own accounts": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpOwnRowsTest.php::it lists, changes, applies and deletes only the caller's own automation rules, with their own category and labels": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::a field of the other kind is refused instead of ignored": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::create_savings_goal creates a monthly goal with its first month and an auto-tag rule": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::create_savings_goal creates a one-off goal": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::create_savings_goal needs a write token": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::create_savings_goal refuses an account another running goal already auto-tags": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::create_savings_goal refuses an auto-tag account from another space": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::create_savings_goal refuses an empty auto-tag account instead of dropping the rule": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::create_savings_goal refuses what the web form refuses": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::savings goal tools work inside the space they are given": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::the savings goal tools state amount limits in major units too": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::update_savings_goal changes the month in progress and leaves past months alone": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::update_savings_goal edits a one-off goal and clears its date": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::update_savings_goal keeps a goal renamed to its own name": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::update_savings_goal refuses a kind and an empty update instead of reporting success": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpSavingsGoalToolsTest.php::update_savings_goal refuses another user's goal, an archived goal and a clashing name": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it accepts an amount exception and keeps the amount a number": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it accepts an exception rule built from and, or and a negation": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it applies an automation rule to existing transactions once the dry run is turned off": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a budget with its periods and backfills the transactions already in range": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a catch-all budget without categories, but only one": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates a quarterly budget on the calendar quarter, ignoring the start day": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it creates, updates and deletes an automation rule": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it deletes a budget and leaves its transactions alone": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it edits a budget and moves the new amount onto the period in progress": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it hands a large apply to the queue instead of running it inline": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp.rs; asserts the job is pushed and no row changes",
+        "covered_by": "a_large_apply_goes_to_the_queue_instead_of_running_inline"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it leaves the fields the agent did not pass alone": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it lets a read-only token list automation rules but never apply one": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs refuses the apply; rust/tests/mcp_parity.rs lists the rules with a read-only token",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it lets an archived catch-all budget be replaced": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it previews an automation rule against existing transactions and changes nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses a budget that tracks nothing": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses a budget tracking another user's category": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to delete another user's budget": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to edit an archived budget": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it refuses to edit another user's budget": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it rejects a bare list of conditions that is missing its and/or wrapper": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it rejects a period start day that cannot mean anything for the period type": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it rejects a rule whose variable or operator the engine cannot evaluate": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it rejects a write tool called with a read-only token": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; one gate before every write tool, called with a read-only token in scripted and random worlds",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it requires an automation rule to have at least one action": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it still deletes an archived budget": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it still enforces the Standard-plan gate on write tools": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp.rs; one gate before any tool",
+        "covered_by": "blocks_read_tools_when_subscriptions_are_enabled_and_the_user_has_no_paid_plan"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it tells the agent which id was missing and where to find valid ones": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it will not reshape the periods of an existing budget": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     }
 }

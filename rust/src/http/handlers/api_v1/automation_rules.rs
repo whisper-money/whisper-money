@@ -3,7 +3,6 @@
 //! [`writer`]. Applying a rule to the transactions already there is
 //! [`super::automation_rule_applications`].
 
-use laravel::model::update;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde_json::{Value, json};
@@ -23,6 +22,15 @@ const MAX_PRIORITY: i64 = 2_147_483_647;
 const MAX_NOTE_LENGTH: i64 = 10_000;
 /// `AutomationRuleWriter::MaxLabels`.
 const MAX_LABELS: i64 = 50;
+/// The writer's rules for `action_note`.
+pub(crate) const NOTE_RULES: [Rule<'static>; 4] = [
+    Rule::Sometimes,
+    Rule::Nullable,
+    Rule::String,
+    Rule::Max(MAX_NOTE_LENGTH),
+];
+/// The writer's rules for `action_label_ids`.
+pub(crate) const LABEL_LIST_RULES: [Rule<'static>; 3] = [Rule::Sometimes, Rule::Array, Rule::Max(MAX_LABELS)];
 
 /// The order rules are evaluated in.
 const EVALUATION_ORDER: Order = &[
@@ -108,13 +116,7 @@ pub async fn destroy(
     let mut rule = owned(AutomationRule::query(), &user, &space, &id).await?;
     Validator::new(&input).refuse_unknown_fields().finish()?;
 
-    // Eloquent's soft delete stamps `updated_at` with `deleted_at`.
-    let now = laravel::now().timestamp();
-    update!(rule {
-        deleted_at: now,
-        updated_at: now,
-    })
-    .await?;
+    writer::delete(&mut rule).await?;
 
     Ok(Json(json!({ "id": rule.id, "deleted": true })))
 }
@@ -168,15 +170,11 @@ async fn validate(input: &ApiInput, user: &User, space: Option<&Space>, creating
     let category_in_space = in_space(&categories, Owned::Categories.noun());
     let label_in_space = in_space(&labels, Owned::Labels.noun());
     // An empty conditions object is `RuleConditions`' to refuse, not `required`'s.
-    let presence = || if creating { Rule::Required } else { Rule::Sometimes };
     let conditions_presence = if creating { Rule::Present } else { Rule::Sometimes };
 
-    Validator::new(input)
-        .field("title", &[presence(), Rule::String, Rule::Max(255)])
-        .field(
-            "priority",
-            &[presence(), Rule::Integer, Rule::Min(0), Rule::Max(MAX_PRIORITY)],
-        )
+    let mut validator = Validator::new(input);
+    title_and_priority_rules(&mut validator, creating);
+    validator
         .field(
             "conditions",
             &[Rule::Bail, conditions_presence, Rule::Check(&valid_conditions)],
@@ -190,19 +188,8 @@ async fn validate(input: &ApiInput, user: &User, space: Option<&Space>, creating
                 Rule::Check(&category_in_space),
             ],
         )
-        .field(
-            "action_label_ids",
-            &[Rule::Sometimes, Rule::Array, Rule::Max(MAX_LABELS)],
-        )
-        .field(
-            "action_note",
-            &[
-                Rule::Sometimes,
-                Rule::Nullable,
-                Rule::String,
-                Rule::Max(MAX_NOTE_LENGTH),
-            ],
-        )
+        .field("action_label_ids", &LABEL_LIST_RULES)
+        .field("action_note", &NOTE_RULES)
         .items(
             "action_label_ids",
             &[
@@ -213,6 +200,18 @@ async fn validate(input: &ApiInput, user: &User, space: Option<&Space>, creating
         )
         .refuse_unknown_fields()
         .finish()
+}
+
+/// The writer's rules for the two fields every rule has.
+pub(crate) fn title_and_priority_rules(validator: &mut Validator<'_>, creating: bool) {
+    let presence = || if creating { Rule::Required } else { Rule::Sometimes };
+
+    validator
+        .field("title", &[presence(), Rule::String, Rule::Max(255)])
+        .field(
+            "priority",
+            &[presence(), Rule::Integer, Rule::Min(0), Rule::Max(MAX_PRIORITY)],
+        );
 }
 
 /// `RuleConditions::error` as a closure rule, which Laravel skips for blank text.
@@ -228,13 +227,16 @@ fn valid_conditions(value: &Value) -> Option<String> {
 fn fields(input: &ApiInput) -> RuleFields {
     RuleFields {
         title: input.text("title").map(str::to_owned),
-        priority: input
-            .get("priority")
-            .map(|priority| i32::try_from(int_value(priority)).unwrap_or_default()),
+        priority: input.get("priority").map(priority_value),
         rules_json: input.get("conditions").cloned(),
         action_category_id: input.sent("action_category_id", uuid_value),
         action_note: input.sent("action_note", text_value),
     }
+}
+
+/// A validated `priority`, as the column holds it.
+pub(crate) fn priority_value(priority: &Value) -> i32 {
+    i32::try_from(int_value(priority)).unwrap_or_default()
 }
 
 /// `labelIds()`: the labels sent, or `None` when the request leaves them alone.
