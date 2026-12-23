@@ -18674,9 +18674,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; --dry-run on the three commands, the output, mails and ledger compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifiesBankUsersTest.php::does not notify the same user twice",
@@ -18686,9 +18688,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; the same command run again over its own ledger, the output and mails compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifiesBankUsersTest.php::resend asks for confirmation even with force, and sends again once given",
@@ -18698,9 +18702,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; --resend with and without --force, the question, mails and ledger compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifiesBankUsersTest.php::sends nothing when the confirmation is declined",
@@ -18710,9 +18716,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; the confirmation declined, the output, mails and ledger compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::a deliberate disconnect is not a failed authorization",
@@ -18722,9 +18730,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; deleted connections in every other status, left out of the recipients"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::a failed reconnect of a working connection is not a failed authorization",
@@ -18734,9 +18744,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; banks with a session among their connections, refused"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::emails the bank name as stored, not as typed",
@@ -18746,9 +18758,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; a bank typed in another case, the mail's bank name compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::leaves alone the users who simply never came back from the bank",
@@ -18758,9 +18772,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; pending connections that aren't deleted, the output compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::notifies everyone whose authorization the bank rejected",
@@ -18770,9 +18786,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; banks that only ever failed, the recipients compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::records a mail log per notified user",
@@ -18782,9 +18800,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; the ledger compared after each command"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::refuses to guess when attempts to the bank span several countries",
@@ -18794,9 +18814,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; attempts in two countries without --country, the refusal compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::refuses to run for a bank that does connect",
@@ -18806,9 +18828,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; banks with a session, the refusal compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::refuses to run when only one person ever hit the bank",
@@ -18818,9 +18842,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; a single affected user, the refusal compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::shows how many times each user tried and when they last did",
@@ -18830,9 +18856,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; the table of recipients compared, attempts and last attempt included"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::since narrows the recipients to recent attempts",
@@ -18842,9 +18870,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; --since as dates, moments and relative expressions, the recipients compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::skips soft-deleted users",
@@ -18854,9 +18884,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; deleted users with failed attempts, the recipients compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::suggests a similar bank name when the argument matches nothing",
@@ -18866,9 +18898,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; partial and unknown names, the suggestion compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankConnectFailureCommandTest.php::the country option narrows the attempts",
@@ -18878,9 +18912,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; --country in either case, the recipients compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankOutageCommandTest.php::emails the bank name as stored, not as typed",
@@ -18890,9 +18926,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; a bank typed in another case, the mail's bank name compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankOutageCommandTest.php::finds no connection to a bank it should not touch",
@@ -18902,9 +18940,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; other providers and deleted connections, the output compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankOutageCommandTest.php::notifies a connection already erroring, as long as it is still retried",
@@ -18914,9 +18954,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; connections in error on both sides of the retry cap, the recipients compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankOutageCommandTest.php::notifies every user connected to the affected bank",
@@ -18926,9 +18968,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; the recipients and mails compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankOutageCommandTest.php::records a mail log per notified user",
@@ -18938,9 +18982,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; the ledger compared after each command"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankOutageCommandTest.php::refuses to guess when the bank is affected in several countries",
@@ -18950,9 +18996,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; a bank affected in two countries without --country, the refusal compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankOutageCommandTest.php::sends a single email to a user with several connections to the same bank",
@@ -18962,9 +19010,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; users with up to three connections, the mails compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankOutageCommandTest.php::skips connections the outage does not explain",
@@ -18974,9 +19024,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; expired, revoked, retry-capped and deleted users' connections, the recipients compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankOutageCommandTest.php::suggests the real bank name when the argument matches nothing",
@@ -18986,9 +19038,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; partial and unknown names, the suggestion compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankOutageCommandTest.php::the country option disambiguates banks sharing a name",
@@ -18998,9 +19052,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; --country in either case, the recipients compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankOutageCommandTest.php::warns about the connections left out of a send",
@@ -19010,9 +19066,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; the warning about the connections left out compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::a second notice to the same bank is not suppressed by the first",
@@ -19022,9 +19080,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; different notices to one bank in a row, the mails and ledger compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::each recipient reads the notice in their own language, and English when they have none",
@@ -19033,9 +19093,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; notices in a reader's language and without it, as rendered"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_mails_render_as_php_renders_them"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::ignores connections a notice has no business reaching",
@@ -19045,9 +19107,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; other providers, deleted connections and deleted users, the recipients compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::leaves users of other banks alone",
@@ -19057,9 +19121,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; users of other banks, the recipients compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::notifies a bank present in several countries in all of them",
@@ -19069,9 +19135,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; a bank in two countries, the recipients and the countries named compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::notifies every user connected to the bank",
@@ -19081,9 +19149,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; the recipients and mails compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::records a mail log naming both the bank and the notice",
@@ -19093,9 +19163,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; the ledger's identifiers compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::refuses a notice that does not open with a heading",
@@ -19105,9 +19177,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; notices without a heading in either language, the refusal compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::refuses a notice that is not there at all",
@@ -19117,9 +19191,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; a notice that isn't there, the refusal compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::refuses a notice with no English file",
@@ -19129,9 +19205,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; a notice with only its Spanish file, the refusal compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::renders the file as markdown, and never as blade",
@@ -19140,9 +19218,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; a notice with markdown, HTML and Blade in it, as rendered"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_mails_render_as_php_renders_them"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::sends a single email to a user with several connections to the same bank",
@@ -19152,9 +19232,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; users with up to three connections, the mails compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::takes the path of any of the locale files, or of none of them",
@@ -19164,9 +19246,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; the notice named with and without its locale suffix, the mails compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::the country option narrows a send to one country",
@@ -19176,9 +19260,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; --country in either case, the recipients compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/NotifyBankUsersCommandTest.php::the subject is the heading the notice opens with",
@@ -19188,9 +19274,11 @@
         "reasons": [
             "artisan",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: rust/tests/console_commands/bank_notices.rs; the table of subjects compared, and the subject as rendered"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_commands_do_what_php_does"
     },
     {
         "id": "tests/Feature/Console/PreviewMonthlySummaryCommandTest.php::it draws every card the report screen shows, and keeps the earlier months",

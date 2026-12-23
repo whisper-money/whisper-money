@@ -65,6 +65,12 @@ pub fn trim(value: &str) -> &str {
     value.trim_matches(PHP_WHITESPACE)
 }
 
+/// `ltrim()` with its default characters.
+#[must_use]
+pub fn trim_start(value: &str) -> &str {
+    value.trim_start_matches(PHP_WHITESPACE)
+}
+
 /// `trim(preg_replace('/\s+/', ' ', $value))`: runs of whitespace as one space, trimmed. Without `/u`
 /// the pattern's `\s` is ASCII whitespace.
 #[must_use]
