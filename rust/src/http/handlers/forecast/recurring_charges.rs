@@ -7,7 +7,7 @@ use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::str::Uuid;
-use laravel::validation::{Field, Rule, RuleError, Rules, ValidRequest, ValidatesRequest, ValidationRule};
+use laravel::validation::{Field, Rule, RuleError, Rules, Sometimes, ValidRequest, ValidatesRequest, ValidationRule};
 use serde_json::Value;
 
 use crate::enums::{RecurringChargeKind, RecurringChargeKindSource};

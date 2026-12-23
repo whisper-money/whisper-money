@@ -75,6 +75,21 @@ async fn listed_connection(connection: &BankingConnection, next_scheduled_sync: 
         fields.insert("has_pending_accounts".into(), connection.has_pending_accounts().into());
         fields.insert("can_sync_manually".into(), (!connection.is_rate_limited()).into());
         fields.insert("is_beta".into(), connection.is_beta().into());
+        let reason = connection.action_required_reason();
+        fields.insert("requires_action".into(), reason.is_some().into());
+        fields.insert("action_reason".into(), reason.into());
+        fields.insert(
+            "required_action".into(),
+            reason
+                .map(|_| {
+                    if connection.uses_api_key() {
+                        "update_credentials"
+                    } else {
+                        "reconnect"
+                    }
+                })
+                .into(),
+        );
         fields.insert("next_sync_attempt_at".into(), php_date::format(next_attempt).into());
     }
 

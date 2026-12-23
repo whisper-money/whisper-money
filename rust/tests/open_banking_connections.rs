@@ -55,6 +55,81 @@ async fn synced_account(user: &User, connection: &BankingConnection, uid: &str) 
     .await
 }
 
+/// The page offers its repair buttons from these three fields.
+#[laravel::test(app = app_with_enable_banking)]
+async fn the_connections_page_says_what_a_broken_connection_needs(app: Application) -> laravel::Result<()> {
+    let past = "2020-01-01T00:00:00Z".parse::<Timestamp>()?;
+    let bank = BankingProvider::EnableBanking;
+    for (provider, status, valid_until, failures, expected) in [
+        (
+            bank,
+            BankingConnectionStatus::Active,
+            None,
+            0,
+            json!([false, null, null]),
+        ),
+        (
+            bank,
+            BankingConnectionStatus::Active,
+            Some(past),
+            0,
+            json!([true, "consent_expired", "reconnect"]),
+        ),
+        (
+            bank,
+            BankingConnectionStatus::Expired,
+            None,
+            0,
+            json!([true, "consent_expired", "reconnect"]),
+        ),
+        (
+            bank,
+            BankingConnectionStatus::Error,
+            None,
+            2,
+            json!([false, null, null]),
+        ),
+        (
+            bank,
+            BankingConnectionStatus::Error,
+            None,
+            3,
+            json!([true, "sync_failing", "reconnect"]),
+        ),
+        (
+            BankingProvider::Wise,
+            BankingConnectionStatus::Error,
+            None,
+            4,
+            json!([true, "auth_failed", "update_credentials"]),
+        ),
+    ] {
+        let user = User::factory().onboarded().create().await?;
+        let mut connection = connection_of(&user, BankingConnection::factory()).await?;
+        update!(connection {
+            provider: provider,
+            status: status,
+            valid_until: valid_until,
+            consecutive_sync_failures: failures,
+        })
+        .await?;
+
+        let page = app.get("/settings/connections").acting_as(&user).await.assert_inertia();
+        let shown = &page.prop("connections").cloned().unwrap_or_default()[0];
+
+        assert_eq!(
+            json!([
+                shown["requires_action"],
+                shown["action_reason"],
+                shown["required_action"]
+            ]),
+            expected
+        );
+    }
+
+    Ok(())
+}
+
 #[laravel::test(app = app_with_enable_banking)]
 async fn the_connections_page_lists_the_users_connections_with_their_state(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-12-18T10:30:00Z".parse::<Timestamp>()?);
