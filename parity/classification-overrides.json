@@ -513,6 +513,11 @@
         "reason": "ported to cargo test",
         "rust_port": "learns_a_description_rule_from_a_merchant_less_transaction"
     },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it learns a description rule from the original bank text of a renamed transaction": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/ai_rule_learning_parity.rs; the recorded scenarios have renamed rows",
+        "covered_by": "rules_learned_are_the_ones_php_learns"
+    },
     "tests/Feature/Ai/AiRuleLearnerTest.php::it learns a rule that categorizes a future transaction from the same merchant": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -678,6 +683,11 @@
         "reason": "ported to cargo test",
         "rust_port": "jev_is_sent_one_request_per_transaction_with_criteria_limited_to_its_direction"
     },
+    "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it sends the original bank text and the user's name for a renamed transaction": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/ai_categorization_parity.rs; the recorded batches have renamed rows",
+        "covered_by": "jev_categorizes_as_in_php"
+    },
     "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it splits a batch between jev and gemini at random by the ratio": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -737,6 +747,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_scores_a_confidence_outside_0_1_as_zero_and_leaves_the_transaction_uncategorized"
+    },
+    "tests/Feature/Ai/CategorizeTransactionsTest.php::it sends the original bank text and the user's name for a renamed transaction": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/ai_categorization_parity.rs; the recorded batches have renamed rows",
+        "covered_by": "gemini_categorizes_as_in_php"
     },
     "tests/Feature/Ai/CategorizeTransactionsTest.php::it skips results whose category index does not resolve": {
         "class": "in-process",
@@ -983,6 +998,11 @@
         "reason": "ported to cargo test",
         "rust_port": "it_groups_by_counterparty_and_description_filtering_rare_groups"
     },
+    "tests/Feature/Ai/RuleSuggestionAggregatorTest.php::it groups renamed transactions by the original bank text": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/ai_rule_suggestions_parity.rs; the recorded worlds have renamed rows",
+        "covered_by": "the_default_settings_suggest_as_in_php"
+    },
     "tests/Feature/Ai/RuleSuggestionConsolidatorTest.php::it collapses a substring chain down to the broadest token": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -1047,6 +1067,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_guard_accepts_a_new_category_proposal_when_no_existing_category_is_given"
+    },
+    "tests/Feature/Ai/RuleSuggestionGuardTest.php::it counts and samples a description token against the original bank text, not the rename": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/ai_rule_suggestions_parity.rs; the recorded worlds have renamed rows",
+        "covered_by": "the_default_settings_suggest_as_in_php"
     },
     "tests/Feature/Ai/RuleSuggestionGuardTest.php::it keeps a valid suggestion and computes group size + samples": {
         "class": "in-process",
@@ -7002,6 +7027,11 @@
         "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
         "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
+    "tests/Feature/Mcp/McpWriteToolsTest.php::it renames an imported and a bank-synced transaction": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the recorded calls rename imported and bank rows",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
     "tests/Feature/Mcp/McpWriteToolsTest.php::it requires an automation rule to have at least one action": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the same calls, in its scripted worlds, with the rows they leave",
@@ -11597,6 +11627,36 @@
         "reason": "ported to cargo test",
         "rust_port": "transfer_savings_and_investment_categories_are_neither_side"
     },
+    "tests/Feature/TransactionSourceDescriptionConsumersTest.php::it falls back to the description for a row the backfill has not reached": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_row_the_backfill_has_not_reached_falls_back_to_its_description"
+    },
+    "tests/Feature/TransactionSourceDescriptionConsumersTest.php::it keeps a renamed charge in its recurring group": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_renamed_charge_stays_in_its_recurring_group"
+    },
+    "tests/Feature/TransactionSourceDescriptionTest.php::it falls back to the description while the backfill has not reached a row": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_row_the_backfill_has_not_reached_falls_back_to_its_description"
+    },
+    "tests/Feature/TransactionSourceDescriptionTest.php::it gives every split part the original source description": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_split_part_gets_the_original_source_description"
+    },
+    "tests/Feature/TransactionSourceDescriptionTest.php::it leaves the source description of a non-manual row alone when its description changes": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "renaming_a_bank_row_leaves_its_source_description_alone"
+    },
+    "tests/Feature/TransactionSourceDescriptionTest.php::it records the description a row arrived with unless the insert set its own": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_row_records_the_description_it_arrived_with_unless_the_insert_set_its_own"
+    },
     "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it accepts a frame of card or none, or none at all": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php frame branch; fixture valid cases: card 8, none 12, absent 84",
@@ -12381,65 +12441,5 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "widget_sizes_are_the_typescript_types"
-    },
-    "tests/Feature/TransactionSourceDescriptionTest.php::it records the description a row arrived with unless the insert set its own": {
-        "class": "in-process",
-        "reason": "ported to cargo test",
-        "rust_port": "a_row_records_the_description_it_arrived_with_unless_the_insert_set_its_own"
-    },
-    "tests/Feature/TransactionSourceDescriptionTest.php::it leaves the source description of a non-manual row alone when its description changes": {
-        "class": "in-process",
-        "reason": "ported to cargo test",
-        "rust_port": "renaming_a_bank_row_leaves_its_source_description_alone"
-    },
-    "tests/Feature/TransactionSourceDescriptionTest.php::it falls back to the description while the backfill has not reached a row": {
-        "class": "in-process",
-        "reason": "ported to cargo test",
-        "rust_port": "a_row_the_backfill_has_not_reached_falls_back_to_its_description"
-    },
-    "tests/Feature/TransactionSourceDescriptionTest.php::it gives every split part the original source description": {
-        "class": "in-process",
-        "reason": "ported to cargo test",
-        "rust_port": "every_split_part_gets_the_original_source_description"
-    },
-    "tests/Feature/TransactionSourceDescriptionConsumersTest.php::it falls back to the description for a row the backfill has not reached": {
-        "class": "in-process",
-        "reason": "ported to cargo test",
-        "rust_port": "a_row_the_backfill_has_not_reached_falls_back_to_its_description"
-    },
-    "tests/Feature/TransactionSourceDescriptionConsumersTest.php::it keeps a renamed charge in its recurring group": {
-        "class": "in-process",
-        "reason": "ported to cargo test",
-        "rust_port": "a_renamed_charge_stays_in_its_recurring_group"
-    },
-    "tests/Feature/Mcp/McpWriteToolsTest.php::it renames an imported and a bank-synced transaction": {
-        "class": "in-process",
-        "reason": "covered by another test: rust/tests/mcp_write_tools_parity.rs; the recorded calls rename imported and bank rows",
-        "covered_by": "the_write_tools_answer_and_write_as_php_does"
-    },
-    "tests/Feature/Ai/AiRuleLearnerTest.php::it learns a description rule from the original bank text of a renamed transaction": {
-        "class": "in-process",
-        "reason": "covered by another test: rust/tests/ai_rule_learning_parity.rs; the recorded scenarios have renamed rows",
-        "covered_by": "rules_learned_are_the_ones_php_learns"
-    },
-    "tests/Feature/Ai/CategorizeTransactionsTest.php::it sends the original bank text and the user's name for a renamed transaction": {
-        "class": "in-process",
-        "reason": "covered by another test: rust/tests/ai_categorization_parity.rs; the recorded batches have renamed rows",
-        "covered_by": "gemini_categorizes_as_in_php"
-    },
-    "tests/Feature/Ai/CategorizeTransactionsTest.php::Jev backend > it sends the original bank text and the user's name for a renamed transaction": {
-        "class": "in-process",
-        "reason": "covered by another test: rust/tests/ai_categorization_parity.rs; the recorded batches have renamed rows",
-        "covered_by": "jev_categorizes_as_in_php"
-    },
-    "tests/Feature/Ai/RuleSuggestionAggregatorTest.php::it groups renamed transactions by the original bank text": {
-        "class": "in-process",
-        "reason": "covered by another test: rust/tests/ai_rule_suggestions_parity.rs; the recorded worlds have renamed rows",
-        "covered_by": "the_default_settings_suggest_as_in_php"
-    },
-    "tests/Feature/Ai/RuleSuggestionGuardTest.php::it counts and samples a description token against the original bank text, not the rename": {
-        "class": "in-process",
-        "reason": "covered by another test: rust/tests/ai_rule_suggestions_parity.rs; the recorded worlds have renamed rows",
-        "covered_by": "the_default_settings_suggest_as_in_php"
     }
 }
