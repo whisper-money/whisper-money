@@ -14,9 +14,10 @@ use crate::config::proxies::Proxies;
 use crate::config::sentry::Sentry;
 use crate::features::PennantStore;
 use crate::http::middleware::{
-    APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE, block_shared_account_hijacks,
-    cache_fingerprinted_assets, gzip, handle_appearance, match_php_api_responses, reject_unrouted_paths, set_locale,
-    set_sentry_request, set_sentry_route, set_sentry_user, track_last_active_at,
+    APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE,
+    add_link_headers_for_preloaded_assets, block_shared_account_hijacks, cache_fingerprinted_assets, gzip,
+    handle_appearance, match_php_api_responses, reject_unrouted_paths, set_locale, set_sentry_request,
+    set_sentry_route, set_sentry_user, track_last_active_at,
 };
 use crate::mail::transport;
 use crate::models::User;
@@ -104,8 +105,7 @@ pub fn configure() -> ApplicationBuilder {
             // entries before anything else (`support::vite`).
             views.minijinja(|environment| {
                 environment.add_function("vite", |entries: Rest<String>| {
-                    let tags = laravel::view::vite(entries.iter());
-                    Value::from_safe_string(vite::with_php_preloads(tags.as_str()))
+                    Value::from_safe_string(vite::tags(&entries))
                 });
             });
         })
@@ -155,11 +155,10 @@ pub fn configure() -> ApplicationBuilder {
                 CHART_COLOR_SCHEME_COOKIE,
             ]));
 
-            // Partial: no `Link` header preloads the page's assets (`AddLinkHeadersForPreloadedAssets`).
             // The middleware that writes to the user runs before the shared props are read, so the
             // page shows the user as they leave it, as in PHP, where the props are read after them.
             // The shared-account block runs inside Inertia, as in PHP, so its redirect becomes a 303.
-            // @parity middleware:group:web partial
+            // @parity middleware:group:web
             middleware.web(|web| {
                 web.prepend(reject_unrouted_paths)
                     .prepend(set_sentry_route)
@@ -167,6 +166,7 @@ pub fn configure() -> ApplicationBuilder {
                     .append(set_locale)
                     .append(set_sentry_user)
                     .append(track_last_active_at)
+                    .append(add_link_headers_for_preloaded_assets)
                     .append(inertia::middleware(HandleInertiaRequests))
                     .append(block_shared_account_hijacks);
             });

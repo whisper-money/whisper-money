@@ -1,7 +1,10 @@
+use std::sync::LazyLock;
+
 use laravel::http::{Method, Next, middleware};
 use laravel::prelude::*;
 use laravel::session::Session;
 use laravel::validation::InvalidInput;
+use regex::Regex;
 use serde_json::json;
 
 use crate::config::accounts::Accounts;
@@ -13,7 +16,7 @@ use crate::http::handlers::translate;
 use crate::http::middleware::Throttle;
 use crate::http::redirects::back;
 use crate::models::concerns::SoftDeletes;
-use crate::support::rate_limiter::{self, Hit};
+use crate::support::rate_limiter::Hit;
 
 /// Lets only signed-in users through: Laravel's `auth` middleware with the PHP app's
 /// `redirectGuestsTo`. A guest gets a `401` when the request expects JSON, else a redirect to the
@@ -159,15 +162,8 @@ struct LoginAttempt {
 }
 
 /// Fortify's `login` limiter (`throttle:login`): five attempts a minute for each email address and
-/// IP address, signed in or not.
-///
-/// PHP transliterates the address to ASCII (`Str::transliterate`) before keying it, so `josé` and
-/// `jose` share a bucket, as MySQL's collation finds the same account for both. Without a
-/// transliteration table, the key drops every non-ASCII character instead: accented variants still
-/// share one bucket, never get more attempts.
-///
-/// Partial: PHP counts in a fixed one-minute window where `Throttle` refills a token bucket.
-// @parity middleware:alias:throttle partial
+/// IP address, signed in or not. The address is put in ASCII (`Str::transliterate`), so `josé` and
+/// `jose` share a count, as MySQL's collation finds the same account for both.
 #[middleware]
 pub async fn throttle_login(mut request: Request, next: Next) -> laravel::Result<Response> {
     request.load_input().await?;
@@ -177,48 +173,32 @@ pub async fn throttle_login(mut request: Request, next: Next) -> laravel::Result
         .email
         .as_ref()
         .and_then(serde_json::Value::as_str)
-        .unwrap_or_default()
-        .to_lowercase()
-        .replace(|c: char| !c.is_ascii(), "");
-    let key = format!("{email}|{}", request.ip());
+        .unwrap_or_default();
+    let key = login_key(email, &request.ip().to_string());
 
-    Throttle::per_minute(5)
-        .bucket("login")
-        .by(key)
-        .handle(request, next)
-        .await
+    Throttle::per_minute(5).named("login", &key).handle(request, next).await
 }
 
-/// The `/api` routes' `throttle:300,1`: 300 requests a minute for each signed-in user, or each IP
-/// address for a guest.
-///
-/// Partial: PHP counts in a fixed one-minute window where `Throttle` refills a token bucket.
-// @parity middleware:alias:throttle partial
-#[middleware]
-pub async fn throttle_api(request: Request, next: Next) -> laravel::Result<Response> {
-    let key = request_signature(&request).await?;
+/// Who a sign-in counts for. What MySQL ignores in an address is dropped, or spelling the same account
+/// with more of it would be a new count each time. PHP keeps some of those characters.
+/// The small letters written above others (U+0363 to U+036F) are letters to MySQL, and `ℹ` an `i`.
+/// Emoji are all one `?`, as in PHP: MySQL doesn't tell them apart.
+#[must_use]
+pub fn login_key(email: &str, ip: &str) -> String {
+    static IGNORED: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(concat!(
+            r"[[\p{M}\p{C}\u{6DE}\u{FC5E}-\u{FC63}\u{FCF2}-\u{FCF4}\u{FE70}-\u{FE7F}\u{FF9E}\u{FF9F}]",
+            r"--[\u{363}-\u{36F}]]",
+        ))
+        .expect("the ignored characters")
+    });
+    let email = email.to_lowercase();
+    let email = IGNORED
+        .replace_all(&email, "")
+        .replace('ℹ', "i")
+        .replace(|c: char| c > '\u{FFFF}', "?");
 
-    Throttle::per_minute(300)
-        .bucket("api")
-        .by(key)
-        .handle(request, next)
-        .await
-}
-
-/// `/api/converted-amounts`' own `throttle:30,1`, on top of the group's.
-///
-/// Partial: PHP keys both limits by the same signature, so its 30 count every `/api` request of
-/// the minute (and this route's twice); here the 30 count this route's alone.
-// @parity middleware:alias:throttle partial
-#[middleware]
-pub async fn throttle_converted_amounts(request: Request, next: Next) -> laravel::Result<Response> {
-    let key = request_signature(&request).await?;
-
-    Throttle::per_minute(30)
-        .bucket("converted-amounts")
-        .by(key)
-        .handle(request, next)
-        .await
+    format!("{}|{ip}", email.ascii())
 }
 
 /// `throttle:import-column-suggestions`: twenty AI column suggestions a minute per user, in a
@@ -228,8 +208,7 @@ pub async fn throttle_import_column_suggestions(request: Request, next: Next) ->
     let key = user_key(&request).await?;
 
     Throttle::per_minute(20)
-        .bucket("import-column-suggestions")
-        .by(key)
+        .named("import-column-suggestions", &key)
         .handle(request, next)
         .await
 }
@@ -241,8 +220,7 @@ pub async fn throttle_transaction_export(request: Request, next: Next) -> larave
     let key = user_key(&request).await?;
 
     Throttle::per_minute(10)
-        .bucket("transaction-export")
-        .by(key)
+        .named("transaction-export", &key)
         .handle(request, next)
         .await
 }
@@ -259,8 +237,7 @@ pub async fn throttle_widget_errors(request: Request, next: Next) -> laravel::Re
     );
 
     Throttle::per_minute(per_minute)
-        .bucket("widget-errors")
-        .by(key)
+        .named("widget-errors", &key)
         .handle(request, next)
         .await
 }
@@ -271,8 +248,7 @@ pub async fn throttle_widget_state(request: Request, next: Next) -> laravel::Res
     let key = user_key(&request).await?;
 
     Throttle::per_minute(120)
-        .bucket("widget-state")
-        .by(key)
+        .named("widget-state", &key)
         .handle(request, next)
         .await
 }
@@ -283,8 +259,7 @@ pub async fn throttle_onboarding_import_link(request: Request, next: Next) -> la
     let key = user_key(&request).await?;
 
     Throttle::per_hour(3)
-        .bucket("onboarding-import-link")
-        .by(key)
+        .named("onboarding-import-link", &key)
         .handle(request, next)
         .await
 }
@@ -298,17 +273,9 @@ async fn user_key(request: &Request) -> laravel::Result<String> {
         .unwrap_or_default())
 }
 
-/// Who a `throttle:N,1` counts for: the signed-in user, or a guest's IP address.
-pub(super) async fn request_signature(request: &Request) -> laravel::Result<String> {
-    Ok(match current_user(request).await? {
-        Some(user) => user.id.to_string(),
-        None => request.ip().to_string(),
-    })
-}
-
 /// Fortify's `two-factor` limiter (`throttle:two-factor`): five challenge attempts a minute for each
 /// login waiting on its second factor (`login.id`). Without one, every such request shares a
-/// bucket, as PHP's null key does. Like [`throttle_api`], it counts in a token bucket.
+/// bucket, as PHP's null key does.
 #[middleware]
 pub async fn throttle_two_factor(request: Request, next: Next) -> laravel::Result<Response> {
     let login_id = request
@@ -317,8 +284,7 @@ pub async fn throttle_two_factor(request: Request, next: Next) -> laravel::Resul
         .unwrap_or_default();
 
     Throttle::per_minute(5)
-        .bucket("two-factor")
-        .by(login_id)
+        .named("two-factor", &login_id)
         .handle(request, next)
         .await
 }
@@ -331,7 +297,6 @@ struct PasswordAttempt {
 /// The `password-confirmation` limiter: six password attempts a minute for each user on the forms
 /// that ask for the current password to confirm a change, sixty for the shared accounts. A request
 /// without a password is never counted, and one over the limit is an error on `password`.
-/// Counted in PHP's fixed one-minute window.
 #[middleware]
 pub async fn throttle_password_confirmation(mut request: Request, next: Next) -> laravel::Result<Response> {
     request.load_input().await?;
@@ -348,19 +313,19 @@ pub async fn throttle_password_confirmation(mut request: Request, next: Next) ->
     } else {
         6
     };
-    let key = format!("password-confirmation|{}", user.id);
-    if let Hit::Throttled { retry_after, .. } =
-        rate_limiter::attempt(&key, per_minute, std::time::Duration::from_secs(60)).await
-    {
-        let seconds = retry_after.to_string();
-        let message = translate("Too many attempts. Try again in :seconds seconds.").replace(":seconds", &seconds);
+    let throttle = Throttle::per_minute(per_minute).named("password-confirmation", &user.id.to_string());
 
-        return Ok(back(&request)
-            .with_errors(InvalidInput::new().with("password", message))
-            .into_response());
+    match throttle.attempt(&request).await? {
+        Hit::Allowed { remaining } => Ok(throttle.report(next.run(request).await, remaining)),
+        Hit::Throttled { retry_after, .. } => {
+            let message = translate("Too many attempts. Try again in :seconds seconds.")
+                .replace(":seconds", &retry_after.to_string());
+
+            Ok(back(&request)
+                .with_errors(InvalidInput::new().with("password", message))
+                .into_response())
+        }
     }
-
-    Ok(next.run(request).await)
 }
 
 /// Laravel's `filled()`: present, and neither null nor blank text nor an empty list.

@@ -9,6 +9,7 @@ mod handle_inertia_requests;
 mod language;
 mod last_active;
 mod mcp;
+mod preloaded_assets;
 mod sentry;
 mod shared_accounts;
 pub(crate) mod shared_collections;
@@ -25,10 +26,10 @@ pub use api_v1::{
 pub use appearance::{APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, appearance, handle_appearance};
 pub use assets::{cache_fingerprinted_assets, gzip};
 pub use auth::{
-    CONFIRMED_AT, authenticate, ensure_email_is_verified, redirect_if_authenticated, require_password,
-    seconds_since_confirmed, throttle_api, throttle_converted_amounts, throttle_import_column_suggestions,
-    throttle_login, throttle_onboarding_import_link, throttle_password_confirmation, throttle_transaction_export,
-    throttle_two_factor, throttle_widget_errors, throttle_widget_state, turn_away_guest,
+    CONFIRMED_AT, authenticate, ensure_email_is_verified, login_key, redirect_if_authenticated, require_password,
+    seconds_since_confirmed, throttle_import_column_suggestions, throttle_login, throttle_onboarding_import_link,
+    throttle_password_confirmation, throttle_transaction_export, throttle_two_factor, throttle_widget_errors,
+    throttle_widget_state, turn_away_guest,
 };
 pub use deleted_rows::{
     bind_personal_access_token, hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_banking_connections,
@@ -46,6 +47,7 @@ pub use last_active::track_last_active_at;
 pub use mcp::{
     authenticate_mcp_oauth, authenticate_mcp_token, throttle_mcp, validate_mcp_headers, validate_mcp_origin,
 };
+pub use preloaded_assets::add_link_headers_for_preloaded_assets;
 pub use sentry::{set_sentry_request, set_sentry_route, set_sentry_user};
 pub use shared_accounts::{block_demo, block_shared, block_shared_account_hijacks};
 pub use throttle::Throttle;

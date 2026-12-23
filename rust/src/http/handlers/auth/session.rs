@@ -18,6 +18,7 @@ use crate::locale;
 use crate::models::User;
 use crate::models::concerns::SoftDeletes;
 use crate::services::oauth::transient_token;
+use crate::support::timebox;
 
 /// Fortify's `LoginRequest`. Fortify lowercases the email before it looks the user up.
 #[laravel::input]
@@ -49,13 +50,11 @@ pub async fn create(session: Session) -> laravel::Result<Page> {
 /// the session (`login.id`, `login.remember`) and sends them to the challenge, as Fortify's
 /// `RedirectIfTwoFactorAuthenticatable` does.
 ///
-/// Partial: Fortify's `Failed` event isn't dispatched (nothing in the PHP app listens for it), and a
-/// failure isn't held to Fortify's 200 ms timebox; `Auth::validate` hashes even when no user
-/// matches, so a miss costs about the same as a wrong password.
-// @parity route:POST /login partial
+/// Fortify's `Failed` event isn't dispatched, as nothing in the PHP app listens for it.
+// @parity route:POST /login
 pub async fn store(auth: Auth<User>, session: Session, input: ValidRequest<Credentials>) -> laravel::Result<Response> {
     let (credentials, request) = input.into_parts();
-    let Some(user) = authenticate(&auth, &credentials).await? else {
+    let Some(user) = timebox::call(authenticate(&auth, &credentials), Option::is_some).await? else {
         invalid!(email => locale::php_line(&current_language(), "auth.failed"));
     };
 

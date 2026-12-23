@@ -26,6 +26,7 @@ pub mod request_exception;
 pub mod rs256;
 pub mod sleep;
 pub mod string_input;
+pub mod timebox;
 pub mod timezone;
 mod timezone_aliases;
 mod timezone_countries;

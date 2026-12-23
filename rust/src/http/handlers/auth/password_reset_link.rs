@@ -9,6 +9,7 @@ use serde_json::json;
 
 use crate::actions::password_broker::{self, Status};
 use crate::http::middleware::current_language;
+use crate::support::timebox;
 
 /// Fortify's `SendPasswordResetLinkRequest`. Fortify lowercases the email before it looks the user up.
 #[laravel::input]
@@ -33,7 +34,7 @@ pub async fn create(session: Session) -> Page {
 // @parity route:POST /forgot-password
 pub async fn store(input: ValidRequest<ResetLinkRequest>) -> laravel::Result<Response> {
     let (form, request) = input.into_parts();
-    let status = password_broker::send_reset_link(&form.email).await?;
+    let status = timebox::call(password_broker::send_reset_link(&form.email), |_| false).await?;
     let message = status.message(&current_language());
 
     if status != Status::ResetLinkSent {

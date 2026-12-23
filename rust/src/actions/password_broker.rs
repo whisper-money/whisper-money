@@ -2,8 +2,9 @@
 //! `DatabaseTokenRepository`: one reset token per address in `password_reset_tokens`, stored as a
 //! bcrypt hash of the token the link carries, so a link either app sent works in the other.
 //!
-//! PHP runs the broker inside a 200 ms `Timebox`; this doesn't. It answers whether the address has
-//! an account anyway, as PHP does ([`Status::InvalidUser`]).
+//! PHP's broker runs inside a `Timebox`, which the handlers put around these
+//! ([`crate::support::timebox`]). It answers whether the address has an account anyway
+//! ([`Status::InvalidUser`]).
 
 use laravel::auth::RememberToken;
 use laravel::db::{self, col, values};
