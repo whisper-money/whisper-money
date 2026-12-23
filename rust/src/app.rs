@@ -40,6 +40,8 @@ pub fn configure() -> ApplicationBuilder {
         // Rust's own baseline schema, a copy of the PHP app's dump (rust/README.md, "The database
         // schema"). `migrate` loads it into a new database; the migrations it records are squashed.
         .with_schema(laravel::db::schema!("database/schema"))
+        // The sections that mirror `config/*.php`, read as PHP's `env()` reads the same environment.
+        .with_config(crate::config::php_env::apply)
         .with_logging(move |logging, config| {
             let sentry = config.section::<Sentry>();
             if sentry.dsn.is_some() {

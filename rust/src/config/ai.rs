@@ -4,6 +4,7 @@
 
 use laravel::config::Section;
 
+use crate::config::php_env::PhpEnv;
 use crate::parity;
 
 /// `config/ai_categorization.php`: who gets their transactions categorized by the model, with which
@@ -12,58 +13,61 @@ use crate::parity;
 pub struct AiCategorization {
     /// `ai_categorization.enabled`: the kill switch, independent of plans and consents.
     // @parity config:ai_categorization.enabled
-    #[env("AI_CATEGORIZATION_ENABLED", default = true)]
     pub enabled: bool,
     /// `ai_categorization.provider`: a laravel/ai provider name. `AI_PROVIDER` is the shared fallback.
     // @parity config:ai_categorization.provider
-    #[env(with = categorization_provider, default = "gemini")]
     pub provider: String,
     // @parity config:ai_categorization.model
-    #[env("AI_CATEGORIZATION_MODEL", default = "gemini-flash-latest")]
     pub model: String,
     /// `ai_categorization.jev_ratio`: the share of transactions sent to TypeSafe AI's Jev instead.
     // @parity config:ai_categorization.jev_ratio
-    #[env("AI_CATEGORIZATION_JEV_RATIO", default = 0.0)]
     pub jev_ratio: f64,
     // @parity config:ai_categorization.jev_unambiguous_threshold
-    #[env("AI_CATEGORIZATION_JEV_UNAMBIGUOUS_THRESHOLD", default = 0.5)]
     pub jev_unambiguous_threshold: f64,
     /// The confidence a category needs to be applied to one transaction.
     // @parity config:ai_categorization.label_confidence
-    #[env("AI_CATEGORIZATION_LABEL_CONFIDENCE", default = 0.7)]
     pub label_confidence: f64,
     /// The higher confidence it needs to become an automation rule.
     // @parity config:ai_categorization.rule_confidence
-    #[env("AI_CATEGORIZATION_RULE_CONFIDENCE", default = 0.85)]
     pub rule_confidence: f64,
     // @parity config:ai_categorization.recurring_kind_confidence
-    #[env("AI_CATEGORIZATION_RECURRING_KIND_CONFIDENCE", default = 0.7)]
     pub recurring_kind_confidence: f64,
     /// How many transactions go to the model in one request.
     // @parity config:ai_categorization.group_batch_size
-    #[env("AI_CATEGORIZATION_GROUP_BATCH_SIZE", default = 50)]
     pub group_batch_size: i64,
     /// The queue the categorization jobs run on.
     // @parity config:ai_categorization.queue
-    #[env("AI_CATEGORIZATION_QUEUE", default = "ai")]
     pub queue: String,
     /// Minutes before a categorization the provider turned away is tried again.
     // @parity config:ai_categorization.retry_delay
-    #[env("AI_CATEGORIZATION_RETRY_DELAY", default = 10)]
     pub retry_delay: i64,
 }
 
-fn categorization_provider(env: &laravel::config::Env) -> Option<String> {
-    env.get::<String>("AI_CATEGORIZATION_PROVIDER")
-        .or_else(|| env.get::<String>("AI_PROVIDER"))
-}
-
-fn suggestions_provider(env: &laravel::config::Env) -> Option<String> {
-    env.get::<String>("AI_SUGGESTIONS_PROVIDER")
-        .or_else(|| env.get::<String>("AI_PROVIDER"))
-}
-
 impl AiCategorization {
+    /// `config/ai_categorization.php`.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        Self {
+            enabled: env.value("AI_CATEGORIZATION_ENABLED", true).to_bool(),
+            provider: env
+                .first("AI_CATEGORIZATION_PROVIDER", "AI_PROVIDER", "gemini")
+                .to_text(),
+            model: env.value("AI_CATEGORIZATION_MODEL", "gemini-flash-latest").to_text(),
+            jev_ratio: env.value("AI_CATEGORIZATION_JEV_RATIO", "0").to_float(),
+            jev_unambiguous_threshold: env
+                .value("AI_CATEGORIZATION_JEV_UNAMBIGUOUS_THRESHOLD", "0.5")
+                .to_float(),
+            label_confidence: env.value("AI_CATEGORIZATION_LABEL_CONFIDENCE", "0.7").to_float(),
+            rule_confidence: env.value("AI_CATEGORIZATION_RULE_CONFIDENCE", "0.85").to_float(),
+            recurring_kind_confidence: env
+                .value("AI_CATEGORIZATION_RECURRING_KIND_CONFIDENCE", "0.7")
+                .to_float(),
+            group_batch_size: env.value("AI_CATEGORIZATION_GROUP_BATCH_SIZE", "50").to_int(),
+            queue: env.value("AI_CATEGORIZATION_QUEUE", "ai").to_text(),
+            retry_delay: env.value("AI_CATEGORIZATION_RETRY_DELAY", "10").to_int(),
+        }
+    }
+
     /// `ai_categorization.enabled`, with a PHP test's override when the test hooks are on.
     ///
     /// # Errors
@@ -106,85 +110,80 @@ pub struct AiSuggestions {
     /// `ai_suggestions.consent_version`: the version of the consent copy. Bumping it retires every
     /// consent given to an older one, so users are asked again.
     // @parity config:ai_suggestions.consent_version
-    #[env("AI_SUGGESTIONS_CONSENT_VERSION", default = "1")]
     pub consent_version: String,
     /// `ai_suggestions.noise_token_fraction`: a token in more than this share of a user's
     /// descriptions is noise, too common to key a rule on.
     // @parity config:ai_suggestions.noise_token_fraction
-    #[env("AI_SUGGESTIONS_NOISE_FRACTION", default = 0.02)]
     pub noise_token_fraction: f64,
     /// `ai_suggestions.overbroad_fraction`: a description rule matching more than this share of
     /// the user's uncategorized transactions is too broad to learn.
     // @parity config:ai_suggestions.overbroad_fraction
-    #[env("AI_SUGGESTIONS_OVERBROAD_FRACTION", default = 0.4)]
     pub overbroad_fraction: f64,
     /// `ai_suggestions.provider`: the laravel/ai provider the suggestions are drafted by.
     /// `AI_PROVIDER` is the shared fallback.
     // @parity config:ai_suggestions.provider
-    #[env(with = suggestions_provider, default = "gemini")]
     pub provider: String,
     // @parity config:ai_suggestions.model
-    #[env("AI_SUGGESTIONS_MODEL", default = "gemini-flash-latest")]
     pub model: String,
     /// `ai_suggestions.min_group_count`: how many transactions a group, and a suggested rule's
     /// matches, need at least.
     // @parity config:ai_suggestions.min_group_count
-    #[env("AI_SUGGESTIONS_MIN_GROUP_COUNT", default = 2)]
     pub min_group_count: i64,
     /// `ai_suggestions.max_groups_sent`: the largest groups sent to the model, at most.
     // @parity config:ai_suggestions.max_groups_sent
-    #[env("AI_SUGGESTIONS_MAX_GROUPS", default = 500)]
     pub max_groups_sent: i64,
     /// `ai_suggestions.group_batch_size`: the groups sent in one prompt.
     // @parity config:ai_suggestions.group_batch_size
-    #[env("AI_SUGGESTIONS_GROUP_BATCH_SIZE", default = 50)]
     pub group_batch_size: i64,
     /// `ai_suggestions.confidence_floor`: a suggestion the model is less sure of is dropped.
     // @parity config:ai_suggestions.confidence_floor
-    #[env("AI_SUGGESTIONS_CONFIDENCE_FLOOR", default = 0.3)]
     pub confidence_floor: f64,
     /// `ai_suggestions.auto_select_confidence`: a shown suggestion this sure is pre-selected.
     // @parity config:ai_suggestions.auto_select_confidence
-    #[env("AI_SUGGESTIONS_AUTO_SELECT", default = 0.6)]
     pub auto_select_confidence: f64,
     /// `ai_suggestions.min_match_count`: a suggestion card whose rule would match fewer of the
     /// user's uncategorized transactions is hidden.
     // @parity config:ai_suggestions.min_match_count
-    #[env("AI_SUGGESTIONS_MIN_MATCH_COUNT", default = 10)]
     pub min_match_count: i64,
     /// `ai_suggestions.eligibility_min_transactions`: the transactions a user needs before
     /// suggestions are offered.
     // @parity config:ai_suggestions.eligibility_min_transactions
-    #[env("AI_SUGGESTIONS_MIN_TRANSACTIONS", default = 40)]
     pub eligibility_min_transactions: i64,
     /// `ai_suggestions.throttle_days`: how long a completed run holds off the next one.
     // @parity config:ai_suggestions.throttle_days
-    #[env("AI_SUGGESTIONS_THROTTLE_DAYS", default = 30)]
     pub throttle_days: i64,
     /// `ai_suggestions.report.weeks`: the weekly cohorts the AI cohort report shows.
     // @parity config:ai_suggestions.report.weeks
-    #[env("AI_SUGGESTIONS_REPORT_WEEKS", default = 16)]
     pub report_weeks: i64,
     /// `ai_suggestions.report.excluded_emails`: accounts left out of the cohort report's figures,
     /// such as staff testing the feature.
     // @parity config:ai_suggestions.report.excluded_emails
-    #[env(with = report_excluded_emails, default = Vec::new())]
     pub report_excluded_emails: Vec<String>,
 }
 
-/// `AI_SUGGESTIONS_REPORT_EXCLUDED_EMAILS`, comma-separated, each trimmed and blanks dropped.
-fn report_excluded_emails(env: &laravel::config::Env) -> Option<Vec<String>> {
-    env.get::<String>("AI_SUGGESTIONS_REPORT_EXCLUDED_EMAILS")
-        .map(|emails| {
-            emails
-                .split(',')
-                .map(|email| crate::support::php_str::trim(email).to_owned())
-                .filter(|email| !email.is_empty())
-                .collect()
-        })
-}
-
 impl AiSuggestions {
+    /// `config/ai_suggestions.php`.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        Self {
+            consent_version: env.value("AI_SUGGESTIONS_CONSENT_VERSION", "1").to_text(),
+            noise_token_fraction: env.value("AI_SUGGESTIONS_NOISE_FRACTION", "0.02").to_float(),
+            overbroad_fraction: env.value("AI_SUGGESTIONS_OVERBROAD_FRACTION", "0.4").to_float(),
+            provider: env.first("AI_SUGGESTIONS_PROVIDER", "AI_PROVIDER", "gemini").to_text(),
+            model: env.value("AI_SUGGESTIONS_MODEL", "gemini-flash-latest").to_text(),
+            min_group_count: env.value("AI_SUGGESTIONS_MIN_GROUP_COUNT", "2").to_int(),
+            max_groups_sent: env.value("AI_SUGGESTIONS_MAX_GROUPS", "500").to_int(),
+            group_batch_size: env.value("AI_SUGGESTIONS_GROUP_BATCH_SIZE", "50").to_int(),
+            confidence_floor: env.value("AI_SUGGESTIONS_CONFIDENCE_FLOOR", "0.3").to_float(),
+            auto_select_confidence: env.value("AI_SUGGESTIONS_AUTO_SELECT", "0.6").to_float(),
+            min_match_count: env.value("AI_SUGGESTIONS_MIN_MATCH_COUNT", "10").to_int(),
+            eligibility_min_transactions: env.value("AI_SUGGESTIONS_MIN_TRANSACTIONS", "40").to_int(),
+            throttle_days: env.value("AI_SUGGESTIONS_THROTTLE_DAYS", "30").to_int(),
+            report_weeks: env.value("AI_SUGGESTIONS_REPORT_WEEKS", "16").to_int(),
+            report_excluded_emails: env.value("AI_SUGGESTIONS_REPORT_EXCLUDED_EMAILS", "").to_list(),
+        }
+    }
+
     /// `ai_suggestions.consent_version`, with a PHP test's override when the test hooks are on.
     ///
     /// # Errors
@@ -266,20 +265,24 @@ impl AiSuggestions {
 pub struct AiReports {
     /// `ai_reports.provider`: a laravel/ai provider name. `AI_PROVIDER` is the shared fallback.
     // @parity config:ai_reports.provider
-    #[env(with = reports_provider, default = "gemini")]
     pub provider: String,
     // @parity config:ai_reports.model
-    #[env("AI_REPORTS_MODEL", default = "gemini-flash-latest")]
     pub model: String,
     /// Seconds the summary may take before the report goes out without it.
     // @parity config:ai_reports.timeout
-    #[env("AI_REPORTS_TIMEOUT", default = 30)]
     pub timeout: i64,
 }
 
-fn reports_provider(env: &laravel::config::Env) -> Option<String> {
-    env.get::<String>("AI_REPORTS_PROVIDER")
-        .or_else(|| env.get::<String>("AI_PROVIDER"))
+impl AiReports {
+    /// `config/ai_reports.php`.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        Self {
+            provider: env.first("AI_REPORTS_PROVIDER", "AI_PROVIDER", "gemini").to_text(),
+            model: env.value("AI_REPORTS_MODEL", "gemini-flash-latest").to_text(),
+            timeout: env.value("AI_REPORTS_TIMEOUT", "30").to_int(),
+        }
+    }
 }
 
 /// `ai.providers.*`: where each model provider is reached and with which key, as laravel/ai's
@@ -287,22 +290,36 @@ fn reports_provider(env: &laravel::config::Env) -> Option<String> {
 /// Gemini, the default, and Ollama and an OpenAI-compatible endpoint for local or self-chosen models.
 #[derive(Clone, Debug, Section)]
 pub struct AiProviders {
-    #[env("GEMINI_API_KEY")]
     pub gemini_key: Option<String>,
-    #[env("GEMINI_URL", default = "https://generativelanguage.googleapis.com/v1beta/")]
     pub gemini_url: String,
     /// Sent as a bearer token when set: only an authenticating proxy in front of Ollama needs one.
-    #[env("OLLAMA_API_KEY")]
     pub ollama_key: Option<String>,
-    #[env("OLLAMA_URL", default = "http://localhost:11434")]
     pub ollama_url: String,
     /// Sent as a bearer token when set.
-    #[env("OPENAI_COMPATIBLE_API_KEY")]
     pub openai_compatible_key: Option<String>,
     /// The endpoint's versioned root, such as `https://api.orcarouter.ai/v1`: required, there is no
     /// default to fall back on.
-    #[env("OPENAI_COMPATIBLE_URL")]
     pub openai_compatible_url: Option<String>,
+}
+
+impl AiProviders {
+    /// laravel/ai's `config/ai.php`. Ollama's key defaults to `''`, which, as any key that isn't
+    /// `filled()`, sends no token.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        let optional = |key| env.get(key).and_then(|value| value.to_optional_text());
+
+        Self {
+            gemini_key: optional("GEMINI_API_KEY"),
+            gemini_url: env
+                .value("GEMINI_URL", "https://generativelanguage.googleapis.com/v1beta/")
+                .to_text(),
+            ollama_key: env.value("OLLAMA_API_KEY", "").to_optional_text(),
+            ollama_url: env.value("OLLAMA_URL", "http://localhost:11434").to_text(),
+            openai_compatible_key: optional("OPENAI_COMPATIBLE_API_KEY"),
+            openai_compatible_url: optional("OPENAI_COMPATIBLE_URL"),
+        }
+    }
 }
 
 /// `services.typesafe`: TypeSafe AI's Jev, the other categorization backend, which gets the share
@@ -310,19 +327,29 @@ pub struct AiProviders {
 #[derive(Clone, Debug, Section)]
 pub struct TypeSafe {
     // @parity config:services.typesafe.key
-    #[env("TYPESAFE_API_KEY")]
     pub key: Option<String>,
     // @parity config:services.typesafe.model
-    #[env("TYPESAFE_MODEL", default = "jev-latest")]
     pub model: String,
     /// `services.typesafe.concurrency`: requests in flight at once. Jev allows 40 a second and
     /// answers in ~0.3s, so 20 keeps a large batch under the limit.
     // @parity config:services.typesafe.concurrency
-    #[env("TYPESAFE_CONCURRENCY", default = 20)]
     pub concurrency: i64,
+    /// `filled(env('TYPESAFE_API_KEY'))`.
+    pub has_key: bool,
 }
 
 impl TypeSafe {
+    /// `services.typesafe`.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        Self {
+            key: env.get("TYPESAFE_API_KEY").and_then(|key| key.to_optional_text()),
+            model: env.value("TYPESAFE_MODEL", "jev-latest").to_text(),
+            concurrency: env.value("TYPESAFE_CONCURRENCY", "20").to_int(),
+            has_key: env.get("TYPESAFE_API_KEY").is_some_and(|key| key.is_filled()),
+        }
+    }
+
     /// `services.typesafe.key`, with a PHP test's override when the test hooks are on.
     ///
     /// # Errors
@@ -342,11 +369,7 @@ impl TypeSafe {
     /// Fails when an override doesn't deserialize.
     // @parity config:services.typesafe.enabled
     pub async fn enabled() -> laravel::Result<bool> {
-        let has_key = laravel::config()
-            .section::<Self>()
-            .key
-            .as_deref()
-            .is_some_and(|key| !key.trim().is_empty());
+        let has_key = laravel::config().section::<Self>().has_key;
 
         parity::config("services.typesafe.enabled", || has_key).await
     }

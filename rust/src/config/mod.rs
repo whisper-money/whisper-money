@@ -13,6 +13,7 @@ pub mod mail;
 pub mod monthly_summary;
 pub mod oauth;
 pub mod passwords;
+pub mod php_env;
 pub mod proxies;
 pub mod queue;
 pub mod registration;

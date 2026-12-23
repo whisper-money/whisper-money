@@ -4,6 +4,15 @@ use laravel::config::Section;
 #[derive(Clone, Debug, Section)]
 pub struct Assets {
     /// `app.asset_url`, empty when the assets are served by the app itself.
-    #[env("ASSET_URL", default = String::new())]
     pub url: String,
+}
+
+impl Assets {
+    /// Laravel's `env('ASSET_URL')`.
+    #[must_use]
+    pub fn from_php_env(env: &crate::config::php_env::PhpEnv) -> Self {
+        Self {
+            url: env.get("ASSET_URL").map(|url| url.to_text()).unwrap_or_default(),
+        }
+    }
 }

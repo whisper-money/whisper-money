@@ -2,6 +2,7 @@ use laravel::config::mail::{Mail, MailerConfig};
 use laravel::config::{self, Env, Section};
 use laravel::mail::Address;
 
+use crate::config::php_env::PhpEnv;
 use crate::mail::transport::{Guarded, Smtp};
 
 /// The mailer every send goes through ([`Guarded`]), which hands the message to the one
@@ -13,6 +14,17 @@ pub const SMTP: &str = "smtp";
 pub const SES: &str = "ses";
 pub const ARRAY: &str = "array";
 
+/// `mail.from`: the address and name every mail is sent from unless it names another.
+#[must_use]
+pub fn sender(env: &PhpEnv) -> (String, String) {
+    (
+        // @parity config:mail.from.address
+        env.value("MAIL_FROM_ADDRESS", "no-reply@whisper.money").to_text(),
+        // @parity config:mail.from.name
+        env.value("MAIL_FROM_NAME", "Whisper Money").to_text(),
+    )
+}
+
 /// `config/mail.php`: its mailers by the same names (`ses`, `resend`, `smtp`, `log`, `array`,
 /// `failover` over `smtp` then `log`), `ses` by default, and its sender.
 ///
@@ -21,12 +33,7 @@ pub const ARRAY: &str = "array";
 fn mail(env: &Env) -> Mail {
     let mut mail = Mail::from_env(env);
 
-    // @parity config:mail.from.address
-    let address = env
-        .get("MAIL_FROM_ADDRESS")
-        .unwrap_or_else(|| "no-reply@whisper.money".to_owned());
-    // @parity config:mail.from.name
-    let name = env.get("MAIL_FROM_NAME").unwrap_or_else(|| "Whisper Money".to_owned());
+    let (address, name) = sender(&PhpEnv::new(env));
     mail.from = Address::new(address).with_name(name);
 
     // `MAIL_MAILER` as `config/mail.php` reads it, `ses` unless set. Naming the guarded mailer
@@ -73,14 +80,21 @@ fn app_host(env: &Env) -> Option<String> {
 #[derive(Clone, Debug, Section)]
 pub struct DripFrom {
     // @parity config:mail.drip_from.address
-    #[env("MAIL_DRIP_FROM_ADDRESS", default = "hi@whisper.money")]
     pub address: String,
     // @parity config:mail.drip_from.name
-    #[env("MAIL_DRIP_FROM_NAME", default = "Álvaro and Víctor")]
     pub name: String,
 }
 
 impl DripFrom {
+    /// `mail.drip_from`.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        Self {
+            address: env.value("MAIL_DRIP_FROM_ADDRESS", "hi@whisper.money").to_text(),
+            name: env.value("MAIL_DRIP_FROM_NAME", "Álvaro and Víctor").to_text(),
+        }
+    }
+
     /// The sender, as an address.
     #[must_use]
     pub fn address() -> Address {
@@ -95,11 +109,18 @@ impl DripFrom {
 #[derive(Clone, Debug, Section)]
 pub struct DripEmails {
     // @parity config:mail.drip_emails_enabled
-    #[env("DRIP_EMAILS_ENABLED", default = true)]
     pub enabled: bool,
 }
 
 impl DripEmails {
+    /// `env('DRIP_EMAILS_ENABLED', true)`, read for its truth as PHP tests it.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        Self {
+            enabled: env.value("DRIP_EMAILS_ENABLED", true).to_bool(),
+        }
+    }
+
     /// `mail.drip_emails_enabled`, with a PHP test's override when the test hooks are on.
     ///
     /// # Errors
@@ -116,26 +137,25 @@ impl DripEmails {
 #[derive(Clone, Debug, Section)]
 pub struct ReportRecipients {
     // @parity config:mail.report_recipients
-    #[env("REPORT_RECIPIENTS", default = "")]
-    pub recipients: String,
+    pub recipients: Vec<String>,
 }
 
 impl ReportRecipients {
-    /// The addresses, trimmed and without empty entries, with a PHP test's override when the test
-    /// hooks are on.
+    /// `REPORT_RECIPIENTS`, trimmed and without the falsy entries.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        Self {
+            recipients: env.value("REPORT_RECIPIENTS", "").to_list(),
+        }
+    }
+
+    /// The addresses, with a PHP test's override when the test hooks are on.
     ///
     /// # Errors
     ///
     /// Fails when an override doesn't deserialize.
     pub async fn all() -> laravel::Result<Vec<String>> {
-        let listed: Vec<String> = laravel::config()
-            .section::<Self>()
-            .recipients
-            .split(',')
-            .map(str::trim)
-            .filter(|recipient| !recipient.is_empty())
-            .map(str::to_owned)
-            .collect();
+        let listed = laravel::config().section::<Self>().recipients.clone();
 
         crate::parity::config("mail.report_recipients", || listed).await
     }
@@ -160,25 +180,34 @@ pub struct NewsletterSender {
 // @parity config:mail.newsletter_senders
 #[derive(Clone, Debug, Section)]
 pub struct NewsletterSenders {
-    #[env("MAIL_NEWSLETTER_HI_ADDRESS", default = "hi@whisper.money")]
     pub hi_address: String,
-    #[env("MAIL_NEWSLETTER_HI_NAME", default = "Álvaro y Víctor")]
     pub hi_name: String,
-    #[env("MAIL_NEWSLETTER_NO_REPLY_ADDRESS", default = "no-reply@whisper.money")]
     pub no_reply_address: String,
-    #[env("MAIL_NEWSLETTER_NO_REPLY_NAME", default = "Whisper Money")]
     pub no_reply_name: String,
-    #[env("MAIL_NEWSLETTER_VICTOR_ADDRESS", default = "victor@whisper.money")]
     pub victor_address: String,
-    #[env("MAIL_NEWSLETTER_VICTOR_NAME", default = "Víctor de Whisper Money")]
     pub victor_name: String,
-    #[env("MAIL_NEWSLETTER_ALVARO_ADDRESS", default = "alvaro@whisper.money")]
     pub alvaro_address: String,
-    #[env("MAIL_NEWSLETTER_ALVARO_NAME", default = "Álvaro de Whisper Money")]
     pub alvaro_name: String,
 }
 
 impl NewsletterSenders {
+    /// `mail.newsletter_senders`.
+    #[must_use]
+    pub fn from_php_env(env: &PhpEnv) -> Self {
+        let text = |key, default| env.value(key, default).to_text();
+
+        Self {
+            hi_address: text("MAIL_NEWSLETTER_HI_ADDRESS", "hi@whisper.money"),
+            hi_name: text("MAIL_NEWSLETTER_HI_NAME", "Álvaro y Víctor"),
+            no_reply_address: text("MAIL_NEWSLETTER_NO_REPLY_ADDRESS", "no-reply@whisper.money"),
+            no_reply_name: text("MAIL_NEWSLETTER_NO_REPLY_NAME", "Whisper Money"),
+            victor_address: text("MAIL_NEWSLETTER_VICTOR_ADDRESS", "victor@whisper.money"),
+            victor_name: text("MAIL_NEWSLETTER_VICTOR_NAME", "Víctor de Whisper Money"),
+            alvaro_address: text("MAIL_NEWSLETTER_ALVARO_ADDRESS", "alvaro@whisper.money"),
+            alvaro_name: text("MAIL_NEWSLETTER_ALVARO_NAME", "Álvaro de Whisper Money"),
+        }
+    }
+
     /// The senders, in the order the admin sees them.
     #[must_use]
     pub fn all() -> Vec<NewsletterSender> {
