@@ -40,14 +40,13 @@ class ParityInventoryCommand extends Command
 
         $this->summary($items, $rust);
         $this->components->info("Wrote {$output}.");
-        $progress = ParityProgressCommand::refreshFrom($this, ['inventory' => $output]);
 
         if ($orphans !== []) {
             $this->components->warn('These ids are gone, and the Rust status or coverage recorded on them with them. Move it to their new id if they were renamed:');
             $this->components->bulletList($orphans);
         }
 
-        return $progress;
+        return self::SUCCESS;
     }
 
     /**

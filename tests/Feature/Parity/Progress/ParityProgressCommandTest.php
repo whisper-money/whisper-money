@@ -1,6 +1,5 @@
 <?php
 
-use App\Console\Commands\ParityProgressCommand;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
@@ -137,18 +136,3 @@ test('ignores a marker quoted inside a line', function () {
     expect(progressReadme())->toStartWith('Put the block between `<!-- parity-progress:start -->`')
         ->toContain('44.5 % complete');
 });
-
-test('the other parity commands refresh the progress only when they work on the committed files', function (array $paths, bool $refreshes) {
-    $command = Mockery::mock(Command::class);
-    $command->shouldReceive('call')->with('parity:progress')->times($refreshes ? 1 : 0)->andReturn(Command::FAILURE);
-
-    // The refresh's exit code is theirs, so a README it can't write fails them too.
-    expect(ParityProgressCommand::refreshFrom($command, $paths))->toBe($refreshes ? Command::FAILURE : Command::SUCCESS);
-})->with([
-    'the committed inventory' => [['inventory' => 'parity/inventory.json'], true],
-    'the committed inventory, spelled otherwise' => [['inventory' => './parity/../parity/inventory.json'], true],
-    'the committed catalog, by absolute path' => [['tests' => dirname(__DIR__, 4).'/parity/tests.json'], true],
-    'the committed catalog, inventory and baseline' => [['tests' => 'parity/tests.json', 'inventory' => 'parity/inventory.json', 'baseline' => 'parity/baseline.json'], true],
-    'a scratch inventory' => [['inventory' => 'storage/framework/testing/inventory.json'], false],
-    'a scratch baseline' => [['baseline' => '/tmp/baseline.json', 'tests' => 'parity/tests.json'], false],
-]);

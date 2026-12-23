@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Parity\JsonFile;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Console\Command\Command;
 
@@ -174,6 +175,31 @@ it('records the test an override names as covering an in-process test', function
         ->toMatchArray(['class' => 'in-process', 'rust_port' => null, 'covered_by' => 'amounts_match_php'])
         ->and($tests->firstWhere('id', 'tests/Feature/AccountsTest.php::totals > are computed'))
         ->not->toHaveKey('covered_by');
+});
+
+it('sorts the overrides by test ID, and --check fails until they are', function () {
+    $formats = ['class' => 'in-process', 'reason' => 'money/é', 'rust_port' => 'money::it_formats'];
+    $totals = ['class' => 'portable', 'reason' => 'the remote driver covers it'];
+    $options = ['--root' => base_path(PARITY_CLASSIFY_ROOT)];
+    $overrides = fn (): string => File::get(base_path(PARITY_CLASSIFY_ROOT.'/parity/classification-overrides.json'));
+
+    parityProjectFile('parity/classification-overrides.json', $unsorted = JsonFile::encode([
+        'tests/Unit/MoneyTest.php::it formats' => $formats,
+        'tests/Feature/AccountsTest.php::totals > are computed' => $totals,
+    ]));
+
+    $this->artisan('parity:classify', $options + ['--check' => true])
+        ->expectsOutputToContain('is not sorted by test ID')
+        ->assertExitCode(Command::FAILURE);
+    expect($overrides())->toBe($unsorted);
+
+    $this->artisan('parity:classify', $options)->assertExitCode(Command::SUCCESS);
+    expect($overrides())->toBe(JsonFile::encode([
+        'tests/Feature/AccountsTest.php::totals > are computed' => $totals,
+        'tests/Unit/MoneyTest.php::it formats' => $formats,
+    ]));
+
+    $this->artisan('parity:classify', $options + ['--check' => true])->assertExitCode(Command::SUCCESS);
 });
 
 it('refuses overrides that are not an object of valid classes and reasons', function (array $overrides, string $error) {

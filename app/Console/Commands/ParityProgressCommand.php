@@ -11,22 +11,11 @@ use Illuminate\Console\Command;
 
 /**
  * Writes the "Rust migration progress" section of the README from the committed parity files.
- * `parity:inventory` and `parity:score --update-baseline` run it, and CI runs `--check`.
+ * Run on demand (in the PRs that sync `main`, for instance), never by the other parity commands
+ * or CI: a block every PR rewrote would make each merge conflict with every open PR.
  */
 class ParityProgressCommand extends Command
 {
-    /**
-     * The committed parity files the progress is made from.
-     *
-     * @var array{tests: string, inventory: string, baseline: string, scope: string}
-     */
-    private const array DEFAULT_PATHS = [
-        'tests' => 'parity/tests.json',
-        'inventory' => 'parity/inventory.json',
-        'baseline' => 'parity/baseline.json',
-        'scope' => 'parity/out-of-scope.json',
-    ];
-
     protected $signature = 'parity:progress
         {--tests=parity/tests.json : The test catalog}
         {--inventory=parity/inventory.json : The inventory}
@@ -62,29 +51,6 @@ class ParityProgressCommand extends Command
         $this->components->info("Rust migration {$progress->overall()} % complete: wrote the progress into {$this->option('readme')}.");
 
         return self::SUCCESS;
-    }
-
-    /**
-     * Rewrites the README's progress from another parity command, when the files that command
-     * worked on are the committed ones (`$paths` as its options give them, by
-     * {@see self::DEFAULT_PATHS} key): a run on scratch copies, as in tests, leaves it alone.
-     *
-     * @param  array<string, string>  $paths
-     * @return int the exit code of `parity:progress`, SUCCESS when it didn't run
-     */
-    public static function refreshFrom(Command $command, array $paths): int
-    {
-        $absolute = fn (string $path): string => str_starts_with($path, '/') ? $path : base_path($path);
-
-        foreach ($paths as $key => $path) {
-            $committed = realpath($absolute(self::DEFAULT_PATHS[$key] ?? ''));
-
-            if ($committed === false || realpath($absolute($path)) !== $committed) {
-                return self::SUCCESS;
-            }
-        }
-
-        return $command->call('parity:progress');
     }
 
     private function check(bool $current): int

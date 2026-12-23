@@ -24,7 +24,7 @@ Whisper Money is a privacy-first personal finance application that helps you tra
 
 ## Rust migration progress (v1.x)
 
-The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](https://laravel.com/rust/docs/0.x), in `rust/`, as a 1:1 replacement: see [`rust/README.md`](rust/README.md).
+The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](https://laravel.com/rust/docs/0.x), in `rust/`, as a 1:1 replacement: see [`rust/README.md`](rust/README.md). The figures below are refreshed now and then, so they can lag behind the branch.
 
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json, parity/baseline.json and parity/out-of-scope.json: don't edit it by hand. -->

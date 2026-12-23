@@ -754,9 +754,7 @@ branch, don't run it: the ratchet checks a stacked PR once it targets `v1.x`.
   regenerate it after adding `// @parity` markers), when `parity/tests.json` is stale
   (`parity:classify --check`: run `php artisan parity:classify` after any change to tests, test
   helpers or `parity/classification-overrides.json`, rebased on `v1.x`, since CI checks the merge
-  result), when the README's "Rust migration progress" block is stale (`parity:progress --check`:
-  `parity:inventory`, `parity:classify` and `parity:score --update-baseline` rewrite it, commit
-  `README.md`), or when the PR removes a test from the baseline without waiving it. When a job before
+  result; it also sorts the overrides by test ID, which the check requires), or when the PR removes a test from the baseline without waiving it. When a job before
   it broke and left a report missing, it fails without scoring, and the comment says so.
 
 To reproduce it locally, produce the same reports and run the check (`--help` lists every input):
@@ -815,7 +813,11 @@ still needed. Its `tests` are test files or single test IDs and its `inventory` 
 spelled out: there are no patterns, and an entry matching nothing is an error. They leave the
 denominators and show on a line of their own. A baseline test put there is a regression until it is
 waived. A new test file for the parity tooling needs its own entry; a product test never belongs
-there. After changing the file, run `php artisan parity:progress` and commit `README.md`.
+there.
+
+**The progress in the README.** `php artisan parity:progress` writes the root README's "Rust migration
+progress" block from the files above. Run it on demand (when syncing `main`, for instance), not in
+every PR: nothing checks it, since a block each PR rewrote would conflict on every merge.
 
 **Fixing the measurement.** When the scoring itself changes so that tests already in the baseline
 turn out never to have passed for real (as when vacuous tests started being told apart),
