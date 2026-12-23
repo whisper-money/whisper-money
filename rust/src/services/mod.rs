@@ -64,5 +64,6 @@ pub mod transaction_totals;
 pub mod trial_ending_banner;
 pub mod trial_progress;
 pub mod user_collection_versions;
+pub mod wayfinder;
 pub mod while_away_recap;
 pub mod widgets;

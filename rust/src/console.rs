@@ -33,6 +33,7 @@ pub mod usage_stats;
 pub mod user_emails_report;
 pub mod user_setup;
 pub mod users;
+pub mod wayfinder;
 
 use laravel::schedule::{self, Schedule, Task};
 use laravel::time::Timestamp;

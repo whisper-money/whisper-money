@@ -48,6 +48,32 @@ replaces them when set. `.env.example` keeps sessions in the `cookie` driver, th
 and the queue `sync`; production runs the queue and cache on the PHP app's tables
 (`QUEUE_CONNECTION=database`, `CACHE_STORE=database`: [Queue and scheduler](#queue-and-scheduler)).
 
+### Building the frontend without PHP
+
+The pages import their URLs from `resources/js/{actions,routes,wayfinder}`, which Vite has
+`wayfinder:generate` write before each build. That is the PHP app's command unless
+`WAYFINDER_COMMAND` names Rust's, which needs no PHP and no database:
+
+```sh
+cargo build    # in rust/
+cd ..
+export WAYFINDER_COMMAND="env APP_BASE_PATH=. LOG_CHANNEL=stderr rust/target/debug/whisper-money wayfinder:generate"
+bun run build
+```
+
+`LOG_CHANNEL` is there for the PHP app's `.env`, which the command reads at the root when there is
+one: Rust refuses its `stack`.
+
+It writes the files PHP writes for the app's routes, byte for byte but for the `@see` comments. The
+pages know each route by the name and controller PHP gives it, which Rust's routes don't have, so
+`resources/wayfinder/routes.txt` lists them. After changing the PHP app's routes, the models bound to
+them or the Wayfinder package, run `php rust/scripts/wayfinder-routes.php`, which rewrites the list and
+the hashes `tests/wayfinder.rs` checks; the `parity-schema` job fails when they are out of date. The list
+is compiled in: rebuild after changing it.
+
+The command fails when Rust lacks a route of the list, unless `NOT_IN_THE_TABLE`
+(`src/services/wayfinder/routes.rs`) excuses it.
+
 ## Signing in
 
 `src/http/handlers/auth` ports the Fortify routes the PHP app uses for signing in, out and up
