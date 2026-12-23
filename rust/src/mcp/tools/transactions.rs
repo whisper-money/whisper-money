@@ -1,13 +1,14 @@
 //! The tools that search the user's transactions and add them up.
 
 use laravel::db;
+use laravel::prelude::OrAbort;
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
 use crate::http::handlers::api_v1::categories::TYPES;
 use crate::http::handlers::api_v1::input::{Rule, Validator, int_value};
 use crate::http::handlers::api_v1::transactions::{
-    CarriedLabel, LabelColumns, carried_labels, date_rules, labels_of, search, with_resource_relations,
+    CarriedLabel, LabelColumns, carried_labels, date_rules, labels_of, rows_in_order, search, with_resource_relations,
 };
 use crate::http::handlers::api_v1::{Owned, enum_value, transaction_aggregates};
 use crate::mcp::tool::{READ, Tool, ToolCall};
@@ -128,6 +129,22 @@ fn transaction_row(transaction: &Transaction, labels: &[CarriedLabel]) -> Value 
         "split_parent_id": transaction.split_parent_id,
         "labels": labels_of(transaction, labels),
     })
+}
+
+/// [`transaction_row`] of each of these rows, as they now are, in this order.
+pub(super) async fn shown_transactions(ids: &[Uuid]) -> laravel::Result<Vec<Value>> {
+    let rows = with_resource_relations(Transaction::query().filter(Transaction::id.is_in(ids.to_vec())))
+        .get()
+        .await?;
+    let labels = carried_labels(ids, LabelColumns::Shown).await?;
+
+    Ok(rows_in_order(&rows, ids)
+        .map(|row| transaction_row(row, &labels))
+        .collect())
+}
+
+pub(super) async fn shown_transaction(id: Uuid) -> laravel::Result<Value> {
+    shown_transactions(&[id]).await?.pop().or_abort(404)
 }
 
 // @parity mcp:tool:aggregate_transactions

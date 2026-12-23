@@ -448,6 +448,8 @@ pub(super) async fn sync_loan_detail(
     }
     if fields.start_date.is_missing() {
         fields.start_date = Sometimes::Present(account.owner_today().await?);
+    } else {
+        rewrites_date(read_as.as_ref(), None)?;
     }
     LoanDetail::create().account_id(account.id).fill(fields).await?;
 

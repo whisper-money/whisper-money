@@ -6,7 +6,8 @@ use std::pin::{Pin, pin};
 use std::task::Poll;
 
 use indexmap::IndexSet;
-use laravel::model::create;
+use laravel::db::Builder;
+use laravel::model::{Model, create};
 use laravel::str::Uuid;
 use laravel::validation::InvalidInput;
 use serde_json::{Map, Value, json};
@@ -14,18 +15,29 @@ use serde_json::{Map, Value, json};
 use crate::config::accounts::Accounts;
 use crate::enums::PlanFeature;
 use crate::http::handlers::api_v1::input::{ApiInput, php_string};
-use crate::http::handlers::api_v1::{Owned, id_values, sent_ids};
-use crate::models::{McpToolCall, Space, User};
+use crate::http::handlers::api_v1::{Owned, find_owned, id_values, sent_ids};
+use crate::mcp::Caller;
+use crate::models::concerns::{BelongsToSpace, SoftDeletes};
+use crate::models::{Account, Category, Label, McpToolCall, Space, Transaction, User};
 use crate::space_resolver;
 use crate::support::php_json;
 
 type Answer = Pin<Box<dyn Future<Output = laravel::Result<Value>> + Send>>;
 
+/// What a call does to the user's data. The client reads it to decide whether to ask first.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Effect {
+    Reads,
+    Writes,
+    /// Deletes or overwrites what the user already has.
+    Destroys,
+}
+
 pub struct Tool {
     pub name: &'static str,
     /// At most 200 characters, the limit of `ChatGPT`'s submission form.
     pub description: &'static str,
-    pub read_only: bool,
+    pub effect: Effect,
     /// The JSON Schema of each argument.
     pub arguments: fn() -> Value,
     /// The arguments a call can't leave out.
@@ -39,11 +51,23 @@ pub struct Tool {
 pub const READ: Tool = Tool {
     name: "",
     description: "",
-    read_only: true,
+    effect: Effect::Reads,
     arguments: || json!({}),
     required: &[],
     needs_forecast: false,
     respond: |_| Box::pin(async { Err(laravel::Error::msg("The tool has no answer.")) }),
+};
+
+/// [`READ`] for a tool that creates or annotates.
+pub const WRITE: Tool = Tool {
+    effect: Effect::Writes,
+    ..READ
+};
+
+/// [`READ`] for a tool that deletes or overwrites.
+pub const DESTRUCTIVE: Tool = Tool {
+    effect: Effect::Destroys,
+    ..READ
 };
 
 /// A call that got past the gates.
@@ -69,9 +93,10 @@ impl Tool {
             "inputSchema": schema,
             "annotations": {
                 "title": title,
-                "readOnlyHint": self.read_only,
-                "destructiveHint": false,
-                "openWorldHint": false,
+                "readOnlyHint": self.effect == Effect::Reads,
+                "destructiveHint": self.effect == Effect::Destroys,
+                // `OpenAI` holds a write tool that says false.
+                "openWorldHint": self.effect != Effect::Reads,
             },
         })
     }
@@ -91,8 +116,8 @@ impl Tool {
 
     /// Runs the tool. What it refuses, or fails at (a panic too), is an answer the assistant reads,
     /// not a protocol error.
-    pub async fn call(&self, user: &User, arguments: Map<String, Value>) -> Value {
-        let (text, is_error) = match caught(self.run(user, arguments)).await {
+    pub async fn call(&self, caller: &Caller, arguments: Map<String, Value>) -> Value {
+        let (text, is_error) = match caught(self.run(caller, arguments)).await {
             Ok(Ok(answer)) => (php_json::encode_unescaped(&answer), false),
             Ok(Err(refusal)) => (refusal, true),
             Err(error) => (failure(error), true),
@@ -101,9 +126,15 @@ impl Tool {
         json!({ "content": [{ "type": "text", "text": text }], "isError": is_error })
     }
 
-    async fn run(&self, user: &User, arguments: Map<String, Value>) -> laravel::Result<Result<Value, String>> {
+    async fn run(&self, caller: &Caller, arguments: Map<String, Value>) -> laravel::Result<Result<Value, String>> {
+        let user = &caller.user;
         if let Some(refusal) = refusal(user).await? {
             return Ok(Err(refusal));
+        }
+        if self.effect != Effect::Reads && !caller.can_write {
+            return Ok(Err(
+                "This token is read-only. Create a read & write token to make changes.".to_owned(),
+            ));
         }
 
         let call = ToolCall {
@@ -191,7 +222,107 @@ pub fn validation_messages(error: &laravel::Error) -> Option<String> {
     )
 }
 
+/// A refusal the assistant reads (`Response::error`, or a validation error of a tool's own).
+pub fn refused(field: &str, message: impl Into<String>) -> laravel::Error {
+    let mut invalid = InvalidInput::new();
+    invalid.add(field.to_owned(), message.into());
+
+    invalid.into()
+}
+
 impl ToolCall {
+    /// `$request->filled()`.
+    #[must_use]
+    pub fn filled(&self, field: &str) -> bool {
+        match self.arguments.get(field) {
+            None | Some(Value::Null) => false,
+            Some(Value::String(text)) => !text.trim().is_empty(),
+            Some(_) => true,
+        }
+    }
+
+    /// `modelInSpace`: the caller's own live row whose id `field` holds. `hint` names the tool that
+    /// lists the valid ones.
+    async fn own_row<M>(
+        &self,
+        query: Builder<M>,
+        space: &Space,
+        field: &str,
+        noun: &str,
+        hint: &str,
+    ) -> laravel::Result<M>
+    where
+        M: Model + BelongsToSpace + SoftDeletes,
+    {
+        self.refuse_lists(&[field])?;
+        let id = self.arguments.get(field).map(php_string).unwrap_or_default();
+
+        find_owned(query, &self.user, space, &id)
+            .await?
+            .ok_or_else(|| refused(field, format!("No {noun} with id {id} in space {}. {hint}", space.id)))
+    }
+
+    /// The account `account_id` names.
+    ///
+    /// # Errors
+    ///
+    /// Fails with the message for the assistant when it names none of the caller's in the space, or
+    /// when the row can't be read.
+    pub async fn account(&self, space: &Space) -> laravel::Result<Account> {
+        self.own_row(
+            Account::query(),
+            space,
+            "account_id",
+            "account",
+            "Call list_accounts to see valid ids.",
+        )
+        .await
+    }
+
+    /// The transaction `transaction_id` names.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::account`].
+    pub async fn transaction(&self, space: &Space) -> laravel::Result<Transaction> {
+        let hint = "Call search_transactions to find ids.";
+
+        self.own_row(Transaction::query(), space, "transaction_id", "transaction", hint)
+            .await
+    }
+
+    /// The category `field` names.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::account`].
+    pub async fn category(&self, space: &Space, field: &str) -> laravel::Result<Category> {
+        self.own_row(
+            Category::query(),
+            space,
+            field,
+            "category",
+            "Call list_categories to see valid ids.",
+        )
+        .await
+    }
+
+    /// The label `label_id` names.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::account`].
+    pub async fn label(&self, space: &Space) -> laravel::Result<Label> {
+        self.own_row(
+            Label::query(),
+            space,
+            "label_id",
+            "label",
+            "Call list_labels to see valid ids.",
+        )
+        .await
+    }
+
     /// `$request->string()` of a list is an error of PHP's, not text.
     ///
     /// # Errors
@@ -241,10 +372,8 @@ impl ToolCall {
                 "One or more {singular} ids are not {plural} of yours in space {}. Call list_{plural} to see valid ids.",
                 space.id
             );
-            let mut invalid = InvalidInput::new();
-            invalid.add(field.to_owned(), message);
 
-            return Err(invalid.into());
+            return Err(refused(field, message));
         }
 
         Ok(sent_ids(Some(&sent)))

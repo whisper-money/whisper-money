@@ -1,7 +1,7 @@
 //! `App\Services\AccountWriteService`: creating and editing an account, with its opening balance
 //! and the detail its type carries (see [`account_details`]).
 //!
-//! Its callers are the settings forms and the public API; the MCP write tools aren't ported yet.
+//! Its callers are the settings forms, the public API and the MCP write tools.
 
 use laravel::db;
 use laravel::model::{Fill, create};

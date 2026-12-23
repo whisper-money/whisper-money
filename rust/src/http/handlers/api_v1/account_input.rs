@@ -23,7 +23,7 @@ use crate::models::{Account, Bank, CreditCardDetail, User};
 use crate::rules::strict_day;
 use crate::support::{mysql_date, php_time};
 
-const AREA_UNITS: &[&str] = &["sqm", "sqft", "acres", "hectares"];
+pub(crate) const AREA_UNITS: &[&str] = &["sqm", "sqft", "acres", "hectares"];
 /// Fields that would point a new account at a bank connection.
 const CONNECTION_FIELDS: [&str; 3] = ["banking_connection_id", "external_account_id", "is_connected"];
 const SELECTION_INVALID: &str = "The selected :attribute is invalid.";
@@ -52,33 +52,16 @@ pub async fn validate_store(user: &User, input: &ApiInput) -> laravel::Result<Ac
             &[Rule::Nullable, Rule::Exists(&exists_rule(lookups.bank_exists))],
         )
         .field("balance", &[Rule::Nullable, Rule::Integer]);
-    let property_exists = exists_rule(lookups.property_exists);
-    let property_linkable = |_: &Value| lookups.property_refusal.map(str::to_owned);
-    validator.field_when(
-        kind.is_none_or(|kind| kind == AccountType::Loan),
-        "linked_real_estate_account_id",
-        &[
-            Rule::Nullable,
-            Rule::String,
-            Rule::Exists(&property_exists),
-            Rule::Check(&property_linkable),
-        ],
-    );
+    linked_property_rule(&mut validator, kind, &lookups);
     detail_rules(&mut validator, input, kind, true, &lookups, None);
 
     let mut refusals = validator.unknown_field_refusals();
-    if let Some(field) = CONNECTION_FIELDS.into_iter().find(|field| input.has(field)) {
-        refusals.insert(
-            field.to_owned(),
-            "A bank-connected account cannot be created from here: it is born from the bank's consent flow, which only the user can go through in the Whisper Money app. Create a manual account instead, or ask the user to connect the bank themselves.".to_owned(),
-        );
-    }
-    if input.has("balance") && kind.is_some_and(|kind| !kind.has_balance()) {
-        refusals.insert(
-            "balance".to_owned(),
-            "A credit card has no balance: leave balance out and send credit_limit instead. What is in use of the card is worked out from its transactions.".to_owned(),
-        );
-    }
+    refusals.extend(
+        [connection_refusal(input), card_balance_refusal(input, kind)]
+            .into_iter()
+            .flatten()
+            .map(|(field, message)| (field.to_owned(), message)),
+    );
     validator.add_refusals(refusals).finish()?;
 
     kind.or_abort(422)
@@ -106,12 +89,8 @@ pub async fn validate_update(user: &User, account: &Account, input: &ApiInput) -
         .field(
             "bank_id",
             &[Rule::Nullable, Rule::Exists(&exists_rule(lookups.bank_exists))],
-        )
-        .field(
-            "ownership_percentage",
-            &[Rule::Sometimes, Rule::Integer, Rule::Min(1), Rule::Max(100)],
-        )
-        .field("ownership_applies_to_balance", &[Rule::Sometimes, Rule::Boolean]);
+        );
+    ownership_rules(&mut validator);
     let kind = requested.unwrap_or(account.r#type);
     detail_rules(&mut validator, input, Some(kind), false, &lookups, stored_card.as_ref());
 
@@ -120,6 +99,184 @@ pub async fn validate_update(user: &User, account: &Account, input: &ApiInput) -
         refusals.insert(field.to_owned(), message);
     }
     validator.add_refusals(refusals).finish()
+}
+
+/// What `CreateAccount` (the MCP tool) asks of the same input as [`validate_store`], one stage at a
+/// time: each of them answers alone. Gives back the type.
+///
+/// # Errors
+///
+/// As [`validate_store`].
+pub(crate) async fn validate_tool_create(user: &User, input: &ApiInput) -> laravel::Result<AccountType> {
+    refuse(connection_refusal(input))?;
+    type_rule(input, true)?;
+    let kind = requested_type(input).or_abort(422)?;
+    refuse(card_balance_refusal(input, Some(kind)))?;
+
+    let codes = currency_codes(user).await?;
+    let lookups = Lookups::read(user, input).await?;
+    let mut validator = Validator::new(input);
+    validator
+        .field("name", &[Rule::Required, Rule::String])
+        .field(
+            "bank_id",
+            &[Rule::Nullable, Rule::Exists(&exists_rule(lookups.bank_exists))],
+        )
+        .field("currency_code", &[Rule::Required, Rule::String, Rule::OneOf(&codes)])
+        .field("balance", &[Rule::Nullable, Rule::Integer]);
+    detail_rules(&mut validator, input, Some(kind), true, &lookups, None);
+    linked_property_rule(&mut validator, Some(kind), &lookups);
+    validator.finish()?;
+    refuse_empty_text(input, &["bank_id", "balance"])?;
+    refuse_empty_details(input, kind, false)?;
+
+    Ok(kind)
+}
+
+/// What `UpdateAccount` (the MCP tool) asks of the same input as [`validate_update`], one stage at
+/// a time. [`refuse_empty_details`] is left to the caller: PHP trips on those with the account
+/// already saved.
+///
+/// # Errors
+///
+/// As [`validate_update`].
+pub(crate) async fn validate_tool_update(user: &User, account: &Account, input: &ApiInput) -> laravel::Result<()> {
+    type_rule(input, false)?;
+    let requested = requested_type(input);
+    refuse(sync_owned_field_error(account, input, requested))?;
+
+    let stored_card = account.credit_card_detail().first().await?;
+    let codes = currency_codes(user).await?;
+    let lookups = Lookups::read(user, input).await?;
+    let kind = requested.unwrap_or(account.r#type);
+    let mut validator = Validator::new(input);
+    validator
+        .field("name", &[Rule::Sometimes, Rule::String])
+        .field(
+            "bank_id",
+            &[Rule::Nullable, Rule::Exists(&exists_rule(lookups.bank_exists))],
+        )
+        .field("currency_code", &[Rule::Sometimes, Rule::String, Rule::OneOf(&codes)]);
+    ownership_rules(&mut validator);
+    detail_rules(&mut validator, input, Some(kind), false, &lookups, stored_card.as_ref());
+    validator.finish()?;
+
+    refuse_empty_text(
+        input,
+        &["bank_id", "ownership_percentage", "ownership_applies_to_balance"],
+    )
+}
+
+/// Empty text passes the rules of an optional field, and no number, date or id column takes it: the
+/// write fails, as PHP's does. The API never sees one, its middleware reads it as null.
+fn refuse_empty_text(input: &ApiInput, fields: &[&str]) -> laravel::Result<()> {
+    let empty = |field: &&&str| input.text(field).is_some_and(|text| text.trim().is_empty());
+
+    match fields.iter().find(empty) {
+        Some(field) => Err(laravel::Error::msg(format!("Empty text is no `{field}`."))),
+        None => Ok(()),
+    }
+}
+
+/// [`refuse_empty_text`] of the details written for an account of this kind. A loan's aren't when it
+/// has none yet (`has_loan`) and a term is missing.
+///
+/// # Errors
+///
+/// Fails when a detail that would be written is empty text.
+pub(crate) fn refuse_empty_details(input: &ApiInput, kind: AccountType, has_loan: bool) -> laravel::Result<()> {
+    const LOAN_TERMS: &[&str] = &["annual_interest_rate", "loan_term_months", "original_amount"];
+    let sent = |field: &&str| input.get(field).is_some_and(|value| !value.is_null());
+    let fields: &[&str] = match kind {
+        AccountType::RealEstate => &[
+            "purchase_price",
+            "purchase_date",
+            "area_value",
+            "revaluation_percentage",
+            "linked_loan_account_id",
+        ],
+        AccountType::Loan if has_loan || LOAN_TERMS.iter().all(sent) => LOAN_TERMS,
+        AccountType::CreditCard => &[
+            "statement_closing_date",
+            "payment_due_date",
+            "statement_frequency",
+            "credit_limit",
+        ],
+        _ => &[],
+    };
+
+    refuse_empty_text(input, fields)
+}
+
+/// `typeRule()`.
+fn type_rule(input: &ApiInput, required: bool) -> laravel::Result<()> {
+    let types = enum_values(&AccountType::ALL);
+    let types: Vec<&str> = types.iter().map(String::as_str).collect();
+    let presence = if required { Rule::Required } else { Rule::Sometimes };
+
+    Validator::new(input)
+        .field("type", &[presence, Rule::String, Rule::OneOf(&types)])
+        .finish()
+}
+
+fn ownership_rules(validator: &mut Validator<'_>) {
+    validator
+        .field(
+            "ownership_percentage",
+            &[Rule::Sometimes, Rule::Integer, Rule::Min(1), Rule::Max(100)],
+        )
+        .field("ownership_applies_to_balance", &[Rule::Sometimes, Rule::Boolean]);
+}
+
+/// `linkedRealEstateAccountRules()`: the property a new loan is the mortgage of.
+fn linked_property_rule(validator: &mut Validator<'_>, kind: Option<AccountType>, lookups: &Lookups) {
+    let exists = exists_rule(lookups.property_exists);
+    let linkable = |_: &Value| lookups.property_refusal.map(str::to_owned);
+
+    validator.field_when(
+        kind.is_none_or(|kind| kind == AccountType::Loan),
+        "linked_real_estate_account_id",
+        &[
+            Rule::Nullable,
+            Rule::String,
+            Rule::Exists(&exists),
+            Rule::Check(&linkable),
+        ],
+    );
+}
+
+/// A field refused, and why.
+type Refusal = (&'static str, String);
+
+/// `throwIfAny()`.
+fn refuse(refusal: Option<Refusal>) -> laravel::Result<()> {
+    let Some((field, message)) = refusal else {
+        return Ok(());
+    };
+    let mut invalid = InvalidInput::new();
+    invalid.add(field, message);
+
+    Err(invalid.into())
+}
+
+/// `connectionFieldErrors()`: only the first field is reported.
+fn connection_refusal(input: &ApiInput) -> Option<Refusal> {
+    let field = CONNECTION_FIELDS.into_iter().find(|field| input.has(field))?;
+
+    Some((
+        field,
+        "A bank-connected account cannot be created from here: it is born from the bank's consent flow, which only the user can go through in the Whisper Money app. Create a manual account instead, or ask the user to connect the bank themselves.".to_owned(),
+    ))
+}
+
+/// `creditCardBalanceErrors()`.
+fn card_balance_refusal(input: &ApiInput, kind: Option<AccountType>) -> Option<Refusal> {
+    (input.has("balance") && kind.is_some_and(|kind| !kind.has_balance())).then(|| {
+        (
+            "balance",
+            "A credit card has no balance: leave balance out and send credit_limit instead. What is in use of the card is worked out from its transactions.".to_owned(),
+        )
+    })
 }
 
 /// `requestedType()`: the type sent, when it is one.
@@ -191,33 +348,33 @@ pub fn account_changes(input: &ApiInput) -> AccountChanges {
     }
 }
 
-/// What the validated input changes of the detail of `kind`, the type the account ends up with,
-/// and whether writing it fails on a loan start date the database can't store.
+/// What the validated input changes of the detail of `kind`, the type the account ends up with.
 #[must_use]
-pub fn detail_changes(input: &ApiInput, kind: AccountType) -> (DetailChanges, bool) {
+pub fn detail_changes(input: &ApiInput, kind: AccountType) -> DetailChanges {
     match kind {
         AccountType::RealEstate => {
             let (fields, purchase) = real_estate_fields(input);
-            (DetailChanges::RealEstate(fields, purchase), false)
+            DetailChanges::RealEstate(fields, purchase)
         }
         AccountType::Loan => {
             let LoanInput { fields, start_refused } = loan_fields(input);
-            let start = read_as(input, "loan_start_date").map(|read_as| SentDate {
-                read_as,
-                storable: !start_refused,
-            });
-            (DetailChanges::Loan(fields, start), start_refused)
+            DetailChanges::Loan(fields, sent_date(input, "loan_start_date", !start_refused))
         }
-        AccountType::CreditCard => (DetailChanges::CreditCard(credit_card_changes(input)), false),
-        _ => (DetailChanges::None, false),
+        AccountType::CreditCard => DetailChanges::CreditCard(credit_card_changes(input)),
+        _ => DetailChanges::None,
     }
 }
 
-/// How Eloquent reads a sent date (`fromDateTime()`), which decides whether an edit writes it.
-fn read_as(input: &ApiInput, field: &str) -> Option<String> {
+/// How Eloquent reads a sent date (`fromDateTime()`), which decides whether an edit writes it. One it
+/// can't read is no stored day's reading, and can't be stored.
+fn sent_date(input: &ApiInput, field: &str, storable: bool) -> Option<SentDate> {
     let value = input.get(field).filter(|value| !value.is_null())?;
+    let moment = php_time::eloquent_date(&php_string(value), laravel::now().timestamp());
 
-    php_time::eloquent_date(&php_string(value), laravel::now().timestamp()).map(|moment| moment.date_time_string())
+    Some(SentDate {
+        storable: storable && moment.is_some(),
+        read_as: moment.map(|moment| moment.date_time_string()).unwrap_or_default(),
+    })
 }
 
 /// `missingLoanFieldErrors()`: the loan terms an edit left a loan without, worded for the caller.
@@ -525,11 +682,7 @@ fn statement_cycle_refusal(input: &ApiInput, stored: Option<&CreditCardDetail>, 
 
 /// `syncOwnedFieldErrors()`: on a bank-connected account the currency, the bank and a type
 /// without a ledger are the sync's. Only the first offending field is reported.
-fn sync_owned_field_error(
-    account: &Account,
-    input: &ApiInput,
-    requested: Option<AccountType>,
-) -> Option<(&'static str, String)> {
+fn sync_owned_field_error(account: &Account, input: &ApiInput, requested: Option<AccountType>) -> Option<Refusal> {
     if !account.is_connected() {
         return None;
     }
@@ -568,10 +721,7 @@ fn real_estate_fields(input: &ApiInput) -> (RealEstateDetailFields, Option<SentD
         Some(day) => Sometimes::Present(Some(day.unwrap_or(laravel::time::civil::date(1970, 1, 1)))),
         None => Sometimes::Missing,
     };
-    let purchase = read_as(input, "purchase_date").map(|read_as| SentDate {
-        read_as,
-        storable: stored.flatten().is_some(),
-    });
+    let purchase = sent_date(input, "purchase_date", stored.flatten().is_some());
 
     let fields = RealEstateDetailFields {
         property_type: input.filled("property_type", |value| value.as_str().and_then(enum_from)),
@@ -592,7 +742,11 @@ fn real_estate_fields(input: &ApiInput) -> (RealEstateDetailFields, Option<SentD
 /// date as Eloquent does (a number is a Unix timestamp) and stores that moment's day.
 fn loan_fields(input: &ApiInput) -> LoanInput {
     let mut start_refused = false;
-    let start_date = match input.get("loan_start_date").filter(|value| !value.is_null()) {
+    // PHP reads an empty date (`if ($loanStartDate)`) as none sent.
+    let start_date = match input
+        .get("loan_start_date")
+        .filter(|value| !value.is_null() && *value != "")
+    {
         Some(value) => {
             let stored = php_time::eloquent_date(&php_string(value), laravel::now().timestamp())
                 .and_then(|moment| mysql_date::stored(&moment.date_time_string()));

@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use super::api_v1::{MAX_JSON_BODY, personal_access_token, throttled};
 use crate::config::accounts::Accounts;
 use crate::enums::OAuthScope;
-use crate::http::handlers::mcp::RawMessage;
+use crate::http::handlers::mcp::{RawMessage, WriteAccess};
 use crate::http::handlers::oauth::discovery;
 use crate::http::{app_url, auth_entry_point, current_user};
 use crate::mcp::header_value::{self, HeaderValue};
@@ -207,6 +207,7 @@ pub async fn authenticate_mcp_token(mut request: Request, next: Next) -> laravel
         return Ok((StatusCode::FORBIDDEN, Json(body)).into_response());
     }
 
+    request.extensions_mut().insert(WriteAccess(token.can("mcp:write")));
     request.extensions_mut().insert::<User>(user);
 
     Ok(next.run(request).await)
@@ -218,6 +219,8 @@ pub async fn authenticate_mcp_token(mut request: Request, next: Next) -> laravel
 /// authorization server with, which is how Claude and ChatGPT start signing in.
 #[middleware]
 pub async fn authenticate_mcp_oauth(mut request: Request, next: Next) -> laravel::Result<Response> {
+    // The user agrees to changes on the consent screen.
+    request.extensions_mut().insert(WriteAccess(true));
     let token = match request.bearer_token() {
         Some(bearer) => AccessToken::authenticate(bearer).await?,
         None => {

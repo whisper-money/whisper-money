@@ -6,11 +6,15 @@ use laravel::axum::body::Bytes;
 use laravel::prelude::*;
 
 use crate::http::current_user;
-use crate::mcp::{self, Reply};
+use crate::mcp::{self, Caller, Reply};
 
 /// The body of the request, which `validate_mcp_headers` read.
 #[derive(Clone)]
 pub struct RawMessage(pub Bytes);
+
+/// Whether the token the caller came with may change anything.
+#[derive(Clone, Copy)]
+pub struct WriteAccess(pub bool);
 
 /// Partial: only the tools of `mcp::tools::ALL` are ported, and no resource is.
 // @parity route:POST /mcp partial
@@ -21,7 +25,12 @@ pub async fn store(request: Request) -> laravel::Result<Response> {
         .extension::<RawMessage>()
         .ok_or_else(|| laravel::Error::msg("The route lacks `validate_mcp_headers`."))?;
 
-    Ok(match mcp::answer(raw, &user).await {
+    let caller = Caller {
+        user,
+        can_write: request.extension::<WriteAccess>().is_some_and(|access| access.0),
+    };
+
+    Ok(match mcp::answer(raw, &caller).await {
         Reply::Accepted => StatusCode::ACCEPTED
             .into_response()
             .with_header("content-type", "application/json"),

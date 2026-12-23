@@ -148,6 +148,9 @@ writes them), whole and spoiled, of both protocol generations. A tool ported goe
 `tests/mcp_read_tools_parity.rs` does the same with the tools that work out a figure, over whole
 random accounts (`tests/fixtures/mcp-read-tools-by-php.php`). They share their services with the web
 screens and `/api/v1`, and only `get_forecast` needs the user's `Forecast` flag.
+`tests/mcp_write_tools_parity.rs` does it with the tools that write, and compares the rows each call
+leaves too (`tests/fixtures/mcp-write-tools-by-php.php`). They write through the functions of the
+`/api/v1` handlers. A write tool needs a token with `mcp:write`, or any OAuth one.
 
 ## Exchange rates
 
