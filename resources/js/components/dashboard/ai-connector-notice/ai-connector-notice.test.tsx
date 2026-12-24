@@ -61,6 +61,8 @@ function renderNotice(shown: SpendingRise | null = finding) {
 const click = (name: string | RegExp, role = 'button') =>
     fireEvent.click(screen.getByRole(role, { name }));
 
+const CHATGPT_LISTING =
+    'https://chatgpt.com/plugins/plugin_asdk_app_6a797ad042008191aacd29609fc539f2';
 const events = () => captureEvent.mock.calls.map(([event]) => event);
 
 const passSeconds = (seconds: number) =>
@@ -144,18 +146,32 @@ describe('AiConnectorNotice', () => {
         screen.getByText("You've spent €64 more on Restaurants this month");
     });
 
-    it('teaches the URL for Claude and the plugin directory for ChatGPT', () => {
+    it('teaches the URL for Claude and our listing for ChatGPT', () => {
         renderNotice();
         click('See how to connect');
         screen.getByText('https://whisper.money/mcp/oauth');
 
         click('ChatGPT', 'radio');
 
-        screen.getByText(/open Plugins in the sidebar and search/);
+        expect(
+            screen
+                .getByRole('link', { name: 'the Whisper Money page' })
+                .getAttribute('href'),
+        ).toBe(CHATGPT_LISTING);
+        expect(
+            screen
+                .getByRole('link', { name: /Open ChatGPT/ })
+                .getAttribute('href'),
+        ).toBe(CHATGPT_LISTING);
         expect(screen.queryByText(/developer mode/)).toBeNull();
         expect(
             screen.queryByText('https://whisper.money/mcp/oauth'),
         ).toBeNull();
+
+        // Following the step's link waits as the button does.
+        click('the Whisper Money page', 'link');
+        screen.getByText('Waiting for you to approve the connection…');
+        expect(events()).toContain('ai_connector_notice_app_chosen');
     });
 
     it('waits for the connection and then names the app that connected', async () => {
@@ -228,7 +244,9 @@ describe('AiConnectorNotice', () => {
         expect(screen.queryByRole('link', { name: /Open Claude/ })).toBeNull();
         click(/Try it free for \d+ days/);
 
-        screen.getByText('Build on your data with Standard');
+        screen.getByText(
+            'Connect Claude, ChatGPT or Perplexity to your accounts with Standard.',
+        );
         expect(events()).toContain('ai_connector_notice_upgrade_clicked');
     });
 

@@ -9,6 +9,7 @@ import {
     GuideDialog,
     GuideStepNumber,
 } from '@/components/dashboard/guide-dialog';
+import { StepFilled } from '@/components/onboarding/step-screen';
 import { ProBadge } from '@/components/pro-badge';
 import { planTerms } from '@/components/subscription/plan-picker';
 import { Button } from '@/components/ui/button';
@@ -31,11 +32,15 @@ export interface ConnectedApp {
     app: ConnectorApp | null;
 }
 
+/** Our own listing in ChatGPT's plugin directory, with its "Connect" button. */
+const CHATGPT_LISTING_URL =
+    'https://chatgpt.com/plugins/plugin_asdk_app_6a797ad042008191aacd29609fc539f2';
+
 /** Where each app is connected from, and where a new chat starts. */
 const APP_URLS: Record<ConnectorApp, { connect: string; ask: string }> = {
     claude: { connect: 'https://claude.ai', ask: 'https://claude.ai' },
     chatgpt: {
-        connect: 'https://chatgpt.com/plugins',
+        connect: CHATGPT_LISTING_URL,
         ask: 'https://chatgpt.com',
     },
     perplexity: {
@@ -75,6 +80,12 @@ export function ConnectGuideDialog({
     // From the first app opened on, whichever tab shows: any of them counts,
     // and a guide closed halfway asks again when it is back.
     const [wait, setWait] = useState<'none' | 'waiting' | 'stopped'>('none');
+
+    // Opening an app, from the button or a step's link, starts the wait.
+    const openApp = () => {
+        trackNoticeAppChosen(context, app);
+        setWait('waiting');
+    };
 
     useAwaitConnection({
         waiting: open && wait === 'waiting' && connected === null,
@@ -176,10 +187,7 @@ export function ConnectGuideDialog({
                             label={__('Open :app', {
                                 app: CONNECTOR_APP_NAMES[app],
                             })}
-                            onClick={() => {
-                                trackNoticeAppChosen(context, app);
-                                setWait('waiting');
-                            }}
+                            onClick={openApp}
                         />
                     ) : (
                         <UpgradeButton onClick={() => onUpgrade(app)} />
@@ -195,7 +203,13 @@ export function ConnectGuideDialog({
             </p>
             {!context.has_plan && <StandardBox />}
             <ConnectorAppPicker value={app} onChange={setApp} />
-            <Steps steps={stepsFor(app, notice.oauth_url)} />
+            <Steps
+                steps={stepsFor(
+                    app,
+                    notice.oauth_url,
+                    context.has_plan ? openApp : undefined,
+                )}
+            />
             <p className="text-xs text-muted-foreground">
                 {__(
                     'What you ask and the data it looks up are sent to that app, which can also make changes you ask for. You can disconnect it whenever you want.',
@@ -206,16 +220,34 @@ export function ConnectGuideDialog({
 }
 
 /**
- * ChatGPT is taught through its plugin directory here, the short path, rather
- * than the developer mode the settings page explains.
+ * ChatGPT is taught through our own listing in its plugin directory, the short
+ * path, rather than the developer mode the settings page explains. The first
+ * step links the listing, so a free user, who has no button, can follow it;
+ * with the plan, following it starts the wait as the button does.
  */
-function stepsFor(app: ConnectorApp, oauthUrl: string): ReactNode[] {
+function stepsFor(
+    app: ConnectorApp,
+    oauthUrl: string,
+    onOpen?: () => void,
+): ReactNode[] {
     if (app === 'chatgpt') {
         return [
-            __(
-                'In ChatGPT, open Plugins in the sidebar and search for Whisper Money.',
-            ),
-            __('Select it, install it and connect it.'),
+            <StepFilled
+                sentence={__('Open :link in ChatGPT and select "Connect".')}
+                values={{
+                    link: (
+                        <a
+                            href={CHATGPT_LISTING_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium underline underline-offset-4"
+                            onClick={onOpen}
+                        >
+                            {__('the Whisper Money page')}
+                        </a>
+                    ),
+                }}
+            />,
             approveStep(),
         ];
     }

@@ -93,9 +93,9 @@ function upsellCopy(
             };
         case 'mcp':
             return {
-                title: __('Build on your data with Standard'),
+                title: __('Ask your AI about your money'),
                 description: __(
-                    'Create tokens to connect AI assistants to your data.',
+                    'Connect Claude, ChatGPT or Perplexity to your accounts with Standard.',
                 ),
             };
         case 'forecast':
