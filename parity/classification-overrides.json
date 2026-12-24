@@ -1344,10 +1344,45 @@
         "reason": "covered by another test: recorded list_labels answers carry archived true and false and are compared with PHP",
         "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
+    "tests/Feature/ArchivedLabelsTest.php::assigning to transactions through the MCP > it refuses an archived label on create_transaction": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "create_transaction_refuses_an_archived_label"
+    },
+    "tests/Feature/ArchivedLabelsTest.php::assigning to transactions through the MCP > it refuses an archived label on split_transaction unless the original carries it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "split_transaction_refuses_an_archived_label_unless_the_original_carries_it"
+    },
+    "tests/Feature/ArchivedLabelsTest.php::assigning to transactions through the MCP > it refuses to add an archived label, keeps one already there and removes it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "label_transaction_refuses_to_add_an_archived_label_keeps_one_already_there_and_removes_it"
+    },
+    "tests/Feature/ArchivedLabelsTest.php::automation rules > it refuses to add an archived label to a rule through the MCP, but keeps one it has": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_rule_tools_refuse_to_add_an_archived_label_but_keep_one_the_rule_has"
+    },
     "tests/Feature/ArchivedLabelsTest.php::automation rules > it skips archived labels even when the rule was loaded with label ids only": {
         "class": "in-process",
         "reason": "covered by another test: call 25.43 applies a labels rule with one archived label to 4 transactions and writes label_transaction rows only for the active one",
         "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/ArchivedLabelsTest.php::automation rules > it skips archived labels when a new transaction runs the rules": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_new_transaction_running_the_rules_skips_archived_labels"
+    },
+    "tests/Feature/ArchivedLabelsTest.php::automation rules > it skips archived labels when applied, and still applies the rest": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_rule_applied_in_bulk_skips_archived_labels_and_still_applies_the_rest"
+    },
+    "tests/Feature/ArchivedLabelsTest.php::automation rules > it treats a label-only rule whose labels are all archived as having nothing to add": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_label_only_rule_whose_labels_are_all_archived_has_nothing_to_add"
     },
     "tests/Feature/ArchivedLabelsTest.php::filters, search and reports > it reports spending under an archived label": {
         "class": "in-process",
@@ -1858,6 +1893,11 @@
         "reason": "ported to cargo test",
         "rust_port": "a_backfill_pools_what_the_budget_tracks_by_category_child_category_and_label"
     },
+    "tests/Feature/BudgetTransactionServiceTest.php::a notification failing for one transaction of a batch still lets the others go out": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_notification_failing_for_one_transaction_lets_the_others_go_out"
+    },
     "tests/Feature/BudgetTransactionServiceTest.php::an archived budget takes in no new transactions": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -1873,6 +1913,11 @@
         "reason": "ported to cargo test",
         "rust_port": "a_backfill_records_the_owners_live_transactions_in_its_dates"
     },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod handles empty results": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_with_no_transactions_records_nothing"
+    },
     "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod matches transactions across multiple categories": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -1887,6 +1932,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_backfill_pools_what_the_budget_tracks_by_category_child_category_and_label"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod refreshes stale snapshots and only counts the new ones": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_refreshes_stale_snapshots_and_only_counts_the_new_ones"
     },
     "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod reruns converge existing rows without throwing": {
         "class": "in-process",
@@ -1918,6 +1968,11 @@
         "reason": "ported to cargo test",
         "rust_port": "a_backfill_pools_what_the_budget_tracks_by_category_child_category_and_label"
     },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod writes a chunk in bulk instead of one lookup per transaction": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_writes_a_chunk_in_bulk"
+    },
     "tests/Feature/BudgetTransactionServiceTest.php::assignTransaction is idempotent when called twice (regression for PHP-LARAVEL-A)": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -1943,6 +1998,11 @@
         "reason": "ported to cargo test",
         "rust_port": "assigning_follows_the_transaction_to_its_budgets_and_converges_the_amount"
     },
+    "tests/Feature/BudgetTransactionServiceTest.php::assignTransaction retries deadlocks during reconciliation (regression for PHP-LARAVEL-D)": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "assigning_a_transaction_is_retried_up_to_five_times"
+    },
     "tests/Feature/BudgetTransactionServiceTest.php::assignTransaction stores refund as negative budget transaction amount": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -1967,6 +2027,61 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "snapshots_hold_the_negated_amount_so_refunds_reduce_spending"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch drops stale snapshots, keeps current ones and refreshes their amounts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_batch_drops_stale_snapshots_keeps_current_ones_and_refreshes_their_amounts"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch locks and cleans up its transactions in a fixed number of queries": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_batch_locks_and_cleans_up_in_a_fixed_number_of_queries"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch reads each user's own category tree": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_batch_reads_each_users_own_category_tree"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch reads the budget periods once per user instead of per transaction": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_batch_reads_the_budget_periods_once_per_user"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch reads the category tree once instead of walking it per transaction": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_batch_reads_the_category_tree_once"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch sees a category re-parented since the previous batch": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_batch_sees_a_category_re_parented_since_the_previous_one"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch stops the category walk at a trashed parent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_batch_stops_the_category_walk_at_a_trashed_parent"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch tells the notifications which periods each transaction newly joined": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_batch_announces_the_periods_each_transaction_newly_joined"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch without notifying sends nothing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_batch_without_notifying_sends_nothing"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch writes it in one deadlock-retried database transaction": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_batch_is_written_in_one_transaction_retried_up_to_five_times"
+    },
+    "tests/Feature/BudgetTransactionServiceTest.php::reassigning a mixed batch lands every transaction where assigning it alone would": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_mixed_batch_lands_every_transaction_where_assigning_it_alone_would"
     },
     "tests/Feature/CancelFreeEnableBankingConnectionsCommandTest.php::continues disconnect when enable banking revoke fails": {
         "class": "in-process",
@@ -5910,10 +6025,50 @@
         "reason": "ported to cargo test",
         "rust_port": "the_job_writes_the_older_part_of_the_history"
     },
+    "tests/Feature/LabelBudgetReassignmentTest.php::a rule labelling a single transaction moves it into the label budget": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_rule_labelling_a_single_transaction_moves_it_into_the_label_budget"
+    },
+    "tests/Feature/LabelBudgetReassignmentTest.php::applying a rule in bulk moves every labelled transaction into the label budget": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "applying_a_rule_in_bulk_moves_every_labelled_transaction_into_the_label_budget"
+    },
+    "tests/Feature/LabelBudgetReassignmentTest.php::it keeps a transaction whose category was soft deleted out of the catch-all": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_keeps_a_transaction_whose_category_was_soft_deleted_out_of_the_catch_all"
+    },
+    "tests/Feature/LabelBudgetReassignmentTest.php::it loads each chunk's accounts in one query instead of one per transaction": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_loads_each_chunks_accounts_in_one_query_instead_of_one_per_transaction"
+    },
+    "tests/Feature/LabelBudgetReassignmentTest.php::it loads each chunk's categories in one query instead of one per transaction": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_loads_each_chunks_categories_in_one_query_instead_of_one_per_transaction"
+    },
     "tests/Feature/LabelBudgetReassignmentTest.php::it still weighs a transaction by a soft deleted account's ownership share": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_deleted_accounts_share_still_weighs_its_snapshots"
+    },
+    "tests/Feature/LabelBudgetReassignmentTest.php::re-evaluating the rules over the whole history queues one silent job per chunk": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "re_evaluating_the_rules_over_the_whole_history_queues_one_silent_job_per_chunk"
+    },
+    "tests/Feature/LabelBudgetReassignmentTest.php::the MCP tool reassigns the transaction when it attaches and when it removes a label": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_mcp_tool_reassigns_the_transaction_when_it_attaches_and_when_it_removes_a_label"
+    },
+    "tests/Feature/LabelBudgetReassignmentTest.php::the bulk apply reassigns transactions whose category it mass-updated": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_bulk_apply_reassigns_transactions_whose_category_it_mass_updated"
     },
     "tests/Feature/Listeners/AssignTransactionToBudgetTest.php::queued listener re-runs assignment when TransactionCreated fires": {
         "class": "in-process",
@@ -7613,6 +7768,41 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_reminder_waits_for_the_morning_run_not_the_one_just_after_midnight"
+    },
+    "tests/Feature/MonthlySavingsGoalSurfacesTest.php::the monthly summary has no monthly goals section without monthly goals": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_has_no_monthly_goals_section_without_monthly_goals"
+    },
+    "tests/Feature/MonthlySavingsGoalSurfacesTest.php::the monthly summary judges each goal against that month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_summary_judges_each_monthly_goal_against_that_month"
+    },
+    "tests/Feature/MonthlySavingsGoalSurfacesTest.php::the report leaves monthly goals out of an older summary": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_report_leaves_monthly_goals_out_of_an_older_summary"
+    },
+    "tests/Feature/MonthlySavingsGoalSurfacesTest.php::the report names the three goals furthest off and counts the rest": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_report_names_the_three_goals_furthest_off_and_counts_the_rest"
+    },
+    "tests/Feature/MonthlySavingsGoalSurfacesTest.php::the report says how each monthly goal landed": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_report_says_how_each_monthly_goal_landed"
+    },
+    "tests/Feature/MonthlySavingsGoalSurfacesTest.php::the summary email counts monthly goals without amounts, after the existing tiles": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_email_counts_monthly_goals_without_amounts_after_the_other_tiles"
+    },
+    "tests/Feature/MonthlySavingsGoalSurfacesTest.php::the summary email keeps three tiles when the others fill them": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_email_keeps_three_tiles_when_the_others_fill_them"
     },
     "tests/Feature/MonthlySavingsGoalTest.php::a goal created before the last days of a month is judged on that month": {
         "class": "in-process",

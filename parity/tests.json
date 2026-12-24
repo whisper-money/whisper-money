@@ -11567,9 +11567,10 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "create_transaction_refuses_an_archived_label"
     },
     {
         "id": "tests/Feature/ArchivedLabelsTest.php::assigning to transactions through the MCP > it refuses an archived label on split_transaction unless the original carries it",
@@ -11579,9 +11580,10 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "split_transaction_refuses_an_archived_label_unless_the_original_carries_it"
     },
     {
         "id": "tests/Feature/ArchivedLabelsTest.php::assigning to transactions through the MCP > it refuses to add an archived label, keeps one already there and removes it",
@@ -11591,9 +11593,10 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "label_transaction_refuses_to_add_an_archived_label_keeps_one_already_there_and_removes_it"
     },
     {
         "id": "tests/Feature/ArchivedLabelsTest.php::automation rules > it refuses an archived label on a new rule from settings, but lets an edit keep it",
@@ -11623,9 +11626,10 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_rule_tools_refuse_to_add_an_archived_label_but_keep_one_the_rule_has"
     },
     {
         "id": "tests/Feature/ArchivedLabelsTest.php::automation rules > it skips archived labels even when the rule was loaded with label ids only",
@@ -11647,9 +11651,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_new_transaction_running_the_rules_skips_archived_labels"
     },
     {
         "id": "tests/Feature/ArchivedLabelsTest.php::automation rules > it skips archived labels when applied, and still applies the rest",
@@ -11658,9 +11663,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_rule_applied_in_bulk_skips_archived_labels_and_still_applies_the_rest"
     },
     {
         "id": "tests/Feature/ArchivedLabelsTest.php::automation rules > it treats a label-only rule whose labels are all archived as having nothing to add",
@@ -11669,9 +11675,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_label_only_rule_whose_labels_are_all_archived_has_nothing_to_add"
     },
     {
         "id": "tests/Feature/ArchivedLabelsTest.php::budgets > it refuses an archived label on a new budget on the web",
@@ -15102,9 +15109,10 @@
             "mocks",
             "needs-hook:Http::fake",
             "no-hook:Exceptions::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_notification_failing_for_one_transaction_lets_the_others_go_out"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::an archived budget takes in no new transactions",
@@ -15149,9 +15157,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_backfill_with_no_transactions_records_nothing"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod matches transactions across multiple categories",
@@ -15197,9 +15206,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_backfill_refreshes_stale_snapshots_and_only_counts_the_new_ones"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::assignHistoricalTransactionsToPeriod reruns converge existing rows without throwing",
@@ -15281,9 +15291,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_backfill_writes_a_chunk_in_bulk"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::assignTransaction is idempotent when called twice (regression for PHP-LARAVEL-A)",
@@ -15355,9 +15366,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "assigning_a_transaction_is_retried_up_to_five_times"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::assignTransaction stores refund as negative budget transaction amount",
@@ -15427,9 +15439,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_batch_drops_stale_snapshots_keeps_current_ones_and_refreshes_their_amounts"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch locks and cleans up its transactions in a fixed number of queries",
@@ -15439,9 +15452,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_batch_locks_and_cleans_up_in_a_fixed_number_of_queries"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch reads each user's own category tree",
@@ -15451,9 +15465,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_batch_reads_each_users_own_category_tree"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch reads the budget periods once per user instead of per transaction",
@@ -15463,9 +15478,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_batch_reads_the_budget_periods_once_per_user"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch reads the category tree once instead of walking it per transaction",
@@ -15475,9 +15491,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_batch_reads_the_category_tree_once"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch sees a category re-parented since the previous batch",
@@ -15486,9 +15503,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_batch_sees_a_category_re_parented_since_the_previous_one"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch stops the category walk at a trashed parent",
@@ -15497,9 +15515,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_batch_stops_the_category_walk_at_a_trashed_parent"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch tells the notifications which periods each transaction newly joined",
@@ -15509,9 +15528,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_batch_announces_the_periods_each_transaction_newly_joined"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch without notifying sends nothing",
@@ -15521,9 +15541,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_batch_without_notifying_sends_nothing"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::reassigning a batch writes it in one deadlock-retried database transaction",
@@ -15533,9 +15554,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_batch_is_written_in_one_transaction_retried_up_to_five_times"
     },
     {
         "id": "tests/Feature/BudgetTransactionServiceTest.php::reassigning a mixed batch lands every transaction where assigning it alone would",
@@ -15544,9 +15566,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_mixed_batch_lands_every_transaction_where_assigning_it_alone_would"
     },
     {
         "id": "tests/Feature/BulkUpdateTransactionsTest.php::it bulk update replaces labels instead of merging them",
@@ -33453,9 +33476,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_rule_labelling_a_single_transaction_moves_it_into_the_label_budget"
     },
     {
         "id": "tests/Feature/LabelBudgetReassignmentTest.php::applying a rule in bulk moves every labelled transaction into the label budget",
@@ -33464,9 +33488,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "applying_a_rule_in_bulk_moves_every_labelled_transaction_into_the_label_budget"
     },
     {
         "id": "tests/Feature/LabelBudgetReassignmentTest.php::it keeps a transaction whose category was soft deleted out of the catch-all",
@@ -33475,9 +33500,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_keeps_a_transaction_whose_category_was_soft_deleted_out_of_the_catch_all"
     },
     {
         "id": "tests/Feature/LabelBudgetReassignmentTest.php::it loads each chunk's accounts in one query instead of one per transaction",
@@ -33487,9 +33513,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_loads_each_chunks_accounts_in_one_query_instead_of_one_per_transaction"
     },
     {
         "id": "tests/Feature/LabelBudgetReassignmentTest.php::it loads each chunk's categories in one query instead of one per transaction",
@@ -33499,9 +33526,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_loads_each_chunks_categories_in_one_query_instead_of_one_per_transaction"
     },
     {
         "id": "tests/Feature/LabelBudgetReassignmentTest.php::it still weighs a transaction by a soft deleted account's ownership share",
@@ -33523,9 +33551,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "re_evaluating_the_rules_over_the_whole_history_queues_one_silent_job_per_chunk"
     },
     {
         "id": "tests/Feature/LabelBudgetReassignmentTest.php::the MCP tool reassigns the transaction when it attaches and when it removes a label",
@@ -33535,9 +33564,10 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_mcp_tool_reassigns_the_transaction_when_it_attaches_and_when_it_removes_a_label"
     },
     {
         "id": "tests/Feature/LabelBudgetReassignmentTest.php::the bulk actions bar moves the labelled transactions into the label budget",
@@ -33566,9 +33596,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_bulk_apply_reassigns_transactions_whose_category_it_mass_updated"
     },
     {
         "id": "tests/Feature/LabelTest.php::authenticated users can create a label",
@@ -39281,9 +39312,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_has_no_monthly_goals_section_without_monthly_goals"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalSurfacesTest.php::the monthly summary judges each goal against that month",
@@ -39292,9 +39324,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_summary_judges_each_monthly_goal_against_that_month"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalSurfacesTest.php::the report leaves monthly goals out of an older summary",
@@ -39302,9 +39335,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_report_leaves_monthly_goals_out_of_an_older_summary"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalSurfacesTest.php::the report names the three goals furthest off and counts the rest",
@@ -39312,9 +39346,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_report_names_the_three_goals_furthest_off_and_counts_the_rest"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalSurfacesTest.php::the report says how each monthly goal landed",
@@ -39322,9 +39357,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_report_says_how_each_monthly_goal_landed"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalSurfacesTest.php::the summary email counts monthly goals without amounts, after the existing tiles",
@@ -39333,9 +39369,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_email_counts_monthly_goals_without_amounts_after_the_other_tiles"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalSurfacesTest.php::the summary email keeps three tiles when the others fill them",
@@ -39343,9 +39380,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_email_keeps_three_tiles_when_the_others_fill_them"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalTest.php::a goal cannot switch between one-off and monthly",

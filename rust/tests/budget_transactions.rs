@@ -3,18 +3,27 @@
 //! `BudgetSnapshotCurrencyTest.php`, `BudgetHistoricalAssignmentTest.php`,
 //! `Listeners/AssignTransactionToBudgetTest.php`).
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use app::enums::CategoryType;
 use app::events::{TransactionCreated, TransactionDeleted, TransactionUpdated};
 use app::jobs::{AssignHistoricalTransactionsToBudget, ReassignTransactionsToBudgets, RebuildCatchAllBudgetPeriods};
+use app::mail::BudgetNotificationEmail;
 use app::models::{Account, Budget, BudgetPeriod, BudgetTransaction, Category, ExchangeRate, Label, Transaction, User};
 use app::services::budget_transactions::BudgetTransactions;
+use laravel::db;
 use laravel::http::client;
+use laravel::mail;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::{Date, date};
 use serde_json::json;
+
+use crate::support::QueryLog;
+use crate::support::logs::Logs;
 
 const TODAY: Date = date(2026, 10, 15);
 
@@ -713,6 +722,655 @@ async fn a_new_account_share_reweighs_foreign_and_same_currency_snapshots_and_re
         .first_or_fail()
         .await?;
     assert!(!period.close_to_limit_notified && !period.over_limit_notified);
+
+    Ok(())
+}
+
+/// `ReassignTransactionsToBudgets` over `transactions`, without its emails.
+async fn reassign(transactions: &[&Transaction]) -> laravel::Result<()> {
+    ReassignTransactionsToBudgets {
+        transaction_ids: transactions.iter().map(|transaction| transaction.id).collect(),
+        notify: false,
+    }
+    .dispatch()
+    .await?;
+
+    Ok(())
+}
+
+async fn sorted_period_ids_of(transaction: &Transaction) -> laravel::Result<Vec<Uuid>> {
+    let mut ids = period_ids_of(transaction).await?;
+    ids.sort_unstable();
+
+    Ok(ids)
+}
+
+/// How many of `queries` start with `prefix`, quotes aside.
+fn starting_with(queries: &[String], prefix: &str) -> usize {
+    queries
+        .iter()
+        .filter(|sql| sql.replace('`', "").to_lowercase().starts_with(prefix))
+        .count()
+}
+
+/// The reads of a user's whole category tree, not the loads of the transactions' own categories.
+fn category_tree_reads(queries: &[String]) -> usize {
+    queries
+        .iter()
+        .map(|sql| sql.replace('`', "").to_lowercase())
+        .filter(|sql| sql.contains("from categories") && sql.contains("user_id = ?"))
+        .count()
+}
+
+#[laravel::test]
+async fn a_backfill_with_no_transactions_records_nothing(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let groceries = category(&owner, CategoryType::Expense).await?;
+    let period = tracking(&owner, &[&groceries], &[]).await?;
+
+    assert_eq!(backfill(&period).await?, 0);
+
+    Ok(())
+}
+
+/// Locking the transactions fails `times` times with a lock timeout, then works. It is retried as a
+/// deadlock is, which would also undo the test's own transaction. Returns how many were tried.
+async fn lock_timeouts(times: usize) -> laravel::Result<Arc<AtomicUsize>> {
+    let error = db::default_connection()?
+        .query("signal sqlstate 'HY000' set mysql_errno = 1205, message_text = 'Lock wait timeout exceeded'")
+        .unprepared()
+        .await
+        .expect_err("a lock timeout");
+    let tried = Arc::new(AtomicUsize::new(0));
+    let locks = Arc::clone(&tried);
+    db::manager().before_executing(move |query| {
+        if query.sql.to_lowercase().contains("for update") && locks.fetch_add(1, Ordering::SeqCst) < times {
+            return Err(error.clone());
+        }
+
+        Ok(())
+    });
+
+    Ok(tried)
+}
+
+#[laravel::test]
+async fn assigning_a_transaction_is_retried_up_to_five_times(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let groceries = category(&owner, CategoryType::Expense).await?;
+    let period = tracking(&owner, &[&groceries], &[]).await?;
+    let transaction = spend(&owner, Some(&groceries), date(2026, 10, 13), -1_500).await?;
+    let tried = lock_timeouts(4).await?;
+
+    assign(&transaction).await?;
+
+    assert_eq!(tried.load(Ordering::SeqCst), 5);
+    assert_eq!(period_ids_of(&transaction).await?, [period.id]);
+    assert_eq!(snapshot(&transaction, &period).await?, Some(1_500));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_batch_is_written_in_one_transaction_retried_up_to_five_times(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let groceries = category(&owner, CategoryType::Expense).await?;
+    let period = tracking(&owner, &[&groceries], &[]).await?;
+    let mut transactions = Vec::new();
+    for _ in 0..3 {
+        transactions.push(spend(&owner, Some(&groceries), date(2026, 10, 13), -1_000).await?);
+    }
+    let tried = lock_timeouts(5).await?;
+
+    let refused = BudgetTransactions::default()
+        .assign_transactions(transactions.clone(), false)
+        .await;
+    assert!(refused.is_err());
+    assert_eq!(tried.load(Ordering::SeqCst), 5);
+    assert_eq!(BudgetTransaction::query().count().await?, 0);
+
+    let queries = QueryLog::start();
+    BudgetTransactions::default()
+        .assign_transactions(transactions, false)
+        .await?;
+    let queries = queries.take();
+    assert_eq!(tried.load(Ordering::SeqCst), 6);
+    assert_eq!(
+        starting_with(&queries, "insert into budget_transactions"),
+        1,
+        "{queries:#?}"
+    );
+    assert_eq!(period.budget_transactions().count().await?, 3);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_batch_reads_the_category_tree_once(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let root = category(&owner, CategoryType::Expense).await?;
+    let child = Category::factory().child_of(&root).create().await?;
+    let grandchild = Category::factory().child_of(&child).create().await?;
+    let period = tracking(&owner, &[&root], &[]).await?;
+    let mut transactions = Vec::new();
+    for _ in 0..5 {
+        transactions.push(spend(&owner, Some(&grandchild), date(2026, 10, 13), -1_000).await?);
+    }
+
+    let queries = QueryLog::start();
+    reassign(&transactions.iter().collect::<Vec<_>>()).await?;
+    let queries = queries.take();
+
+    assert_eq!(category_tree_reads(&queries), 1, "{queries:#?}");
+    for transaction in &transactions {
+        assert_eq!(period_ids_of(transaction).await?, [period.id]);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_batch_reads_each_users_own_category_tree(app: Application) -> laravel::Result<()> {
+    let mut periods = Vec::new();
+    let mut transactions = Vec::new();
+    for _ in 0..2 {
+        let owner = an_owner(&app).await?;
+        let root = category(&owner, CategoryType::Expense).await?;
+        let child = Category::factory().child_of(&root).create().await?;
+        periods.push(tracking(&owner, &[&root], &[]).await?);
+        transactions.push(spend(&owner, Some(&child), date(2026, 10, 13), -1_000).await?);
+    }
+
+    let queries = QueryLog::start();
+    reassign(&transactions.iter().collect::<Vec<_>>()).await?;
+    let queries = queries.take();
+
+    assert_eq!(category_tree_reads(&queries), 2, "{queries:#?}");
+    assert_eq!(period_ids_of(&transactions[0]).await?, [periods[0].id]);
+    assert_eq!(period_ids_of(&transactions[1]).await?, [periods[1].id]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_batch_stops_the_category_walk_at_a_trashed_parent(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let root = category(&owner, CategoryType::Expense).await?;
+    let mut child = Category::factory().child_of(&root).create().await?;
+    let grandchild = Category::factory().child_of(&child).create().await?;
+    let period = tracking(&owner, &[&root], &[]).await?;
+    let transaction = spend(&owner, Some(&grandchild), date(2026, 10, 13), -1_000).await?;
+    assign(&transaction).await?;
+    assert_eq!(period_ids_of(&transaction).await?, [period.id]);
+
+    update!(child {
+        deleted_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+    reassign(&[&transaction]).await?;
+
+    assert_eq!(period_ids_of(&transaction).await?, Vec::<Uuid>::new());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_batch_sees_a_category_re_parented_since_the_previous_one(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let (food, housing) = (
+        category(&owner, CategoryType::Expense).await?,
+        category(&owner, CategoryType::Expense).await?,
+    );
+    let groceries = Category::factory().child_of(&food).create().await?;
+    let (food_period, housing_period) = (
+        tracking(&owner, &[&food], &[]).await?,
+        tracking(&owner, &[&housing], &[]).await?,
+    );
+    let transaction = spend(&owner, Some(&groceries), date(2026, 10, 13), -1_000).await?;
+    let mut service = BudgetTransactions::default();
+
+    service.assign_transactions(vec![transaction.clone()], false).await?;
+    assert_eq!(period_ids_of(&transaction).await?, [food_period.id]);
+
+    update!(Category::query().filter(Category::id.eq(groceries.id)) { parent_id: Some(housing.id) }).await?;
+    service.assign_transactions(vec![transaction.clone()], false).await?;
+    assert_eq!(period_ids_of(&transaction).await?, [housing_period.id]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_backfill_writes_a_chunk_in_bulk(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let groceries = category(&owner, CategoryType::Expense).await?;
+    let mut transactions = Vec::new();
+    for _ in 0..5 {
+        transactions.push(spend(&owner, Some(&groceries), date(2026, 10, 13), -1_000).await?);
+    }
+    let period = tracking(&owner, &[&groceries], &[]).await?;
+
+    let queries = QueryLog::start();
+    let created = backfill(&period).await?;
+    let queries = queries.take();
+
+    let of_snapshots = queries.iter().filter(|sql| sql.contains("budget_transactions")).count();
+    assert_eq!(of_snapshots, 2, "{queries:#?}");
+    assert_eq!(created, 5);
+    for transaction in &transactions {
+        assert_eq!(snapshot(transaction, &period).await?, Some(1_000));
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_backfill_refreshes_stale_snapshots_and_only_counts_the_new_ones(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let groceries = category(&owner, CategoryType::Expense).await?;
+    let (stale, current, missing) = (
+        spend(&owner, Some(&groceries), date(2026, 10, 13), -1_000).await?,
+        spend(&owner, Some(&groceries), date(2026, 10, 13), -2_000).await?,
+        spend(&owner, Some(&groceries), date(2026, 10, 13), -3_000).await?,
+    );
+    let period = tracking(&owner, &[&groceries], &[]).await?;
+    app.travel_to("2026-10-08T12:00:00Z".parse::<Timestamp>()?);
+    let last_week = Some(laravel::now().timestamp());
+    let mut rows = Vec::new();
+    for (transaction, amount) in [(&stale, 1_i64), (&current, 2_000)] {
+        rows.push(
+            create!(BudgetTransaction::factory() {
+                transaction_id: transaction.id,
+                budget_period_id: period.id,
+                amount,
+            })
+            .await?,
+        );
+    }
+    app.travel_to("2026-10-15T12:00:00Z".parse::<Timestamp>()?);
+    let now = Some(laravel::now().timestamp());
+
+    assert_eq!(backfill(&period).await?, 1);
+
+    assert_eq!(period.budget_transactions().count().await?, 3);
+    let refreshed = BudgetTransaction::find_or_fail(rows[0].id).await?;
+    assert_eq!(
+        (refreshed.amount, refreshed.created_at, refreshed.updated_at),
+        (1_000, last_week, now)
+    );
+    let untouched = BudgetTransaction::find_or_fail(rows[1].id).await?;
+    assert_eq!((untouched.amount, untouched.updated_at), (2_000, last_week));
+    let new = BudgetTransaction::query()
+        .filter(BudgetTransaction::transaction_id.eq(missing.id))
+        .sole()
+        .await?;
+    assert_eq!((new.amount, new.created_at), (3_000, now));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_batch_reads_the_budget_periods_once_per_user(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let groceries = category(&owner, CategoryType::Expense).await?;
+    let trip = label(&owner).await?;
+    tracking(&owner, &[&groceries], &[]).await?;
+    catch_all(&owner).await?;
+
+    for size in [3, 15] {
+        let mut transactions = Vec::new();
+        for _ in 0..size {
+            let transaction = spend(&owner, Some(&groceries), date(2026, 10, 13), -1_000).await?;
+            transaction.attach_labels([trip.id]).await?;
+            transactions.push(transaction);
+        }
+
+        let queries = QueryLog::start();
+        reassign(&transactions.iter().collect::<Vec<_>>()).await?;
+        let queries = queries.take();
+
+        let reads = queries
+            .iter()
+            .filter(|sql| sql.starts_with("select") && sql.contains("from `budget_periods`"))
+            .count();
+        assert_eq!(reads, 1, "{size} transactions: {queries:#?}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_mixed_batch_lands_every_transaction_where_assigning_it_alone_would(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let parent = category(&owner, CategoryType::Expense).await?;
+    let child = create!(Category::factory().child_of(&parent) { r#type: CategoryType::Expense }).await?;
+    let untracked = category(&owner, CategoryType::Expense).await?;
+    let trip = label(&owner).await?;
+    let by_category = tracking(&owner, &[&parent], &[]).await?;
+    let by_label = tracking(&owner, &[], &[&trip]).await?;
+    let archived = tracking(&owner, &[&parent], &[]).await?;
+    update!(Budget::query().filter(Budget::id.eq(archived.budget_id)) {
+        archived_at: Some("2026-10-10T12:00:00Z".parse::<Timestamp>()?)
+    })
+    .await?;
+    let absorbing = catch_all(&owner).await?;
+    let deleted = tracking(&owner, &[&parent], &[]).await?;
+    update!(Budget::query().filter(Budget::id.eq(deleted.budget_id)) {
+        deleted_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+
+    let other = an_owner(&app).await?;
+    let other_category = category(&other, CategoryType::Expense).await?;
+    let other_label = label(&other).await?;
+    let other_budget = create!(Budget::factory() { user_id: other.user.id }).await?;
+    other_budget.labels().attach(other_label.id).await?;
+    let ends_today = create!(BudgetPeriod::factory() {
+        budget_id: other_budget.id,
+        start_date: date(2026, 10, 5),
+        end_date: TODAY,
+    })
+    .await?;
+
+    let cases = [
+        // Before the archive day both budgets on the parent count it; from it on, only one.
+        (
+            &owner,
+            &child,
+            date(2026, 10, 5),
+            None,
+            vec![by_category.id, archived.id],
+        ),
+        (&owner, &child, date(2026, 10, 10), None, vec![by_category.id]),
+        (&owner, &child, date(2026, 10, 13), None, vec![by_category.id]),
+        // By category and by label at once.
+        (
+            &owner,
+            &parent,
+            date(2026, 10, 13),
+            Some(&trip),
+            vec![by_category.id, by_label.id],
+        ),
+        // A label claim keeps it out of the catch-all, which takes what nothing claims.
+        (&owner, &untracked, date(2026, 10, 13), Some(&trip), vec![by_label.id]),
+        (&owner, &untracked, date(2026, 10, 13), None, vec![absorbing.id]),
+        // Outside every period.
+        (&owner, &child, date(2026, 8, 16), None, vec![]),
+        // The other user's label, on its period's last and first days and the day before.
+        (&other, &other_category, TODAY, Some(&other_label), vec![ends_today.id]),
+        (
+            &other,
+            &other_category,
+            date(2026, 10, 5),
+            Some(&other_label),
+            vec![ends_today.id],
+        ),
+        (&other, &other_category, date(2026, 10, 4), Some(&other_label), vec![]),
+        (&other, &other_category, date(2026, 10, 13), None, vec![]),
+    ];
+    let mut expected = Vec::new();
+    for (owner, category, day, label, mut period_ids) in cases {
+        let transaction = spend(owner, Some(category), day, -1_000).await?;
+        if let Some(label) = label {
+            transaction.attach_labels([label.id]).await?;
+        }
+        period_ids.sort_unstable();
+        expected.push((transaction, period_ids));
+    }
+
+    for (transaction, period_ids) in &expected {
+        BudgetTransactions::default()
+            .assign_transaction(transaction.clone(), false)
+            .await?;
+        assert_eq!(
+            &sorted_period_ids_of(transaction).await?,
+            period_ids,
+            "alone, on {}",
+            transaction.transaction_date
+        );
+    }
+    BudgetTransaction::query().delete().await?;
+    reassign(&expected.iter().map(|(transaction, _)| transaction).collect::<Vec<_>>()).await?;
+    for (transaction, period_ids) in &expected {
+        assert_eq!(
+            &sorted_period_ids_of(transaction).await?,
+            period_ids,
+            "in a batch, on {}",
+            transaction.transaction_date
+        );
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_batch_locks_and_cleans_up_in_a_fixed_number_of_queries(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let tracked = category(&owner, CategoryType::Expense).await?;
+    let untracked = category(&owner, CategoryType::Income).await?;
+    let elsewhere = category(&owner, CategoryType::Expense).await?;
+    let period = tracking(&owner, &[&tracked], &[]).await?;
+    let stale = tracking(&owner, &[&elsewhere], &[]).await?;
+
+    for size in [4, 16] {
+        let mut transactions = Vec::new();
+        for index in 0..size {
+            let category = if index % 2 == 1 { &tracked } else { &untracked };
+            let transaction = spend(&owner, Some(category), date(2026, 10, 13), -1_000).await?;
+            create!(BudgetTransaction::factory() { transaction_id: transaction.id, budget_period_id: stale.id })
+                .await?;
+            if index % 4 == 1 {
+                create!(BudgetTransaction::factory() { transaction_id: transaction.id, budget_period_id: period.id })
+                    .await?;
+            }
+            transactions.push(transaction);
+        }
+
+        let queries = QueryLog::start();
+        reassign(&transactions.iter().collect::<Vec<_>>()).await?;
+        let queries = queries.take();
+
+        let locks = queries
+            .iter()
+            .filter(|sql| sql.to_lowercase().contains("for update"))
+            .count();
+        // One delete for those matching nothing, one for those matching the period.
+        assert_eq!(
+            (
+                locks,
+                starting_with(&queries, "delete from budget_transactions"),
+                starting_with(&queries, "insert into budget_transactions"),
+            ),
+            (1, 2, 1),
+            "{size} transactions: {queries:#?}"
+        );
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_batch_drops_stale_snapshots_keeps_current_ones_and_refreshes_their_amounts(
+    app: Application,
+) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let (tracked, other) = (
+        category(&owner, CategoryType::Expense).await?,
+        category(&owner, CategoryType::Expense).await?,
+    );
+    let (period, stale) = (
+        tracking(&owner, &[&tracked], &[]).await?,
+        tracking(&owner, &[&other], &[]).await?,
+    );
+    let day = date(2026, 10, 13);
+    let (moved, changed, unchanged, orphaned) = (
+        spend(&owner, Some(&tracked), day, -1_000).await?,
+        spend(&owner, Some(&tracked), day, -2_500).await?,
+        spend(&owner, Some(&tracked), day, -3_000).await?,
+        spend(&owner, None, day, -4_000).await?,
+    );
+    app.travel_to("2026-10-14T12:00:00Z".parse::<Timestamp>()?);
+    let yesterday = Some(laravel::now().timestamp());
+    for (transaction, period, amount) in [
+        (&moved, &stale, 1_000_i64),
+        (&changed, &period, 2_000),
+        (&unchanged, &period, 3_000),
+        (&orphaned, &period, 4_000),
+        (&orphaned, &stale, 4_000),
+    ] {
+        create!(BudgetTransaction::factory() {
+            transaction_id: transaction.id,
+            budget_period_id: period.id,
+            amount,
+        })
+        .await?;
+    }
+    app.travel_to("2026-10-15T12:00:00Z".parse::<Timestamp>()?);
+
+    BudgetTransactions::default()
+        .assign_transactions(
+            vec![moved.clone(), changed.clone(), unchanged.clone(), orphaned.clone()],
+            false,
+        )
+        .await?;
+
+    for (transaction, amount) in [(&moved, 1_000), (&changed, 2_500), (&unchanged, 3_000)] {
+        assert_eq!(period_ids_of(transaction).await?, [period.id]);
+        assert_eq!(snapshot(transaction, &period).await?, Some(amount));
+    }
+    let untouched = BudgetTransaction::query()
+        .filter(BudgetTransaction::transaction_id.eq(unchanged.id))
+        .sole()
+        .await?;
+    assert_eq!(untouched.updated_at, yesterday);
+    assert_eq!(period_ids_of(&orphaned).await?, Vec::<Uuid>::new());
+
+    Ok(())
+}
+
+/// A period like [`tracking`]'s whose budget emails about each new transaction.
+async fn announcing(owner: &Owner, category: &Category) -> laravel::Result<BudgetPeriod> {
+    let period = tracking(owner, &[category], &[]).await?;
+    update!(Budget::query().filter(Budget::id.eq(period.budget_id)) { notify_on_new_transaction: true }).await?;
+    update!(BudgetPeriod::query().filter(BudgetPeriod::id.eq(period.id)) { allocated_amount: 1_000_000_i64 }).await?;
+
+    Ok(period)
+}
+
+/// The transaction and the period of each budget email queued, sorted.
+fn announced(mail: &mail::MailFake) -> Vec<(Uuid, Uuid)> {
+    let mut announced: Vec<(Uuid, Uuid)> = mail
+        .queued::<BudgetNotificationEmail>()
+        .iter()
+        .map(|queued| {
+            let email = queued.mailable();
+            (email.transaction.as_ref().expect("a transaction").id, email.period.id)
+        })
+        .collect();
+    announced.sort_unstable();
+
+    announced
+}
+
+/// PHP swaps the notification service for one that records its calls. Here the emails tell which
+/// periods were passed as newly joined, and the limit flags it clears which ones as matching.
+#[laravel::test]
+async fn a_batch_announces_the_periods_each_transaction_newly_joined(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let groceries = category(&owner, CategoryType::Expense).await?;
+    let (first, second) = (
+        announcing(&owner, &groceries).await?,
+        announcing(&owner, &groceries).await?,
+    );
+    let day = date(2026, 10, 13);
+    let (fresh, half_assigned) = (
+        spend(&owner, Some(&groceries), day, -1_000).await?,
+        spend(&owner, Some(&groceries), day, -1_000).await?,
+    );
+    create!(BudgetTransaction::factory() { transaction_id: half_assigned.id, budget_period_id: first.id }).await?;
+    let mut gone = an_owner(&app).await?;
+    let unowned = spend(&gone, Some(&groceries), day, -1_000).await?;
+    update!(gone.user {
+        deleted_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+
+    let mail = mail::fake();
+    BudgetTransactions::default()
+        .assign_transactions(vec![fresh.clone(), half_assigned.clone(), unowned.clone()], true)
+        .await?;
+
+    let mut expected = vec![
+        (fresh.id, first.id),
+        (fresh.id, second.id),
+        (half_assigned.id, second.id),
+    ];
+    expected.sort_unstable();
+    assert_eq!(announced(&mail), expected);
+    assert_eq!(period_ids_of(&unowned).await?, Vec::<Uuid>::new());
+
+    update!(BudgetPeriod::query() { close_to_limit_notified: true }).await?;
+    BudgetTransactions::default()
+        .assign_transactions(vec![half_assigned], true)
+        .await?;
+    let still_flagged = BudgetPeriod::query()
+        .filter(BudgetPeriod::close_to_limit_notified.eq(true))
+        .count()
+        .await?;
+    assert_eq!(still_flagged, 0, "both periods still match");
+    assert_eq!(announced(&mail).len(), 3, "neither is new any more");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_batch_without_notifying_sends_nothing(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let groceries = category(&owner, CategoryType::Expense).await?;
+    let period = announcing(&owner, &groceries).await?;
+    let transaction = spend(&owner, Some(&groceries), date(2026, 10, 13), -1_000).await?;
+    let mail = mail::fake();
+
+    BudgetTransactions::default()
+        .assign_transactions(vec![transaction.clone()], false)
+        .await?;
+
+    assert_eq!(announced(&mail), []);
+    assert_eq!(period_ids_of(&transaction).await?, [period.id]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_notification_failing_for_one_transaction_lets_the_others_go_out(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app).await?;
+    let groceries = category(&owner, CategoryType::Expense).await?;
+    let period = announcing(&owner, &groceries).await?;
+    let day = date(2026, 10, 13);
+    let (failing, other) = (
+        spend(&owner, Some(&groceries), day, -1_000).await?,
+        spend(&owner, Some(&groceries), day, -1_000).await?,
+    );
+    // The first email to be sent asks whether its address is suppressed, and finds the server down.
+    let asked = AtomicUsize::new(0);
+    db::manager().before_executing(move |query| {
+        if query.sql.contains("suppressed_email_addresses") && asked.fetch_add(1, Ordering::SeqCst) == 0 {
+            return Err(laravel::Error::msg("Mail server down"));
+        }
+
+        Ok(())
+    });
+    let mail = mail::fake();
+    let logs = Logs::capture();
+
+    BudgetTransactions::default()
+        .assign_transactions(vec![failing.clone(), other.clone()], true)
+        .await?;
+
+    assert_eq!(announced(&mail), [(other.id, period.id)]);
+    assert_eq!(period_ids_of(&failing).await?, [period.id]);
+    assert_eq!(period_ids_of(&other).await?, [period.id]);
+    let reported = logs.reported();
+    assert_eq!(reported.len(), 1, "{reported:?}");
 
     Ok(())
 }

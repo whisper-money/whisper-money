@@ -36,7 +36,7 @@ async fn call(app: &Application, user: &User, tool: &str) -> laravel::Result<Val
 }
 
 /// The result of a call with a new token of the user's that has `abilities`.
-async fn call_with(app: &Application, user: &User, abilities: &[&str], params: Value) -> laravel::Result<Value> {
+pub async fn call_with(app: &Application, user: &User, abilities: &[&str], params: Value) -> laravel::Result<Value> {
     let abilities = abilities.iter().map(ToString::to_string).collect();
     let (_, token) = PersonalAccessToken::issue(user, "Claude Code", abilities, None).await?;
     let response = app
@@ -51,7 +51,7 @@ async fn call_with(app: &Application, user: &User, abilities: &[&str], params: V
     Ok(answer["result"].clone())
 }
 
-fn text(result: &Value) -> &str {
+pub fn text(result: &Value) -> &str {
     result["content"][0]["text"].as_str().expect("text")
 }
 
