@@ -1,7 +1,6 @@
 //! Who the MCP tools work for, and the calls they count. What they answer is checked against PHP in
 //! `mcp_parity.rs`.
 
-use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -22,7 +21,7 @@ use laravel::time::Timestamp;
 use laravel::time::civil::date;
 use serde_json::{Value, json};
 
-use crate::support::root_without_a_build;
+use crate::support::{repository_file, root_without_a_build};
 
 fn with_subscriptions() -> Application {
     app::testing::configure()
@@ -290,12 +289,7 @@ async fn list_savings_goals_shows_a_month_the_daily_command_has_not_opened_witho
     Ok(())
 }
 
-/// A file of the repository root, where the Claude Code plugin is installed from.
-fn repository_file(path: &str) -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(path);
-    std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
-}
-
+/// Of the repository root, where the Claude Code plugin is installed from.
 fn repository_json(path: &str) -> Value {
     serde_json::from_str(&repository_file(path)).expect("JSON")
 }

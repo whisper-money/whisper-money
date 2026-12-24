@@ -125,6 +125,8 @@ mod settings_preferences;
 mod settings_profile;
 #[path = "../shared_collections.rs"]
 mod shared_collections;
+#[path = "../shared_files.rs"]
+mod shared_files;
 #[path = "../shared_props.rs"]
 mod shared_props;
 #[path = "../spaces.rs"]

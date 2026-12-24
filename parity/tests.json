@@ -12848,9 +12848,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_signed_in_layout_applies_the_safe_area_on_the_scrolling_shell"
     },
     {
         "id": "tests/Feature/AutomationRuleApplicationTest.php::apply endpoint batches category and label writes",
@@ -24755,9 +24756,10 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_keeps_every_scheduled_report_inside_discords_embed_limits"
     },
     {
         "id": "tests/Feature/DiscordReportEmbedLimitsTest.php::it trims over-long embed text instead of letting Discord reject the report",
@@ -24823,9 +24825,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_documentation_screenshot_has_a_light_and_a_dark_copy"
     },
     {
         "id": "tests/Feature/DocumentationImagesTest.php::it has the file and the poster of every recording a page points at",
@@ -24833,9 +24836,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_documentation_recording_has_its_poster"
     },
     {
         "id": "tests/Feature/DocumentationImagesTest.php::it renders a recording as a video with its poster, not as an image",
@@ -24869,9 +24873,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_mermaid_block_of_the_documentation_names_a_diagram_that_is_drawn"
     },
     {
         "id": "tests/Feature/DocumentationTest.php::it ends every page for agents with its own children and a link to the index",
@@ -33193,9 +33198,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_committed_bank_catalogue_is_a_real_one_without_repeated_banks"
     },
     {
         "id": "tests/Feature/IntegrationsPageTest.php::the copy names the same api providers, with the same logos, as the connect flow",
@@ -33203,9 +33209,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_integrations_copy_names_the_connect_flows_providers_with_the_same_logos"
     },
     {
         "id": "tests/Feature/IntegrationsPageTest.php::the countries offered on the page are the ones the connect flow offers",
@@ -33213,9 +33220,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_integrations_page_offers_the_countries_the_connect_flow_offers"
     },
     {
         "id": "tests/Feature/IntegrationsPageTest.php::the filter counter keeps the placeholder the browser fills",
@@ -35384,9 +35392,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_translatable_key_is_translated_to_spanish"
     },
     {
         "id": "tests/Feature/LocalizationTest.php::enforced PHP translations > it has every English PHP key translated",
@@ -35394,9 +35403,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_english_php_line_is_translated_to_spanish"
     },
     {
         "id": "tests/Feature/LocalizedCopyTest.php::it calls an account balance \"saldo\" and an amount \"importe\" in Spanish",
@@ -35404,9 +35414,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_account_balance_is_saldo_and_an_amount_importe_in_spanish"
     },
     {
         "id": "tests/Feature/LocalizedCopyTest.php::it names the name and email fields in the reader language",
@@ -52836,9 +52847,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_popover_keeps_clear_of_the_top_safe_area"
     },
     {
         "id": "tests/Feature/PostStripeEventToDiscordTest.php::ignores events outside the handled list",
@@ -53115,9 +53127,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_service_worker_is_served"
     },
     {
         "id": "tests/Feature/PwaTest.php::the --background tokens every hard-coded mirror was derived from have not drifted",
@@ -53125,9 +53138,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_background_tokens_the_hard_coded_copies_come_from_have_not_drifted"
     },
     {
         "id": "tests/Feature/PwaTest.php::the landing page detects an installed app in the display mode the manifest asks for",
@@ -53135,9 +53149,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_landing_page_detects_an_installed_app_in_the_display_mode_the_manifest_asks_for"
     },
     {
         "id": "tests/Feature/PwaTest.php::the landing page still detects the Android installs made under the fullscreen manifest",
@@ -53145,9 +53160,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_landing_page_still_detects_the_installs_made_under_the_fullscreen_manifest"
     },
     {
         "id": "tests/Feature/PwaTest.php::the manifest has no theme colour, so Chrome keeps the navigation bar on the phone theme",
@@ -53155,9 +53171,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_manifest_has_no_theme_colour"
     },
     {
         "id": "tests/Feature/PwaTest.php::the manifest paints the splash with the light background",
@@ -53165,9 +53182,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_manifest_paints_the_splash_with_the_light_background"
     },
     {
         "id": "tests/Feature/PwaTest.php::web manifest starts at dashboard with standalone display",
@@ -53175,9 +53193,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_manifest_starts_at_the_dashboard_in_standalone"
     },
     {
         "id": "tests/Feature/QueueConfigTest.php::a production worker reads the budget backfill queue",
