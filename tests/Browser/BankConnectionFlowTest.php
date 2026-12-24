@@ -51,7 +51,7 @@ it('connects a bank during onboarding and asks which accounts to keep', function
         ->click('button:has-text("Continue to MyInvestor Banco")')
         ->assertPathIs(FakeEnableBanking::BANK_PAGE);
 
-    FakeEnableBanking::comeBackFrom($page, $user->bankingConnections()->sole())
+    FakeEnableBanking::comeBackFrom($page)
         ->waitForText('MyInvestor Banco gave us 2 accounts', 5);
 
     // Two accounts is a decision, so nothing is created until the user makes it.
@@ -96,7 +96,7 @@ it('connects a bank from settings and maps accounts', function () {
         ->click('[role="dialog"] button:has-text("Connect")')
         ->assertPathIs(FakeEnableBanking::BANK_PAGE);
 
-    FakeEnableBanking::comeBackFrom($page, $user->bankingConnections()->sole())
+    FakeEnableBanking::comeBackFrom($page)
         ->assertPathBeginsWith('/open-banking/connections/')
         ->assertSee('Map Bank Accounts');
 
@@ -176,7 +176,7 @@ it('reconnects an expired connection from settings', function () {
         ->click('Reconnect')
         ->assertPathIs(FakeEnableBanking::BANK_PAGE);
 
-    FakeEnableBanking::comeBackFrom($page, $connection)
+    FakeEnableBanking::comeBackFrom($page)
         ->assertPathIs('/settings/connections')
         ->assertDontSee('Action required');
 

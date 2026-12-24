@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use App\Models\BankingConnection;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -69,15 +69,19 @@ final class FakeEnableBanking
             ]),
             'api.enablebanking.com/accounts/*/transactions*' => Http::response(['transactions' => [], 'continuation_key' => null]),
             'api.enablebanking.com/accounts/*/balances' => Http::response(['balances' => []]),
+            // Nothing may reach the real API: PHP would send what no stub matches.
+            'api.enablebanking.com/*' => Http::response([], 404),
         ]);
     }
 
     /**
-     * The redirect the bank ends on once the user has logged in there, which ties back to the
-     * connection by its state token.
+     * The redirect the bank ends on once the user has logged in there, with the state the app sent
+     * it: the connection is only found when that is the one it stored.
      */
-    public static function comeBackFrom(mixed $page, BankingConnection $connection): mixed
+    public static function comeBackFrom(mixed $page): mixed
     {
-        return $page->navigate('/open-banking/callback?code=fake&state='.$connection->fresh()->state_token);
+        [$authorization] = Http::recorded(fn (Request $request): bool => str_ends_with($request->url(), 'api.enablebanking.com/auth'))->last();
+
+        return $page->navigate('/open-banking/callback?code=fake&state='.$authorization['state']);
     }
 }

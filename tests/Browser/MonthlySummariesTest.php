@@ -19,7 +19,7 @@ use function Pest\Laravel\actingAs;
  * the notice on the dashboard stays put away after a reload.
  *
  * Chromium is never started for a card: a stand-in leaves a 1x1 PNG for each, so
- * the pictures paint like the real thing.
+ * the previews paint like the real thing.
  */
 
 beforeEach(function (): void {

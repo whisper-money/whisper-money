@@ -285,7 +285,7 @@ it('warns that a consent is expiring soon and renews it from the notice', functi
         ->click('Reconnect')
         ->assertPathIs(FakeEnableBanking::BANK_PAGE);
 
-    FakeEnableBanking::comeBackFrom($page, $connection)
+    FakeEnableBanking::comeBackFrom($page)
         ->assertPathIs('/settings/connections')
         // The renewal leaves the app for the bank and comes back through the
         // callback, so the state of the card is the signal, not the toast: that
