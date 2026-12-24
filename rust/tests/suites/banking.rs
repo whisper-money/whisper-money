@@ -17,6 +17,8 @@ mod account_types;
 mod accounts;
 #[path = "../accounts_page.rs"]
 mod accounts_page;
+#[path = "../api_key_clients.rs"]
+mod api_key_clients;
 #[path = "../api_key_connect_parity.rs"]
 mod api_key_connect_parity;
 #[path = "../balance_lookup.rs"]
@@ -39,6 +41,8 @@ mod banking_sync_parity;
 mod banking_sync_sweep;
 #[path = "../banking_sync_sweep_parity.rs"]
 mod banking_sync_sweep_parity;
+#[path = "../banking_sync_telemetry.rs"]
+mod banking_sync_telemetry;
 #[path = "../banking_transaction_formatting.rs"]
 mod banking_transaction_formatting;
 #[path = "../banking_transaction_sync.rs"]
@@ -59,6 +63,8 @@ mod credit_card_schedule;
 mod credit_card_statements;
 #[path = "../currency_api.rs"]
 mod currency_api;
+#[path = "../enable_banking_page_budget.rs"]
+mod enable_banking_page_budget;
 #[path = "../enable_banking_provider.rs"]
 mod enable_banking_provider;
 #[path = "../exchange_rates.rs"]

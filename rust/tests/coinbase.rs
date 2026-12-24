@@ -2,6 +2,7 @@
 //! (`CoinbaseBalanceSyncTest.php`), the JWT each request is signed with, and the sync job over a
 //! Coinbase connection. Coinbase is faked: no test reaches it.
 
+use crate::support::test_ec_private_key;
 use app::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::{Account, AccountBalance, BankingConnection, BankingSyncLog, User};
@@ -21,23 +22,6 @@ use serde_json::{Value, json};
 const ACCOUNTS: &str = "api.coinbase.com/api/v3/brokerage/accounts*";
 const BEST_BID_ASK: &str = "api.coinbase.com/api/v3/brokerage/best_bid_ask*";
 const KEY_NAME: &str = "organizations/org/apiKeys/key";
-
-/// `testEcPrivateKey()`: a throwaway P-256 key in PKCS#8 PEM, as `openssl_pkey_export()` writes it.
-fn test_ec_private_key() -> String {
-    let der = EcdsaKeyPair::generate_pkcs8(&signature::ECDSA_P256_SHA256_FIXED_SIGNING, &SystemRandom::new())
-        .expect("a generated key");
-    let body = STANDARD.encode(der.as_ref());
-    let lines: Vec<&str> = body
-        .as_bytes()
-        .chunks(64)
-        .map(|chunk| std::str::from_utf8(chunk).expect("base64 is ASCII"))
-        .collect();
-
-    format!(
-        "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n",
-        lines.join("\n")
-    )
-}
 
 async fn coinbase_account(currency: &str) -> laravel::Result<(BankingConnection, Account)> {
     let user = create!(User::factory().onboarded() { currency_code: currency }).await?;

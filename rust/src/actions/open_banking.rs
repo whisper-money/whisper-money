@@ -70,8 +70,8 @@ pub async fn require_user_action(
         return Ok(());
     }
     tracing::info!(
-        context = ?serde_json::to_value(connection.log_context()).ok(),
-        reason = ?serde_json::to_value(reason).ok(),
+        context = %connection.log_context(),
+        reason = json!(reason).as_str(),
         "Banking connection requires user action"
     );
 

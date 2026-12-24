@@ -17,7 +17,7 @@ use laravel::time::civil::Date;
 use laravel::validation::InvalidInput;
 use laravel::{cache, db};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::enums::ImportStatus;
 use crate::models::concerns::SoftDeletes;
@@ -531,7 +531,7 @@ impl ProcessFullImportJob {
             return Ok(());
         }
 
-        let finished = match imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN).await {
+        let finished = match imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN, attempt.number()).await {
             Ok(finished) => finished,
             // Before the accounts and categories are resolved, a retry could only end in the
             // fail-fast above and bury the real cause: the job fails now, with the error itself.
@@ -544,14 +544,14 @@ impl ProcessFullImportJob {
 
         if !finished {
             let import = import.fresh().await?.unwrap_or(import);
-            let transactions = import.stats.as_ref().map(|stats| stats["transactions"].clone());
-            let count = |name: &str| transactions.as_ref().map_or(json!(0), |totals| totals[name].clone());
+            let stats = import.stats.clone().unwrap_or_default();
+            let count = |name: &str| stats["transactions"][name].as_i64().unwrap_or(0);
             imports::log!(
                 warn,
                 import,
                 attempt = attempt.number(),
-                processed = %count("processed"),
-                total = %count("total"),
+                processed = count("processed"),
+                total = count("total"),
                 "Full import resumed"
             );
             Self { import }.dispatch().await?;
@@ -567,7 +567,7 @@ impl ProcessFullImportJob {
 
     /// Whatever the import wrote before failing stays linked to it, which is what lets Settings
     /// undo it.
-    async fn failed(self, error: &laravel::Error) -> laravel::Result<()> {
+    async fn failed(self, error: &laravel::Error, attempt: &Attempt) -> laravel::Result<()> {
         let Some(mut import) = self.import.fresh().await? else {
             return Ok(());
         };
@@ -576,12 +576,17 @@ impl ProcessFullImportJob {
         }
 
         let reason = failure_reason(error);
-        let stage = import
-            .stats
-            .as_ref()
-            .map(|stats| stats["stage"].clone())
-            .unwrap_or_default();
-        imports::log!(error, import, %stage, %reason, "Full import failed");
+        let (exception, message) = reason.split_once(": ").unwrap_or((&reason, ""));
+        let stats = import.stats.clone().unwrap_or_default();
+        imports::log!(
+            error,
+            import,
+            attempt = attempt.number(),
+            stage = stats["stage"].as_str(),
+            exception,
+            error_message = message,
+            "Full import failed"
+        );
         imports::finish(&mut import, ImportStatus::Failed, Some(reason)).await
     }
 }

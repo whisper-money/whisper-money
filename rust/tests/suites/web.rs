@@ -31,6 +31,8 @@ mod api_v1_open_api;
 mod api_v1_savings_goals;
 #[path = "../api_v1_transactions.rs"]
 mod api_v1_transactions;
+#[path = "../archived_labels.rs"]
+mod archived_labels;
 #[path = "../auth.rs"]
 mod auth;
 #[path = "../billing.rs"]
@@ -59,6 +61,8 @@ mod error_tracking;
 mod features;
 #[path = "../hashing.rs"]
 mod hashing;
+#[path = "../label_budget_reassignment.rs"]
+mod label_budget_reassignment;
 #[path = "../mcp.rs"]
 mod mcp;
 #[path = "../mcp_parity.rs"]

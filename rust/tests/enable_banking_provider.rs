@@ -8,6 +8,7 @@ use app::services::banking::enable_banking::EnableBankingProvider;
 use laravel::http::client as http;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
+use tracing::Level;
 
 fn provider() -> EnableBankingProvider {
     EnableBankingProvider::new("test-app-id", support::enable_banking_key())
@@ -273,6 +274,74 @@ async fn our_credentials_being_rejected_is_logged_as_an_error_with_the_endpoint_
     assert_eq!(logged.len(), 1, "{logged:?}");
     assert_eq!(logged[0].field("message"), Some("EnableBanking API error"));
     assert_eq!(logged[0].field("path"), Some("/sessions/{id}"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_metered_quota_is_logged_as_a_warning_and_an_unexpected_status_as_an_error(
+    _app: Application,
+) -> laravel::Result<()> {
+    for (code, level) in [(429, Level::WARN), (404, Level::ERROR)] {
+        let _http = http::fake().with(
+            "api.enablebanking.com/accounts/ext-123/balances",
+            status(code, json!({ "code": code, "message": "Nope" })),
+        );
+        let logs = Logs::capture();
+
+        assert!(provider().balances("ext-123").await.is_err());
+
+        for other in [Level::WARN, Level::ERROR] {
+            let logged = logs.at(other);
+            assert_eq!(logged.len(), usize::from(other == level), "{code}: {logged:?}");
+            assert!(
+                logged
+                    .iter()
+                    .all(|line| line.field("message") == Some("EnableBanking API error"))
+            );
+        }
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_https_authorization_url_is_left_untouched(_app: Application) -> laravel::Result<()> {
+    // The http:// URL in its query must survive: only the scheme is ever rewritten.
+    let url = "https://tilisy.enablebanking.com/ais/start?redirect=http://localhost/callback";
+    let _http = http::fake().with(
+        "api.enablebanking.com/auth",
+        json!({ "url": url, "authorization_id": "auth-2" }),
+    );
+
+    let authorization = provider()
+        .start_authorization("CaixaBank", "ES", "https://example.com/callback", "state-2")
+        .await?;
+
+    assert_eq!(authorization.url, url);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_api_error_log_keeps_the_endpoint_shape_but_not_the_bank_identifiers(
+    _app: Application,
+) -> laravel::Result<()> {
+    let _http = http::fake().with(
+        "api.enablebanking.com/accounts/ext-secret-123/balances",
+        status(429, json!({ "code": 429, "message": "Too many requests" })),
+    );
+    let logs = Logs::capture();
+
+    assert!(provider().balances("ext-secret-123").await.is_err());
+
+    let logged = logs.at(Level::WARN);
+    assert_eq!(logged.len(), 1, "{logged:?}");
+    assert_eq!(logged[0].field("path"), Some("/accounts/{id}/balances"));
+    for level in [Level::ERROR, Level::WARN, Level::INFO] {
+        let logged = logs.at(level);
+        assert!(!format!("{logged:?}").contains("ext-secret-123"), "{logged:?}");
+    }
 
     Ok(())
 }

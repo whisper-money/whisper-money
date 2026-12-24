@@ -3,6 +3,7 @@
 //! provider is always faked: no test reaches Enable Banking.
 
 use crate::support;
+use crate::support::logs::Logs;
 use app::enums::{BankingConnectionActionReason, BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use app::jobs::banking::SyncBankingConnectionJob;
 use app::models::{Account, BankingConnection, User};
@@ -14,6 +15,7 @@ use laravel::queue;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
+use tracing::Level;
 
 fn app_with_enable_banking() -> Application {
     support::with_enable_banking(app::testing::configure()).create()
@@ -678,4 +680,50 @@ async fn a_logo_on_the_host_the_client_claims_is_not_one_of_our_uploads(app: App
     }
 
     Ok(())
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn callback_logs_the_bank_behind_an_authorization_error(app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().create().await?;
+    let connection = pending_with_state(&user, "state-token-logged").await?;
+    let logs = Logs::capture();
+
+    app.get("/open-banking/callback?error=server_error&state=state-token-logged")
+        .acting_as(&user)
+        .await
+        .assert_redirect();
+
+    let warnings = logs.at(Level::WARN);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(warnings[0].field("message"), Some("EnableBanking authorization error"));
+    assert_eq!(warnings[0].field("error"), Some("server_error"));
+    assert_eq!(warnings[0].field("aspsp_name"), Some("Test Bank"));
+    assert_eq!(
+        warnings[0].field("connection_id"),
+        Some(connection.id.to_string().as_str())
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn callback_logs_what_it_got_when_it_cannot_attribute_the_callback(app: Application) {
+    for (query, present) in [("?code=test-code&state=unknown-token", "true"), ("", "false")] {
+        let logs = Logs::capture();
+
+        app.get(format!("/open-banking/callback{query}"))
+            .await
+            .assert_redirect();
+
+        let warnings = logs.at(Level::WARN);
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert_eq!(
+            warnings[0].field("message"),
+            Some("EnableBanking callback could not be attributed to a user")
+        );
+        assert_eq!(warnings[0].field("has_state"), Some(present));
+        assert_eq!(warnings[0].field("has_code"), Some(present));
+        // Presence only: the state token and the code are credentials.
+        assert_eq!(warnings[0].fields.len(), 3, "{warnings:?}");
+    }
 }

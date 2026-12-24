@@ -4,9 +4,10 @@
 use app::enums::{AccountType, CategoryType, MonthlySummaryCard};
 use app::models::{
     Account, AccountBalance, BankingConnection, Budget, BudgetPeriod, Category, ExchangeRate, MonthlySummary,
-    Transaction, User, UserSetting,
+    SavingsGoal, Transaction, User, UserSetting,
 };
 use app::services::monthly_summary::{builder, card_picker, has_history_before};
+use app::services::savings_goals::periods::{self, Targets};
 use app::support::dates::utc;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -622,6 +623,80 @@ async fn an_empty_month_reports_zeros_rather_than_dividing_by_nothing(app: Appli
     assert_eq!(payload["biggest_drop"], Value::Null);
     assert_eq!(payload["account_names"], json!([]));
     assert_eq!(payload["has_history"], json!(false));
+
+    Ok(())
+}
+
+/// Opens and closes the goal's months up to today, as the hourly command does.
+async fn advance(goal: &mut SavingsGoal) -> laravel::Result<()> {
+    goal.load(SavingsGoal::user).await?;
+    periods::advance(&mut Targets::default(), goal).await?;
+
+    Ok(())
+}
+
+async fn save(goal: &SavingsGoal, savings: &Account, amount: i64, day: Date) -> laravel::Result<()> {
+    let transaction = create!(Transaction::factory() {
+        user_id: savings.user_id,
+        account_id: savings.id,
+        currency_code: "EUR",
+        amount,
+        transaction_date: day,
+    })
+    .await?;
+
+    transaction.attach_labels(goal.label_id).await
+}
+
+/// The two goals of `MonthlySavingsGoalSurfacesTest.php`: one met September, the other fell short.
+#[laravel::test]
+async fn the_summary_judges_each_monthly_goal_against_that_month(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-08-10T00:00:00Z".parse::<Timestamp>()?);
+    let user = reader().await?;
+    let savings =
+        create!(Account::factory() { user_id: user.id, currency_code: "EUR", r#type: AccountType::Savings }).await?;
+    let mut fund =
+        create!(SavingsGoal::factory().monthly(30_000).recycle(&user) { user_id: user.id, name: "Emergency fund" })
+            .await?;
+    let mut trip =
+        create!(SavingsGoal::factory().monthly(20_000).recycle(&user) { user_id: user.id, name: "Japan trip" }).await?;
+    advance(&mut fund).await?;
+    advance(&mut trip).await?;
+    save(&fund, &savings, 30_000, date(2026, 8, 12)).await?;
+    save(&fund, &savings, 32_000, date(2026, 9, 12)).await?;
+    save(&trip, &savings, 15_000, date(2026, 9, 12)).await?;
+    app.travel_to("2026-10-03T00:00:00Z".parse::<Timestamp>()?);
+    advance(&mut fund).await?;
+    advance(&mut trip).await?;
+
+    let payload = builder::build(&user, date(2026, 9, 1), true).await?;
+
+    assert_eq!(
+        payload["monthly_goals"],
+        json!({
+            "total": 2,
+            "met": 1,
+            "saved": 47_000,
+            "target": 50_000,
+            "goals": [
+                { "name": "Emergency fund", "saved": 32_000, "target": 30_000, "difference": 2_000, "met": true, "streak": 2 },
+                { "name": "Japan trip", "saved": 15_000, "target": 20_000, "difference": -5_000, "met": false, "streak": 0 },
+            ],
+        })
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_summary_has_no_monthly_goals_section_without_monthly_goals(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-10-03T00:00:00Z".parse::<Timestamp>()?);
+    let user = reader().await?;
+    create!(SavingsGoal::factory().recycle(&user) { user_id: user.id }).await?;
+
+    let payload = builder::build(&user, date(2026, 9, 1), true).await?;
+
+    assert_eq!(payload.get("monthly_goals"), Some(&Value::Null));
 
     Ok(())
 }

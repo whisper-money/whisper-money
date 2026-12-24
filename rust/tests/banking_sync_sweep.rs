@@ -2,13 +2,15 @@
 //! which connections the scheduled sweep queues and what `banking:sync` queues. The randomized
 //! cross-check against PHP is `banking_sync_sweep_parity.rs`'s. No test reaches a provider.
 
+use std::time::Duration;
+
 use crate::support;
 use app::enums::{BankingConnectionStatus, BankingSyncLogStatus, BankingSyncTrigger};
 use app::jobs::banking::{SyncAllBankingConnectionsJob, SyncBankingConnectionJob};
 use app::models::{BankingConnection, BankingSyncLog, MAX_SCHEDULED_RETRIES, User};
 use laravel::http::client as http;
 use laravel::model::{create, update};
-use laravel::queue;
+use laravel::queue::{self, Job};
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::json;
@@ -313,4 +315,19 @@ async fn banking_sync_with_sync_runs_each_matching_connection_in_place(app: Appl
     );
 
     Ok(())
+}
+
+/// A second worker taking the sweep over would queue every connection again.
+#[laravel::test]
+async fn the_sweep_is_never_redelivered_to_a_second_worker() {
+    let options = SyncAllBankingConnectionsJob::options();
+    // The database queue's `retry_after`.
+    let retry_after = Duration::from_secs(900);
+
+    assert_eq!(options.tries, Some(1));
+    assert!(
+        options
+            .timeout
+            .is_some_and(|timeout| Duration::from(timeout) < retry_after)
+    );
 }

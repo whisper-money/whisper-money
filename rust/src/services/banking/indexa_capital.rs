@@ -184,7 +184,7 @@ pub async fn sync_balances(
         write_balance(account, &date, balance, invested).await?;
         count += 1;
     }
-    tracing::info!(account_id = %account.id, days_synced = count, since_date = ?since, "Synced Indexa Capital balances");
+    tracing::info!(account_id = %account.id, days_synced = count, since_date = since.map(tracing::field::display), "Synced Indexa Capital balances");
 
     Ok(())
 }

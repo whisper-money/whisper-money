@@ -2,7 +2,7 @@
 //! an Enable Banking account's balance, and the daily balances worked out backwards from it. The
 //! provider is faked: no test reaches it.
 
-use crate::support;
+use crate::support::{self, QueryLog};
 use app::enums::TransactionSource;
 use app::jobs::banking::RecalculateHistoricalBalancesJob;
 use app::models::{Account, AccountBalance, BankingConnection, Transaction, User};
@@ -334,6 +334,28 @@ async fn the_job_walks_a_connected_account_but_not_one_disconnected_since(_app: 
     job.dispatch().await?;
 
     assert_eq!(balances(&disconnected).await?.len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_walk_writes_the_missing_balances_in_one_query(_app: Application) -> laravel::Result<()> {
+    let (_, account) = connected_account().await?;
+    balance(&account, "2026-02-10", 100_000).await?;
+    for day in 5..=10 {
+        bank(&account, &format!("2026-02-{day:02}"), -1000).await?;
+    }
+    let queries = QueryLog::start();
+
+    balance_sync::calculate_historical_balances(&account).await?;
+
+    let writes = queries
+        .take()
+        .into_iter()
+        .filter(|sql| sql.contains("account_balances") && sql.to_lowercase().contains("insert"))
+        .count();
+    assert_eq!(writes, 1);
+    assert_eq!(balances(&account).await?.len(), 6);
 
     Ok(())
 }

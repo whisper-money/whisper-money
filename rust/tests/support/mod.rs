@@ -14,8 +14,12 @@ use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use laravel::db;
 use laravel::process::{self, FakeResult, Invocation};
+use ring::rand::SystemRandom;
+use ring::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair};
 use serde_json::{Value, json};
 
 /// Every query run from now on, as SQL: `DB::enableQueryLog()`.
@@ -154,6 +158,23 @@ pub fn enable_banking_key() -> &'static str {
         assert!(status.success(), "openssl generates the test key");
         path.to_string_lossy().into_owned()
     })
+}
+
+/// `testEcPrivateKey()`: a throwaway P-256 key in PKCS#8 PEM, as `openssl_pkey_export()` writes it.
+pub fn test_ec_private_key() -> String {
+    let der =
+        EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &SystemRandom::new()).expect("a generated key");
+    let body = STANDARD.encode(der.as_ref());
+    let lines: Vec<&str> = body
+        .as_bytes()
+        .chunks(64)
+        .map(|chunk| std::str::from_utf8(chunk).expect("base64 is ASCII"))
+        .collect();
+
+    format!(
+        "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n",
+        lines.join("\n")
+    )
 }
 
 /// The app's configuration with Enable Banking set up against a throwaway key, whose path, as
