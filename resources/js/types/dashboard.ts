@@ -11,6 +11,7 @@ import {
     type BalanceDialogAccount,
     type CreditCardUsage,
 } from '@/types/account';
+import { type CategoryColor } from '@/types/category';
 import { type ForecastDashboardAlertData } from '@/types/forecast-entry';
 import {
     type DashboardMonthlyGoal,
@@ -203,6 +204,25 @@ export interface SpendingLimit {
     days_left: number;
 }
 
+/** The category that rose most this month to date (SpendingRise on the server). */
+export interface SpendingRise {
+    category: { name: string; color: CategoryColor };
+    currency_code: string;
+    /** Over the same days of last month, in minor units. */
+    rise: number;
+    /** Six months as `YYYY-MM`, oldest first; the last is this month so far. */
+    months: { month: string; amount: number }[];
+    /** Every month after this one was lower than the current; null when that says nothing. */
+    highest_since: string | null;
+}
+
+export interface AiConnectorNoticeData {
+    /** The URL to paste into the assistant. */
+    oauth_url: string;
+    /** Null with no clear rise: the notice asks a sample question instead. */
+    finding: SpendingRise | null;
+}
+
 /** The dashboard page props: most of them deferred, all read from the server. */
 export interface DashboardProps extends SharedData {
     netWorthEvolution?: NetWorthEvolutionData;
@@ -224,6 +244,8 @@ export interface DashboardProps extends SharedData {
     setupChecklist?: SetupChecklist | null;
     /** Deferred: the estimate-only or balance-only state, null for everybody else. */
     firstDashboardState?: FirstDashboardState | null;
+    /** Deferred, behind the AiConnectorNotice flag: absent without it, null when not offered. */
+    aiConnectorNotice?: AiConnectorNoticeData | null;
     monthlySavingsGoals?: DashboardMonthlyGoal[];
     monthlySavingsLastMonth?: MonthlyVerdicts | null;
     /** Deferred: the user's own dashboards, in their order. */

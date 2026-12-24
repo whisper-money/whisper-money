@@ -20,6 +20,12 @@ import {
     TokenList,
     type AccessTokenRow,
 } from '@/components/access-tokens/token-list';
+import {
+    CONNECTOR_APP_NAMES,
+    ConnectorAppPicker,
+    customConnectorSteps,
+    type ConnectorApp,
+} from '@/components/ai-connector/connector-apps';
 import HeadingSmall from '@/components/heading-small';
 import { ProBadge } from '@/components/pro-badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -35,7 +41,6 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { cn } from '@/lib/utils';
@@ -96,8 +101,6 @@ const CLAUDE_CODE_PLUGIN_COMMANDS = [
     '/plugin install whisper-money@whisper-money',
 ];
 
-type ConnectorApp = 'claude' | 'chatgpt' | 'perplexity';
-
 export default function Mcp() {
     const { tokens, connectedApps, serverUrl, oauthUrl, newToken, auth } =
         usePage<SharedData & McpPageProps>().props;
@@ -128,58 +131,7 @@ export default function Mcp() {
         });
     }
 
-    // Every connector ends the same way: paste our URL, then approve on our
-    // consent screen.
-    const pasteUrlStep = (
-        <>
-            {__('Give it a name and paste this URL:')}
-            <CopyableCode value={oauthUrl} className="pt-2" />
-        </>
-    );
-    const approveStep = __(
-        'Approve the connection on the Whisper Money screen that opens.',
-    );
-
-    const connectors: Record<
-        ConnectorApp,
-        { label: string; steps: ReactNode[] }
-    > = {
-        claude: {
-            label: __('Claude Desktop'),
-            steps: [
-                __('Open Settings → Connectors in Claude Desktop.'),
-                __(
-                    'Click "Add" in the top right, then "Add custom connector".',
-                ),
-                pasteUrlStep,
-                approveStep,
-            ],
-        },
-        chatgpt: {
-            label: __('ChatGPT'),
-            steps: [
-                __(
-                    'Turn on developer mode: Settings → Security and login → Developer mode.',
-                ),
-                __('In Plugins, click the + button in the top right.'),
-                pasteUrlStep,
-                approveStep,
-            ],
-        },
-        perplexity: {
-            label: __('Perplexity'),
-            steps: [
-                __(
-                    'In Perplexity, open Plugins in the sidebar (or Customize → Connectors), select "Add custom", then "Add MCP connector" and choose "Remote".',
-                ),
-                pasteUrlStep,
-                __(
-                    'Under "Advanced", pick OAuth as the authentication, tick the acknowledgement and select "Add". Then select the new connector card to sign in.',
-                ),
-                approveStep,
-            ],
-        },
-    };
+    const steps = customConnectorSteps(oauthUrl)[connector];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -233,27 +185,14 @@ export default function Mcp() {
                                 )}
                             </CardNote>
 
-                            <ToggleGroup
-                                type="single"
+                            <ConnectorAppPicker
                                 value={connector}
-                                onValueChange={(value) =>
-                                    value && setConnector(value as ConnectorApp)
-                                }
-                                variant="outline"
-                                className="w-full"
-                            >
-                                {(
-                                    Object.keys(connectors) as ConnectorApp[]
-                                ).map((key) => (
-                                    <ToggleGroupItem
-                                        key={key}
-                                        value={key}
-                                        className="flex-1 cursor-pointer aria-checked:bg-primary/10"
-                                    >
-                                        {connectors[key].label}
-                                    </ToggleGroupItem>
-                                ))}
-                            </ToggleGroup>
+                                onChange={setConnector}
+                                labels={{
+                                    ...CONNECTOR_APP_NAMES,
+                                    claude: __('Claude Desktop'),
+                                }}
+                            />
 
                             {connector === 'chatgpt' && (
                                 <CardNote
@@ -269,11 +208,9 @@ export default function Mcp() {
                             )}
 
                             <ol className="list-decimal space-y-3 pl-5 text-sm text-muted-foreground marker:font-medium marker:text-foreground">
-                                {connectors[connector].steps.map(
-                                    (step, index) => (
-                                        <li key={index}>{step}</li>
-                                    ),
-                                )}
+                                {steps.map((step, index) => (
+                                    <li key={index}>{step}</li>
+                                ))}
                             </ol>
 
                             <p className="text-sm text-muted-foreground">

@@ -1,20 +1,9 @@
+import {
+    GuideDialog,
+    GuideStepNumber,
+} from '@/components/dashboard/guide-dialog';
 import { ProBadge } from '@/components/pro-badge';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import {
-    Drawer,
-    DrawerContent,
-    DrawerDescription,
-    DrawerFooter,
-    DrawerHeader,
-    DrawerTitle,
-} from '@/components/ui/drawer';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
@@ -61,88 +50,64 @@ export function AiDashboardGuideDialog({ open, onOpenChange, hasPlan }: Props) {
         }
     }, [open, hasPlan]);
 
-    const title = __('Create a dashboard with AI');
-    const description = __(
-        'Your AI assistant can build a dashboard made for you, with widgets it writes just for you. Connect it and ask in your own words.',
+    const footer = isMobile ? (
+        <>
+            {hasPlan ? (
+                <OpenAiConnectorButton className="h-11 w-full" />
+            ) : (
+                <>
+                    <SeePlansButton
+                        trigger="ai_dashboard_guide"
+                        className="h-11 w-full"
+                    />
+                    <OpenAiConnectorButton
+                        variant="outline"
+                        className="h-11 w-full"
+                    />
+                </>
+            )}
+            <DocsLink className="min-h-11 justify-center" />
+        </>
+    ) : (
+        <>
+            <DocsLink />
+            <div className="flex items-center gap-2">
+                {hasPlan ? (
+                    <>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => onOpenChange(false)}
+                        >
+                            {__('Close')}
+                        </Button>
+                        <OpenAiConnectorButton />
+                    </>
+                ) : (
+                    <>
+                        <OpenAiConnectorButton variant="outline" />
+                        <SeePlansButton trigger="ai_dashboard_guide" />
+                    </>
+                )}
+            </div>
+        </>
     );
-    const body = (
-        <div className="flex flex-col gap-5">
-            {!hasPlan && <StandardPlanBanner />}
-            <GuideSteps />
-        </div>
-    );
-
-    if (isMobile) {
-        return (
-            <Drawer open={open} onOpenChange={onOpenChange}>
-                <DrawerContent data-testid="ai-dashboard-guide">
-                    {/* The header scrolls with the steps, so a short phone keeps the buttons in reach. */}
-                    <div className="overflow-y-auto">
-                        <DrawerHeader className="items-start gap-3 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
-                            <IconTile />
-                            <DrawerTitle>{title}</DrawerTitle>
-                            <DrawerDescription>{description}</DrawerDescription>
-                        </DrawerHeader>
-                        <div className="px-4">{body}</div>
-                    </div>
-                    <DrawerFooter className="gap-3 border-t">
-                        {hasPlan ? (
-                            <OpenAiConnectorButton className="h-11 w-full" />
-                        ) : (
-                            <>
-                                <SeePlansButton
-                                    trigger="ai_dashboard_guide"
-                                    className="h-11 w-full"
-                                />
-                                <OpenAiConnectorButton
-                                    variant="outline"
-                                    className="h-11 w-full"
-                                />
-                            </>
-                        )}
-                        <DocsLink className="min-h-11 justify-center" />
-                    </DrawerFooter>
-                </DrawerContent>
-            </Drawer>
-        );
-    }
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent
-                className="gap-5 sm:max-w-[540px]"
-                data-testid="ai-dashboard-guide"
-            >
-                <DialogHeader className="gap-3">
-                    <IconTile />
-                    <DialogTitle>{title}</DialogTitle>
-                    <DialogDescription>{description}</DialogDescription>
-                </DialogHeader>
-                {body}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                    <DocsLink />
-                    <div className="flex items-center gap-2">
-                        {hasPlan ? (
-                            <>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => onOpenChange(false)}
-                                >
-                                    {__('Close')}
-                                </Button>
-                                <OpenAiConnectorButton />
-                            </>
-                        ) : (
-                            <>
-                                <OpenAiConnectorButton variant="outline" />
-                                <SeePlansButton trigger="ai_dashboard_guide" />
-                            </>
-                        )}
-                    </div>
-                </div>
-            </DialogContent>
-        </Dialog>
+        <GuideDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            media={<IconTile />}
+            title={__('Create a dashboard with AI')}
+            description={__(
+                'Your AI assistant can build a dashboard made for you, with widgets it writes just for you. Connect it and ask in your own words.',
+            )}
+            footer={footer}
+            data-testid="ai-dashboard-guide"
+        >
+            {!hasPlan && <StandardPlanBanner />}
+            <GuideSteps />
+        </GuideDialog>
     );
 }
 
@@ -221,12 +186,7 @@ function GuideStep({
 }) {
     return (
         <li className="flex gap-3">
-            <span
-                aria-hidden="true"
-                className="flex size-[26px] shrink-0 items-center justify-center rounded-full border text-xs font-medium"
-            >
-                {number}
-            </span>
+            <GuideStepNumber number={number} />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <p className="text-sm font-medium">{title}</p>
                 <div className="flex flex-col gap-2 text-sm text-muted-foreground">
