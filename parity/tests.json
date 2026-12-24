@@ -6020,7 +6020,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "override: seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session"
+            "override: seeds the PHP session with withSession(); ported to cargo test, which seeds it with with_session"
         ],
         "rust_port": "admin::commands::the_result_of_a_run_is_handed_back_to_the_commands_page"
     },
@@ -11986,7 +11986,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "override: ported to cargo test: the PHP test seeds the session, which only an in-process request can"
+            "override: ported to cargo test: the PHP test seeds the session in process"
         ],
         "rust_port": "logging_in_to_finish_an_authorization_leaves_inertia_with_a_full_page_visit"
     },
@@ -11996,7 +11996,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "override: ported to cargo test: the PHP test seeds the session, which only an in-process request can"
+            "override: ported to cargo test: the PHP test seeds the session in process"
         ],
         "rust_port": "logging_in_to_finish_an_authorization_leaves_inertia_with_a_full_page_visit"
     },
@@ -12014,7 +12014,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "override: ported to cargo test: the PHP test seeds the session, which only an in-process request can"
+            "override: ported to cargo test: the PHP test seeds the session in process"
         ],
         "rust_port": "passing_the_two_factor_challenge_to_finish_an_authorization_leaves_inertia_with_a_full_page_visit"
     },
@@ -24898,7 +24898,7 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "override: seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session"
+            "override: seeds the PHP session with withSession(); ported to cargo test, which seeds it with with_session"
         ],
         "rust_port": "logging_in_on_the_way_to_the_portal_leaves_inertia_with_a_full_page_visit"
     },
@@ -51444,7 +51444,27 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::cookies > it takes from the browser the session the test dropped from the jar",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/RustBrowserDriverTest.php::proxy > it forwards the request to the Rust server with the test session",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::proxy > it keeps its own host on a signed URL, whose signature covers it",
         "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -51505,6 +51525,16 @@
     },
     {
         "id": "tests/Feature/Parity/RustBrowserDriverTest.php::proxy > it rewrites the origins in every header, such as an Inertia external redirect",
+        "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RustBrowserDriverTest.php::proxy > it starts the next browser context from the session a page logged in to",
         "file": "tests/Feature/Parity/RustBrowserDriverTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -52126,7 +52156,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "override: seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session"
+            "override: seeds the PHP session with withSession(); ported to cargo test, which seeds it with with_session"
         ],
         "rust_port": "a_buyer_who_backs_out_mid_onboarding_goes_back_to_the_step_that_sent_them"
     },
@@ -52137,7 +52167,7 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "override: seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session"
+            "override: seeds the PHP session with withSession(); ported to cargo test, which seeds it with with_session"
         ],
         "rust_port": "a_mid_onboarding_buyer_goes_back_to_the_step_that_sent_them"
     },
@@ -66049,6 +66079,16 @@
     },
     {
         "id": "tests/Unit/Parity/ScoreReadersTest.php::it reads a Pest JUnit report into test IDs, one per test whatever its dataset rows",
+        "file": "tests/Unit/Parity/ScoreReadersTest.php",
+        "suite": "Unit",
+        "class": "in-process",
+        "reasons": [
+            "unit-suite"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Unit/Parity/ScoreReadersTest.php::it reads a should_panic test by its name, as libtest JSON gives it",
         "file": "tests/Unit/Parity/ScoreReadersTest.php",
         "suite": "Unit",
         "class": "in-process",

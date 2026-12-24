@@ -2,6 +2,7 @@
 
 namespace Tests\Support\Parity;
 
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter as RateLimiterFacade;
 use Illuminate\Support\Testing\Fakes\BusFake;
 use Illuminate\Support\Testing\Fakes\EventFake;
 use Illuminate\Support\Testing\Fakes\MailFake;
@@ -72,6 +74,8 @@ final class RustTestState
 
     private readonly RemoteHttpFactory $http;
 
+    private readonly RecordingRateLimiter $rateLimiter;
+
     /**
      * Starts from the config the application booted with, which Rust's own config stands for.
      */
@@ -83,12 +87,17 @@ final class RustTestState
         $this->http = new RemoteHttpFactory($app['events']);
         $this->http->sendTo($client);
         Http::swap($this->http);
+
+        $app->extend(RateLimiter::class, fn (RateLimiter $limiter): RecordingRateLimiter => RecordingRateLimiter::replacing($limiter));
+        RateLimiterFacade::clearResolvedInstance(RateLimiter::class);
+        $this->rateLimiter = $app->make(RateLimiter::class);
     }
 
     public function beforeRequest(): void
     {
         $this->syncClock();
         $this->syncConfig();
+        $this->syncRateLimits();
         $this->syncFakes();
         $this->http->syncStubs();
     }
@@ -110,6 +119,19 @@ final class RustTestState
         if ($now !== $this->clock) {
             $this->client->setClock($now);
             $this->clock = $now;
+        }
+    }
+
+    /**
+     * Sends the counters of the keys a test counted or cleared in PHP's rate limiter
+     * (`RateLimiter::hit()`, `increment()`, `clear()`…) since the last request.
+     */
+    private function syncRateLimits(): void
+    {
+        $limits = $this->rateLimiter->takeCounters();
+
+        if ($limits !== []) {
+            $this->client->setRateLimits($limits);
         }
     }
 
@@ -188,7 +210,10 @@ final class RustTestState
         return $flat;
     }
 
-    private static function carriesJson(mixed $value): bool
+    /**
+     * Whether JSON carries the value as PHP holds it: no object, at any depth.
+     */
+    public static function carriesJson(mixed $value): bool
     {
         if (is_array($value)) {
             return array_all($value, fn (mixed $item): bool => self::carriesJson($item));

@@ -6,7 +6,9 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
+use Inertia\Inertia;
 use InvalidArgumentException;
 use Pest\Plugins\Tia\Enums\ReplayType;
 use RuntimeException;
@@ -26,6 +28,14 @@ trait RunsAgainstParityTarget
     private ?RustClient $rustClient = null;
 
     private ?RustTestState $rustTestState = null;
+
+    /**
+     * The PHP session as it was after the last copy of Rust's: what the test changed in it since is
+     * what goes to Rust.
+     *
+     * @var array<string, mixed>
+     */
+    private array $sessionFromRust = [];
 
     private ?PassportBearer $passportBearer = null;
 
@@ -144,9 +154,32 @@ trait RunsAgainstParityTarget
     {
         if ($syncState) {
             $this->rustTestState?->beforeRequest();
+            $this->forgetRustLoginAfterLogout();
         }
 
         return $this->rustClient;
+    }
+
+    /**
+     * Brings the PHP session and guard up to date with the session Rust just handed the browser, as
+     * after the test's own requests. The browser driver calls it.
+     */
+    public function followBrowserSession(): void
+    {
+        $this->mirrorRustSession();
+    }
+
+    /**
+     * Mounts a page only a test needs, the Inertia component `testing/{$name}` behind a login at
+     * `/testing/{$name}`, on whichever backend the test runs against.
+     *
+     * @param  array<string, mixed>  $props
+     */
+    public function mountTestingPage(string $name, array $props): void
+    {
+        Route::middleware(['web', 'auth'])->get("/testing/{$name}", fn () => Inertia::render("testing/{$name}", $props));
+
+        $this->rustClient?->mountPage($name, $props);
     }
 
     /**
@@ -172,6 +205,7 @@ trait RunsAgainstParityTarget
 
         $this->rustTestState?->beforeRequest();
         $this->forgetRustLoginAfterLogout();
+        $this->sendTestSessionToRust();
 
         $response = RustResponse::toTestResponse(
             $this->rustClient->send($request),
@@ -219,7 +253,36 @@ trait RunsAgainstParityTarget
 
         if (RustSession::userId($attributes) !== null) {
             $this->rustClient->forgetCookie($name);
+            $this->sessionFromRust = [];
         }
+    }
+
+    /**
+     * Sends Rust the keys the test put in, changed in or took out of the PHP session since Rust
+     * last answered (`withSession()`, `session([...])`, `session()->forget()`), each whole: the
+     * PHP session holds Rust's, so the value replaces Rust's as it would in process. Laravel's own
+     * keys (`_token`, `_flash`…) and what JSON can't carry stay in PHP.
+     */
+    private function sendTestSessionToRust(): void
+    {
+        $session = self::testSessionKeys($this->app['session.store']->all());
+        $fromRust = self::testSessionKeys($this->sessionFromRust);
+
+        $changed = array_filter($session, fn (mixed $value, string $key): bool => ! array_key_exists($key, $fromRust) || $fromRust[$key] !== $value, ARRAY_FILTER_USE_BOTH);
+        $removed = array_map(fn (): null => null, array_diff_key($fromRust, $session));
+
+        if ($changed !== [] || $removed !== []) {
+            $this->rustClient?->putSession([...$removed, ...$changed]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $session
+     * @return array<string, mixed>
+     */
+    private static function testSessionKeys(array $session): array
+    {
+        return array_filter($session, fn (mixed $value, string $key): bool => ! str_starts_with($key, '_') && RustTestState::carriesJson($value), ARRAY_FILTER_USE_BOTH);
     }
 
     /**
@@ -233,6 +296,7 @@ trait RunsAgainstParityTarget
         $cookie = $this->rustClient?->cookies()->getCookieByName($name);
 
         $store->flush();
+        $this->sessionFromRust = [];
 
         if ($cookie === null) {
             return;
@@ -240,6 +304,7 @@ trait RunsAgainstParityTarget
 
         $attributes = RustSession::attributes((string) $cookie->getValue(), $name, $this->app['encrypter']);
         $store->put($attributes);
+        $this->sessionFromRust = $store->all();
         $this->mirrorRustAuthentication(RustSession::userId($attributes));
     }
 

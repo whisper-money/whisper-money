@@ -2,6 +2,7 @@
 
 namespace Tests\Support\Parity\Browser;
 
+use Closure;
 use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
@@ -38,10 +39,12 @@ final class RustBrowserProxy
     /**
      * @param  string  $origin  This proxy's origin, the one the browser navigates.
      * @param  string  $appUrl  The PHP app's `APP_URL`, which the Rust server writes absolute URLs with.
+     * @param  string  $sessionCookie  The session cookie's name, which the test's jar follows.
      */
     public function __construct(
         private readonly string $origin,
         private readonly string $appUrl,
+        private readonly string $sessionCookie,
         ?HandlerStack $handler = null,
     ) {
         $this->http = new Client(array_filter([
@@ -66,8 +69,9 @@ final class RustBrowserProxy
     /**
      * @param  string  $target  The path and query the browser asked for.
      * @param  array<string, list<string>>  $headers  The browser's headers, names in any case.
+     * @param  (Closure(): void)|null  $onSession  Called when the answer set the session, once the jar holds it.
      */
-    public function forward(RustClient $rust, string $method, string $target, array $headers, string $body): ResponseInterface
+    public function forward(RustClient $rust, string $method, string $target, array $headers, string $body, ?Closure $onSession = null): ResponseInterface
     {
         $headers = array_change_key_case($headers);
         $rustUrl = rtrim($rust->baseUrl(), '/');
@@ -82,6 +86,14 @@ final class RustBrowserProxy
             }
         }
 
+        // A signed URL's signature covers its host, this proxy's, so Rust has to see that one (as in
+        // RustClient::headers()).
+        parse_str((string) parse_url($target, PHP_URL_QUERY), $query);
+
+        if (isset($query['signature'])) {
+            $forwarded['host'] = [(string) preg_replace('#^https?://#', '', $this->origin)];
+        }
+
         if ($cookies !== []) {
             $forwarded['cookie'] = [BrowserCookies::header($cookies)];
         }
@@ -92,6 +104,10 @@ final class RustBrowserProxy
         ]);
 
         $rust->exercisedRoutes()->record($method, (string) parse_url($target, PHP_URL_PATH), $response);
+
+        if ($this->cookies->follow($response, $rust->cookies(), $this->sessionCookie, (string) parse_url($rustUrl, PHP_URL_HOST))) {
+            $onSession?->__invoke();
+        }
 
         return $this->toBrowser($response, $rustUrl);
     }

@@ -21,7 +21,8 @@ pub async fn mark_app_route(request: Request, next: Next) -> Response {
     }
 }
 
-/// Neither a fallback (its URI ends with the catch-all `{fallback}` parameter) nor a test hook.
+/// Neither a fallback (its URI ends with the catch-all `{fallback}` parameter) nor a test hook, nor a
+/// page a test mounted (`/testing/{name}`).
 fn is_app_route(uri: &str) -> bool {
-    !uri.ends_with("{fallback}") && uri != "/_test" && !uri.starts_with("/_test/")
+    !uri.ends_with("{fallback}") && uri != "/_test" && !uri.starts_with("/_test/") && !uri.starts_with("/testing/")
 }

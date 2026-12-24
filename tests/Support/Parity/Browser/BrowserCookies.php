@@ -4,6 +4,7 @@ namespace Tests\Support\Parity\Browser;
 
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Cookie\SetCookie;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * Decides which cookies a browser request carries to the Rust server: the browser's own, plus the
@@ -14,7 +15,12 @@ use GuzzleHttp\Cookie\SetCookie;
  * (a fresh browser context, as each `visit()` opens), and replaces the browser's when the jar
  * changed since it was last sent (an `actingAs()` after the page was already open), as
  * `actingAs()` would in process. A cookie the browser dropped after it was sent (Rust expired it
- * on logout) stays dropped.
+ * on logout) stays dropped, and one the test took out of the jar after it was sent (it logged out in
+ * process) is taken from the browser too.
+ *
+ * The jar follows the session Rust hands the browser ({@see self::follow()}), so a login made in
+ * the page carries over to the next `visit()`, as in process, where one session store and guard
+ * serve every browser context.
  */
 final class BrowserCookies
 {
@@ -26,11 +32,26 @@ final class BrowserCookies
     private array $sent = [];
 
     /**
+     * Every value of each cookie the jar had, by name: all of them are the same login.
+     *
+     * @var array<string, array<string, true>>
+     */
+    private array $issued = [];
+
+    /**
+     * The values the test logged out of. An open page may go on sending one until an answer
+     * replaces it.
+     *
+     * @var array<string, array<string, true>>
+     */
+    private array $revoked = [];
+
+    /**
      * Forgets what the previous test's jar sent.
      */
     public function reset(): void
     {
-        $this->sent = [];
+        $this->sent = $this->issued = $this->revoked = [];
     }
 
     /**
@@ -41,6 +62,15 @@ final class BrowserCookies
     {
         $cookies = $browser;
         $freshContext = $browser === [];
+
+        foreach (array_keys($this->sent) as $name) {
+            if ($jar->getCookieByName($name) === null) {
+                $this->revoked[$name] = [...$this->revoked[$name] ?? [], ...$this->issued[$name], $browser[$name] ?? '' => true];
+                unset($this->sent[$name], $this->issued[$name]);
+            }
+        }
+
+        $cookies = array_filter($cookies, fn (string $value, string $name): bool => ! isset($this->revoked[$name][$value]), ARRAY_FILTER_USE_BOTH);
 
         foreach ($jar->toArray() as $cookie) {
             $setCookie = new SetCookie($cookie);
@@ -58,10 +88,38 @@ final class BrowserCookies
                 $cookies[$name] = $value;
             }
 
-            $this->sent[$name] = $value;
+            $this->remember($name, $value);
         }
 
         return $cookies;
+    }
+
+    /**
+     * Keeps in the jar the cookie `$name` Rust's answer hands the browser, which already has it.
+     *
+     * @return bool whether the answer set it
+     */
+    public function follow(ResponseInterface $response, CookieJar $jar, string $name, string $domain): bool
+    {
+        foreach ($response->getHeader('Set-Cookie') as $header) {
+            $cookie = SetCookie::fromString($header);
+
+            if ($cookie->getName() === $name) {
+                $cookie->setDomain($domain);
+                $jar->setCookie($cookie);
+                $this->remember($name, (string) $cookie->getValue());
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function remember(string $name, string $value): void
+    {
+        $this->sent[$name] = $value;
+        $this->issued[$name][$value] = true;
     }
 
     /**

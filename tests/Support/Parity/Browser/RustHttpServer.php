@@ -113,7 +113,7 @@ final class RustHttpServer implements HttpServer
     {
         $this->start();
 
-        $this->proxy ??= new RustBrowserProxy($this->url(), (string) config('app.url'));
+        $this->proxy ??= new RustBrowserProxy($this->url(), (string) config('app.url'), (string) config('session.cookie'));
 
         config(['app.url' => $this->url()]);
 
@@ -165,6 +165,7 @@ final class RustHttpServer implements HttpServer
                 $target,
                 $request->getHeaders(),
                 $request->getBody()->buffer(),
+                fn () => TestSuite::getInstance()->test?->followBrowserSession(),
             );
         } catch (Throwable $e) {
             $this->lastThrowable = $e;

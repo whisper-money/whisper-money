@@ -99,12 +99,17 @@ pub struct BankingConnection {
     pub latest_sync_log: HasOne<Option<BankingSyncLog>>,
 }
 
+// @parity observer:App\Models\BankingConnection::saving
 impl Hooks for BankingConnection {
     async fn creating(draft: &mut Draft<Self>) -> laravel::Result<()> {
-        if draft.get(Self::status).is_some_and(|status| is_broken(*status))
-            && draft.get(Self::broken_at).copied().flatten().is_none()
-        {
-            draft.set(Self::broken_at, Some(laravel::now().timestamp()));
+        match draft.get(Self::status).copied() {
+            Some(status) if is_broken(status) => {
+                if draft.get(Self::broken_at).copied().flatten().is_none() {
+                    draft.set(Self::broken_at, Some(laravel::now().timestamp()));
+                }
+            }
+            Some(BankingConnectionStatus::Active) => draft.set(Self::broken_at, None),
+            _ => {}
         }
 
         concerns::fill_default_space(draft).await

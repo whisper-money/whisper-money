@@ -25,6 +25,14 @@ it('reads cargo test results in its human output and in libtest JSON alike', fun
         ->and($results->ids())->toHaveCount(3);
 })->with(['cargo-test.txt', 'cargo-test.json']);
 
+it('reads a should_panic test by its name, as libtest JSON gives it', function () {
+    $results = TestResults::fromCargo([__DIR__.'/../../Fixtures/Parity/Score/cargo-test-should-panic.txt']);
+
+    expect($results->ids())->toBe(['cursor::tests::it_requires_an_order', 'cursor::tests::it_refuses_a_gap'])
+        ->and($results->outcome('cursor::tests::it_requires_an_order'))->toBe(TestOutcome::Passed)
+        ->and($results->outcome('cursor::tests::it_refuses_a_gap'))->toBe(TestOutcome::Failed);
+});
+
 it('names the tests of rust/tests/ without the module of their file, and unit tests in full', function () {
     $results = TestResults::fromCargo([__DIR__.'/../../Fixtures/Parity/Score/cargo-test-binaries.txt']);
 

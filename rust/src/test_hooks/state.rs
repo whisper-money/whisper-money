@@ -12,11 +12,12 @@ use serde_json::Value;
 
 use crate::parity::CONFIG_KEYS;
 
-/// What a test changed on the server through the hooks: config overrides, the fakes it turned on
-/// and the outbound HTTP stubs. `/_test/reset` forgets all of it.
+/// What a test changed on the server through the hooks: config overrides, the pages it mounted, the
+/// fakes it turned on and the outbound HTTP stubs. `/_test/reset` forgets all of it.
 #[derive(Default)]
 pub struct TestState {
     config: Mutex<BTreeMap<String, Value>>,
+    pages: Mutex<BTreeMap<String, Value>>,
     fakes: Mutex<Fakes>,
 }
 
@@ -80,6 +81,15 @@ impl TestState {
         change
     }
 
+    /// The props of the page a test mounted at `/testing/<name>`, if it did.
+    pub fn page(&self, name: &str) -> Option<Value> {
+        lock(&self.pages).get(name).cloned()
+    }
+
+    pub fn mount_page(&self, name: String, props: Value) {
+        lock(&self.pages).insert(name, props);
+    }
+
     /// Starts recording these kinds instead of sending them, from scratch: faking a kind again
     /// forgets what it recorded, as a second `Mail::fake()` does in PHP.
     ///
@@ -112,9 +122,10 @@ impl TestState {
         lock(&self.fakes)
     }
 
-    /// Forgets the config overrides and turns every fake off, which sends for real again.
+    /// Forgets the config overrides and mounted pages, and turns every fake off, which sends for real again.
     pub fn clear(&self) {
         lock(&self.config).clear();
+        lock(&self.pages).clear();
         *self.fakes() = Fakes::default();
     }
 }
