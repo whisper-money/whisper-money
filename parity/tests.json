@@ -151,14 +151,12 @@
         "id": "tests/Browser/AchievementsTest.php::it announces a medal this browser has not been told about",
         "file": "tests/Browser/AchievementsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "needs-hook:config",
-            "no-hook:Storage::fake"
+            "needs-hook:config"
         ],
         "rust_port": null
     },
@@ -166,14 +164,12 @@
         "id": "tests/Browser/AchievementsTest.php::it asks for the uncategorized month, and stops asking once it is snoozed",
         "file": "tests/Browser/AchievementsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "needs-hook:config",
-            "no-hook:Storage::fake"
+            "needs-hook:config"
         ],
         "rust_port": null
     },
@@ -181,14 +177,12 @@
         "id": "tests/Browser/AchievementsTest.php::it names what was earned and the next rung, and keeps the rest to itself",
         "file": "tests/Browser/AchievementsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "needs-hook:config",
-            "no-hook:Storage::fake"
+            "needs-hook:config"
         ],
         "rust_port": null
     },
@@ -196,14 +190,12 @@
         "id": "tests/Browser/AchievementsTest.php::it shares a medal, with and without the amount on it",
         "file": "tests/Browser/AchievementsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "needs-hook:config",
-            "no-hook:Storage::fake"
+            "needs-hook:config"
         ],
         "rust_port": null
     },
@@ -316,10 +308,9 @@
         "id": "tests/Browser/AuthenticatedPagesSmokeTest.php::it opens every authenticated page",
         "file": "tests/Browser/AuthenticatedPagesSmokeTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -329,10 +320,9 @@
         "id": "tests/Browser/AuthenticatedPagesSmokeTest.php::it opens every authenticated page at phone width",
         "file": "tests/Browser/AuthenticatedPagesSmokeTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -342,10 +332,9 @@
         "id": "tests/Browser/AuthenticatedPagesSmokeTest.php::it opens the paywall for a reader without a plan",
         "file": "tests/Browser/AuthenticatedPagesSmokeTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -501,10 +490,9 @@
         "id": "tests/Browser/BackClosesOverlaysTest.php::it closes the notifications drawer before leaving the page",
         "file": "tests/Browser/BackClosesOverlaysTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -541,10 +529,9 @@
         "id": "tests/Browser/BackClosesOverlaysTest.php::it keeps the visit when a link in a closing dialog has been prefetched",
         "file": "tests/Browser/BackClosesOverlaysTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -594,10 +581,9 @@
         "id": "tests/Browser/BackClosesOverlaysTest.php::it keeps the visit when the notifications drawer closes and navigates",
         "file": "tests/Browser/BackClosesOverlaysTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config"
@@ -734,10 +720,9 @@
         "id": "tests/Browser/BankConnectionFlowTest.php::it connects a bank during onboarding and asks which accounts to keep",
         "file": "tests/Browser/BankConnectionFlowTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -747,10 +732,9 @@
         "id": "tests/Browser/BankConnectionFlowTest.php::it connects a bank from settings and maps accounts",
         "file": "tests/Browser/BankConnectionFlowTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -760,10 +744,9 @@
         "id": "tests/Browser/BankConnectionFlowTest.php::it reconnects an expired connection from settings",
         "file": "tests/Browser/BankConnectionFlowTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -773,10 +756,9 @@
         "id": "tests/Browser/BankConnectionFlowTest.php::it shows the connected confirmation when the session is lost on return",
         "file": "tests/Browser/BankConnectionFlowTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -786,10 +768,9 @@
         "id": "tests/Browser/BankConnectionsSettingsTest.php::it connects a broker with an API key from settings",
         "file": "tests/Browser/BankConnectionsSettingsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -799,10 +780,9 @@
         "id": "tests/Browser/BankConnectionsSettingsTest.php::it disconnects a bank and keeps its accounts as manual ones",
         "file": "tests/Browser/BankConnectionsSettingsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -812,10 +792,9 @@
         "id": "tests/Browser/BankConnectionsSettingsTest.php::it keeps the credentials dialog open when the provider rejects the new token",
         "file": "tests/Browser/BankConnectionsSettingsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -825,10 +804,9 @@
         "id": "tests/Browser/BankConnectionsSettingsTest.php::it offers no manual sync while the bank has told us to back off",
         "file": "tests/Browser/BankConnectionsSettingsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -838,10 +816,9 @@
         "id": "tests/Browser/BankConnectionsSettingsTest.php::it offers reconnect instead of sync on an expired connection",
         "file": "tests/Browser/BankConnectionsSettingsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -851,10 +828,9 @@
         "id": "tests/Browser/BankConnectionsSettingsTest.php::it only deletes the accounts once the confirmation text matches",
         "file": "tests/Browser/BankConnectionsSettingsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -864,10 +840,9 @@
         "id": "tests/Browser/BankConnectionsSettingsTest.php::it stops syncing one account of a connection and links it back",
         "file": "tests/Browser/BankConnectionsSettingsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -877,10 +852,9 @@
         "id": "tests/Browser/BankConnectionsSettingsTest.php::it syncs a connection on demand and shows the new last-synced time",
         "file": "tests/Browser/BankConnectionsSettingsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -890,10 +864,9 @@
         "id": "tests/Browser/BankConnectionsSettingsTest.php::it updates the API token of a broker connection whose credentials were rejected",
         "file": "tests/Browser/BankConnectionsSettingsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -903,10 +876,9 @@
         "id": "tests/Browser/BankConnectionsSettingsTest.php::it updates the key and the secret of an exchange connection",
         "file": "tests/Browser/BankConnectionsSettingsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -916,10 +888,9 @@
         "id": "tests/Browser/BankConnectionsSettingsTest.php::it warns that a consent is expiring soon and renews it from the notice",
         "file": "tests/Browser/BankConnectionsSettingsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -1797,14 +1768,12 @@
         "id": "tests/Browser/MonthlySummariesTest.php::it lists the months that were sent, newest first, and nothing that was not",
         "file": "tests/Browser/MonthlySummariesTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "needs-hook:config",
-            "no-hook:Storage::fake"
+            "needs-hook:config"
         ],
         "rust_port": null
     },
@@ -1812,14 +1781,12 @@
         "id": "tests/Browser/MonthlySummariesTest.php::it mints a public link, serves it to a stranger, and stops once it is revoked",
         "file": "tests/Browser/MonthlySummariesTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "needs-hook:config",
-            "no-hook:Storage::fake"
+            "needs-hook:config"
         ],
         "rust_port": null
     },
@@ -1827,14 +1794,12 @@
         "id": "tests/Browser/MonthlySummariesTest.php::it opens the share dialog on one of the month's cards",
         "file": "tests/Browser/MonthlySummariesTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "needs-hook:config",
-            "no-hook:Storage::fake"
+            "needs-hook:config"
         ],
         "rust_port": null
     },
@@ -1842,14 +1807,12 @@
         "id": "tests/Browser/MonthlySummariesTest.php::it prints the analysis when there is one, and no empty block when there is not",
         "file": "tests/Browser/MonthlySummariesTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "needs-hook:config",
-            "no-hook:Storage::fake"
+            "needs-hook:config"
         ],
         "rust_port": null
     },
@@ -1857,14 +1820,12 @@
         "id": "tests/Browser/MonthlySummariesTest.php::it puts the dashboard notice away for good",
         "file": "tests/Browser/MonthlySummariesTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "needs-hook:config",
-            "no-hook:Storage::fake"
+            "needs-hook:config"
         ],
         "rust_port": null
     },
@@ -1872,14 +1833,12 @@
         "id": "tests/Browser/MonthlySummariesTest.php::it reads one month back as the sentences it was sent with",
         "file": "tests/Browser/MonthlySummariesTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "needs-hook:config",
-            "no-hook:Storage::fake"
+            "needs-hook:config"
         ],
         "rust_port": null
     },
@@ -1887,14 +1846,12 @@
         "id": "tests/Browser/MonthlySummariesTest.php::it walks from the dashboard notice into the month and back to the history",
         "file": "tests/Browser/MonthlySummariesTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "needs-hook:config",
-            "no-hook:Storage::fake"
+            "needs-hook:config"
         ],
         "rust_port": null
     },
@@ -1957,10 +1914,9 @@
         "id": "tests/Browser/OnboardingBankPathScreenshotsTest.php::it captures the account chooser a bank comes back with",
         "file": "tests/Browser/OnboardingBankPathScreenshotsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -1970,10 +1926,9 @@
         "id": "tests/Browser/OnboardingBankPathScreenshotsTest.php::it captures the full country list behind the country control",
         "file": "tests/Browser/OnboardingBankPathScreenshotsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -1983,10 +1938,9 @@
         "id": "tests/Browser/OnboardingBankPathScreenshotsTest.php::it captures the stuck state, with a way out of it",
         "file": "tests/Browser/OnboardingBankPathScreenshotsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -1996,10 +1950,9 @@
         "id": "tests/Browser/OnboardingBankPathScreenshotsTest.php::it opens on the country list when the guess finds nothing connectable",
         "file": "tests/Browser/OnboardingBankPathScreenshotsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2009,10 +1962,9 @@
         "id": "tests/Browser/OnboardingBrokerPathScreenshotsTest.php::it captures the brokers sitting under the banks in the picker",
         "file": "tests/Browser/OnboardingBrokerPathScreenshotsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2022,10 +1974,9 @@
         "id": "tests/Browser/OnboardingBrokerPathScreenshotsTest.php::it captures the credential form, saying no transactions are coming",
         "file": "tests/Browser/OnboardingBrokerPathScreenshotsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2035,10 +1986,9 @@
         "id": "tests/Browser/OnboardingBrokerPathScreenshotsTest.php::it captures the list the hub opens on a pension or a broker",
         "file": "tests/Browser/OnboardingBrokerPathScreenshotsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2048,10 +1998,9 @@
         "id": "tests/Browser/OnboardingBrokerPathScreenshotsTest.php::it captures the one provider that does bring movements in",
         "file": "tests/Browser/OnboardingBrokerPathScreenshotsTest.php",
         "suite": "Browser",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
             "browser",
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],

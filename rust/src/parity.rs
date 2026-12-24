@@ -72,6 +72,7 @@ pub const CONFIG_KEYS: &[&str] = &[
     "mail.email_verification_enabled",
     "mail.report_recipients",
     "mcp.authorization_server",
+    "monthly_summary.node_binary",
     "services.discord.ai_cohort_webhook_url",
     "services.discord.webhook_url",
     "services.enablebanking.app_id",

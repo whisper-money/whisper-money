@@ -13,6 +13,7 @@ use App\Models\Budget;
 use App\Models\BudgetPeriod;
 use App\Models\Category;
 use App\Models\Label;
+use App\Models\MonthlySummary;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Ai\CategoryCatalog;
@@ -31,6 +32,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
@@ -493,10 +495,9 @@ function createAccountViaUI($page, string $displayName, string $bankName, string
 }
 
 /**
- * An EnableBankingProvider signing with a throwaway key, for tests that drive
- * the real provider against a faked HTTP layer.
+ * The path of a throwaway key to sign Enable Banking's requests with.
  */
-function enableBankingProviderForTest(): EnableBankingProvider
+function enableBankingTestKey(): string
 {
     // Generated once per process rather than committed: a working RSA key in a
     // public repo is a bad pattern to keep, and the signature is never verified
@@ -513,7 +514,39 @@ function enableBankingProviderForTest(): EnableBankingProvider
         file_put_contents($path, $privateKey);
     }
 
-    return new EnableBankingProvider('test-app-id', $path);
+    return $path;
+}
+
+/**
+ * An EnableBankingProvider signing with a throwaway key, for tests that drive
+ * the real provider against a faked HTTP layer.
+ */
+function enableBankingProviderForTest(): EnableBankingProvider
+{
+    return new EnableBankingProvider('test-app-id', enableBankingTestKey());
+}
+
+/**
+ * Has the share cards drawn as 1x1 PNGs, by PHP or by Rust, without starting Chromium.
+ */
+function fakeCardBrowser(): void
+{
+    config(['monthly_summary.node_binary' => base_path('tests/Support/bin/fake-card-browser')]);
+}
+
+/**
+ * Removes the cards of the readers a test made from the disks they were stored on. They are the
+ * app's real ones: Rust can't see a faked disk.
+ */
+function forgetStoredCards(): void
+{
+    foreach (MonthlySummary::query()->pluck('id') as $id) {
+        Storage::disk('public')->deleteDirectory("monthly-summaries/{$id}");
+    }
+
+    foreach (User::query()->pluck('id') as $id) {
+        Storage::disk('local')->deleteDirectory("achievements/v1/{$id}");
+    }
 }
 
 /**
