@@ -966,7 +966,7 @@ jobs:
             if [ "$STATUS" = 0 ] || [ "$STATUS" = 1 ]; then
               cat parity/SCORECARD.md
             else
-              printf '## Parity scorecard\n\n:warning: No scorecard for this commit: a job the `parity` check needs failed, see the run.\n'
+              printf '## Parity scorecard\n\n:warning: No scorecard for this commit: a report is missing or the `parity` job itself failed, see the errors on this page.\n'
             fi
             printf '\n<sub>[Run %s](%s), commit %s</sub>\n' "$GITHUB_RUN_ID" "$RUN_URL" "$HEAD_SHA"
           } >> "$GITHUB_STEP_SUMMARY"

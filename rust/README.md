@@ -943,7 +943,7 @@ branch, don't run it: the ratchet checks a stacked PR once it targets `v1.x`.
   (`parity:classify --check`: run `php artisan parity:classify` after any change to tests, test
   helpers or `parity/classification-overrides.json`, rebased on `v1.x`, since CI checks the merge
   result; it also sorts the overrides by test ID, which the check requires), or when the PR removes a test from the baseline without waiving it. When a job before
-  it broke and left a report missing, it fails without scoring, and the comment says so.
+  it broke and left a report missing, it fails without scoring, and the summary says so.
 
 To reproduce it locally, produce the same reports and run the check (`--help` lists every input):
 
