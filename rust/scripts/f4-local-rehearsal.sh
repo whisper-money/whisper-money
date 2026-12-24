@@ -16,6 +16,9 @@
 # - The env file is mounted as the app's `.env`, so it is read as PHP reads it. On top of it, the
 #   database is this one's, mail goes to the log, the queue workers and the scheduler are off, and
 #   the Stripe, bank, AI, mail provider, Discord and Sentry keys are blank.
+# - DB_QUEUE_PREFIX=rust- and CACHE_PREFIX=rust-cache-, as on every Rust container of the beta and
+#   the cutover (rust/README.md, "Cutover"): the copy brings PHP's jobs and cached values, and
+#   neither app can read the other's.
 # - Both containers sit on an internal Docker network: the server reaches nothing outside it,
 #   whatever the env file says. The browser that opens the URL is not covered: use an image built
 #   as below (no PostHog or Sentry keys baked in).
@@ -89,7 +92,8 @@ write_app_settings() {
             "APP_URL=$url" "SESSION_DOMAIN=" "SESSION_SECURE_COOKIE=false" \
             "MAIL_MAILER=log" "LOG_LEVEL=info" \
             "RUN_MIGRATIONS=true" "RUN_WORKERS=false" "RUN_SCHEDULER=false" \
-            "LOG_CHANNEL=stderr" "SESSION_DRIVER=database" "CACHE_STORE=database" "QUEUE_CONNECTION=database"
+            "LOG_CHANNEL=stderr" "SESSION_DRIVER=database" "CACHE_STORE=database" "QUEUE_CONNECTION=database" \
+            "DB_QUEUE_PREFIX=rust-" "CACHE_PREFIX=rust-cache-"
         for blank in DB_URL DATABASE_URL DB_WRITE_URL DB_READ_HOSTS PROD_DB_URL \
             STRIPE_KEY STRIPE_SECRET STRIPE_WEBHOOK_SECRET \
             ENABLEBANKING_APP_ID GEMINI_API_KEY OLLAMA_API_KEY OPENAI_COMPATIBLE_API_KEY TYPESAFE_API_KEY \
