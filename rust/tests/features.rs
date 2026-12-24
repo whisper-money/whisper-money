@@ -292,7 +292,7 @@ async fn rejects_a_feature_that_does_not_exist(app: Application) {
         .await
         .assert_failed()
         .assert_output_contains("Feature 'NoSuchFeature' not found.")
-        .assert_output_contains("Available features: Forecast, OnboardingGateCopy");
+        .assert_output_contains("Available features: AiConnectorNotice, Forecast, OnboardingGateCopy");
 }
 
 #[laravel::test(app = app_on_the_database)]

@@ -7925,6 +7925,319 @@
         "rust_port": "the_command_prints_the_pipeline_output_on_a_dry_run"
     },
     {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::dismissing it > it is closed to the demo account",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock",
+            "needs-hook:config"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::dismissing it > it puts it away for good",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the connection status > it asks for a session",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the connection status > it is connected by a personal token too, with no app to name",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the connection status > it is not connected until an assistant is",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the connection status > it names a connected app only when it is verified",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it compares a 31st with the whole of a shorter month",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it does not read a history that starts last month as a rise",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it does not read a second account added last month as a rise",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it does not read categorizing more as spending more",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it follows the dashboard's own rules for the figures",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks",
+            "needs-hook:Http::fake",
+            "needs-hook:clock",
+            "override: covered by another test: rust/tests/ai_connector_parity.rs; the recorded users have child categories, foreign currencies, shares, refunds, later movements and estimates"
+        ],
+        "rust_port": null,
+        "covered_by": "the_ai_connector_notice_answers_as_php_does"
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it leaves out a deleted category",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it names the month the current one is the highest since",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it needs the rise to matter next to everything spent",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it nets refunds, down to a negative month",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it only tells a clear rise",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it picks the first by id when two rose the same",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it reads the floors in the currency's own units",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it says nothing in the first week of the month",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it tells the category that rose most against the same days of last month",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::who sees it > it does not take an API connection or token for the connector",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::who sees it > it leaves out whoever has used or set up the connector",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::who sees it > it never shows it on a dashboard of the user's own",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::who sees it > it never shows it on the shared accounts",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock",
+            "needs-hook:config"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::who sees it > it offers it, with the URL to paste, to a user who never connected an assistant",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::who sees it > it sends no prop at all without the flag",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::who sees it > it waits while the dashboard has no real movement yet",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/AiConnector/AiConnectorNoticeTest.php::who sees it > it waits while the setup checklist is on screen",
+        "file": "tests/Feature/AiConnector/AiConnectorNoticeTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:clock"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/AiConsentSettingsTest.php::billing page reports current ai consent state",
         "file": "tests/Feature/AiConsentSettingsTest.php",
         "suite": "Feature",

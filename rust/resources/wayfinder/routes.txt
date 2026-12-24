@@ -158,6 +158,8 @@ POST /integration-requests/{integrationRequest:id}/vote integration-requests.vot
 DELETE /integration-requests/{integrationRequest:id}/vote integration-requests.vote.destroy App\Http\Controllers\IntegrationRequestController@removeVote
 GET|HEAD /dashboard dashboard App\Http\Controllers\DashboardController
 POST /dashboard/setup/dismiss dashboard.setup.dismiss App\Http\Controllers\DashboardSetupDismissalController
+GET|HEAD /dashboard/ai-connector/status dashboard.ai-connector.status App\Http\Controllers\AiConnectorNoticeController@status
+POST /dashboard/ai-connector/dismiss dashboard.ai-connector.dismiss App\Http\Controllers\AiConnectorNoticeController@dismiss
 POST /dashboards dashboards.store App\Http\Controllers\Dashboards\DashboardManagementController@store
 PATCH /dashboards/reorder dashboards.reorder App\Http\Controllers\Dashboards\DashboardManagementController@reorder
 PUT /dashboards/default dashboards.default.update App\Http\Controllers\Dashboards\DefaultDashboardController
