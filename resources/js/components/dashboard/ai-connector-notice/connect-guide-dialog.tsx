@@ -5,25 +5,13 @@ import {
     ConnectorAppPicker,
     customConnectorSteps,
 } from '@/components/ai-connector/connector-apps';
+import {
+    GuideDialog,
+    GuideStepNumber,
+} from '@/components/dashboard/guide-dialog';
 import { ProBadge } from '@/components/pro-badge';
 import { planTerms } from '@/components/subscription/plan-picker';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import {
-    Drawer,
-    DrawerContent,
-    DrawerDescription,
-    DrawerFooter,
-    DrawerHeader,
-    DrawerTitle,
-} from '@/components/ui/drawer';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { usePriceTierChoice } from '@/hooks/use-price-tier';
 import {
     type NoticeContext,
@@ -43,10 +31,17 @@ export interface ConnectedApp {
     app: ConnectorApp | null;
 }
 
-const APP_URLS: Record<ConnectorApp, string> = {
-    claude: 'https://claude.ai',
-    chatgpt: 'https://chatgpt.com/apps',
-    perplexity: 'https://www.perplexity.ai',
+/** Where each app is connected from, and where a new chat starts. */
+const APP_URLS: Record<ConnectorApp, { connect: string; ask: string }> = {
+    claude: { connect: 'https://claude.ai', ask: 'https://claude.ai' },
+    chatgpt: {
+        connect: 'https://chatgpt.com/plugins',
+        ask: 'https://chatgpt.com',
+    },
+    perplexity: {
+        connect: 'https://www.perplexity.ai',
+        ask: 'https://www.perplexity.ai',
+    },
 };
 
 interface Props {
@@ -77,24 +72,21 @@ export function ConnectGuideDialog({
     onUpgrade,
 }: Props) {
     const [app, setApp] = useState<ConnectorApp>('claude');
-    const [waiting, setWaiting] = useState(false);
+    // From the first app opened on, whichever tab shows: any of them counts,
+    // and a guide closed halfway asks again when it is back.
+    const [wait, setWait] = useState<'none' | 'waiting' | 'stopped'>('none');
 
     useAwaitConnection({
-        waiting: open && waiting && connected === null,
+        waiting: open && wait === 'waiting' && connected === null,
         onConnected,
-        onGiveUp: () => setWaiting(false),
+        onGiveUp: () => setWait('stopped'),
     });
-
-    const changeOpen = (next: boolean) => {
-        setWaiting(false);
-        onOpenChange(next);
-    };
 
     if (connected) {
         return (
-            <GuideShell
+            <GuideDialog
                 open={open}
-                onOpenChange={changeOpen}
+                onOpenChange={onOpenChange}
                 media={<ConnectedIcon />}
                 title={
                     connected.app
@@ -108,14 +100,14 @@ export function ConnectGuideDialog({
                     <>
                         <Button
                             variant="outline"
-                            className="h-11 md:h-9"
-                            onClick={() => changeOpen(false)}
+                            className="h-11 max-md:order-last md:ml-auto md:h-9"
+                            onClick={() => onOpenChange(false)}
                         >
                             {__('Close')}
                         </Button>
                         {connected.app && (
                             <OpenAppButton
-                                app={connected.app}
+                                href={APP_URLS[connected.app].ask}
                                 label={__('Ask in :app', {
                                     app: CONNECTOR_APP_NAMES[connected.app],
                                 })}
@@ -134,14 +126,14 @@ export function ConnectGuideDialog({
                         </li>
                     ))}
                 </ul>
-            </GuideShell>
+            </GuideDialog>
         );
     }
 
     return (
-        <GuideShell
+        <GuideDialog
             open={open}
-            onOpenChange={changeOpen}
+            onOpenChange={onOpenChange}
             title={__('Connect your AI to Whisper Money')}
             description={__(
                 'You only do this once. Then you ask from the AI app you already use.',
@@ -150,20 +142,20 @@ export function ConnectGuideDialog({
                 <>
                     <Button
                         variant="link"
-                        className="h-11 px-0 font-normal text-muted-foreground underline md:mr-auto md:h-9"
+                        className="h-11 px-0 font-normal text-muted-foreground underline max-md:order-last md:h-9"
                         onClick={onDismiss}
                     >
                         {__("Don't show again")}
                     </Button>
                     {context.has_plan ? (
                         <OpenAppButton
-                            app={app}
+                            href={APP_URLS[app].connect}
                             label={__('Open :app', {
                                 app: CONNECTOR_APP_NAMES[app],
                             })}
                             onClick={() => {
                                 trackNoticeAppChosen(context, app);
-                                setWaiting(true);
+                                setWait('waiting');
                             }}
                         />
                     ) : (
@@ -173,13 +165,7 @@ export function ConnectGuideDialog({
             }
         >
             {!context.has_plan && <StandardBox />}
-            <ConnectorAppPicker
-                value={app}
-                onChange={(next) => {
-                    setApp(next);
-                    setWaiting(false);
-                }}
-            />
+            <ConnectorAppPicker value={app} onChange={setApp} />
             <Steps steps={stepsFor(app, notice.oauth_url)} />
             <p className="flex items-start gap-2 text-sm md:hidden">
                 <Monitor className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -188,30 +174,45 @@ export function ConnectGuideDialog({
                 )}
             </p>
             <div role="status">
-                {waiting && (
+                {wait !== 'none' && (
                     <p className="rounded-lg bg-muted px-3.5 py-2.5 text-sm">
-                        {__('Waiting for you to approve the connection…')}
+                        {wait === 'waiting' ? (
+                            __('Waiting for you to approve the connection…')
+                        ) : (
+                            <>
+                                {__('Not connected yet.')}{' '}
+                                <button
+                                    type="button"
+                                    className="cursor-pointer font-medium underline underline-offset-4"
+                                    onClick={() => setWait('waiting')}
+                                >
+                                    {__('Check again')}
+                                </button>
+                            </>
+                        )}
                     </p>
                 )}
             </div>
             <p className="text-xs text-muted-foreground">
                 {__(
-                    'What you ask and the data it looks up are sent to that app. You can disconnect it whenever you want.',
+                    'What you ask and the data it looks up are sent to that app, which can also make changes you ask for. You can disconnect it whenever you want.',
                 )}
             </p>
-        </GuideShell>
+        </GuideDialog>
     );
 }
 
 /**
- * ChatGPT is taught through its app directory here, the short path, rather
+ * ChatGPT is taught through its plugin directory here, the short path, rather
  * than the developer mode the settings page explains.
  */
 function stepsFor(app: ConnectorApp, oauthUrl: string): ReactNode[] {
     if (app === 'chatgpt') {
         return [
-            __("Find Whisper Money in ChatGPT's app directory."),
-            __('Select it and connect it.'),
+            __(
+                'In ChatGPT, open Plugins in the sidebar and search for Whisper Money.',
+            ),
+            __('Select it, install it and connect it.'),
             approveStep(),
         ];
     }
@@ -224,12 +225,7 @@ function Steps({ steps }: { steps: ReactNode[] }) {
         <ol className="flex flex-col gap-3.5">
             {steps.map((step, index) => (
                 <li key={index} className="flex gap-3 text-sm">
-                    <span
-                        aria-hidden
-                        className="flex size-6.5 shrink-0 items-center justify-center rounded-full border text-xs font-medium"
-                    >
-                        {index + 1}
-                    </span>
+                    <GuideStepNumber number={index + 1} />
                     <div className="min-w-0 flex-1 pt-0.5">{step}</div>
                 </li>
             ))}
@@ -281,18 +277,18 @@ function UpgradeButton({ onClick }: { onClick: () => void }) {
 }
 
 function OpenAppButton({
-    app,
+    href,
     label,
     onClick,
 }: {
-    app: ConnectorApp;
+    href: string;
     label: string;
     onClick?: () => void;
 }) {
     return (
         <Button asChild className="h-11 md:h-9">
             <a
-                href={APP_URLS[app]}
+                href={href}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={onClick}
@@ -309,65 +305,5 @@ function ConnectedIcon() {
         <div className="flex size-10 items-center justify-center rounded-full bg-success/10">
             <Check className="size-5 text-success" aria-hidden />
         </div>
-    );
-}
-
-/** A dialog on a computer, a bottom drawer on a phone. */
-function GuideShell({
-    open,
-    onOpenChange,
-    media,
-    title,
-    description,
-    footer,
-    children,
-}: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    media?: ReactNode;
-    title: string;
-    description: string;
-    footer: ReactNode;
-    children: ReactNode;
-}) {
-    const isMobile = useIsMobile();
-
-    if (isMobile) {
-        return (
-            <Drawer open={open} onOpenChange={onOpenChange}>
-                <DrawerContent>
-                    {/* The header scrolls with the steps, so a short phone keeps the buttons in reach. */}
-                    <div className="overflow-y-auto">
-                        <DrawerHeader className="items-start gap-3 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
-                            {media}
-                            <DrawerTitle>{title}</DrawerTitle>
-                            <DrawerDescription>{description}</DrawerDescription>
-                        </DrawerHeader>
-                        <div className="flex flex-col gap-4 px-4 pb-4">
-                            {children}
-                        </div>
-                    </div>
-                    <DrawerFooter className="flex-col-reverse border-t">
-                        {footer}
-                    </DrawerFooter>
-                </DrawerContent>
-            </Drawer>
-        );
-    }
-
-    return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-150">
-                <DialogHeader className="gap-3">
-                    {media}
-                    <DialogTitle>{title}</DialogTitle>
-                    <DialogDescription>{description}</DialogDescription>
-                </DialogHeader>
-                {children}
-                <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
-                    {footer}
-                </div>
-            </DialogContent>
-        </Dialog>
     );
 }

@@ -34,7 +34,7 @@ export function customConnectorSteps(
 
     return {
         claude: [
-            __('Open Settings → Connectors in Claude Desktop.'),
+            __('In Claude, open Settings → Connectors.'),
             __('Click "Add" in the top right, then "Add custom connector".'),
             pasteUrlStep,
             approveStep(),

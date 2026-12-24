@@ -5,17 +5,20 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiConnectorNotice } from './ai-connector-notice';
 
-const { post, get, captureEvent, toast, props } = vi.hoisted(() => ({
-    post: vi.fn(),
-    get: vi.fn(),
-    captureEvent: vi.fn(),
-    toast: vi.fn(),
-    props: {
-        auth: { hasProPlan: true, user: { id: 'user-1' } },
-        pricing: null as unknown,
-        locale: 'en',
-    },
-}));
+const { post, get, replaceProp, captureEvent, toast, props } = vi.hoisted(
+    () => ({
+        replaceProp: vi.fn(),
+        post: vi.fn(),
+        get: vi.fn(),
+        captureEvent: vi.fn(),
+        toast: vi.fn(),
+        props: {
+            auth: { hasProPlan: true, user: { id: 'user-1' } },
+            pricing: null as unknown,
+            locale: 'en',
+        },
+    }),
+);
 
 vi.mock('sonner', () => ({ toast }));
 vi.mock('@/lib/posthog', () => ({ captureEvent }));
@@ -26,7 +29,7 @@ vi.mock('@/routes/dashboard/ai-connector', () => ({
     status: { url: () => '/status' },
 }));
 vi.mock('@inertiajs/react', () => ({
-    router: { visit: vi.fn(), on: vi.fn() },
+    router: { visit: vi.fn(), on: vi.fn(), replaceProp },
     useHttp: () => ({ post, get }),
     usePage: () => ({ props }),
 }));
@@ -70,6 +73,7 @@ describe('AiConnectorNotice', () => {
         localStorage.clear();
         props.auth.hasProPlan = true;
         props.pricing = pricingFixture;
+        post.mockResolvedValue(undefined);
         get.mockResolvedValue({ connected: false, app: null });
     });
 
@@ -98,13 +102,15 @@ describe('AiConnectorNotice', () => {
         expect(container.textContent).not.toMatch(/\d/);
     });
 
-    it('is put away for good from the card and from the guide', () => {
+    it('is put away for good from the card and from the guide', async () => {
         const { unmount } = renderNotice();
         click('Not interested');
 
         expect(post).toHaveBeenCalledWith('/dismiss');
-        expect(toast).toHaveBeenCalledOnce();
         expect(screen.queryByRole('region')).toBeNull();
+        await vi.waitFor(() => expect(toast).toHaveBeenCalledOnce());
+        // Or the browser's Back would restore it with the page's props.
+        expect(replaceProp).toHaveBeenCalledWith('aiConnectorNotice', null);
         unmount();
 
         renderNotice();
@@ -119,6 +125,16 @@ describe('AiConnectorNotice', () => {
         ).toEqual(['card', 'modal']);
     });
 
+    it('comes back, with no promise made, when the dismissal fails', async () => {
+        post.mockRejectedValue(new Error('offline'));
+        renderNotice();
+        click('Not interested');
+
+        await screen.findByRole('region');
+        expect(toast).not.toHaveBeenCalled();
+        expect(replaceProp).not.toHaveBeenCalled();
+    });
+
     it('stays after the guide is only closed', () => {
         renderNotice();
         click('See how to connect');
@@ -128,14 +144,14 @@ describe('AiConnectorNotice', () => {
         screen.getByText("You've spent €64 more on Restaurants this month");
     });
 
-    it('teaches the URL for Claude and the app directory for ChatGPT', () => {
+    it('teaches the URL for Claude and the plugin directory for ChatGPT', () => {
         renderNotice();
         click('See how to connect');
         screen.getByText('https://whisper.money/mcp/oauth');
 
         click('ChatGPT', 'radio');
 
-        screen.getByText("Find Whisper Money in ChatGPT's app directory.");
+        screen.getByText(/open Plugins in the sidebar and search/);
         expect(screen.queryByText(/developer mode/)).toBeNull();
         expect(
             screen.queryByText('https://whisper.money/mcp/oauth'),
@@ -154,6 +170,8 @@ describe('AiConnectorNotice', () => {
         await passSeconds(5);
         expect(get).toHaveBeenCalledTimes(1);
 
+        // Looking at another app's steps does not stop the wait.
+        click('Perplexity', 'radio');
         get.mockResolvedValue({ connected: true, app: 'ChatGPT' });
         await passSeconds(5);
 
@@ -187,10 +205,16 @@ describe('AiConnectorNotice', () => {
         expect(calls).toBeLessThanOrEqual(75);
         expect(screen.queryByText(/Waiting for you/)).toBeNull();
 
-        click('Open Claude', 'link');
+        click('Check again');
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
         await passSeconds(60);
         expect(get).toHaveBeenCalledTimes(calls);
+
+        // Back in the guide, it picks up the connection made meanwhile.
+        get.mockResolvedValue({ connected: true, app: 'Claude' });
+        click('See how to connect');
+        await passSeconds(5);
+        screen.getByText('Claude is connected');
         visibility.mockRestore();
     });
 

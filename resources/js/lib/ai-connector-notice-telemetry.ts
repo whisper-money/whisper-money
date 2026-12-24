@@ -1,6 +1,6 @@
 import { type ConnectorApp } from '@/components/ai-connector/connector-apps';
 import { captureEvent } from '@/lib/posthog';
-import { getStorage } from '@/lib/safe-storage';
+import { readStoredValue, writeStoredValue } from '@/lib/safe-storage';
 import { type User } from '@/types';
 
 /**
@@ -18,14 +18,13 @@ export function trackNoticeViewed(
     context: NoticeContext,
     userId: User['id'],
 ): void {
-    const storage = getStorage('local');
     const key = `ai-connector-notice-viewed:${userId}`;
 
-    if (storage?.getItem(key)) {
+    if (readStoredValue(key)) {
         return;
     }
 
-    storage?.setItem(key, '1');
+    writeStoredValue(key, '1');
     captureEvent('ai_connector_notice_viewed', { ...context });
 }
 

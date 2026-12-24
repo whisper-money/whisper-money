@@ -25,7 +25,7 @@ import {
 } from '@/types/dashboard';
 import { formatMonthName, previousYearMonth } from '@/utils/date';
 import { __ } from '@/utils/i18n';
-import { useHttp, usePage } from '@inertiajs/react';
+import { router, useHttp, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ConnectGuideDialog, type ConnectedApp } from './connect-guide-dialog';
@@ -38,7 +38,8 @@ import { SampleChat } from './sample-chat';
  * the user, so it goes on every device; connecting one does too.
  *
  * On its way out it goes the moment it is clicked, with the request sent on
- * its own: a visit would reload every deferred prop on the page.
+ * its own: a visit would reload every deferred prop on the page. The prop is
+ * cleared here instead, or the browser's Back would bring the notice with it.
  */
 export function AiConnectorNotice({
     notice,
@@ -61,12 +62,24 @@ export function AiConnectorNotice({
         setDismissed(true);
         setGuideOpen(false);
         trackNoticeDismissed(context, from);
-        post(dismiss.url());
-        toast(
-            __(
-                "You won't see this notice again. You'll find it in Settings → AI Connector.",
-            ),
-        );
+        post(dismiss.url())
+            .then(() => {
+                toast(
+                    __(
+                        "You won't see this notice again. You can connect your AI any time in Settings → AI Connector.",
+                    ),
+                );
+                clearNotice();
+            })
+            .catch(() => setDismissed(false));
+    };
+
+    const changeGuideOpen = (open: boolean) => {
+        setGuideOpen(open);
+
+        if (!open && connected) {
+            clearNotice();
+        }
     };
 
     const upgrade = (app: ConnectorApp) => {
@@ -99,7 +112,7 @@ export function AiConnectorNotice({
             )}
             <ConnectGuideDialog
                 open={guideOpen}
-                onOpenChange={setGuideOpen}
+                onOpenChange={changeGuideOpen}
                 notice={notice}
                 context={context}
                 connected={connected}
@@ -114,6 +127,10 @@ export function AiConnectorNotice({
             />
         </>
     );
+}
+
+function clearNotice(): void {
+    router.replaceProp('aiConnectorNotice', null);
 }
 
 function NoticeCard({
