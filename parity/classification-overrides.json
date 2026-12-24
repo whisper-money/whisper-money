@@ -1319,6 +1319,16 @@
         "reason": "ported to cargo test",
         "rust_port": "walks_forward_with_starting_after_through_ties_on_the_sort_key"
     },
+    "tests/Feature/Api/V1/OpenApiSpecTest.php::it documents both ways to authenticate": {
+        "class": "in-process",
+        "reason": "ported to cargo test on the spec Rust serves",
+        "rust_port": "the_spec_is_public_cacheable_and_on_the_app_url"
+    },
+    "tests/Feature/Api/V1/OpenApiSpecTest.php::it documents the scope, errors and rate-limit headers of every endpoint": {
+        "class": "in-process",
+        "reason": "ported to cargo test on the spec Rust serves",
+        "rust_port": "the_spec_is_public_cacheable_and_on_the_app_url"
+    },
     "tests/Feature/Api/V1/SavingsGoalsTest.php::list > it reads a page of goals in the same number of database queries however many it holds": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -1569,10 +1579,25 @@
         "reason": "ported to cargo test",
         "rust_port": "a_generated_rule_title_is_cut_to_fit_the_column"
     },
+    "tests/Feature/BalanceLookupTest.php::an account with only onboarding estimates has no movements to walk back through": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_has_no_movements_to_walk_back_with_only_estimates"
+    },
+    "tests/Feature/BalanceLookupTest.php::forAccounts accepts a Collection of account IDs": {
+        "class": "in-process",
+        "reason": "covered by another test: a slice is the only list of ids Rust takes; same balance, same day",
+        "covered_by": "balance_lookup_answers_for_each_of_several_accounts"
+    },
     "tests/Feature/BalanceLookupTest.php::forAccounts handles empty account list": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "balance_lookup_with_no_accounts_reads_nothing"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt does not read movements for an account seeded before the range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_never_reads_the_movements_of_an_account_seeded_before_the_range"
     },
     "tests/Feature/BalanceLookupTest.php::getBalanceAt does not walk a balance back through onboarding estimates": {
         "class": "in-process",
@@ -1589,10 +1614,20 @@
         "reason": "ported to cargo test",
         "rust_port": "balance_lookup_never_walks_a_balance_forward"
     },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt mixes seeded and walked-back accounts in one lookup": {
+        "class": "in-process",
+        "reason": "ported to cargo test; the query's dates are in only_the_movements_inside_the_range_are_read",
+        "rust_port": "balance_lookup_reads_only_the_movements_it_walks_back_through"
+    },
     "tests/Feature/BalanceLookupTest.php::getBalanceAt never walks a balance forward past its own date": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "balance_lookup_never_walks_a_balance_forward"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt prefers a balance already recorded before the day asked about": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_prefers_a_recorded_balance_to_a_walk_back"
     },
     "tests/Feature/BalanceLookupTest.php::getBalanceAt refuses to walk a balance back past the range start": {
         "class": "in-process",
@@ -1603,6 +1638,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "balance_lookup_repeats_a_later_balance_for_an_account_that_moved_before_the_range"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt reports a quiet stretch inside the history": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_repeats_the_balance_over_a_quiet_stretch"
     },
     "tests/Feature/BalanceLookupTest.php::getBalanceAt returns carry-forward balance from before range": {
         "class": "in-process",
@@ -1639,6 +1679,16 @@
         "reason": "ported to cargo test",
         "rust_port": "balance_lookup_walks_a_shared_account_back_through_its_scaled_days"
     },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt walks back through movements inside the range only": {
+        "class": "in-process",
+        "reason": "ported to cargo test; the balances and the single query are in balance_lookup_reads_only_the_movements_it_walks_back_through",
+        "rust_port": "services::balance_lookup::tests::only_the_movements_inside_the_range_are_read"
+    },
+    "tests/Feature/BalanceLookupTest.php::getBalanceAt works with multiple accounts": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_answers_for_each_of_several_accounts"
+    },
     "tests/Feature/BalanceLookupTest.php::getInvestedAmountAt carries forward from before range": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/balance_lookup.rs; carries invested amount from before the range",
@@ -1653,6 +1703,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "balance_lookup_seeds_the_invested_amount_with_the_latest_one_before_the_range"
+    },
+    "tests/Feature/BalanceLookupTest.php::getInvestedAmountAt returns null when no invested data exists": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "balance_lookup_answers_for_each_of_several_accounts"
     },
     "tests/Feature/BalanceLookupTest.php::getInvestedAmountAt scales a shared account and carries it over null days": {
         "class": "in-process",
@@ -2264,10 +2319,30 @@
         "reason": "covered by another test: rust/tests/billing_parity.rs; cancelling unpaid plans with subscriptions off",
         "covered_by": "billing_without_subscriptions_does_what_php_does"
     },
+    "tests/Feature/Cards/CardBrowserTest.php::it clears up the scratch files it wrote": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_scratch_files_of_a_card_are_cleared_up"
+    },
     "tests/Feature/Cards/CardBrowserTest.php::it draws nothing and asks for no browser when there are no pages": {
         "class": "in-process",
         "reason": "covered by another test: Second prepare() of a drawn month calls shoot([]); renders(&chromium)==1 fails if an empty batch started the browser",
         "covered_by": "an_already_drawn_card_is_left_alone"
+    },
+    "tests/Feature/Cards/CardBrowserTest.php::it leaves HOME alone when the one it has is writable": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "chromium_keeps_a_home_it_can_write_to"
+    },
+    "tests/Feature/Cards/CardBrowserTest.php::it moves HOME somewhere writable when it cannot be written to": {
+        "class": "in-process",
+        "reason": "ported to cargo test on the function that sets the home: the tests share one process, so none may change its HOME",
+        "rust_port": "services::browser::tests::home_moves_only_when_it_cannot_be_written_to"
+    },
+    "tests/Feature/Cards/CardBrowserTest.php::it says how many cards it could not draw": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_failed_render_says_how_many_cards_it_missed"
     },
     "tests/Feature/Cards/CardBrowserTest.php::it stores each page on the disk it was drawn for": {
         "class": "in-process",
@@ -4344,25 +4419,80 @@
         "reason": "ported to cargo test",
         "rust_port": "every_mermaid_block_of_the_documentation_names_a_diagram_that_is_drawn"
     },
+    "tests/Feature/DocumentationTreeTest.php::it does not publish a page that has no English file": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::documentation::tree::tests::a_page_without_an_english_file_is_not_published"
+    },
+    "tests/Feature/DocumentationTreeTest.php::it falls back to English when the language has no file of its own": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::documentation::tree::tests::a_page_without_a_file_in_the_language_is_the_english_one"
+    },
     "tests/Feature/DocumentationTreeTest.php::it flattens nested pages in reading order, so neighbours are neighbours": {
         "class": "in-process",
         "reason": "covered by another test: Asserts previous/next across parent, child, last child to next page, and no previous on the first page",
         "covered_by": "tests/Feature/DocumentationTest.php::it links each page to the pages either side of it, reading through its children"
+    },
+    "tests/Feature/DocumentationTreeTest.php::it gives every page that ships a slug of its own": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::documentation::tree::tests::every_page_that_ships_has_an_english_file_and_a_slug_of_its_own"
+    },
+    "tests/Feature/DocumentationTreeTest.php::it groups pages under the section that names them, in the language asked for": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::documentation::tree::tests::a_section_groups_its_pages_under_a_title_in_the_language_asked_for"
+    },
+    "tests/Feature/DocumentationTreeTest.php::it has a title and a description for every page that ships": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::documentation::tree::tests::every_page_that_ships_has_a_title_and_a_description"
+    },
+    "tests/Feature/DocumentationTreeTest.php::it has an English file for every page that ships": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::documentation::tree::tests::every_page_that_ships_has_an_english_file_and_a_slug_of_its_own"
+    },
+    "tests/Feature/DocumentationTreeTest.php::it ignores files that are not language-suffixed markdown": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::documentation::tree::tests::only_markdown_with_a_language_suffix_is_a_page"
     },
     "tests/Feature/DocumentationTreeTest.php::it keeps sections out of the slug, because a section only groups the sidebar": {
         "class": "in-process",
         "reason": "covered by another test: A page inside section 20-your-data is served and listed as 'transactions/import', with no section name or prefix",
         "covered_by": "tests/Feature/DocumentationTest.php::it serves a page nested under another page at a path of its own"
     },
+    "tests/Feature/DocumentationTreeTest.php::it names a section after its directory when it has no section file": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::documentation::tree::tests::a_section_without_a_section_file_is_named_after_its_directory"
+    },
+    "tests/Feature/DocumentationTreeTest.php::it nests the pages of a directory named after a page under that page": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::documentation::tree::tests::a_directory_named_after_a_page_holds_its_children"
+    },
     "tests/Feature/DocumentationTreeTest.php::it orders entries by their numeric prefix and keeps the prefix out of the slug": {
         "class": "in-process",
         "reason": "covered by another test: Neighbour titles follow prefix order (Credit cards before Bank connections, not alphabetical) and URLs carry no prefix",
         "covered_by": "tests/Feature/DocumentationTest.php::it links each page to the pages either side of it, reading through its children"
     },
+    "tests/Feature/DocumentationTreeTest.php::it reads a page from its file, and its title and description from the markdown": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::documentation::tree::tests::a_page_takes_its_title_and_description_from_the_markdown"
+    },
     "tests/Feature/DocumentationTreeTest.php::it serves the page in the requested language when there is a file for it": {
         "class": "in-process",
         "reason": "covered by another test: Same slug has document.title 'Importar desde otra app' for es and 'Import from another app' for en",
         "covered_by": "tests/Feature/DocumentationTest.php::it serves the full import pages in both languages, with Banktrack nested under the general one"
+    },
+    "tests/Feature/DocumentationTreeTest.php::it sorts entries without a prefix by name, after the ones that asked for a position": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::documentation::tree::tests::entries_without_a_prefix_go_by_name_after_the_ones_with_one"
     },
     "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php::a logged-out reader is asked to log in, not to sign up, and lands back on the flow": {
         "class": "in-process",
@@ -6091,6 +6221,36 @@
         "reason": "ported to cargo test",
         "rust_port": "the_command_skips_archived_budgets"
     },
+    "tests/Feature/HeaderAddTransactionTest.php::a big old import followed by recent manual entries counts as adding by hand": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_header_button_needs_a_quarter_of_the_last_month_typed_by_hand"
+    },
+    "tests/Feature/HeaderAddTransactionTest.php::a mostly imported last month does not count as adding by hand": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_header_button_needs_a_quarter_of_the_last_month_typed_by_hand"
+    },
+    "tests/Feature/HeaderAddTransactionTest.php::deleted manual entries do not count": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "deleted_transactions_and_other_readers_do_not_count_for_the_header_button"
+    },
+    "tests/Feature/HeaderAddTransactionTest.php::exactly a quarter of manual entries is enough": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_header_button_needs_a_quarter_of_the_last_month_typed_by_hand"
+    },
+    "tests/Feature/HeaderAddTransactionTest.php::no transactions in the window does not count as adding by hand": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_header_button_needs_a_quarter_of_the_last_month_typed_by_hand"
+    },
+    "tests/Feature/HeaderAddTransactionTest.php::other users transactions do not count": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "deleted_transactions_and_other_readers_do_not_count_for_the_header_button"
+    },
     "tests/Feature/IdorVulnerabilityTest.php::Transaction IDOR Protection > it cannot update transaction from another user": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -6775,6 +6935,16 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "an_account_balance_is_saldo_and_an_amount_importe_in_spanish"
+    },
+    "tests/Feature/LocalizedCopyTest.php::it names the name and email fields in the reader language": {
+        "class": "in-process",
+        "reason": "covered by another test: the refusals of /register in Spanish and French are compared with PHP's, whole",
+        "covered_by": "the_routes_refuse_in_the_language_php_does"
+    },
+    "tests/Feature/LocalizedCopyTest.php::it names the password field in the reader language": {
+        "class": "in-process",
+        "reason": "covered by another test: the refusals of /register in Spanish and French are compared with PHP's, whole",
+        "covered_by": "the_routes_refuse_in_the_language_php_does"
     },
     "tests/Feature/Mail/BankHealthAlertEmailTest.php::a provider-wide outage tells the reader to check Enable Banking first": {
         "class": "in-process",
@@ -11205,6 +11375,11 @@
         "reason": "ported to cargo test",
         "rust_port": "wise_auth_and_rate_limit_responses_stay_raw_so_the_sync_job_can_act_on_them"
     },
+    "tests/Feature/OutOfRangeDateValidationTest.php::it rejects a six-digit year from the MCP write tools": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_write_tools_refuse_a_six_digit_year"
+    },
     "tests/Feature/OverlongRecipientNameTest.php::it drops an ascii name that only crosses the limit once quoted by toString()": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/mail.rs; names of several scripts on both sides of the limit, in To, Cc and Bcc",
@@ -12070,6 +12245,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "set_locale_applies_a_supported_lang_query"
+    },
+    "tests/Feature/SetLocaleTest.php::it can write an amount in every region it offers": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "support::figures::tests::an_amount_can_be_written_in_every_region_offered"
     },
     "tests/Feature/SetLocaleTest.php::it detects the locale from the Accept-Language header": {
         "class": "in-process",
@@ -14531,6 +14711,16 @@
         "reason": "ported to cargo test",
         "rust_port": "services::loan_amortization::tests::a_loan_without_a_term_has_no_payment"
     },
+    "tests/Unit/Support/DatedSeriesTest.php::it agrees with a linear scan on a long series": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::balance_lookup::tests::a_long_series_reads_as_a_linear_scan_does"
+    },
+    "tests/Unit/Support/DatedSeriesTest.php::it exposes its first day and value": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::balance_lookup::tests::a_series_tells_its_first_day_and_value"
+    },
     "tests/Unit/Support/DatedSeriesTest.php::it is empty without days": {
         "class": "in-process",
         "reason": "covered by another test: An account with no balances reads 0 and has no history, which fails if an empty series yielded a first day or value",
@@ -14540,6 +14730,11 @@
         "class": "in-process",
         "reason": "covered by another test: balance_at proves before-all (none, read as 0), exact first, between, exact last and past-last; the other rows (no days, single day, year boundary) are the same lookup over Date order",
         "covered_by": "balance_lookup_reads_the_latest_balance_on_or_before_the_day"
+    },
+    "tests/Unit/Support/MoneyTest.php::it converts major units to the integer the database stores": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "support::money::tests::major_units_become_the_integer_the_database_stores"
     },
     "tests/Unit/Support/MoneyTest.php::it converts stored integers back to major units": {
         "class": "in-process",
@@ -14570,6 +14765,36 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "pricing::tests::a_lookup_key_tells_the_tier_and_the_plan"
+    },
+    "tests/Unit/Support/PriceTiersTest.php::it refuses a tier it does not declare": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "pricing::tests::a_tier_nobody_declares_is_refused"
+    },
+    "tests/Unit/Support/PricingRegionTest.php::it falls back to the currency when the timezone names no country": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "pricing::tests::the_currency_decides_when_the_timezone_names_no_country"
+    },
+    "tests/Unit/Support/PricingRegionTest.php::it keeps the rest of the Americas and the world out of the latam region": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "pricing::tests::the_rest_of_the_americas_and_the_world_are_not_latam"
+    },
+    "tests/Unit/Support/PricingRegionTest.php::it lists every timezone the rule places in Latin America and nothing else": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "support::timezone::tests::the_latam_timezones_are_the_american_ones_outside_the_north"
+    },
+    "tests/Unit/Support/PricingRegionTest.php::it places a Latin American timezone in the latam region whatever the currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "pricing::tests::a_latin_american_timezone_is_latam_whatever_the_currency"
+    },
+    "tests/Unit/Support/TimezoneCountryTest.php::a timezone resolves to the country it sits in": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "support::timezone::tests::it_places_a_timezone_in_its_country"
     },
     "tests/Unit/Support/VerifiedOAuthAppsTest.php::it does not verify a client that could send the code anywhere else": {
         "class": "in-process",

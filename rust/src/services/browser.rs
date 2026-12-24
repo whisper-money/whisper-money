@@ -2,6 +2,7 @@
 //! Chromium, the card photographs ([`super::cards`]) and `render_widget`
 //! ([`super::widgets::renderer`]).
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use laravel::prelude::*;
@@ -32,20 +33,25 @@ pub async fn run_script(
     // Absolute, as PHP's `base_path()` is: the runtime resolves a relative script as a module name.
     let script = laravel::config().app.base_path.join(script);
     let script = std::fs::canonicalize(&script).unwrap_or(script);
-    let mut process = Process::new([binary, script.to_string_lossy().into_owned(), argument.to_owned()])
+    let process = Process::new([binary, script.to_string_lossy().into_owned(), argument.to_owned()])
         .timeout(timeout_seconds.seconds());
 
-    if !home_is_writable() {
-        process = process.env("HOME", std::env::temp_dir().to_string_lossy().into_owned());
-    }
+    with_a_writable_home(process, std::env::var_os("HOME")).run().await
+}
 
-    process.run().await
+/// The process as it is when `home` can be written to, or else with its `$HOME` moved.
+fn with_a_writable_home(process: Process, home: Option<OsString>) -> Process {
+    if is_writable(home) {
+        process
+    } else {
+        process.env("HOME", std::env::temp_dir())
+    }
 }
 
 /// PHP's `is_writable($home)`, which asks whether *this* user may write there: the permission
 /// bits alone say yes to a home owned by somebody else.
-fn home_is_writable() -> bool {
-    let Some(home) = std::env::var_os("HOME").filter(|home| !home.is_empty()) else {
+fn is_writable(home: Option<OsString>) -> bool {
+    let Some(home) = home.filter(|home| !home.is_empty()) else {
         return false;
     };
     let probe = Path::new(&home).join(format!(".wm-write-probe-{}", laravel::str::uuid()));
@@ -66,5 +72,30 @@ pub struct Scratch(pub PathBuf);
 impl Drop for Scratch {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use laravel::process::{self, Process};
+    use laravel::testing::prelude::*;
+
+    use super::with_a_writable_home;
+
+    #[laravel::test(app = crate::testing::create)]
+    async fn home_moves_only_when_it_cannot_be_written_to(_app: Application) -> laravel::Result<()> {
+        let processes = process::fake();
+        let temp = std::env::temp_dir();
+
+        for home in [Some(temp.clone().into()), Some("/this/does/not/exist".into()), None] {
+            with_a_writable_home(Process::new(["bun"]), home).run().await?;
+        }
+
+        let ran = processes.ran();
+        assert_eq!(ran[0].env("HOME"), None);
+        assert_eq!(ran[1].env("HOME"), Some(temp.as_os_str()));
+        assert_eq!(ran[2].env("HOME"), Some(temp.as_os_str()));
+
+        Ok(())
     }
 }

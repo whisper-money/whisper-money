@@ -324,20 +324,180 @@ fn headline(id: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::Tree;
+    use std::path::{Path, PathBuf};
+
+    use super::super::LOCALES;
+    use super::{Node, Tree};
+
+    /// Documentation files written to disk, since the file layout is the navigation.
+    struct Fixture(PathBuf);
+
+    impl Fixture {
+        fn new(files: &[(&str, &str)]) -> Self {
+            let root = std::env::temp_dir().join(format!("documentation-tree-{}", laravel::str::uuid()));
+            for (path, contents) in files {
+                let path = root.join(path);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(path, contents).unwrap();
+            }
+
+            Self(root)
+        }
+
+        fn read(&self, locale: &str) -> Tree {
+            Tree::read(&self.0, locale)
+        }
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn slugs(tree: &Tree) -> Vec<&str> {
+        tree.pages().iter().map(|page| page.slug.as_str()).collect()
+    }
+
+    /// The pages this repository ships.
+    fn shipped(locale: &str) -> Tree {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../resources/docs/documentation");
+
+        Tree::read(&root, locale)
+    }
 
     #[test]
     fn hidden_files_and_directories_are_not_pages() {
-        let root = std::env::temp_dir().join(format!("documentation-tree-{}", std::process::id()));
-        std::fs::create_dir_all(root.join(".drafts")).unwrap();
-        std::fs::write(root.join("10-visible-en.md"), "# Visible\n").unwrap();
-        std::fs::write(root.join(".20-hidden-en.md"), "# Hidden\n").unwrap();
-        std::fs::write(root.join(".drafts/30-draft-en.md"), "# Draft\n").unwrap();
+        let files = Fixture::new(&[
+            ("10-visible-en.md", "# Visible\n"),
+            (".20-hidden-en.md", "# Hidden\n"),
+            (".drafts/30-draft-en.md", "# Draft\n"),
+        ]);
 
-        let tree = Tree::read(&root, "en");
-        let slugs: Vec<&str> = tree.pages().iter().map(|page| page.slug.as_str()).collect();
-        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(slugs(&files.read("en")), ["visible"]);
+    }
 
-        assert_eq!(slugs, ["visible"]);
+    #[test]
+    fn a_page_takes_its_title_and_description_from_the_markdown() {
+        let files = Fixture::new(&[(
+            "getting-started-en.md",
+            "# Getting started\n\nHow to begin.\n\n{{TOC}}\n\n## A section\n\nBody.\n",
+        )]);
+        let tree = files.read("en");
+        let page = tree.find("getting-started").expect("the page");
+
+        assert_eq!(page.title, "Getting started");
+        assert_eq!(page.description, "How to begin.");
+    }
+
+    #[test]
+    fn a_page_without_a_file_in_the_language_is_the_english_one() {
+        let files = Fixture::new(&[("accounts-en.md", "# Accounts\n")]);
+
+        assert_eq!(files.read("es").find("accounts").expect("the page").title, "Accounts");
+    }
+
+    #[test]
+    fn a_page_without_an_english_file_is_not_published() {
+        let files = Fixture::new(&[
+            ("accounts-en.md", "# Accounts\n"),
+            ("presupuestos-es.md", "# Presupuestos\n"),
+        ]);
+        let tree = files.read("es");
+
+        assert_eq!(slugs(&tree), ["accounts"]);
+        assert!(tree.find("presupuestos").is_none());
+    }
+
+    #[test]
+    fn a_section_groups_its_pages_under_a_title_in_the_language_asked_for() {
+        let files = Fixture::new(&[
+            ("your-data/section.md", "- en: Your data\n- es: Tus datos\n"),
+            ("your-data/accounts-en.md", "# Accounts\n"),
+        ]);
+
+        for (locale, title) in [("es", "Tus datos"), ("en", "Your data")] {
+            let tree = files.read(locale);
+            let [Node::Section(section)] = tree.nodes() else {
+                panic!("one section: {:?}", tree.nodes());
+            };
+            assert_eq!(section.id, "your-data");
+            assert_eq!(section.title, title);
+            assert!(matches!(&section.children[..], [Node::Page(page)] if page.slug == "accounts"));
+        }
+    }
+
+    #[test]
+    fn a_section_without_a_section_file_is_named_after_its_directory() {
+        let files = Fixture::new(&[("your-data/accounts-en.md", "# Accounts\n")]);
+
+        assert_eq!(files.read("en").nodes()[0].title(), "Your Data");
+    }
+
+    #[test]
+    fn a_directory_named_after_a_page_holds_its_children() {
+        let files = Fixture::new(&[
+            ("your-data/section.md", "- en: Your data\n"),
+            ("your-data/accounts-en.md", "# Accounts\n"),
+            ("your-data/accounts/account-types-en.md", "# Account types\n"),
+            ("your-data/accounts/account-types/savings-en.md", "# Savings\n"),
+        ]);
+        let tree = files.read("en");
+        let mut nodes = tree.nodes()[0].children();
+
+        for slug in ["accounts", "accounts/account-types", "accounts/account-types/savings"] {
+            let [Node::Page(page)] = nodes else {
+                panic!("only {slug}: {nodes:?}");
+            };
+            assert_eq!(page.slug, slug);
+            nodes = &page.children;
+        }
+    }
+
+    #[test]
+    fn entries_without_a_prefix_go_by_name_after_the_ones_with_one() {
+        let files = Fixture::new(&[
+            ("zebra-en.md", "# Zebra\n"),
+            ("apple-en.md", "# Apple\n"),
+            ("10-first-en.md", "# First\n"),
+        ]);
+
+        assert_eq!(slugs(&files.read("en")), ["first", "apple", "zebra"]);
+    }
+
+    #[test]
+    fn only_markdown_with_a_language_suffix_is_a_page() {
+        let files = Fixture::new(&[
+            ("accounts-en.md", "# Accounts\n"),
+            ("README.md", "# Not a page\n"),
+            ("notes.txt", "Not markdown."),
+        ]);
+
+        assert_eq!(slugs(&files.read("en")), ["accounts"]);
+    }
+
+    #[test]
+    fn every_page_that_ships_has_an_english_file_and_a_slug_of_its_own() {
+        let english = shipped("en");
+        let slugs_in_english = slugs(&english);
+        let mut unique = slugs_in_english.clone();
+        unique.sort_unstable();
+        unique.dedup();
+
+        assert!(!slugs_in_english.is_empty());
+        assert_eq!(unique.len(), slugs_in_english.len());
+        for (locale, _) in LOCALES {
+            assert_eq!(slugs(&shipped(locale)), slugs_in_english, "{locale}");
+        }
+    }
+
+    #[test]
+    fn every_page_that_ships_has_a_title_and_a_description() {
+        for (locale, _) in LOCALES {
+            for page in shipped(locale).pages() {
+                assert!(!page.title.is_empty(), "{locale}: {}", page.slug);
+                assert!(!page.description.is_empty(), "{locale}: {}", page.slug);
+            }
+        }
     }
 }

@@ -10809,9 +10809,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test on the spec Rust serves"
         ],
-        "rust_port": null
+        "rust_port": "the_spec_is_public_cacheable_and_on_the_app_url"
     },
     {
         "id": "tests/Feature/Api/V1/OpenApiSpecTest.php::it documents the scope, errors and rate-limit headers of every endpoint",
@@ -10819,9 +10820,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test on the spec Rust serves"
         ],
-        "rust_port": null
+        "rust_port": "the_spec_is_public_cacheable_and_on_the_app_url"
     },
     {
         "id": "tests/Feature/Api/V1/OpenApiSpecTest.php::it does not register the Scramble UI or its own spec route",
@@ -13717,9 +13719,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_has_no_movements_to_walk_back_with_only_estimates"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::forAccounts accepts a Collection of account IDs",
@@ -13727,9 +13730,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: a slice is the only list of ids Rust takes; same balance, same day"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "balance_lookup_answers_for_each_of_several_accounts"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::forAccounts handles empty account list",
@@ -13749,9 +13754,10 @@
         "class": "in-process",
         "reasons": [
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_never_reads_the_movements_of_an_account_seeded_before_the_range"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt does not walk a balance back through onboarding estimates",
@@ -13793,9 +13799,10 @@
         "class": "in-process",
         "reasons": [
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test; the query's dates are in only_the_movements_inside_the_range_are_read"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_reads_only_the_movements_it_walks_back_through"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt never walks a balance forward past its own date",
@@ -13814,9 +13821,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_prefers_a_recorded_balance_to_a_walk_back"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt refuses to walk a balance back past the range start",
@@ -13847,9 +13855,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_repeats_the_balance_over_a_quiet_stretch"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt returns carry-forward balance from before range",
@@ -13936,9 +13945,10 @@
         "class": "in-process",
         "reasons": [
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test; the balances and the single query are in balance_lookup_reads_only_the_movements_it_walks_back_through"
         ],
-        "rust_port": null
+        "rust_port": "services::balance_lookup::tests::only_the_movements_inside_the_range_are_read"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getBalanceAt works with multiple accounts",
@@ -13946,9 +13956,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_answers_for_each_of_several_accounts"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getInvestedAmountAt carries forward from before range",
@@ -13990,9 +14001,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "balance_lookup_answers_for_each_of_several_accounts"
     },
     {
         "id": "tests/Feature/BalanceLookupTest.php::getInvestedAmountAt scales a shared account and carries it over null days",
@@ -16178,9 +16190,10 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_scratch_files_of_a_card_are_cleared_up"
     },
     {
         "id": "tests/Feature/Cards/CardBrowserTest.php::it draws nothing and asks for no browser when there are no pages",
@@ -16204,9 +16217,10 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "chromium_keeps_a_home_it_can_write_to"
     },
     {
         "id": "tests/Feature/Cards/CardBrowserTest.php::it moves HOME somewhere writable when it cannot be written to",
@@ -16216,9 +16230,10 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test on the function that sets the home: the tests share one process, so none may change its HOME"
         ],
-        "rust_port": null
+        "rust_port": "services::browser::tests::home_moves_only_when_it_cannot_be_written_to"
     },
     {
         "id": "tests/Feature/Cards/CardBrowserTest.php::it says how many cards it could not draw",
@@ -16228,9 +16243,10 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_failed_render_says_how_many_cards_it_missed"
     },
     {
         "id": "tests/Feature/Cards/CardBrowserTest.php::it stores each page on the disk it was drawn for",
@@ -25074,9 +25090,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::documentation::tree::tests::a_page_without_an_english_file_is_not_published"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it falls back to English when the language has no file of its own",
@@ -25085,9 +25102,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::documentation::tree::tests::a_page_without_a_file_in_the_language_is_the_english_one"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it flattens nested pages in reading order, so neighbours are neighbours",
@@ -25108,9 +25126,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::documentation::tree::tests::every_page_that_ships_has_an_english_file_and_a_slug_of_its_own"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it groups pages under the section that names them, in the language asked for",
@@ -25119,9 +25138,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::documentation::tree::tests::a_section_groups_its_pages_under_a_title_in_the_language_asked_for"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it has a title and a description for every page that ships",
@@ -25129,9 +25149,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::documentation::tree::tests::every_page_that_ships_has_a_title_and_a_description"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it has an English file for every page that ships",
@@ -25139,9 +25160,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::documentation::tree::tests::every_page_that_ships_has_an_english_file_and_a_slug_of_its_own"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it ignores files that are not language-suffixed markdown",
@@ -25150,9 +25172,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::documentation::tree::tests::only_markdown_with_a_language_suffix_is_a_page"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it keeps sections out of the slug, because a section only groups the sidebar",
@@ -25174,9 +25197,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::documentation::tree::tests::a_section_without_a_section_file_is_named_after_its_directory"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it nests the pages of a directory named after a page under that page",
@@ -25185,9 +25209,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::documentation::tree::tests::a_directory_named_after_a_page_holds_its_children"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it orders entries by their numeric prefix and keeps the prefix out of the slug",
@@ -25209,9 +25234,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::documentation::tree::tests::a_page_takes_its_title_and_description_from_the_markdown"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it serves the page in the requested language when there is a file for it",
@@ -25233,9 +25259,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::documentation::tree::tests::entries_without_a_prefix_go_by_name_after_the_ones_with_one"
     },
     {
         "id": "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php::a logged-out reader is asked to log in, not to sign up, and lands back on the flow",
@@ -32446,9 +32473,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_header_button_needs_a_quarter_of_the_last_month_typed_by_hand"
     },
     {
         "id": "tests/Feature/HeaderAddTransactionTest.php::a flag the client cached as a guest is resolved again after login",
@@ -32464,9 +32492,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_header_button_needs_a_quarter_of_the_last_month_typed_by_hand"
     },
     {
         "id": "tests/Feature/HeaderAddTransactionTest.php::client-side visits that already hold the flag skip the query",
@@ -32482,9 +32511,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "deleted_transactions_and_other_readers_do_not_count_for_the_header_button"
     },
     {
         "id": "tests/Feature/HeaderAddTransactionTest.php::exactly a quarter of manual entries is enough",
@@ -32492,9 +32522,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_header_button_needs_a_quarter_of_the_last_month_typed_by_hand"
     },
     {
         "id": "tests/Feature/HeaderAddTransactionTest.php::guests never get the header button",
@@ -32510,9 +32541,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_header_button_needs_a_quarter_of_the_last_month_typed_by_hand"
     },
     {
         "id": "tests/Feature/HeaderAddTransactionTest.php::other users transactions do not count",
@@ -32520,9 +32552,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "deleted_transactions_and_other_readers_do_not_count_for_the_header_button"
     },
     {
         "id": "tests/Feature/HeaderAddTransactionTest.php::the header button flag is off for readers who only import",
@@ -35428,9 +35461,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the refusals of /register in Spanish and French are compared with PHP's, whole"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_routes_refuse_in_the_language_php_does"
     },
     {
         "id": "tests/Feature/LocalizedCopyTest.php::it names the password field in the reader language",
@@ -35438,9 +35473,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the refusals of /register in Spanish and French are compared with PHP's, whole"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_routes_refuse_in_the_language_php_does"
     },
     {
         "id": "tests/Feature/LoggingConfigTest.php::file log channels are created group-writable",
@@ -50114,9 +50151,10 @@
         "class": "in-process",
         "reasons": [
             "mcp-harness",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_write_tools_refuse_a_six_digit_year"
     },
     {
         "id": "tests/Feature/OutOfRangeDateValidationTest.php::it rejects a six-digit year when checking import rows for duplicates",
@@ -56064,9 +56102,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "support::figures::tests::an_amount_can_be_written_in_every_region_offered"
     },
     {
         "id": "tests/Feature/SetLocaleTest.php::it detects the locale from the Accept-Language header",
@@ -67912,9 +67951,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::balance_lookup::tests::a_long_series_reads_as_a_linear_scan_does"
     },
     {
         "id": "tests/Unit/Support/DatedSeriesTest.php::it exposes its first day and value",
@@ -67922,9 +67962,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::balance_lookup::tests::a_series_tells_its_first_day_and_value"
     },
     {
         "id": "tests/Unit/Support/DatedSeriesTest.php::it is empty without days",
@@ -67966,9 +68007,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "support::money::tests::major_units_become_the_integer_the_database_stores"
     },
     {
         "id": "tests/Unit/Support/MoneyTest.php::it converts stored integers back to major units",
@@ -68045,9 +68087,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "pricing::tests::a_tier_nobody_declares_is_refused"
     },
     {
         "id": "tests/Unit/Support/PricingRegionTest.php::it falls back to the currency when the timezone names no country",
@@ -68055,9 +68098,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "pricing::tests::the_currency_decides_when_the_timezone_names_no_country"
     },
     {
         "id": "tests/Unit/Support/PricingRegionTest.php::it keeps the rest of the Americas and the world out of the latam region",
@@ -68065,9 +68109,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "pricing::tests::the_rest_of_the_americas_and_the_world_are_not_latam"
     },
     {
         "id": "tests/Unit/Support/PricingRegionTest.php::it lists every timezone the rule places in Latin America and nothing else",
@@ -68075,9 +68120,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "support::timezone::tests::the_latam_timezones_are_the_american_ones_outside_the_north"
     },
     {
         "id": "tests/Unit/Support/PricingRegionTest.php::it places a Latin American timezone in the latam region whatever the currency",
@@ -68085,9 +68131,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "pricing::tests::a_latin_american_timezone_is_latam_whatever_the_currency"
     },
     {
         "id": "tests/Unit/Support/RustEncryptionTest.php::it decrypts a JSON list Rust encrypted as an encrypted:array column",
@@ -68135,9 +68182,10 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "support::timezone::tests::it_places_a_timezone_in_its_country"
     },
     {
         "id": "tests/Unit/Support/VerifiedOAuthAppsTest.php::it does not verify a client that could send the code anywhere else",

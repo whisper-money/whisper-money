@@ -329,6 +329,10 @@ fn plan_at(plan: &str, tier: &str) -> Value {
     })
 }
 
+/// # Panics
+///
+/// Panics on a tier nobody declares, as `PriceTiers::plansFor()` throws: a mistyped tier must not
+/// charge anyone the default price.
 fn tier_price(plan: &str, tier: &str) -> TierPrice {
     match (tier, plan) {
         (LATAM_TIER, "monthly") => TierPrice {
@@ -351,23 +355,79 @@ fn tier_price(plan: &str, tier: &str) -> TierPrice {
             original_price: Some(47.88),
             stripe_lookup_key: "whisper_pro_yearly",
         },
-        (_, "monthly") => TierPrice {
+        (DEFAULT_TIER, "monthly") => TierPrice {
             price: 8.99,
             original_price: None,
             stripe_lookup_key: "whisper_pro_monthly_high",
         },
-        _ => TierPrice {
+        (DEFAULT_TIER, _) => TierPrice {
             price: 53.94,
             original_price: Some(107.88),
             stripe_lookup_key: "whisper_pro_yearly_high",
         },
+        _ => panic!("Unknown price tier [{tier}]."),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{DEFAULT_TIER, LATAM_TIER, LOW_TIER, plan_of_lookup_key, plans, quote};
+    use super::{DEFAULT_TIER, LATAM_TIER, LOW_TIER, is_latam, lookup_key, plan_of_lookup_key, plans, quote};
     use serde_json::json;
+
+    #[test]
+    #[should_panic(expected = "Unknown price tier [hgih].")]
+    fn a_tier_nobody_declares_is_refused() {
+        let _ = lookup_key("monthly", "hgih");
+    }
+
+    #[test]
+    fn a_latin_american_timezone_is_latam_whatever_the_currency() {
+        for (timezone, currency) in [
+            ("America/Mexico_City", "MXN"),
+            ("America/Bogota", "USD"),
+            ("America/Guayaquil", "USD"),
+            ("America/Argentina/Buenos_Aires", "EUR"),
+            ("America/Sao_Paulo", "BRL"),
+            ("America/Manaus", "USD"),
+            ("America/Caracas", ""),
+            ("America/Buenos_Aires", "USD"),
+        ] {
+            assert!(is_latam(Some(timezone), currency), "{timezone} in {currency}");
+        }
+    }
+
+    #[test]
+    fn the_rest_of_the_americas_and_the_world_are_not_latam() {
+        for (timezone, currency) in [
+            ("America/New_York", "USD"),
+            ("America/Los_Angeles", "MXN"),
+            ("America/Toronto", "CAD"),
+            ("America/Nuuk", "DKK"),
+            ("America/Miquelon", "EUR"),
+            ("Atlantic/Bermuda", "USD"),
+            ("Europe/Madrid", "MXN"),
+            ("Europe/Madrid", "EUR"),
+        ] {
+            assert!(!is_latam(Some(timezone), currency), "{timezone} in {currency}");
+        }
+    }
+
+    #[test]
+    fn the_currency_decides_when_the_timezone_names_no_country() {
+        for (timezone, currency, latam) in [
+            (None, "COP", true),
+            (None, "BRL", true),
+            (None, "mxn", true),
+            (None, "EUR", false),
+            (None, "", false),
+            (Some(""), "CLP", true),
+            (Some("Not/AZone"), "ARS", true),
+            (Some("Not/AZone"), "USD", false),
+            (Some("UTC"), "PEN", true),
+        ] {
+            assert_eq!(is_latam(timezone, currency), latam, "{timezone:?} in {currency}");
+        }
+    }
 
     #[test]
     fn a_lookup_key_tells_the_tier_and_the_plan() {

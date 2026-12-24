@@ -229,6 +229,21 @@ fn round_half_even(value: f64, decimals: usize) -> (String, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::locale::FORMAT_LOCALES;
+
+    /// A region missing from the table would fall back to the plain format without a word.
+    #[test]
+    fn an_amount_can_be_written_in_every_region_offered() {
+        let unique: std::collections::HashSet<_> = FORMAT_LOCALES.iter().collect();
+        assert!(!unique.is_empty());
+        assert_eq!(unique.len(), FORMAT_LOCALES.len());
+
+        for region in FORMAT_LOCALES {
+            let entry = table().locales.get(*region).unwrap_or_else(|| panic!("{region}"));
+
+            assert!(entry.money.affixes.contains_key("EUR"), "{region}");
+        }
+    }
 
     #[test]
     fn amounts_read_as_each_region_writes_them() {

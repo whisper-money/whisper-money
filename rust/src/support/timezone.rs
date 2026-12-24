@@ -84,11 +84,31 @@ mod tests {
         assert_eq!(country_of("Asia/Kolkata"), Some("IN"));
         assert_eq!(country_of("Asia/Calcutta"), Some("IN"));
         assert_eq!(country_of("America/Bogota"), Some("CO"));
+        assert_eq!(country_of("Europe/Madrid"), Some("ES"));
+        assert_eq!(country_of("Atlantic/Canary"), Some("ES"));
+        assert_eq!(country_of("America/Mexico_City"), Some("MX"));
+        assert_eq!(country_of(""), None);
         assert_eq!(country_of("UTC"), None);
         assert_eq!(country_of("Not/AZone"), None);
         assert!(is_identifier("Asia/Calcutta"));
         assert!(!is_identifier("asia/calcutta"));
         assert!(!is_identifier("Not/AZone"));
+    }
+
+    /// The list in `pricing.rs` is written out by hand, so it is held to the rule PHP builds it with.
+    #[test]
+    fn the_latam_timezones_are_the_american_ones_outside_the_north() {
+        let by_the_rule: Vec<&str> = super::TIMEZONE_COUNTRIES
+            .iter()
+            .filter(|(timezone, country)| {
+                timezone.starts_with("America/")
+                    && country.is_some_and(|country| !["US", "CA", "GL", "PM", "BM"].contains(&country))
+            })
+            .map(|(timezone, _)| *timezone)
+            .collect();
+
+        assert_eq!(crate::pricing::latam_timezones(), by_the_rule);
+        assert!(crate::pricing::latam_timezones().contains(&"America/Bogota"));
     }
 
     /// What PHP 8.5's `new DateTimeZone($name)` accepts, and the UTC offset each zone has on

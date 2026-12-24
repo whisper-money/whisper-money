@@ -1,13 +1,18 @@
 //! A month's shareable cards: drawn ahead of the screen (`CardRenderTest.php`), served from the
 //! report and behind the public link (`SharedCardPageTest.php`).
 
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
 use app::enums::MonthlySummaryCard;
 use app::models::{MonthlySummary, Space, User};
+use app::services::cards;
 use app::services::monthly_summary::card::{self, DISK};
 use laravel::model::create;
+use laravel::process::{self, Invocation};
 use laravel::storage;
 use laravel::testing::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::support::chromium::{Drawn, chromium, renders};
 
@@ -35,6 +40,10 @@ fn drawn_html(drawn: &Drawn, path: &str) -> String {
         .find(|(drawn_path, _)| drawn_path == path)
         .map(|(_, html)| html.clone())
         .unwrap_or_else(|| panic!("{path} was not drawn"))
+}
+
+fn one_card() -> laravel::Result<cards::Page> {
+    cards::Page::new(DISK, "cards/one.png".to_owned(), "<p>one</p>", 1080, 1350)
 }
 
 fn card_url(summary: &MonthlySummary, kind: &str, format: &str, theme: &str) -> String {
@@ -145,6 +154,62 @@ async fn chromium_gets_a_writable_home(_app: Application) -> laravel::Result<()>
     let probe = home.join(format!(".wm-test-probe-{}", laravel::str::uuid()));
     assert!(std::fs::write(&probe, "").is_ok(), "{} is writable", home.display());
     let _ = std::fs::remove_file(probe);
+
+    Ok(())
+}
+
+/// Playwright looks for its browsers under `$HOME`, so one that works must not move.
+#[laravel::test]
+async fn chromium_keeps_a_home_it_can_write_to(_app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake(DISK)?;
+    let (chromium, _) = chromium();
+
+    cards::shoot(vec![one_card()?]).await?;
+
+    assert_eq!(chromium.ran()[0].env("HOME"), None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_scratch_files_of_a_card_are_cleared_up(_app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake(DISK)?;
+    let scratch: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
+    let seen = Arc::clone(&scratch);
+    let _chromium = process::fake().with("*", move |process: &Invocation| {
+        let manifest = PathBuf::from(process.arguments().last().expect("a manifest"));
+        let jobs: Value =
+            serde_json::from_str(&std::fs::read_to_string(&manifest).expect("the manifest")).expect("JSON");
+        let [html, png] = ["html", "png"].map(|file| PathBuf::from(jobs[0][file].as_str().expect("a path")));
+        assert!(html.is_file());
+        std::fs::write(&png, "png").expect("the PNG");
+        seen.lock().expect("the files").extend([manifest, html, png]);
+
+        process::result()
+    });
+
+    cards::shoot(vec![one_card()?]).await?;
+
+    let scratch = scratch.lock().expect("the files");
+    assert_eq!(scratch.len(), 3);
+    for file in scratch.iter() {
+        assert!(!file.exists(), "{}", file.display());
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_failed_render_says_how_many_cards_it_missed(_app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake(DISK)?;
+    let _chromium = process::fake().with("*", process::result().error_output("chromium died"));
+
+    let error = cards::shoot(vec![one_card()?]).await.expect_err("no picture");
+
+    assert_eq!(
+        error.to_string(),
+        "Card render failed for 1 of 1 card(s): chromium died"
+    );
 
     Ok(())
 }
