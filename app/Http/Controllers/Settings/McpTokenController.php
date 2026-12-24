@@ -90,8 +90,6 @@ class McpTokenController extends Controller
      */
     protected function managesToken(PersonalAccessToken $token): bool
     {
-        $abilities = $token->abilities ?? [];
-
-        return AccessTokenType::Mcp->matches($abilities) || in_array('*', $abilities, true);
+        return AccessTokenType::opensMcp($token->abilities ?? []);
     }
 }
