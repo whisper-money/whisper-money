@@ -3,6 +3,7 @@
 //! routes' portable tests run against this app from the PHP suite; these cover what they don't
 //! reach.
 
+use crate::support::logs::Logs;
 use app::enums::{SystemWidget, WidgetHeight, WidgetOrigin, WidgetWidth};
 use app::models::{Dashboard, DashboardWidget, User, WidgetDefinition};
 use app::services::dashboards::custom;
@@ -10,6 +11,7 @@ use app::services::widgets::definitions;
 use laravel::db;
 use laravel::model::create;
 use laravel::testing::prelude::*;
+use serde_json::json;
 
 async fn owner() -> laravel::Result<User> {
     create!(User::factory().onboarded() {}).await
@@ -120,6 +122,20 @@ async fn a_full_dashboard_takes_no_more_user_widgets(_app: Application) -> larav
     let refused = definitions::place(&dashboard, &widget, None).await?.expect_err("full");
 
     assert_eq!(refused.errors[0].path, "dashboard");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_dashboard_logs_where_it_was_created_from_and_never_its_name(_app: Application) -> laravel::Result<()> {
+    for (origin, source) in [(WidgetOrigin::Web, "web"), (WidgetOrigin::Mcp, "mcp")] {
+        let user = owner().await?;
+        let logs = Logs::capture();
+
+        custom::create(&user, "My secret plans", origin).await?;
+
+        assert_eq!(logs.infos("Custom dashboard created"), [json!({ "source": source })]);
+    }
 
     Ok(())
 }

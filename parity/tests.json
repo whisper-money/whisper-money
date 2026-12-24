@@ -23833,9 +23833,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_widget_read_logs_how_it_went_and_never_what_it_read"
     },
     {
         "id": "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::metrics > it logs how a widget was saved, never its name or code",
@@ -23845,9 +23846,10 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_saved_widget_logs_how_it_was_saved_and_never_its_name_or_code"
     },
     {
         "id": "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::metrics > it logs where a dashboard was created from, never its name",
@@ -23857,9 +23859,10 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_new_dashboard_logs_where_it_was_created_from_and_never_its_name"
     },
     {
         "id": "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::off the paid plan > it lets neither the web nor the agent create a dashboard or a widget",
