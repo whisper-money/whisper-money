@@ -81,6 +81,12 @@ export function ConnectGuideDialog({
     // and a guide closed halfway asks again when it is back.
     const [wait, setWait] = useState<'none' | 'waiting' | 'stopped'>('none');
 
+    // Opening an app, from the button or a step's link, starts the wait.
+    const openApp = () => {
+        trackNoticeAppChosen(context, app);
+        setWait('waiting');
+    };
+
     useAwaitConnection({
         waiting: open && wait === 'waiting' && connected === null,
         onConnected,
@@ -181,10 +187,7 @@ export function ConnectGuideDialog({
                             label={__('Open :app', {
                                 app: CONNECTOR_APP_NAMES[app],
                             })}
-                            onClick={() => {
-                                trackNoticeAppChosen(context, app);
-                                setWait('waiting');
-                            }}
+                            onClick={openApp}
                         />
                     ) : (
                         <UpgradeButton onClick={() => onUpgrade(app)} />
@@ -200,7 +203,13 @@ export function ConnectGuideDialog({
             </p>
             {!context.has_plan && <StandardBox />}
             <ConnectorAppPicker value={app} onChange={setApp} />
-            <Steps steps={stepsFor(app, notice.oauth_url)} />
+            <Steps
+                steps={stepsFor(
+                    app,
+                    notice.oauth_url,
+                    context.has_plan ? openApp : undefined,
+                )}
+            />
             <p className="text-xs text-muted-foreground">
                 {__(
                     'What you ask and the data it looks up are sent to that app, which can also make changes you ask for. You can disconnect it whenever you want.',
@@ -213,9 +222,14 @@ export function ConnectGuideDialog({
 /**
  * ChatGPT is taught through our own listing in its plugin directory, the short
  * path, rather than the developer mode the settings page explains. The first
- * step links the listing, so it works without the button too.
+ * step links the listing, so a free user, who has no button, can follow it;
+ * with the plan, following it starts the wait as the button does.
  */
-function stepsFor(app: ConnectorApp, oauthUrl: string): ReactNode[] {
+function stepsFor(
+    app: ConnectorApp,
+    oauthUrl: string,
+    onOpen?: () => void,
+): ReactNode[] {
     if (app === 'chatgpt') {
         return [
             <StepFilled
@@ -227,6 +241,7 @@ function stepsFor(app: ConnectorApp, oauthUrl: string): ReactNode[] {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="font-medium underline underline-offset-4"
+                            onClick={onOpen}
                         >
                             {__('the Whisper Money page')}
                         </a>

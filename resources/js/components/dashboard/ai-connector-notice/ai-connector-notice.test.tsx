@@ -167,6 +167,11 @@ describe('AiConnectorNotice', () => {
         expect(
             screen.queryByText('https://whisper.money/mcp/oauth'),
         ).toBeNull();
+
+        // Following the step's link waits as the button does.
+        click('the Whisper Money page', 'link');
+        screen.getByText('Waiting for you to approve the connection…');
+        expect(events()).toContain('ai_connector_notice_app_chosen');
     });
 
     it('waits for the connection and then names the app that connected', async () => {
