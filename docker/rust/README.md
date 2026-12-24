@@ -41,6 +41,15 @@ All of them log to the container's output (`docker logs`). To run a command:
 Mount the PHP app's storage volume at `/app/storage`: it holds the bank logos, the cards, the
 OAuth keys and the Enable Banking key when its path is under it.
 
+The OAuth keys: with `PASSPORT_PRIVATE_KEY` unset, the container copies PHP's pair from
+`/app/storage/keys/oauth-private.key` and `oauth-public.key` to `/app/storage` when both are there,
+so a token either app issues works on the other. It never writes to `/app/storage/keys`, which is
+PHP's, and may be mounted read-only: it doesn't change the owner of its files either, so they (the
+Enable Banking key too) must be readable by `www-data` (uid 33, as in PHP's image). Without that pair it
+keeps the one in `/app/storage`, or makes one. It copies at start only: after PHP first writes the
+pair, or a new one, redeploy the Rust apps. Once PHP is gone, put a new pair in `/app/storage/keys` by
+hand and redeploy: one made in the container's `/app/storage` is lost on the next deploy.
+
 ## Running a part of it
 
 These are `true` unless set to `false`; the container refuses to start with anything else.
@@ -123,6 +132,173 @@ and of `queue:work` keep the plain names. Without the variable, the names are PH
   `SESSION_COOKIE`.
 - The prefixes cover nothing else. The container also runs the scheduler and migrates the database
   when it starts: beside PHP, the scheduler has to be off, or every scheduled task runs twice.
+
+## Where background work runs
+
+While PHP serves `whisper.money`, two things can run on either backend, and move one at a time, in
+both directions: the **scheduler** and the **webhooks**. Production has three apps on one database
+and the same two host directories (`/app/storage/keys`, `/app/storage/app/public`):
+
+| App (Coolify) | What | Queue prefix |
+| --- | --- | --- |
+| `wm-web` (`ww00sswosco8w80k08c0occ8`) | PHP: `whisper.money`, its workers, and the scheduler unless switched | none |
+| `wm-beta` (`5nzgl3brejk3ncko2xspc3yp`) | Rust: `beta.whisper.money`, `RUN_SCHEDULER=false` always; its workers only while nothing is switched | `rust-` |
+| `wm-rust-worker` (`rkx0p2bqqqmnih4i1w7nmiwj`) | Rust: `APP_URL=https://whisper.money`, no domain, workers; the scheduler and the webhooks when switched | `rust-` |
+
+Set these again before each step that uses them: a deploy replaces the container, and during one
+`docker ps` lists two (wait until it lists one):
+
+```sh
+php=$(docker ps -q --filter name=ww00sswosco8w80k08c0occ8)
+beta=$(docker ps -q --filter name=5nzgl3brejk3ncko2xspc3yp)
+rust=$(docker ps -q --filter name=rkx0p2bqqqmnih4i1w7nmiwj)
+```
+
+### Before the first switch
+
+- PHP's image reads `RUN_SCHEDULER`: `docker exec $php grep -c RUN_SCHEDULER /etc/supervisor/conf.d/supervisord.conf`
+  prints `1` or more. With `0`, PHP's scheduler starts on every deploy whatever the variable says:
+  don't switch it.
+- The three containers sign with the same OAuth keys:
+  `docker exec <container> sha256sum /app/storage/oauth-public.key` prints the same hash on all three.
+  If a Rust one differs, `wm-web` hadn't written `/app/storage/keys/oauth-*.key` when it started:
+  redeploy it.
+- The Rust image is as new as PHP's production ([Cutover](../../rust/README.md#cutover), steps 1 and 2 of
+  "Beta host"), or a scheduled command `main` added since stops running.
+
+### What doesn't move
+
+- **Jobs stay with the backend that queued them.** A job is `serialize()`d PHP or JSON Rust, so neither
+  runs the other's. What `whisper.money`'s web queues runs on PHP's workers; what Rust's scheduler and
+  webhooks queue runs on the `rust-` workers. After a switch each side drains its own queue: **keep
+  the workers of both backends running**, in both directions.
+- **But not on the beta.** `wm-beta` reads the same `rust-` queues, and a job builds its links from the
+  `APP_URL` of the worker that runs it: the scheduler's mails would send production's users to
+  `beta.whisper.money`. While the scheduler or the webhooks are on Rust, `wm-beta` has
+  `RUN_WORKERS=false` (set it, redeploy it, before the switch); `wm-rust-worker` then also runs what the
+  beta queues, with `whisper.money` links. Put it back to `true` once both are on PHP again.
+- **The web stays where the domain is.** That includes the Enable Banking return
+  (`/open-banking/callback`, a browser redirect), the MCP connectors and `/oauth/token`, the one-click
+  unsubscribe POSTs and the newsletter open pixel: they arrive on the domain, and both apps answer
+  them alike.
+
+### Scheduler
+
+The owner is the one container with `RUN_SCHEDULER=true`: **never both**, or every task runs twice;
+none means nothing runs. The program is `scheduler` in both images. `supervisorctl` switches it now;
+the variable reaches the container only when Coolify redeploys it. Until both apps are redeployed, a
+restart brings back the old choice (two schedulers, or none): so finish with the redeploys.
+
+**Pick the slot.** A gap skips what falls in it, and while Coolify replaces a container the old and
+new one run side by side for a moment. The server's clock is UTC; Madrid is UTC+1 in winter, UTC+2 in
+summer. Keep away from:
+
+| When | What |
+| --- | --- |
+| `:00` of every hour | `budgets:generate-periods`, `savings-goals:generate-periods`, `forecast:refresh`, `email:monthly-summary` (3rd–10th of the month) |
+| 00:00, 06:00, 12:00, 18:00 UTC | `banking:sync` |
+| 04:00–05:00 Madrid | `demo:reset --press`, `--review`, `achievements:sweep`, `model:prune` |
+| 09:00–10:20 Madrid | the daily mails and reports, `banking:health --email` |
+| the 1st of the month, 00:00 UTC and 09:00–09:10 Madrid | `real-estate:apply-revaluation`, `loans:generate-balances`, the monthly reports |
+| the last day of the month, 18:00 UTC | `banking:cancel-free-enablebanking` |
+| Sunday 00:00 UTC | `banks:check-logos` |
+
+`newsletters:send-scheduled` runs every minute and claims each newsletter, so it can't send one twice.
+A good slot: `:15`–`:45` past an hour outside the rows above (11:15–11:45 Madrid, say). Leave
+yourself the whole slot: the redeploys go in it too.
+
+**PHP → Rust**
+
+1. `wm-beta` has `RUN_WORKERS=false` (above).
+2. In Coolify, `wm-web`: `RUN_SCHEDULER=false`; `wm-rust-worker`: `RUN_SCHEDULER=true`. Save both.
+3. `docker exec $php supervisorctl stop scheduler`, then `docker exec $php supervisorctl status scheduler`:
+   `STOPPED`. The stop waits for a running task, up to a minute: if it took that long, the task may go
+   on after it, so give it a few minutes before step 4.
+4. `docker exec $rust supervisorctl start scheduler`, then `status scheduler`: `RUNNING`.
+5. Still in the slot, redeploy `wm-rust-worker`, then `wm-web`. Afterwards `status scheduler` again on
+   both (with the variables set again): `RUNNING` on Rust, `STOPPED` on PHP.
+
+**Rust → PHP**: the same steps the other way round. `wm-rust-worker`: `RUN_SCHEDULER=false`, `wm-web`:
+`RUN_SCHEDULER=true`; `docker exec $rust supervisorctl stop scheduler` (`STOPPED`, as in step 3), then
+`docker exec $php supervisorctl start scheduler`; redeploy `wm-web` and `wm-rust-worker` in the slot.
+Once the webhooks are on PHP too, `wm-beta`: `RUN_WORKERS=true`, redeploy.
+
+Stop first, start second: a task may be skipped in the gap, never run twice. To run a skipped one, on
+the new owner: `docker exec -u www-data $rust whisper-money <command>` or
+`docker exec -u www-data $php php artisan <command>`.
+
+### Webhooks
+
+The calls a provider makes from its servers to `whisper.money`, in both route tables:
+
+- `POST /stripe/webhook`: Stripe (Cashier's route; `STRIPE_WEBHOOK_SECRET` checks it);
+- `POST /api/ses/feedback`: SES bounces and complaints through SNS (a signed URL, so `APP_KEY` and
+  `APP_URL` check it; `AWS_SES_TOPIC_ARN` checks the topic).
+
+`wm-rust-worker` has the variables a Rust container beside PHP needs ("Beside PHP, on its database"),
+with PHP's `APP_KEY`, `STRIPE_WEBHOOK_SECRET` and `AWS_SES_TOPIC_ARN`, and `APP_URL=https://whisper.money`:
+Rust answers `400` to any other host. The providers' settings don't change.
+
+Before switching, check that both sides would accept SNS's URL (SNS doesn't retry a `4xx`, so a
+rejected bounce is lost): `docker exec -u www-data $php php artisan ses:feedback-url | sha256sum` and
+`docker exec -u www-data $rust whisper-money ses:feedback-url | sha256sum` print the same hash.
+
+**PHP → Rust**: `wm-beta` has `RUN_WORKERS=false` (above). In Coolify, `wm-rust-worker` → Configuration
+→ General → Container Labels (untick "Readonly labels" if it's set), add this router after the labels
+Coolify generated, save and redeploy the worker in a slot of the scheduler's table, since a redeploy
+stops its workers too. The high priority makes Traefik pick it over `wm-web`'s `Host(whisper.money)`
+router for these two paths only.
+
+```text
+traefik.enable=true
+traefik.http.routers.wm-rust-webhooks.rule=Host(`whisper.money`) && (Path(`/stripe/webhook`) || Path(`/api/ses/feedback`))
+traefik.http.routers.wm-rust-webhooks.entrypoints=https
+traefik.http.routers.wm-rust-webhooks.tls=true
+traefik.http.routers.wm-rust-webhooks.tls.certresolver=letsencrypt
+traefik.http.routers.wm-rust-webhooks.priority=1000
+traefik.http.routers.wm-rust-webhooks.service=wm-rust-webhooks
+traefik.http.services.wm-rust-webhooks.loadbalancer.server.port=80
+```
+
+A deploy of `wm-web` doesn't touch the route.
+
+**Rust → PHP**: remove those labels, save and redeploy the worker. With no router left, Traefik sends
+the paths back to `wm-web`.
+
+**Which side answers**: an unsigned POST gets `403` from both, and only PHP's nginx adds a `Server`
+header:
+
+```sh
+curl -s -o /dev/null -D - -X POST https://whisper.money/stripe/webhook | grep -i '^server:'
+curl -s -o /dev/null -D - -X POST https://whisper.money/api/ses/feedback | grep -i '^server:'
+```
+
+`server: nginx…` means PHP; nothing means Rust. Then, in Stripe, Developers → Webhooks → the endpoint
+→ Event deliveries: the next live events answer `200`. Stripe retries a failed delivery for days; SNS
+only for a minute or so.
+
+### Checking a side after a switch
+
+- `docker exec <container> supervisorctl status`: `scheduler` `RUNNING` on the owner only; the workers
+  `RUNNING` on `wm-web` and `wm-rust-worker` (and on `wm-beta` only while nothing is switched).
+- Rust's queue drains: `SELECT queue, COUNT(*) FROM jobs WHERE queue LIKE 'rust-%' GROUP BY queue`,
+  and `SELECT COUNT(*) FROM failed_jobs WHERE queue LIKE 'rust-%'` doesn't grow
+  (`docker exec -u www-data $rust whisper-money queue:failed` lists them). PHP's are the rows without
+  the prefix.
+- After the next `banking:sync`, `SELECT MAX(last_synced_at) FROM banking_connections` moves.
+- Sentry, environment `rust-worker`, for the worker's errors (`beta` for the beta's).
+
+### Overlap
+
+PHP and Rust share no cache (`CACHE_PREFIX`), so no lock and no "already done" mark kept there:
+
+- A "sync now" on PHP's web can run with Rust's scheduled `banking:sync` of the same connection, and
+  the reverse. The import's deduplication drops the transactions both fetch; the extra access can use
+  up one of the four a day some banks allow, and a later sync of that connection gets a `429`.
+- `banking:health --email` remembers in the cache which banks it reported: the first run after a
+  switch reports them again.
+- A Stripe event one side handled and Stripe retried on the other can send its mail or Discord post
+  twice.
 
 ## At the cutover
 
