@@ -29,12 +29,12 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 <!-- parity-progress:start -->
 <!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json, parity/baseline.json and parity/out-of-scope.json: don't edit it by hand. -->
 
-**`▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 98.2 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
+**`▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 99.1 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
 
 | Measure | Progress | What it counts |
 | --- | --- | --- |
-| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░` 96.4 % | 5,520 of the 5,727 tests in scope (`parity/tests.json`) are in the baseline: 2,769 pass against Rust, 1,850 are ported to `cargo test`, 901 are covered by a cross-check or another test |
-| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | 1,169 done, 0 partial and 0 missing of the 1,169 items in scope (`parity/inventory.json`; partial counts half) |
+| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 98.2 % | 5,652 of the 5,755 tests in scope (`parity/tests.json`) are in the baseline: 2,796 pass against Rust, 1,952 are ported to `cargo test`, 904 are covered by a cross-check or another test |
+| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | 1,172 done, 0 partial and 0 missing of the 1,172 items in scope (`parity/inventory.json`; partial counts half) |
 | Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
 | Out of scope | not counted | 370 tests and 20 inventory items that go away with PHP or run once before the cutover, listed with a reason in `parity/out-of-scope.json` |
 
@@ -47,7 +47,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | config | 138 | 138 | 0 | 0 | 100.0 % |
 | enum | 85 | 85 | 0 | 0 | 100.0 % |
 | event | 3 | 3 | 0 | 0 | 100.0 % |
-| feature | 2 | 2 | 0 | 0 | 100.0 % |
+| feature | 3 | 3 | 0 | 0 | 100.0 % |
 | form-request | 150 | 150 | 0 | 0 | 100.0 % |
 | inertia | 59 | 59 | 0 | 0 | 100.0 % |
 | job | 46 | 46 | 0 | 0 | 100.0 % |
@@ -58,7 +58,7 @@ The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](htt
 | notification | 6 | 6 | 0 | 0 | 100.0 % |
 | observer | 9 | 9 | 0 | 0 | 100.0 % |
 | policy | 21 | 21 | 0 | 0 | 100.0 % |
-| route | 395 | 395 | 0 | 0 | 100.0 % |
+| route | 397 | 397 | 0 | 0 | 100.0 % |
 | schedule | 29 | 29 | 0 | 0 | 100.0 % |
 
 </details>
