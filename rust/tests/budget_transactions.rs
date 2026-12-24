@@ -1287,8 +1287,12 @@ async fn a_batch_announces_the_periods_each_transaction_newly_joined(app: Applic
         spend(&owner, Some(&groceries), day, -1_000).await?,
     );
     create!(BudgetTransaction::factory() { transaction_id: half_assigned.id, budget_period_id: first.id }).await?;
+    // PHP's transaction has no user at all, which the column doesn't allow. One whose owner was deleted
+    // is the nearest: Rust skips it on purpose, where PHP would fail the batch on it.
     let mut gone = an_owner(&app).await?;
-    let unowned = spend(&gone, Some(&groceries), day, -1_000).await?;
+    let theirs = category(&gone, CategoryType::Expense).await?;
+    announcing(&gone, &theirs).await?;
+    let unowned = spend(&gone, Some(&theirs), day, -1_000).await?;
     update!(gone.user {
         deleted_at: Some(laravel::now().timestamp())
     })
@@ -1313,6 +1317,7 @@ async fn a_batch_announces_the_periods_each_transaction_newly_joined(app: Applic
         .assign_transactions(vec![half_assigned], true)
         .await?;
     let still_flagged = BudgetPeriod::query()
+        .filter(BudgetPeriod::id.is_in([first.id, second.id]))
         .filter(BudgetPeriod::close_to_limit_notified.eq(true))
         .count()
         .await?;
@@ -1346,10 +1351,13 @@ async fn a_notification_failing_for_one_transaction_lets_the_others_go_out(app: 
     let groceries = category(&owner, CategoryType::Expense).await?;
     let period = announcing(&owner, &groceries).await?;
     let day = date(2026, 10, 13);
-    let (failing, other) = (
+    // The batch notifies in ID order, and IDs made in the same millisecond sort at random.
+    let mut pair = [
         spend(&owner, Some(&groceries), day, -1_000).await?,
         spend(&owner, Some(&groceries), day, -1_000).await?,
-    );
+    ];
+    pair.sort_by_key(|transaction| transaction.id);
+    let [failing, other] = pair;
     // The first email to be sent asks whether its address is suppressed, and finds the server down.
     let asked = AtomicUsize::new(0);
     db::manager().before_executing(move |query| {
@@ -1371,6 +1379,7 @@ async fn a_notification_failing_for_one_transaction_lets_the_others_go_out(app: 
     assert_eq!(period_ids_of(&other).await?, [period.id]);
     let reported = logs.reported();
     assert_eq!(reported.len(), 1, "{reported:?}");
+    assert!(format!("{reported:?}").contains("Mail server down"), "{reported:?}");
 
     Ok(())
 }
