@@ -62,10 +62,34 @@ fn no_floors_at_all() -> Application {
     configured(3)
 }
 
-/// The answers PHP's fake gave, by body, in the order it gave them; and the requests PHP never got.
+/// A request's body with the categories offered to the model in one order, as neither backend orders
+/// them: MySQL returns them by the plan it picks. With its length, so that text the parsing would
+/// read the same (an escaped character, a space) still tells two bodies apart.
+fn settled(body: &str) -> (usize, String) {
+    let Ok(mut parsed) = serde_json::from_str::<Value>(body) else {
+        return (body.len(), body.to_owned());
+    };
+    if let Some(text) = parsed.pointer_mut("/input/0/content/0/text")
+        && let Some(Ok(mut prompt)) = text.as_str().map(serde_json::from_str::<Value>)
+    {
+        sort_categories(&mut prompt);
+        *text = prompt.to_string().into();
+    }
+
+    (body.len(), parsed.to_string())
+}
+
+fn sort_categories(value: &mut Value) {
+    if let Some(categories) = value.get_mut("categories").and_then(Value::as_array_mut) {
+        categories.sort_by_key(|category| category["id"].to_string());
+    }
+}
+
+/// The answers PHP's fake gave, by settled body, in the order it gave them; and the requests PHP
+/// never got.
 #[derive(Default)]
 struct Answers {
-    pending: HashMap<String, VecDeque<Value>>,
+    pending: HashMap<(usize, String), VecDeque<Value>>,
     unexpected: Vec<String>,
 }
 
@@ -142,7 +166,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
     let _http = http::fake().with("*", move |request: &Request| {
         let body = String::from_utf8_lossy(request.body()).into_owned();
         let mut answers = shared.lock().expect("the answers");
-        match answers.pending.get_mut(&body).and_then(VecDeque::pop_front) {
+        match answers.pending.get_mut(&settled(&body)).and_then(VecDeque::pop_front) {
             Some(response) => answer(&response),
             None => {
                 answers.unexpected.push(format!(
@@ -188,7 +212,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
                             tally.requests += 1;
                             answers
                                 .pending
-                                .entry(exchange["body"].as_str().expect("a body").to_owned())
+                                .entry(settled(exchange["body"].as_str().expect("a body")))
                                 .or_default()
                                 .push_back(exchange["response"].clone());
                         }
@@ -207,7 +231,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
                                 .mismatches
                                 .push(format!("{label}: Rust sent what PHP didn't: {sent}"));
                         }
-                        for (body, left) in &answers.pending {
+                        for ((_, body), left) in &answers.pending {
                             if !left.is_empty() {
                                 let body: String = body.chars().take(600).collect();
                                 tally
@@ -220,7 +244,10 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
                     run_state(&run).await?
                 }
             };
-            compared(&label, result, step["result"].clone(), &mut tally.mismatches);
+            let (mut rust, mut php) = (result, step["result"].clone());
+            sort_categories(&mut rust);
+            sort_categories(&mut php);
+            compared(&label, rust, php, &mut tally.mismatches);
         }
     }
 

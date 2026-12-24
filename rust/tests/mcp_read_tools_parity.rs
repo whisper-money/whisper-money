@@ -24,8 +24,9 @@ fn text<'a>(value: &'a Value, key: &str) -> &'a str {
 }
 
 /// The answer with what neither backend orders put in one order: the transactions of a day, a
-/// transaction's labels, the categories spent on and the labels tied on what was spent. MySQL returns those as it reads them, so of the
-/// last day of a full page each may show other rows, which are left out.
+/// transaction's labels, the categories spent on, the labels tied on what was spent and the budget
+/// periods that start on the same day. MySQL returns those as it reads them, so of the last day of a
+/// full page each may show other rows, which are left out.
 fn settled(text: &str, limit: &Value) -> Value {
     let Ok(mut answer) = serde_json::from_str::<Value>(text) else {
         return text.into();
@@ -50,6 +51,15 @@ fn settled(text: &str, limit: &Value) -> Value {
     if let Some(labels) = answer.get_mut("labels").and_then(Value::as_array_mut) {
         for tied in labels.chunk_by_mut(|one, next| one["amount"] == next["amount"]) {
             tied.sort_by_key(by("label_id"));
+        }
+    }
+    // Ordered by the day they start.
+    if let Some(budgets) = answer
+        .pointer_mut("/summary/current/budgets")
+        .and_then(Value::as_array_mut)
+    {
+        for tied in budgets.chunk_by_mut(|one, next| one["start_date"] == next["start_date"]) {
+            tied.sort_by_key(by("budget_period_id"));
         }
     }
     if let Some(categories) = answer.get_mut("categories").and_then(Value::as_array_mut) {
