@@ -61875,6 +61875,16 @@
         "covered_by": "the_next_charge_is_kept_and_a_fresh_one_replaces_it"
     },
     {
+        "id": "tests/Feature/SupervisorShutdownOrderTest.php::RUN_SCHEDULER decides whether the scheduler starts, and the workers always start",
+        "file": "tests/Feature/SupervisorShutdownOrderTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/SupervisorShutdownOrderTest.php::nginx and php-fpm stop gracefully",
         "file": "tests/Feature/SupervisorShutdownOrderTest.php",
         "suite": "Feature",
@@ -61886,6 +61896,16 @@
     },
     {
         "id": "tests/Feature/SupervisorShutdownOrderTest.php::nginx stops before php-fpm, and php-fpm before the stores it reads",
+        "file": "tests/Feature/SupervisorShutdownOrderTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/SupervisorShutdownOrderTest.php::the entrypoint always exports RUN_SCHEDULER, true by default",
         "file": "tests/Feature/SupervisorShutdownOrderTest.php",
         "suite": "Feature",
         "class": "in-process",

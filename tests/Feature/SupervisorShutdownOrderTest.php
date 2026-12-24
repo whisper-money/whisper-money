@@ -66,3 +66,18 @@ test('nginx stops before php-fpm, and php-fpm before the stores it reads', funct
         ->and(supervisorPriority($programs['php-fpm']))->toBeGreaterThan(supervisorPriority($programs['redis']))
         ->and(supervisorPriority($programs['php-fpm']))->toBeGreaterThan(supervisorPriority($programs['memcached']));
 });
+
+test('RUN_SCHEDULER decides whether the scheduler starts, and the workers always start', function () {
+    $programs = supervisorPrograms();
+
+    expect($programs['scheduler'])->toHaveKey('autostart', '%(ENV_RUN_SCHEDULER)s');
+
+    $programs->filter(fn (array $program, string $name): bool => Str::startsWith($name, 'queue-worker'))
+        ->whenEmpty(fn () => throw new RuntimeException('No queue workers found'))
+        ->each(fn (array $program, string $name) => expect($program)->toHaveKey('autostart', 'true', "{$name} must run whatever RUN_SCHEDULER says"));
+});
+
+test('the entrypoint always exports RUN_SCHEDULER, true by default', function () {
+    expect(File::get(base_path('docker/entrypoint.sh')))
+        ->toContain('export RUN_SCHEDULER="${RUN_SCHEDULER:-true}"');
+});
