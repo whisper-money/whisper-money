@@ -8,6 +8,19 @@ umask 0002
 
 echo "=== Whisper Money Container Startup ==="
 
+# Whether this container runs the scheduler. supervisord.conf reads it as the
+# scheduler's autostart, so it must always be exported. Only `true` and
+# `false`, so a typo can't leave two schedulers running (or none). The queue
+# workers run either way, so jobs already queued here still drain after a switch.
+export RUN_SCHEDULER="${RUN_SCHEDULER:-true}"
+case "$RUN_SCHEDULER" in
+    true | false) ;;
+    *)
+        echo "ERROR: RUN_SCHEDULER=$RUN_SCHEDULER must be true or false." >&2
+        exit 1
+        ;;
+esac
+
 # Ensure storage directories exist (volume may be empty on first deploy)
 echo "Ensuring storage directories exist..."
 mkdir -p /app/storage/app/public
@@ -83,13 +96,26 @@ echo "Running migrations..."
 php artisan migrate --force
 
 # Ensure Passport signing keys exist (OAuth for MCP connectors). Keys provided
-# via PASSPORT_PRIVATE_KEY/PASSPORT_PUBLIC_KEY env take precedence; otherwise
-# generate them into storage/ (a persisted volume) so issued tokens survive
-# restarts. NOTE: for a multi-instance deployment, provide the keys via env so
-# every instance validates tokens with the same key.
-if [ -z "$PASSPORT_PRIVATE_KEY" ] && [ ! -f /app/storage/oauth-private.key ]; then
-    echo "Generating Passport keys..."
-    php artisan passport:keys --force
+# via PASSPORT_PRIVATE_KEY/PASSPORT_PUBLIC_KEY env take precedence. Otherwise
+# the pair lives in storage/keys (the volume that survives deploys, shared with
+# the Rust backend) and is copied to storage/, where Passport reads it, so
+# issued access tokens survive deploys. The first boot without one generates it
+# and saves it there.
+keys_dir=/app/storage/keys
+if [ -z "$PASSPORT_PRIVATE_KEY" ]; then
+    mkdir -p "$keys_dir"
+    if [ -f "$keys_dir/oauth-private.key" ] && [ -f "$keys_dir/oauth-public.key" ]; then
+        echo "Using the Passport keys from $keys_dir..."
+        cp "$keys_dir/oauth-private.key" "$keys_dir/oauth-public.key" /app/storage/
+    else
+        # Installs that persist all of storage/ already have a pair there: keep it.
+        if [ ! -f /app/storage/oauth-private.key ] || [ ! -f /app/storage/oauth-public.key ]; then
+            echo "Generating Passport keys..."
+            php artisan passport:keys --force
+        fi
+        echo "Saving the Passport keys to $keys_dir..."
+        cp /app/storage/oauth-private.key /app/storage/oauth-public.key "$keys_dir/"
+    fi
 fi
 
 # Cache configuration
@@ -118,9 +144,13 @@ chmod 664 /app/storage/logs/laravel.log
 # Passport signing keys must stay private: the recursive chmod above widens them
 # to 775, but league/oauth2-server rejects any mode other than 600/660 and logs a
 # warning on every /oauth/authorize and /mcp/oauth request. Lock them back down.
-if [ -f /app/storage/oauth-private.key ]; then
-    chmod 600 /app/storage/oauth-private.key /app/storage/oauth-public.key
-fi
+# The copies in storage/keys get the same treatment.
+for key in /app/storage/oauth-private.key /app/storage/oauth-public.key "$keys_dir/oauth-private.key" "$keys_dir/oauth-public.key"; do
+    if [ -f "$key" ]; then
+        chown www-data:www-data "$key"
+        chmod 600 "$key"
+    fi
+done
 
 echo "=== Startup complete, launching services ==="
 
