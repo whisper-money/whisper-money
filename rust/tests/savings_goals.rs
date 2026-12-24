@@ -3,7 +3,7 @@
 //! and `SavingsGoalOwnerTimezoneTest.php`.
 
 use app::enums::{AccountType, CategoryType, MonthlyTargetType, SavingsGoalKind, SavingsGoalMonthStatus};
-use app::models::{Account, Category, ExchangeRate, SavingsGoal, SavingsGoalPeriod, Space, Transaction, User};
+use app::models::{Account, Category, ExchangeRate, Label, SavingsGoal, SavingsGoalPeriod, Space, Transaction, User};
 use app::services::savings_goals::periods::{self, Targets};
 use app::services::savings_goals::{self, GoalChanges, MonthlyTarget, NewGoal, monthly};
 use laravel::http::client;
@@ -477,6 +477,248 @@ async fn dashboard_sends_the_running_monthly_goals(app: Application) -> laravel:
             goals.len() == 1 && goals[0]["monthly"]["current"]["target"] == 30_000
         })
         .satisfies("monthlySavingsLastMonth", |last: Value| last.is_null());
+
+    Ok(())
+}
+
+/// The user's monthly goal made the way the app makes one, on the day the clock is at.
+async fn created_goal(
+    user: &mut User,
+    kind: MonthlyTargetType,
+    amount: Option<i64>,
+    rate: Option<&str>,
+) -> laravel::Result<SavingsGoal> {
+    let space = user.active_space().await?;
+    let rate = rate.map(str::parse).transpose()?;
+
+    savings_goals::create_from_input(user, &space, monthly_goal("Emergency fund", kind, amount, rate)).await
+}
+
+async fn thirty_thousand_a_month(user: &mut User) -> laravel::Result<SavingsGoal> {
+    created_goal(user, MonthlyTargetType::Amount, Some(30_000), None).await
+}
+
+async fn stats(goal: &SavingsGoal) -> laravel::Result<monthly::Monthly> {
+    let mut goal = SavingsGoal::find_or_fail(goal.id).await?;
+    goal.load(SavingsGoal::user).await?;
+
+    monthly::for_goal(&goal).await
+}
+
+/// A transfer into a savings account tagged with the goal's label: it counts as it stands.
+async fn contribution(goal: &SavingsGoal, amount: i64, day: Date) -> laravel::Result<()> {
+    let account = create!(Account::factory() {
+        user_id: goal.user_id,
+        r#type: AccountType::Savings,
+        currency_code: "EUR",
+    })
+    .await?;
+    let transaction = create!(Transaction::factory() {
+        user_id: goal.user_id,
+        account_id: account.id,
+        currency_code: "EUR",
+        amount,
+        transaction_date: day,
+    })
+    .await?;
+
+    transaction.attach_labels(goal.label_id).await
+}
+
+async fn income(user: &User, amount: i64, day: Date) -> laravel::Result<()> {
+    let checking = account(user, AccountType::Checking).await?;
+    let salary = create!(Category::factory() { user_id: user.id, r#type: CategoryType::Income }).await?;
+    create!(Transaction::factory() {
+        user_id: user.id,
+        account_id: checking.id,
+        category_id: Some(salary.id),
+        currency_code: "EUR",
+        amount,
+        transaction_date: day,
+    })
+    .await?;
+
+    Ok(())
+}
+
+async fn stored_month(goal: &SavingsGoal, month: Date) -> laravel::Result<SavingsGoalPeriod> {
+    SavingsGoalPeriod::query()
+        .filter(SavingsGoalPeriod::savings_goal_id.eq(goal.id) & SavingsGoalPeriod::month.eq(month))
+        .sole()
+        .await
+}
+
+fn month_of(stats: &monthly::Monthly, month: &str) -> monthly::MonthEntry {
+    let entry = stats.history.iter().find(|entry| entry.month == month);
+
+    entry.expect("the month").clone()
+}
+
+async fn generate_months(app: &Application, now: &str) -> laravel::Result<()> {
+    app.travel_to(now.parse::<Timestamp>()?);
+    app.command("savings-goals:generate-periods").await.assert_successful();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn monthly_goal_without_a_complete_month_of_income_follows_the_month_live_and_freezes_at_close(
+    app: Application,
+) -> laravel::Result<()> {
+    app.travel_to("2026-10-10T12:00:00Z".parse::<Timestamp>()?);
+    let mut user = savings_user().await?;
+    income(&user, 100_000, date(2026, 10, 2)).await?;
+    let goal = created_goal(&mut user, MonthlyTargetType::IncomeRate, None, Some("50")).await?;
+
+    let october = date(2026, 10, 1);
+    assert_eq!(stored_month(&goal, october).await?.resolved_target_amount, None);
+    let current = stats(&goal).await?.current.expect("a month in progress").entry;
+    assert_eq!((current.target, current.is_live_target), (50_000, true));
+
+    income(&user, 100_000, date(2026, 10, 30)).await?;
+    let current = stats(&goal).await?.current.expect("a month in progress").entry;
+    assert_eq!(current.target, 100_000);
+
+    generate_months(&app, "2026-11-01T03:00:00Z").await?;
+    let closed = stored_month(&goal, october).await?;
+    assert_eq!(closed.resolved_target_amount, Some(100_000));
+    assert!(closed.closed_at.is_some());
+
+    // Income booked into October after it closed no longer moves its target.
+    income(&user, 500_000, date(2026, 10, 31)).await?;
+    assert_eq!(month_of(&stats(&goal).await?, "2026-10").target, 100_000);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn monthly_goal_recalculates_a_closed_month_when_a_transaction_arrives_late(
+    app: Application,
+) -> laravel::Result<()> {
+    app.travel_to("2026-09-10T00:00:00Z".parse::<Timestamp>()?);
+    let goal = thirty_thousand_a_month(&mut savings_user().await?).await?;
+    contribution(&goal, 10_000, date(2026, 9, 3)).await?;
+    generate_months(&app, "2026-10-01T00:00:00Z").await?;
+    assert_eq!(
+        month_of(&stats(&goal).await?, "2026-09").status,
+        SavingsGoalMonthStatus::Missed
+    );
+
+    // A bank sync on 3 October brings in a transfer dated 29 September.
+    contribution(&goal, 20_000, date(2026, 9, 29)).await?;
+
+    let september = month_of(&stats(&goal).await?, "2026-09");
+    assert_eq!(september.saved, 30_000);
+    assert_eq!(september.status, SavingsGoalMonthStatus::Met);
+    assert_eq!(september.difference, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn monthly_goal_edits_only_change_the_month_in_progress(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-09-10T00:00:00Z".parse::<Timestamp>()?);
+    let mut user = savings_user().await?;
+    let goal = thirty_thousand_a_month(&mut user).await?;
+    generate_months(&app, "2026-10-10T00:00:00Z").await?;
+
+    app.patch(format!("/savings-goals/{}", goal.id))
+        .acting_as(&user)
+        .json(json!({
+            "name": "Rainy day",
+            "monthly_target_type": "amount",
+            "monthly_target_amount": 45_000,
+            "notify_on_month_end_reminder": false,
+        }))
+        .await
+        .assert_redirect_to(format!("http://localhost/savings-goals/{}", goal.id));
+
+    let edited = SavingsGoal::find_or_fail(goal.id).await?;
+    assert_eq!(edited.monthly_target_amount, Some(45_000));
+    assert!(!edited.notify_on_month_end_reminder);
+    let label = Label::find_or_fail(edited.label_id.expect("the goal's label")).await?;
+    assert_eq!(label.name, "Rainy day");
+    for (month, target) in [(date(2026, 9, 1), 30_000), (date(2026, 10, 1), 45_000)] {
+        assert_eq!(
+            stored_month(&goal, month).await?.resolved_target_amount,
+            Some(target),
+            "{month}"
+        );
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn monthly_goal_created_in_the_last_days_of_a_month_gets_that_month_as_a_partial_one(
+    app: Application,
+) -> laravel::Result<()> {
+    app.travel_to("2026-09-27T00:00:00Z".parse::<Timestamp>()?);
+    let goal = thirty_thousand_a_month(&mut savings_user().await?).await?;
+    contribution(&goal, 5_000, date(2026, 9, 28)).await?;
+
+    // The month in progress is partial from the start: saved, no verdict.
+    let current = stats(&goal).await?.current.expect("a month in progress").entry;
+    assert_eq!(current.status, SavingsGoalMonthStatus::Partial);
+
+    contribution(&goal, 30_000, date(2026, 10, 5)).await?;
+    generate_months(&app, "2026-11-02T00:00:00Z").await?;
+
+    let stats = stats(&goal).await?;
+    let months: Vec<_> = stats
+        .history
+        .iter()
+        .map(|entry| (entry.month.as_str(), entry.status))
+        .collect();
+    assert_eq!(
+        months,
+        [
+            ("2026-09", SavingsGoalMonthStatus::Partial),
+            ("2026-10", SavingsGoalMonthStatus::Met),
+            ("2026-11", SavingsGoalMonthStatus::InProgress),
+        ]
+    );
+    assert_eq!(stats.history[0].saved, 5_000);
+    assert_eq!((stats.months_met, stats.months_closed, stats.streak), (1, 1, 1));
+    assert_eq!((stats.cumulative_saved, stats.cumulative_target), (30_000, 30_000));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn monthly_goal_command_fills_every_missing_month_also_behind_one_an_edit_opened_early(
+    app: Application,
+) -> laravel::Result<()> {
+    app.travel_to("2026-07-10T00:00:00Z".parse::<Timestamp>()?);
+    let mut user = savings_user().await?;
+    let goal = thirty_thousand_a_month(&mut user).await?;
+
+    // The command is down through August and September; an edit on 2 October opens October first.
+    app.travel_to("2026-10-02T00:00:00Z".parse::<Timestamp>()?);
+    app.patch(format!("/savings-goals/{}", goal.id))
+        .acting_as(&user)
+        .json(json!({ "monthly_target_type": "amount", "monthly_target_amount": 40_000 }))
+        .await
+        .assert_redirect();
+    generate_months(&app, "2026-10-02T00:00:00Z").await?;
+
+    let months: Vec<(Date, bool)> = SavingsGoalPeriod::query()
+        .filter(SavingsGoalPeriod::savings_goal_id.eq(goal.id))
+        .order_by(SavingsGoalPeriod::month)
+        .get()
+        .await?
+        .iter()
+        .map(|period| (period.month, period.closed_at.is_some()))
+        .collect();
+    assert_eq!(
+        months,
+        [
+            (date(2026, 7, 1), true),
+            (date(2026, 8, 1), true),
+            (date(2026, 9, 1), true),
+            (date(2026, 10, 1), false),
+        ]
+    );
 
     Ok(())
 }

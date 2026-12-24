@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use app::enums::CategoryType;
 use app::jobs::ApplySingleAutomationRuleJob;
 use app::models::{
-    Account, AutomationRule, Category, CreditCardDetail, McpToolCall, PersonalAccessToken, SavingsGoal,
+    Account, AutomationRule, Category, CreditCardDetail, Label, McpToolCall, PersonalAccessToken, SavingsGoal,
     SavingsGoalPeriod, Transaction, User, WidgetDefinition,
 };
 use app::services::savings_goals::periods::{self, Targets};
@@ -341,4 +341,57 @@ fn the_plugin_bundles_both_skills_inside_its_directory() {
 
         assert!(text.contains(&format!("name: {skill}")), "{skill}");
     }
+}
+
+async fn press_account() -> laravel::Result<User> {
+    create!(User::factory().onboarded().subscribed("active") { email: "prensa@whisper.money", currency_code: "EUR" })
+        .await
+}
+
+#[laravel::test(app = with_subscriptions)]
+async fn the_press_account_reads_through_the_mcp(app: Application) -> laravel::Result<()> {
+    let result = call(&app, &press_account().await?, "list_spaces").await?;
+
+    assert_ne!(result["isError"], true, "{result}");
+
+    Ok(())
+}
+
+#[laravel::test(app = with_subscriptions)]
+async fn the_press_account_writes_through_the_mcp(app: Application) -> laravel::Result<()> {
+    let press = press_account().await?;
+
+    let result = call_with(
+        &app,
+        &press,
+        &["mcp:read", "mcp:write"],
+        json!({ "name": "create_label", "arguments": { "name": "Prensa", "color": "blue" } }),
+    )
+    .await?;
+
+    assert_ne!(result["isError"], true, "{result}");
+    let created = Label::query()
+        .filter(Label::user_id.eq(press.id) & Label::name.eq("Prensa"))
+        .count()
+        .await?;
+    assert_eq!(created, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_shared_accounts_get_a_wider_mcp_rate_limit(app: Application) -> laravel::Result<()> {
+    for (user, limit) in [(press_account().await?, "600"), (User::factory().create().await?, "60")] {
+        let (_, token) = PersonalAccessToken::issue(&user, "Claude Code", vec!["mcp:read".to_owned()], None).await?;
+
+        app.post("/mcp")
+            .header("Accept", "application/json, text/event-stream")
+            .header("Authorization", format!("Bearer {token}"))
+            .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }))
+            .await
+            .assert_ok()
+            .assert_header("x-ratelimit-limit", limit);
+    }
+
+    Ok(())
 }

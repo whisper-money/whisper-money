@@ -2,12 +2,15 @@
 //! catch-all rebuilds they queue (`CatchAllBudgetRebuildTest.php`,
 //! `BudgetHistoricalAssignmentTest.php`).
 
-use app::enums::{BudgetPeriodType, CategoryType, RolloverType};
-use app::jobs::RebuildCatchAllBudgetPeriods;
+use app::enums::{BudgetPeriodType, CashflowBlock, CategoryType, RolloverType};
+use app::jobs::{AssignHistoricalTransactionsToBudget, RebuildCatchAllBudgetPeriods};
 use app::models::{Account, Budget, BudgetPeriod, BudgetTransaction, Category, Label, Transaction, User};
 use app::services::budget_transactions::BudgetTransactions;
 use app::services::budgets::{self, NewBudget};
+use app::services::period::Period;
+use app::services::{budget_periods, cashflow_block};
 use laravel::model::{create, update};
+use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -328,6 +331,107 @@ async fn the_rebuild_command_refuses_an_unknown_user(app: Application) -> larave
     app.command("budgets:rebuild-catch-all --user nobody@example.com")
         .await
         .assert_failed();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn budget_backfills_skip_the_queue_the_bank_syncs_fill(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app, "2026-10-15T12:00:00Z").await?;
+    let queue = laravel::queue::fake();
+
+    create_budget(&owner, BudgetPeriodType::Yearly, &[owner.category.id], &[], false).await?;
+
+    queue.assert_pushed_where::<AssignHistoricalTransactionsToBudget>(|job| job.queue() == "budgets");
+    queue.assert_pushed_where::<RebuildCatchAllBudgetPeriods>(|job| job.queue() == "budgets");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_label_budget_claims_an_expense_over_the_whole_catch_all_period_it_overlaps(
+    app: Application,
+) -> laravel::Result<()> {
+    let owner = an_owner(&app, "2026-10-15T12:00:00Z").await?;
+    let catch_all = yearly_catch_all(&owner).await?;
+    // Its periods only start in September, but they overlap the yearly catch-all.
+    let budget = create_budget(&owner, BudgetPeriodType::Monthly, &[], &[owner.label.id], false).await?;
+
+    let march = expense(&owner, &owner.category, date(2026, 3, 10), -1_000, Some(&owner.label)).await?;
+
+    assert!(period_transaction_ids(&catch_all).await?.is_empty());
+    assert!(budget_transaction_ids(&budget).await?.is_empty());
+
+    // The single-transaction path agrees with the catch-all rebuild.
+    BudgetTransactions::default()
+        .rebuild_catch_all_period(&catch_all)
+        .await?;
+
+    assert!(!period_transaction_ids(&catch_all).await?.contains(&march.id));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_catch_all_spends_what_the_cashflow_general_block_counts_over_the_same_range(
+    app: Application,
+) -> laravel::Result<()> {
+    let owner = an_owner(&app, "2026-10-15T12:00:00Z").await?;
+    let other = create!(Category::factory() { user_id: owner.user.id, r#type: CategoryType::Expense }).await?;
+
+    // Absorbed before any other budget existed, some of it claimed later on.
+    let catch_all = yearly_catch_all(&owner).await?;
+    expense(&owner, &owner.category, date(2026, 2, 10), -1_500, None).await?;
+    expense(&owner, &other, date(2026, 3, 10), -2_000, Some(&owner.label)).await?;
+    expense(&owner, &other, date(2026, 4, 10), -2_500, None).await?;
+
+    create_budget(&owner, BudgetPeriodType::Monthly, &[owner.category.id], &[], false).await?;
+    create_budget(&owner, BudgetPeriodType::Monthly, &[], &[owner.label.id], false).await?;
+
+    expense(&owner, &owner.category, date(2026, 10, 2), -3_000, None).await?;
+    expense(&owner, &other, date(2026, 10, 3), -3_500, Some(&owner.label)).await?;
+    expense(&owner, &other, date(2026, 10, 4), -4_000, None).await?;
+
+    let year = Period::new(date(2026, 1, 1), date(2026, 12, 31));
+    let general: Vec<i64> = Transaction::query()
+        .filter(cashflow_block::condition(CashflowBlock::General, owner.user.id, year).await?)
+        .pluck(Transaction::amount)
+        .await?;
+
+    assert_eq!(catch_all.spent_amount().await?, 6_500);
+    assert_eq!(general.iter().sum::<i64>(), -6_500);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_backfill_out_of_tries_stops_the_budget_page_spinning(app: Application) -> laravel::Result<()> {
+    let owner = an_owner(&app, "2026-10-15T12:00:00Z").await?;
+    let mut budget = create!(Budget::factory() { user_id: owner.user.id }).await?;
+    budget.categories().attach(owner.category.id).await?;
+    let period = budget_periods::generate_period(&mut budget, Some(100_000), None, true).await?;
+    assert!(period.processing_historical);
+    laravel::db::manager().before_executing(|query| {
+        if query.sql.contains("from `transactions`") {
+            return Err(laravel::Error::msg("Deadlock"));
+        }
+
+        Ok(())
+    });
+
+    let job = AssignHistoricalTransactionsToBudget {
+        budget,
+        period: period.clone(),
+    };
+    // The queue runs it here and, on its failure, what a worker runs once it is out of tries.
+    let failed = job.dispatch().await;
+
+    assert!(failed.is_err(), "the backfill failed");
+    let period = BudgetPeriod::query()
+        .filter(BudgetPeriod::id.eq(period.id))
+        .first_or_fail()
+        .await?;
+    assert!(!period.processing_historical);
 
     Ok(())
 }

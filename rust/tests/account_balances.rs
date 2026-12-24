@@ -292,3 +292,27 @@ async fn a_deleted_accounts_balances_are_not_found(app: Application) -> laravel:
 
     Ok(())
 }
+
+/// `App\Rules\StorableDate`: years PHP would silently truncate or MySQL refuses.
+#[laravel::test]
+async fn a_balance_date_in_a_year_nobody_means_is_refused(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = account_of(&user, AccountType::Checking).await?;
+
+    for day in [
+        "262004-08-10",
+        "20026-11-10",
+        "262004/08/10",
+        "0026-11-10",
+        "1899-12-31",
+    ] {
+        app.post(format!("/api/accounts/{}/balances/bulk", account.id))
+            .acting_as(&user)
+            .json(json!({ "balances": [{ "balance_date": day, "balance": 1_000 }] }))
+            .await
+            .assert_unprocessable()
+            .assert_invalid(&["balances.0.balance_date"]);
+    }
+
+    Ok(())
+}

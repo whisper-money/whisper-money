@@ -9670,9 +9670,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_page_of_budgets_takes_the_same_queries_however_many_it_holds"
     },
     {
         "id": "tests/Feature/Api/V1/BudgetsTest.php::show > it 404s on someone else's budget and on an id that is not one",
@@ -10630,9 +10631,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_page_of_goals_takes_the_same_queries_however_many_it_holds"
     },
     {
         "id": "tests/Feature/Api/V1/SavingsGoalsTest.php::show > it retrieves a goal of the space and 404s on one outside it",
@@ -12534,9 +12536,10 @@
         "reasons": [
             "needs-hook:Event::fake",
             "needs-hook:Queue::fake",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "applying_a_rule_writes_the_categories_and_the_labels_in_batches"
     },
     {
         "id": "tests/Feature/AutomationRuleApplicationTest.php::apply endpoint queues a job when matches exceed threshold",
@@ -12696,9 +12699,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Event::fake",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_matches_preview_loads_accounts_and_banks_once_for_a_description_only_rule"
     },
     {
         "id": "tests/Feature/AutomationRuleApplicationTest.php::matches endpoint deduplicates cached matching transaction ids",
@@ -14043,9 +14047,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_backfill_out_of_tries_stops_the_budget_page_spinning"
     },
     {
         "id": "tests/Feature/BudgetHistoricalAssignmentTest.php::a biweekly budget counts a spend in its previous period once, not twice",
@@ -14078,9 +14083,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "needs-hook:Http::fake"
+            "needs-hook:Http::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_new_budget_takes_in_the_previous_periods_transactions_for_comparison"
     },
     {
         "id": "tests/Feature/BudgetHistoricalAssignmentTest.php::multiple budgets assign independently",
@@ -14089,9 +14095,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "needs-hook:Http::fake"
+            "needs-hook:Http::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "new_budgets_each_take_in_only_their_own_transactions"
     },
     {
         "id": "tests/Feature/BudgetHistoricalAssignmentTest.php::transactions on boundary dates are assigned",
@@ -14100,9 +14107,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "needs-hook:Http::fake"
+            "needs-hook:Http::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_new_budget_takes_in_the_first_and_the_last_day_of_its_period"
     },
     {
         "id": "tests/Feature/BudgetNotificationTest.php::a single limit-crossing transaction sends only the over-limit email",
@@ -14293,9 +14301,10 @@
         "reasons": [
             "artisan",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_command_closes_a_period_once_it_is_over_for_the_owner"
     },
     {
         "id": "tests/Feature/BudgetOwnerTimezoneTest.php::budgets:generate-periods > it keeps the chain ahead of the owner's today",
@@ -14305,9 +14314,10 @@
         "reasons": [
             "artisan",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_command_keeps_the_chain_ahead_of_the_owners_today"
     },
     {
         "id": "tests/Feature/BudgetOwnerTimezoneTest.php::budgets:generate-periods > it runs every hour, since periods end at each owner's midnight",
@@ -14316,9 +14326,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_commands_that_close_periods_run_hourly_with_a_lock_that_expires_within_the_hour"
     },
     {
         "id": "tests/Feature/BudgetOwnerTimezoneTest.php::it refuses existence queries on currentPeriods, which cannot know each owner's today",
@@ -14382,9 +14393,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_new_budget_starts_on_the_owners_today"
     },
     {
         "id": "tests/Feature/BudgetPeriodDateTest.php::budget index loads current period on last day of period",
@@ -14673,9 +14685,10 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_resnapshot_converts_each_row_to_its_own_owners_currency"
     },
     {
         "id": "tests/Feature/BudgetSnapshotCurrencyTest.php::resnapshot rewrites only the rows whose amount is off and reports how many changed",
@@ -16809,9 +16822,10 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_label_budget_claims_an_expense_over_the_whole_catch_all_period_it_overlaps"
     },
     {
         "id": "tests/Feature/CatchAllBudgetRebuildTest.php::archiving a budget hands the catch-all what is dated from the archive day on",
@@ -16835,9 +16849,10 @@
             "needs-hook:Mail::fake",
             "needs-hook:Queue::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "budget_backfills_skip_the_queue_the_bank_syncs_fill"
     },
     {
         "id": "tests/Feature/CatchAllBudgetRebuildTest.php::budgets of different periods tracking the same categories each count the expense",
@@ -16903,9 +16918,10 @@
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_catch_all_spends_what_the_cashflow_general_block_counts_over_the_same_range"
     },
     {
         "id": "tests/Feature/CatchAllBudgetRebuildTest.php::the rebuild command heals a double-counted catch-all, leaving it alone on a dry run",
@@ -21821,9 +21837,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_usage_of_every_card_is_worked_out_in_one_query_each"
     },
     {
         "id": "tests/Feature/CreditCardStatementTest.php::a weekly statement charged the day it closes > it attributes a payment on the closing day to the statement closing that day",
@@ -22993,9 +23010,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "net_worth_evolution_reads_the_ranges_exchange_rates_once"
     },
     {
         "id": "tests/Feature/DashboardAnalyticsTest.php::net worth evolution returns account metadata including bank",
@@ -23054,9 +23072,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "net_worth_reads_balances_a_fixed_number_of_times_whatever_the_accounts"
     },
     {
         "id": "tests/Feature/DashboardAnalyticsTest.php::net worth response includes currency_code",
@@ -34743,9 +34762,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:Http::fake"
+            "needs-hook:Http::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_loan_rolled_back_does_not_queue_its_older_history"
     },
     {
         "id": "tests/Feature/LoanTest.php::it generates correct monthly balance when existing entries differ from theoretical",
@@ -34923,9 +34943,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:Http::fake"
+            "needs-hook:Http::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_loan_whose_history_fails_leaves_neither_the_account_nor_its_balance"
     },
     {
         "id": "tests/Feature/LoanTest.php::it shows loan account without loan detail gracefully",
@@ -38783,9 +38804,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_monthly_budget_starts_on_the_day_it_was_given"
     },
     {
         "id": "tests/Feature/MonthlyBudgetStartDayTest.php::a monthly budget whose start day is 0 always has a period covering today",
@@ -38794,9 +38816,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_monthly_budget_whose_start_day_is_0_always_has_a_period_covering_today"
     },
     {
         "id": "tests/Feature/MonthlyBudgetStartDayTest.php::a weekly budget still starts on Sunday when its start day is 0",
@@ -38805,9 +38828,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_weekly_budget_starts_on_sunday_when_its_start_day_is_0"
     },
     {
         "id": "tests/Feature/MonthlyBudgetStartDayTest.php::editing a budget without naming its period type still validates against that type",
@@ -38837,9 +38861,10 @@
         "reasons": [
             "artisan",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_command_gets_a_frozen_day_0_budget_moving_again"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalNotificationsTest.php::a goal created in the last days of a month gets neither a reminder nor a verdict for it",
@@ -39378,9 +39403,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "needs-hook:clock"
+            "needs-hook:clock",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_goal_created_in_the_last_days_of_a_month_gets_that_month_as_a_partial_one"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalTest.php::a monthly goal needs the value its target type uses",
@@ -39487,9 +39513,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "needs-hook:clock"
+            "needs-hook:clock",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_goal_recalculates_a_closed_month_when_a_transaction_arrives_late"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalTest.php::amount bounds are stated in the money the user types",
@@ -39621,9 +39648,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "needs-hook:clock"
+            "needs-hook:clock",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_goal_edits_only_change_the_month_in_progress"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalTest.php::monthly goals stay out of the one-off planning list",
@@ -39747,9 +39775,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "needs-hook:clock"
+            "needs-hook:clock",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_goal_command_fills_every_missing_month_also_behind_one_an_edit_opened_early"
     },
     {
         "id": "tests/Feature/MonthlySavingsGoalTest.php::the daily command leaves archived and one-off goals alone",
@@ -39795,9 +39824,10 @@
         "class": "in-process",
         "reasons": [
             "artisan",
-            "needs-hook:clock"
+            "needs-hook:clock",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "monthly_goal_without_a_complete_month_of_income_follows_the_month_live_and_freezes_at_close"
     },
     {
         "id": "tests/Feature/MonthlySummary/AnalysisWriterTest.php::it asks no model at all while the analysis is switched off",
@@ -52904,9 +52934,10 @@
         "class": "in-process",
         "reasons": [
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_re_evaluation_job_reads_the_rules_once_however_many_transactions"
     },
     {
         "id": "tests/Feature/ReEvaluateTransactionRulesTest.php::single endpoint applies matching rule and returns updated transaction",
@@ -53852,9 +53883,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_balance_date_in_a_year_nobody_means_is_refused"
     },
     {
         "id": "tests/Feature/SanctumAbilityMiddlewareTest.php::a request without a token is unauthenticated",
@@ -54241,9 +54273,10 @@
             "artisan",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "october_closes_only_once_it_is_over_for_the_owner"
     },
     {
         "id": "tests/Feature/SavingsGoalOwnerTimezoneTest.php::savings-goals:generate-periods > it is scheduled hourly with a lock that expires within the hour",
@@ -54253,9 +54286,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_commands_that_close_periods_run_hourly_with_a_lock_that_expires_within_the_hour"
     },
     {
         "id": "tests/Feature/SavingsGoalOwnerTimezoneTest.php::savings-goals:generate-periods > it keeps the 07:00 UTC reminder for a user without a timezone",
@@ -54643,9 +54677,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_link_dialog_can_widen_the_recent_transactions_window_up_to_a_cap"
     },
     {
         "id": "tests/Feature/SavingsGoalTest.php::the starting amount can be adjusted later",
@@ -56322,9 +56357,10 @@
         "class": "in-process",
         "reasons": [
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "default_categories_are_created_after_one_lookup"
     },
     {
         "id": "tests/Feature/Settings/CategoryTest.php::default categories are not created twice for the same user",
@@ -56374,9 +56410,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_category_name_taken_meanwhile_is_a_validation_error"
     },
     {
         "id": "tests/Feature/Settings/CategoryTest.php::factory categories never take a name the user already has",
@@ -56562,9 +56599,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::budget_transactions::tests::the_tree_stops_walking_up_at_a_trashed_category"
     },
     {
         "id": "tests/Feature/Settings/CategoryTreeTest.php::the tree service walks a category up to its root, with or without a preloaded parent map",
@@ -56572,9 +56610,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "services::budget_transactions::tests::the_tree_walks_a_category_up_to_its_root"
     },
     {
         "id": "tests/Feature/Settings/CategoryTreeTest.php::updating a parent type cascades to all descendants",
@@ -57412,9 +57451,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_shared_accounts_get_a_wider_mcp_rate_limit"
     },
     {
         "id": "tests/Feature/SharedAccountRestrictionsTest.php::it keeps AI consent and paid generations off the press account",
@@ -57494,9 +57534,10 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_press_account_reads_through_the_mcp"
     },
     {
         "id": "tests/Feature/SharedAccountRestrictionsTest.php::it lets the press account write through the MCP",
@@ -57506,9 +57547,10 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_press_account_writes_through_the_mcp"
     },
     {
         "id": "tests/Feature/SharedAccountRestrictionsTest.php::it recognises the press account without inheriting the demo restrictions",
@@ -57517,9 +57559,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "users_press_account_is_recognised_without_the_demo_restrictions"
     },
     {
         "id": "tests/Feature/SharedAccountRestrictionsTest.php::it still refuses the MCP to the demo account",
@@ -57570,9 +57613,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_funnel_leaves_the_seeded_subscriptions_out"
     },
     {
         "id": "tests/Feature/SharedAccountsExcludedFromMetricsTest.php::it reports no usage at all when only the shared accounts called the MCP",
@@ -62281,9 +62325,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_block_lets_the_outer_transactions_be_read_by_index_instead_of_scanning_the_table"
     },
     {
         "id": "tests/Feature/TransactionCashflowBlockFilterTest.php::a budget whose period misses the range tracks nothing in it",

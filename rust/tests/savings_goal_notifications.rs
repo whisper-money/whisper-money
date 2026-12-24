@@ -476,3 +476,41 @@ async fn a_reminder_whose_user_left_before_it_went_out_is_not_sent_and_hands_the
 
     Ok(())
 }
+
+#[laravel::test]
+async fn october_closes_only_once_it_is_over_for_the_owner(app: Application) -> laravel::Result<()> {
+    travel(&app, "2026-10-05T12:00:00Z")?;
+    let user =
+        create!(User::factory().onboarded() { currency_code: "EUR", timezone: "America/Argentina/Buenos_Aires" })
+            .await?;
+    let goal = notices_goal(&user, "Emergency fund").await?;
+    notices_save(&goal, 31_000, "2026-10-20").await?;
+    let months = async || {
+        SavingsGoalPeriod::query()
+            .filter(SavingsGoalPeriod::savings_goal_id.eq(goal.id))
+            .order_by(SavingsGoalPeriod::month)
+            .pluck(SavingsGoalPeriod::month)
+            .await
+    };
+
+    travel(&app, "2026-11-01T00:30:00Z")?;
+    generate(&app).await;
+
+    assert_eq!(months().await?, [date(2026, 10, 1)]);
+    assert!(period_of(&goal, date(2026, 10, 1)).await?.closed_at.is_none());
+    assert!(bell(&user).await?.is_empty());
+
+    for now in ["2026-11-01T03:00:00Z", "2026-11-01T04:00:00Z"] {
+        travel(&app, now)?;
+        generate(&app).await;
+    }
+
+    assert!(period_of(&goal, date(2026, 10, 1)).await?.closed_at.is_some());
+    assert_eq!(months().await?, [date(2026, 10, 1), date(2026, 11, 1)]);
+    let bell = bell(&user).await?;
+    assert_eq!(bell.len(), 1);
+    assert!(bell[0].0.ends_with("MonthlySavingsGoalClosed"), "{}", bell[0].0);
+    assert_eq!(bell[0].1["month"], "2026-10");
+
+    Ok(())
+}

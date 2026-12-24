@@ -12,9 +12,11 @@ use laravel::http::client;
 use laravel::model::create;
 use laravel::numeric::Decimal;
 use laravel::testing::prelude::*;
-use laravel::time::Timestamp;
 use laravel::time::civil::{Date, date};
+use laravel::time::{Timestamp, ToSpan};
 use serde_json::{Value, json};
+
+use crate::support::QueryLog;
 
 async fn account_of(user: &User, r#type: AccountType, currency_code: &str) -> laravel::Result<Account> {
     create!(Account::factory() { user_id: user.id, r#type, currency_code }).await
@@ -349,6 +351,67 @@ async fn the_daily_evolution_drops_an_account_on_the_day_it_was_archived(app: Ap
 
     assert_eq!(data[0][account.id.to_string()], 44_000);
     assert_eq!(data[1][account.id.to_string()], Value::Null);
+
+    Ok(())
+}
+
+fn reads_of(queries: &[String], table: &str) -> usize {
+    queries
+        .iter()
+        .filter(|sql| sql.to_lowercase().starts_with("select") && sql.contains(table))
+        .count()
+}
+
+#[laravel::test]
+async fn net_worth_reads_balances_a_fixed_number_of_times_whatever_the_accounts(
+    app: Application,
+) -> laravel::Result<()> {
+    app.travel_to("2026-10-30T12:00:00Z".parse::<Timestamp>()?);
+    let user = usd_user().await?;
+    for _ in 0..6 {
+        let account = account_of(&user, AccountType::Checking, "USD").await?;
+        balance(&account, date(2026, 10, 30), 100_000).await?;
+        balance(&account, date(2026, 9, 30), 90_000).await?;
+    }
+    let log = QueryLog::start();
+
+    app.get("/api/dashboard/net-worth?from=2026-10-01&to=2026-10-30")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json(json!({ "current": 600_000, "previous": 540_000, "currency_code": "USD" }));
+
+    let queries = log.take();
+    let reads = reads_of(&queries, "account_balances");
+    assert!((1..=3).contains(&reads), "{reads}: {queries:#?}");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn net_worth_evolution_reads_the_ranges_exchange_rates_once(app: Application) -> laravel::Result<()> {
+    let http = client::fake();
+    app.travel_to("2026-10-15T12:00:00Z".parse::<Timestamp>()?);
+    let user = usd_user().await?;
+    let savings = account_of(&user, AccountType::Savings, "EUR").await?;
+    let first = date(2025, 10, 1);
+    for month in 0..12 {
+        let day = first.saturating_add(month.months()).last_of_month();
+        balance(&savings, day, 100_000).await?;
+        create!(ExchangeRate::factory() { base_currency: "usd", date: day, rates: json!({ "eur": 0.90 }) }).await?;
+    }
+    let log = QueryLog::start();
+
+    let response = app
+        .get("/api/dashboard/net-worth-evolution?from=2025-10-01&to=2026-09-30")
+        .acting_as(&user)
+        .await;
+
+    response.assert_ok();
+    assert_eq!(response.json()["data"].as_array().map(Vec::len), Some(12));
+    let queries = log.take();
+    assert_eq!(reads_of(&queries, "exchange_rates"), 1, "{queries:#?}");
+    http.assert_nothing_sent();
 
     Ok(())
 }

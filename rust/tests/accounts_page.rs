@@ -3,14 +3,19 @@
 //! `tests/Feature/AccountControllerTest.php`, `Onboarding/OnboardingMiddlewareTest.php` and
 //! `SubscriptionTest.php`.
 
-use app::enums::{AccountType, BankingConnectionStatus};
+use app::enums::{AccountType, BankingConnectionStatus, CategoryType};
 use app::models::concerns::SoftDeletes;
-use app::models::{Account, AccountBalance, AiConsent, BankingConnection, Transaction, User};
+use app::models::{
+    Account, AccountBalance, AiConsent, BankingConnection, Category, CreditCardDetail, Transaction, User,
+};
 use laravel::http::client as http;
 use laravel::model::create;
 use laravel::testing::prelude::*;
-use laravel::time::civil::Date;
+use laravel::time::Timestamp;
+use laravel::time::civil::{Date, date};
 use serde_json::json;
+
+use crate::support::QueryLog;
 
 async fn onboarded_user() -> laravel::Result<User> {
     User::factory().onboarded().create().await
@@ -471,6 +476,61 @@ async fn without_subscriptions_the_paywall_never_shows(app: Application) -> lara
     create!(Transaction::factory() { user_id: user.id }).await?;
 
     app.get("/accounts").acting_as(&user).await.assert_ok();
+
+    Ok(())
+}
+
+async fn card_with_purchase(user: &User, purchase: i64, limit: Option<i64>) -> laravel::Result<()> {
+    let card = create!(Account::factory().credit_card() { user_id: user.id, currency_code: "EUR" }).await?;
+    if let Some(credit_limit) = limit {
+        create!(CreditCardDetail::factory() {
+            account_id: card.id,
+            statement_closing_date: None::<Date>,
+            payment_due_date: None::<Date>,
+            credit_limit,
+        })
+        .await?;
+    }
+    let category = create!(Category::factory() { user_id: user.id, r#type: CategoryType::Expense }).await?;
+    create!(Transaction::factory() {
+        user_id: user.id,
+        account_id: card.id,
+        category_id: Some(category.id),
+        currency_code: "EUR",
+        amount: -purchase,
+        transaction_date: date(2026, 4, 10),
+    })
+    .await?;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_usage_of_every_card_is_worked_out_in_one_query_each(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-04-15T12:00:00Z".parse::<Timestamp>()?);
+    let user = create!(User::factory().onboarded() { currency_code: "EUR" }).await?;
+    card_with_purchase(&user, 1_000, Some(300_000)).await?;
+    let log = QueryLog::start();
+    let count_queries = async |cards: usize| {
+        let page = app.get("/accounts").acting_as(&user).await.assert_inertia();
+        log.take();
+        let page = page.reload_only(&["creditCardUsage"]).await;
+        page.satisfies(
+            "creditCardUsage",
+            |usage: serde_json::Map<String, serde_json::Value>| usage.len() == cards,
+        );
+
+        log.take()
+    };
+
+    // The first visit of the day records the streak; measure after it.
+    count_queries(1).await;
+    let with_one_card = count_queries(1).await;
+    card_with_purchase(&user, 2_000, Some(300_000)).await?;
+    card_with_purchase(&user, 3_000, None).await?;
+    let with_three_cards = count_queries(3).await;
+
+    assert_eq!(with_three_cards.len(), with_one_card.len() + 2, "{with_three_cards:#?}");
 
     Ok(())
 }

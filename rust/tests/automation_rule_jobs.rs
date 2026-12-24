@@ -7,12 +7,14 @@ use app::jobs::{
     ApplySingleAutomationRuleJob, Progress, ProgressStatus, ReEvaluateTransactionRulesJob,
     ReassignTransactionsToBudgets, fail_progress,
 };
-use app::models::{Account, AutomationRule, Bank, Category, Transaction, User};
+use app::models::{Account, AutomationRule, Bank, Category, Label, Transaction, User};
 use app::services::automation_rules::applier::{apply_rule_actions_to_transactions, loaded};
 use laravel::model::create;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
+
+use crate::support::QueryLog;
 
 struct Books {
     user: User,
@@ -493,6 +495,125 @@ async fn a_note_only_rule_writes_the_note_and_leaves_the_category(app: Applicati
 
     let row = fresh(&row).await?;
     assert_eq!((row.category_id, row.notes.as_deref()), (None, Some("groceries")));
+
+    Ok(())
+}
+
+/// How many of the queries read `table` by a list of ids, as an eager load does.
+fn eager_loads_of(queries: &[String], table: &str) -> usize {
+    queries
+        .iter()
+        .filter(|sql| sql.contains(&format!("from `{table}`")) && sql.contains(&format!("`{table}`.`id` in")))
+        .count()
+}
+
+#[laravel::test]
+async fn the_matches_preview_loads_accounts_and_banks_once_for_a_description_only_rule(
+    app: Application,
+) -> laravel::Result<()> {
+    let books = books().await?;
+    let grocery = rule(
+        &books,
+        1,
+        json!({ "in": ["grocery", { "var": "description" }] }),
+        Some(books.category.id),
+    )
+    .await?;
+    // More than one page of the 500 rows the rule reads at a time.
+    for _ in 0..501 {
+        create!(Transaction::factory().enable_banking() {
+            user_id: books.user.id,
+            account_id: books.account.id,
+            category_id: None::<Uuid>,
+            description: "Grocery Store",
+            amount: -1_000,
+        })
+        .quietly()
+        .await?;
+    }
+    let log = QueryLog::start();
+
+    app.get(format!("/settings/automation-rules/{}/matches", grocery.id))
+        .acting_as(&books.user)
+        .await
+        .assert_ok()
+        .assert_json_path("total", 501);
+
+    let queries = log.take();
+    assert_eq!(eager_loads_of(&queries, "accounts"), 1, "{queries:#?}");
+    assert_eq!(eager_loads_of(&queries, "banks"), 1, "{queries:#?}");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn applying_a_rule_writes_the_categories_and_the_labels_in_batches(app: Application) -> laravel::Result<()> {
+    let queue = laravel::queue::fake();
+    let books = books().await?;
+    let mut grocery = rule(
+        &books,
+        1,
+        json!({ "in": ["grocery", { "var": "description" }] }),
+        Some(books.category.id),
+    )
+    .await?;
+    let label = create!(Label::factory() { user_id: books.user.id }).await?;
+    grocery.sync_labels(&[label.id]).await?;
+    for _ in 0..5 {
+        transaction(&books, "Grocery Store", -1000).await?;
+    }
+    let log = QueryLog::start();
+
+    app.post(format!("/settings/automation-rules/{}/apply", grocery.id))
+        .acting_as(&books.user)
+        .json(json!({ "only_uncategorized": true }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "status": "done", "applied": 5, "updated": 5, "total": 5 }));
+
+    let queries = log.take();
+    let updates = queries.iter().filter(|sql| sql.contains("update `transactions` set"));
+    assert_eq!(updates.count(), 1, "{queries:#?}");
+    let lookups = queries.iter().filter(|sql| {
+        sql.contains("from `label_transaction`") && sql.contains("`label_transaction`.`transaction_id` =")
+    });
+    assert_eq!(lookups.count(), 0, "{queries:#?}");
+    queue.assert_not_pushed::<ApplySingleAutomationRuleJob>();
+    queue.assert_pushed_times::<ReassignTransactionsToBudgets>(1);
+    app.assert_database_count("label_transaction", 5).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_re_evaluation_job_reads_the_rules_once_however_many_transactions(app: Application) -> laravel::Result<()> {
+    let books = books().await?;
+    // Created before the rule, so creating them applies none.
+    for _ in 0..5 {
+        transaction(&books, "Grocery Store", -5000).await?;
+    }
+    rule(
+        &books,
+        1,
+        json!({ "in": ["grocery", { "var": "description" }] }),
+        Some(books.category.id),
+    )
+    .await?;
+    let log = QueryLog::start();
+
+    app.job(ReEvaluateTransactionRulesJob {
+        user: books.user.clone(),
+        job_id: "job-queries".to_owned(),
+        transaction_ids: None,
+        filters: None,
+    })
+    .await
+    .assert_succeeded();
+
+    let queries = log.take();
+    let reads = queries.iter().filter(|sql| sql.contains("automation_rules"));
+    assert_eq!(reads.count(), 1, "{queries:#?}");
+    assert_eq!(progress(&books.user, "job-queries").await.updated, 5);
 
     Ok(())
 }

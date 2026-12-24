@@ -384,3 +384,24 @@ async fn the_reassign_command_moves_a_labeled_transaction_out_of_the_catch_all_b
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_resnapshot_converts_each_row_to_its_own_owners_currency(app: Application) -> laravel::Result<()> {
+    let euros = setup(&app).await?;
+    create!(ExchangeRate::factory() { base_currency: "usd", date: date(2026, 10, 10), rates: json!({ "eur": 0.5 }) })
+        .await?;
+    let american = create!(User::factory() { currency_code: "USD" }).await?;
+    let dollars = stale_budget(american).await?;
+    let snapshots = BudgetTransaction::query()
+        .filter(BudgetTransaction::transaction_id.is_in([euros.usd.id, dollars.eur.id]))
+        .pluck(BudgetTransaction::id)
+        .await?;
+
+    let changed = BudgetTransactions::default().resnapshot(&snapshots).await?;
+
+    assert_eq!(changed, 2);
+    assert_eq!(stored(&euros.usd, &euros.period).await?, Some(5_000));
+    assert_eq!(stored(&dollars.eur, &dollars.period).await?, Some(6_000));
+
+    Ok(())
+}

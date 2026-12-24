@@ -2,9 +2,11 @@
 //! `tests/Feature/CashflowAggregateQueryTest.php` the PHP suite can't send to this app (they reach
 //! the endpoints through a helper), plus the month buckets of `CashflowSummaryService::forMonths`.
 
-use app::enums::{AccountType, CategoryType};
-use app::models::{Account, Category, ExchangeRate, Transaction, User};
-use app::services::cashflow_aggregate;
+use app::enums::{AccountType, CashflowBlock, CategoryType};
+use app::models::{Account, Budget, BudgetPeriod, Category, ExchangeRate, Transaction, User};
+use app::services::period::Period;
+use app::services::{cashflow_aggregate, cashflow_block};
+use laravel::db;
 use laravel::http::client;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -327,6 +329,57 @@ async fn the_page_drops_parameters_sent_as_arrays(app: Application) -> laravel::
         .equals("period", Value::Null)
         .equals("periodType", "month")
         .equals("compare", false);
+
+    Ok(())
+}
+
+/// A row of MySQL's `EXPLAIN`.
+#[derive(db::FromRow)]
+struct PlanStep {
+    select_type: String,
+    table: Option<String>,
+    possible_keys: Option<String>,
+}
+
+/// A handful of rows makes any plan a full scan, so this checks the index is on offer to the outer
+/// query rather than which one MySQL picks.
+#[laravel::test]
+async fn a_block_lets_the_outer_transactions_be_read_by_index_instead_of_scanning_the_table(
+    _app: Application,
+) -> laravel::Result<()> {
+    let user = eur_user().await?;
+    let checking = account(&user, "EUR", 100).await?;
+    let food = category(&user, CategoryType::Expense).await?;
+    let rent = category(&user, CategoryType::Expense).await?;
+    let budget = create!(Budget::factory().monthly() { user_id: user.id }).await?;
+    budget.categories().attach(rent.id).await?;
+    create!(BudgetPeriod::factory() {
+        budget_id: budget.id,
+        start_date: date(2026, 10, 1),
+        end_date: date(2026, 10, 31),
+    })
+    .await?;
+    for category in [&food, &rent] {
+        row_on(&checking, Some(category), -4_000, "EUR", date(2026, 10, 10)).await?;
+    }
+
+    let october = Period::new(date(2026, 10, 1), date(2026, 10, 31));
+    let block = cashflow_block::condition(CashflowBlock::General, user.id, october).await?;
+    let sql = Transaction::query().filter(block).to_sql()?;
+    let mut explain = db::default_connection()?.query(db::AssertSqlSafe(format!("explain {}", sql.text())));
+    for binding in sql.bindings() {
+        explain = explain.bind(binding.clone());
+    }
+    let plan: Vec<PlanStep> = explain.select_as().await?;
+
+    let outer = plan.iter().find(|step| step.select_type == "PRIMARY");
+    let outer = outer.expect("the outer query");
+    assert_eq!(outer.table.as_deref(), Some("transactions"));
+    let keys = outer.possible_keys.as_deref().unwrap_or_default();
+    assert!(
+        keys.split(',').any(|key| key == "idx_transactions_budget_lookup"),
+        "{keys}"
+    );
 
     Ok(())
 }

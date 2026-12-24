@@ -446,3 +446,150 @@ async fn the_command_skips_archived_budgets(app: Application) -> laravel::Result
 
     Ok(())
 }
+
+fn moment(app: &Application, instant: &str) {
+    app.travel_to(instant.parse::<Timestamp>().unwrap());
+}
+
+/// A monthly budget of 10,000 a month that carries over, of an owner in `timezone`.
+async fn budget_in(timezone: Option<&str>) -> laravel::Result<Budget> {
+    let user = create!(User::factory().onboarded() { timezone }).await?;
+
+    create!(Budget::factory() {
+        user_id: user.id,
+        period_type: BudgetPeriodType::Monthly,
+        period_start_day: Some(1),
+        rollover_type: RolloverType::CarryOver,
+    })
+    .await
+}
+
+async fn october_and_november_budget(timezone: Option<&str>) -> laravel::Result<Budget> {
+    let budget = budget_in(timezone).await?;
+    period(&budget, "2026-10-01", "2026-10-31").await?;
+    period(&budget, "2026-11-01", "2026-11-30").await?;
+
+    Ok(budget)
+}
+
+#[laravel::test]
+async fn a_new_budget_starts_on_the_owners_today(app: Application) -> laravel::Result<()> {
+    moment(&app, "2026-11-01T00:30:00Z");
+    let mut budget = budget_in(Some("America/Argentina/Buenos_Aires")).await?;
+
+    let period = generate_period(&mut budget, None, None, false).await?;
+
+    assert_eq!(period.start_date, date(2026, 10, 1));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_command_closes_a_period_once_it_is_over_for_the_owner(app: Application) -> laravel::Result<()> {
+    let buenos_aires = Some("America/Argentina/Buenos_Aires");
+    let cases = [
+        (buenos_aires, "2026-11-01T00:30:00Z", false),
+        (buenos_aires, "2026-11-01T03:30:00Z", true),
+        (Some("UTC"), "2026-11-01T00:30:00Z", true),
+        (None, "2026-11-01T00:30:00Z", true),
+        (Some("Asia/Tokyo"), "2026-10-31T16:00:00Z", true),
+        (Some("UTC"), "2026-10-31T16:00:00Z", false),
+    ];
+    for (timezone, now, october_closed) in cases {
+        moment(&app, now);
+        let budget = october_and_november_budget(timezone).await?;
+
+        generate_periods(&app).await;
+
+        let november = budget
+            .periods()
+            .filter(BudgetPeriod::start_date.eq(date(2026, 11, 1)))
+            .first_or_fail()
+            .await?;
+        // Nothing was spent in October, so closing it carries the whole 10,000 over.
+        assert_eq!(
+            november.carried_over_amount,
+            if october_closed { 10_000 } else { 0 },
+            "{timezone:?} at {now}"
+        );
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_command_keeps_the_chain_ahead_of_the_owners_today(app: Application) -> laravel::Result<()> {
+    // Already 1 November in Tokyo: December and January are the two periods ahead.
+    moment(&app, "2026-10-31T16:00:00Z");
+    let budget = october_and_november_budget(Some("Asia/Tokyo")).await?;
+
+    generate_periods(&app).await;
+    generate_periods(&app).await;
+
+    let starts: Vec<Date> = windows(&budget).await?.into_iter().map(|(start, _)| start).collect();
+    assert_eq!(
+        starts,
+        [
+            date(2026, 10, 1),
+            date(2026, 11, 1),
+            date(2026, 12, 1),
+            date(2027, 1, 1)
+        ]
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_monthly_budget_whose_start_day_is_0_always_has_a_period_covering_today(
+    app: Application,
+) -> laravel::Result<()> {
+    for today in ["2026-08-31", "2026-03-29", "2026-03-31", "2026-08-20"] {
+        at(&app, today);
+        let budget = budget(BudgetPeriodType::Monthly, 0, RolloverType::Reset).await?;
+
+        let (start, end) = period_dates(&budget, day(today));
+
+        assert!(start <= day(today) && end >= day(today), "{today}: {start}..{end}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_monthly_budget_starts_on_the_day_it_was_given(_app: Application) -> laravel::Result<()> {
+    let budget = budget(BudgetPeriodType::Monthly, 15, RolloverType::Reset).await?;
+
+    assert_eq!(
+        period_dates(&budget, day("2026-08-20")),
+        (day("2026-08-15"), day("2026-09-14"))
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_weekly_budget_starts_on_sunday_when_its_start_day_is_0(_app: Application) -> laravel::Result<()> {
+    let budget = budget(BudgetPeriodType::Weekly, 0, RolloverType::Reset).await?;
+
+    assert_eq!(
+        period_dates(&budget, day("2026-08-20")),
+        (day("2026-08-16"), day("2026-08-22"))
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_command_gets_a_frozen_day_0_budget_moving_again(app: Application) -> laravel::Result<()> {
+    at(&app, "2026-08-20");
+    let mut budget = budget(BudgetPeriodType::Monthly, 0, RolloverType::Reset).await?;
+    period(&budget, "2026-05-31", "2026-06-30").await?;
+    period(&budget, "2026-06-30", "2026-07-29").await?;
+
+    generate_periods(&app).await;
+
+    assert!(budget.current_period().await?.is_some());
+
+    Ok(())
+}

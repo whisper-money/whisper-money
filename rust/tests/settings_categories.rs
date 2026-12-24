@@ -12,6 +12,9 @@ use laravel::db;
 use laravel::model::create;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
+use serde_json::json;
+
+use crate::support::QueryLog;
 
 async fn categories_of(user: &User) -> laravel::Result<HashMap<String, Category>> {
     let categories = Category::query()
@@ -232,6 +235,55 @@ async fn the_tree_service_expands_a_parent_id_to_include_all_descendants(_app: A
     assert_eq!(root.subtree_depth().await?, 3);
     assert!(root.would_create_cycle(grandchild.id).await?);
     assert!(!child.would_create_cycle(root.id).await?);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn default_categories_are_created_after_one_lookup(_app: Application) -> laravel::Result<()> {
+    let mut user = User::factory().create().await?;
+    let log = QueryLog::start();
+
+    create_default_categories(&mut user, "en").await?;
+
+    let queries = log.take();
+    let lookups = queries
+        .iter()
+        .filter(|sql| sql.starts_with("select") && sql.contains("from `categories`"));
+    assert_eq!(lookups.count(), 1, "{queries:#?}");
+    assert_eq!(categories_of(&user).await?.len(), 65);
+
+    Ok(())
+}
+
+/// Two requests race past the `unique` rule, and the index refuses the second one.
+#[laravel::test]
+async fn a_category_name_taken_meanwhile_is_a_validation_error(app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().create().await?;
+    let other = User::factory().create().await?;
+    create!(Category::factory() { user_id: other.id, name: "Healthcare" }).await?;
+    let taken = create!(Category::factory() { user_id: other.id, name: "Healthcare" })
+        .await
+        .expect_err("the name is taken");
+    db::manager().before_executing(move |query| {
+        if query.sql.starts_with("insert into `categories`") {
+            return Err(taken.clone());
+        }
+
+        Ok(())
+    });
+
+    app.post("/settings/categories")
+        .acting_as(&user)
+        .json(json!({
+            "name": "Healthcare",
+            "icon": "Heart",
+            "color": "pink",
+            "type": "expense",
+            "cashflow_direction": "hidden",
+        }))
+        .await
+        .assert_invalid(&["name"]);
 
     Ok(())
 }

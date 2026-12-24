@@ -2,6 +2,8 @@
 //! ported from `tests/Feature/Settings/AccountTest.php`, and the real estate and loan accounts of
 //! `RealEstateTest.php` and `LoanTest.php`.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use app::enums::{AccountType, PropertyType};
 use app::jobs::{GenerateHistoricalLoanBalancesJob, GenerateHistoricalRealEstateBalancesJob};
 use app::models::concerns::SoftDeletes;
@@ -684,6 +686,80 @@ async fn the_create_dialogs_payloads_are_taken_as_sent(app: Application) -> lara
         .await?
         .expect("its terms");
     assert_eq!(terms.loan_term_months, 360);
+
+    Ok(())
+}
+
+/// Creates a loan three years old, whose history before the last twelve months is left to a job.
+async fn create_old_loan(app: &Application, user: &User, bank: &Bank) -> laravel::testing::TestResponse {
+    let start = laravel::time::today().saturating_sub(laravel::time::ToSpan::years(3));
+
+    app.post("/settings/accounts")
+        .acting_as(user)
+        .form(form(&[
+            ("name", "Doomed Loan"),
+            ("bank_id", &bank.id.to_string()),
+            ("currency_code", "EUR"),
+            ("type", "loan"),
+            ("balance", "900000"),
+            ("annual_interest_rate", "5"),
+            ("loan_term_months", "120"),
+            ("loan_start_date", &start.to_string()),
+            ("original_amount", "1000000"),
+        ]))
+        .await
+}
+
+#[laravel::test]
+async fn a_loan_whose_history_fails_leaves_neither_the_account_nor_its_balance(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let bank = Bank::factory().create().await?;
+    // The opening balance comes before the loan's terms, and its history after them.
+    let detailed = AtomicBool::new(false);
+    laravel::db::manager().before_executing(move |query| {
+        if query.sql.starts_with("insert into `loan_details`") {
+            detailed.store(true, Ordering::SeqCst);
+        } else if detailed.load(Ordering::SeqCst) && query.sql.contains("`account_balances`") {
+            return Err(laravel::Error::msg("Balance history failed"));
+        }
+
+        Ok(())
+    });
+
+    create_old_loan(&app, &user, &bank).await.assert_status(500);
+
+    assert!(Account::first_where(Account::user_id.eq(user.id)).await?.is_none());
+    app.assert_database_empty("loan_details").await;
+    // Read past the failure above, which matches the table quoted.
+    let balances: Option<i64> = laravel::db::default_connection()?
+        .query("select count(*) from account_balances")
+        .scalar()
+        .await?;
+    assert_eq!(balances, Some(0));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_loan_rolled_back_does_not_queue_its_older_history(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let user = create!(User::factory() { currency_code: "USD" }).await?;
+    let bank = Bank::factory().create().await?;
+    laravel::db::manager().before_executing(|query| {
+        // The first account sets the user's currency, once the loan and its history are written.
+        if query.sql.starts_with("update `users` set `currency_code`") {
+            return Err(laravel::Error::msg("Currency sync failed"));
+        }
+
+        Ok(())
+    });
+
+    create_old_loan(&app, &user, &bank).await.assert_status(500);
+
+    queue.assert_not_pushed::<GenerateHistoricalLoanBalancesJob>();
+    assert!(Account::first_where(Account::user_id.eq(user.id)).await?.is_none());
 
     Ok(())
 }
