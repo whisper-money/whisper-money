@@ -364,9 +364,14 @@ async fn record(user: &User, calls: &[(String, u16)]) {
 }
 
 /// The name of the `/api/v1` route an endpoint stands for, as the API's usage metric stores it:
-/// `GET /accounts/{account}/balances` is `api.v1.accounts.balances.index`.
+/// `GET /accounts/{account}/balances` is `api.v1.accounts.balances.index`. Only the path counts,
+/// whatever the method; one no `GET` route has is stored as its URI (`routeName()`).
 fn route_name(endpoint: &str) -> String {
-    let path = endpoint.trim_start_matches("GET /");
+    let path = endpoint.split_once(' ').map_or(endpoint, |(_, path)| path);
+    if endpoints::find(&format!("GET {path}")).is_none() {
+        return format!("api/v1{path}");
+    }
+    let path = path.trim_start_matches('/');
     let segments: Vec<&str> = path.split('/').collect();
     if segments.first() == Some(&"analytics") {
         return format!("api.v1.{}", segments.join("."));
@@ -443,5 +448,15 @@ mod tests {
                 "api.v1.analytics.aggregate",
             ]
         );
+    }
+
+    #[test]
+    fn an_endpoint_that_is_not_registered_is_recorded_by_its_path() {
+        assert_eq!(route_name("GET /users"), "api/v1/users");
+        assert_eq!(
+            route_name("DELETE /transactions/{transaction}"),
+            "api.v1.transactions.show"
+        );
+        assert_eq!(route_name("get /accounts"), "api.v1.accounts.index");
     }
 }

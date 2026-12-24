@@ -2,6 +2,7 @@
 //! What the validator says comes from `fixtures/widget-compiler-by-php.php`, which ran the real Bun
 //! for PHP; the compiler that breaks is a real process, one of `fixtures/stub-bun/`.
 
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use crate::support::logs::Logs;
@@ -71,10 +72,18 @@ fn assert_an_error_on_our_side(compilation: &Compilation) {
 #[laravel::test]
 async fn a_valid_widget_compiles_into_a_module_that_only_imports_the_widget_externals(_app: Application) {
     let php = widget_sources();
-    let _bun = process::fake().with("*", bun(&php["compiled"]));
+    let bun = process::fake().with("*", bun(&php["compiled"]));
 
     let compilation = compiled(&php["sources"]["valid"]).await;
 
+    let ran = bun.ran();
+    let arguments = ran[0].arguments();
+    assert_eq!((ran.len(), arguments.len()), (1, 1), "{arguments:?}");
+    let script = Path::new(&arguments[0]);
+    assert!(
+        script.ends_with("scripts/widgets/compile-widget.ts") && script.is_file(),
+        "{script:?}"
+    );
     assert_eq!(compilation, by_php(&php["sources"]["valid"]));
     assert_eq!(compilation["errors"], json!([]));
     let js = compilation["js"].as_str().expect("a module");
