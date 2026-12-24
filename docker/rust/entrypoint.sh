@@ -50,7 +50,7 @@ fi
 # shared keys volume: using that one, each app accepts the other's tokens, so moving the web from one
 # to the other signs no MCP connector out. The volume is PHP's: read it, never write to it.
 shared_keys=$storage/keys
-if [ -z "${PASSPORT_PRIVATE_KEY:-}" ] && [ -f $shared_keys/oauth-private.key ] && [ -f $shared_keys/oauth-public.key ]; then
+if [ -z "${PASSPORT_PRIVATE_KEY:-}" ] && [ -s $shared_keys/oauth-private.key ] && [ -s $shared_keys/oauth-public.key ]; then
     echo "Using the OAuth keys of $shared_keys..."
     cp $shared_keys/oauth-private.key $shared_keys/oauth-public.key $storage/
 elif [ -z "${PASSPORT_PRIVATE_KEY:-}" ] && [ ! -f $storage/oauth-private.key ]; then
@@ -59,7 +59,7 @@ elif [ -z "${PASSPORT_PRIVATE_KEY:-}" ] && [ ! -f $storage/oauth-private.key ]; 
     openssl rsa -in $storage/oauth-private.key -pubout -out $storage/oauth-public.key
 fi
 
-find $storage -path $shared_keys -prune -o -exec chown www-data:www-data {} +
+find $storage -path $shared_keys -prune -o -exec chown -h www-data:www-data {} +
 for key in $storage/oauth-private.key $storage/oauth-public.key; do
     [ ! -f "$key" ] || chmod 600 "$key"
 done
