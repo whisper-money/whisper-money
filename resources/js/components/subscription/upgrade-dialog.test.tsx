@@ -106,8 +106,8 @@ describe('UpgradeDialog', () => {
         ],
         [
             'mcp',
-            'Build on your data with Standard',
-            'Create tokens to connect AI assistants to your data.',
+            'Ask your AI about your money',
+            'Connect Claude, ChatGPT or Perplexity to your accounts with Standard.',
         ],
     ] as const)('writes the %s copy itself', (source, title, description) => {
         renderDialog(source);

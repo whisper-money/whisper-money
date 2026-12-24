@@ -61,7 +61,7 @@ describe('MCP settings page', () => {
 
         expect(
             screen.getByText(
-                'Create tokens to connect AI assistants to your data.',
+                'Connect Claude, ChatGPT or Perplexity to your accounts with Standard.',
             ),
         ).toBeTruthy();
         expect(
