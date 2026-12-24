@@ -70,8 +70,10 @@ async fn the_first_check_stores_the_resolved_value_as_pennant_does(_app: Applica
 #[laravel::test(app = app_on_the_database)]
 async fn draws_every_user_into_one_of_the_two_trial_arms_about_half_each(_app: Application) -> laravel::Result<()> {
     let mut counts = [0_u32; 2];
-    for _ in 0..300 {
-        let user = User::factory().create().await?;
+    // The arm is a hash of the id: random ids would leave the bounds below about 1 run in 1,600.
+    for n in 0..300 {
+        let id: laravel::str::Uuid = format!("01938c5e-0000-7000-8000-{n:012x}").parse()?;
+        let user = create!(User::factory() { id: id }).await?;
         let arm = gate_copy_arm_for(&user)
             .await?
             .expect("every user is in the experiment");
