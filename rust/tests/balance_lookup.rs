@@ -7,6 +7,8 @@ use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::civil::{Date, date};
 
+use crate::support::QueryLog;
+
 async fn checking_account() -> laravel::Result<(User, Account)> {
     let user = User::factory().create().await?;
     let account = create!(Account::factory() {
@@ -304,6 +306,146 @@ async fn balance_lookup_history_covers_the_range_for_an_account_known_before_it(
     assert!(lookup.has_history_on(seeded.id, date(2026, 1, 31)).await?);
     assert!(!lookup.has_history_on(empty.id, date(2026, 1, 31)).await?);
     assert_eq!(lookup.balance_at(empty.id, date(2026, 1, 31)), 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn balance_lookup_answers_for_each_of_several_accounts(_app: Application) -> laravel::Result<()> {
+    let (user, account) = checking_account().await?;
+    let savings = create!(Account::factory() { user_id: user.id, r#type: AccountType::Savings }).await?;
+    balance(&account, date(2026, 1, 10), 100_000, None).await?;
+    balance(&savings, date(2026, 1, 10), 500_000, None).await?;
+
+    let lookup = lookup(&[&account, &savings], date(2026, 1, 1), date(2026, 1, 31)).await?;
+
+    assert_eq!(lookup.balance_at(account.id, date(2026, 1, 15)), 100_000);
+    assert_eq!(lookup.balance_at(savings.id, date(2026, 1, 15)), 500_000);
+    assert_eq!(lookup.invested_amount_at(account.id, date(2026, 1, 15)), None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn balance_lookup_prefers_a_recorded_balance_to_a_walk_back(_app: Application) -> laravel::Result<()> {
+    let (user, account) = checking_account().await?;
+    balance(&account, date(2026, 1, 5), 100_000, None).await?;
+    balance(&account, date(2026, 1, 20), 200_000, None).await?;
+    movement(&user, &account, date(2026, 1, 10), 100_000).await?;
+
+    let lookup = lookup(&[&account], date(2026, 1, 1), date(2026, 1, 31)).await?;
+
+    assert_eq!(lookup.balance_at(account.id, date(2026, 1, 15)), 100_000);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn balance_lookup_repeats_the_balance_over_a_quiet_stretch(_app: Application) -> laravel::Result<()> {
+    let (user, account) = checking_account().await?;
+    balance(&account, date(2026, 3, 15), 100_000, None).await?;
+    movement(&user, &account, date(2026, 1, 10), -20_000).await?;
+
+    let lookup = lookup(&[&account], date(2025, 12, 1), date(2026, 3, 31)).await?;
+
+    assert_eq!(lookup.balance_at(account.id, date(2026, 2, 28)), 100_000);
+    assert_eq!(lookup.balance_at(account.id, date(2026, 1, 5)), 120_000);
+
+    Ok(())
+}
+
+/// The queries on `transactions` in the log.
+fn transaction_queries(queries: &QueryLog) -> Vec<String> {
+    let mut queries = queries.take();
+    queries.retain(|sql| sql.contains("`transactions`"));
+
+    queries
+}
+
+/// A balance from before the range answers for every day in it.
+#[laravel::test]
+async fn balance_lookup_never_reads_the_movements_of_an_account_seeded_before_the_range(
+    _app: Application,
+) -> laravel::Result<()> {
+    let (user, account) = checking_account().await?;
+    balance(&account, date(2026, 1, 20), 100_000, None).await?;
+    balance(&account, date(2026, 3, 15), 160_000, None).await?;
+    movement(&user, &account, date(2026, 1, 10), -30_000).await?;
+    movement(&user, &account, date(2026, 2, 10), 60_000).await?;
+    let queries = QueryLog::start();
+
+    let lookup = lookup(&[&account], date(2026, 2, 1), date(2026, 3, 31)).await?;
+
+    assert!(transaction_queries(&queries).is_empty());
+    for (day, expected) in [
+        (date(2026, 2, 1), 100_000),
+        (date(2026, 2, 28), 100_000),
+        (date(2026, 3, 15), 160_000),
+        (date(2026, 3, 31), 160_000),
+    ] {
+        assert_eq!(lookup.balance_at(account.id, day), expected, "{day}");
+    }
+
+    Ok(())
+}
+
+/// Only the range's movements are read, and only those of the account that needs a walk back.
+#[laravel::test]
+async fn balance_lookup_reads_only_the_movements_it_walks_back_through(_app: Application) -> laravel::Result<()> {
+    let (user, seeded) = checking_account().await?;
+    let connected = create!(Account::factory() { user_id: user.id, r#type: AccountType::Savings }).await?;
+    balance(&seeded, date(2026, 1, 31), 300_000, None).await?;
+    movement(&user, &seeded, date(2026, 2, 15), -50_000).await?;
+    balance(&connected, date(2026, 3, 31), 100_000, None).await?;
+    for (day, amount) in [
+        (date(2025, 11, 20), -70_000),
+        (date(2026, 2, 1), -10_000),
+        (date(2026, 3, 10), 50_000),
+        (date(2026, 4, 5), 99_000),
+    ] {
+        movement(&user, &connected, day, amount).await?;
+    }
+    let queries = QueryLog::start();
+
+    let lookup = lookup(&[&seeded, &connected], date(2026, 2, 1), date(2026, 3, 31)).await?;
+
+    let queries = transaction_queries(&queries);
+    let [sql] = &queries[..] else {
+        panic!("one query: {queries:?}");
+    };
+    for condition in [
+        "`account_id` in (?)",
+        "`transaction_date` >= ?",
+        "`transaction_date` <= ?",
+    ] {
+        assert!(sql.contains(condition), "{condition} in {sql}");
+    }
+
+    assert_eq!(lookup.balance_at(seeded.id, date(2026, 2, 28)), 300_000);
+    assert_eq!(lookup.balance_at(seeded.id, date(2026, 3, 31)), 300_000);
+    assert_eq!(lookup.balance_at(connected.id, date(2026, 2, 1)), 50_000);
+    assert_eq!(lookup.balance_at(connected.id, date(2026, 2, 28)), 50_000);
+    assert_eq!(lookup.balance_at(connected.id, date(2026, 3, 10)), 100_000);
+    assert_eq!(lookup.balance_at(connected.id, date(2026, 3, 31)), 100_000);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn balance_lookup_has_no_movements_to_walk_back_with_only_estimates(_app: Application) -> laravel::Result<()> {
+    let (user, account) = checking_account().await?;
+    let estimate = Label::factory().estimate().for_(Label::user, &user).create().await?;
+    balance(&account, date(2026, 3, 31), 250_000, None).await?;
+    movement(&user, &account, date(2025, 12, 1), -169_500)
+        .await?
+        .attach_labels([estimate.id])
+        .await?;
+
+    let mut lookup = lookup(&[&account], date(2026, 1, 1), date(2026, 3, 31)).await?;
+
+    assert_eq!(lookup.balance_at(account.id, date(2026, 2, 28)), 0);
+    assert!(!lookup.has_history_on(account.id, date(2026, 2, 28)).await?);
+    assert!(lookup.has_history_on(account.id, date(2026, 3, 31)).await?);
 
     Ok(())
 }

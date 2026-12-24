@@ -289,6 +289,45 @@ async fn list_savings_goals_shows_a_month_the_daily_command_has_not_opened_witho
     Ok(())
 }
 
+/// `OutOfRangeDateValidationTest`: a year the database can't store is refused by the tool.
+#[laravel::test]
+async fn the_write_tools_refuse_a_six_digit_year(app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let transaction = create!(Transaction::factory() { user_id: user.id, account_id: account.id }).await?;
+
+    for (tool, field, day, mut arguments) in [
+        (
+            "create_transaction",
+            "transaction_date",
+            "2026-03-04",
+            json!({ "account_id": account.id, "description": "Coffee", "amount": -450 }),
+        ),
+        (
+            "update_transaction",
+            "transaction_date",
+            "2026-03-04",
+            json!({ "transaction_id": transaction.id }),
+        ),
+        (
+            "create_balance",
+            "balance_date",
+            "2026-03-04",
+            json!({ "account_id": account.id, "balance": 250_000 }),
+        ),
+    ] {
+        for (date, refused) in [("262213-03-04", true), (day, false)] {
+            arguments[field] = json!(date);
+            let params = json!({ "name": tool, "arguments": arguments });
+            let result = call_with(&app, &user, &["mcp:read", "mcp:write"], params).await?;
+
+            assert_eq!(result["isError"], refused, "{tool} on {date}: {}", text(&result));
+        }
+    }
+
+    Ok(())
+}
+
 /// Of the repository root, where the Claude Code plugin is installed from.
 fn repository_json(path: &str) -> Value {
     serde_json::from_str(&repository_file(path)).expect("JSON")

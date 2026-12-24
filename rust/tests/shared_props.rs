@@ -2,8 +2,10 @@
 //! `tests/Feature/InertiaSharedDataTest.php` and `WelcomeLanguageTest.php` onto the pages Rust
 //! serves.
 
-use app::models::User;
+use app::enums::{AccountType, TransactionSource};
+use app::models::{Account, Transaction, User};
 use laravel::db;
+use laravel::model::create;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 
@@ -239,6 +241,88 @@ async fn a_hand_entry_user_gets_the_header_button_and_their_live_connections(app
         );
 
     Ok(())
+}
+
+/// `HeaderAddTransactionTest`: what counts as adding by hand, by how many transactions the reader
+/// typed or imported and how many days ago.
+#[laravel::test]
+async fn the_header_button_needs_a_quarter_of_the_last_month_typed_by_hand(app: Application) -> laravel::Result<()> {
+    const TYPED: TransactionSource = TransactionSource::ManuallyCreated;
+    const IMPORTED: TransactionSource = TransactionSource::Imported;
+
+    for (case, transactions, shown) in [
+        (
+            "a big old import, then typed",
+            &[(120, IMPORTED, 44), (27, TYPED, 35), (34, TYPED, 5)][..],
+            true,
+        ),
+        ("a mostly imported month", &[(40, IMPORTED, 3), (5, TYPED, 3)], false),
+        ("exactly a quarter", &[(3, IMPORTED, 3), (1, TYPED, 3)], true),
+        ("nothing in the last month", &[(10, TYPED, 45)], false),
+    ] {
+        let (user, account) = ledger_owner().await?;
+        for (count, source, days_ago) in transactions {
+            transactions_days_ago(&account, *count, *source, *days_ago).await?;
+        }
+
+        assert_eq!(header_button(&app, &user).await, shown, "{case}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleted_transactions_and_other_readers_do_not_count_for_the_header_button(
+    app: Application,
+) -> laravel::Result<()> {
+    let (user, account) = ledger_owner().await?;
+    transactions_days_ago(&account, 3, TransactionSource::Imported, 3).await?;
+    let (other, others_account) = ledger_owner().await?;
+    transactions_days_ago(&others_account, 5, TransactionSource::ManuallyCreated, 3).await?;
+    assert!(!header_button(&app, &user).await);
+    assert!(header_button(&app, &other).await);
+
+    for typed in transactions_days_ago(&account, 2, TransactionSource::ManuallyCreated, 3).await? {
+        typed.delete().await?;
+    }
+    assert!(!header_button(&app, &user).await);
+
+    Ok(())
+}
+
+async fn ledger_owner() -> laravel::Result<(User, Account)> {
+    let user = User::factory().onboarded().create().await?;
+    let account = create!(Account::factory() { user_id: user.id, r#type: AccountType::Checking }).await?;
+
+    Ok((user, account))
+}
+
+async fn transactions_days_ago(
+    account: &Account,
+    count: usize,
+    source: TransactionSource,
+    days: i64,
+) -> laravel::Result<Vec<Transaction>> {
+    let mut transactions = Vec::with_capacity(count);
+    for _ in 0..count {
+        let transaction = create!(Transaction::factory() {
+            source,
+            user_id: account.user_id,
+            account_id: account.id,
+            category_id: None,
+            created_at: laravel::now().timestamp() - (24 * days).hours(),
+        })
+        .await?;
+        transactions.push(transaction);
+    }
+
+    Ok(transactions)
+}
+
+async fn header_button(app: &Application, user: &User) -> bool {
+    let page = app.get("/privacy").acting_as(user).await.assert_inertia();
+
+    page.prop("showHeaderAddTransaction") == Some(&json!(true))
 }
 
 #[laravel::test]

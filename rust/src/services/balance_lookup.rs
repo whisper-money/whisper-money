@@ -313,3 +313,81 @@ async fn accounts_that_moved_before(account_ids: &[Uuid], start: Date) -> larave
 
     Ok(moved)
 }
+
+#[cfg(test)]
+mod tests {
+    use laravel::model::create;
+    use laravel::testing::prelude::*;
+    use laravel::time::ToSpan;
+    use laravel::time::civil::date;
+
+    use super::{DatedSeries, daily_net_for};
+    use crate::models::{Account, Label, Transaction};
+
+    /// Movements outside the range cancel out of every balance, so only what is read can tell.
+    #[laravel::test(app = crate::testing::create)]
+    async fn only_the_movements_inside_the_range_are_read(_app: Application) -> laravel::Result<()> {
+        let account = Account::factory().create().await?;
+        for (day, amount) in [
+            (date(2026, 1, 31), -70_000),
+            (date(2026, 2, 1), -10_000),
+            (date(2026, 3, 31), 50_000),
+            (date(2026, 4, 1), 99_000),
+        ] {
+            create!(Transaction::factory() {
+                user_id: account.user_id,
+                account_id: account.id,
+                transaction_date: day,
+                amount,
+            })
+            .await?;
+        }
+        let estimate = create!(Label::factory().estimate() { user_id: account.user_id }).await?;
+        create!(Transaction::factory() {
+            user_id: account.user_id,
+            account_id: account.id,
+            transaction_date: date(2026, 3, 1),
+        })
+        .await?
+        .attach_labels([estimate.id])
+        .await?;
+
+        let daily = daily_net_for(&[account.id], date(2026, 2, 1), date(2026, 3, 31)).await?;
+
+        assert_eq!(
+            daily[&account.id],
+            [(date(2026, 2, 1), -10_000), (date(2026, 3, 31), 50_000)]
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn a_long_series_reads_as_a_linear_scan_does() {
+        let start = date(2025, 1, 1);
+        let days: Vec<_> = (0..400_i64)
+            .step_by(3)
+            .zip(0_i64..)
+            .map(|(day, value)| (start + day.days(), value))
+            .collect();
+        let series = DatedSeries(days.clone());
+
+        for day in -5..410_i64 {
+            let asked = start + day.days();
+            let scanned = days
+                .iter()
+                .rev()
+                .find(|(day, _)| *day <= asked)
+                .map(|(_, value)| *value);
+
+            assert_eq!(series.value_on_or_before(asked), scanned, "{asked}");
+        }
+    }
+
+    #[test]
+    fn a_series_tells_its_first_day_and_value() {
+        let series = DatedSeries(vec![(date(2026, 1, 10), 5), (date(2026, 1, 20), 7)]);
+
+        assert_eq!(series.first(), Some((date(2026, 1, 10), 5)));
+    }
+}

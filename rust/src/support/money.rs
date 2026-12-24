@@ -148,7 +148,22 @@ pub fn php_float_string(value: f64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{php_round, php_round_to};
+    use super::{php_round, php_round_to, to_minor};
+
+    #[test]
+    fn major_units_become_the_integer_the_database_stores() {
+        for (major, currency, minor) in [
+            (3.99, "eur", 399),
+            (123_456.0, "cop", 123_456),
+            (1234.56, "cop", 1235),
+            (35.135, "kwd", 35_135),
+            (0.001_234_56, "btc", 123_456),
+            (-3.99, "eur", -399),
+            (3.995, "eur", 400),
+        ] {
+            assert_eq!(to_minor(major, currency), minor, "{major} {currency}");
+        }
+    }
 
     /// What PHP 8.5's `round()` answers for each value.
     #[test]

@@ -27,6 +27,35 @@ async fn the_spec_is_public_cacheable_and_on_the_app_url(app: Application) -> la
         format!("{app_url}/oauth/token")
     );
 
+    assert_eq!(
+        spec["security"],
+        json!([{ "personalAccessToken": [] }, { "oauth2": ["api:use"] }])
+    );
+    let schemes = &spec["components"]["securitySchemes"];
+    assert_eq!(schemes["personalAccessToken"]["type"], "http");
+    assert_eq!(schemes["personalAccessToken"]["scheme"], "bearer");
+    let flow = &schemes["oauth2"]["flows"]["authorizationCode"];
+    assert_eq!(flow["authorizationUrl"], format!("{app_url}/oauth/authorize"));
+    assert_eq!(flow["scopes"], json!({ "api:use": "Use the Whisper Money API" }));
+
+    let spaces = &spec["paths"]["/spaces"]["get"];
+    let keys = |object: &serde_json::Value| -> Vec<String> {
+        object.as_object().expect("an object").keys().cloned().collect()
+    };
+    assert_eq!(spaces["x-token-ability"], "api:read");
+    assert_eq!(spaces["tags"], json!(["Spaces"]));
+    assert_eq!(keys(&spaces["responses"]), ["200", "401", "403", "429"]);
+    assert_eq!(
+        spaces["responses"]["401"],
+        json!({ "$ref": "#/components/responses/Unauthenticated" })
+    );
+    let listed = &spaces["responses"]["200"];
+    assert_eq!(keys(&listed["headers"]), ["X-RateLimit-Limit", "X-RateLimit-Remaining"]);
+    assert_eq!(
+        listed["content"]["application/json"]["schema"]["properties"]["data"]["items"],
+        json!({ "$ref": "#/components/schemas/Space" })
+    );
+
     app.request(laravel::http::Method::OPTIONS, "/api/v1/openapi.json")
         .header("origin", "https://example.com")
         .header("access-control-request-method", "GET")
