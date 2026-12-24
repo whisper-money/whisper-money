@@ -229,7 +229,7 @@ async fn provider_accepts(
         }
         tracing::warn!(
             connection_id = %connection.id,
-            provider = ?connection.provider,
+            provider = json!(connection.provider).as_str(),
             error = %error,
             "Credential validation failed during update"
         );

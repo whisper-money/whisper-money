@@ -1574,6 +1574,11 @@
         "reason": "ported to cargo test",
         "rust_port": "balance_lookup_history_starts_at_the_first_movement_or_balance"
     },
+    "tests/Feature/BankTransactionsSyncedDigestTest.php::it does not report the parts of a split as transactions the bank just sent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_daily_digest_leaves_out_the_parts_of_a_split"
+    },
     "tests/Feature/BillingSubscriptionStateTest.php::a Stripe outage falls back to an unresolved plan and is retried a few minutes later": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -5551,19 +5556,59 @@
         "reason": "ported to cargo test",
         "rust_port": "full_import_switch_closes_it_during_onboarding_too"
     },
+    "tests/Feature/FullImport/FullImportObservabilityTest.php::it fails right away with the real cause when an attempt dies while preparing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_fails_right_away_with_the_real_cause_when_an_attempt_dies_while_preparing"
+    },
+    "tests/Feature/FullImport/FullImportObservabilityTest.php::it keeps the SQL and its bound values of a database error out of the logs and the import row": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_keeps_the_sql_and_its_bound_values_of_a_database_error_out_of_the_logs_and_the_import_row"
+    },
+    "tests/Feature/FullImport/FullImportObservabilityTest.php::it leaves an exception after the preparation to the worker and its retries": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_an_error_after_the_preparation_to_the_worker_and_its_retries"
+    },
     "tests/Feature/FullImport/FullImportObservabilityTest.php::it logs a failed undo and keeps its reason away from the client": {
         "class": "in-process",
         "reason": "runs the job's failed() and reads PHP's log in the test process; ported to cargo test, where the kept reason is the fixed one failure_reason() gives any error but the importer's own",
         "rust_port": "it_logs_a_failed_undo_and_frees_it_to_be_tried_again"
+    },
+    "tests/Feature/FullImport/FullImportObservabilityTest.php::it logs a run that hands over to the next one": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_queues_the_next_run_when_one_stops_at_its_deadline"
     },
     "tests/Feature/FullImport/FullImportObservabilityTest.php::it logs an undo when it is requested and when it is done": {
         "class": "in-process",
         "reason": "reads PHP's log in the test process; ported to cargo test",
         "rust_port": "it_logs_an_undo_when_it_is_requested_and_when_it_is_done"
     },
+    "tests/Feature/FullImport/FullImportObservabilityTest.php::it logs the start and the end of an import, with ids and counts only": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_logs_the_start_and_the_end_of_an_import_with_ids_and_counts_only"
+    },
+    "tests/Feature/FullImport/FullImportObservabilityTest.php::it logs what a wipe deleted": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_logs_what_a_wipe_deleted"
+    },
+    "tests/Feature/FullImport/FullImportObservabilityTest.php::it reports a failure it raises by hand, and leaves the worker to report the ones handle() throws": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_an_error_after_the_preparation_to_the_worker_and_its_retries"
+    },
     "tests/Feature/FullImport/FullImportRunTest.php::it archives the new accounts marked to, with their movements and balances": {
         "class": "portable",
         "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
+    },
+    "tests/Feature/FullImport/FullImportRunTest.php::it assigns imported rows to budgets in one batch per chunk, without budget emails": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_assigns_imported_rows_to_budgets_in_one_batch_per_chunk_without_budget_emails"
     },
     "tests/Feature/FullImport/FullImportRunTest.php::it carries a large import over several runs, picking up where the last one stopped": {
         "class": "in-process",
@@ -5598,6 +5643,11 @@
         "class": "portable",
         "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
     },
+    "tests/Feature/FullImport/FullImportRunTest.php::it merges stats written from a stale copy of the import instead of overwriting them": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_merges_stats_written_from_a_stale_copy_instead_of_overwriting_them"
+    },
     "tests/Feature/FullImport/FullImportRunTest.php::it never reuses a category from another space of the same user": {
         "class": "portable",
         "reason": "every request goes through FullImportFixtures::run, which the HTTP-call rule cannot see"
@@ -5606,6 +5656,16 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_never_wipes_twice"
+    },
+    "tests/Feature/FullImport/FullImportRunTest.php::it puts imported rows into the budget that tracks their category": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_puts_imported_rows_into_the_budget_that_tracks_their_category"
+    },
+    "tests/Feature/FullImport/FullImportRunTest.php::it queues the next run when one stops at its deadline": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_queues_the_next_run_when_one_stops_at_its_deadline"
     },
     "tests/Feature/FullImport/FullImportRunTest.php::it refuses at run time a mapped account archived while the import waited": {
         "class": "in-process",
@@ -5639,6 +5699,16 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_undoes_on_the_queue_showing_the_import_as_being_undone_meanwhile"
+    },
+    "tests/Feature/FullImport/FullImportValidationTest.php::it keeps a draft that is still receiving chunks out of the prune": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_keeps_a_draft_that_is_still_receiving_chunks_out_of_the_prune"
+    },
+    "tests/Feature/FullImport/FullImportValidationTest.php::it marks the import failed when the job fails, keeping what it wrote undoable": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_logs_the_failure_keeps_the_real_reason_and_shows_the_user_a_friendly_one"
     },
     "tests/Feature/FullImport/FullImportValidationTest.php::it prunes drafts abandoned for a day, with their staged rows": {
         "class": "in-process",
@@ -9034,10 +9104,40 @@
         "reason": "covered by another test: 32 recorded failures with ASPSP_ERROR on transactions and request_window date_from = today-90 compare status, status_code, provider_code, operation and window (json 119.0)",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
+    "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a rate limit on balances says so in the logs and still keeps the run": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_rate_limit_on_balances_says_so_in_the_logs_and_still_keeps_the_run"
+    },
+    "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a rate limit on transactions says so in the log the backoff writes": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_rate_limit_on_transactions_says_so_in_the_log_the_backoff_writes"
+    },
+    "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a run killed by the rate limit reports what it had already imported": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_run_killed_by_the_rate_limit_reports_what_it_had_already_imported"
+    },
+    "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a successful payload never reaches the logs": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_successful_payload_never_reaches_the_logs"
+    },
     "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a sync from the scheduled sweep is recorded as scheduled": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_sync_the_sweep_queues_is_logged_as_scheduled"
+    },
+    "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a sync started from the Sync button is recorded as manual": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_sync_started_from_the_sync_button_is_recorded_as_manual"
+    },
+    "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::an oversized error body is truncated before it reaches the logs": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_oversized_error_body_is_truncated_before_it_reaches_the_logs"
     },
     "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::the failed sync log row carries the same context as the warning": {
         "class": "in-process",
@@ -9994,6 +10094,11 @@
         "reason": "covered by another test: the same replies and earlier runs, against PHP's",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a spent access allowance backs off until the day rolls over": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_spent_access_allowance_backs_off_until_the_day_rolls_over"
+    },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a sync that brings history in bulk forgets the recurring charges kept for the connection's space, a routine one does not": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -10029,6 +10134,16 @@
         "reason": "covered by another test: the same replies and earlier runs, against PHP's",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::api key connections do not expire": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_api_key_connection_never_expires_and_its_sync_emails_nobody"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::api key syncs do not send email": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_api_key_connection_never_expires_and_its_sync_emails_nobody"
+    },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::binance first sync gets current balance immediately and dispatches historical job": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -10049,6 +10164,11 @@
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 8.0 (watermark 12-05; sent URL)",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job deduplicates per user local day": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_daily_digest_goes_out_once_per_local_day"
+    },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job does not send when user disabled the notification": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -10058,6 +10178,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_daily_digest_waits_for_eight_in_the_morning_where_the_user_lives"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job only reports transactions created after silent first sync cutoff": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_daily_digest_only_counts_what_came_after_the_silent_first_sync"
     },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job releases during quiet hours in user timezone": {
         "class": "in-process",
@@ -10078,6 +10203,21 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_daily_digest_counts_each_banks_new_transactions_once_a_day"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job sends unreported transactions next day even when current sync imported none": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_daily_digest_sends_the_next_day_what_was_never_reported"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job skips transactions imported during silent first sync": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_daily_digest_only_counts_what_came_after_the_silent_first_sync"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job skips when no pending transactions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_daily_digest_sends_the_next_day_what_was_never_reported"
     },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::does not email the user when the provider is down": {
         "class": "in-process",
@@ -10103,6 +10243,11 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 4.2 (derived balances written)",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::first sync cutoff excludes transactions imported during onboarding from later email reports": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "what_the_first_sync_imports_is_left_out_of_later_digests"
     },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::fullSync flag forces first-sync behavior on already-synced connection": {
         "class": "in-process",
@@ -10313,6 +10458,21 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 4.2",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::temporary error on final attempt sets error status, increments consecutive failures and is logged": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_error_is_logged_and_spends_a_retry_only_on_the_final_attempt"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::temporary error on non-final attempt neither sets error status nor is logged": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_error_is_logged_and_spends_a_retry_only_on_the_final_attempt"
+    },
+    "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::the scheduled sweep is never redelivered to a second worker": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_sweep_is_never_redelivered_to_a_second_worker"
     },
     "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::the second attempt is the last one a failing sync gets": {
         "class": "in-process",

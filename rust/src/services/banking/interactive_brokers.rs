@@ -360,7 +360,7 @@ pub async fn sync_balances(account: &Account, statement: &FlexStatement, is_firs
         write_balance_on(account, date.parse()?, balance, invested).await?;
         count += 1;
     }
-    tracing::info!(account_id = %account.id, days_synced = count, since_date = ?since, "Synced Interactive Brokers balances");
+    tracing::info!(account_id = %account.id, days_synced = count, since_date = since.map(tracing::field::display), "Synced Interactive Brokers balances");
 
     Ok(())
 }

@@ -13722,9 +13722,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_daily_digest_leaves_out_the_parts_of_a_split"
     },
     {
         "id": "tests/Feature/BillingSubscriptionStateTest.php::a Stripe outage falls back to an unresolved plan and is retried a few minutes later",
@@ -31444,9 +31445,10 @@
         "reasons": [
             "mocks",
             "no-hook:Exceptions::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_fails_right_away_with_the_real_cause_when_an_attempt_dies_while_preparing"
     },
     {
         "id": "tests/Feature/FullImport/FullImportObservabilityTest.php::it keeps the SQL and its bound values of a database error out of the logs and the import row",
@@ -31454,9 +31456,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_keeps_the_sql_and_its_bound_values_of_a_database_error_out_of_the_logs_and_the_import_row"
     },
     {
         "id": "tests/Feature/FullImport/FullImportObservabilityTest.php::it leaves an exception after the preparation to the worker and its retries",
@@ -31465,9 +31468,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_an_error_after_the_preparation_to_the_worker_and_its_retries"
     },
     {
         "id": "tests/Feature/FullImport/FullImportObservabilityTest.php::it logs a failed undo and keeps its reason away from the client",
@@ -31488,9 +31492,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_queues_the_next_run_when_one_stops_at_its_deadline"
     },
     {
         "id": "tests/Feature/FullImport/FullImportObservabilityTest.php::it logs an undo when it is requested and when it is done",
@@ -31516,9 +31521,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_logs_the_start_and_the_end_of_an_import_with_ids_and_counts_only"
     },
     {
         "id": "tests/Feature/FullImport/FullImportObservabilityTest.php::it logs what a wipe deleted",
@@ -31526,9 +31532,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_logs_what_a_wipe_deleted"
     },
     {
         "id": "tests/Feature/FullImport/FullImportObservabilityTest.php::it reports a failure it raises by hand, and leaves the worker to report the ones handle() throws",
@@ -31537,9 +31544,10 @@
         "class": "in-process",
         "reasons": [
             "no-hook:Exceptions::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_an_error_after_the_preparation_to_the_worker_and_its_retries"
     },
     {
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it archives the new accounts marked to, with their movements and balances",
@@ -31559,9 +31567,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_assigns_imported_rows_to_budgets_in_one_batch_per_chunk_without_budget_emails"
     },
     {
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it carries a large import over several runs, picking up where the last one stopped",
@@ -31658,9 +31667,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_merges_stats_written_from_a_stale_copy_instead_of_overwriting_them"
     },
     {
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it never reuses a category from another space of the same user",
@@ -31691,9 +31701,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_puts_imported_rows_into_the_budget_that_tracks_their_category"
     },
     {
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it queues the next run when one stops at its deadline",
@@ -31703,9 +31714,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_queues_the_next_run_when_one_stops_at_its_deadline"
     },
     {
         "id": "tests/Feature/FullImport/FullImportRunTest.php::it refuses at run time a mapped account archived while the import waited",
@@ -31865,9 +31877,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "artisan"
+            "artisan",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_keeps_a_draft_that_is_still_receiving_chunks_out_of_the_prune"
     },
     {
         "id": "tests/Feature/FullImport/FullImportValidationTest.php::it marks the import failed when the job fails, keeping what it wrote undoable",
@@ -31875,9 +31888,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_logs_the_failure_keeps_the_real_reason_and_shows_the_user_a_friendly_one"
     },
     {
         "id": "tests/Feature/FullImport/FullImportValidationTest.php::it needs the wipe confirmed",
@@ -44842,9 +44856,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_rate_limit_on_balances_says_so_in_the_logs_and_still_keeps_the_run"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a rate limit on transactions says so in the log the backoff writes",
@@ -44854,9 +44869,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_rate_limit_on_transactions_says_so_in_the_log_the_backoff_writes"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a run killed by the rate limit reports what it had already imported",
@@ -44866,9 +44882,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_run_killed_by_the_rate_limit_reports_what_it_had_already_imported"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a successful payload never reaches the logs",
@@ -44878,9 +44895,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_successful_payload_never_reaches_the_logs"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a sync from the scheduled sweep is recorded as scheduled",
@@ -44904,9 +44922,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "needs-hook:Queue::fake"
+            "needs-hook:Queue::fake",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_sync_started_from_the_sync_button_is_recorded_as_manual"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::an oversized error body is truncated before it reaches the logs",
@@ -44916,9 +44935,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_oversized_error_body_is_truncated_before_it_reaches_the_logs"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::the failed sync log row carries the same context as the warning",
@@ -48098,9 +48118,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_spent_access_allowance_backs_off_until_the_day_rolls_over"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::a sync that brings history in bulk forgets the recurring charges kept for the connection's space, a routine one does not",
@@ -48206,9 +48227,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_api_key_connection_never_expires_and_its_sync_emails_nobody"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::api key syncs do not send email",
@@ -48219,9 +48241,10 @@
             "mocks",
             "needs-hook:Http::fake",
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_api_key_connection_never_expires_and_its_sync_emails_nobody"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::binance first sync gets current balance immediately and dispatches historical job",
@@ -48287,9 +48310,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_daily_digest_goes_out_once_per_local_day"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job does not send when user disabled the notification",
@@ -48325,9 +48349,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_daily_digest_only_counts_what_came_after_the_silent_first_sync"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job releases during quiet hours in user timezone",
@@ -48389,9 +48414,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_daily_digest_sends_the_next_day_what_was_never_reported"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job skips transactions imported during silent first sync",
@@ -48401,9 +48427,10 @@
         "reasons": [
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_daily_digest_only_counts_what_came_after_the_silent_first_sync"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::daily bank sync email job skips when no pending transactions",
@@ -48412,9 +48439,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Mail::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_daily_digest_sends_the_next_day_what_was_never_reported"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::does not email the user when the provider is down",
@@ -48503,9 +48531,10 @@
             "mocks",
             "needs-hook:Mail::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "what_the_first_sync_imports_is_left_out_of_later_digests"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::fullSync flag forces first-sync behavior on already-synced connection",
@@ -49062,9 +49091,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_error_is_logged_and_spends_a_retry_only_on_the_final_attempt"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::temporary error on non-final attempt neither sets error status nor is logged",
@@ -49073,9 +49103,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_error_is_logged_and_spends_a_retry_only_on_the_final_attempt"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::the scheduled sweep is never redelivered to a second worker",
@@ -49083,9 +49114,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_sweep_is_never_redelivered_to_a_second_worker"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncRetryAndLoggingTest.php::the second attempt is the last one a failing sync gets",

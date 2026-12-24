@@ -237,7 +237,7 @@ impl SyncRun {
         }
         if self.connection.is_rate_limited() {
             let until = self.connection.rate_limited_until.map(php_date::iso8601);
-            tracing::info!(connection_id = %self.connection.id, rate_limited_until = ?until, "Banking connection rate limited, skipping sync");
+            tracing::info!(connection_id = %self.connection.id, rate_limited_until = until, "Banking connection rate limited, skipping sync");
             return self
                 .log(
                     BankingSyncLogStatus::Skipped,
@@ -528,11 +528,11 @@ impl SyncRun {
         let until = backoff_until(retry_after, &message).ok()?;
 
         tracing::warn!(
-            context = ?serde_json::to_value(self.connection.log_context()).ok(),
+            context = %self.connection.log_context(),
             operation = "balances",
             status_code = 429,
             provider_message = %message,
-            retry_after = ?retry_after,
+            retry_after,
             rate_limited_until = %php_date::iso8601(until),
             run_recorded_as = "success",
             "Banking connection rate limited, backing off"

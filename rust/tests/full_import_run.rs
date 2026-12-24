@@ -1,18 +1,22 @@
 //! The importer run by hand, ported from the in-process tests of
 //! `tests/Feature/FullImport/FullImportRunTest.php`: the HTTP side runs against Rust there.
 
-use app::enums::{AccountType, CategoryType, ImportAiStatus, ImportStatus};
+use app::enums::{AccountType, CategoryType, ImportAiStatus, ImportChunkKind, ImportStatus};
 use app::jobs::ai::{CategorizeImportedTransactionsJob, CategorizeTransactionWithAi};
 use app::jobs::{ProcessFullImportJob, UndoImportJob};
-use app::models::{Account, AccountBalance, Category, Import, ImportChunk, Transaction, User};
+use app::models::{
+    Account, AccountBalance, Budget, BudgetPeriod, BudgetTransaction, Category, Import, ImportChunk, Transaction, User,
+};
 use app::queue::middleware::{release_unique_lock, unique_lock_key};
 use app::services::forecast::recurring;
+use app::services::imports::accounts::MAPPED_ACCOUNT_GONE;
 use app::services::imports::{self, undoer};
 use app::support::php_cache::PhpValues;
 use laravel::http::client as http;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
+use laravel::time::civil::date;
 use laravel::{cache, db, queue};
 use serde_json::{Value, json};
 use tracing::Level;
@@ -82,7 +86,7 @@ async fn it_carries_a_large_import_over_several_runs(app: Application) -> larave
     let mut import = stage(&app, &user, plan(json!([new_account("a0", "Wise")]), "add"), rows).await?;
 
     // No time to write anything: the accounts are created, the movements wait.
-    assert!(!imports::run(&mut import, 0).await?);
+    assert!(!imports::run(&mut import, 0, 1).await?);
     let mut import = import.fresh().await?.expect("the import");
     assert_eq!(import.status, ImportStatus::Processing);
     assert!(
@@ -96,7 +100,7 @@ async fn it_carries_a_large_import_over_several_runs(app: Application) -> larave
         .await?;
     assert_eq!(chunks, 3);
 
-    assert!(imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN).await?);
+    assert!(imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN, 1).await?);
     let import = import.fresh().await?.expect("the import");
 
     // The second run reused the account the first one created.
@@ -139,7 +143,7 @@ async fn it_does_nothing_for_an_import_that_is_no_longer_queued_or_processing(
     })
     .await?;
 
-    assert!(imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN).await?);
+    assert!(imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN, 1).await?);
     assert!(
         !Account::query()
             .filter(Account::import_id.eq(import.id))
@@ -180,7 +184,7 @@ async fn it_never_wipes_twice(app: Application) -> laravel::Result<()> {
         .await?;
     let manual = create!(Account::factory() { user_id: user.id, r#type: AccountType::Checking }).await?;
 
-    imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN).await?;
+    imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN, 1).await?;
 
     assert!(Account::find(manual.id).await?.is_some());
 
@@ -209,7 +213,7 @@ async fn it_refuses_at_run_time_a_mapped_account_archived_while_the_import_waite
         .archived_at(Some(laravel::now().timestamp()))
         .await?;
 
-    let error = imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN)
+    let error = imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN, 1)
         .await
         .expect_err("the archived account");
 
@@ -260,7 +264,7 @@ async fn imported(app: &Application, user: &User) -> laravel::Result<Import> {
         vec![row("a0", "2026-09-01", -100, "Coffee")],
     )
     .await?;
-    imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN).await?;
+    imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN, 1).await?;
 
     Ok(import.fresh().await?.expect("the import"))
 }
@@ -481,7 +485,7 @@ async fn imported_for_ai(app: &Application, user: &User) -> laravel::Result<(Imp
     .await?;
 
     let queue = queue::fake();
-    imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN).await?;
+    imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN, 1).await?;
 
     Ok((import.fresh().await?.expect("the import"), queue))
 }
@@ -573,7 +577,7 @@ async fn it_forgets_the_recurring_charges_kept_for_the_space_once_the_import_has
     let cache = PhpValues::database()?;
     recurring::kept(&user, space_id).await?;
 
-    assert!(!imports::run(&mut import, 0).await?);
+    assert!(!imports::run(&mut import, 0, 1).await?);
     assert!(cache.list(&key).await?.is_some());
 
     let import = import.fresh().await?.expect("the import");
@@ -582,6 +586,466 @@ async fn it_forgets_the_recurring_charges_kept_for_the_space_once_the_import_has
     let import = import.fresh().await?.expect("the import");
     assert_eq!(import.status, ImportStatus::Completed);
     assert!(cache.list(&key).await?.is_none());
+
+    Ok(())
+}
+
+/// The one line logged with this message, at any level.
+fn line(logs: &Logs, message: &str) -> Logged {
+    let mut lines: Vec<_> = [Level::ERROR, Level::WARN, Level::INFO]
+        .into_iter()
+        .flat_map(|level| logs.at(level))
+        .filter(|line| line.field("message") == Some(message))
+        .collect();
+    assert_eq!(lines.len(), 1, "lines logged as {message:?}");
+
+    lines.remove(0)
+}
+
+fn assert_fields(line: &Logged, fields: &[(&str, &str)]) {
+    for (name, value) in fields {
+        assert_eq!(line.field(name), Some(*value), "{name}");
+    }
+}
+
+#[laravel::test]
+async fn it_logs_the_start_and_the_end_of_an_import_with_ids_and_counts_only(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    let mut account = new_account("a0", "Wise Personal");
+    account["new_bank_name"] = json!("Private Bank Name");
+    let mut coffee = row("a0", "2026-09-01", -100, "Coffee at Secret Place");
+    coffee["notes"] = json!("private note");
+    let logs = Logs::capture();
+
+    let import = stage(&app, &user, plan(json!([account]), "add"), vec![coffee]).await?;
+    ProcessFullImportJob { import: import.clone() }.dispatch().await?;
+
+    let started = logged(&logs, Level::INFO, "Full import started", &import);
+    assert_fields(
+        &started,
+        &[
+            ("attempt", "1"),
+            ("expected_transactions", "1"),
+            ("expected_balances", "0"),
+            ("accounts_new", "1"),
+            ("accounts_mapped", "0"),
+            ("categories_new", "0"),
+        ],
+    );
+    let finished = logged(&logs, Level::INFO, "Full import finished", &import);
+    assert_fields(
+        &finished,
+        &[
+            ("status", "completed"),
+            ("imported", "1"),
+            ("skipped_duplicates", "0"),
+            ("banks_created", "1"),
+            ("balances_imported", "0"),
+            ("ai_status", "unavailable"),
+        ],
+    );
+    assert!(finished.field("duration_seconds").is_some());
+
+    // Nothing from the file reaches the logs: names, descriptions, notes, the file name.
+    for level in [Level::ERROR, Level::WARN, Level::INFO] {
+        let logged = format!("{:?}", logs.at(level));
+        for private in [
+            "Wise Personal",
+            "Private Bank Name",
+            "Secret Place",
+            "private note",
+            "banktrack-export.csv",
+        ] {
+            assert!(!logged.contains(private), "{private}: {logged}");
+        }
+    }
+
+    Ok(())
+}
+
+/// An import that `failed` closes, halfway through its movements.
+async fn halfway(user: &User) -> laravel::Result<Import> {
+    let import = create!(Import::factory() {
+        user_id: user.id,
+        status: ImportStatus::Processing,
+        plan: Some(json!({ "accounts": [] })),
+        stats: Some(json!({ "stage": "transactions" })),
+    })
+    .await?;
+    create!(ImportChunk {
+        import_id: import.id,
+        kind: ImportChunkKind::Transactions,
+        position: 0_u32,
+        row_count: 0_u32,
+        rows: json!([]),
+    })
+    .await?;
+
+    Ok(import)
+}
+
+#[laravel::test(app = app_with_a_queue)]
+async fn it_logs_the_failure_keeps_the_real_reason_and_shows_the_user_a_friendly_one(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = importer().await?;
+    let import = halfway(&user).await?;
+    ProcessFullImportJob { import: import.clone() }.dispatch().await?;
+    let logs = Logs::capture();
+
+    app.command("queue:work database --stop-when-empty")
+        .await
+        .assert_successful();
+
+    let failed = line(&logs, "Full import failed");
+    assert_eq!(failed.level, Level::ERROR);
+    assert_fields(
+        &failed,
+        &[
+            ("import_id", &import.id.to_string()),
+            ("attempt", "1"),
+            ("stage", "transactions"),
+            ("exception", "RuntimeException"),
+            ("error_message", imports::HALF_PREPARED),
+        ],
+    );
+    // The totals of an import that wrote nothing are zeros, as PHP logs them.
+    assert_fields(
+        &line(&logs, "Full import finished"),
+        &[("status", "failed"), ("imported", "0")],
+    );
+
+    let import = import.fresh().await?.expect("the import");
+    assert_eq!(import.status, ImportStatus::Failed);
+    assert_eq!(
+        import.error,
+        Some(format!("RuntimeException: {}", imports::HALF_PREPARED))
+    );
+    // What it wrote stays undoable; the staged file doesn't stay.
+    assert!(import.is_undoable());
+    assert_eq!(import.plan, None);
+    assert_eq!(import.chunks().count().await?, 0);
+
+    app.get(format!("/api/full-imports/{}", import.id))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json_path("error", json!("The import stopped before it finished."))
+        .assert_dont_see(imports::HALF_PREPARED);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_logs_what_a_wipe_deleted(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    create!(Account::factory() { user_id: user.id, r#type: AccountType::Checking, name: "Very Private Account" })
+        .await?;
+    let mut import = stage(
+        &app,
+        &user,
+        plan(json!([new_account("a0", "Wise")]), "wipe"),
+        vec![row("a0", "2026-09-01", -100, "Coffee")],
+    )
+    .await?;
+    let logs = Logs::capture();
+
+    imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN, 1).await?;
+
+    let wiped = line(&logs, "Full import wiped the manual accounts");
+    assert_eq!(wiped.level, Level::INFO);
+    assert_fields(&wiped, &[("mode", "wipe"), ("accounts", "1"), ("transactions", "0")]);
+    assert!(!format!("{wiped:?}").contains("Very Private Account"));
+
+    Ok(())
+}
+
+/// An import past its preparation, with one movement staged: `extra` over a valid one.
+async fn prepared(app: &Application, user: &User, extra: Value) -> laravel::Result<Import> {
+    let mut import = stage(
+        app,
+        user,
+        plan(json!([new_account("a0", "Wise")]), "add"),
+        vec![row("a0", "2026-09-01", -100, "Coffee")],
+    )
+    .await?;
+    assert!(!imports::run(&mut import, 0, 1).await?);
+    let mut staged = row("a0", "2026-09-01", -100, "Coffee");
+    for (key, value) in extra.as_object().expect("the fields") {
+        staged[key] = value.clone();
+    }
+    ImportChunk::query()
+        .filter(ImportChunk::import_id.eq(import.id))
+        .update()
+        .rows(json!([staged]))
+        .await?;
+
+    Ok(import.fresh().await?.expect("the import"))
+}
+
+async fn work_the_queue(app: &Application) {
+    app.command("queue:work database --stop-when-empty")
+        .await
+        .assert_successful();
+}
+
+#[laravel::test(app = app_with_a_queue)]
+async fn it_leaves_an_error_after_the_preparation_to_the_worker_and_its_retries(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = importer().await?;
+    let import = prepared(&app, &user, json!({ "date": "not-a-date" })).await?;
+    ProcessFullImportJob { import: import.clone() }.dispatch().await?;
+    let logs = Logs::capture();
+
+    work_the_queue(&app).await;
+
+    // Back on the queue, and reported by the worker.
+    assert_eq!(
+        import.fresh().await?.expect("the import").status,
+        ImportStatus::Processing
+    );
+    assert_eq!(db::table("jobs").count().await?, 1);
+    assert_eq!(logs.reported().len(), 1);
+
+    for _ in 0..2 {
+        app.travel(5.minutes());
+        work_the_queue(&app).await;
+    }
+
+    // Out of attempts: each one reported, and the import closed without a report of its own.
+    assert_eq!(import.fresh().await?.expect("the import").status, ImportStatus::Failed);
+    assert_eq!(db::table("jobs").count().await?, 0);
+    assert_fields(&line(&logs, "Full import failed"), &[("attempt", "3")]);
+    assert_eq!(logs.reported().len(), 4);
+
+    // One the job fails by hand never reaches the worker as an error, and is reported all the same.
+    ProcessFullImportJob {
+        import: halfway(&user).await?,
+    }
+    .dispatch()
+    .await?;
+    work_the_queue(&app).await;
+    assert_eq!(logs.reported().len(), 6);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_a_queue)]
+async fn it_fails_right_away_with_the_real_cause_when_an_attempt_dies_while_preparing(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = importer().await?;
+    let gone = create!(Account::factory() {
+        user_id: user.id, r#type: AccountType::Checking, archived_at: Some(laravel::now().timestamp()),
+    })
+    .await?;
+    let import = create!(Import::factory() {
+        user_id: user.id,
+        status: ImportStatus::Queued,
+        plan: Some(json!({ "accounts": [{ "key": "a0", "action": "map", "target_account_id": gone.id }] })),
+    })
+    .await?;
+    ProcessFullImportJob { import: import.clone() }.dispatch().await?;
+    let logs = Logs::capture();
+
+    work_the_queue(&app).await;
+
+    // Failed on its first attempt, with the cause reported once.
+    assert_eq!(db::table("jobs").count().await?, 0);
+    assert_fields(
+        &line(&logs, "Full import failed"),
+        &[("attempt", "1"), ("error_message", MAPPED_ACCOUNT_GONE)],
+    );
+    assert_eq!(logs.reported().len(), 2);
+    let import = import.fresh().await?.expect("the import");
+    assert_eq!(import.status, ImportStatus::Failed);
+    assert_eq!(import.error, Some(format!("RuntimeException: {MAPPED_ACCOUNT_GONE}")));
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_a_queue)]
+async fn it_keeps_the_sql_and_its_bound_values_of_a_database_error_out_of_the_logs_and_the_import_row(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = importer().await?;
+    // Too long for its column: the server refuses the row.
+    let private = json!({
+        "description": "Pharmacy near Secret Street 12",
+        "notes": "Private note",
+        "currency_code": "NOT-A-CURRENCY",
+        "amount": -4250,
+    });
+    let import = prepared(&app, &user, private).await?;
+    ProcessFullImportJob { import: import.clone() }.dispatch().await?;
+    db::table("jobs").update(db::values! { attempts: 2 }).await?;
+    let logs = Logs::capture();
+
+    work_the_queue(&app).await;
+
+    let failed = line(&logs, "Full import failed");
+    assert_fields(
+        &failed,
+        &[
+            ("exception", "Illuminate\\Database\\QueryException"),
+            ("error_message", "SQLSTATE[22001] (1406)"),
+        ],
+    );
+    let stored = import.fresh().await?.expect("the import").error.expect("the reason");
+    assert_eq!(stored, "Illuminate\\Database\\QueryException: SQLSTATE[22001] (1406)");
+    let failed = format!("{failed:?}");
+    for private in ["Secret Street", "Private note", "-4250", "insert into", "Data too long"] {
+        assert!(!failed.contains(private), "{private}: {failed}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_queues_the_next_run_when_one_stops_at_its_deadline(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    let import = prepared(&app, &user, json!({})).await?;
+    create!(ImportChunk {
+        import_id: import.id,
+        kind: ImportChunkKind::Transactions,
+        position: 1_u32,
+        row_count: 1_u32,
+        rows: json!([row("a0", "2026-09-02", -200, "Lunch")]),
+    })
+    .await?;
+    let user = User::find(user.id).await?.expect("the user");
+    let space_id = import.space_id.expect("the import's space");
+    recurring::kept(&user, space_id).await?;
+    let queue = queue::fake();
+    let logs = Logs::capture();
+    // Writing the first chunk takes longer than a run may.
+    let clock = app.clone();
+    db::listen(move |query| {
+        if query.sql.starts_with("delete from `import_chunks`") {
+            clock.travel(5.minutes());
+        }
+    });
+
+    app.job(ProcessFullImportJob { import: import.clone() })
+        .await
+        .assert_succeeded();
+
+    let resumed = logged(&logs, Level::WARN, "Full import resumed", &import);
+    assert_fields(&resumed, &[("attempt", "1"), ("processed", "1")]);
+    let next = queue.pushed::<ProcessFullImportJob>();
+    assert_eq!(next.len(), 1);
+    assert_eq!(next[0].job().import.id, import.id);
+    let key = format!("forecast:recurring-charges:v2:{}:{space_id}", user.id);
+    assert!(PhpValues::database()?.list(&key).await?.is_some());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_merges_stats_written_from_a_stale_copy_instead_of_overwriting_them(
+    _app: Application,
+) -> laravel::Result<()> {
+    let mut import = create!(Import::factory() { stats: Some(json!({ "stage": "ai" })) }).await?;
+    let mut stale = import.fresh().await?.expect("the import");
+
+    import
+        .record_stats(json!({ "ai": { "status": "running", "processed": 5 } }))
+        .await?;
+    stale.record_stats(json!({ "stage": "done" })).await?;
+
+    assert_eq!(
+        import.fresh().await?.expect("the import").stats,
+        Some(json!({ "stage": "done", "ai": { "status": "running", "processed": 5 } }))
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_puts_imported_rows_into_the_budget_that_tracks_their_category(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    let groceries = create!(Category::factory() { user_id: user.id, r#type: CategoryType::Expense }).await?;
+    let budget = create!(Budget::factory() { user_id: user.id }).await?;
+    budget.categories().attach(groceries.id).await?;
+    let period = create!(BudgetPeriod::factory() {
+        budget_id: budget.id, start_date: date(2026, 9, 1), end_date: date(2026, 9, 30),
+    })
+    .await?;
+    let mut plan = plan(json!([new_account("a0", "Wise")]), "add");
+    plan["categories"] = json!([{ "key": "c0", "action": "match", "category_id": groceries.id }]);
+    let mut shopping = row("a0", "2026-09-10", -4250, "Mercadona");
+    shopping["category_key"] = json!("c0");
+    let mut import = stage(&app, &user, plan, vec![shopping]).await?;
+
+    imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN, 1).await?;
+
+    let tracked = BudgetTransaction::query().filter(BudgetTransaction::budget_period_id.eq(period.id));
+    assert_eq!(tracked.count().await?, 1);
+
+    Ok(())
+}
+
+/// How many queued jobs have this in their name.
+async fn queued(name: &str) -> laravel::Result<usize> {
+    let payloads: Vec<String> = db::table("jobs").pluck("payload").await?;
+
+    Ok(payloads.iter().filter(|payload| payload.contains(name)).count())
+}
+
+#[laravel::test(app = app_with_a_queue)]
+async fn it_assigns_imported_rows_to_budgets_in_one_batch_per_chunk_without_budget_emails(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = importer().await?;
+    let rows = (1..=501)
+        .map(|i| row("a0", "2026-09-01", -100, &format!("Row {i}")))
+        .collect();
+    let mut import = stage(&app, &user, plan(json!([new_account("a0", "Wise")]), "add"), rows).await?;
+
+    imports::run(&mut import, imports::TRANSACTIONS_SECONDS_PER_RUN, 1).await?;
+
+    assert_eq!(queued("ReassignTransactionsToBudgets").await?, 2);
+    assert_eq!(queued("\"notify\":false").await?, 2);
+    assert_eq!(queued("AssignTransactionToBudget").await?, 0);
+    assert_eq!(queued("reassign_updated_transaction_to_budget").await?, 0);
+
+    // A later edit of an imported row goes through the per-row listener again.
+    let edited = Transaction::query()
+        .filter(Transaction::import_id.eq(import.id))
+        .first()
+        .await?
+        .expect("an imported row");
+    app.patch(format!("/transactions/{}", edited.id))
+        .acting_as(&user)
+        .json(json!({ "notes": "Edited" }))
+        .await
+        .assert_ok();
+    assert_eq!(queued("reassign_updated_transaction_to_budget").await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_keeps_a_draft_that_is_still_receiving_chunks_out_of_the_prune(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    let mut plan = plan(json!([new_account("a0", "Wise")]), "add");
+    plan["expected_transactions"] = json!(1);
+    plan["expected_balances"] = json!(0);
+    let created = app.post("/api/full-imports").acting_as(&user).json(plan).await;
+    let id = created.json()["id"].as_str().expect("the import id").to_owned();
+
+    app.travel((2 * 24).hours());
+    app.post(format!("/api/full-imports/{id}/chunks"))
+        .acting_as(&user)
+        .json(json!({ "kind": "transactions", "position": 0, "rows": [row("a0", "2026-09-01", -100, "Coffee")] }))
+        .await
+        .assert_ok();
+    app.command(r"model:prune --model='App\Models\Import'")
+        .await
+        .assert_successful();
+
+    assert!(Import::find(id.parse::<laravel::str::Uuid>()?).await?.is_some());
 
     Ok(())
 }
