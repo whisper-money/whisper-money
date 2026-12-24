@@ -711,6 +711,7 @@
         "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it does not read a history that starts last month as a rise",
         "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it does not read a second account added last month as a rise",
         "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it does not read categorizing more as spending more",
+        "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it follows the dashboard's own rules for the figures",
         "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it leaves out a deleted category",
         "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it names the month the current one is the highest since",
         "tests/Feature/AiConnector/AiConnectorNoticeTest.php::the finding > it needs the rise to matter next to everything spent",
