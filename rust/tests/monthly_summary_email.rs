@@ -890,3 +890,118 @@ async fn the_readers_own_words_are_escaped(_app: Application) -> laravel::Result
 
     Ok(())
 }
+
+/// The fixture summary with a month of monthly goals (`surfacesSummary()`).
+async fn summary_with_monthly_goals(overrides: Value) -> laravel::Result<MonthlySummary> {
+    let mut payload = json!({
+        "monthly_goals": {
+            "total": 2,
+            "met": 1,
+            "saved": 47_000,
+            "target": 50_000,
+            "goals": [
+                { "name": "Emergency fund", "saved": 32_000, "target": 30_000, "difference": 2_000, "met": true, "streak": 2 },
+                { "name": "Japan <trip>", "saved": 15_000, "target": 20_000, "difference": -5_000, "met": false, "streak": 0 },
+            ],
+        },
+    });
+    for (section, value) in overrides.as_object().expect("sections") {
+        payload[section] = value.clone();
+    }
+
+    summary_with(payload).await
+}
+
+/// The report's line about monthly savings goals.
+fn monthly_goals_line(summary: &MonthlySummary) -> Option<String> {
+    Report::new(summary, "en", "en").present(false)["rows"]
+        .as_array()
+        .expect("rows")
+        .iter()
+        .filter_map(|row| row["text"].as_str())
+        .find(|text| text.contains("monthly savings goals"))
+        .map(str::to_owned)
+}
+
+#[laravel::test]
+async fn the_report_says_how_each_monthly_goal_landed(_app: Application) -> laravel::Result<()> {
+    let line = monthly_goals_line(&summary_with_monthly_goals(json!({})).await?).expect("a line");
+
+    for expected in [
+        "You met <strong>1</strong> of <strong>2</strong> monthly savings goals",
+        "Emergency fund (<strong>+€20.00</strong>)",
+        "Japan &lt;trip&gt; (<strong>-€50.00</strong>)",
+    ] {
+        assert!(line.contains(expected), "{expected}: {line}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_report_leaves_monthly_goals_out_of_an_older_summary(_app: Application) -> laravel::Result<()> {
+    let without = summary_with_monthly_goals(json!({ "monthly_goals": null })).await?;
+
+    assert_eq!(monthly_goals_line(&without), None);
+    assert_eq!(monthly_goals_line(&sent_summary_for(None).await?), None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_report_names_the_three_goals_furthest_off_and_counts_the_rest(_app: Application) -> laravel::Result<()> {
+    let goals: Vec<Value> = [("A", 1_000), ("B", -9_000), ("C", 0), ("D", -100), ("E", -4_000)]
+        .into_iter()
+        .map(|(name, difference)| {
+            json!({ "name": name, "saved": 0, "target": 0, "difference": difference, "met": difference >= 0, "streak": 0 })
+        })
+        .collect();
+    let summary = summary_with_monthly_goals(json!({
+        "monthly_goals": { "total": 5, "met": 2, "saved": 0, "target": 0, "goals": goals },
+    }))
+    .await?;
+
+    let line = monthly_goals_line(&summary).expect("a line");
+
+    assert!(
+        line.contains(
+            "B (<strong>-€90.00</strong>), E (<strong>-€40.00</strong>), D (<strong>-€1.00</strong>) and 2 more"
+        ),
+        "{line}"
+    );
+    assert!(!line.contains("A ("), "{line}");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_email_counts_monthly_goals_without_amounts_after_the_other_tiles(
+    _app: Application,
+) -> laravel::Result<()> {
+    let summary = summary_with_monthly_goals(json!({
+        "has_history": false,
+        "budgets": { "total": 0, "met": 0 },
+    }))
+    .await?;
+
+    let tiles = kpis(&summary).await?;
+    let labels: Vec<&str> = tiles.iter().map(|tile| tile.label.as_str()).collect();
+    assert_eq!(labels, ["Trip to Japan", "Monthly savings goals"]);
+    assert_eq!((tiles[1].value.as_str(), tiles[1].sub.as_str()), ("1 of 2", "met"));
+
+    let html = rendered(email(&summary, None, false).await?).await?;
+    assert!(html.contains("Monthly savings goals"));
+    assert!(!html.contains("20.00") && !html.contains("470.00"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_email_keeps_three_tiles_when_the_others_fill_them(_app: Application) -> laravel::Result<()> {
+    let tiles = kpis(&summary_with_monthly_goals(json!({})).await?).await?;
+
+    assert_eq!(tiles.len(), 3);
+    assert!(tiles.iter().all(|tile| tile.label != "Monthly savings goals"));
+
+    Ok(())
+}
