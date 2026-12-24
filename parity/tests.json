@@ -2636,7 +2636,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2649,7 +2648,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2662,7 +2660,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2675,7 +2672,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2688,7 +2684,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2701,7 +2696,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2714,7 +2708,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2727,7 +2720,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2740,7 +2732,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2753,7 +2744,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -11346,9 +11336,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: calls 1.13 (archive) and 13.38 (unarchive) compare the answer and the labels row with PHP"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/ArchivedLabelsTest.php::API and MCP label surface > it exposes archived and archived_at on API labels and archives through the update",
@@ -11368,9 +11360,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: recorded list_labels answers carry archived true and false and are compared with PHP"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
     },
     {
         "id": "tests/Feature/ArchivedLabelsTest.php::API and MCP label surface > it refuses archiving a savings goal label through the API and the MCP",
@@ -11640,9 +11634,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: call 25.43 applies a labels rule with one archived label to 4 transactions and writes label_transaction rows only for the active one"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/ArchivedLabelsTest.php::automation rules > it skips archived labels when a new transaction runs the rules",
@@ -11736,9 +11732,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: recorded spending_by_label answers include archived labels and are compared byte for byte"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/ArchivedLabelsTest.php::filters, search and reports > it saves a filter on an archived label",
@@ -11758,9 +11756,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:Queue::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: world 7 call 6 searches by label ids and returns rows matched only by the archived one, compared with PHP"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_read_tools_answer_as_php_does"
     },
     {
         "id": "tests/Feature/ArchivedLabelsTest.php::name uniqueness > it keeps the plain message when the clash is with an active label",
@@ -15879,9 +15879,11 @@
         "reasons": [
             "no-hook:Process::fake",
             "no-hook:Storage::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: Second prepare() of a drawn month calls shoot([]); renders(&chromium)==1 fails if an empty batch started the browser"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "an_already_drawn_card_is_left_alone"
     },
     {
         "id": "tests/Feature/Cards/CardBrowserTest.php::it leaves HOME alone when the one it has is writable",
@@ -24457,9 +24459,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: 25 fixture cases run with a null webhook (enabled, posting): requests sent must equal PHP's, which are none to Discord"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "daily_stats::the_daily_report_matches_php_over_random_days"
     },
     {
         "id": "tests/Feature/DiscordWebhookTest.php::omits empty content and embeds from the payload",
@@ -24762,9 +24766,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: Asserts previous/next across parent, child, last child to next page, and no previous on the first page"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "tests/Feature/DocumentationTest.php::it links each page to the pages either side of it, reading through its children"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it gives every page that ships a slug of its own",
@@ -24825,9 +24831,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: A page inside section 20-your-data is served and listed as 'transactions/import', with no section name or prefix"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "tests/Feature/DocumentationTest.php::it serves a page nested under another page at a path of its own"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it names a section after its directory when it has no section file",
@@ -24858,9 +24866,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: Neighbour titles follow prefix order (Credit cards before Bank connections, not alphabetical) and URLs carry no prefix"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "tests/Feature/DocumentationTest.php::it links each page to the pages either side of it, reading through its children"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it reads a page from its file, and its title and description from the markdown",
@@ -24880,9 +24890,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: Same slug has document.title 'Importar desde otra app' for es and 'Import from another app' for en"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "tests/Feature/DocumentationTest.php::it serves the full import pages in both languages, with Banktrack nested under the general one"
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it sorts entries without a prefix by name, after the ones that asked for a position",
@@ -28713,9 +28725,11 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: compares every transfer estimate with PHP's: 13 months between the same two accounts, the current one at 0 with what already moved, the rest at the median (json 13, 14)"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "forecast_plans_match_the_ones_php_builds"
     },
     {
         "id": "tests/Feature/Forecast/ForecastRealCaseScenarioTest.php::it projects the salary every month on the 27th, whatever its description, payer or the July extra",
@@ -29307,9 +29321,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: input.estimates and items must equal PHP's: salary median, day 27, Income kind, one per month"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "forecast_plans_match_the_ones_php_builds"
     },
     {
         "id": "tests/Feature/Forecast/ForecastSalaryScenarioTest.php::it spreads the groceries over the days they are bought and lets the balance grow",
@@ -32800,9 +32816,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: Whole countries prop of /integrations and /integraciones equals PHP's, including all 7 key=true apps in their groups"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "every_public_page_matches_php_in_each_language"
     },
     {
         "id": "tests/Feature/IntegrationsPageTest.php::llms txt lists the page in every language",
@@ -32864,9 +32882,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: content.matches and matches_one equal PHP's (':matches matches', '1 match' and es)"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "every_public_page_matches_php_in_each_language"
     },
     {
         "id": "tests/Feature/IntegrationsPageTest.php::the integrations page renders in its own language",
@@ -32906,9 +32926,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: labels prop equals PHP's four keys and strings in both languages"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "every_public_page_matches_php_in_each_language"
     },
     {
         "id": "tests/Feature/IntegrationsPageTest.php::the prose counts match the catalogue rendered under it",
@@ -32916,9 +32938,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: content.banks_intro equals PHP's formatted count (2,224 / 2.224), no placeholders, beside the equal countries prop"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "every_public_page_matches_php_in_each_language"
     },
     {
         "id": "tests/Feature/IntegrationsPageTest.php::the served page carries the bank names, which is the point of it",
@@ -32970,9 +32994,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: countries (WW first, localized name) and content.banks_intro (17 countries for 18 groups) equal PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "every_public_page_matches_php_in_each_language"
     },
     {
         "id": "tests/Feature/Jobs/Drip/DripEmailJobsTest.php::the email is not sent if already received",
@@ -35173,9 +35199,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: Outage mail HTML and text equal PHP's, which has no connections link"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "bank_notices::the_mails_render_as_php_renders_them"
     },
     {
         "id": "tests/Feature/MailSenderTest.php::default sender is used for active non-drip mailables",
@@ -43789,9 +43817,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: Step 0.104.1: a same-bank sibling with its own session, one IBAN in the new session and one not, its covered uid differing (uid-a vs uid-e), is left as it was; rows are compared with PHP. The sibling is in Error there, a status PHP does not assert (json 0.104.1)"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_authorization_flow_answers_as_in_php"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a sibling without stored ibans is never repointed by position",
@@ -44182,9 +44212,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Queue::fake",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: covered by another test: 28 recorded successful reconnects compare redirect, flash, connection status/session/error, account rows (no new ones) and queued sync jobs with PHP (json 0.36.1)"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_authorization_flow_answers_as_in_php"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback with valid code stores pending accounts and redirects to mapping",
@@ -44832,9 +44864,11 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: 32 recorded failures with ASPSP_ERROR on transactions and request_window date_from = today-90 compare status, status_code, provider_code, operation and window (json 119.0)"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a job queued before the trigger existed still records, as scheduled",
@@ -46364,9 +46398,11 @@
             "needs-hook:Queue::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: 4 recorded non-first successful runs with a marker still set move the cutoff to now and queue no digest; both compared with PHP (json 44.0)"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a run that paginates to the end owes nothing and leaves no marker",
@@ -48442,9 +48478,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: A bank sync out of attempts sends no error event while UndoImportJob does"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "a_bank_sync_out_of_attempts_is_not_sent_but_another_job_is"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::does not send email on first sync",
@@ -48676,9 +48714,11 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: The other job out of attempts (UndoImportJob) is sent to Sentry, exactly one error"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "a_bank_sync_out_of_attempts_is_not_sent_but_another_job_is"
     },
     {
         "id": "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::subsequent syncs do not calculate historical balances",
@@ -53727,9 +53767,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the real rule takes each of these shapes and both bounds, every field's errors compared with PHP (json 2.20, 2.41, 2.73, 6.4; d-m-Y has no date error); the Carbon instance is PHP's own"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_ledger_forms_take_and_refuse_what_php_does"
     },
     {
         "id": "tests/Feature/Rules/StorableDateTest.php::it names the bounds in its message",
@@ -53737,9 +53779,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: the whole answer is compared, with this exact message (json 3.19)"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_ledger_forms_take_and_refuse_what_php_does"
     },
     {
         "id": "tests/Feature/Rules/StorableDateTest.php::it rejects years PHP would silently truncate or MySQL refuses",
@@ -55165,9 +55209,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: Count, dates and hash equal PHP's for demo and press over 120 days including the 1st before 08:00 and late, so non-empty, within 12 months, no future date and current month present"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "services::demo::tests::the_transactions_are_the_ones_php_draws_from_the_same_seed"
     },
     {
         "id": "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it creates a single balance when start date is today",
@@ -57422,9 +57468,11 @@
         "reasons": [
             "mcp-harness",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: list_spaces as demo returns isError with the \"demo account cannot be connected\" message"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_demo_account_never_drives_the_server"
     },
     {
         "id": "tests/Feature/SharedAccountsExcludedFromMetricsTest.php::it does not send drip emails to a shared account",
@@ -64287,9 +64335,11 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: Recorded reads run calls with from '{{ range.from }}' (spaced) and '{{range.from}}'/to '{{range.to}}'; an unfilled reference would be a 422 and unfiltered rows would differ in the compared bodies; same regex fills 'to'"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "widget_data_answers_as_php_does"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::it refuses an endpoint that is not registered",
@@ -64561,9 +64611,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: Compared preview _meta has calls with a lazy ok call ('later') only in lazy_data, a refused lazy call in neither, failures with status 422 lazy true, lazy_data_too_large false (4 such payloads)"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Widgets/LazyWidgetDataTest.php::the data read with the dashboard > it answers an empty object for a widget whose every call is lazy",
@@ -64689,9 +64741,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: place_widget without a size on dashboards already holding widgets: the written row (widget_definition_id, default width/height, position) is compared with PHP's"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::placing > it refuses a size the manifest does not admit, another user's dashboard and a full dashboard",
@@ -64732,9 +64786,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: update_widget with refused source writes no widget_definitions or widget_revisions row, compared with PHP's written rows and row count"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it puts placements back at the default size when the new manifest no longer admits theirs",
@@ -64742,9 +64798,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: Recorded update_widget calls resize placements (7); the dashboard_widgets rows are compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it saves each change as a new revision and clears the error the old code raised",
@@ -64796,9 +64854,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: Recorded reverts answer manifest.* and source:l:c errors in one compared body (12); revert and create share check()"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "reverting_a_widget_answers_as_php_does"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::saving > it refuses a source over the size limit before compiling it",
@@ -64806,9 +64866,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: A 60,856-byte revision is refused with the single 'source:' message naming 60,000 plus the hint, compared as JSON and flashed errors; same check() as create"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "reverting_a_widget_answers_as_php_does"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::saving > it rejects every kind of sandbox evasion with the place and a readable reason",
@@ -64826,9 +64888,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: Successful create_widget calls compare every column of the widget and its single revision (name, revision 1, created_via mcp, compiled_js, manifest, source)"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Widgets/WidgetRoutesTest.php::dashboard page > it defers every widget of the user, named and sized, for edit mode to place",
@@ -65052,9 +65116,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: Recorded update_widget drops stored state ('rent', ...) when the new manifest has none; the widget row (state null) is compared"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Widgets/WidgetStateTest.php::a new manifest > it gives every type a default when the manifest declares none",
@@ -65092,9 +65158,11 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: covered by another test: create_widget rows with 'state' compare the stored manifest declarations; get_widget/preview output shows the declared default (rent 2) as the value"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Feature/Widgets/WidgetStateTest.php::the dashboard page > it hands every widget its state, defaults included, with the widget",
@@ -67298,9 +67366,11 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: covered by another test: An account with no balances reads 0 and has no history, which fails if an empty series yielded a first day or value"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "balance_lookup_history_covers_the_range_for_an_account_known_before_it"
     },
     {
         "id": "tests/Unit/Support/DatedSeriesTest.php::it reads the value of the last day on or before the one asked about",
@@ -67308,9 +67378,11 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: covered by another test: balance_at proves before-all (none, read as 0), exact first, between, exact last and past-last; the other rows (no days, single day, year boundary) are the same lookup over Date order"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "balance_lookup_reads_the_latest_balance_on_or_before_the_day"
     },
     {
         "id": "tests/Unit/Support/ForgedUploadTest.php::it never builds an uploaded file from a path the client chose",
@@ -67562,9 +67634,11 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: covered by another test: Compared render_widget sizes include widths 395, 604, 1232 and heights 256, 536, null (all three dataset cells)"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Unit/Widgets/WidgetCellSizeTest.php::it sizes the phone cell as the phone dashboard does: the whole row, never under its height",
@@ -67572,9 +67646,11 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: covered by another test: Compared render_widget phone sizes: width_px 342, height_px null, min_height_px 256, 536 and null"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
     },
     {
         "id": "tests/Unit/Widgets/WidgetCellSizeTest.php::it works from the measures the dashboard is laid out with",

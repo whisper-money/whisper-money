@@ -1334,6 +1334,31 @@
         "reason": "ported to cargo test",
         "rust_port": "monthly_balances::uses_the_latest_balance_for_revaluation_calculation"
     },
+    "tests/Feature/ArchivedLabelsTest.php::API and MCP label surface > it archives and unarchives through update_label": {
+        "class": "in-process",
+        "reason": "covered by another test: calls 1.13 (archive) and 13.38 (unarchive) compare the answer and the labels row with PHP",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/ArchivedLabelsTest.php::API and MCP label surface > it lists archived labels with the flag in list_labels": {
+        "class": "in-process",
+        "reason": "covered by another test: recorded list_labels answers carry archived true and false and are compared with PHP",
+        "covered_by": "the_server_answers_each_message_as_laravel_mcp_does"
+    },
+    "tests/Feature/ArchivedLabelsTest.php::automation rules > it skips archived labels even when the rule was loaded with label ids only": {
+        "class": "in-process",
+        "reason": "covered by another test: call 25.43 applies a labels rule with one archived label to 4 transactions and writes label_transaction rows only for the active one",
+        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/ArchivedLabelsTest.php::filters, search and reports > it reports spending under an archived label": {
+        "class": "in-process",
+        "reason": "covered by another test: recorded spending_by_label answers include archived labels and are compared byte for byte",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
+    "tests/Feature/ArchivedLabelsTest.php::filters, search and reports > it searches by an archived label through the MCP": {
+        "class": "in-process",
+        "reason": "covered by another test: world 7 call 6 searches by label ids and returns rows matched only by the archived one, compared with PHP",
+        "covered_by": "the_read_tools_answer_as_php_does"
+    },
     "tests/Feature/ArchivedLabelsTest.php::name uniqueness > it translates the archived clash message": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -2002,6 +2027,11 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/billing_parity.rs; cancelling unpaid plans with subscriptions off",
         "covered_by": "billing_without_subscriptions_does_what_php_does"
+    },
+    "tests/Feature/Cards/CardBrowserTest.php::it draws nothing and asks for no browser when there are no pages": {
+        "class": "in-process",
+        "reason": "covered by another test: Second prepare() of a drawn month calls shoot([]); renders(&chromium)==1 fails if an empty batch started the browser",
+        "covered_by": "an_already_drawn_card_is_left_alone"
     },
     "tests/Feature/Cards/CardBrowserTest.php::it stores each page on the disk it was drawn for": {
         "class": "in-process",
@@ -3978,6 +4008,31 @@
         "reason": "ported to cargo test",
         "rust_port": "it_trims_over_long_embed_text_instead_of_letting_discord_reject_the_report"
     },
+    "tests/Feature/DiscordWebhookTest.php::does not post when the webhook url is missing": {
+        "class": "in-process",
+        "reason": "covered by another test: 25 fixture cases run with a null webhook (enabled, posting): requests sent must equal PHP's, which are none to Discord",
+        "covered_by": "daily_stats::the_daily_report_matches_php_over_random_days"
+    },
+    "tests/Feature/DocumentationTreeTest.php::it flattens nested pages in reading order, so neighbours are neighbours": {
+        "class": "in-process",
+        "reason": "covered by another test: Asserts previous/next across parent, child, last child to next page, and no previous on the first page",
+        "covered_by": "tests/Feature/DocumentationTest.php::it links each page to the pages either side of it, reading through its children"
+    },
+    "tests/Feature/DocumentationTreeTest.php::it keeps sections out of the slug, because a section only groups the sidebar": {
+        "class": "in-process",
+        "reason": "covered by another test: A page inside section 20-your-data is served and listed as 'transactions/import', with no section name or prefix",
+        "covered_by": "tests/Feature/DocumentationTest.php::it serves a page nested under another page at a path of its own"
+    },
+    "tests/Feature/DocumentationTreeTest.php::it orders entries by their numeric prefix and keeps the prefix out of the slug": {
+        "class": "in-process",
+        "reason": "covered by another test: Neighbour titles follow prefix order (Credit cards before Bank connections, not alphabetical) and URLs carry no prefix",
+        "covered_by": "tests/Feature/DocumentationTest.php::it links each page to the pages either side of it, reading through its children"
+    },
+    "tests/Feature/DocumentationTreeTest.php::it serves the page in the requested language when there is a file for it": {
+        "class": "in-process",
+        "reason": "covered by another test: Same slug has document.title 'Importar desde otra app' for es and 'Import from another app' for en",
+        "covered_by": "tests/Feature/DocumentationTest.php::it serves the full import pages in both languages, with Banktrack nested under the general one"
+    },
     "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php::a logged-out reader is asked to log in, not to sign up, and lands back on the flow": {
         "class": "in-process",
         "reason": "compares an address in the answer with route(), which names the test's host and not the Rust server's; ported to cargo test",
@@ -4908,6 +4963,11 @@
         "reason": "ported to cargo test",
         "rust_port": "it_lets_the_owner_view_update_and_delete_their_forecast_rows"
     },
+    "tests/Feature/Forecast/ForecastRealCaseScenarioTest.php::it projects the move from Payroll to Daily every month, once this month is done": {
+        "class": "in-process",
+        "reason": "covered by another test: compares every transfer estimate with PHP's: 13 months between the same two accounts, the current one at 0 with what already moved, the rest at the median (json 13, 14)",
+        "covered_by": "forecast_plans_match_the_ones_php_builds"
+    },
     "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it clears past drops and kept charges when the user starts over": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -5032,6 +5092,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_uncategorized_notice_says_how_many_transactions_have_no_category_and_how_much_a_month_above_20_percent"
+    },
+    "tests/Feature/Forecast/ForecastSalaryScenarioTest.php::it projects the salary every month around the 27th at the median of the last three months": {
+        "class": "in-process",
+        "reason": "covered by another test: input.estimates and items must equal PHP's: salary median, day 27, Income kind, one per month",
+        "covered_by": "forecast_plans_match_the_ones_php_builds"
     },
     "tests/Feature/Forecast/ForecastSnapshotServiceTest.php::it freezes one snapshot per space the owner holds accounts in": {
         "class": "in-process",
@@ -5650,6 +5715,26 @@
         "reason": "covered by another test: rust/src/services/marketing/integrations_page.rs asserts 2,223 and 2.223",
         "covered_by": "services::marketing::integrations_page::tests::a_count_takes_the_thousands_separator_of_its_language"
     },
+    "tests/Feature/IntegrationsPageTest.php::every api key app is listed in the country group the connect flow offers it in": {
+        "class": "in-process",
+        "reason": "covered by another test: Whole countries prop of /integrations and /integraciones equals PHP's, including all 7 key=true apps in their groups",
+        "covered_by": "every_public_page_matches_php_in_each_language"
+    },
+    "tests/Feature/IntegrationsPageTest.php::the filter counter keeps the placeholder the browser fills": {
+        "class": "in-process",
+        "reason": "covered by another test: content.matches and matches_one equal PHP's (':matches matches', '1 match' and es)",
+        "covered_by": "every_public_page_matches_php_in_each_language"
+    },
+    "tests/Feature/IntegrationsPageTest.php::the page is sent only the chrome labels it uses, none with a stray placeholder": {
+        "class": "in-process",
+        "reason": "covered by another test: labels prop equals PHP's four keys and strings in both languages",
+        "covered_by": "every_public_page_matches_php_in_each_language"
+    },
+    "tests/Feature/IntegrationsPageTest.php::the prose counts match the catalogue rendered under it": {
+        "class": "in-process",
+        "reason": "covered by another test: content.banks_intro equals PHP's formatted count (2,224 / 2.224), no placeholders, beside the equal countries prop",
+        "covered_by": "every_public_page_matches_php_in_each_language"
+    },
     "tests/Feature/IntegrationsPageTest.php::the sync command deduplicates, drops the provider test bank and writes provenance": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/console_commands/banks.rs; repeated names and the test bank, the written file compared byte for byte",
@@ -5659,6 +5744,11 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/console_commands/banks.rs; one bank under half of a committed country: the refusal, the exit code and no file",
         "covered_by": "banks::a_catalogue_that_lost_most_of_its_banks_is_not_written_without_force"
+    },
+    "tests/Feature/IntegrationsPageTest.php::the worldwide group comes first and is not counted as a country": {
+        "class": "in-process",
+        "reason": "covered by another test: countries (WW first, localized name) and content.banks_intro (17 countries for 18 groups) equal PHP's",
+        "covered_by": "every_public_page_matches_php_in_each_language"
     },
     "tests/Feature/Jobs/Drip/DripEmailJobsTest.php::the email is not sent if already received": {
         "class": "in-process",
@@ -6219,6 +6309,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "it_names_the_month_and_the_deadline_the_summary_goes_out_on_anyway"
+    },
+    "tests/Feature/MailSenderTest.php::bank outage email does not send the user to their connections": {
+        "class": "in-process",
+        "reason": "covered by another test: Outage mail HTML and text equal PHP's, which has no connections link",
+        "covered_by": "bank_notices::the_mails_render_as_php_renders_them"
     },
     "tests/Feature/MailSenderTest.php::update email translates its subject and leaves untranslated ones verbatim": {
         "class": "in-process",
@@ -8629,6 +8724,11 @@
         "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.63.2 (connection 1760 unchanged)",
         "covered_by": "the_authorization_flow_answers_as_in_php"
     },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a sibling only partly covered by the new session is left untouched": {
+        "class": "in-process",
+        "reason": "covered by another test: Step 0.104.1: a same-bank sibling with its own session, one IBAN in the new session and one not, its covered uid differing (uid-a vs uid-e), is left as it was; rows are compared with PHP. The sibling is in Error there, a status PHP does not assert (json 0.104.1)",
+        "covered_by": "the_authorization_flow_answers_as_in_php"
+    },
     "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a sibling without stored ibans is never repointed by position": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.36.3 (IBAN-less same-bank connection unchanged)",
@@ -8703,6 +8803,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_reconnect_points_accounts_at_the_new_uids_by_iban_then_position"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback with existing accounts updates session without creating new accounts": {
+        "class": "in-process",
+        "reason": "covered by another test: 28 recorded successful reconnects compare redirect, flash, connection status/session/error, account rows (no new ones) and queued sync jobs with PHP (json 0.36.1)",
+        "covered_by": "the_authorization_flow_answers_as_in_php"
     },
     "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback with valid code stores pending accounts and redirects to mapping": {
         "class": "in-process",
@@ -8888,6 +8993,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "an_indexa_capital_404_on_performance_still_degrades_to_an_empty_result"
+    },
+    "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a failed sync records the window it asked the bank for": {
+        "class": "in-process",
+        "reason": "covered by another test: 32 recorded failures with ASPSP_ERROR on transactions and request_window date_from = today-90 compare status, status_code, provider_code, operation and window (json 119.0)",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a sync from the scheduled sweep is recorded as scheduled": {
         "class": "in-process",
@@ -9242,6 +9352,11 @@
     "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a rate limit on the transactions call no longer costs the account its balance": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 14.1",
+        "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a run still owing history moves the email cutoff instead of announcing it as new": {
+        "class": "in-process",
+        "reason": "covered by another test: 4 recorded non-first successful runs with a marker still set move the cutoff to now and queue no digest; both compared with PHP (json 44.0)",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
     "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a run that paginates to the end owes nothing and leaves no marker": {
@@ -9884,6 +9999,11 @@
         "reason": "covered by another test: the same replies and earlier runs, against PHP's",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
     },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::does not report MaxAttemptsExceededException raised for SyncBankingConnectionJob": {
+        "class": "in-process",
+        "reason": "covered by another test: A bank sync out of attempts sends no error event while UndoImportJob does",
+        "covered_by": "a_bank_sync_out_of_attempts_is_not_sent_but_another_job_is"
+    },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::does not send email on first sync": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 33.0 (digests empty, cutoff set)",
@@ -9958,6 +10078,11 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 9.0 (digest with report date)",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::still reports MaxAttemptsExceededException raised for other jobs": {
+        "class": "in-process",
+        "reason": "covered by another test: The other job out of attempts (UndoImportJob) is sent to Sentry, exactly one error",
+        "covered_by": "a_bank_sync_out_of_attempts_is_not_sent_but_another_job_is"
     },
     "tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php::subsequent syncs do not calculate historical balances": {
         "class": "in-process",
@@ -10669,6 +10794,16 @@
         "reason": "ported to cargo test",
         "rust_port": "evaluates_the_shared_parity_fixtures_the_same_way_the_client_engine_does"
     },
+    "tests/Feature/Rules/StorableDateTest.php::it accepts dates a DATE column stores": {
+        "class": "in-process",
+        "reason": "covered by another test: the real rule takes each of these shapes and both bounds, every field's errors compared with PHP (json 2.20, 2.41, 2.73, 6.4; d-m-Y has no date error); the Carbon instance is PHP's own",
+        "covered_by": "the_ledger_forms_take_and_refuse_what_php_does"
+    },
+    "tests/Feature/Rules/StorableDateTest.php::it names the bounds in its message": {
+        "class": "in-process",
+        "reason": "covered by another test: the whole answer is compared, with this exact message (json 3.19)",
+        "covered_by": "the_ledger_forms_take_and_refuse_what_php_does"
+    },
     "tests/Feature/SanctumAbilityMiddlewareTest.php::a request without a token is unauthenticated": {
         "class": "in-process",
         "reason": "mounts a throwaway route behind the 'ability' alias in the test process; no route of the app uses the alias, so a remote server has nothing to answer"
@@ -10995,6 +11130,11 @@
         "reason": "covered by another test: rust/tests/error_tracking.rs; sentry-by-php.php; json GET sentry-probe user",
         "covered_by": "sentry_gets_what_php_sends_it_of_a_failed_request"
     },
+    "tests/Feature/Services/Demo/DemoTransactionsProviderTest.php::the month in progress always has transactions, ending today at the latest": {
+        "class": "in-process",
+        "reason": "covered by another test: Count, dates and hash equal PHP's for demo and press over 120 days including the 1st before 08:00 and late, so non-empty, within 12 months, no future date and current month present",
+        "covered_by": "services::demo::tests::the_transactions_are_the_ones_php_draws_from_the_same_seed"
+    },
     "tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php::it creates a single balance when start date is today": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -11228,6 +11368,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "budget_snapshots_and_their_email_hold_the_transaction_share"
+    },
+    "tests/Feature/SharedAccountRestrictionsTest.php::it still refuses the MCP to the demo account": {
+        "class": "in-process",
+        "reason": "covered by another test: list_spaces as demo returns isError with the \"demo account cannot be connected\" message",
+        "covered_by": "the_demo_account_never_drives_the_server"
     },
     "tests/Feature/SharedAccountsExcludedFromMetricsTest.php::it does not send drip emails to a shared account": {
         "class": "in-process",
@@ -12454,6 +12599,21 @@
         "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php heights m,l,a; valid fixtures with height a (34) and m + allowed a (5)",
         "covered_by": "the_manifest_validator_says_what_php_says"
     },
+    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::it fills the dashboard variables into the parameters": {
+        "class": "in-process",
+        "reason": "covered by another test: Recorded reads run calls with from '{{ range.from }}' (spaced) and '{{range.from}}'/to '{{range.to}}'; an unfilled reference would be a 422 and unfiltered rows would differ in the compared bodies; same regex fills 'to'",
+        "covered_by": "widget_data_answers_as_php_does"
+    },
+    "tests/Feature/Widgets/LazyWidgetDataTest.php::the MCP preview > it hands the lazy calls read with the manifest's params apart, and flags a refused one": {
+        "class": "in-process",
+        "reason": "covered by another test: Compared preview _meta has calls with a lazy ok call ('later') only in lazy_data, a refused lazy call in neither, failures with status 422 lazy true, lazy_data_too_large false (4 such payloads)",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::placing > it places a widget at its default size, after the others": {
+        "class": "in-process",
+        "reason": "covered by another test: place_widget without a size on dashboards already holding widgets: the written row (widget_definition_id, default width/height, position) is compared with PHP's",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
     "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it goes back to an earlier revision by saving its content as a new one": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/widget_revisions_parity.rs compares revision, name, source md5, restored_from, created_via; widget-revisions-by-php.php random reverts, 43 restored rows",
@@ -12464,6 +12624,16 @@
         "reason": "ported to cargo test",
         "rust_port": "reverting_keeps_only_the_newest_revisions"
     },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it keeps the current revision when a change is invalid": {
+        "class": "in-process",
+        "reason": "covered by another test: update_widget with refused source writes no widget_definitions or widget_revisions row, compared with PHP's written rows and row count",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it puts placements back at the default size when the new manifest no longer admits theirs": {
+        "class": "in-process",
+        "reason": "covered by another test: Recorded update_widget calls resize placements (7); the dashboard_widgets rows are compared",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
     "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it tells which revisions exist when asked for one that does not": {
         "class": "in-process",
         "reason": "covered by another test: widget-revisions-by-php.php reverts to 99/5000000000; fixture has 'Its revisions kept are: ...' errors, compared",
@@ -12473,6 +12643,31 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/widget_writes_parity.rs compares last_error/last_error_at rows; widget-writes-by-php.php random revisions, 11 stale reports in fixture",
         "covered_by": "widget_error_reports_and_state_writes_answer_as_php_does"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::saving > it hands back the manifest and source errors together": {
+        "class": "in-process",
+        "reason": "covered by another test: Recorded reverts answer manifest.* and source:l:c errors in one compared body (12); revert and create share check()",
+        "covered_by": "reverting_a_widget_answers_as_php_does"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::saving > it refuses a source over the size limit before compiling it": {
+        "class": "in-process",
+        "reason": "covered by another test: A 60,856-byte revision is refused with the single 'source:' message naming 60,000 plus the hint, compared as JSON and flashed errors; same check() as create",
+        "covered_by": "reverting_a_widget_answers_as_php_does"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::saving > it saves a valid widget as its first revision": {
+        "class": "in-process",
+        "reason": "covered by another test: Successful create_widget calls compare every column of the widget and its single revision (name, revision 1, created_via mcp, compiled_js, manifest, source)",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Widgets/WidgetStateTest.php::a new manifest > it drops the whole state of a manifest that declares none": {
+        "class": "in-process",
+        "reason": "covered by another test: Recorded update_widget drops stored state ('rent', ...) when the new manifest has none; the widget row (state null) is compared",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Widgets/WidgetStateTest.php::a new manifest > it saves a manifest with state, keeping its declarations": {
+        "class": "in-process",
+        "reason": "covered by another test: create_widget rows with 'state' compare the stored manifest declarations; get_widget/preview output shows the declared default (rent 2) as the value",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
     },
     "tests/Performance/PageQueryCountTest.php::a client-side visit holding the shared lists does not resolve them again": {
         "class": "in-process",
@@ -13144,6 +13339,16 @@
         "reason": "ported to cargo test",
         "rust_port": "services::loan_amortization::tests::a_loan_without_a_term_has_no_payment"
     },
+    "tests/Unit/Support/DatedSeriesTest.php::it is empty without days": {
+        "class": "in-process",
+        "reason": "covered by another test: An account with no balances reads 0 and has no history, which fails if an empty series yielded a first day or value",
+        "covered_by": "balance_lookup_history_covers_the_range_for_an_account_known_before_it"
+    },
+    "tests/Unit/Support/DatedSeriesTest.php::it reads the value of the last day on or before the one asked about": {
+        "class": "in-process",
+        "reason": "covered by another test: balance_at proves before-all (none, read as 0), exact first, between, exact last and past-last; the other rows (no days, single day, year boundary) are the same lookup over Date order",
+        "covered_by": "balance_lookup_reads_the_latest_balance_on_or_before_the_day"
+    },
     "tests/Unit/Support/MoneyTest.php::it converts stored integers back to major units": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/exchange_rates.rs; generator rust/tests/fixtures/conversions-by-php.php (0/2/3/8-decimal currencies through to_major/to_minor)",
@@ -13198,5 +13403,15 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "widget_sizes_are_the_typescript_types"
+    },
+    "tests/Unit/Widgets/WidgetCellSizeTest.php::it sizes each cell as the desktop dashboard grid does": {
+        "class": "in-process",
+        "reason": "covered by another test: Compared render_widget sizes include widths 395, 604, 1232 and heights 256, 536, null (all three dataset cells)",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Unit/Widgets/WidgetCellSizeTest.php::it sizes the phone cell as the phone dashboard does: the whole row, never under its height": {
+        "class": "in-process",
+        "reason": "covered by another test: Compared render_widget phone sizes: width_px 342, height_px null, min_height_px 256, 536 and null",
+        "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
     }
 }
