@@ -24755,11 +24755,9 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call",
-            "override: covered by another test: For es, a page with no es file is served with document.locale 'en' and the English H1 'API reference</h1>'"
+            "no-http-call"
         ],
-        "rust_port": null,
-        "covered_by": "tests/Feature/DocumentationTest.php::it names the English-only API reference in the reader's language without translating it"
+        "rust_port": null
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it flattens nested pages in reading order, so neighbours are neighbours",
@@ -24857,11 +24855,9 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call",
-            "override: covered by another test: api/reference and api/reference/transactions resolve as slugs three levels deep, with api/reference as a child of api in navigation"
+            "no-http-call"
         ],
-        "rust_port": null,
-        "covered_by": "tests/Feature/DocumentationTest.php::it keeps the AI Connector and API pages at their slugs inside the Integrations section"
+        "rust_port": null
     },
     {
         "id": "tests/Feature/DocumentationTreeTest.php::it orders entries by their numeric prefix and keeps the prefix out of the slug",
@@ -28730,10 +28726,10 @@
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call",
-            "override: covered by another test: Only payroll-to-daily estimates exist (len 4), following months carry the median and the month already moved has amount 0 with moved set"
+            "override: covered by another test: compares every transfer estimate with PHP's: 13 months between the same two accounts, the current one at 0 with what already moved, the rest at the median (json 13, 14)"
         ],
         "rust_port": null,
-        "covered_by": "transfer_estimator_projects_the_transfer_every_month_at_its_median_on_its_usual_day"
+        "covered_by": "forecast_plans_match_the_ones_php_builds"
     },
     {
         "id": "tests/Feature/Forecast/ForecastRealCaseScenarioTest.php::it projects the salary every month on the 27th, whatever its description, payer or the July extra",
@@ -33468,11 +33464,9 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call",
-            "override: covered by another test: recorded apply_automation_rule calls with label actions (25.13, 25.43, 26.0) compare the budget_transactions rows written and dropped"
+            "no-http-call"
         ],
-        "rust_port": null,
-        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+        "rust_port": null
     },
     {
         "id": "tests/Feature/LabelBudgetReassignmentTest.php::it keeps a transaction whose category was soft deleted out of the catch-all",
@@ -33572,11 +33566,9 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call",
-            "override: covered by another test: apply_automation_rule calls 28.4 and 28.10 set a category in bulk and compare the dropped and new budget_transactions rows"
+            "no-http-call"
         ],
-        "rust_port": null,
-        "covered_by": "the_write_tools_answer_and_write_as_php_does"
+        "rust_port": null
     },
     {
         "id": "tests/Feature/LabelTest.php::authenticated users can create a label",
@@ -35073,11 +35065,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call",
-            "override: covered by another test: Fixture POSTs /register with no name/email in es and fr; 'campo nombre', 'correo electrónico', 'champ nom', 'adresse e-mail' messages are compared"
+            "no-http-call"
         ],
-        "rust_port": null,
-        "covered_by": "the_routes_refuse_in_the_language_php_does"
+        "rust_port": null
     },
     {
         "id": "tests/Feature/LocalizedCopyTest.php::it names the password field in the reader language",
@@ -35085,11 +35075,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call",
-            "override: covered by another test: Fixture POSTs /register with a short unconfirmed password in es and fr; both min:8 and confirmed messages (contraseña / mot de passe) are compared"
+            "no-http-call"
         ],
-        "rust_port": null,
-        "covered_by": "the_routes_refuse_in_the_language_php_does"
+        "rust_port": null
     },
     {
         "id": "tests/Feature/LoggingConfigTest.php::file log channels are created group-writable",
@@ -44225,7 +44213,7 @@
             "mocks",
             "needs-hook:Queue::fake",
             "needs-hook:config",
-            "override: covered by another test: 39 recorded successful reconnects compare redirect, flash, connection status/session/error, account rows (no new ones) and queued sync jobs with PHP (json 0.36.1)"
+            "override: covered by another test: 28 recorded successful reconnects compare redirect, flash, connection status/session/error, account rows (no new ones) and queued sync jobs with PHP (json 0.36.1)"
         ],
         "rust_port": null,
         "covered_by": "the_authorization_flow_answers_as_in_php"
@@ -53780,10 +53768,10 @@
         "class": "in-process",
         "reasons": [
             "no-http-call",
-            "override: covered by another test: date rule and storable year agree with PHP for Y-m-d, ISO, spaced datetime, d-m-Y and both bounds; ledger_forms_parity accepts 1900-01-01 and 9999-12-31 through the real rule"
+            "override: covered by another test: the real rule takes each of these shapes and both bounds, every field's errors compared with PHP (json 2.20, 2.41, 2.73, 6.4; d-m-Y has no date error); the Carbon instance is PHP's own"
         ],
         "rust_port": null,
-        "covered_by": "strings_read_as_php_reads_them"
+        "covered_by": "the_ledger_forms_take_and_refuse_what_php_does"
     },
     {
         "id": "tests/Feature/Rules/StorableDateTest.php::it names the bounds in its message",
@@ -53792,10 +53780,10 @@
         "class": "in-process",
         "reasons": [
             "no-http-call",
-            "override: covered by another test: PATCH with transaction_date 1800-01-01 compares the exact message naming 1900 and 9999"
+            "override: covered by another test: the whole answer is compared, with this exact message (json 3.19)"
         ],
         "rust_port": null,
-        "covered_by": "the_routes_refuse_in_the_language_php_does"
+        "covered_by": "the_ledger_forms_take_and_refuse_what_php_does"
     },
     {
         "id": "tests/Feature/Rules/StorableDateTest.php::it rejects years PHP would silently truncate or MySQL refuses",

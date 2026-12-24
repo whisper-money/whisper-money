@@ -4013,11 +4013,6 @@
         "reason": "covered by another test: 25 fixture cases run with a null webhook (enabled, posting): requests sent must equal PHP's, which are none to Discord",
         "covered_by": "daily_stats::the_daily_report_matches_php_over_random_days"
     },
-    "tests/Feature/DocumentationTreeTest.php::it falls back to English when the language has no file of its own": {
-        "class": "in-process",
-        "reason": "covered by another test: For es, a page with no es file is served with document.locale 'en' and the English H1 'API reference</h1>'",
-        "covered_by": "tests/Feature/DocumentationTest.php::it names the English-only API reference in the reader's language without translating it"
-    },
     "tests/Feature/DocumentationTreeTest.php::it flattens nested pages in reading order, so neighbours are neighbours": {
         "class": "in-process",
         "reason": "covered by another test: Asserts previous/next across parent, child, last child to next page, and no previous on the first page",
@@ -4027,11 +4022,6 @@
         "class": "in-process",
         "reason": "covered by another test: A page inside section 20-your-data is served and listed as 'transactions/import', with no section name or prefix",
         "covered_by": "tests/Feature/DocumentationTest.php::it serves a page nested under another page at a path of its own"
-    },
-    "tests/Feature/DocumentationTreeTest.php::it nests the pages of a directory named after a page under that page": {
-        "class": "in-process",
-        "reason": "covered by another test: api/reference and api/reference/transactions resolve as slugs three levels deep, with api/reference as a child of api in navigation",
-        "covered_by": "tests/Feature/DocumentationTest.php::it keeps the AI Connector and API pages at their slugs inside the Integrations section"
     },
     "tests/Feature/DocumentationTreeTest.php::it orders entries by their numeric prefix and keeps the prefix out of the slug": {
         "class": "in-process",
@@ -4975,8 +4965,8 @@
     },
     "tests/Feature/Forecast/ForecastRealCaseScenarioTest.php::it projects the move from Payroll to Daily every month, once this month is done": {
         "class": "in-process",
-        "reason": "covered by another test: Only payroll-to-daily estimates exist (len 4), following months carry the median and the month already moved has amount 0 with moved set",
-        "covered_by": "transfer_estimator_projects_the_transfer_every_month_at_its_median_on_its_usual_day"
+        "reason": "covered by another test: compares every transfer estimate with PHP's: 13 months between the same two accounts, the current one at 0 with what already moved, the rest at the median (json 13, 14)",
+        "covered_by": "forecast_plans_match_the_ones_php_builds"
     },
     "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it clears past drops and kept charges when the user starts over": {
         "class": "in-process",
@@ -5920,20 +5910,10 @@
         "reason": "ported to cargo test",
         "rust_port": "the_job_writes_the_older_part_of_the_history"
     },
-    "tests/Feature/LabelBudgetReassignmentTest.php::applying a rule in bulk moves every labelled transaction into the label budget": {
-        "class": "in-process",
-        "reason": "covered by another test: recorded apply_automation_rule calls with label actions (25.13, 25.43, 26.0) compare the budget_transactions rows written and dropped",
-        "covered_by": "the_write_tools_answer_and_write_as_php_does"
-    },
     "tests/Feature/LabelBudgetReassignmentTest.php::it still weighs a transaction by a soft deleted account's ownership share": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_deleted_accounts_share_still_weighs_its_snapshots"
-    },
-    "tests/Feature/LabelBudgetReassignmentTest.php::the bulk apply reassigns transactions whose category it mass-updated": {
-        "class": "in-process",
-        "reason": "covered by another test: apply_automation_rule calls 28.4 and 28.10 set a category in bulk and compare the dropped and new budget_transactions rows",
-        "covered_by": "the_write_tools_answer_and_write_as_php_does"
     },
     "tests/Feature/Listeners/AssignTransactionToBudgetTest.php::queued listener re-runs assignment when TransactionCreated fires": {
         "class": "in-process",
@@ -6289,16 +6269,6 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "monthly_balances::skips_loan_accounts_without_loan_details"
-    },
-    "tests/Feature/LocalizedCopyTest.php::it names the name and email fields in the reader language": {
-        "class": "in-process",
-        "reason": "covered by another test: Fixture POSTs /register with no name/email in es and fr; 'campo nombre', 'correo electrónico', 'champ nom', 'adresse e-mail' messages are compared",
-        "covered_by": "the_routes_refuse_in_the_language_php_does"
-    },
-    "tests/Feature/LocalizedCopyTest.php::it names the password field in the reader language": {
-        "class": "in-process",
-        "reason": "covered by another test: Fixture POSTs /register with a short unconfirmed password in es and fr; both min:8 and confirmed messages (contraseña / mot de passe) are compared",
-        "covered_by": "the_routes_refuse_in_the_language_php_does"
     },
     "tests/Feature/Mail/BankHealthAlertEmailTest.php::a provider-wide outage tells the reader to check Enable Banking first": {
         "class": "in-process",
@@ -8836,7 +8806,7 @@
     },
     "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback with existing accounts updates session without creating new accounts": {
         "class": "in-process",
-        "reason": "covered by another test: 39 recorded successful reconnects compare redirect, flash, connection status/session/error, account rows (no new ones) and queued sync jobs with PHP (json 0.36.1)",
+        "reason": "covered by another test: 28 recorded successful reconnects compare redirect, flash, connection status/session/error, account rows (no new ones) and queued sync jobs with PHP (json 0.36.1)",
         "covered_by": "the_authorization_flow_answers_as_in_php"
     },
     "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback with valid code stores pending accounts and redirects to mapping": {
@@ -10826,13 +10796,13 @@
     },
     "tests/Feature/Rules/StorableDateTest.php::it accepts dates a DATE column stores": {
         "class": "in-process",
-        "reason": "covered by another test: date rule and storable year agree with PHP for Y-m-d, ISO, spaced datetime, d-m-Y and both bounds; ledger_forms_parity accepts 1900-01-01 and 9999-12-31 through the real rule",
-        "covered_by": "strings_read_as_php_reads_them"
+        "reason": "covered by another test: the real rule takes each of these shapes and both bounds, every field's errors compared with PHP (json 2.20, 2.41, 2.73, 6.4; d-m-Y has no date error); the Carbon instance is PHP's own",
+        "covered_by": "the_ledger_forms_take_and_refuse_what_php_does"
     },
     "tests/Feature/Rules/StorableDateTest.php::it names the bounds in its message": {
         "class": "in-process",
-        "reason": "covered by another test: PATCH with transaction_date 1800-01-01 compares the exact message naming 1900 and 9999",
-        "covered_by": "the_routes_refuse_in_the_language_php_does"
+        "reason": "covered by another test: the whole answer is compared, with this exact message (json 3.19)",
+        "covered_by": "the_ledger_forms_take_and_refuse_what_php_does"
     },
     "tests/Feature/SanctumAbilityMiddlewareTest.php::a request without a token is unauthenticated": {
         "class": "in-process",
