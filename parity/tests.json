@@ -51093,6 +51093,17 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::leaves out the domains left to port once every item is done",
+        "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "artisan",
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php::leaves out what is out of scope, and tells apart the tests another one covers",
         "file": "tests/Feature/Parity/Progress/ParityProgressCommandTest.php",
         "suite": "Feature",

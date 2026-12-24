@@ -101,6 +101,19 @@ test('leaves out what is out of scope, and tells apart the tests another one cov
         ->toContain('| Out of scope | not counted | 1 tests and 1 inventory items');
 });
 
+test('leaves out the domains left to port once every item is done', function () {
+    $inventory = json_decode(File::get(base_path(PROGRESS_FIXTURES.'/inventory.json')), true);
+    $inventory['items'] = array_map(fn (array $item): array => ['rust_status' => 'done'] + $item, $inventory['items']);
+    File::put(base_path(PROGRESS_SCRATCH.'/inventory.json'), json_encode($inventory));
+
+    $this->artisan('parity:progress', progressOptions(['--inventory' => PROGRESS_SCRATCH.'/inventory.json']))->assertSuccessful();
+
+    expect(progressReadme())
+        ->toContain('8 done, 0 partial and 0 missing of the 8 items in scope')
+        ->toContain('<summary>Inventory by kind</summary>')
+        ->not->toContain("What's left");
+});
+
 test('refuses a README without its markers', function (string $readme) {
     File::put(base_path(PROGRESS_SCRATCH.'/README.md'), $readme);
 

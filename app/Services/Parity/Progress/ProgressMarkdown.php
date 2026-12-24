@@ -6,7 +6,7 @@ use App\Services\Parity\Markdown;
 
 /**
  * The README's "Rust migration progress" block: the overall % and what it is made of,
- * then the inventory by kind and the domains with the most left to port, folded.
+ * then the inventory by kind and, while any are left, the domains with the most to port, folded.
  * Deterministic: the same committed files always give the same text.
  */
 final class ProgressMarkdown
@@ -40,11 +40,26 @@ final class ProgressMarkdown
                 fn (array $row): array => [$row['kind'], ...self::counts($row)],
                 $progress->byKind,
             ))),
-            ...self::folded('What\'s left: the '.self::DOMAIN_LIMIT.' domains with the most items left to port', Markdown::table(['Domain', 'Items', 'Done', 'Partial', 'Missing', '%'], array_map(
-                fn (array $row): array => [$row['domain'], ...self::counts($row)],
-                $progress->domainsLeft(self::DOMAIN_LIMIT),
-            ))),
+            ...self::whatsLeft($progress->domainsLeft(self::DOMAIN_LIMIT)),
         ]);
+    }
+
+    /**
+     * The domains with items left to port, or nothing once every item is done.
+     *
+     * @param  list<array<string, mixed>>  $domains
+     * @return list<string>
+     */
+    private static function whatsLeft(array $domains): array
+    {
+        if ($domains === []) {
+            return [];
+        }
+
+        return self::folded('What\'s left: the '.self::DOMAIN_LIMIT.' domains with the most items left to port', Markdown::table(['Domain', 'Items', 'Done', 'Partial', 'Missing', '%'], array_map(
+            fn (array $row): array => [$row['domain'], ...self::counts($row)],
+            $domains,
+        )));
     }
 
     /**
