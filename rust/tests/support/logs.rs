@@ -13,6 +13,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Once;
 
+use serde_json::{Value, json};
 use tracing::field::{Field, Visit};
 use tracing::span::{Attributes, Id, Record};
 use tracing::subscriber::Interest;
@@ -64,6 +65,19 @@ impl Logs {
             .iter()
             .filter(|logged| logged.level == level)
             .cloned()
+            .collect()
+    }
+
+    /// The `INFO` lines that say `message`, each as every other field it carries.
+    #[must_use]
+    pub fn infos(&self, message: &str) -> Vec<Value> {
+        self.at(Level::INFO)
+            .into_iter()
+            .filter(|logged| logged.field("message") == Some(message))
+            .map(|mut logged| {
+                logged.fields.remove("message");
+                json!(logged.fields)
+            })
             .collect()
     }
 

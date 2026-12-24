@@ -2,11 +2,13 @@
 //! user reads when the compiler fails.
 
 use crate::support::bun_accepting_everything;
+use crate::support::logs::Logs;
 use app::enums::WidgetOrigin;
 use app::models::{WidgetDefinition, WidgetRevision};
 use app::services::widgets::definitions;
 use laravel::process;
 use laravel::testing::prelude::*;
+use serde_json::json;
 
 #[laravel::test]
 async fn reverting_keeps_only_the_newest_revisions(_app: Application) -> laravel::Result<()> {
@@ -67,6 +69,30 @@ async fn a_compiler_that_times_out_or_crashes_is_one_error_the_user_can_act_on(
     assert_eq!(
         WidgetDefinition::find(widget.id).await?.expect("the widget").revision,
         1
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_saved_widget_logs_how_it_was_saved_and_never_its_name_or_code(_app: Application) -> laravel::Result<()> {
+    let _bun = bun_accepting_everything();
+    let widget = WidgetDefinition::factory().create().await?;
+    let logs = Logs::capture();
+
+    let updated = definitions::update(&widget, &widget.manifest, &widget.source, WidgetOrigin::Mcp)
+        .await?
+        .expect("an update");
+    definitions::revert(&updated, 1, WidgetOrigin::Web)
+        .await?
+        .expect("a revert");
+
+    assert_eq!(
+        logs.infos("User widget saved"),
+        [
+            json!({ "source": "mcp", "action": "updated", "revision": "2" }),
+            json!({ "source": "web", "action": "reverted", "revision": "3" }),
+        ]
     );
 
     Ok(())

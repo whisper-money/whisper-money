@@ -4204,6 +4204,21 @@
         "reason": "ported to cargo test",
         "rust_port": "it_keeps_every_period_an_integer_for_the_api_and_mcp_readers"
     },
+    "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::metrics > it logs how a gateway read went, never what it read": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_widget_read_logs_how_it_went_and_never_what_it_read"
+    },
+    "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::metrics > it logs how a widget was saved, never its name or code": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_saved_widget_logs_how_it_was_saved_and_never_its_name_or_code"
+    },
+    "tests/Feature/Dashboards/CustomDashboardsLifecycleTest.php::metrics > it logs where a dashboard was created from, never its name": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_new_dashboard_logs_where_it_was_created_from_and_never_its_name"
+    },
     "tests/Feature/Dashboards/DashboardManagementTest.php::account deletion > it takes the user's dashboards and widgets with it": {
         "class": "in-process",
         "reason": "ported to cargo test",

@@ -4,7 +4,7 @@
 
 use crate::support::QueryLog;
 use crate::support::logs::Logs;
-use app::models::{Account, CreditCardDetail, Space, Transaction, User};
+use app::models::{Account, CreditCardDetail, Space, Transaction, User, WidgetDefinition};
 use app::services::widgets::endpoints::ENDPOINTS;
 use app::services::widgets::gateway::{Answer, resolve};
 use app::services::widgets::variables::DashboardVariables;
@@ -346,6 +346,34 @@ async fn an_unexpected_error_is_a_500_for_that_call_only_and_is_reported(_app: A
     let reported = logs.reported();
     assert_eq!(reported.len(), 1, "{reported:?}");
     assert!(format!("{reported:?}").contains("exploded"), "{reported:?}");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_widget_read_logs_how_it_went_and_never_what_it_read(app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().subscribed("active").create().await?;
+    let widget = create!(WidgetDefinition::factory() { user_id: user.id }).await?;
+    let calls = widget.manifest["data"].as_object().expect("the calls").len();
+    let logs = Logs::capture();
+
+    app.get(format!("/widgets/{}/data", widget.id))
+        .acting_as(&user)
+        .await
+        .assert_ok();
+
+    assert!(calls > 0);
+    assert_eq!(
+        logs.infos("User widget data read"),
+        [json!({
+            "source": "web",
+            "widgets": "1",
+            "calls": calls.to_string(),
+            "failed_calls": "0",
+            "truncated_calls": "0",
+            "rate_limited_calls": "0",
+        })]
+    );
 
     Ok(())
 }
