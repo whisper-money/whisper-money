@@ -169,6 +169,22 @@ async fn banking_connections_requiring_user_action(_app: Application) -> laravel
 }
 
 #[laravel::test]
+async fn a_connection_created_working_carries_no_breakage(_app: Application) -> laravel::Result<()> {
+    let active = create!(BankingConnection::factory() {
+        status: BankingConnectionStatus::Active,
+        broken_at: Some(hours_from_now(-48)),
+    })
+    .await?;
+    assert_eq!(active.broken_at, None);
+
+    let broke_at = "2026-12-01T10:00:00Z".parse::<Timestamp>()?;
+    let pending = create!(BankingConnection::factory().pending() { broken_at: Some(broke_at) }).await?;
+    assert_eq!(pending.broken_at, Some(broke_at));
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_connection_keeps_when_it_first_broke_until_it_works_again(app: Application) -> laravel::Result<()> {
     let broke_at = "2026-12-01T10:00:00Z".parse::<Timestamp>()?;
     app.travel_to(broke_at);

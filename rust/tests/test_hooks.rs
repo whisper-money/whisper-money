@@ -140,6 +140,68 @@ async fn reset_starts_a_test_from_a_clean_slate(app: Application) -> laravel::Re
 }
 
 #[laravel::test]
+async fn session_puts_each_key_whole_and_takes_out_a_null(app: Application) {
+    app.post("/_test/session")
+        .json(json!({ "auth": { "password_confirmed_at": 1_700_000_000 }, "steps": ["connect", "plan"] }))
+        .await
+        .assert_ok()
+        .assert_session_has("auth.password_confirmed_at", json!(1_700_000_000))
+        .assert_session_has("steps", json!(["connect", "plan"]));
+
+    app.post("/_test/session")
+        .json(json!({ "steps": null }))
+        .await
+        .assert_ok()
+        .assert_session_missing("steps");
+}
+
+#[laravel::test(app = app_with_clock)]
+async fn rate_limits_set_what_php_counted_and_take_out_what_it_cleared(app: Application) -> laravel::Result<()> {
+    app.post("/_test/clock")
+        .json(json!({ "now": "2030-01-02T03:04:05+00:00" }))
+        .await
+        .assert_ok();
+    let window_ends = 1_893_553_445 + 60;
+
+    app.post("/_test/rate-limits")
+        .json(json!({ "limits": [{ "key": "login-key", "hits": 5, "available_at": window_ends }] }))
+        .await
+        .assert_ok();
+    assert_eq!(cache::get::<i64>("login-key").await?, Some(5));
+    assert_eq!(cache::get::<i64>("login-key:timer").await?, Some(window_ends));
+
+    app.post("/_test/rate-limits")
+        .json(json!({ "limits": [{ "key": "login-key", "hits": 0, "available_at": 0 }] }))
+        .await
+        .assert_ok();
+    assert!(!cache::has("login-key").await?);
+    assert!(!cache::has("login-key:timer").await?);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn pages_mounts_a_page_of_the_test_behind_a_login(app: Application) -> laravel::Result<()> {
+    let user = insert_user().await?;
+    app.get("/testing/user-widgets").await.assert_redirect();
+
+    app.post("/_test/pages")
+        .json(json!({ "name": "user-widgets", "props": { "widgets": [{ "id": "a" }] } }))
+        .await
+        .assert_ok();
+    app.get("/testing/user-widgets")
+        .acting_as(&user)
+        .await
+        .assert_header_missing("x-parity-route")
+        .assert_inertia()
+        .component("testing/user-widgets")
+        .equals("widgets", json!([{ "id": "a" }]));
+    app.get("/testing/other").acting_as(&user).await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn config_overrides_the_keys_the_rust_code_reads(app: Application) {
     app.post("/_test/config")
         .json(json!({ "app.name": "Parity", "mail.mailers.ses.transport": "log" }))

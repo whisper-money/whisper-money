@@ -4,51 +4,38 @@ use App\Enums\BankingConnectionStatus;
 use App\Jobs\SyncBankingConnectionJob;
 use App\Models\BankingConnection;
 use App\Models\User;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
+/**
+ * Two profiles, each with its own borderless account. Stubs by URL rather than a closure, so the
+ * Rust server can answer with them too.
+ */
 function fakeWiseApi(): void
 {
-    Http::fake(function (Request $request) {
-        $url = $request->url();
-
-        if (str_contains($url, '/v1/profiles')) {
-            return Http::response([
-                ['id' => 36875276, 'type' => 'personal', 'details' => []],
-                ['id' => 87413525, 'type' => 'business', 'details' => ['name' => 'Day Zero LLC']],
-            ]);
-        }
-
-        if (str_contains($url, '/v2/borderless-accounts')) {
-            parse_str(parse_url($url, PHP_URL_QUERY) ?: '', $query);
-            $profileId = (int) ($query['profileId'] ?? 0);
-
-            if ($profileId === 36875276) {
-                return Http::response([[
-                    'id' => 44333087,
-                    'profileId' => 36875276,
-                    'balances' => [
-                        ['currency' => 'EUR', 'amount' => ['value' => 19.81]],
-                        ['currency' => 'USD', 'amount' => ['value' => 0]],
-                    ],
-                ]]);
-            }
-
-            if ($profileId === 87413525) {
-                return Http::response([[
-                    'id' => 67770905,
-                    'profileId' => 87413525,
-                    'balances' => [
-                        ['currency' => 'EUR', 'amount' => ['value' => 100]],
-                        ['currency' => 'MXN', 'amount' => ['value' => 50]],
-                    ],
-                ]]);
-            }
-        }
-
-        return Http::response([], 404);
-    });
+    Http::fake([
+        '*/v1/profiles*' => Http::response([
+            ['id' => 36875276, 'type' => 'personal', 'details' => []],
+            ['id' => 87413525, 'type' => 'business', 'details' => ['name' => 'Day Zero LLC']],
+        ]),
+        '*/v2/borderless-accounts?profileId=36875276*' => Http::response([[
+            'id' => 44333087,
+            'profileId' => 36875276,
+            'balances' => [
+                ['currency' => 'EUR', 'amount' => ['value' => 19.81]],
+                ['currency' => 'USD', 'amount' => ['value' => 0]],
+            ],
+        ]]),
+        '*/v2/borderless-accounts?profileId=87413525*' => Http::response([[
+            'id' => 67770905,
+            'profileId' => 87413525,
+            'balances' => [
+                ['currency' => 'EUR', 'amount' => ['value' => 100]],
+                ['currency' => 'MXN', 'amount' => ['value' => 50]],
+            ],
+        ]]),
+        '*' => Http::response([], 404),
+    ]);
 }
 
 test('connecting wise builds pending accounts for every profile using the profile id', function () {

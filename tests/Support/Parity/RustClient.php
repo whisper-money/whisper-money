@@ -101,6 +101,37 @@ final class RustClient
     }
 
     /**
+     * Puts these keys in the session the test has with the server, as `withSession()` does in
+     * process. The cookie it renews stays in the jar.
+     *
+     * @param  array<string, mixed>  $values  each key whole, `null` to take it out
+     */
+    public function putSession(array $values): void
+    {
+        $this->hook('/_test/session', $values, cookies: $this->cookies);
+    }
+
+    /**
+     * Sets the server's rate limiter counters to what the test left in PHP's.
+     *
+     * @param  list<array{key: string, hits: int, available_at: int}>  $limits
+     */
+    public function setRateLimits(array $limits): void
+    {
+        $this->hook('/_test/rate-limits', ['limits' => $limits]);
+    }
+
+    /**
+     * Has the server answer `/testing/{$name}` with the Inertia component `testing/{$name}`.
+     *
+     * @param  array<string, mixed>  $props
+     */
+    public function mountPage(string $name, array $props): void
+    {
+        $this->hook('/_test/pages', ['name' => $name, 'props' => $props]);
+    }
+
+    /**
      * Makes the server record what it sends, of these kinds, instead of sending it.
      *
      * @param  list<string>  $kinds  `mail`, `notifications`, `jobs` or `events`

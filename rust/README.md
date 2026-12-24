@@ -796,8 +796,9 @@ What the driver (`tests/Support/Parity/`) does in rust mode:
   access token it stands for (its row and a signed JWT) and sends it as the bearer. The server runs with the PHP app's `APP_KEY`, so the
   driver opens the session cookie after each response and copies it into the PHP session store:
   `assertSessionHas()` and `assertSessionHasErrors()` read what Rust stored. What a test puts in
-  the PHP session itself (`withSession()`, `session([...])`) never reaches Rust and is replaced by
-  Rust's session after the next request. `actingAs()` also logs in in process, so the test's own
+  the PHP session itself (`withSession()`, `session([...])`, `session()->forget()`) goes to Rust's
+  before its next HTTP request (`/_test/session`; not before a browser's), and Rust's replaces it
+  after. `actingAs()` also logs in in process, so the test's own
   `auth()->user()` keeps working, and after each response the PHP guard follows the user Rust's
   session holds (`_auth.web`): `assertAuthenticated()` and `assertGuest()` see a login, a sign-up
   or a logout Rust did.
@@ -891,10 +892,13 @@ every browser request to the test's Rust server, started as for the other suites
 - **Login.** `actingAs()` logs in through `/_test/login-as` as for HTTP tests, and the proxy adds
   the session cookie it set to the browser's requests. Once the browser holds a session of its own
   (Rust hands it a new cookie on each response) the browser's wins, unless `actingAs()` logged in
-  again since. Each `visit()` opens a fresh browser context, which starts from the test's session.
+  again since. Each `visit()` opens a fresh browser context, which starts from the test's session:
+  the one `actingAs()` started, or the last Rust handed a page (a login through the form), as in
+  process, where every context shares one session store and guard. A test that logs out in process
+  (`Auth::logout()`) takes the session from the open page too.
 - **URLs.** Redirects and text bodies (HTML, JSON, scripts, styles) that name the Rust server or
   the PHP app's `APP_URL` are rewritten to the proxy's origin; `Origin` and `Referer` go the other
-  way.
+  way. A signed URL keeps the proxy's host, which its signature covers.
 - **Test state.** Before each request the browser sends (files of `public/` excepted), Rust catches
   up with what the test changed (clock, config, fakes…), as for HTTP tests. The proxy sets the
   PHP side's `app.url` to its own origin, as the plugin's server does, so Rust gets it too.
@@ -902,8 +906,7 @@ every browser request to the test's Rust server, started as for the other suites
   test's assertions. Only a Rust server that can't be reached (or takes over 14 s) is reported
   with the failure.
 - **Limits.** Responses are buffered, so streaming (SSE) and WebSockets don't go through the
-  proxy. A cookie the browser dropped after the jar's was sent (a logout) stays dropped; a fresh
-  browser context gets the jar's session again.
+  proxy.
 
 CI's `browser-tests-matrix` job runs a shard as `./vendor/bin/pest --testsuite=Browser --ci
 --shard=N/5`; the same command with `PARITY_TARGET=rust` set (or
@@ -1091,7 +1094,7 @@ UTC. The clock stays where it is until the next call, across requests.
 ### `POST /_test/reset`
 
 Starts a test from a clean slate, in one call: the clock runs again, the cache (and so the rate
-limiter, which counts in it) is flushed, and every config override, fake and HTTP stub is dropped,
+limiter, which counts in it) is flushed, and every config override, mounted page, fake and HTTP stub is dropped,
 so mail, jobs and outbound HTTP are sent for real again. No body. `health_check` is the health
 check's path: its responses can't carry the `x-parity-route` header every other response of an app
 route carries (see "Which passes count" above).
@@ -1113,6 +1116,53 @@ logged.
 | Status | Body |
 | --- | --- |
 | `200` | `{ "applied": ["app.name"], "ignored": ["subscriptions.enabled"] }` |
+
+### `POST /_test/session`
+
+Puts keys in the session of the request's cookie, each whole and in the order given, as the driver
+collects them from what the test changed in the PHP session (`withSession()`, `session([...])`)
+since Rust's last answer; `null` takes a key out. Laravel's own keys (`_token`, `_flash`…) and values
+JSON can't carry stay in PHP. Flashed data stays for the test's next request, and no language is
+stored.
+
+```json
+{ "auth": { "password_confirmed_at": 1798069483 }, "locale": "es" }
+```
+
+| Status | Body |
+| --- | --- |
+| `200` | `{ "keys": ["auth", "locale"] }` |
+
+### `POST /_test/rate-limits`
+
+Sets rate limiter counters as PHP's `RateLimiter` keeps them: the hits under the key, and when the
+window ends under `<key>:timer`; a key with no hits, or a window that is over, is taken out. Before
+each request the driver sends the counters of the keys the test counted or cleared in PHP's limiter
+(`RateLimiter::hit()`, `increment()`, `clear()`…) since the last one. PHP never sees the hits Rust
+counts, so counting a key in PHP again sets Rust's to PHP's total.
+
+```json
+{ "limits": [{ "key": "5f0e…", "hits": 5, "available_at": 1798069543 }] }
+```
+
+| Status | Body |
+| --- | --- |
+| `200` | `{ "limits": 1 }` |
+
+### `POST /_test/pages`
+
+Mounts the Inertia component `testing/<name>` with these props at `GET /testing/<name>`, behind a
+login, until the next reset. It is no route of the app, so reaching it doesn't count as exercising
+Rust. For a browser test of the frontend that brings a page of its own
+(`mountTestingPage()`), as it registers a route in PHP.
+
+```json
+{ "name": "user-widgets", "props": { "widgets": [] } }
+```
+
+| Status | Body |
+| --- | --- |
+| `200` | `{ "path": "/testing/user-widgets" }` |
 
 ### `POST /_test/fake`
 

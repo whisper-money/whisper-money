@@ -13,9 +13,10 @@ use SimpleXMLElement;
 final readonly class TestResults
 {
     /**
-     * `cargo test`'s human output: `test accounts::tests::it_lists ... ok`.
+     * `cargo test`'s human output: `test accounts::tests::it_lists ... ok`, with ` - should panic`
+     * after the name of a `#[should_panic]` test.
      */
-    private const string CARGO_LINE = '/^test (\S+) \.\.\. (ok|FAILED|ignored)\b/';
+    private const string CARGO_LINE = '/^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)\b/';
 
     /**
      * The line `cargo test` prints before each test binary's results.

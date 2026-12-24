@@ -12548,8 +12548,8 @@
                     "App\\Models\\BankingConnection"
                 ]
             },
-            "rust_status": "missing",
-            "rust_ref": null
+            "rust_status": "done",
+            "rust_ref": "rust/src/models/banking_connection.rs"
         },
         {
             "id": "observer:App\\Models\\Concerns\\BelongsToSpace::creating",

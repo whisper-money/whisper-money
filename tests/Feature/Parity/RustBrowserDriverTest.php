@@ -49,7 +49,7 @@ function browserProxy(array $responses): array
         return $request;
     }));
 
-    return [new RustBrowserProxy(BROWSER_PROXY_ORIGIN, BROWSER_APP_URL, $handler), new RustClient(BROWSER_RUST_URL), $sent];
+    return [new RustBrowserProxy(BROWSER_PROXY_ORIGIN, BROWSER_APP_URL, 'session', $handler), new RustClient(BROWSER_RUST_URL), $sent];
 }
 
 describe('cookies', function () {
@@ -92,6 +92,18 @@ describe('cookies', function () {
         $merger->merge([], $jar);
 
         expect($merger->merge([], $jar))->toBe(['session' => 'logged-in']);
+    });
+
+    it('takes from the browser the session the test dropped from the jar', function () {
+        $merger = new BrowserCookies;
+        $merger->merge([], browserJar(['session' => 'logged-in']));
+
+        expect($merger->merge(['session' => 'rotated', 'theme' => 'dark'], new CookieJar))->toBe(['theme' => 'dark'])
+            ->and($merger->merge(['session' => 'guest'], new CookieJar))->toBe(['session' => 'guest'])
+            // Another open page, still on the login after a guest session took its place in the jar.
+            ->and($merger->merge([], browserJar(['session' => 'guest'])))->toBe(['session' => 'guest'])
+            ->and($merger->merge(['session' => 'rotated'], browserJar(['session' => 'guest'])))->toBe([])
+            ->and($merger->merge(['session' => 'logged-in'], browserJar(['session' => 'guest'])))->toBe([]);
     });
 
     it('starts over for the next test', function () {
@@ -143,6 +155,36 @@ describe('proxy', function () {
             ->and($request->getHeaderLine('X-Inertia'))->toBe('true')
             ->and($request->getHeaderLine('Accept-Encoding'))->toBe('')
             ->and((string) $request->getBody())->toBe('{"a":1}');
+    });
+
+    it('starts the next browser context from the session a page logged in to', function () {
+        [$proxy, $client, $sent] = browserProxy([
+            new PsrResponse(302, ['Set-Cookie' => ['session=logged-in; path=/', 'returning=1; path=/']]),
+            new PsrResponse(200),
+            new PsrResponse(200),
+        ]);
+        $followed = 0;
+        $onSession = function () use (&$followed): void {
+            $followed++;
+        };
+
+        $proxy->forward($client, 'POST', '/login', ['Cookie' => ['session=guest']], '', $onSession);
+        $proxy->forward($client, 'GET', '/dashboard', ['Cookie' => ['session=rotated; returning=1']], '', $onSession);
+        $proxy->forward($client, 'GET', '/settings', [], '', $onSession);
+
+        expect($sent[1]->getHeaderLine('Cookie'))->toBe('session=rotated; returning=1')
+            ->and($sent[2]->getHeaderLine('Cookie'))->toBe('session=logged-in')
+            ->and($followed)->toBe(1);
+    });
+
+    it('keeps its own host on a signed URL, whose signature covers it', function () {
+        [$proxy, $client, $sent] = browserProxy([new PsrResponse(200), new PsrResponse(200)]);
+
+        $proxy->forward($client, 'GET', '/email/verify/1/a?expires=1&signature=b', [], '');
+        $proxy->forward($client, 'GET', '/email/verify', [], '');
+
+        expect($sent[0]->getHeaderLine('Host'))->toBe('127.0.0.1:9100')
+            ->and($sent[1]->getHeaderLine('Host'))->toBe('127.0.0.1:9200');
     });
 
     it('records the Rust route that answered the browser in the test client', function () {

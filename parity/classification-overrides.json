@@ -426,7 +426,7 @@
     },
     "tests/Feature/AdminTest.php::the result of a run is handed back to the commands page": {
         "class": "in-process",
-        "reason": "seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session",
+        "reason": "seeds the PHP session with withSession(); ported to cargo test, which seeds it with with_session",
         "rust_port": "admin::commands::the_result_of_a_run_is_handed_back_to_the_commands_page"
     },
     "tests/Feature/Ai/AiCategorizationGateTest.php::it allows an enabled, pro, consented user": {
@@ -1366,17 +1366,17 @@
     },
     "tests/Feature/Auth/OAuthLoginTest.php::logging in to finish an OAuth authorization leaves Inertia with a full page visit": {
         "class": "in-process",
-        "reason": "ported to cargo test: the PHP test seeds the session, which only an in-process request can",
+        "reason": "ported to cargo test: the PHP test seeds the session in process",
         "rust_port": "logging_in_to_finish_an_authorization_leaves_inertia_with_a_full_page_visit"
     },
     "tests/Feature/Auth/OAuthLoginTest.php::logging in to finish an OAuth authorization without Inertia is a plain redirect": {
         "class": "in-process",
-        "reason": "ported to cargo test: the PHP test seeds the session, which only an in-process request can",
+        "reason": "ported to cargo test: the PHP test seeds the session in process",
         "rust_port": "logging_in_to_finish_an_authorization_leaves_inertia_with_a_full_page_visit"
     },
     "tests/Feature/Auth/OAuthLoginTest.php::passing the two-factor challenge to finish an OAuth authorization leaves Inertia with a full page visit": {
         "class": "in-process",
-        "reason": "ported to cargo test: the PHP test seeds the session, which only an in-process request can",
+        "reason": "ported to cargo test: the PHP test seeds the session in process",
         "rust_port": "passing_the_two_factor_challenge_to_finish_an_authorization_leaves_inertia_with_a_full_page_visit"
     },
     "tests/Feature/Auth/VerificationNotificationTest.php::verification email links to the public signed route": {
@@ -4050,7 +4050,7 @@
     },
     "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php::logging in on the way to the portal leaves Inertia with a full page visit": {
         "class": "in-process",
-        "reason": "seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session",
+        "reason": "seeds the PHP session with withSession(); ported to cargo test, which seeds it with with_session",
         "rust_port": "logging_in_on_the_way_to_the_portal_leaves_inertia_with_a_full_page_visit"
     },
     "tests/Feature/Dunning/PaymentMethodUpdateLinkTest.php::the payment method flow opens the portal straight on updating the card": {
@@ -10486,12 +10486,12 @@
     },
     "tests/Feature/PayNowGatesTest.php::the trip back from Stripe > it sends a buyer who backs out mid-onboarding back to the step that sent them": {
         "class": "in-process",
-        "reason": "seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session",
+        "reason": "seeds the PHP session with withSession(); ported to cargo test, which seeds it with with_session",
         "rust_port": "a_buyer_who_backs_out_mid_onboarding_goes_back_to_the_step_that_sent_them"
     },
     "tests/Feature/PayNowGatesTest.php::the trip back from Stripe > it sends a mid-onboarding buyer back to the step that sent them": {
         "class": "in-process",
-        "reason": "seeds the PHP session with withSession(), which never reaches the Rust server; ported to cargo test, which seeds it with with_session",
+        "reason": "seeds the PHP session with withSession(); ported to cargo test, which seeds it with with_session",
         "rust_port": "a_mid_onboarding_buyer_goes_back_to_the_step_that_sent_them"
     },
     "tests/Feature/PersistCheckoutAttributionFromStripeTest.php::does not overwrite an already-attributed subscription": {
