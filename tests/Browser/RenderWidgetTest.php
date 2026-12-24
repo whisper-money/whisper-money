@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\WidgetOrigin;
-use App\Mcp\Servers\WhisperMoneyServer;
-use App\Mcp\Tools\RenderWidget;
 use App\Models\Account;
 use App\Models\Transaction;
 use App\Models\User;
@@ -14,7 +12,8 @@ use App\Services\Widgets\WidgetDefinitionService;
 /**
  * render_widget for real: the widget preview bundle drawn by headless
  * Chromium (scripts/render-widget.mjs), so what the agent is told about its
- * widget is what a browser actually laid out. Lives in the Browser suite
+ * widget is what a browser actually laid out. It asks over /mcp, as an agent
+ * does, so that the backend under test draws it. Lives in the Browser suite
  * because that is the CI job with Playwright's Chromium and the built assets.
  * The tool's own rules (whose widget, error paths) are in
  * tests/Feature/Mcp/McpRenderWidgetTest.php with the browser faked.
@@ -30,10 +29,17 @@ beforeEach(function (): void {
  */
 function renderWidgetForReal(User $user, WidgetDefinition $widget, array $arguments = []): array
 {
-    $user->withAccessToken($user->createToken('mcp', ['mcp:read'])->accessToken);
+    $token = $user->createToken('mcp', ['mcp:read'])->plainTextToken;
 
-    $response = WhisperMoneyServer::actingAs($user)->tool(RenderWidget::class, ['widget_id' => $widget->id, ...$arguments]);
-    $result = (fn (): array => $this->response->toArray()['result'])->call($response);
+    $result = test()->withToken($token)
+        ->postJson('/mcp', [
+            'jsonrpc' => '2.0',
+            'id' => 1,
+            'method' => 'tools/call',
+            'params' => ['name' => 'render_widget', 'arguments' => ['widget_id' => $widget->id, ...$arguments]],
+        ])
+        ->assertOk()
+        ->json('result');
 
     return json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
 }

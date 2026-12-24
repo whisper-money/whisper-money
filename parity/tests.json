@@ -2636,7 +2636,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2649,7 +2648,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2662,7 +2660,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2675,7 +2672,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2688,7 +2684,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2701,7 +2696,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2714,7 +2708,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2727,7 +2720,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2740,7 +2732,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
@@ -2753,7 +2744,6 @@
         "class": "portable",
         "reasons": [
             "browser",
-            "mcp-harness",
             "needs-hook:Http::fake",
             "needs-hook:config"
         ],
