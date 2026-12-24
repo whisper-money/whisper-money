@@ -1,7 +1,6 @@
 <?php
 
 use App\Services\Parity\Inventory\InventoryItem;
-use App\Services\Parity\Score\ScorecardMarkdown;
 use App\Services\Parity\Score\Waivers;
 use Illuminate\Support\Facades\File;
 use Tests\Fixtures\Parity\Inventory\FixedInventoryGenerator;
@@ -173,11 +172,11 @@ test('an in-process test only counts when its port passes in cargo test', functi
         ->and(scorecard()['baseline']['newly_passing'])->not->toContain(SCORE_PORTED);
 });
 
-test('writes a Markdown scorecard for a PR comment', function () {
+test('writes a Markdown scorecard', function () {
     $this->artisan('parity:score', scoreFixture())->assertSuccessful();
 
     expect(scorecardMarkdown())
-        ->toStartWith(ScorecardMarkdown::MARKER."\n## Parity scorecard")
+        ->toStartWith('## Parity scorecard')
         ->toContain('| Behaviour parity | **40.0 %** | 4 of 10 tests passing on PHP pass against Rust |')
         ->toContain('| Inventory | **37.5 %** | 1 done and 1 partial of 4 items |')
         ->toContain('| Schema | **25.0 %** | 1 of 4 tables identical (floor 20.0 %) |')

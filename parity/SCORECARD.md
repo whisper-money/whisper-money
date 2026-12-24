@@ -1,4 +1,3 @@
-<!-- parity-scorecard -->
 ## Parity scorecard
 
 | Metric | Score | Detail |

@@ -52515,7 +52515,7 @@
         "rust_port": null
     },
     {
-        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::writes a Markdown scorecard for a PR comment",
+        "id": "tests/Feature/Parity/Score/ParityScoreCommandTest.php::writes a Markdown scorecard",
         "file": "tests/Feature/Parity/Score/ParityScoreCommandTest.php",
         "suite": "Feature",
         "class": "in-process",
