@@ -13,6 +13,18 @@ docker build -f Dockerfile.rust -t whisper-money-rust .
 `--build-arg CARGO_BUILD_JOBS=6` compiles fewer crates at once on a machine short of memory. The
 Sentry arguments and the `sentry_auth_token` secret are the ones of `Dockerfile.production`.
 
+Vite writes the frontend's settings into the bundle while the image builds, so they are build
+arguments, not the container's variables: `VITE_APP_NAME` (the tab title; `Whisper Money` unless
+set), `VITE_POSTHOG_ENABLED`, `VITE_POSTHOG_API_KEY`, `VITE_POSTHOG_HOST`, `VITE_POSTHOG_UI_HOST`,
+`VITE_POSTHOG_SESSION_RECORDING_ENABLED`, `VITE_POSTHOG_ONBOARDING_RECORDING_ENABLED` and
+`SENTRY_LARAVEL_DSN` (the browser's Sentry), with the values PHP's application has. CI passes the
+repository variables (Settings → Secrets and variables → Actions → Variables) of the same names;
+they ship in every browser, so none of them is a secret. Without them the browser sends nothing to
+PostHog or Sentry. With them, so does every copy of the published image, self-hosted ones
+included, since the values can't be changed without building it again. Leave
+`VITE_POSTHOG_SESSION_RECORDING_ENABLED` unset: the privacy page promises no recording outside
+onboarding.
+
 ## What runs
 
 One container, as with PHP. `entrypoint.sh` checks the settings, waits for MySQL and migrates; then
