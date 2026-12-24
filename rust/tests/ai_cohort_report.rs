@@ -637,12 +637,29 @@ async fn it_skips_the_report_when_subscriptions_are_disabled(app: Application) -
 
 // DiscordReportEmbedLimitsTest.php
 
-#[laravel::test(app = configured)]
-async fn it_keeps_the_ai_cohort_report_inside_discords_embed_limits(app: Application) -> laravel::Result<()> {
+fn with_every_report() -> Application {
+    app::testing::configure()
+        .with_env("GEMINI_API_KEY", "test-key")
+        .with_env("GEMINI_URL", "https://gemini.test/v1beta/")
+        .with_env("SUBSCRIPTIONS_ENABLED", "true")
+        .with_env("AI_SUGGESTIONS_MIN_TRANSACTIONS", "3")
+        .with_env("DISCORD_WEBHOOK_URL", "https://discord.test/hook")
+        .with_env("DISCORD_AI_COHORT_WEBHOOK_URL", "https://discord.test/hook")
+        .with_env("STRIPE_SECRET", "sk_test_reports")
+        .with_env("STRIPE_API_BASE", "https://api.stripe.com")
+        .create()
+}
+
+#[laravel::test(app = with_every_report)]
+async fn it_keeps_every_scheduled_report_inside_discords_embed_limits(app: Application) -> laravel::Result<()> {
     app.travel_to(reference_now());
     let discord = http::fake()
         .with(GEMINI, written("Sin cambios relevantes frente al periodo anterior."))
-        .with(DISCORD, http::response().status(204));
+        .with(DISCORD, http::response().status(204))
+        .with(
+            "api.stripe.com/*",
+            http::response().json(json!({ "object": "list", "data": [], "has_more": false })),
+        );
     // A release anchor, so the longest copy of every field goes out.
     cohort_user(
         weeks_ago(4),
@@ -653,21 +670,32 @@ async fn it_keeps_the_ai_cohort_report_inside_discords_embed_limits(app: Applica
     )
     .await?;
 
-    app.command("stats:ai-cohort-report").await.assert_successful();
+    let reports = [
+        "stats:daily-report",
+        "stats:subscription-funnel",
+        "stats:ai-cohort-report",
+    ];
+    for report in reports {
+        app.command(report).await.assert_successful();
+    }
 
-    let posts: Vec<_> = discord
+    let embeds: Vec<Value> = discord
         .sent()
-        .into_iter()
+        .iter()
         .filter(|request| request.url().contains("discord.test"))
+        .map(the_embed)
         .collect();
-    let [request] = posts.try_into().unwrap_or_else(|_| panic!("one post"));
-    let embed = the_embed(&request);
-    assert!(embed["description"].as_str().unwrap_or_default().chars().count() <= 4096);
-    for field in embed["fields"].as_array().into_iter().flatten() {
-        let value = field["value"].as_str().unwrap_or_default();
-        assert!(value.chars().count() <= 1024);
-        // A trimmed field means the copy itself has to be shortened.
-        assert!(!value.ends_with('…'), "{} was trimmed", field["name"]);
+    assert_eq!(embeds.len(), reports.len());
+    for (report, embed) in reports.iter().zip(&embeds) {
+        assert!(embed["description"].as_str().unwrap_or_default().chars().count() <= 4096);
+        let fields = embed["fields"].as_array().expect("the fields");
+        assert!(!fields.is_empty(), "{report}");
+        for field in fields {
+            let value = field["value"].as_str().expect("a value");
+            assert!(value.chars().count() <= 1024);
+            // A trimmed field means the copy itself has to be shortened.
+            assert!(!value.ends_with('…'), "{report}: {} was trimmed", field["name"]);
+        }
     }
 
     Ok(())

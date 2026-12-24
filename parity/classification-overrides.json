@@ -1474,6 +1474,11 @@
         "reason": "ported to cargo test",
         "rust_port": "verification_email_links_to_the_public_signed_route"
     },
+    "tests/Feature/AuthenticatedLayoutSafeAreaTest.php::authenticated sidebar layout applies the safe area inset on the scrolling shell": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_signed_in_layout_applies_the_safe_area_on_the_scrolling_shell"
+    },
     "tests/Feature/AutomationRuleApplicationTest.php::apply endpoint batches category and label writes": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -4284,6 +4289,11 @@
         "reason": "covered by another test: rust/tests/console_commands/banks.rs; known and unknown ids together, the exit code, output and rows compared",
         "covered_by": "banks::disconnecting_by_id_does_what_php_does"
     },
+    "tests/Feature/DiscordReportEmbedLimitsTest.php::it keeps every scheduled report inside Discord's embed limits": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_keeps_every_scheduled_report_inside_discords_embed_limits"
+    },
     "tests/Feature/DiscordReportEmbedLimitsTest.php::it trims over-long embed text instead of letting Discord reject the report": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -4303,6 +4313,21 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_discord_webhook_posts_content_and_embeds"
+    },
+    "tests/Feature/DocumentationImagesTest.php::it has a light and a dark copy of every screenshot a page points at": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_documentation_screenshot_has_a_light_and_a_dark_copy"
+    },
+    "tests/Feature/DocumentationImagesTest.php::it has the file and the poster of every recording a page points at": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_documentation_recording_has_its_poster"
+    },
+    "tests/Feature/DocumentationTest.php::it draws every mermaid block in the documentation as inline svg": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_mermaid_block_of_the_documentation_names_a_diagram_that_is_drawn"
     },
     "tests/Feature/DocumentationTreeTest.php::it flattens nested pages in reading order, so neighbours are neighbours": {
         "class": "in-process",
@@ -6106,6 +6131,21 @@
         "reason": "covered by another test: Whole countries prop of /integrations and /integraciones equals PHP's, including all 7 key=true apps in their groups",
         "covered_by": "every_public_page_matches_php_in_each_language"
     },
+    "tests/Feature/IntegrationsPageTest.php::the committed catalogue is a real one, deduplicated per country": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_committed_bank_catalogue_is_a_real_one_without_repeated_banks"
+    },
+    "tests/Feature/IntegrationsPageTest.php::the copy names the same api providers, with the same logos, as the connect flow": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_integrations_copy_names_the_connect_flows_providers_with_the_same_logos"
+    },
+    "tests/Feature/IntegrationsPageTest.php::the countries offered on the page are the ones the connect flow offers": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_integrations_page_offers_the_countries_the_connect_flow_offers"
+    },
     "tests/Feature/IntegrationsPageTest.php::the filter counter keeps the placeholder the browser fills": {
         "class": "in-process",
         "reason": "covered by another test: content.matches and matches_one equal PHP's (':matches matches', '1 match' and es)",
@@ -6705,6 +6745,21 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "monthly_balances::skips_loan_accounts_without_loan_details"
+    },
+    "tests/Feature/LocalizationTest.php::enforced JSON translations > it has every translatable key translated": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_translatable_key_is_translated_to_spanish"
+    },
+    "tests/Feature/LocalizationTest.php::enforced PHP translations > it has every English PHP key translated": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_english_php_line_is_translated_to_spanish"
+    },
+    "tests/Feature/LocalizedCopyTest.php::it calls an account balance \"saldo\" and an amount \"importe\" in Spanish": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_account_balance_is_saldo_and_an_amount_importe_in_spanish"
     },
     "tests/Feature/Mail/BankHealthAlertEmailTest.php::a provider-wide outage tells the reader to check Enable Banking first": {
         "class": "in-process",
@@ -11250,6 +11305,11 @@
         "reason": "ported to cargo test",
         "rust_port": "only_the_latam_price_leaves_the_bank_aggregator_out"
     },
+    "tests/Feature/PopoverSafeAreaTest.php::popover content keeps a safe top collision padding": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_popover_keeps_clear_of_the_top_safe_area"
+    },
     "tests/Feature/PostStripeEventToDiscordTest.php::ignores events outside the handled list": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/dunning_parity.rs; the exact messages Discord is sent for the same webhooks",
@@ -11339,6 +11399,41 @@
         "class": "in-process",
         "reason": "ported to cargo test for the subjects; the lines are held to PHP's rendering in every language by update_mails_render_as_php_renders_them",
         "rust_port": "updates::every_campaign_subject_is_translated"
+    },
+    "tests/Feature/PwaTest.php::service worker exists": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_service_worker_is_served"
+    },
+    "tests/Feature/PwaTest.php::the --background tokens every hard-coded mirror was derived from have not drifted": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_background_tokens_the_hard_coded_copies_come_from_have_not_drifted"
+    },
+    "tests/Feature/PwaTest.php::the landing page detects an installed app in the display mode the manifest asks for": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_landing_page_detects_an_installed_app_in_the_display_mode_the_manifest_asks_for"
+    },
+    "tests/Feature/PwaTest.php::the landing page still detects the Android installs made under the fullscreen manifest": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_landing_page_still_detects_the_installs_made_under_the_fullscreen_manifest"
+    },
+    "tests/Feature/PwaTest.php::the manifest has no theme colour, so Chrome keeps the navigation bar on the phone theme": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_manifest_has_no_theme_colour"
+    },
+    "tests/Feature/PwaTest.php::the manifest paints the splash with the light background": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_manifest_paints_the_splash_with_the_light_background"
+    },
+    "tests/Feature/PwaTest.php::web manifest starts at dashboard with standalone display": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_manifest_starts_at_the_dashboard_in_standalone"
     },
     "tests/Feature/QueueConfigTest.php::a production worker reads the budget backfill queue": {
         "class": "in-process",
