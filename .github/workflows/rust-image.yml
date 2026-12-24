@@ -67,9 +67,19 @@ jobs:
           push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # The frontend's public settings (docker/rust/README.md). An unset variable passes an empty
+          # value, which would override the Dockerfile's default title: hence the `||`.
           build-args: |
             SENTRY_RELEASE=whisper-money@${{ github.sha }}
             SENTRY_UPLOAD_REQUIRED=${{ github.event_name == 'push' }}
+            VITE_APP_NAME=${{ vars.VITE_APP_NAME || 'Whisper Money' }}
+            VITE_POSTHOG_ENABLED=${{ vars.VITE_POSTHOG_ENABLED }}
+            VITE_POSTHOG_API_KEY=${{ vars.VITE_POSTHOG_API_KEY }}
+            VITE_POSTHOG_HOST=${{ vars.VITE_POSTHOG_HOST }}
+            VITE_POSTHOG_UI_HOST=${{ vars.VITE_POSTHOG_UI_HOST }}
+            VITE_POSTHOG_SESSION_RECORDING_ENABLED=${{ vars.VITE_POSTHOG_SESSION_RECORDING_ENABLED }}
+            VITE_POSTHOG_ONBOARDING_RECORDING_ENABLED=${{ vars.VITE_POSTHOG_ONBOARDING_RECORDING_ENABLED }}
+            SENTRY_LARAVEL_DSN=${{ vars.SENTRY_LARAVEL_DSN }}
           # A BuildKit secret, as in PHP's build: it never lands in a layer.
           secrets: ${{ github.event_name == 'push' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
           # Only the final image's layers (Chromium, system packages), not `mode=max`: the

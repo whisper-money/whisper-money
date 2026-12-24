@@ -54,6 +54,17 @@ FROM packages AS assets
 ARG SENTRY_RELEASE
 # Fails the build when the source maps can't be uploaded (vite.config.ts).
 ARG SENTRY_UPLOAD_REQUIRED=false
+# What Vite writes into the browser bundle (vite.config.ts's `envPrefix`): public values, which
+# PHP's build gets from the platform. ARGs of this stage only: the final image's environment
+# doesn't have them, though its bundle does.
+ARG VITE_APP_NAME="Whisper Money"
+ARG VITE_POSTHOG_ENABLED
+ARG VITE_POSTHOG_API_KEY
+ARG VITE_POSTHOG_HOST
+ARG VITE_POSTHOG_UI_HOST
+ARG VITE_POSTHOG_SESSION_RECORDING_ENABLED
+ARG VITE_POSTHOG_ONBOARDING_RECORDING_ENABLED
+ARG SENTRY_LARAVEL_DSN
 
 COPY scripts scripts
 COPY --from=server /usr/local/bin/whisper-money /usr/local/bin/whisper-money
