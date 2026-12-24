@@ -247,6 +247,12 @@ final class RustClient
     {
         $headers = array_diff_key($request->headers->all(), array_flip(self::TRANSPORT_HEADERS));
 
+        // The client a test says it is travels as the production proxy names it. The test client's own
+        // address stays out: the server sees the same one.
+        if (! in_array($request->server->get('REMOTE_ADDR'), [null, '127.0.0.1'], true)) {
+            $headers['x-forwarded-for'] ??= [$request->server->get('REMOTE_ADDR')];
+        }
+
         // The driver has no CSRF token: Laravel (PHP and Rust) accepts this header in its place.
         $headers['sec-fetch-site'] ??= ['same-origin'];
 
@@ -386,12 +392,21 @@ final class RustClient
             /** @var UploadedFile|SymfonyUploadedFile $file */
             $parts[] = [
                 'name' => $name,
-                'contents' => fopen($file->getPathname(), 'r'),
+                'contents' => $this->fileContents($file),
                 'filename' => $file->getClientOriginalName(),
             ];
         }
 
         return $parts;
+    }
+
+    /**
+     * What an upload holds, padded to the size it claims: `UploadedFile::fake()->size()` only
+     * reports one, which the PHP app reads off the object and Rust off the bytes it gets.
+     */
+    private function fileContents(UploadedFile|SymfonyUploadedFile $file): string
+    {
+        return str_pad((string) file_get_contents($file->getPathname()), (int) $file->getSize(), "\0");
     }
 
     /**

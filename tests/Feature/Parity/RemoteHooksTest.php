@@ -1,5 +1,7 @@
 <?php
 
+use App\Jobs\GenerateHistoricalRealEstateBalancesJob;
+use App\Models\Account;
 use App\Models\User;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
@@ -384,6 +386,20 @@ describe('captured record', function () {
             ->and($record->class)->toBe('App\Mail\WelcomeMail')
             ->and($record->missing)->toBeNull()
             ->and(isset($record->to))->toBeTrue();
+    });
+
+    it('reads a property as the PHP class declares it, whichever way Rust names it', function () {
+        $account = Account::factory()->create();
+        $record = new CapturedRecord(['class' => GenerateHistoricalRealEstateBalancesJob::class, 'payload' => [
+            'account' => $account->getAttributes(),
+            'purchase_price' => 10000000,
+            'purchase_date' => '2020-06-15',
+        ]]);
+
+        expect($record->account->is($account))->toBeTrue()
+            ->and($record->account->is(Account::factory()->create()))->toBeFalse()
+            ->and($record->purchasePrice)->toBe(10000000)
+            ->and($record->purchaseDate->toDateString())->toBe('2020-06-15');
     });
 
     it('reads recipients as Laravel mail assertions do', function () {

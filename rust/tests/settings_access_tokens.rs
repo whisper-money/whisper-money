@@ -3,6 +3,7 @@
 //! `tests/Feature/Settings/{ApiToken,McpToken}Test.php`; the connected apps are seeded here, where
 //! `ConnectedAppsTest.php` connects them through the OAuth server Rust doesn't serve yet.
 
+use crate::support::fail_queries;
 use app::models::{ApiRequest, PersonalAccessToken, User};
 use laravel::db::{self, col, values};
 use laravel::model::create;
@@ -369,6 +370,24 @@ async fn a_shared_account_gets_a_404_for_a_missing_token_before_being_refused(ap
         .await
         .assert_redirect_to("/settings/mcp");
     assert!(still_there(&owned).await?);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn keeps_only_the_old_token_when_rotating_it_fails_halfway(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let token = token(&user, &["api:read"]).await?;
+    fail_queries(|sql| sql.starts_with("delete from `personal_access_tokens`"));
+
+    app.post(format!("/settings/api/tokens/{}/rotate", token.id))
+        .acting_as(&user)
+        .form([("password", "password")])
+        .await
+        .assert_internal_server_error();
+
+    let kept: Vec<PersonalAccessToken> = PersonalAccessToken::query().get().await?;
+    assert_eq!(kept.iter().map(|kept| kept.id).collect::<Vec<_>>(), [token.id]);
 
     Ok(())
 }

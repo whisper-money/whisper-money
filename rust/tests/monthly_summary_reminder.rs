@@ -1,12 +1,14 @@
 //! The nudge for a month that isn't ready to report (`MonthlySummaryReminderEmailTest.php`), and
 //! the cooldown it shares with the other nudges (`NudgeCooldownTest.php`).
 
+use crate::support::with_a_refusing_mailer;
 use app::enums::DripEmailType;
 use app::http::handlers::email_unsubscribe;
 use app::jobs::drip::SendMonthlySummaryReminderEmailJob;
 use app::mail::drip::MonthlySummaryReminderEmail;
 use app::mail::markdown::escape;
 use app::models::{User, UserMailLog};
+use laravel::db;
 use laravel::mail::{self, QueuedEmail};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -147,6 +149,32 @@ async fn it_goes_through_once_the_cooldown_has_passed(app: Application) -> larav
     // Logged under its month, so the next pass of the window doesn't send it again.
     remind(&app, &user).await;
     fake.assert_queued_times::<MonthlySummaryReminderEmail>(1);
+
+    Ok(())
+}
+
+fn queueing_on_a_refusing_mailer() -> Application {
+    with_a_refusing_mailer(app::testing::configure().with_env("QUEUE_CONNECTION", "database")).create()
+}
+
+/// Rust's delivery job tries three times (after 10 seconds and a minute more) where PHP's mailable
+/// says five (after 2, 5, 10 and 30 seconds). The `emails` rate limit is the mailer's, and costs
+/// no try.
+#[laravel::test(app = queueing_on_a_refusing_mailer)]
+async fn it_goes_out_on_the_emails_queue_and_is_retried(app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().create().await?;
+    remind(&app, &user).await;
+
+    for attempt in 1..=3 {
+        let queued: Vec<(String, i64)> = db::table("jobs").select(["queue", "attempts"]).get().await?;
+        assert_eq!(queued, [("emails".to_owned(), attempt - 1)]);
+        app.command("queue:work database --queue=emails --stop-when-empty")
+            .await;
+        app.travel(2.minutes());
+    }
+
+    assert_eq!(db::table("jobs").count().await?, 0);
+    assert_eq!(db::table("failed_jobs").count().await?, 1);
 
     Ok(())
 }

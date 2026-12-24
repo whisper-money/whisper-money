@@ -322,3 +322,35 @@ async fn users_press_account_is_recognised_without_the_demo_restrictions(_app: A
 
     Ok(())
 }
+
+/// `BackfillUserCurrencyCodeCommandTest`: the currency is read everywhere without a fallback.
+#[laravel::test]
+async fn it_relies_on_a_currency_column_that_cannot_be_null(_app: Application) -> laravel::Result<()> {
+    let column: (String, Option<String>) = db::table("information_schema.columns")
+        .select([
+            db::raw!("cast(is_nullable as char)"),
+            db::raw!("cast(column_default as char)"),
+        ])
+        .filter(db::raw!(
+            "table_schema = database() and table_name = 'users' and column_name = 'currency_code'"
+        ))
+        .first()
+        .await?
+        .expect("the column");
+
+    assert_eq!(column, ("NO".to_owned(), Some("USD".to_owned())));
+
+    Ok(())
+}
+
+/// `ForecastModelsTest`: a settings row that never named the preference.
+#[laravel::test]
+async fn the_forecast_email_preference_defaults_to_on(_app: Application) -> laravel::Result<()> {
+    let mut user = User::factory().create().await?;
+    create!(UserSetting { user_id: user.id }).await?;
+    user.load(User::setting).await?;
+
+    assert!(user.wants_forecast_alert_email());
+
+    Ok(())
+}

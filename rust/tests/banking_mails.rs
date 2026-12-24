@@ -2,13 +2,18 @@
 //! the subject, the HTML and the text part of each, in every language, as
 //! `fixtures/banking-mails-by-php.php` rendered them.
 
+use app::enums::BankingConnectionActionReason;
+use app::mail::UserEmailsReportEmail;
+use app::mail::bank_notices::{BankConnectFailedEmail, BankOutageEmail};
 use app::mail::banking::{
     BankTransactionsSyncedEmail, BankingConnectionActionRequiredEmail, BrokenBankLogosReportEmail, ClearedLogo,
     EnableBankingConnectionsCancelledEmail,
 };
+use app::mail::updates::UpdateEmail;
 use app::models::{BankingConnection, User};
 use laravel::mail::{self, Mailable};
 use laravel::model::update;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::Value;
@@ -127,4 +132,64 @@ fn assert_same(actual: &str, expected: &str, what: &str) {
         around(actual),
         around(expected)
     );
+}
+
+/// `MailSenderTest`: every mail that is not a drip goes out from the default sender.
+#[laravel::test]
+async fn the_default_sender_is_used_for_the_mails_that_are_not_drips(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let connection = BankingConnection::factory().create().await?;
+    let bank_name = "Test Bank".to_owned();
+    let sent = [
+        mail::render(
+            UpdateEmail::new(
+                user.clone(),
+                "mcp-launch-aug-2026".to_owned(),
+                "Update".to_owned(),
+                true,
+            )
+            .await?,
+        )?,
+        mail::render(BankTransactionsSyncedEmail {
+            user: user.clone(),
+            total_transactions: 3,
+            transactions_per_bank: serde_json::Map::from_iter([(bank_name.clone(), Value::from(3))]),
+        })?,
+        mail::render(BankingConnectionActionRequiredEmail {
+            user: user.clone(),
+            banking_connection: connection,
+            reason: BankingConnectionActionReason::AuthFailed,
+        })?,
+        mail::render(BankOutageEmail {
+            user: user.clone(),
+            bank_name: bank_name.clone(),
+        })?,
+        mail::render(BankConnectFailedEmail {
+            user: user.clone(),
+            bank_name: bank_name.clone(),
+        })?,
+        mail::render(EnableBankingConnectionsCancelledEmail {
+            user: user.clone(),
+            removed_connections_count: 2,
+        })?,
+        mail::render(BrokenBankLogosReportEmail {
+            updated_banks: vec![ClearedLogo {
+                id: Uuid::nil(),
+                name: bank_name,
+                previous_logo: "https://example.com/logo.png".to_owned(),
+            }],
+        })?,
+        mail::render(UserEmailsReportEmail {
+            csv: "email\ntest@example.com\n".to_owned(),
+            user_count: 1,
+            file_name: "user-emails-2026-01-01.csv".to_owned(),
+        })?,
+    ];
+
+    for email in sent {
+        assert_eq!(email.from().email(), "no-reply@whisper.money", "{}", email.subject());
+        assert_eq!(email.from().name(), Some("Whisper Money"), "{}", email.subject());
+    }
+
+    Ok(())
 }

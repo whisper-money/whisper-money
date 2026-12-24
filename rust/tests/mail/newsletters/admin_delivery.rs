@@ -1,12 +1,13 @@
 //! `AdminNewsletterDeliveryTest`: the live preview, the test send, sending or scheduling, taking a
 //! schedule back, and the stats of one going out.
 
+use crate::support::with_a_refusing_mailer;
 use app::enums::NewsletterStatus;
 use app::jobs::newsletters::DispatchNewsletterJob;
 use app::mail::NewsletterMail;
 use app::models::{Newsletter, NewsletterRecipient, User};
 use laravel::db::{self, col};
-use laravel::mail::{self, Email, SentMessage, Transport};
+use laravel::mail;
 use laravel::model::{create, update};
 use laravel::queue;
 use laravel::testing::TestResponse;
@@ -16,29 +17,8 @@ use serde_json::json;
 
 use super::{admin, admin_app, admin_app_with, draft, form, fresh_newsletter};
 
-/// A mailer that turns every send down.
-#[derive(Clone)]
-struct Refusing;
-
-impl Transport for Refusing {
-    async fn send(&self, _email: &Email) -> laravel::Result<SentMessage> {
-        Err(laravel::Error::msg("SES said no"))
-    }
-}
-
 fn admin_app_on_a_refusing_mailer() -> Application {
-    admin_app_with(|builder| {
-        builder
-            .with_config(|config, _| {
-                let mail = config.section_mut::<laravel::config::mail::Mail>();
-                mail.add_mailer("refusing", laravel::config::mail::MailerConfig::custom("refusing"));
-                mail.default = "refusing".to_owned();
-            })
-            .with_services(|app| {
-                app.mail()
-                    .extend("refusing", |_app, _mailer| async move { Ok(Refusing) });
-            })
-    })
+    admin_app_with(with_a_refusing_mailer)
 }
 
 async fn post_send(app: &Application, admin: &User, newsletter: &Newsletter, input: serde_json::Value) -> TestResponse {
