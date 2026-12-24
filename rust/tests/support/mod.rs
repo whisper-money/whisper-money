@@ -218,6 +218,28 @@ pub fn root_without_a_build() -> PathBuf {
     base
 }
 
+/// What PHP said of the sources of `widget-compiler-by-php.php`, and what Bun printed for each.
+///
+/// # Panics
+///
+/// When the fixture can't be read.
+pub fn widget_sources() -> Value {
+    serde_json::from_str(include_str!("../fixtures/widget-compiler-by-php.json")).expect("the fixture")
+}
+
+/// Bun compiling every source it is given, for the tests that are about something else.
+///
+/// # Panics
+///
+/// Never: the answer is JSON.
+pub fn bun_accepting_everything() -> process::ProcessFake {
+    process::fake().with(
+        "*",
+        process::result()
+            .output(json!({ "ok": true, "js": "export default function t(){}", "errors": [] }).to_string()),
+    )
+}
+
 /// Bun, printing for each source of `compiled` what it printed for PHP: `[{source, output, exit_code}]`.
 ///
 /// # Panics

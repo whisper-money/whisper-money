@@ -12989,10 +12989,40 @@
         "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php frame branch; fixture valid cases: card 8, none 12, absent 84",
         "covered_by": "the_manifest_validator_says_what_php_says"
     },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it accepts the plan's example manifest": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_plans_example_manifest_is_accepted_as_it_is"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it checks the type of each parameter": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "each_parameter_is_checked_against_its_type"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it knows the parameters of every registered endpoint": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_parameters_of_every_registered_endpoint_are_known"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it names each call with a JavaScript identifier": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "each_call_is_named_with_a_javascript_identifier"
+    },
     "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it needs the ids in the endpoint's path": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php drops path params 10%; 'needs params.<id>' errors in fixture",
         "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it only accepts the dashboard variables it knows": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_the_dashboard_variables_it_knows_are_accepted"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it only reads a whole list from a list endpoint, without cursor parameters": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_a_list_endpoint_is_read_whole_and_without_cursor_parameters"
     },
     "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it refuses an endpoint that is not a method and a path": {
         "class": "in-process",
@@ -13003,6 +13033,16 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php picks 'GET /nothing'; full endpoint list in message",
         "covered_by": "the_manifest_validator_says_what_php_says"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it refuses any method but GET": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "any_method_but_get_is_refused"
+    },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it refuses any other frame": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "any_frame_but_card_or_none_is_refused"
     },
     "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it refuses parameters the endpoint does not take": {
         "class": "in-process",
@@ -13034,6 +13074,11 @@
         "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php omits name/size/data; fixture has the five keys together in order",
         "covered_by": "the_manifest_validator_says_what_php_says"
     },
+    "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::name and size > it needs the allowed sizes to include its own": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_allowed_sizes_must_include_its_own"
+    },
     "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::name and size > it takes only the fixed sizes": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php 1/4, xl, allowed ['1/4']; width, height, allowed_widths.N errors in fixture",
@@ -13044,20 +13089,130 @@
         "reason": "covered by another test: rust/tests/widget_manifests_parity.rs compares whole result and error order; rust/tests/fixtures/random-widget-manifest.php heights m,l,a; valid fixtures with height a (34) and m + allowed a (5)",
         "covered_by": "the_manifest_validator_says_what_php_says"
     },
+    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::it answers an unexpected error as a 500 for that call only, and reports it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_unexpected_error_is_a_500_for_that_call_only_and_is_reported"
+    },
+    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::it answers invalid parameters with the API's validation errors": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "invalid_parameters_get_the_apis_validation_errors"
+    },
     "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::it fills the dashboard variables into the parameters": {
         "class": "in-process",
         "reason": "covered by another test: Recorded reads run calls with from '{{ range.from }}' (spaced) and '{{range.from}}'/to '{{range.to}}'; an unfilled reference would be a 422 and unfiltered rows would differ in the compared bodies; same regex fills 'to'",
         "covered_by": "widget_data_answers_as_php_does"
+    },
+    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::it refuses an endpoint that is not registered": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_endpoint_that_is_not_registered_is_refused"
+    },
+    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::limits > it reads a call repeated within one resolution once, counting it once, and caches nothing across resolutions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_call_repeated_within_one_resolution_is_read_and_counted_once_and_never_cached"
+    },
+    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::limits > it refuses calls past the gateway's own limit per user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "calls_past_the_gateways_own_limit_are_refused_per_user"
+    },
+    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::own rows only > it does not read another member's rows in a shared space": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "another_members_rows_in_a_shared_space_are_not_read"
+    },
+    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::own rows only > it does not read another user's rows": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "another_users_rows_are_not_read"
+    },
+    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::parity with the API > it registers every GET endpoint of the API": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_get_endpoint_of_the_api_is_registered"
+    },
+    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::reading a whole list > it reads the list in chunks": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_whole_list_is_read_in_chunks_up_to_the_row_cap"
+    },
+    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::reading a whole list > it still validates the filters": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "reading_a_whole_list_still_validates_the_filters"
+    },
+    "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::reading a whole list > it stops at the row cap and marks the result truncated": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_whole_list_is_read_in_chunks_up_to_the_row_cap"
     },
     "tests/Feature/Widgets/LazyWidgetDataTest.php::the MCP preview > it hands the lazy calls read with the manifest's params apart, and flags a refused one": {
         "class": "in-process",
         "reason": "covered by another test: Compared preview _meta has calls with a lazy ok call ('later') only in lazy_data, a refused lazy call in neither, failures with status 422 lazy true, lazy_data_too_large false (4 such payloads)",
         "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
     },
+    "tests/Feature/Widgets/WidgetCompilerTest.php::it compiles a valid widget into an ES module that only imports the widget externals": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_valid_widget_compiles_into_a_module_that_only_imports_the_widget_externals"
+    },
+    "tests/Feature/Widgets/WidgetCompilerTest.php::it gives up on a compile that outlives its timeout": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_compile_that_outlives_its_timeout_is_given_up_on"
+    },
+    "tests/Feature/Widgets/WidgetCompilerTest.php::it rejects deeply nested widgets as too complex instead of crashing Bun": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "deeply_nested_widgets_are_too_complex_instead_of_a_crash"
+    },
+    "tests/Feature/Widgets/WidgetCompilerTest.php::it reports a crashed compiler without leaking its output to the agent or the report": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_crashed_compiler_is_reported_without_leaking_its_output"
+    },
+    "tests/Feature/Widgets/WidgetCompilerTest.php::it returns the validation errors with their position and what to use instead": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_invalid_widget_gets_each_error_with_its_position_and_what_to_use_instead"
+    },
+    "tests/Feature/Widgets/WidgetCompilerTest.php::it treats output that is not a compile result as a crash": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "output_that_is_not_a_compile_result_is_a_crash"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::deleting > it cascades from the user when the row itself goes": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_widget_goes_with_its_users_row"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::deleting > it deletes the user's widgets and dashboards with the account": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "deleting_the_account_deletes_its_widgets_and_dashboards_and_no_others"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::deleting > it takes a deleted widget off every dashboard": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_deleted_widget_is_taken_off_every_dashboard"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::it caps how many widgets a user keeps": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_user_keeps_at_most_a_hundred_widgets"
+    },
     "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::placing > it places a widget at its default size, after the others": {
         "class": "in-process",
         "reason": "covered by another test: place_widget without a size on dashboards already holding widgets: the written row (widget_definition_id, default width/height, position) is compared with PHP's",
         "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::placing > it refuses a size the manifest does not admit, another user's dashboard and a full dashboard": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_widget_is_not_placed_at_another_size_on_anothers_dashboard_or_on_a_full_one"
     },
     "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it goes back to an earlier revision by saving its content as a new one": {
         "class": "in-process",
@@ -13079,6 +13234,11 @@
         "reason": "covered by another test: Recorded update_widget calls resize placements (7); the dashboard_widgets rows are compared",
         "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
     },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it saves each change as a new revision and clears the error the old code raised": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_change_is_a_new_revision_and_clears_the_error_the_old_code_raised"
+    },
     "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it tells which revisions exist when asked for one that does not": {
         "class": "in-process",
         "reason": "covered by another test: widget-revisions-by-php.php reverts to 99/5000000000; fixture has 'Its revisions kept are: ...' errors, compared",
@@ -13088,6 +13248,11 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/widget_writes_parity.rs compares last_error/last_error_at rows; widget-writes-by-php.php random revisions, 11 stale reports in fixture",
         "covered_by": "widget_error_reports_and_state_writes_answer_as_php_does"
+    },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::saving > it does not save a manifest that reads an unregistered endpoint or writes": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_manifest_that_reads_an_unregistered_endpoint_or_writes_is_not_saved"
     },
     "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::saving > it hands back the manifest and source errors together": {
         "class": "in-process",
@@ -13099,6 +13264,11 @@
         "reason": "covered by another test: A 60,856-byte revision is refused with the single 'source:' message naming 60,000 plus the hint, compared as JSON and flashed errors; same check() as create",
         "covered_by": "reverting_a_widget_answers_as_php_does"
     },
+    "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::saving > it rejects every kind of sandbox evasion with the place and a readable reason": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_kind_of_sandbox_evasion_is_rejected_with_the_place_and_a_reason"
+    },
     "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::saving > it saves a valid widget as its first revision": {
         "class": "in-process",
         "reason": "covered by another test: Successful create_widget calls compare every column of the widget and its single revision (name, revision 1, created_via mcp, compiled_js, manifest, source)",
@@ -13108,6 +13278,21 @@
         "class": "in-process",
         "reason": "covered by another test: Recorded update_widget drops stored state ('rent', ...) when the new manifest has none; the widget row (state null) is compared",
         "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Feature/Widgets/WidgetStateTest.php::a new manifest > it gives every type a default when the manifest declares none": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_state_type_has_a_default_when_the_manifest_declares_none"
+    },
+    "tests/Feature/Widgets/WidgetStateTest.php::a new manifest > it keeps the values it still accepts and drops the rest": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_new_manifest_keeps_the_state_it_still_accepts_and_drops_the_rest"
+    },
+    "tests/Feature/Widgets/WidgetStateTest.php::a new manifest > it refuses state declarations the widget could not keep": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "state_declarations_the_widget_could_not_keep_are_refused"
     },
     "tests/Feature/Widgets/WidgetStateTest.php::a new manifest > it saves a manifest with state, keeping its declarations": {
         "class": "in-process",
@@ -13858,5 +14043,10 @@
         "class": "in-process",
         "reason": "covered by another test: Compared render_widget phone sizes: width_px 342, height_px null, min_height_px 256, 536 and null",
         "covered_by": "the_dashboard_and_widget_tools_answer_and_write_as_php_does"
+    },
+    "tests/Unit/Widgets/WidgetCellSizeTest.php::it works from the measures the dashboard is laid out with": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_cells_drawn_come_from_the_measures_the_dashboard_is_laid_out_with"
     }
 }
