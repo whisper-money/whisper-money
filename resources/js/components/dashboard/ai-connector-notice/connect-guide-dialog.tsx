@@ -140,6 +140,29 @@ export function ConnectGuideDialog({
             )}
             footer={
                 <>
+                    {/* By the buttons, so a phone shows it without scrolling. */}
+                    <div role="status" className="w-full empty:sr-only">
+                        {wait !== 'none' && (
+                            <p className="rounded-lg bg-muted px-3.5 py-2.5 text-sm">
+                                {wait === 'waiting' ? (
+                                    __(
+                                        'Waiting for you to approve the connection…',
+                                    )
+                                ) : (
+                                    <>
+                                        {__('Not connected yet.')}{' '}
+                                        <button
+                                            type="button"
+                                            className="cursor-pointer font-medium underline underline-offset-4"
+                                            onClick={() => setWait('waiting')}
+                                        >
+                                            {__('Check again')}
+                                        </button>
+                                    </>
+                                )}
+                            </p>
+                        )}
+                    </div>
                     <Button
                         variant="link"
                         className="h-11 px-0 font-normal text-muted-foreground underline max-md:order-last md:h-9"
@@ -164,35 +187,15 @@ export function ConnectGuideDialog({
                 </>
             }
         >
-            {!context.has_plan && <StandardBox />}
-            <ConnectorAppPicker value={app} onChange={setApp} />
-            <Steps steps={stepsFor(app, notice.oauth_url)} />
             <p className="flex items-start gap-2 text-sm md:hidden">
                 <Monitor className="mt-0.5 size-4 shrink-0" aria-hidden />
                 {__(
                     'Do it from a computer: approving the connection often fails on a phone. After that you can ask from here too.',
                 )}
             </p>
-            <div role="status">
-                {wait !== 'none' && (
-                    <p className="rounded-lg bg-muted px-3.5 py-2.5 text-sm">
-                        {wait === 'waiting' ? (
-                            __('Waiting for you to approve the connection…')
-                        ) : (
-                            <>
-                                {__('Not connected yet.')}{' '}
-                                <button
-                                    type="button"
-                                    className="cursor-pointer font-medium underline underline-offset-4"
-                                    onClick={() => setWait('waiting')}
-                                >
-                                    {__('Check again')}
-                                </button>
-                            </>
-                        )}
-                    </p>
-                )}
-            </div>
+            {!context.has_plan && <StandardBox />}
+            <ConnectorAppPicker value={app} onChange={setApp} />
+            <Steps steps={stepsFor(app, notice.oauth_url)} />
             <p className="text-xs text-muted-foreground">
                 {__(
                     'What you ask and the data it looks up are sent to that app, which can also make changes you ask for. You can disconnect it whenever you want.',

@@ -40,7 +40,8 @@ export function GuideDialog({
 
     if (isMobile) {
         return (
-            <Drawer open={open} onOpenChange={onOpenChange}>
+            // Without autoFocus the keyboard stays on the page behind.
+            <Drawer open={open} onOpenChange={onOpenChange} autoFocus>
                 <DrawerContent {...props}>
                     {/* The header scrolls with the steps, so a short phone keeps the buttons in reach. */}
                     <div className="overflow-y-auto">
