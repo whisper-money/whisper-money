@@ -8,6 +8,7 @@ use laravel::prelude::*;
 use laravel::process::Process;
 
 use crate::config::monthly_summary::MonthlySummary;
+use crate::parity;
 
 /// Runs one of the scripts that drive headless Chromium under the configured JavaScript runtime
 /// (`HeadlessChromium::run()`).
@@ -24,7 +25,10 @@ pub async fn run_script(
     argument: &str,
     timeout_seconds: i64,
 ) -> laravel::Result<laravel::process::ProcessResult> {
-    let binary = laravel::config().section::<MonthlySummary>().node_binary.clone();
+    let binary: String = parity::config("monthly_summary.node_binary", || {
+        laravel::config().section::<MonthlySummary>().node_binary.clone()
+    })
+    .await?;
     // Absolute, as PHP's `base_path()` is: the runtime resolves a relative script as a module name.
     let script = laravel::config().app.base_path.join(script);
     let script = std::fs::canonicalize(&script).unwrap_or(script);

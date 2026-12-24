@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Contracts\BankingProviderInterface;
 use App\Enums\BankingConnectionStatus;
 use App\Models\Account;
 use App\Models\BankingConnection;
 use App\Models\User;
-use Tests\Support\FakeBankingProvider;
+use Tests\Support\FakeEnableBanking;
 
 use function Pest\Laravel\actingAs;
 
@@ -16,14 +15,13 @@ use function Pest\Laravel\actingAs;
  * so it runs deterministically in CI. The live-sandbox equivalent of these flows lives
  * in tests/Browser/live/connect-bank.mjs and runs on demand against the real sandbox.
  *
- * @see FakeBankingProvider
+ * @see FakeEnableBanking
  */
 beforeEach(function () {
     // Bypass the Stripe-backed subscription gate; gating itself is covered elsewhere.
     config(['subscriptions.enabled' => false]);
 
-    $this->fakeProvider = new FakeBankingProvider;
-    app()->instance(BankingProviderInterface::class, $this->fakeProvider);
+    FakeEnableBanking::fake();
 });
 
 it('connects a bank during onboarding and asks which accounts to keep', function () {
@@ -46,22 +44,25 @@ it('connects a bank during onboarding and asks which accounts to keep', function
         ->waitForText('Where do you bank?', 5)
         ->assertSee('Beta')
         // One tap from the list to the handoff, rather than select-then-continue.
-        ->click('button:has-text("Banco de Sabadell")')
-        ->waitForText('You’re about to log in at Banco de Sabadell', 5)
+        ->click('button:has-text("MyInvestor Banco")')
+        ->waitForText('You’re about to log in at MyInvestor Banco', 5)
         ->assertSee('Your password stays at your bank')
         ->assertSee('This bank is still in beta')
-        ->click('button:has-text("Continue to Banco de Sabadell")')
-        ->waitForText('Banco de Sabadell gave us 2 accounts', 5);
+        ->click('button:has-text("Continue to MyInvestor Banco")')
+        ->assertPathIs(FakeEnableBanking::BANK_PAGE);
+
+    FakeEnableBanking::comeBackFrom($page, $user->bankingConnections()->sole())
+        ->waitForText('MyInvestor Banco gave us 2 accounts', 5);
 
     // Two accounts is a decision, so nothing is created until the user makes it.
     $connection = $user->bankingConnections()->sole();
 
     expect($connection->status)->toBe(BankingConnectionStatus::AwaitingMapping)
-        ->and($connection->aspsp_name)->toBe('Banco de Sabadell')
+        ->and($connection->aspsp_name)->toBe('MyInvestor Banco')
         ->and($connection->accounts()->count())->toBe(0);
 
     $page->click('button:has-text("Track these 2")')
-        ->assertDontSee('Banco de Sabadell gave us 2 accounts');
+        ->assertDontSee('MyInvestor Banco gave us 2 accounts');
 
     expect($connection->fresh()->status)->toBe(BankingConnectionStatus::Active)
         ->and($connection->accounts()->count())->toBe(2);
@@ -85,14 +86,17 @@ it('connects a bank from settings and maps accounts', function () {
         ->click('[role="dialog"] [role="combobox"]')
         ->click('[role="option"]:has-text("Spain")')
         ->click('button:has-text("Continue")')
-        ->waitForText('Banco de Sabadell', 5)
-        // Sabadell is a beta connector in the fake catalogue.
+        ->waitForText('MyInvestor Banco', 5)
+        // MyInvestor is one of the beta connectors.
         ->assertSee('Beta')
-        ->click('[role="dialog"] button:has-text("Banco de Sabadell")')
+        ->click('[role="dialog"] button:has-text("MyInvestor Banco")')
         ->click('[role="dialog"] button:has-text("Continue")')
         ->waitForText('You will be redirected', 5)
         ->assertSee('This bank is still in beta')
         ->click('[role="dialog"] button:has-text("Connect")')
+        ->assertPathIs(FakeEnableBanking::BANK_PAGE);
+
+    FakeEnableBanking::comeBackFrom($page, $user->bankingConnections()->sole())
         ->assertPathBeginsWith('/open-banking/connections/')
         ->assertSee('Map Bank Accounts');
 
@@ -119,7 +123,7 @@ it('shows the connected confirmation when the session is lost on return', functi
     // A pending connection mid-authorization, identified by its state token.
     $connection = BankingConnection::factory()->pending()->for($user)->create([
         'provider' => 'enablebanking',
-        'aspsp_name' => 'Banco de Sabadell',
+        'aspsp_name' => 'MyInvestor Banco',
         'aspsp_country' => 'ES',
         'state_token' => 'session-lost-token',
     ]);
@@ -130,7 +134,7 @@ it('shows the connected confirmation when the session is lost on return', functi
 
     // The page a bank redirect lands on when it picks a browser the app session
     // does not exist in. It now names the bank and carries a way back.
-    $page->assertSee('Banco de Sabadell sent you here')
+    $page->assertSee('MyInvestor Banco sent you here')
         ->assertSee('The connection worked')
         ->assertSee('Open Whisper')
         ->assertNoJavascriptErrors();
@@ -149,7 +153,7 @@ it('reconnects an expired connection from settings', function () {
 
     $connection = BankingConnection::factory()->expired()->for($user)->create([
         'provider' => 'enablebanking',
-        'aspsp_name' => 'Banco de Sabadell',
+        'aspsp_name' => 'MyInvestor Banco',
         'aspsp_country' => 'ES',
     ]);
 
@@ -167,9 +171,13 @@ it('reconnects an expired connection from settings', function () {
 
     $page = visit('/settings/connections');
 
-    $page->assertSee('Banco de Sabadell')
+    $page->assertSee('MyInvestor Banco')
         ->assertSee('Action required')
         ->click('Reconnect')
+        ->assertPathIs(FakeEnableBanking::BANK_PAGE);
+
+    FakeEnableBanking::comeBackFrom($page, $connection)
+        ->assertPathIs('/settings/connections')
         ->assertDontSee('Action required');
 
     $connection->refresh();

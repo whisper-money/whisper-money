@@ -1,0 +1,14 @@
+#!/usr/bin/env php
+<?php
+
+/*
+ * Stands in for the JavaScript runtime that photographs the share cards
+ * (`monthly_summary.node_binary`): it gets what bun would, `scripts/render-card.mjs` and its
+ * manifest, and leaves a 1x1 PNG for each card without starting Chromium.
+ */
+foreach (json_decode((string) file_get_contents($argv[2]), true, flags: JSON_THROW_ON_ERROR) as $card) {
+    file_put_contents($card['png'], base64_decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        true,
+    ));
+}
