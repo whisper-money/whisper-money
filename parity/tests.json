@@ -43695,9 +43695,9 @@
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a connection to a different bank is never repointed even when an iban matches",
         "file": "tests/Feature/OpenBanking/AuthorizationControllerTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
             "needs-hook:config"
         ],
@@ -43721,9 +43721,8 @@
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a provider outage answers reauthorize with a 503 and leaves the connection untouched",
         "file": "tests/Feature/OpenBanking/AuthorizationControllerTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "mocks",
             "needs-hook:Http::fake",
             "needs-hook:config",
             "no-hook:Exceptions::fake"
@@ -43748,43 +43747,37 @@
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a same-bank sibling the new session does not cover is left untouched",
         "file": "tests/Feature/OpenBanking/AuthorizationControllerTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
-            "needs-hook:config",
-            "override: covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.63.2 (connection 1760 unchanged)"
+            "needs-hook:config"
         ],
-        "rust_port": null,
-        "covered_by": "the_authorization_flow_answers_as_in_php"
+        "rust_port": null
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a sibling only partly covered by the new session is left untouched",
         "file": "tests/Feature/OpenBanking/AuthorizationControllerTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
-            "needs-hook:config",
-            "override: covered by another test: Step 0.104.1: a same-bank sibling with its own session, one IBAN in the new session and one not, its covered uid differing (uid-a vs uid-e), is left as it was; rows are compared with PHP. The sibling is in Error there, a status PHP does not assert (json 0.104.1)"
+            "needs-hook:config"
         ],
-        "rust_port": null,
-        "covered_by": "the_authorization_flow_answers_as_in_php"
+        "rust_port": null
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a sibling without stored ibans is never repointed by position",
         "file": "tests/Feature/OpenBanking/AuthorizationControllerTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
-            "needs-hook:config",
-            "override: covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.36.3 (IBAN-less same-bank connection unchanged)"
+            "needs-hook:config"
         ],
-        "rust_port": null,
-        "covered_by": "the_authorization_flow_answers_as_in_php"
+        "rust_port": null
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a subscriber can start bank authorization during onboarding",
@@ -43854,14 +43847,13 @@
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::an iban the session lists twice is no evidence for repointing a sibling",
         "file": "tests/Feature/OpenBanking/AuthorizationControllerTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
-            "needs-hook:config",
-            "override: ported to cargo test"
+            "needs-hook:config"
         ],
-        "rust_port": "a_reconnect_repoints_a_same_bank_sibling_the_session_covers"
+        "rust_port": null
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::an unsubscribed signup cannot start bank authorization during onboarding",
@@ -43877,9 +43869,9 @@
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::another user's connection to the same bank is never repointed",
         "file": "tests/Feature/OpenBanking/AuthorizationControllerTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
             "needs-hook:config"
         ],
@@ -43985,9 +43977,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "callback_logs_the_bank_behind_an_authorization_error"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback logs the callback it could not attribute to a user",
@@ -43996,17 +43989,18 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "callback_logs_what_it_got_when_it_cannot_attribute_the_callback"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback matches the pending reconnect by institution when multiple reconnects are open",
         "file": "tests/Feature/OpenBanking/AuthorizationControllerTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
             "needs-hook:config"
         ],
@@ -44019,9 +44013,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "callback_logs_what_it_got_when_it_cannot_attribute_the_callback"
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback refused for another user during onboarding does not name the bank",
@@ -44358,14 +44353,13 @@
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnecting a connection also repoints a same-bank sibling the new session covers",
         "file": "tests/Feature/OpenBanking/AuthorizationControllerTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
-            "needs-hook:config",
-            "override: ported to cargo test"
+            "needs-hook:config"
         ],
-        "rust_port": "a_reconnect_repoints_a_same_bank_sibling_the_session_covers"
+        "rust_port": null
     },
     {
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::start authorization persists a state token and sends it to the provider",
@@ -44409,9 +44403,9 @@
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::the first connection callback also repoints an existing same-bank sibling",
         "file": "tests/Feature/OpenBanking/AuthorizationControllerTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
             "needs-hook:config"
         ],
@@ -44421,9 +44415,9 @@
         "id": "tests/Feature/OpenBanking/AuthorizationControllerTest.php::the reconnecting connection never takes a sibling's uid by position",
         "file": "tests/Feature/OpenBanking/AuthorizationControllerTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "mocks",
+            "needs-hook:Http::fake",
             "needs-hook:Queue::fake",
             "needs-hook:config"
         ],
@@ -44640,9 +44634,10 @@
         "reasons": [
             "mocks",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_walk_writes_the_missing_balances_in_one_query"
     },
     {
         "id": "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::sync marks the balance it stores as reported, not derived",
@@ -44663,9 +44658,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_balance_sync_skips_an_account_without_an_external_id"
     },
     {
         "id": "tests/Feature/OpenBanking/BankLogoTest.php::logos from the configured logo hosts are accepted",
@@ -44722,9 +44718,10 @@
             "mocks",
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_api_key_providers_500_is_transient_and_logged_as_a_warning"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingClientTransientErrorTest.php::a provider 500 is reclassified as transient",
@@ -44734,9 +44731,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_api_key_providers_500_is_transient_and_logged_as_a_warning"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingClientTransientErrorTest.php::a provider timeout is reclassified as transient",
@@ -44746,9 +44744,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_api_key_providers_timeout_is_transient"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingClientTransientErrorTest.php::an indexa capital 404 on performance still degrades to an empty result",
@@ -44771,9 +44770,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "no-hook:Sleep::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_api_key_providers_auth_and_rate_limit_responses_stay_raw"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingConnectionSyncerFactoryTest.php::it covers every provider enum case",
@@ -44781,9 +44781,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_provider_syncs_through_its_own_api"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingConnectionSyncerFactoryTest.php::it only lets consent-based providers expire",
@@ -44791,9 +44792,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_consent_based_providers_expire"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingConnectionSyncerFactoryTest.php::it resolves the matching syncer for each provider",
@@ -44801,9 +44803,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_provider_syncs_through_its_own_api"
     },
     {
         "id": "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a failed sync records the window it asked the bank for",
@@ -46259,9 +46262,10 @@
             "mocks",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_budgeted_bank_walks_its_history_across_runs"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a cut-short run over a window holding nothing at all owes no more history",
@@ -46270,9 +46274,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_cut_short_run_over_an_empty_window_owes_no_more_history"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a cut-short run that reached nothing older steps over the day instead of looping on it",
@@ -46281,9 +46286,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_cut_short_run_that_reached_nothing_older_steps_over_the_day"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a full resync re-pulls the whole history instead of resuming a leftover marker",
@@ -46308,9 +46314,10 @@
             "mocks",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_marker_over_history_the_account_holds_is_dropped"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a marker the full window has closed over is ignored instead of inverting the window",
@@ -46320,9 +46327,10 @@
         "reasons": [
             "mocks",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_marker_the_full_window_has_closed_over_is_ignored"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a rate limit on the transactions call no longer costs the account its balance",
@@ -46373,9 +46381,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_run_that_resumes_a_marker_and_imports_nothing_gives_up_on_it"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a run the page budget cuts short records the date the next run resumes from",
@@ -46411,9 +46420,10 @@
         "reasons": [
             "mocks",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_page_budget_is_read_per_bank_and_an_unlisted_bank_has_none"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::the next run resumes the history at the marker instead of the watermark",
@@ -46539,9 +46549,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_metered_quota_is_logged_as_a_warning_and_an_unexpected_status_as_an_error"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a provider outage on the connect flow is wrapped as a non-reportable transient error",
@@ -46683,9 +46694,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_https_authorization_url_is_left_untouched"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::startAuthorization upgrades the authorization url the provider hands back to https",
@@ -46706,9 +46718,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_api_error_log_keeps_the_endpoint_shape_but_not_the_bank_identifiers"
     },
     {
         "id": "tests/Feature/OpenBanking/EnableBankingProviderTest.php::the session refusals that are the user's stay request exceptions outside the account endpoints",
@@ -46864,11 +46877,9 @@
         "id": "tests/Feature/OpenBanking/InstitutionControllerTest.php::a provider outage answers the bank picker with a 503 and a message instead of a 500",
         "file": "tests/Feature/OpenBanking/InstitutionControllerTest.php",
         "suite": "Feature",
-        "class": "in-process",
+        "class": "portable",
         "reasons": [
-            "mocks",
             "needs-hook:Http::fake",
-            "needs-hook:config",
             "no-hook:Exceptions::fake"
         ],
         "rust_port": null
@@ -49110,9 +49121,10 @@
         "reasons": [
             "mocks",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sync_checks_for_duplicates_once_per_run_whatever_the_batch_size"
     },
     {
         "id": "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync clamps date_from and retries once when the bank rejects the period",

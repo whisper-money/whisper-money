@@ -24,9 +24,9 @@ final class FakeEnableBanking
     public const string BANK_PAGE = '/privacy';
 
     /**
-     * Turns open banking on and stubs every endpoint the app calls.
+     * Turns open banking on with a throwaway key, for the app's own provider to sign with.
      */
-    public static function fake(): void
+    public static function configure(): void
     {
         config([
             'services.enablebanking.enabled' => true,
@@ -34,6 +34,14 @@ final class FakeEnableBanking
             // The app reads the key under its base path.
             'services.enablebanking.private_key_path' => str_repeat('../', substr_count(base_path(), '/')).ltrim(enableBankingTestKey(), '/'),
         ]);
+    }
+
+    /**
+     * Turns open banking on and stubs every endpoint the app calls.
+     */
+    public static function fake(): void
+    {
+        self::configure();
 
         $validUntil = now()->addDays(90)->toIso8601String();
 
