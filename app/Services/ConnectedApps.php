@@ -56,6 +56,18 @@ class ConnectedApps
     }
 
     /**
+     * Whether the user ever connected an app to this surface, one revoked or
+     * expired since included.
+     */
+    public function hasEverConnected(User $user, OAuthScope $scope): bool
+    {
+        return Token::query()
+            ->where('user_id', $user->getKey())
+            ->whereJsonContains('scopes', $scope->value)
+            ->exists();
+    }
+
+    /**
      * Disconnect a client: revoke every access token, refresh token and
      * pending authorization code it holds for this user under this scope.
      * Returns how many access tokens were revoked (0 when the client has no

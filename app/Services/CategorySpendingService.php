@@ -116,6 +116,45 @@ class CategorySpendingService
     }
 
     /**
+     * What each top-level category spent in several periods, read in one
+     * query by the rules of {@see self::comparedExpense()}. Refunds are
+     * netted, so an amount can be negative. Periods must not overlap and go
+     * from the oldest to the newest.
+     *
+     * @param  non-empty-array<string, PeriodComparator>  $periods
+     * @return array<string, array<string, int>> amounts by category id and period name, every period present
+     */
+    public function topLevelExpense(User $user, array $periods): array
+    {
+        $aggregates = $this->aggregates->aggregateByPeriod(
+            $this->measuredTransactions($user->id)
+                ->whereBetween('transactions.transaction_date', [reset($periods)->from, end($periods)->to]),
+            $user->currency_code,
+            $periods,
+        );
+
+        $parentMap = $this->tree->parentMap($user->id);
+        $spent = [];
+
+        foreach ($aggregates as $name => $group) {
+            foreach ($this->perCategory($this->expenseSide($group)) as $item) {
+                $ancestors = $this->tree->ancestorAndSelfIds($user->id, $item['category_id'], $parentMap);
+                $rootId = end($ancestors);
+
+                // A category under a deleted one is on no dashboard list.
+                if (! array_key_exists($rootId, $parentMap)) {
+                    continue;
+                }
+
+                $spent[$rootId] ??= array_fill_keys(array_keys($periods), 0);
+                $spent[$rootId][$name] += $item['amount'];
+            }
+        }
+
+        return $spent;
+    }
+
+    /**
      * How many movements make up {@see self::comparedExpense()}'s
      * `uncategorized` figure: outflows with no category, the uncategorized
      * half of {@see Transaction::isExpenseSide()}, counted by the same rules.

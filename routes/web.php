@@ -12,6 +12,7 @@ use App\Http\Controllers\AgentDocsController;
 use App\Http\Controllers\Ai\AiConsentController;
 use App\Http\Controllers\Ai\CategorizationController;
 use App\Http\Controllers\Ai\RuleSuggestionController;
+use App\Http\Controllers\AiConnectorNoticeController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CashflowController;
@@ -318,6 +319,16 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
     Route::post('dashboard/setup/dismiss', DashboardSetupDismissalController::class)
         ->middleware('block-shared')
         ->name('dashboard.setup.dismiss');
+
+    // The dashboard's AI Connector notice: whether an assistant is connected
+    // yet, polled while the user connects one, and "Not interested". Closed
+    // to the shared accounts like the card above.
+    Route::get('dashboard/ai-connector/status', [AiConnectorNoticeController::class, 'status'])
+        ->middleware('throttle:60,1')
+        ->name('dashboard.ai-connector.status');
+    Route::post('dashboard/ai-connector/dismiss', [AiConnectorNoticeController::class, 'dismiss'])
+        ->middleware('block-shared')
+        ->name('dashboard.ai-connector.dismiss');
 
     // The user's own dashboards and the system widgets placed on them. Writes
     // are closed to the demo and press accounts, whose dashboards everybody shares.
