@@ -935,9 +935,8 @@ branch, don't run it: the ratchet checks a stacked PR once it targets `v1.x`.
   and don't fail it; a run that leaves no report does.
 - `parity` gathers the reports and `parity-schema`'s `parity/schema-diff.json`, runs
   `php artisan parity:score --check`, uploads `parity/SCORECARD.md` and `parity/scorecard.json`
-  as the `parity-scorecard` artifact, and posts the scorecard as a PR comment, edited in place
-  on each run (the one holding `<!-- parity-scorecard -->`; a PR from a fork gets the artifact
-  only, its token can't comment). It fails when a test of `parity/baseline.json` no longer passes
+  as the `parity-scorecard` artifact, and writes the scorecard to the job summary, shown
+  on the run's page (Checks tab of the PR, then the CI run's Summary). It fails when a test of `parity/baseline.json` no longer passes
   against Rust and has no waiver, when the schema % falls below the baseline's floor, when
   `parity/inventory.json` is stale (`parity:score --check` runs `parity:inventory --check`:
   regenerate it after adding `// @parity` markers), when `parity/tests.json` is stale
@@ -974,7 +973,7 @@ either side, which only matters for baseline tests from that suite.
 **Raising the baseline.** When a PR makes more tests pass against Rust, lock them in: produce the
 reports as above, run `php artisan parity:score --update-baseline`, and commit
 `parity/baseline.json`. It only adds tests that pass on both PHP and Rust, and raises the schema
-floor to the schema % now; it never removes a test. The scorecard comment lists the newly passing
+floor to the schema % now; it never removes a test. The scorecard in the job summary lists the newly passing
 tests CI saw, so a PR can also add exactly those by hand.
 
 **In-process tests.** A test `parity/tests.json` classes as in-process never runs against Rust: it

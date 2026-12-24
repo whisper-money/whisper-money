@@ -5,19 +5,12 @@ namespace App\Services\Parity\Score;
 use App\Services\Parity\Markdown;
 
 /**
- * `parity/SCORECARD.md`: the scorecard as a PR comment. Headline numbers first,
+ * `parity/SCORECARD.md`: the scorecard, also CI's job summary. Headline numbers first,
  * then what needs attention (regressions, newly passing tests), then the
- * breakdowns, folded. Long lists are cut so the comment stays within GitHub's size limit.
+ * breakdowns, folded. Long lists are cut so it stays readable.
  */
 final class ScorecardMarkdown
 {
-    /**
-     * First line of the document, so a CI step can find its own sticky comment.
-     *
-     * @api Consumed by the CI parity job (T10b) to find the comment to update.
-     */
-    public const string MARKER = '<!-- parity-scorecard -->';
-
     private const int LIST_LIMIT = 50;
 
     private const int FILE_LIMIT = 20;
@@ -27,7 +20,6 @@ final class ScorecardMarkdown
         $data = $scorecard->data;
 
         return implode("\n", [
-            self::MARKER,
             '## Parity scorecard',
             '',
             ...$this->headline($data),
