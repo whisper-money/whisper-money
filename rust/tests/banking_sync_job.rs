@@ -3,7 +3,10 @@
 //! syncs, fails and backs off is `banking_sync_job_parity.rs`'s, against PHP. No test reaches a
 //! provider.
 
-use app::enums::{BankingConnectionActionReason, BankingConnectionStatus, BankingSyncLogStatus, BankingSyncTrigger};
+use app::enums::{
+    BankingConnectionActionReason, BankingConnectionStatus, BankingProvider, BankingSyncLogStatus, BankingSyncTrigger,
+    DripEmailType,
+};
 use app::jobs::banking::{SendDailyBankTransactionsSyncedEmailJob, SyncBankingConnectionJob};
 use app::mail::banking::{BankTransactionsSyncedEmail, BankingConnectionActionRequiredEmail};
 use app::models::{Account, Bank, BankingConnection, BankingSyncLog, Transaction, User, UserMailLog, UserSetting};
@@ -387,6 +390,239 @@ async fn a_manual_retry_the_bank_rejects_again_leaves_the_connection_with_its_ow
     );
     assert!(connection.requires_user_action());
     assert_eq!(mails.queued::<BankingConnectionActionRequiredEmail>().len(), 1);
+
+    Ok(())
+}
+
+/// Bank movements of a new account at `bank`, imported at each `(moment, count)`.
+async fn imported_at(
+    connection: &BankingConnection,
+    bank: &str,
+    moments: &[(Timestamp, usize)],
+) -> laravel::Result<Account> {
+    let bank = create!(Bank::factory() { name: bank }).await?;
+    let account = create!(Account::factory().connected() {
+        user_id: connection.user_id, banking_connection_id: Some(connection.id), bank_id: Some(bank.id),
+    })
+    .await?;
+    for (moment, count) in moments {
+        for _ in 0..*count {
+            create!(Transaction::factory().enable_banking() {
+                user_id: connection.user_id, account_id: account.id, created_at: *moment, updated_at: *moment,
+            })
+            .await?;
+        }
+    }
+
+    Ok(account)
+}
+
+#[laravel::test]
+async fn the_daily_digest_goes_out_once_per_local_day(app: Application) -> laravel::Result<()> {
+    // Half past midnight in UTC is still the afternoon of the 14th in Los Angeles.
+    app.travel_to("2026-04-15T00:30:00Z".parse::<Timestamp>()?);
+    let mails = mail::fake();
+    let user = user_with_synced(Some("America/Los_Angeles"), &[("Local Day Bank", 2)]).await?;
+    create!(UserMailLog {
+        user_id: user.id,
+        email_type: DripEmailType::BankTransactionsSynced,
+        email_identifier: "2026-04-14",
+        sent_at: hours_ago(6),
+    })
+    .await?;
+
+    app.job(digest(&user)).await.assert_succeeded();
+
+    assert!(mails.queued::<BankTransactionsSyncedEmail>().is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_daily_digest_only_counts_what_came_after_the_silent_first_sync(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-04-15T09:00:00Z".parse::<Timestamp>()?);
+    let mails = mail::fake();
+    let cutoff = hours_ago(1);
+    let (before, after) = (hours_ago(2), laravel::now().timestamp() - 15.minutes());
+    let mut users = Vec::new();
+    for moments in [vec![(before, 2), (after, 4)], vec![(before, 3)]] {
+        let user = onboarded().await?;
+        let connection = create!(BankingConnection::factory() {
+            user_id: user.id, last_synced_at: Some(hours_ago(48)), bank_transactions_email_cutoff_at: Some(cutoff),
+        })
+        .await?;
+        imported_at(&connection, "Mixed Bank", &moments).await?;
+        users.push(user);
+    }
+
+    app.travel_to("2026-04-16T08:00:00Z".parse::<Timestamp>()?);
+    for user in &users {
+        app.job(digest(user)).await.assert_succeeded();
+    }
+
+    // The second user has nothing after the cutoff, and gets no email.
+    let sent = mails.queued::<BankTransactionsSyncedEmail>();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].to()[0].email(), users[0].email);
+    assert_eq!(sent[0].mailable().total_transactions, 4);
+    assert_eq!(
+        json!(sent[0].mailable().transactions_per_bank),
+        json!({ "Mixed Bank": 4 })
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_daily_digest_sends_the_next_day_what_was_never_reported(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-04-15T18:00:00Z".parse::<Timestamp>()?);
+    let mails = mail::fake();
+    let user = user_with_synced(None, &[("Test Bank", 4)]).await?;
+    let idle = onboarded().await?;
+    create!(UserMailLog {
+        user_id: idle.id,
+        email_type: DripEmailType::BankTransactionsSynced,
+        email_identifier: "2026-04-15",
+        sent_at: laravel::now().timestamp(),
+    })
+    .await?;
+
+    app.travel_to("2026-04-16T08:00:00Z".parse::<Timestamp>()?);
+    app.job(digest(&user)).await.assert_succeeded();
+    // Nothing new since the last digest: no email.
+    app.job(digest(&idle)).await.assert_succeeded();
+
+    let sent = mails.queued::<BankTransactionsSyncedEmail>();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(
+        json!(sent[0].mailable().transactions_per_bank),
+        json!({ "Test Bank": 4 })
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_daily_digest_leaves_out_the_parts_of_a_split(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-04-15T09:00:00Z".parse::<Timestamp>()?);
+    let mails = mail::fake();
+    let user = onboarded().await?;
+    let connection = create!(BankingConnection::factory() { user_id: user.id }).await?;
+    let account = imported_at(&connection, "Split Bank", &[(hours_ago(1), 1)]).await?;
+    let original = create!(Transaction::factory().enable_banking() {
+        user_id: user.id, account_id: account.id, amount: -5000,
+    })
+    .await?;
+    for amount in [-3000, -2000] {
+        create!(Transaction::factory().enable_banking() {
+            user_id: user.id, account_id: account.id, amount, split_parent_id: Some(original.id),
+        })
+        .await?;
+    }
+    original.delete().await?;
+
+    app.job(digest(&user)).await.assert_succeeded();
+
+    let sent = mails.queued::<BankTransactionsSyncedEmail>();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].mailable().total_transactions, 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn what_the_first_sync_imports_is_left_out_of_later_digests(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-04-15T09:00:00Z".parse::<Timestamp>()?);
+    let mails = mail::fake();
+    let user = onboarded().await?;
+    let connection =
+        create!(BankingConnection::factory() { user_id: user.id, last_synced_at: None::<Timestamp> }).await?;
+    let account = synced_account(&connection, "ext-123").await?;
+    let transactions: Vec<_> = (1..=3)
+        .map(|number| {
+            json!({
+                "transaction_id": format!("tx-{number}"),
+                "booking_date": "2026-04-14",
+                "transaction_amount": { "amount": "12.00", "currency": "EUR" },
+                "credit_debit_indicator": "DBIT",
+                "remittance_information": ["Groceries"],
+            })
+        })
+        .collect();
+    // The import takes a while, and the cutoff must be read after it.
+    let clock = app.clone();
+    let _bank = http::fake()
+        .with("api.enablebanking.com/accounts/*/balances", json!({ "balances": [] }))
+        .with(
+            "api.enablebanking.com/accounts/*/transactions*",
+            move |_: &http::Request| {
+                clock.travel(5.minutes());
+                json!({ "transactions": transactions, "continuation_key": null })
+            },
+        );
+
+    app.job(scheduled(&connection)).await.assert_succeeded();
+
+    let imported = Transaction::query()
+        .filter(Transaction::account_id.eq(account.id))
+        .get()
+        .await?;
+    assert_eq!(imported.len(), 3);
+    let cutoff = fresh(&connection)
+        .await?
+        .bank_transactions_email_cutoff_at
+        .expect("the cutoff");
+    assert!(
+        imported
+            .iter()
+            .all(|transaction| transaction.created_at <= Some(cutoff))
+    );
+
+    app.travel_to("2026-04-16T08:00:00Z".parse::<Timestamp>()?);
+    app.job(digest(&user)).await.assert_succeeded();
+    assert!(mails.queued::<BankTransactionsSyncedEmail>().is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_api_key_connection_never_expires_and_its_sync_emails_nobody(app: Application) -> laravel::Result<()> {
+    let mails = mail::fake();
+    let queue = queue::fake();
+    let user = onboarded().await?;
+    let _provider = http::fake()
+        .with(
+            "api.indexacapital.com/accounts/IC-001/performance",
+            json!({ "portfolios": [
+                { "date": "2026-02-18", "total_amount": 10000.0, "cash_amount": 0, "instruments_amount": 10000.0 },
+            ] }),
+        )
+        .with("api.bitpanda.com/v1/ticker", json!({}))
+        .with("api.bitpanda.com/v1/*", json!({ "data": [] }));
+
+    for (provider, external_id) in [
+        (BankingProvider::IndexaCapital, "IC-001"),
+        (BankingProvider::Bitpanda, "bitpanda-portfolio"),
+    ] {
+        let connection = create!(BankingConnection::factory().api_key_provider(provider) {
+            user_id: user.id,
+            status: BankingConnectionStatus::Active,
+            valid_until: Some(hours_ago(24)),
+            last_synced_at: Some(hours_ago(48)),
+        })
+        .await?;
+        synced_account(&connection, external_id).await?;
+
+        app.job(scheduled(&connection)).await.assert_succeeded();
+
+        let synced = fresh(&connection).await?;
+        assert_eq!(synced.status, BankingConnectionStatus::Active, "{provider:?}");
+        assert!(synced.last_synced_at > connection.last_synced_at, "{provider:?}");
+        assert_eq!(only_log(&synced).await?.status, BankingSyncLogStatus::Success);
+    }
+
+    mails.assert_nothing_sent();
+    queue.assert_not_pushed::<SendDailyBankTransactionsSyncedEmailJob>();
 
     Ok(())
 }

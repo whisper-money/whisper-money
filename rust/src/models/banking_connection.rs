@@ -1,5 +1,7 @@
 //! The `banking_connections` table: `App\Models\BankingConnection`.
 
+use std::fmt;
+
 use laravel::crypt::Encrypted;
 use laravel::db::{self, Builder, Condition, FromRow, col};
 use laravel::model::{
@@ -199,6 +201,12 @@ pub struct LogContext<'a> {
     pub connection_id: Uuid,
     pub aspsp_name: &'a str,
     pub aspsp_country: &'a str,
+}
+
+impl fmt::Display for LogContext<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&json!(self).to_string())
+    }
 }
 
 /// What tells whether a connection needs its owner. The pages that show it on every visit and the

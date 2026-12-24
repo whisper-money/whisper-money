@@ -435,10 +435,10 @@ async fn record_pagination_frontier(
         tracing::warn!(
             account_id = %account.id,
             date_to = %date_to,
-            oldest_reached = ?oldest_seen,
-            resume_before = ?frontier,
-            dropped_marker = ?frontier.is_none().then_some(current.clone()).flatten(),
-            skipped_remainder_of = ?oldest_seen.as_deref().filter(|oldest| *oldest >= date_to).map(|_| date_to),
+            oldest_reached = oldest_seen.as_deref(),
+            resume_before = frontier.as_deref(),
+            dropped_marker = current.as_deref().filter(|_| frontier.is_none()),
+            skipped_remainder_of = oldest_seen.as_deref().filter(|oldest| *oldest >= date_to).map(|_| date_to),
             "Transaction page budget stopped the sync early"
         );
     }

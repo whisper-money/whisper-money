@@ -196,7 +196,7 @@ pub async fn connect<T>(
     let data = match fetched.await {
         Ok(data) => data,
         Err(error) => {
-            tracing::warn!(provider = ?provider.provider, error = %error, "OpenBanking credential validation failed");
+            tracing::warn!(provider = json!(provider.provider).as_str(), error = %error, "OpenBanking credential validation failed");
             let message = match error {
                 BankingError::MissingPermission(message) => message,
                 error => translate((provider.credential_error)(&error)),

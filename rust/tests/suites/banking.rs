@@ -41,6 +41,8 @@ mod banking_sync_parity;
 mod banking_sync_sweep;
 #[path = "../banking_sync_sweep_parity.rs"]
 mod banking_sync_sweep_parity;
+#[path = "../banking_sync_telemetry.rs"]
+mod banking_sync_telemetry;
 #[path = "../banking_transaction_formatting.rs"]
 mod banking_transaction_formatting;
 #[path = "../banking_transaction_sync.rs"]

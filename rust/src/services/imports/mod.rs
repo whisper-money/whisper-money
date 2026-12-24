@@ -20,7 +20,7 @@ use laravel::time::{Timestamp, ToSpan};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::enums::{ImportAiStatus, ImportMode, ImportStage, ImportStatus};
+use crate::enums::{ImportAiStatus, ImportChunkKind, ImportMode, ImportStage, ImportStatus};
 use crate::jobs::ai::CategorizeImportedTransactionsJob;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Import, Transaction, User};
@@ -57,14 +57,15 @@ pub const FAILURE_MESSAGES: [&str; 2] = [HALF_PREPARED, accounts::MAPPED_ACCOUNT
 /// How long one run writes movements before handing over to a fresh job.
 pub const TRANSACTIONS_SECONDS_PER_RUN: i64 = 240;
 
-/// Runs the import, or carries on with it. Returns whether it is finished.
-pub async fn run(import: &mut Import, transaction_seconds: i64) -> laravel::Result<bool> {
+/// Runs the import, or carries on with it. Returns whether it is finished. `attempt` is the job
+/// attempt running it, for the logs.
+pub async fn run(import: &mut Import, transaction_seconds: i64, attempt: u32) -> laravel::Result<bool> {
     if !ImportStatus::RUNNING.contains(&import.status) {
         return Ok(true);
     }
 
     if import.plan_at("resolved").is_none() {
-        prepare(import).await?;
+        prepare(import, attempt).await?;
     }
 
     let account_map = accounts::AccountMap::from_value(import.plan_at("resolved.accounts")).await?;
@@ -115,17 +116,21 @@ pub async fn finish(import: &mut Import, status: ImportStatus, error: Option<Str
     import.chunks().delete().await?;
 
     let stats = import.stats.clone().unwrap_or(Value::Null);
+    let count = |stage: &str, name: &str| stats[stage][name].as_i64().unwrap_or(0);
     log!(
         info,
         import,
         status = text(status),
-        imported = %stats["transactions"]["imported"],
-        skipped_duplicates = %stats["transactions"]["duplicates"],
-        banks_created = %stats["accounts"]["banks_created"],
-        categories_created = %stats["categories"]["created"],
-        categories_matched = %stats["categories"]["matched"],
-        balances_imported = %stats["balances"]["imported"],
-        ai_status = %stats["ai"]["status"],
+        imported = count("transactions", "imported"),
+        skipped_duplicates = count("transactions", "duplicates"),
+        banks_created = count("accounts", "banks_created"),
+        categories_created = count("categories", "created"),
+        categories_matched = count("categories", "matched"),
+        balances_imported = count("balances", "imported"),
+        ai_status = stats["ai"]["status"].as_str(),
+        duration_seconds = import
+            .started_at
+            .map(|started_at| finished_at.as_second() - started_at.as_second()),
         "Full import finished"
     );
 
@@ -134,7 +139,7 @@ pub async fn finish(import: &mut Import, status: ImportStatus, error: Option<Str
 
 /// Everything before the movements, done once: the wipe, the accounts and the categories. What
 /// they resolved to is stored on the plan, for this run and any that follow.
-async fn prepare(import: &mut Import) -> laravel::Result<()> {
+async fn prepare(import: &mut Import, attempt: u32) -> laravel::Result<()> {
     let started_at = Timestamp::from_second(laravel::now().timestamp().as_second())?;
     import
         .update()
@@ -152,8 +157,9 @@ async fn prepare(import: &mut Import) -> laravel::Result<()> {
     log!(
         info,
         import,
-        expected_transactions = %plan["expected"]["transactions"],
-        expected_balances = %plan["expected"]["balances"],
+        attempt,
+        expected_transactions = import.expected_rows(ImportChunkKind::Transactions),
+        expected_balances = import.expected_rows(ImportChunkKind::Balances),
         accounts_new = count("accounts", "create"),
         accounts_mapped = count("accounts", "map"),
         categories_new = count("categories", "create"),

@@ -13,7 +13,7 @@ use super::{BankingError, TransientFailure, balance_sync};
 use crate::enums::{BankingSyncLogStatus, TransactionSource};
 use crate::jobs::banking::SendDailyBankTransactionsSyncedEmailJob;
 use crate::locale::translate;
-use crate::models::{Account, BankingConnection};
+use crate::models::{Account, BankingConnection, php_date};
 use crate::parity;
 use crate::support::{dates, php_str, php_value};
 
@@ -134,7 +134,7 @@ impl Run {
                 }
                 Some(failure @ (BankingError::InaccessibleAccount(_) | BankingError::WrongPeriod(_))) => {
                     tracing::warn!(
-                        context = ?serde_json::to_value(connection.log_context()).ok(),
+                        context = %connection.log_context(),
                         account_id = %account.id,
                         reason = failure.php_class(),
                         "Skipping unsyncable EnableBanking account during sync"
@@ -151,11 +151,11 @@ impl Run {
                         return Err(error);
                     }
                     tracing::warn!(
-                        context = ?serde_json::to_value(connection.log_context()).ok(),
+                        context = %connection.log_context(),
                         account_id = %account.id,
                         status_code = failure.status_code,
-                        provider_code = ?failure.provider_code,
-                        operation = ?failure.operation,
+                        provider_code = failure.provider_code.as_deref(),
+                        operation = failure.operation.as_deref(),
                         error = %failure.message,
                         "EnableBanking transaction sync failed for one account, continuing"
                     );
@@ -176,7 +176,7 @@ impl Run {
             && let Err(error) = balance_sync::calculate_historical_balances(account).await
         {
             tracing::warn!(
-                context = ?serde_json::to_value(connection.log_context()).ok(),
+                context = %connection.log_context(),
                 account_id = %account.id,
                 error = %error,
                 "EnableBanking historical balance backfill failed, continuing"
@@ -217,7 +217,7 @@ impl Run {
         }
 
         tracing::warn!(
-            context = ?serde_json::to_value(connection.log_context()).ok(),
+            context = %connection.log_context(),
             account_id = %account.id,
             operation = "balances",
             reason = failure.map_or("error", BankingError::php_class),
@@ -304,9 +304,9 @@ async fn expire_when_consent_stopped_serving(connection: &BankingConnection) -> 
     }
 
     tracing::warn!(
-        context = ?serde_json::to_value(connection.log_context()).ok(),
+        context = %connection.log_context(),
         silent_runs = SILENT_RUNS_BEFORE_EXPIRING,
-        silent_since = ?previous.last().and_then(|run| run.created_at),
+        silent_since = previous.last().and_then(|run| run.created_at).map(php_date::iso8601),
         "EnableBanking consent stopped serving data, expiring it"
     );
 
@@ -352,13 +352,13 @@ fn log_aborted_sync(connection: &BankingConnection, error: &laravel::Error, run:
     }
 
     tracing::warn!(
-        context = ?serde_json::to_value(connection.log_context()).ok(),
+        context = %connection.log_context(),
         accounts_attempted = run.accounts_attempted,
         accounts_total,
         transactions_synced = run.transactions_synced(),
         balance_failed = run.balance_failed,
         balance_rate_limited = run.balance_rate_limit.is_some(),
-        operation = ?failure.and_then(BankingError::operation),
+        operation = failure.and_then(BankingError::operation),
         status_code = failure
             .and_then(BankingError::response)
             .map(|response| response.status().as_u16()),
@@ -504,7 +504,7 @@ async fn unlink_account_outside_session(
     .await?;
 
     tracing::warn!(
-        context = ?serde_json::to_value(connection.log_context()).ok(),
+        context = %connection.log_context(),
         account_id = %account.id,
         "Unlinked an EnableBanking account its session no longer covers"
     );
