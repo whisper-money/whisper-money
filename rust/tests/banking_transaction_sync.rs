@@ -1,7 +1,7 @@
 //! `TransactionSyncServiceTest.php`: importing an Enable Banking account's transactions. The
 //! provider is faked: no test reaches it.
 
-use crate::support;
+use crate::support::{self, QueryLog};
 use app::enums::TransactionSource;
 use app::models::concerns::SoftDeletes;
 use app::models::{Account, AccountBalance, Bank, BankingConnection, Transaction, User};
@@ -12,6 +12,7 @@ use app::services::transaction_splitter::{self, Part};
 use laravel::http::client as http;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
+use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 const TRANSACTIONS: &str = "api.enablebanking.com/accounts/ext-123/transactions*";
@@ -744,6 +745,134 @@ async fn sync_does_not_recreate_a_transaction_the_user_split(_app: Application) 
         .await?
         .expect("present");
     assert!(parent.deleted_at.is_some());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn sync_checks_for_duplicates_once_per_run_whatever_the_batch_size(_app: Application) -> laravel::Result<()> {
+    let mut account = account().await?;
+    let transactions: Vec<Value> = (1..=6)
+        .map(|n| {
+            booked(
+                &format!("txn-{n}"),
+                "10.00",
+                "DBIT",
+                "2025-01-15",
+                &format!("Purchase {n}"),
+            )
+        })
+        .collect();
+    let _bank = http::fake().with(TRANSACTIONS, page(json!(transactions), None));
+    let queries = QueryLog::start();
+
+    assert_eq!(sync(&mut account, "2025-01-01", "2025-01-31").await?, 6);
+
+    // Either all the keys read at once or a probe for one of them: a query that only lists the
+    // column among a transaction's is no lookup.
+    let lookups: Vec<String> = queries
+        .take()
+        .into_iter()
+        .map(|sql| sql.to_lowercase())
+        .filter(|sql| {
+            let probes = sql
+                .split_once(" where ")
+                .is_some_and(|(_, filters)| filters.contains("dedup_fingerprint"));
+
+            sql.starts_with("select `dedup_fingerprint`") || (sql.starts_with("select") && probes)
+        })
+        .collect();
+    assert_eq!(lookups.len(), 1, "{lookups:?}");
+
+    Ok(())
+}
+
+/// `budgetedAccount()` with a marker: a run the page budget cut short stopped at `date`.
+async fn account_owing_history_before(date: &str) -> laravel::Result<Account> {
+    let mut account = account().await?;
+    update!(account {
+        transactions_paginate_before: Some(date.parse::<Date>()?)
+    })
+    .await?;
+
+    Ok(account)
+}
+
+async fn sync_with_budget(account: &mut Account, page_budget: usize) -> laravel::Result<usize> {
+    let window = SyncWindow {
+        page_budget,
+        ..window("2025-08-21", "2026-06-03")
+    };
+
+    transaction_sync::sync(&provider(), account, window).await
+}
+
+async fn marker(account: &Account) -> laravel::Result<Option<String>> {
+    Ok(Account::find(account.id)
+        .await?
+        .expect("the account")
+        .transactions_paginate_before
+        .map(|date| date.to_string()))
+}
+
+#[laravel::test]
+async fn a_cut_short_run_that_reached_nothing_older_steps_over_the_day(_app: Application) -> laravel::Result<()> {
+    let mut account = account_owing_history_before("2026-06-03").await?;
+    // The one page allowed is dated on the window's own last day: resuming there would ask for the
+    // same page every run and never reach the history behind it.
+    let bank = http::fake().with(
+        TRANSACTIONS,
+        page(
+            json!([booked("txn-1", "10.00", "DBIT", "2026-06-03", "Page 1")]),
+            Some("key-1"),
+        ),
+    );
+
+    sync_with_budget(&mut account, 1).await?;
+
+    assert_eq!(bank.sent().len(), 1);
+    assert_eq!(marker(&account).await?.as_deref(), Some("2026-06-02"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_cut_short_run_over_an_empty_window_owes_no_more_history(_app: Application) -> laravel::Result<()> {
+    let mut account = account_owing_history_before("2026-06-03").await?;
+    let bank = http::fake().with(TRANSACTIONS, page(json!([]), Some("more")));
+
+    sync_with_budget(&mut account, 2).await?;
+
+    assert_eq!(bank.sent().len(), 2);
+    assert_eq!(marker(&account).await?, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_run_that_resumes_a_marker_and_imports_nothing_gives_up_on_it(_app: Application) -> laravel::Result<()> {
+    let mut account = account_owing_history_before("2026-06-03").await?;
+    // Held already, so every page is a duplicate, while nothing held is older than the marker: the
+    // frontier alone would look like progress worth another run.
+    create!(Transaction::factory().enable_banking() {
+        user_id: account.user_id,
+        account_id: account.id,
+        transaction_date: "2026-06-03".parse::<Date>()?,
+        external_transaction_id: Some("known".to_owned()),
+    })
+    .await?;
+    let bank = http::fake().with(
+        TRANSACTIONS,
+        page(
+            json!([booked("known", "10.00", "DBIT", "2026-06-02", "Known")]),
+            Some("more"),
+        ),
+    );
+
+    assert_eq!(sync_with_budget(&mut account, 2).await?, 0);
+
+    assert_eq!(bank.sent().len(), 2);
+    assert_eq!(marker(&account).await?, None);
 
     Ok(())
 }

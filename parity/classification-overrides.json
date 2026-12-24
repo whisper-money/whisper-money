@@ -8719,21 +8719,6 @@
         "reason": "ported to cargo test",
         "rust_port": "the_reconnect_link_goes_to_the_bank_or_back_with_the_outage"
     },
-    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a same-bank sibling the new session does not cover is left untouched": {
-        "class": "in-process",
-        "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.63.2 (connection 1760 unchanged)",
-        "covered_by": "the_authorization_flow_answers_as_in_php"
-    },
-    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a sibling only partly covered by the new session is left untouched": {
-        "class": "in-process",
-        "reason": "covered by another test: Step 0.104.1: a same-bank sibling with its own session, one IBAN in the new session and one not, its covered uid differing (uid-a vs uid-e), is left as it was; rows are compared with PHP. The sibling is in Error there, a status PHP does not assert (json 0.104.1)",
-        "covered_by": "the_authorization_flow_answers_as_in_php"
-    },
-    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a sibling without stored ibans is never repointed by position": {
-        "class": "in-process",
-        "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.36.3 (IBAN-less same-bank connection unchanged)",
-        "covered_by": "the_authorization_flow_answers_as_in_php"
-    },
     "tests/Feature/OpenBanking/AuthorizationControllerTest.php::a subscriber can start bank authorization during onboarding": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 1.17.3",
@@ -8753,11 +8738,6 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/open_banking_authorization_parity.rs; open-banking-authorization-by-php.php; json group.scenario.step 0.33.3",
         "covered_by": "the_authorization_flow_answers_as_in_php"
-    },
-    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::an iban the session lists twice is no evidence for repointing a sibling": {
-        "class": "in-process",
-        "reason": "ported to cargo test",
-        "rust_port": "a_reconnect_repoints_a_same_bank_sibling_the_session_covers"
     },
     "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback clears the state token when the session exchange fails": {
         "class": "in-process",
@@ -8783,6 +8763,21 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_callback_is_refused_when_someone_else_is_signed_in"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback logs the bank behind an authorization error": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "callback_logs_the_bank_behind_an_authorization_error"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback logs the callback it could not attribute to a user": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "callback_logs_what_it_got_when_it_cannot_attribute_the_callback"
+    },
+    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback records which parameters were missing when it cannot attribute the callback": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "callback_logs_what_it_got_when_it_cannot_attribute_the_callback"
     },
     "tests/Feature/OpenBanking/AuthorizationControllerTest.php::callback refused for another user during onboarding does not name the bank": {
         "class": "in-process",
@@ -8858,11 +8853,6 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_reconnect_link_goes_to_the_bank_or_back_with_the_outage"
-    },
-    "tests/Feature/OpenBanking/AuthorizationControllerTest.php::reconnecting a connection also repoints a same-bank sibling the new session covers": {
-        "class": "in-process",
-        "reason": "ported to cargo test",
-        "rust_port": "a_reconnect_repoints_a_same_bank_sibling_the_session_covers"
     },
     "tests/Feature/OpenBanking/AuthorizationControllerTest.php::start authorization persists a state token and sends it to the provider": {
         "class": "in-process",
@@ -8964,10 +8954,20 @@
         "reason": "ported to cargo test",
         "rust_port": "the_walk_subtracts_imported_movements_the_bank_left_out"
     },
+    "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::calculateHistoricalBalances writes missing balances in one query": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_walk_writes_the_missing_balances_in_one_query"
+    },
     "tests/Feature/OpenBanking/BalanceSyncServiceTest.php::sync marks the balance it stores as reported, not derived": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_balance_the_bank_reports_is_stored_as_reported"
+    },
+    "tests/Feature/OpenBanking/BalanceSyncSkipsUnlinkedAccountTest.php::skips an account without an external_account_id": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_balance_sync_skips_an_account_without_an_external_id"
     },
     "tests/Feature/OpenBanking/BankLogoTest.php::logos from the configured logo hosts are accepted": {
         "class": "in-process",
@@ -8989,10 +8989,45 @@
         "reason": "ported to cargo test",
         "rust_port": "the_logo_host_list_can_be_configured"
     },
+    "tests/Feature/OpenBanking/BankingClientTransientErrorTest.php::a provider 500 is logged as a warning, so an outage is not an error": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_api_key_providers_500_is_transient_and_logged_as_a_warning"
+    },
+    "tests/Feature/OpenBanking/BankingClientTransientErrorTest.php::a provider 500 is reclassified as transient": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_api_key_providers_500_is_transient_and_logged_as_a_warning"
+    },
+    "tests/Feature/OpenBanking/BankingClientTransientErrorTest.php::a provider timeout is reclassified as transient": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_api_key_providers_timeout_is_transient"
+    },
     "tests/Feature/OpenBanking/BankingClientTransientErrorTest.php::an indexa capital 404 on performance still degrades to an empty result": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "an_indexa_capital_404_on_performance_still_degrades_to_an_empty_result"
+    },
+    "tests/Feature/OpenBanking/BankingClientTransientErrorTest.php::auth and rate-limit responses stay raw so the sync job can act on them": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_api_key_providers_auth_and_rate_limit_responses_stay_raw"
+    },
+    "tests/Feature/OpenBanking/BankingConnectionSyncerFactoryTest.php::it covers every provider enum case": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_provider_syncs_through_its_own_api"
+    },
+    "tests/Feature/OpenBanking/BankingConnectionSyncerFactoryTest.php::it only lets consent-based providers expire": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "only_consent_based_providers_expire"
+    },
+    "tests/Feature/OpenBanking/BankingConnectionSyncerFactoryTest.php::it resolves the matching syncer for each provider": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "every_provider_syncs_through_its_own_api"
     },
     "tests/Feature/OpenBanking/BankingSyncTelemetryTest.php::a failed sync records the window it asked the bank for": {
         "class": "in-process",
@@ -9344,10 +9379,35 @@
         "reason": "covered by another test: rust/tests/banking_sync_parity.rs; banking-sync-by-php.php; json group.scenario.step 0.17.0 (page_budget null, 3+ pages)",
         "covered_by": "syncing_random_accounts_matches_php"
     },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a budgeted bank walks its history across runs instead of re-reading the same pages": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_budgeted_bank_walks_its_history_across_runs"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a cut-short run over a window holding nothing at all owes no more history": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_cut_short_run_over_an_empty_window_owes_no_more_history"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a cut-short run that reached nothing older steps over the day instead of looping on it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_cut_short_run_that_reached_nothing_older_steps_over_the_day"
+    },
     "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a full resync re-pulls the whole history instead of resuming a leftover marker": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 37.0",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a marker over history the account already holds is dropped and the recent window comes back": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_marker_over_history_the_account_holds_is_dropped"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a marker the full window has closed over is ignored instead of inverting the window": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_marker_the_full_window_has_closed_over_is_ignored"
     },
     "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a rate limit on the transactions call no longer costs the account its balance": {
         "class": "in-process",
@@ -9364,6 +9424,11 @@
         "reason": "covered by another test: rust/tests/banking_sync_parity.rs; banking-sync-by-php.php; json group.scenario.step 0.6.4 (existing marker cleared after multi-page run)",
         "covered_by": "syncing_random_accounts_matches_php"
     },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a run that resumes a marker and imports nothing gives up on it": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_run_that_resumes_a_marker_and_imports_nothing_gives_up_on_it"
+    },
     "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::a run the page budget cuts short records the date the next run resumes from": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_parity.rs; banking-sync-by-php.php; json group.scenario.step 0.21.1 (cut short, marker = oldest date; requests compared)",
@@ -9373,6 +9438,11 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 9.0 (sent order compared)",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::the budget is read per bank from config, and an unlisted bank stays unbudgeted": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_page_budget_is_read_per_bank_and_an_unlisted_bank_has_none"
     },
     "tests/Feature/OpenBanking/EnableBankingPageBudgetTest.php::the next run resumes the history at the marker instead of the watermark": {
         "class": "in-process",
@@ -9418,6 +9488,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_client_error_on_the_connect_flow_is_a_server_error"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a metered quota logs as a warning, an unexpected status as an error": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_metered_quota_is_logged_as_a_warning_and_an_unexpected_status_as_an_error"
     },
     "tests/Feature/OpenBanking/EnableBankingProviderTest.php::a provider outage on the connect flow is wrapped as a non-reportable transient error": {
         "class": "in-process",
@@ -9474,10 +9549,20 @@
         "reason": "ported to cargo test",
         "rust_port": "our_credentials_being_rejected_is_logged_as_an_error_with_the_endpoint_it_came_from"
     },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::startAuthorization leaves an https authorization url untouched": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "an_https_authorization_url_is_left_untouched"
+    },
     "tests/Feature/OpenBanking/EnableBankingProviderTest.php::startAuthorization upgrades the authorization url the provider hands back to https": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "users_can_start_bank_authorization"
+    },
+    "tests/Feature/OpenBanking/EnableBankingProviderTest.php::the API error log keeps the endpoint shape but not the bank identifiers": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_api_error_log_keeps_the_endpoint_shape_but_not_the_bank_identifiers"
     },
     "tests/Feature/OpenBanking/EnableBankingProviderTest.php::the session refusals that are the user's stay request exceptions outside the account endpoints": {
         "class": "in-process",
@@ -10238,6 +10323,11 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/banking_sync_job_parity.rs; banking-sync-job-by-php.php; json scenario.step 156.0 (counter 3 kept, message compared)",
         "covered_by": "running_the_sync_job_on_random_connections_matches_php"
+    },
+    "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync checks for duplicates once per run regardless of batch size": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sync_checks_for_duplicates_once_per_run_whatever_the_batch_size"
     },
     "tests/Feature/OpenBanking/TransactionSyncServiceTest.php::sync clamps date_from and retries once when the bank rejects the period": {
         "class": "in-process",
