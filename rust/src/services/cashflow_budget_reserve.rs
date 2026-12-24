@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 use crate::enums::{BudgetPeriodType, CashflowBlock};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Budget, BudgetPeriod, Transaction, User};
-use crate::services::cashflow_block;
+use crate::services::cashflow_block::{self, TrackedIds};
 use crate::services::period::Period;
 use crate::services::transaction_currency::converted_amounts;
 
@@ -50,8 +50,9 @@ pub async fn for_period(user: &User, period: Period, expense: i64) -> laravel::R
 ///
 /// Fails when the budgets, the transactions or the rates can't be read.
 pub async fn expense_split(user: &User, period: Period, expense: i64) -> laravel::Result<Map<String, Value>> {
-    let fixed = budgeted_expense(user, period, CashflowBlock::Fixed).await?;
-    let variable = budgeted_expense(user, period, CashflowBlock::Variable).await?;
+    let tracked = cashflow_block::tracked_ids(user.id, period).await?;
+    let fixed = budgeted_expense(user, period, CashflowBlock::Fixed, &tracked).await?;
+    let variable = budgeted_expense(user, period, CashflowBlock::Variable, &tracked).await?;
 
     let mut split = Map::new();
     split.insert("fixed_expense".to_owned(), json!(fixed));
@@ -152,8 +153,16 @@ fn period_types_for(days: i64) -> Vec<BudgetPeriodType> {
 /// Expense-side spending in the range on what `block`'s budgets track, converted row by row as the
 /// summary converts `expense`, so it is an exact part of it (`budgetedExpense`). The rows are the
 /// ones the transactions list shows for the block.
-async fn budgeted_expense(user: &User, period: Period, block: CashflowBlock) -> laravel::Result<i64> {
-    let rows = cashflow_block::condition(block, user.id, period).await?;
+async fn budgeted_expense(
+    user: &User,
+    period: Period,
+    block: CashflowBlock,
+    tracked: &TrackedIds,
+) -> laravel::Result<i64> {
+    if tracked.leave_empty(block) {
+        return Ok(0);
+    }
+    let rows = cashflow_block::condition_tracking(tracked, block, user.id, period);
     let transactions = Transaction::query()
         .filter(rows & Transaction::not_deleted())
         .with(Transaction::account)

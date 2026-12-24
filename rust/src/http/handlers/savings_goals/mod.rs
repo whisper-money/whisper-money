@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 use self::form::Form;
 use crate::enums::SavingsGoalKind;
 use crate::http::handlers::list_items;
-use crate::http::handlers::transactions::{Lists, with_split_sibling_columns, without_account_detail};
+use crate::http::handlers::transactions::{Lists, with_split_sibling_columns};
 use crate::jobs::ReassignTransactionsToBudgets;
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, Label, SavingsGoal, SavingsGoalPolicy, Space, Transaction, User, php_date};
@@ -225,22 +225,13 @@ async fn recent_transactions(user: &User, limit: i64) -> laravel::Result<Vec<Val
     transactions.iter().map(row).collect()
 }
 
-/// `['account.bank', 'category']`; [`Transaction::load_labels`] reads the labels. The account's
-/// property detail only feeds its appended `linked_loan_account_id`, and is dropped from the row.
+/// `['account.bank', 'category']`; [`Transaction::load_labels`] reads the labels.
 fn with_row_relations(query: db::Builder<Transaction>) -> db::Builder<Transaction> {
-    query.with((
-        Transaction::account.with((Account::bank, Account::real_estate_detail)),
-        Transaction::category,
-    ))
+    query.with((Transaction::account.with(Account::bank), Transaction::category))
 }
 
 fn row(transaction: &Transaction) -> laravel::Result<Value> {
-    let mut row = serde_json::to_value(transaction)?;
-    if let Some(fields) = row.as_object_mut() {
-        without_account_detail(fields);
-    }
-
-    Ok(row)
+    Ok(serde_json::to_value(transaction)?)
 }
 
 /// The window the dialog asked for, clamped; anything unusable is the first page

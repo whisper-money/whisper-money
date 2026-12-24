@@ -20,7 +20,6 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use crate::enums::RuleOrigin;
-use crate::http::handlers::accounts;
 use crate::jobs::ai::ClassifyRecurringChargesJob;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AutomationRule, Bank, Category, Label, Transaction, User};
@@ -126,7 +125,7 @@ async fn recurring_charges_panel(user: User, space_id: laravel::str::Uuid) -> la
 /// The relations every row of the list carries.
 pub(crate) fn with_row_relations(query: laravel::db::Builder<Transaction>) -> laravel::db::Builder<Transaction> {
     query.with((
-        Transaction::account.with((Account::bank, Account::real_estate_detail)),
+        Transaction::account.with(Account::bank),
         Transaction::category,
         Transaction::labels,
         Transaction::categorized_by_rule,
@@ -156,7 +155,6 @@ pub(crate) fn row_json(transaction: &Transaction) -> laravel::Result<Value> {
             rule.map_or(Value::Null, |rule| json!({ "id": rule.id, "origin": origin })),
         );
     }
-    without_account_detail(fields);
     with_split_sibling_columns(fields, transaction);
 
     Ok(row)
@@ -183,19 +181,11 @@ pub(crate) fn with_split_sibling_columns(row: &mut serde_json::Map<String, Value
     }
 }
 
-/// Drops the row's account's real estate detail: it is only loaded for the account's appended
-/// `linked_loan_account_id`, and PHP hides the relation itself (as [`accounts::listed`] does).
-pub(crate) fn without_account_detail(row: &mut serde_json::Map<String, Value>) {
-    if let Some(account) = row.get_mut("account").and_then(Value::as_object_mut) {
-        account.remove("real_estate_detail");
-    }
-}
-
 /// What both pages list for the pickers: the user's categories, accounts (with their bank), the
 /// banks of those accounts and their labels, each by name.
 pub(crate) struct Lists {
     pub categories: Vec<Category>,
-    pub accounts: Vec<Value>,
+    pub accounts: Vec<Account>,
     pub banks: Vec<Bank>,
     pub labels: Vec<Label>,
 }
@@ -209,7 +199,7 @@ impl Lists {
             .await?;
         let accounts = Account::query()
             .filter(Account::user_id.eq(user.id) & Account::not_deleted())
-            .with((Account::bank, Account::real_estate_detail))
+            .with(Account::bank)
             .order_by(Account::name)
             .get()
             .await?;
@@ -221,8 +211,8 @@ impl Lists {
 
         Ok(Self {
             categories,
-            accounts: accounts.iter().map(accounts::listed).collect::<laravel::Result<_>>()?,
             banks: banks_of(&accounts),
+            accounts,
             labels,
         })
     }

@@ -11,7 +11,7 @@ use laravel::validation::{InvalidInput, Rule, Rules, Sometimes, ValidatesRequest
 use serde_json::{Map, Value};
 
 use crate::enums::BudgetPeriodType;
-use crate::http::handlers::transactions::{Lists, owned_ids, with_split_sibling_columns, without_account_detail};
+use crate::http::handlers::transactions::{Lists, owned_ids, with_split_sibling_columns};
 use crate::http::handlers::{list_items, php_boolean, php_empty};
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, Budget, BudgetPeriod, BudgetPolicy, BudgetTransaction, SavingsGoal, Transaction, User};
@@ -393,10 +393,7 @@ async fn period_json(period: &BudgetPeriod, detailed: bool) -> laravel::Result<V
     let ids: Vec<Uuid> = rows.iter().map(|row| row.transaction_id).collect();
     let mut transactions = Transaction::query().filter(Transaction::id.is_in(ids) & Transaction::not_deleted());
     if detailed {
-        transactions = transactions.with((
-            Transaction::account.with((Account::bank, Account::real_estate_detail)),
-            Transaction::category,
-        ));
+        transactions = transactions.with((Transaction::account.with(Account::bank), Transaction::category));
     }
     let mut transactions = transactions.get().await?;
     if detailed {
@@ -407,7 +404,6 @@ async fn period_json(period: &BudgetPeriod, detailed: bool) -> laravel::Result<V
     for transaction in &transactions {
         let mut array = serde_json::to_value(transaction)?;
         if let Some(fields) = array.as_object_mut() {
-            without_account_detail(fields);
             with_split_sibling_columns(fields, transaction);
         }
         by_id.insert(transaction.id, array);

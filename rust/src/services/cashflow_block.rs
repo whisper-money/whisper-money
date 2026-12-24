@@ -5,7 +5,6 @@
 use laravel::db::{self, Condition, col};
 use laravel::model::Relation;
 use laravel::str::Uuid;
-use laravel::time::civil::Date;
 
 use crate::enums::{AccountType, BudgetExpenseType, CashflowBlock, CategoryType};
 use crate::models::concerns::SoftDeletes;
@@ -17,6 +16,33 @@ use crate::services::period::Period;
 struct Tracked {
     categories: Vec<Uuid>,
     labels: Vec<Uuid>,
+}
+
+impl Tracked {
+    fn is_empty(&self) -> bool {
+        self.categories.is_empty() && self.labels.is_empty()
+    }
+}
+
+/// What the owner's budgets of each expense type track over a period (`trackedIds()`): read once
+/// for every block of it.
+#[derive(Default)]
+pub struct TrackedIds {
+    fixed: Tracked,
+    variable: Tracked,
+}
+
+impl TrackedIds {
+    /// Whether `block` is empty by construction, as no budget of its type tracks anything: a caller
+    /// may skip its query (`isTriviallyEmpty()`).
+    #[must_use]
+    pub fn leave_empty(&self, block: CashflowBlock) -> bool {
+        match block {
+            CashflowBlock::Fixed => self.fixed.is_empty(),
+            CashflowBlock::Variable => self.variable.is_empty(),
+            CashflowBlock::General | CashflowBlock::Saved | CashflowBlock::Invested => false,
+        }
+    }
 }
 
 /// The owner's rows in `block` over `from..=to`: those counting towards totals, on the expense side
@@ -32,7 +58,18 @@ struct Tracked {
 ///
 /// Fails when the budgets or the categories under them can't be read.
 pub async fn condition(block: CashflowBlock, user_id: Uuid, period: Period) -> laravel::Result<Condition> {
-    let (from, to) = (period.from.date(), period.to.date());
+    let tracked = match block {
+        CashflowBlock::Saved | CashflowBlock::Invested => TrackedIds::default(),
+        CashflowBlock::Fixed | CashflowBlock::Variable | CashflowBlock::General => tracked_ids(user_id, period).await?,
+    };
+
+    Ok(condition_tracking(&tracked, block, user_id, period))
+}
+
+/// [`condition`], with what the budgets track over that same period already read.
+#[must_use]
+pub fn condition_tracking(tracked: &TrackedIds, block: CashflowBlock, user_id: Uuid, period: Period) -> Condition {
+    let TrackedIds { fixed, variable } = tracked;
     let in_period = Transaction::user_id.eq(user_id) & period.transactions();
     let rows = db::table("transactions")
         .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
@@ -42,23 +79,16 @@ pub async fn condition(block: CashflowBlock, user_id: Uuid, period: Period) -> l
     let rows = match block {
         CashflowBlock::Saved => rows.filter(set_aside_into(CategoryType::Savings)),
         CashflowBlock::Invested => rows.filter(set_aside_into(CategoryType::Investment)),
-        CashflowBlock::Fixed => {
-            let fixed = tracked(user_id, from, to, BudgetExpenseType::Fixed).await?;
-            rows.filter(Transaction::expense_side() & tracked_by(&fixed))
-        }
+        CashflowBlock::Fixed => rows.filter(Transaction::expense_side() & tracked_by(fixed)),
         CashflowBlock::Variable => {
-            let variable = tracked(user_id, from, to, BudgetExpenseType::Variable).await?;
-            let fixed = tracked(user_id, from, to, BudgetExpenseType::Fixed).await?;
-            rows.filter(Transaction::expense_side() & tracked_by(&variable) & not_tracked_by(&fixed))
+            rows.filter(Transaction::expense_side() & tracked_by(variable) & not_tracked_by(fixed))
         }
         CashflowBlock::General => {
-            let fixed = tracked(user_id, from, to, BudgetExpenseType::Fixed).await?;
-            let variable = tracked(user_id, from, to, BudgetExpenseType::Variable).await?;
-            rows.filter(Transaction::expense_side() & not_tracked_by(&fixed) & not_tracked_by(&variable))
+            rows.filter(Transaction::expense_side() & not_tracked_by(fixed) & not_tracked_by(variable))
         }
     };
 
-    Ok(in_period & col("transactions.id").is_in(db::table(db::sub(rows, "cashflow_block_rows")).select(["id"])))
+    in_period & col("transactions.id").is_in(db::table(db::sub(rows, "cashflow_block_rows")).select(["id"]))
 }
 
 /// `scopeSetAsideInto`: booked to a `kind` category, minus the legs on a live savings, investment
@@ -86,23 +116,34 @@ fn not_tracked_by(tracked: &Tracked) -> Condition {
         & !Transaction::labels.exists_where(Label::id.is_in(tracked.labels.clone()))
 }
 
-/// What the owner's non-catch-all `kind` budgets with a period in the range track. Archived budgets
-/// count: they tracked the periods they had.
-async fn tracked(user_id: Uuid, from: Date, to: Date, kind: BudgetExpenseType) -> laravel::Result<Tracked> {
+/// What the owner's non-catch-all budgets with a period in the range track, by expense type.
+/// Archived budgets count: they tracked the periods they had.
+///
+/// # Errors
+///
+/// Fails when the budgets or the categories under them can't be read.
+pub async fn tracked_ids(user_id: Uuid, period: Period) -> laravel::Result<TrackedIds> {
+    let (from, to) = (period.from.date(), period.to.date());
     let budgets = Budget::query()
         .filter(
             Budget::user_id.eq(user_id)
                 & Budget::not_deleted()
                 & Budget::is_catch_all.eq(false)
-                & Budget::expense_type.eq(kind)
                 & Budget::periods.exists_where(BudgetPeriod::overlapping(from, to)),
         )
         .with((Budget::categories, Budget::labels))
         .get()
         .await?;
 
+    Ok(TrackedIds {
+        fixed: tracked_as(user_id, &budgets, BudgetExpenseType::Fixed).await?,
+        variable: tracked_as(user_id, &budgets, BudgetExpenseType::Variable).await?,
+    })
+}
+
+async fn tracked_as(user_id: Uuid, budgets: &[Budget], kind: BudgetExpenseType) -> laravel::Result<Tracked> {
     let mut tracked = Tracked::default();
-    for budget in &budgets {
+    for budget in budgets.iter().filter(|budget| budget.expense_type == kind) {
         tracked
             .categories
             .extend(budget.categories.iter().map(|category| category.id));
