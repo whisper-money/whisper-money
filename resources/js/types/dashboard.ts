@@ -212,7 +212,7 @@ export interface SpendingRise {
     rise: number;
     /** Six months as `YYYY-MM`, oldest first; the last is this month so far. */
     months: { month: string; amount: number }[];
-    /** The month this one is the highest since, null when it says nothing. */
+    /** Every month after this one was lower than the current; null when that says nothing. */
     highest_since: string | null;
 }
 

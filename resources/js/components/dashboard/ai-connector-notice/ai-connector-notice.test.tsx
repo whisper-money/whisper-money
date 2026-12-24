@@ -73,17 +73,22 @@ describe('AiConnectorNotice', () => {
         get.mockResolvedValue({ connected: false, app: null });
     });
 
-    it('opens with the finding, and only says it is the highest month when it is', () => {
+    it('opens with the finding, and only names the months it beats', () => {
         const { unmount } = renderNotice();
 
         screen.getByText("You've spent €64 more on Restaurants this month");
         screen.getByText(/against the same days of November/);
-        screen.getByText('December is your highest month since July: €237.');
+        screen.getByText(
+            "You've already spent €237 in December, more than in any month from August to November.",
+        );
         unmount();
 
-        renderNotice({ ...finding, highest_since: null });
-        screen.getByText("You've spent €237 so far in December.");
-        expect(screen.queryByText(/highest month/)).toBeNull();
+        // October left out, only November is beaten: not worth a range.
+        for (const highest_since of ['2026-10', null]) {
+            const view = renderNotice({ ...finding, highest_since });
+            screen.getByText("You've spent €237 so far in December.");
+            view.unmount();
+        }
     });
 
     it('asks a sample question, with no figures, without a finding', () => {

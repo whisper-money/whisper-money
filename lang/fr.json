@@ -3706,7 +3706,7 @@
     "Create a monthly budget for eating out": "Crée un budget mensuel pour les restaurants",
     "Monthly spending on :category, from :first to :last": "Dépenses mensuelles en :category, de :first à :last",
     "You've spent :amount so far in :month.": "Vous avez dépensé :amount jusqu'ici en :month.",
-    ":month is your highest month since :since: :amount.": ":month est votre mois le plus élevé depuis :since : :amount.",
+    "You've already spent :amount in :month, more than in any month from :first to :last.": "Vous avez déjà dépensé :amount en :month, plus que chacun des mois entre :first et :last.",
     ":app is connected": ":app est connecté",
     "Your AI is connected": "Votre IA est connectée",
     "Try one of these questions in a new chat.": "Essayez l'une de ces questions dans une nouvelle conversation.",

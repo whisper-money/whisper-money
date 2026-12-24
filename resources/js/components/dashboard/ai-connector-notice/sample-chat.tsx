@@ -123,7 +123,11 @@ function MonthsAnswer({ finding }: { finding: SpendingRise }) {
     );
 }
 
-/** The month so far, and what it stands out from only when it does. */
+/**
+ * The month so far, and the months it already beats when there are several.
+ * It names those and never `highest_since` itself: that month may have been
+ * higher or lower, and "since July" would read as July being just as high.
+ */
 function useAnswer({
     months,
     currency_code,
@@ -132,18 +136,27 @@ function useAnswer({
     const locale = useLocale();
     const { formatAmount } = useFormatAmount();
     const current = months[months.length - 1];
-    const month = formatMonthName(current.month, locale);
-    const amount = formatAmount(current.amount, currency_code, {
-        fractionDigits: 0,
-    });
+    const spent = {
+        month: formatMonthName(current.month, locale),
+        amount: formatAmount(current.amount, currency_code, {
+            fractionDigits: 0,
+        }),
+    };
+    const beaten =
+        highest_since === null
+            ? []
+            : months.slice(0, -1).filter(({ month }) => month > highest_since);
 
-    if (highest_since === null) {
-        return __("You've spent :amount so far in :month.", { amount, month });
+    if (beaten.length < 2) {
+        return __("You've spent :amount so far in :month.", spent);
     }
 
-    return __(':month is your highest month since :since: :amount.', {
-        month: month.charAt(0).toUpperCase() + month.slice(1),
-        since: formatMonthName(highest_since, locale),
-        amount,
-    });
+    return __(
+        "You've already spent :amount in :month, more than in any month from :first to :last.",
+        {
+            ...spent,
+            first: formatMonthName(beaten[0].month, locale),
+            last: formatMonthName(beaten[beaten.length - 1].month, locale),
+        },
+    );
 }
