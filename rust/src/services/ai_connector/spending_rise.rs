@@ -28,8 +28,11 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, Transaction, User};
 use crate::services::category_spending::{self, TopLevelExpense};
 use crate::services::period::Period;
-use crate::support::dates::{add_months_overflowing, year_month};
+use crate::support::dates::{add_months_overflowing, month_starts, year_month};
 use crate::support::money::to_minor;
+
+/// How many months the finding shows, the current one included.
+const MONTHS: usize = 6;
 
 const MIN_DAYS_INTO_MONTH: i8 = 7;
 const MIN_RISE_PERCENT: i128 = 20;
@@ -55,16 +58,16 @@ pub async fn for_user(user: &User) -> laravel::Result<Option<Value>> {
         return Ok(None);
     }
 
-    let spent = category_spending::top_level_expense(user, &periods(today)).await?;
+    let periods = periods(today);
+    let spent = category_spending::top_level_expense(user, &periods).await?;
     let Some((category_id, rise)) = clearest_rise(&spent, &user.currency_code) else {
         return Ok(None);
     };
 
     let category = Category::find_or_fail(category_id).await?;
     let amounts = by_month(&spent.categories[&category_id]);
-    let months: Vec<(String, i64)> = (0..6)
-        .rev()
-        .map(|ago| year_month(months_ago(today, ago)))
+    let months: Vec<(String, i64)> = month_starts(periods[0].from.date(), today)
+        .map(year_month)
         .zip(amounts)
         .collect();
 
@@ -143,7 +146,7 @@ fn clearest_rise(spent: &TopLevelExpense, currency: &str) -> Option<(Uuid, i64)>
 }
 
 /// The amounts of [`periods`] as the six months they cover.
-fn by_month(amounts: &[i64]) -> [i64; 6] {
+fn by_month(amounts: &[i64]) -> [i64; MONTHS] {
     [
         amounts[0],
         amounts[1],
@@ -157,7 +160,7 @@ fn by_month(amounts: &[i64]) -> [i64; 6] {
 /// The latest month that reached the current one's figure or, when none did, the first of the six with
 /// any spending: every month after it was lower. What a month left uncategorized counts as if it were
 /// all this category's. `None` when that is last month, which says nothing.
-fn highest_since(months: [i64; 6], uncategorized: [i64; 6]) -> Option<usize> {
+fn highest_since(months: [i64; MONTHS], uncategorized: [i64; MONTHS]) -> Option<usize> {
     let [earlier @ .., current] = months;
     let last_month = earlier.len() - 1;
 
