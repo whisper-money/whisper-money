@@ -22,7 +22,7 @@ use crate::config::subscriptions::Subscriptions;
 use crate::enums::BankingConnectionStatus;
 use crate::features::gate_copy_arm_for;
 use crate::http::handlers::transactions::categorize::uncategorized;
-use crate::http::handlers::{accounts, translate};
+use crate::http::handlers::translate;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Bank, BankingConnection, Category, Transaction, User};
 use crate::services::banking::account_name;
@@ -137,16 +137,12 @@ async fn manual_account(user: &User, id: &str) -> laravel::Result<Account> {
 /// The user's accounts with their bank and `iban_tail` appended: only the hub needs it, so it is
 /// asked for here rather than appended to every account the app serializes.
 async fn hub_accounts(user: &User) -> laravel::Result<Vec<Value>> {
-    let accounts = user
-        .accounts()
-        .with((Account::bank, Account::real_estate_detail))
-        .get()
-        .await?;
+    let accounts = user.accounts().with(Account::bank).get().await?;
 
     accounts
         .iter()
         .map(|account| {
-            let mut listed = accounts::listed(account)?;
+            let mut listed = serde_json::to_value(account)?;
             if let Some(fields) = listed.as_object_mut() {
                 // The appended attributes come before the relations, as in PHP's `toArray()`.
                 let bank = fields.shift_remove("bank");

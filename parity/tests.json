@@ -65703,9 +65703,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_cashflow_breakdown_api_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/ApiQueryCountTest.php::cashflow summary API does not exceed query threshold",
@@ -65714,9 +65715,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_cashflow_summary_api_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/ApiQueryCountTest.php::cashflow trend API does not exceed query threshold",
@@ -65725,9 +65727,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_cashflow_trend_api_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/ApiQueryCountTest.php::cashflow trend API query count does not scale with extra months",
@@ -65736,9 +65739,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_cashflow_trend_api_runs_no_more_queries_for_more_months"
     },
     {
         "id": "tests/Performance/ApiQueryCountTest.php::monthly spending API does not exceed query threshold",
@@ -65747,9 +65751,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_monthly_spending_api_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/ApiQueryCountTest.php::net worth API does not exceed query threshold",
@@ -65758,9 +65763,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_net_worth_api_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/ApiQueryCountTest.php::net worth API query count does not scale with number of accounts",
@@ -65769,9 +65775,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: covered by another test: rust/tests/query_ceilings.rs; the same test measures it too"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_net_worth_api_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/ApiQueryCountTest.php::net worth evolution API does not exceed query threshold",
@@ -65780,9 +65788,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_net_worth_evolution_api_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/ApiQueryCountTest.php::top categories API does not exceed query threshold",
@@ -65791,9 +65800,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_top_categories_api_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/PageQueryCountTest.php::a client-side visit holding the shared lists does not resolve them again",
@@ -65815,9 +65825,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_account_page_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/PageQueryCountTest.php::accounts index page does not exceed query threshold",
@@ -65826,9 +65837,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_accounts_index_page_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/PageQueryCountTest.php::budget show page does not exceed query threshold",
@@ -65837,9 +65849,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_budget_page_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/PageQueryCountTest.php::budgets index page does not exceed query threshold",
@@ -65848,9 +65861,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_budgets_index_page_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/PageQueryCountTest.php::cashflow page does not exceed query threshold",
@@ -65859,9 +65873,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_cashflow_page_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/PageQueryCountTest.php::dashboard page does not exceed query threshold",
@@ -65895,9 +65910,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_account_settings_page_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/PageQueryCountTest.php::settings appearance page does not exceed query threshold",
@@ -65906,9 +65922,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_appearance_settings_page_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/PageQueryCountTest.php::settings automation rules page does not exceed query threshold",
@@ -65917,9 +65934,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_automation_rules_settings_page_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/PageQueryCountTest.php::settings categories page does not exceed query threshold",
@@ -65928,9 +65946,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_categories_settings_page_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/PageQueryCountTest.php::settings labels page does not exceed query threshold",
@@ -65939,9 +65958,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_labels_settings_page_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/PageQueryCountTest.php::transactions index page does not exceed query threshold",
@@ -65950,9 +65970,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: counts PHP's query log; ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_transactions_page_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Performance/PageQueryCountTest.php::transactions page query count does not scale with number of transactions",
@@ -65961,9 +65982,11 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "query-count"
+            "query-count",
+            "override: covered by another test: rust/tests/query_ceilings.rs; the same test measures it too"
         ],
-        "rust_port": null
+        "rust_port": null,
+        "covered_by": "the_transactions_page_keeps_to_phps_query_ceiling"
     },
     {
         "id": "tests/Unit/AccountNameFormatterTest.php::it falls back to the caller last of all",
