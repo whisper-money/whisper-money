@@ -1,25 +1,16 @@
 //! Going back to an earlier revision of a user widget, with Bun faked: what is kept, and what the
 //! user reads when the compiler fails.
 
+use crate::support::bun_accepting_everything;
 use app::enums::WidgetOrigin;
 use app::models::{WidgetDefinition, WidgetRevision};
 use app::services::widgets::definitions;
 use laravel::process;
 use laravel::testing::prelude::*;
-use serde_json::json;
-
-/// Bun accepting every source, as it accepts the factory's.
-fn compiled() -> process::ProcessFake {
-    process::fake().with(
-        "*",
-        process::result()
-            .output(json!({ "ok": true, "js": "export default function t(){}", "errors": [] }).to_string()),
-    )
-}
 
 #[laravel::test]
 async fn reverting_keeps_only_the_newest_revisions(_app: Application) -> laravel::Result<()> {
-    let _bun = compiled();
+    let _bun = bun_accepting_everything();
     let widget = WidgetDefinition::factory().create().await?;
     let kept = u32::try_from(WidgetRevision::MAX_KEPT)?;
     WidgetRevision::factory()

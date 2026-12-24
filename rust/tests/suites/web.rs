@@ -159,8 +159,16 @@ mod validation_messages_parity;
 mod vite_tags;
 #[path = "../web_middleware_parity.rs"]
 mod web_middleware_parity;
+#[path = "../widget_compiler.rs"]
+mod widget_compiler;
+#[path = "../widget_data_gateway.rs"]
+mod widget_data_gateway;
 #[path = "../widget_data_parity.rs"]
 mod widget_data_parity;
+#[path = "../widget_definitions.rs"]
+mod widget_definitions;
+#[path = "../widget_manifests.rs"]
+mod widget_manifests;
 #[path = "../widget_manifests_parity.rs"]
 mod widget_manifests_parity;
 #[path = "../widget_revisions.rs"]

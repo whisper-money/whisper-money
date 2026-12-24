@@ -66,7 +66,11 @@ pub async fn compile(source: &str) -> Compilation {
     if !result.successful() {
         // stderr is left out on purpose: Bun prints the widget source with its stack traces, and
         // user code does not belong in error reports.
-        return crashed(&format!("exit code {:?}", result.exit_code()));
+        return crashed(
+            &result
+                .exit_code()
+                .map_or_else(|| "killed by a signal".to_owned(), |code| format!("exit code {code}")),
+        );
     }
 
     parse(&result.output())
@@ -94,8 +98,9 @@ fn parse(output: &str) -> Compilation {
     }
 }
 
+/// The compiler itself broke, not the widget: reported to us, and nothing the agent could act on.
 fn crashed(reason: &str) -> Compilation {
-    tracing::error!(reason, "Widget compiler crashed");
+    laravel::report(laravel::Error::msg(format!("Widget compiler crashed: {reason}")));
 
     Compilation::failed("The widget could not be compiled because of an error on our side. Try again in a moment.")
 }

@@ -64146,9 +64146,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_plans_example_manifest_is_accepted_as_it_is"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it checks the type of each parameter",
@@ -64156,9 +64157,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "each_parameter_is_checked_against_its_type"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it knows the parameters of every registered endpoint",
@@ -64166,9 +64168,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_parameters_of_every_registered_endpoint_are_known"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it names each call with a JavaScript identifier",
@@ -64176,9 +64179,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "each_call_is_named_with_a_javascript_identifier"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it needs the ids in the endpoint's path",
@@ -64198,9 +64202,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_the_dashboard_variables_it_knows_are_accepted"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it only reads a whole list from a list endpoint, without cursor parameters",
@@ -64208,9 +64213,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "only_a_list_endpoint_is_read_whole_and_without_cursor_parameters"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it refuses an endpoint that is not a method and a path",
@@ -64242,9 +64248,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "any_method_but_get_is_refused"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it refuses any other frame",
@@ -64252,9 +64259,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "any_frame_but_card_or_none_is_refused"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::it refuses parameters the endpoint does not take",
@@ -64334,9 +64342,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_allowed_sizes_must_include_its_own"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/ManifestValidatorTest.php::name and size > it takes only the fixed sizes",
@@ -64372,9 +64381,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "no-hook:Exceptions::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_unexpected_error_is_a_500_for_that_call_only_and_is_reported"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::it answers invalid parameters with the API's validation errors",
@@ -64384,9 +64394,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "invalid_parameters_get_the_apis_validation_errors"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::it fills the dashboard variables into the parameters",
@@ -64410,9 +64421,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_endpoint_that_is_not_registered_is_refused"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::it resolves without HTTP and leaves the current request and sign-in alone",
@@ -64448,9 +64460,10 @@
             "needs-hook:clock",
             "needs-hook:config",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_call_repeated_within_one_resolution_is_read_and_counted_once_and_never_cached"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::limits > it refuses calls past the gateway's own limit per user",
@@ -64461,9 +64474,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "calls_past_the_gateways_own_limit_are_refused_per_user"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::own rows only > it does not read another member's rows in a shared space",
@@ -64473,9 +64487,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "another_members_rows_in_a_shared_space_are_not_read"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::own rows only > it does not read another user's rows",
@@ -64485,9 +64500,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "another_users_rows_are_not_read"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::parity with the API > it answers what the API answers",
@@ -64520,9 +64536,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_get_endpoint_of_the_api_is_registered"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::reading a whole list > it reads every row past the API's page size, in the list's order",
@@ -64543,9 +64560,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_whole_list_is_read_in_chunks_up_to_the_row_cap"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::reading a whole list > it still validates the filters",
@@ -64555,9 +64573,10 @@
         "reasons": [
             "needs-hook:Http::fake",
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "reading_a_whole_list_still_validates_the_filters"
     },
     {
         "id": "tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php::reading a whole list > it stops at the row cap and marks the result truncated",
@@ -64568,9 +64587,10 @@
             "needs-hook:Http::fake",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_whole_list_is_read_in_chunks_up_to_the_row_cap"
     },
     {
         "id": "tests/Feature/Widgets/LazyWidgetDataTest.php::loading a lazy call > it answers the endpoint's own refusal of a param value as the API would",
@@ -64700,9 +64720,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_valid_widget_compiles_into_a_module_that_only_imports_the_widget_externals"
     },
     {
         "id": "tests/Feature/Widgets/WidgetCompilerTest.php::it gives up on a compile that outlives its timeout",
@@ -64710,9 +64731,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_compile_that_outlives_its_timeout_is_given_up_on"
     },
     {
         "id": "tests/Feature/Widgets/WidgetCompilerTest.php::it rejects deeply nested widgets as too complex instead of crashing Bun",
@@ -64720,9 +64742,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "deeply_nested_widgets_are_too_complex_instead_of_a_crash"
     },
     {
         "id": "tests/Feature/Widgets/WidgetCompilerTest.php::it reports a crashed compiler without leaking its output to the agent or the report",
@@ -64731,9 +64754,10 @@
         "class": "in-process",
         "reasons": [
             "no-hook:Exceptions::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_crashed_compiler_is_reported_without_leaking_its_output"
     },
     {
         "id": "tests/Feature/Widgets/WidgetCompilerTest.php::it returns the validation errors with their position and what to use instead",
@@ -64741,9 +64765,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "an_invalid_widget_gets_each_error_with_its_position_and_what_to_use_instead"
     },
     {
         "id": "tests/Feature/Widgets/WidgetCompilerTest.php::it treats output that is not a compile result as a crash",
@@ -64752,9 +64777,10 @@
         "class": "in-process",
         "reasons": [
             "no-hook:Exceptions::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "output_that_is_not_a_compile_result_is_a_crash"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::deleting > it cascades from the user when the row itself goes",
@@ -64762,9 +64788,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_widget_goes_with_its_users_row"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::deleting > it deletes the user's widgets and dashboards with the account",
@@ -64772,9 +64799,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "deleting_the_account_deletes_its_widgets_and_dashboards_and_no_others"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::deleting > it takes a deleted widget off every dashboard",
@@ -64782,9 +64810,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_deleted_widget_is_taken_off_every_dashboard"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::it caps how many widgets a user keeps",
@@ -64792,9 +64821,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_user_keeps_at_most_a_hundred_widgets"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::placing > it places a widget at its default size, after the others",
@@ -64814,9 +64844,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_widget_is_not_placed_at_another_size_on_anothers_dashboard_or_on_a_full_one"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it goes back to an earlier revision by saving its content as a new one",
@@ -64871,9 +64902,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_change_is_a_new_revision_and_clears_the_error_the_old_code_raised"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::revisions > it tells which revisions exist when asked for one that does not",
@@ -64905,9 +64937,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_manifest_that_reads_an_unregistered_endpoint_or_writes_is_not_saved"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::saving > it hands back the manifest and source errors together",
@@ -64939,9 +64972,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_kind_of_sandbox_evasion_is_rejected_with_the_place_and_a_reason"
     },
     {
         "id": "tests/Feature/Widgets/WidgetDefinitionServiceTest.php::saving > it saves a valid widget as its first revision",
@@ -65189,9 +65223,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "every_state_type_has_a_default_when_the_manifest_declares_none"
     },
     {
         "id": "tests/Feature/Widgets/WidgetStateTest.php::a new manifest > it keeps the values it still accepts and drops the rest",
@@ -65199,9 +65234,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "a_new_manifest_keeps_the_state_it_still_accepts_and_drops_the_rest"
     },
     {
         "id": "tests/Feature/Widgets/WidgetStateTest.php::a new manifest > it refuses state declarations the widget could not keep",
@@ -65209,9 +65245,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "state_declarations_the_widget_could_not_keep_are_refused"
     },
     {
         "id": "tests/Feature/Widgets/WidgetStateTest.php::a new manifest > it saves a manifest with state, keeping its declarations",
@@ -67729,8 +67766,9 @@
         "suite": "Unit",
         "class": "in-process",
         "reasons": [
-            "unit-suite"
+            "unit-suite",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_cells_drawn_come_from_the_measures_the_dashboard_is_laid_out_with"
     }
 ]
