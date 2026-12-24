@@ -8,6 +8,7 @@ use serde_json::Value;
 
 use crate::features;
 use crate::models::User;
+use crate::services::ai_connector;
 use crate::services::dashboards::{self, setup, widgets};
 use crate::services::forecast::dashboard_alert;
 use crate::services::label_spending;
@@ -31,6 +32,7 @@ pub async fn show(
 ) -> laravel::Result<Page> {
     let requested = selection.dashboard;
     let forecast = user.features().active(features::forecast).await?;
+    let ai_connector_notice = user.features().active(features::ai_connector_notice).await?;
     let owner = || user.clone();
     let asked = || requested.clone();
 
@@ -95,6 +97,15 @@ pub async fn show(
                     inertia::lazy(async move || dashboard_alert::for_user(&mut user.clone()).await)
                 },
             }
+            if ai_connector_notice {
+                aiConnectorNotice => {
+                    let (user, requested) = (owner(), asked());
+                    // In a request of its own: six months of foreign movements may have rates to
+                    // fetch, and no other card should wait for them.
+                    inertia::defer(async move || connector_notice(&user, requested.as_deref()).await)
+                        .group("ai-connector-notice")
+                },
+            }
         },
     ))
 }
@@ -111,6 +122,14 @@ async fn first_dashboard_state(user: &User, requested: Option<&str>) -> laravel:
     match widgets::selected_dashboard(user, requested).await? {
         Some(_) => Ok(None),
         None => setup::first_dashboard_state(user).await,
+    }
+}
+
+/// Only the system dashboard draws the notice.
+async fn connector_notice(user: &User, requested: Option<&str>) -> laravel::Result<Option<Value>> {
+    match widgets::selected_dashboard(user, requested).await? {
+        Some(_) => Ok(None),
+        None => ai_connector::notice_for(user).await,
     }
 }
 

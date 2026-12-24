@@ -325,6 +325,9 @@ async fn features(user: Option<&User>, accounts: &Accounts) -> laravel::Result<V
     };
 
     let forecast = user.features().active(features::forecast).await?;
+    // Not shared: read here because PHP does, so the first page of any kind stores its row, and
+    // `feature:enable AiConnectorNotice all` (which rewrites the stored rows) reaches the same users.
+    user.features().active(features::ai_connector_notice).await?;
 
     Ok(json!({
         "cashflow": true,

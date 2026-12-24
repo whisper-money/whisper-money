@@ -427,6 +427,15 @@ pub fn routes(route: &mut Router) {
         route
             .post("/dashboard/setup/dismiss", dashboard::setup_dismissal::store)
             .middleware(block_shared);
+        // Polled while the user connects an assistant, so without a numeric throttle: those share
+        // one counter per user, and it would use up the budget of the billing routes.
+        route.get("/dashboard/ai-connector/status", dashboard::ai_connector_status::show);
+        route
+            .post(
+                "/dashboard/ai-connector/dismiss",
+                dashboard::ai_connector_dismissal::store,
+            )
+            .middleware(block_shared);
         // The data user widgets read through the widget gateway, open to the shared accounts too.
         route.get("/dashboards/{dashboard}/widgets/data", widgets::data::dashboard);
         route.get("/widgets/{widget}/data", widgets::data::show);

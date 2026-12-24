@@ -1,12 +1,12 @@
-//! `App\Services\CategorySpendingService` (`comparedExpense`, `uncategorizedExpenseCount`,
+//! `App\Services\CategorySpendingService` (`comparedExpense`, `topLevelExpense`, `uncategorizedExpenseCount`,
 //! `hasEstimates`), the `CategoryTree::rollUp` it ranks with, and the dashboard API's monthly
 //! spending: where the money went, by category.
 //!
 //! `forPeriod` ranks the public API's spending by category.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
-use laravel::db::{self, AssertSqlSafe, FromRow, col};
+use laravel::db::{self, AssertSqlSafe, Condition, FromRow, col};
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
@@ -52,9 +52,7 @@ pub async fn compared_expense(
     drill_parent_id: Option<Uuid>,
 ) -> laravel::Result<ComparedExpense> {
     let previous_period = period.previous();
-    let window = Transaction::user_id.eq(user.id)
-        & Transaction::without_estimates()
-        & Transaction::transaction_date.between(previous_period.transaction_days().0, period.transaction_days().1);
+    let window = measured_window(user, previous_period, period);
     let compared = cashflow_aggregate::compared(window, &user.currency_code, period, previous_period).await?;
 
     let current: Vec<&CashflowAggregate> = compared
@@ -106,6 +104,57 @@ pub async fn compared_expense(
         uncategorized,
         total,
     })
+}
+
+/// What [`top_level_expense`] gives, each figure by the position of its period.
+pub struct TopLevelExpense {
+    /// The top-level categories with a movement in any period, by id. Refunds are netted, so an
+    /// amount can be negative.
+    pub categories: BTreeMap<Uuid, Vec<i64>>,
+    /// What no category claims yet.
+    pub uncategorized: Vec<i64>,
+}
+
+/// What each top-level category spent in several periods, by the rules of [`compared_expense`]
+/// (`topLevelExpense`). The periods must not overlap and go from the oldest to the newest.
+///
+/// # Errors
+///
+/// Fails when the rows, the categories or the rates can't be read.
+pub async fn top_level_expense(user: &User, periods: &[Period]) -> laravel::Result<TopLevelExpense> {
+    let mut expense = TopLevelExpense {
+        categories: BTreeMap::new(),
+        uncategorized: vec![0; periods.len()],
+    };
+    let (Some(oldest), Some(newest)) = (periods.first(), periods.last()) else {
+        return Ok(expense);
+    };
+    let window = measured_window(user, *oldest, *newest);
+    let by_period = cashflow_aggregate::by_period(window, &user.currency_code, periods).await?;
+    let tree = CategoryTree::of(user.id).await?;
+
+    for (position, aggregates) in by_period.iter().enumerate() {
+        for aggregate in aggregates.iter().filter(|aggregate| aggregate.is_expense_side()) {
+            let Some(category_id) = aggregate.category_id else {
+                expense.uncategorized[position] -= aggregate.amount;
+                continue;
+            };
+            let root = tree.root_of(category_id);
+            // A category under a deleted one is on no dashboard list.
+            if tree.get(root).is_some() {
+                expense.categories.entry(root).or_insert_with(|| vec![0; periods.len()])[position] -= aggregate.amount;
+            }
+        }
+    }
+
+    Ok(expense)
+}
+
+/// The user's movements from one period's start to another's end, onboarding estimates left out.
+fn measured_window(user: &User, oldest: Period, newest: Period) -> Condition {
+    Transaction::user_id.eq(user.id)
+        & Transaction::without_estimates()
+        & Transaction::transaction_date.between(oldest.transaction_days().0, newest.transaction_days().1)
 }
 
 /// Expense spending per category over the period, rolled up the tree and kept where it is positive

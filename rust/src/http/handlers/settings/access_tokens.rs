@@ -23,17 +23,19 @@ pub struct Screen {
     /// The session key the new plaintext is flashed under.
     pub flash_key: &'static str,
     pub path: &'static str,
-    /// Whether the `*` wildcard token is listed here too (it also authenticates at `/mcp`).
-    pub lists_wildcard: bool,
 }
 
 impl Screen {
-    /// Whether the token is listed and manageable on this screen.
+    /// Whether the token is listed and manageable on this screen. The `*` wildcard token is the
+    /// MCP's: it also authenticates at `/mcp`.
     #[must_use]
     pub fn manages(self, token: &PersonalAccessToken) -> bool {
         let abilities = token.ability_list();
 
-        self.surface.matches(&abilities) || (self.lists_wildcard && abilities.iter().any(|ability| ability == "*"))
+        match self.surface {
+            AccessTokenType::Mcp => AccessTokenType::opens_mcp(&abilities),
+            AccessTokenType::Api => self.surface.matches(&abilities),
+        }
     }
 
     /// The abilities for the scope picked in the form: `read` grants `<surface>:read`,
@@ -55,10 +57,7 @@ impl Screen {
     /// Fails when the tokens can't be read.
     pub async fn tokens(self, user: &User) -> laravel::Result<Vec<PersonalAccessToken>> {
         Ok(PersonalAccessToken::query()
-            .filter(
-                PersonalAccessToken::tokenable_id.eq(user.id)
-                    & PersonalAccessToken::tokenable_type.eq(USER_MORPH_CLASS),
-            )
+            .filter(PersonalAccessToken::held_by(user))
             .order_by(PersonalAccessToken::created_at.desc())
             .get()
             .await?

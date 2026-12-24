@@ -118,6 +118,8 @@ pub struct User {
     #[serde(serialize_with = "php_date::serialize")]
     pub dashboard_setup_dismissed_at: Option<Timestamp>,
     #[serde(serialize_with = "php_date::serialize")]
+    pub ai_connector_notice_dismissed_at: Option<Timestamp>,
+    #[serde(serialize_with = "php_date::serialize")]
     pub created_at: Option<Timestamp>,
     #[serde(serialize_with = "php_date::serialize")]
     pub updated_at: Option<Timestamp>,

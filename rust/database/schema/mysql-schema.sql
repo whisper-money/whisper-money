@@ -1708,6 +1708,7 @@ CREATE TABLE `users` (
   `ai_consent_prompt_dismissed_at` timestamp NULL DEFAULT NULL,
   `uncategorized_prompt_snoozed_until` timestamp NULL DEFAULT NULL,
   `dashboard_setup_dismissed_at` timestamp NULL DEFAULT NULL,
+  `ai_connector_notice_dismissed_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `stripe_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -2030,3 +2031,4 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (253,'2026_12_09_09
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (254,'2026_12_14_115012_add_action_required_reason_to_banking_connections_table',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (255,'2026_12_15_112310_add_ownership_percentage_to_transactions_table',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (256,'2026_12_21_093257_add_source_description_to_transactions_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (257,'2026_12_24_110000_add_ai_connector_notice_dismissed_at_to_users_table',1);

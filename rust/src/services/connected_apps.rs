@@ -132,6 +132,16 @@ pub async fn for_user(user: &User, scope: OAuthScope) -> laravel::Result<Vec<Con
     Ok(apps)
 }
 
+/// Whether the user ever connected an app to this surface, one revoked or expired since included
+/// (`hasEverConnected`).
+///
+/// # Errors
+///
+/// Fails when the tokens can't be read.
+pub async fn has_ever_connected(user: &User, scope: OAuthScope) -> laravel::Result<bool> {
+    issued("oauth_access_tokens", user, scope).exists().await
+}
+
 /// Disconnects a client: revokes every access token, refresh token and pending authorization code
 /// it holds for this user under this scope. Returns how many access tokens were revoked.
 ///
@@ -167,10 +177,13 @@ pub async fn revoke(user: &User, scope: OAuthScope, client_id: &str) -> laravel:
 
 /// The user's unrevoked tokens or codes carrying the scope.
 fn held(table: &'static str, user: &User, scope: OAuthScope) -> Builder {
+    issued(table, user, scope).filter(col(format!("{table}.revoked")).eq(false))
+}
+
+/// Every token or code the user was given with the scope, revoked ones included.
+fn issued(table: &'static str, user: &User, scope: OAuthScope) -> Builder {
     db::table(table).filter(
-        col(format!("{table}.user_id")).eq(user.id)
-            & col(format!("{table}.revoked")).eq(false)
-            & col(format!("{table}.scopes")).json_contains(scope.value()),
+        col(format!("{table}.user_id")).eq(user.id) & col(format!("{table}.scopes")).json_contains(scope.value()),
     )
 }
 

@@ -46,6 +46,13 @@ impl AccessTokenType {
         abilities.iter().any(|ability| ability.starts_with(&namespace))
     }
 
+    /// Whether a token with these abilities is let in at `/mcp`: it carries `mcp:*` abilities, or the
+    /// `*` wildcard.
+    #[must_use]
+    pub fn opens_mcp(abilities: &[String]) -> bool {
+        Self::Mcp.matches(abilities) || abilities.iter().any(|ability| ability == "*")
+    }
+
     /// The surface of a token's abilities, or `None` when they belong to no surface.
     ///
     /// # Errors

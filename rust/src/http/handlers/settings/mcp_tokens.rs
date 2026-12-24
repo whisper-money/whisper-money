@@ -19,7 +19,6 @@ const SCREEN: Screen = Screen {
     surface: AccessTokenType::Mcp,
     flash_key: "mcp_token",
     path: "/settings/mcp",
-    lists_wildcard: true,
 };
 
 /// `StoreMcpTokenRequest`: a name, the access (`read` or `read_write`) and the current password.

@@ -8,7 +8,7 @@
 //!
 use std::collections::HashMap;
 
-use laravel::db::{self, Condition, FromRow, col};
+use laravel::db::{self, AssertSqlSafe, Condition, FromRow, col};
 use laravel::numeric::Decimal;
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
@@ -99,6 +99,8 @@ enum Bucket {
     Unsplit,
     Month,
     Compared(Period, Period),
+    /// Several periods, by their position.
+    Periods(Vec<Period>),
 }
 
 /// `cashflowSideOf` over a category's type and direction.
@@ -168,6 +170,28 @@ pub async fn compared(
     }
 
     Ok(compared)
+}
+
+/// The groups of the `window` rows falling in each of the `periods`, which must not overlap: one
+/// list per period, in their order, each in first-row order (`aggregateByPeriod`).
+///
+/// # Errors
+///
+/// Fails when the rows, their accounts and categories, or the rates can't be read.
+pub async fn by_period(
+    window: Condition,
+    currency: &str,
+    periods: &[Period],
+) -> laravel::Result<Vec<Vec<CashflowAggregate>>> {
+    let mut by_period: Vec<Vec<CashflowAggregate>> = periods.iter().map(|_| Vec::new()).collect();
+    for (bucket, aggregate) in groups(window, currency, Bucket::Periods(periods.to_vec())).await? {
+        let position = bucket.and_then(|position| position.parse::<usize>().ok());
+        if let Some(period) = position.and_then(|position| by_period.get_mut(position)) {
+            period.push(aggregate);
+        }
+    }
+
+    Ok(by_period)
 }
 
 async fn groups(
@@ -315,6 +339,18 @@ async fn grouped_rows(window: Condition, currency: &str, bucket: Bucket) -> lara
                 "case when transactions.transaction_date between {current_from} and {current_to} then 'current' \
                  when transactions.transaction_date between {previous_from} and {previous_to} then 'previous' end"
             )
+        }
+        Bucket::Periods(periods) => {
+            let cases: String = periods
+                .iter()
+                .enumerate()
+                .map(|(position, period)| {
+                    let (from, to) = period.transaction_days();
+                    format!("when transactions.transaction_date between '{from}' and '{to}' then '{position}' ")
+                })
+                .collect();
+            // Only dates and positions, never input.
+            db::raw!(AssertSqlSafe(format!("case {cases}end")))
         }
     };
     // A row is exact as a sum only when it is in the user's currency and the user owns all of it
