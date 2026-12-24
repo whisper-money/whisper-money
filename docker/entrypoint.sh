@@ -104,17 +104,22 @@ php artisan migrate --force
 keys_dir=/app/storage/keys
 if [ -z "$PASSPORT_PRIVATE_KEY" ]; then
     mkdir -p "$keys_dir"
-    if [ -f "$keys_dir/oauth-private.key" ] && [ -f "$keys_dir/oauth-public.key" ]; then
+    if [ -s "$keys_dir/oauth-private.key" ] && [ -s "$keys_dir/oauth-public.key" ]; then
         echo "Using the Passport keys from $keys_dir..."
         cp "$keys_dir/oauth-private.key" "$keys_dir/oauth-public.key" /app/storage/
     else
         # Installs that persist all of storage/ already have a pair there: keep it.
-        if [ ! -f /app/storage/oauth-private.key ] || [ ! -f /app/storage/oauth-public.key ]; then
+        if [ ! -s /app/storage/oauth-private.key ] || [ ! -s /app/storage/oauth-public.key ]; then
             echo "Generating Passport keys..."
             php artisan passport:keys --force
         fi
         echo "Saving the Passport keys to $keys_dir..."
-        cp /app/storage/oauth-private.key /app/storage/oauth-public.key "$keys_dir/"
+        # Through a temporary name, so a boot killed mid-copy can't leave a
+        # truncated key that every later boot would trust. Public key last.
+        for key in oauth-private.key oauth-public.key; do
+            cp "/app/storage/$key" "$keys_dir/$key.tmp"
+            mv "$keys_dir/$key.tmp" "$keys_dir/$key"
+        done
     fi
 fi
 

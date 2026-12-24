@@ -176,7 +176,7 @@ The template includes:
 | `AI_PROVIDER`           | `gemini`| AI provider for every AI feature (`gemini`, `ollama`, `openai`, ...) |
 | `ENABLEBANKING_APP_ID`  | -       | Enables [bank connections](#bank-connections-open-banking); blank leaves them off |
 | `RUN_SCHEDULER`         | `true`  | Set to `false` to keep the scheduler stopped in this container (the queue workers still run). `true` or `false` only |
-| `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY` | - | OAuth signing keys. Blank: the container keeps a generated pair in `storage/keys/oauth-*.key` and reuses it on every deploy |
+| `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY` | - | OAuth signing keys. Blank: the container keeps a generated pair in `storage/keys/oauth-*.key` and reuses it on every deploy. To rotate it, delete `storage/keys/oauth-*.key` and `storage/oauth-*.key`, then restart |
 
 ## Bank Connections (Open Banking)
 
