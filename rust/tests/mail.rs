@@ -16,8 +16,9 @@ use app::mail::{MarketingUnsubscribe, local_trial_end, views};
 use app::models::{SuppressedEmailAddress, User, UserSetting};
 use laravel::http::client;
 use laravel::mail::{self, Address, Message, Transport};
+use laravel::task;
 use laravel::testing::prelude::*;
-use laravel::time::Timestamp;
+use laravel::time::{Timestamp, ToSpan};
 use serde::Deserialize;
 
 /// A case of `fixtures/mails-by-php.json`.
@@ -112,6 +113,28 @@ async fn only_the_suppressed_recipients_are_dropped(_app: Application) -> larave
     fake.assert_sent_where::<Message>(|sent| {
         sent.has_to("fine@example.com") && !sent.has_to("gone@example.com") && sent.subject() == "Hi"
     });
+
+    Ok(())
+}
+
+/// The `emails` limiter: SES rejects what goes over 10 sends a second.
+#[laravel::test]
+async fn an_eleventh_send_in_a_second_waits_for_the_next_one(app: Application) -> laravel::Result<()> {
+    app.freeze_second();
+    let fake = mail::fake();
+    let email = mail::render(Message::new().to("reader@example.com").subject("Hi").text("Hello"))?;
+    let mailer = Guarded { mailer: "log".into() };
+
+    for _ in 0..10 {
+        mailer.send(&email).await?;
+    }
+    let mut eleventh = Box::pin(mailer.send(&email));
+    assert!(task::timeout(300.milliseconds(), &mut eleventh).await.is_err());
+    assert_eq!(fake.sent::<Message>().len(), 10);
+
+    app.travel(1.seconds());
+    eleventh.await?;
+    assert_eq!(fake.sent::<Message>().len(), 11);
 
     Ok(())
 }
