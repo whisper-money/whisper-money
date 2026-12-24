@@ -29,6 +29,14 @@ pub fn forecast(_user: &User) -> bool {
     false
 }
 
+/// Gates the dashboard notice that teaches how to connect an AI assistant to the AI Connector (the
+/// MCP server). Off for everyone until activated per user.
+// @parity feature:App\Features\AiConnectorNotice
+#[flag(name = "App\\Features\\AiConnectorNotice")]
+pub fn ai_connector_notice(_user: &User) -> bool {
+    false
+}
+
 /// The arms of the onboarding gate's copy experiment (`OnboardingGateCopy::ARMS`).
 pub const GATE_COPY_ARMS: [&str; 2] = ["trial_yearly", "trial_monthly"];
 

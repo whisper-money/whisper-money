@@ -92,7 +92,7 @@ class CategorySpendingService
         $previous = $this->spentCategories($this->perCategory($this->expenseSide($aggregates['previous'])), $user->id, $drillParentId);
 
         [$uncategorized, $total] = $drillParentId === null
-            ? [-CashflowAggregate::total($current->filter(fn (CashflowAggregate $aggregate): bool => $aggregate->transaction->category_id === null)), -CashflowAggregate::total($current)]
+            ? [$this->uncategorizedTotal($current), -CashflowAggregate::total($current)]
             : [0, (int) $categories->sum('amount')];
 
         return [
@@ -113,6 +113,50 @@ class CategorySpendingService
             'uncategorized' => $uncategorized,
             'total' => $total,
         ];
+    }
+
+    /**
+     * What each top-level category spent in several periods, read in one
+     * query by the rules of {@see self::comparedExpense()}. Refunds are
+     * netted, so an amount can be negative. `uncategorized` is what no
+     * category claims yet. Periods must not overlap and go from the oldest to
+     * the newest.
+     *
+     * @param  non-empty-array<string, PeriodComparator>  $periods
+     * @return array{categories: array<string, array<string, int>>, uncategorized: array<string, int>} amounts by period name, every period present; categories by id
+     */
+    public function topLevelExpense(User $user, array $periods): array
+    {
+        $aggregates = $this->aggregates->aggregateByPeriod(
+            $this->measuredTransactions($user->id)
+                ->whereBetween('transactions.transaction_date', [reset($periods)->from, end($periods)->to]),
+            $user->currency_code,
+            $periods,
+        );
+
+        $parentMap = $this->tree->parentMap($user->id);
+        $spent = [];
+        $uncategorized = [];
+
+        foreach ($aggregates as $name => $group) {
+            $expense = $this->expenseSide($group);
+            $uncategorized[$name] = $this->uncategorizedTotal($expense);
+
+            foreach ($this->perCategory($expense) as $item) {
+                $ancestors = $this->tree->ancestorAndSelfIds($user->id, $item['category_id'], $parentMap);
+                $rootId = end($ancestors);
+
+                // A category under a deleted one is on no dashboard list.
+                if (! array_key_exists($rootId, $parentMap)) {
+                    continue;
+                }
+
+                $spent[$rootId] ??= array_fill_keys(array_keys($periods), 0);
+                $spent[$rootId][$name] += $item['amount'];
+            }
+        }
+
+        return ['categories' => $spent, 'uncategorized' => $uncategorized];
     }
 
     /**
@@ -161,6 +205,14 @@ class CategorySpendingService
     private function expenseSide(Collection $aggregates): Collection
     {
         return $aggregates->filter(fn (CashflowAggregate $aggregate): bool => $aggregate->transaction->isExpenseSide());
+    }
+
+    /**
+     * @param  Collection<int, CashflowAggregate>  $expense
+     */
+    private function uncategorizedTotal(Collection $expense): int
+    {
+        return -CashflowAggregate::total($expense->filter(fn (CashflowAggregate $aggregate): bool => $aggregate->transaction->category_id === null));
     }
 
     /**

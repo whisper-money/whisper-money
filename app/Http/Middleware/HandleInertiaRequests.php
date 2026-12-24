@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\AccountType;
 use App\Enums\BankingProvider;
+use App\Features\AiConnectorNotice;
 use App\Features\Forecast;
 use App\Http\Controllers\OnboardingImportLinkController;
 use App\Models\BankingConnection;
@@ -34,8 +35,12 @@ class HandleInertiaRequests extends Middleware
     /** Enough for the banner to name every bank in practice, bounded on every response. */
     private const BANK_CONNECTION_ISSUES_LIMIT = 10;
 
-    /** The Pennant flags shared with every page as `features`. */
-    private const SHARED_FEATURES = [Forecast::class];
+    /**
+     * The Pennant flags read together on every page. All but AiConnectorNotice
+     * are shared as `features`; that one is only here so that the dashboard,
+     * which asks for it later, finds it loaded instead of querying again.
+     */
+    private const PRELOADED_FEATURES = [Forecast::class, AiConnectorNotice::class];
 
     public function __construct(
         private CurrencyOptions $currencyOptions,
@@ -81,7 +86,7 @@ class HandleInertiaRequests extends Middleware
         // Every flag the pages read, in one lookup before the controller runs,
         // so a new flag costs no query of its own.
         if ($user !== null) {
-            Feature::for($user)->loadMissing(self::SHARED_FEATURES);
+            Feature::for($user)->loadMissing(self::PRELOADED_FEATURES);
         }
 
         return [
@@ -508,7 +513,7 @@ class HandleInertiaRequests extends Middleware
             ];
         }
 
-        $flags = Feature::for($user)->values(self::SHARED_FEATURES);
+        $flags = Feature::for($user)->values(self::PRELOADED_FEATURES);
 
         return [
             'cashflow' => true,

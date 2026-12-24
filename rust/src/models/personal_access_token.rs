@@ -1,6 +1,7 @@
 //! Sanctum's `personal_access_tokens`: `Laravel\Sanctum\PersonalAccessToken`, with the app's
 //! prefixed plaintext (`App\Models\Concerns\HasPrefixedApiTokens`).
 
+use laravel::db::Condition;
 use laravel::model::{create, model, update};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
@@ -32,6 +33,12 @@ pub struct PersonalAccessToken {
 }
 
 impl PersonalAccessToken {
+    /// The tokens issued to the user, expired ones included: `$user->tokens()`.
+    #[must_use]
+    pub fn held_by(user: &User) -> Condition {
+        Self::tokenable_id.eq(user.id) & Self::tokenable_type.eq(USER_MORPH_CLASS)
+    }
+
     /// `HasPrefixedApiTokens::createToken`: issues a token `<prefix><40 random chars><crc32b>`
     /// and stores its hash. Returns the row and the plaintext, which is never readable again.
     ///

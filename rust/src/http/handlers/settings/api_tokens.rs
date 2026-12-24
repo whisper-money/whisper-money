@@ -19,7 +19,6 @@ const SCREEN: Screen = Screen {
     surface: AccessTokenType::Api,
     flash_key: "api_token",
     path: "/settings/api",
-    lists_wildcard: false,
 };
 
 /// `StoreApiTokenRequest`: a name, the access (`read` or `read_write`), the current password and

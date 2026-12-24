@@ -1,7 +1,10 @@
-//! The dashboard page (`DashboardController`), "Hide" on its setup card
+//! The dashboard page (`DashboardController`), its AI Connector notice's status and dismissal
+//! (`AiConnectorNoticeController`), "Hide" on its setup card
 //! (`DashboardSetupDismissalController`), and `App\Http\Controllers\Api\DashboardAnalyticsController`
 //! under `/api/dashboard`: the net worth, the balance evolutions and the spending figures.
 
+pub mod ai_connector_dismissal;
+pub mod ai_connector_status;
 pub mod balance_evolution;
 mod form;
 pub mod management;

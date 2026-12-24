@@ -4595,6 +4595,19 @@
             "rust_ref": "rust/src/events.rs"
         },
         {
+            "id": "feature:App\\Features\\AiConnectorNotice",
+            "kind": "feature",
+            "source": "app/Features/AiConnectorNotice.php",
+            "signature": {
+                "resolve": [
+                    "?App\\Models\\User $user"
+                ],
+                "returns": "bool"
+            },
+            "rust_status": "done",
+            "rust_ref": "rust/src/features.rs"
+        },
+        {
             "id": "feature:App\\Features\\Forecast",
             "kind": "feature",
             "source": "app/Features/Forecast.php",
@@ -15581,6 +15594,30 @@
             "rust_ref": "rust/src/http/handlers/dashboard/show.rs"
         },
         {
+            "id": "route:GET /dashboard/ai-connector/status",
+            "kind": "route",
+            "source": "app/Http/Controllers/AiConnectorNoticeController.php",
+            "signature": {
+                "methods": [
+                    "GET"
+                ],
+                "uri": "/dashboard/ai-connector/status",
+                "domain": null,
+                "name": "dashboard.ai-connector.status",
+                "action": "App\\Http\\Controllers\\AiConnectorNoticeController@status",
+                "middleware": [
+                    "web",
+                    "auth",
+                    "verified",
+                    "onboarded",
+                    "subscribed"
+                ],
+                "vendor": null
+            },
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/ai_connector_status.rs"
+        },
+        {
             "id": "route:GET /dashboards/{dashboard}/widgets/data",
             "kind": "route",
             "source": "app/Http/Controllers/Widgets/WidgetDataController.php",
@@ -19480,6 +19517,31 @@
             },
             "rust_status": "done",
             "rust_ref": "rust/src/http/handlers/budgets.rs"
+        },
+        {
+            "id": "route:POST /dashboard/ai-connector/dismiss",
+            "kind": "route",
+            "source": "app/Http/Controllers/AiConnectorNoticeController.php",
+            "signature": {
+                "methods": [
+                    "POST"
+                ],
+                "uri": "/dashboard/ai-connector/dismiss",
+                "domain": null,
+                "name": "dashboard.ai-connector.dismiss",
+                "action": "App\\Http\\Controllers\\AiConnectorNoticeController@dismiss",
+                "middleware": [
+                    "web",
+                    "auth",
+                    "verified",
+                    "onboarded",
+                    "subscribed",
+                    "block-shared"
+                ],
+                "vendor": null
+            },
+            "rust_status": "done",
+            "rust_ref": "rust/src/http/handlers/dashboard/ai_connector_dismissal.rs"
         },
         {
             "id": "route:POST /dashboard/setup/dismiss",
