@@ -1,3 +1,4 @@
+import { AiConnectorNotice } from '@/components/dashboard/ai-connector-notice/ai-connector-notice';
 import { firstDashboardDescription } from '@/components/dashboard/first-dashboard/first-dashboard-copy';
 import { firstDashboardReplacements } from '@/components/dashboard/first-dashboard/first-dashboard-replacements';
 import { EstimatesSwapCard } from '@/components/dashboard/first-dashboard/lazy-cards';
@@ -201,6 +202,13 @@ export function CustomDashboardsView({
                             />
                         )
                     )}
+                    {!firstState &&
+                        !data.setupChecklist &&
+                        data.aiConnectorNotice && (
+                            <AiConnectorNotice
+                                notice={data.aiConnectorNotice}
+                            />
+                        )}
                     <DashboardLayoutView
                         layout={SYSTEM_DASHBOARD_LAYOUT}
                         data={data}
