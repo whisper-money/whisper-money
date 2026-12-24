@@ -8,8 +8,8 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Enable Banking's API answered over HTTP, for the browser tests: the app's own provider runs
- * against it, PHP's or Rust's, so the full UI → authorize → callback → mapping → sync flow works
+ * Enable Banking's API answered over HTTP, for the tests: the app's own provider runs against
+ * it, PHP's or Rust's, so the full UI → authorize → callback → mapping → sync flow works
  * in CI without the live sandbox.
  *
  * The bank's login is {@see BANK_PAGE}, a page of ours that loads without a network. A test that

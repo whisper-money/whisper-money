@@ -933,6 +933,7 @@ test('callback matches the pending reconnect by institution when multiple reconn
     $response = $this->actingAs($user)->get('/open-banking/callback?code=test-code');
 
     $response->assertRedirect(route('settings.connections.index'));
+    Http::assertSentCount(1);
 
     expect($bbvaConnection->refresh()->status)->toBe(BankingConnectionStatus::Active);
     expect($bbvaConnection->session_id)->toBe('new-bbva-session');
@@ -1670,7 +1671,11 @@ test('a same-bank sibling the new session does not cover is left untouched', fun
 
     fakeSharedSession([['uid' => 'new-uid-1', 'iban' => 'ES0000000000000000000001']]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    // An authorization code is spent by its first exchange.
+    Http::assertSentCount(1);
 
     expect($sibling->refresh()->session_id)->toBe('other-session');
     expect($siblingAccount->refresh()->external_account_id)->toBe('old-uid-'.$sibling->id);
@@ -1694,7 +1699,10 @@ test('a sibling only partly covered by the new session is left untouched', funct
         ['uid' => 'new-uid-2', 'iban' => 'ES0000000000000000000002'],
     ]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    Http::assertSentCount(1);
 
     expect($sibling->refresh()->session_id)->toBe('other-session');
     expect($coveredAccount->refresh()->external_account_id)->toBe('old-uid-'.$sibling->id);
@@ -1719,7 +1727,10 @@ test('a connection to a different bank is never repointed even when an iban matc
         ['uid' => 'new-uid-2', 'iban' => 'ES0000000000000000000002'],
     ]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    Http::assertSentCount(1);
 
     expect($otherBank->refresh()->session_id)->toBe('other-session');
     expect($otherAccount->refresh()->external_account_id)->toBe('old-uid-'.$otherBank->id);
@@ -1738,7 +1749,10 @@ test('another user\'s connection to the same bank is never repointed', function 
         ['uid' => 'new-uid-2', 'iban' => 'ES0000000000000000000002'],
     ]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    Http::assertSentCount(1);
 
     expect($strangerConnection->refresh()->session_id)->toBe('stranger-session');
 });
@@ -1758,7 +1772,10 @@ test('a sibling without stored ibans is never repointed by position', function (
         ['uid' => 'new-uid-2', 'iban' => 'ES0000000000000000000002'],
     ]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    Http::assertSentCount(1);
 
     $sibling->refresh();
     expect($sibling->session_id)->toBe('revoked-session');
@@ -1807,7 +1824,10 @@ test('the reconnecting connection never takes a sibling\'s uid by position', fun
         ['uid' => 'own-uid', 'iban' => 'ES0000000000000000000001'],
     ]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    Http::assertSentCount(1);
 
     expect($siblingAccount->refresh()->external_account_id)->toBe('sibling-uid');
     expect($legacyAccount->refresh()->external_account_id)->toBe('own-uid');
@@ -1827,7 +1847,10 @@ test('an iban the session lists twice is no evidence for repointing a sibling', 
         ['uid' => 'new-uid-usd', 'iban' => 'ES0000000000000000000002'],
     ]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    Http::assertSentCount(1);
 
     expect($sibling->refresh()->session_id)->toBe('other-session');
     expect($siblingAccount->refresh()->external_account_id)->toBe('old-uid-'.$sibling->id);

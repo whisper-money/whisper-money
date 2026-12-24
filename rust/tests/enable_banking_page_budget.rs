@@ -231,7 +231,9 @@ async fn a_marker_over_history_the_account_holds_is_dropped(app: Application) ->
     let windows = windows(&bank);
     assert_eq!(windows.len(), PAGES_PER_RUN);
     assert_eq!(windows[0].1, "2026-08-21");
-    assert!(dates_of(&account).await?.contains(&"2026-08-21".to_owned()));
+    let dates = dates_of(&account).await?;
+    assert_eq!(dates.len(), PAGES_PER_RUN + 1, "every page's transaction is stored");
+    assert_eq!(dates.last().map(String::as_str), Some("2026-08-21"));
     let marker = Account::find(account.id)
         .await?
         .expect("the account")

@@ -338,7 +338,10 @@ async fn the_api_error_log_keeps_the_endpoint_shape_but_not_the_bank_identifiers
     let logged = logs.at(Level::WARN);
     assert_eq!(logged.len(), 1, "{logged:?}");
     assert_eq!(logged[0].field("path"), Some("/accounts/{id}/balances"));
-    assert!(!format!("{logged:?}").contains("ext-secret-123"), "{logged:?}");
+    for level in [Level::ERROR, Level::WARN, Level::INFO] {
+        let logged = logs.at(level);
+        assert!(!format!("{logged:?}").contains("ext-secret-123"), "{logged:?}");
+    }
 
     Ok(())
 }

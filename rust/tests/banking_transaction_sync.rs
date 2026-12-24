@@ -773,6 +773,7 @@ async fn sync_checks_for_duplicates_once_per_run_whatever_the_batch_size(_app: A
     let lookups: Vec<String> = queries
         .take()
         .into_iter()
+        .map(|sql| sql.to_lowercase())
         .filter(|sql| {
             let probes = sql
                 .split_once(" where ")
