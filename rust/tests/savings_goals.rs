@@ -29,11 +29,16 @@ async fn goal(user: &User, target_amount: i64, initial_amount: i64) -> laravel::
 
 /// A transaction of `amount` on `account`, tagged with the goal's label.
 async fn tagged(goal: &SavingsGoal, account: &Account, amount: i64) -> laravel::Result<Transaction> {
+    tagged_on(goal, account, amount, laravel::time::today()).await
+}
+
+async fn tagged_on(goal: &SavingsGoal, account: &Account, amount: i64, day: Date) -> laravel::Result<Transaction> {
     let transaction = create!(Transaction::factory() {
         user_id: account.user_id,
         account_id: account.id,
         currency_code: "EUR",
         amount,
+        transaction_date: day,
     })
     .await?;
     transaction.attach_labels(goal.label_id).await?;
@@ -506,23 +511,8 @@ async fn stats(goal: &SavingsGoal) -> laravel::Result<monthly::Monthly> {
 }
 
 /// A transfer into a savings account tagged with the goal's label: it counts as it stands.
-async fn contribution(goal: &SavingsGoal, amount: i64, day: Date) -> laravel::Result<()> {
-    let account = create!(Account::factory() {
-        user_id: goal.user_id,
-        r#type: AccountType::Savings,
-        currency_code: "EUR",
-    })
-    .await?;
-    let transaction = create!(Transaction::factory() {
-        user_id: goal.user_id,
-        account_id: account.id,
-        currency_code: "EUR",
-        amount,
-        transaction_date: day,
-    })
-    .await?;
-
-    transaction.attach_labels(goal.label_id).await
+async fn contribution(user: &User, goal: &SavingsGoal, amount: i64, day: Date) -> laravel::Result<Transaction> {
+    tagged_on(goal, &account(user, AccountType::Savings).await?, amount, day).await
 }
 
 async fn income(user: &User, amount: i64, day: Date) -> laravel::Result<()> {
@@ -596,8 +586,9 @@ async fn monthly_goal_recalculates_a_closed_month_when_a_transaction_arrives_lat
     app: Application,
 ) -> laravel::Result<()> {
     app.travel_to("2026-09-10T00:00:00Z".parse::<Timestamp>()?);
-    let goal = thirty_thousand_a_month(&mut savings_user().await?).await?;
-    contribution(&goal, 10_000, date(2026, 9, 3)).await?;
+    let mut user = savings_user().await?;
+    let goal = thirty_thousand_a_month(&mut user).await?;
+    contribution(&user, &goal, 10_000, date(2026, 9, 3)).await?;
     generate_months(&app, "2026-10-01T00:00:00Z").await?;
     assert_eq!(
         month_of(&stats(&goal).await?, "2026-09").status,
@@ -605,7 +596,7 @@ async fn monthly_goal_recalculates_a_closed_month_when_a_transaction_arrives_lat
     );
 
     // A bank sync on 3 October brings in a transfer dated 29 September.
-    contribution(&goal, 20_000, date(2026, 9, 29)).await?;
+    contribution(&user, &goal, 20_000, date(2026, 9, 29)).await?;
 
     let september = month_of(&stats(&goal).await?, "2026-09");
     assert_eq!(september.saved, 30_000);
@@ -654,14 +645,15 @@ async fn monthly_goal_created_in_the_last_days_of_a_month_gets_that_month_as_a_p
     app: Application,
 ) -> laravel::Result<()> {
     app.travel_to("2026-09-27T00:00:00Z".parse::<Timestamp>()?);
-    let goal = thirty_thousand_a_month(&mut savings_user().await?).await?;
-    contribution(&goal, 5_000, date(2026, 9, 28)).await?;
+    let mut user = savings_user().await?;
+    let goal = thirty_thousand_a_month(&mut user).await?;
+    contribution(&user, &goal, 5_000, date(2026, 9, 28)).await?;
 
     // The month in progress is partial from the start: saved, no verdict.
     let current = stats(&goal).await?.current.expect("a month in progress").entry;
     assert_eq!(current.status, SavingsGoalMonthStatus::Partial);
 
-    contribution(&goal, 30_000, date(2026, 10, 5)).await?;
+    contribution(&user, &goal, 30_000, date(2026, 10, 5)).await?;
     generate_months(&app, "2026-11-02T00:00:00Z").await?;
 
     let stats = stats(&goal).await?;

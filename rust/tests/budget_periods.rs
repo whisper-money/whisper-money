@@ -18,8 +18,21 @@ fn at(app: &Application, today: &str) {
 }
 
 async fn budget(period_type: BudgetPeriodType, start_day: i32, rollover_type: RolloverType) -> laravel::Result<Budget> {
-    let user = User::factory().onboarded().create().await?;
+    budget_of(
+        &User::factory().onboarded().create().await?,
+        period_type,
+        start_day,
+        rollover_type,
+    )
+    .await
+}
 
+async fn budget_of(
+    user: &User,
+    period_type: BudgetPeriodType,
+    start_day: i32,
+    rollover_type: RolloverType,
+) -> laravel::Result<Budget> {
     create!(Budget::factory() {
         user_id: user.id,
         period_type,
@@ -451,17 +464,11 @@ fn moment(app: &Application, instant: &str) {
     app.travel_to(instant.parse::<Timestamp>().unwrap());
 }
 
-/// A monthly budget of 10,000 a month that carries over, of an owner in `timezone`.
+/// A monthly budget that carries over, of an owner in `timezone`.
 async fn budget_in(timezone: Option<&str>) -> laravel::Result<Budget> {
     let user = create!(User::factory().onboarded() { timezone }).await?;
 
-    create!(Budget::factory() {
-        user_id: user.id,
-        period_type: BudgetPeriodType::Monthly,
-        period_start_day: Some(1),
-        rollover_type: RolloverType::CarryOver,
-    })
-    .await
+    budget_of(&user, BudgetPeriodType::Monthly, 1, RolloverType::CarryOver).await
 }
 
 async fn october_and_november_budget(timezone: Option<&str>) -> laravel::Result<Budget> {

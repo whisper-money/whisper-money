@@ -109,6 +109,7 @@ async fn the_commands_that_close_periods_run_hourly_with_a_lock_that_expires_wit
     app.command("schedule:run").await;
 
     // Locks are written outside the test's transaction, so they are read and cleared outside it too.
+    // The table goes unquoted to get past the refusal above.
     let connection = laravel::db::default_connection()?.outside_transaction();
     let expirations: Vec<i64> = connection.table("cache_locks").pluck("expiration").await?;
     connection.query("delete from cache_locks").delete().await?;
