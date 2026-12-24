@@ -239,6 +239,16 @@
         "reason": "ported to cargo test",
         "rust_port": "evaluator_awards_nothing_on_half_a_window_of_history"
     },
+    "tests/Feature/Achievements/AchievementRaceTest.php::it leaves the medal to the request that got there first": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_leaves_the_medal_to_the_request_that_got_there_first"
+    },
+    "tests/Feature/Achievements/AchievementRaceTest.php::it still announces the medal the other request did not take": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_still_announces_the_medal_the_other_request_did_not_take"
+    },
     "tests/Feature/Achievements/AchievementSweepTest.php::it announces a backfill once instead of medal by medal": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -278,6 +288,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "sweep_reads_a_foreign_currency_reader_from_the_first_month_a_rate_can_exist"
+    },
+    "tests/Feature/Achievements/AchievementSweepTest.php::it reads the rates afresh for every reader instead of hoarding them for the run": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "sweep_reads_the_rates_afresh_for_every_reader"
     },
     "tests/Feature/Achievements/AchievementSweepTest.php::it records a medal once, however many times the sweep runs": {
         "class": "in-process",
@@ -538,6 +553,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "never_reuses_a_user_owned_rule_even_for_the_same_category"
+    },
+    "tests/Feature/Ai/AiRuleLearnerTest.php::it resolves a fresh instance per container lookup so the memoized corpus cannot leak or go stale": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "each_request_loads_the_descriptions_again"
     },
     "tests/Feature/Ai/ApplyRuleSuggestionsTest.php::it creates a proposed new category before applying the rule": {
         "class": "in-process",
@@ -1219,6 +1239,21 @@
         "reason": "ported to cargo test",
         "rust_port": "a_page_of_budgets_takes_the_same_queries_however_many_it_holds"
     },
+    "tests/Feature/Api/V1/CrossCuttingTest.php::CORS > it answers a preflight from any origin on the public API, without credentials": {
+        "class": "in-process",
+        "reason": "answered before any route is matched, so a run against Rust proves nothing",
+        "rust_port": "a_preflight_is_a_no_content_exposing_the_headers_as_configured"
+    },
+    "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers a wrong method with the JSON error shape": {
+        "class": "in-process",
+        "reason": "answered before any route is matched, so a run against Rust proves nothing",
+        "rust_port": "another_method_lists_the_allowed_ones_as_symfony_does"
+    },
+    "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers an unknown endpoint with the JSON error shape, even without an Accept header": {
+        "class": "in-process",
+        "reason": "answered before any route is matched, so a run against Rust proves nothing",
+        "rust_port": "an_unknown_endpoint_answers_the_json_error_shape"
+    },
     "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it hides the internals of a server error": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -1288,6 +1323,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_page_of_goals_takes_the_same_queries_however_many_it_holds"
+    },
+    "tests/Feature/Api/V1/TransactionsTest.php::labels > it checks the labels against the space and for archived ones in one query each, however many are sent": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "labels_are_checked_in_one_query_each_however_many_are_sent"
     },
     "tests/Feature/Api/V1/TransactionsTest.php::labels > it replaces the labels of an imported transaction and reassigns its budgets silently": {
         "class": "in-process",
@@ -1691,7 +1731,8 @@
     },
     "tests/Feature/BlackFriday2026CampaignTest.php::it has a translation for every line of the email, its offer and its subject": {
         "class": "in-process",
-        "reason": "checks the Blade view and lang/*.json, which both backends share; the Rust views are held to PHP's rendering in every language by update_mails_render_as_php_renders_them"
+        "reason": "ported to cargo test for the subjects; the lines are held to PHP's rendering in every language by update_mails_render_as_php_renders_them",
+        "rust_port": "updates::every_campaign_subject_is_translated"
     },
     "tests/Feature/BlackFriday2026CampaignTest.php::it is scheduled once, at 09:00 Madrid on its own day of 2026": {
         "class": "in-process",
@@ -2462,6 +2503,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "maintenance::has_nothing_to_do_on_an_empty_database"
+    },
+    "tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php::it relies on a column that cannot be null": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "it_relies_on_a_currency_column_that_cannot_be_null"
     },
     "tests/Feature/Console/BankHealthCommandTest.php::a bank that connects for others is not broken for the users it rejected": {
         "class": "in-process",
@@ -4103,10 +4149,20 @@
         "reason": "ported to cargo test",
         "rust_port": "falls_back_to_previous_historical_date_when_requested_release_is_missing"
     },
+    "tests/Feature/CurrencyConversionServiceTest.php::memoizes rates in-request when the cache write deadlocks": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "memoizes_rates_in_request_when_the_cache_write_deadlocks"
+    },
     "tests/Feature/CurrencyConversionServiceTest.php::returns quantity when source equals target": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "returns_quantity_when_source_equals_target"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::returns the fetched rates when the cache write deadlocks (regression for PHP-LARAVEL-J)": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "returns_the_fetched_rates_when_the_cache_write_deadlocks"
     },
     "tests/Feature/CurrencyConversionServiceTest.php::returns zero when source currency not found": {
         "class": "in-process",
@@ -4117,6 +4173,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "still_looks_up_the_first_release_day_itself"
+    },
+    "tests/Feature/CurrencyConversionServiceTest.php::the cache write guard does not swallow a broken cache read": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_cache_write_guard_does_not_swallow_a_broken_cache_read"
     },
     "tests/Feature/CurrencyConversionServiceTest.php::uses fallback URL when primary fails": {
         "class": "in-process",
@@ -4232,6 +4293,16 @@
         "class": "in-process",
         "reason": "covered by another test: 25 fixture cases run with a null webhook (enabled, posting): requests sent must equal PHP's, which are none to Discord",
         "covered_by": "daily_stats::the_daily_report_matches_php_over_random_days"
+    },
+    "tests/Feature/DiscordWebhookTest.php::omits empty content and embeds from the payload": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_discord_webhook_omits_empty_embeds_from_the_payload"
+    },
+    "tests/Feature/DiscordWebhookTest.php::posts content and embeds to the webhook url": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_discord_webhook_posts_content_and_embeds"
     },
     "tests/Feature/DocumentationTreeTest.php::it flattens nested pages in reading order, so neighbours are neighbours": {
         "class": "in-process",
@@ -5073,6 +5144,11 @@
         "reason": "ported to cargo test",
         "rust_port": "forecast_lines_take_one_override_and_one_version_per_date"
     },
+    "tests/Feature/Forecast/ForecastModelsTest.php::it defaults the forecast email preference to on": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_forecast_email_preference_defaults_to_on"
+    },
     "tests/Feature/Forecast/ForecastModelsTest.php::it keeps a forecast line's account on the same user": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -5188,6 +5264,11 @@
         "reason": "covered by another test: compares every transfer estimate with PHP's: 13 months between the same two accounts, the current one at 0 with what already moved, the rest at the median (json 13, 14)",
         "covered_by": "forecast_plans_match_the_ones_php_builds"
     },
+    "tests/Feature/Forecast/ForecastRealCaseScenarioTest.php::it projects the salary every month on the 27th, whatever its description, payer or the July extra": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "salary_scenario_projects_no_income_where_the_salary_is_moved_to"
+    },
     "tests/Feature/Forecast/ForecastRecurringChargesTest.php::it clears past drops and kept charges when the user starts over": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -5258,6 +5339,11 @@
         "reason": "ported to cargo test",
         "rust_port": "it_forgets_the_count_once_the_review_is_answered"
     },
+    "tests/Feature/Forecast/ForecastReviewTest.php::the count of new suggestions > it is worked out again in the weekly refresh": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_count_of_new_suggestions_is_worked_out_again_in_the_weekly_refresh"
+    },
     "tests/Feature/Forecast/ForecastReviewTest.php::the review data > it lists only the accounts the forecast includes": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -5313,10 +5399,25 @@
         "reason": "ported to cargo test",
         "rust_port": "the_uncategorized_notice_says_how_many_transactions_have_no_category_and_how_much_a_month_above_20_percent"
     },
+    "tests/Feature/Forecast/ForecastReviewTest.php::with the Forecast flag off > it does not count suggestions in the weekly refresh": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "suggestions_are_not_counted_in_the_weekly_refresh_with_the_flag_off"
+    },
+    "tests/Feature/Forecast/ForecastSalaryScenarioTest.php::it leaves the one-off July payment out, since its median is nothing": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "salary_scenario_projects_the_salary_every_month_whatever_its_description_and_payer"
+    },
     "tests/Feature/Forecast/ForecastSalaryScenarioTest.php::it projects the salary every month around the 27th at the median of the last three months": {
         "class": "in-process",
         "reason": "covered by another test: input.estimates and items must equal PHP's: salary median, day 27, Income kind, one per month",
         "covered_by": "forecast_plans_match_the_ones_php_builds"
+    },
+    "tests/Feature/Forecast/ForecastSalaryScenarioTest.php::it spreads the groceries over the days they are bought and lets the balance grow": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "salary_scenario_spreads_the_groceries_and_lets_the_balance_grow"
     },
     "tests/Feature/Forecast/ForecastSnapshotServiceTest.php::it freezes one snapshot per space the owner holds accounts in": {
         "class": "in-process",
@@ -6649,6 +6750,11 @@
         "class": "in-process",
         "reason": "covered by another test: Outage mail HTML and text equal PHP's, which has no connections link",
         "covered_by": "bank_notices::the_mails_render_as_php_renders_them"
+    },
+    "tests/Feature/MailSenderTest.php::default sender is used for active non-drip mailables": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_default_sender_is_used_for_the_mails_that_are_not_drips"
     },
     "tests/Feature/MailSenderTest.php::update email translates its subject and leaves untranslated ones verbatim": {
         "class": "in-process",
@@ -8593,6 +8699,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "newsletters::admin_delivery::a_newsletter_still_going_out_has_stats_with_no_open_rate_before_anything_is_sent"
+    },
+    "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a refusal from the service on schedule becomes a field error": {
+        "class": "in-process",
+        "reason": "ported to cargo test on the function the handler gives the service's refusal to: over HTTP, the request's own check refuses a past time first",
+        "rust_port": "http::handlers::admin::newsletter_delivery::tests::a_refusal_from_the_service_on_schedule_becomes_a_field_error"
     },
     "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a schedule is read as Madrid time and stored in UTC": {
         "class": "in-process",
@@ -11224,6 +11335,11 @@
         "reason": "ported to cargo test",
         "rust_port": "a_legacy_id_and_secret_token_still_resolves"
     },
+    "tests/Feature/PriceIncreaseEmailsTest.php::it has a Spanish translation for every line of the template and its subject": {
+        "class": "in-process",
+        "reason": "ported to cargo test for the subjects; the lines are held to PHP's rendering in every language by update_mails_render_as_php_renders_them",
+        "rust_port": "updates::every_campaign_subject_is_translated"
+    },
     "tests/Feature/QueueConfigTest.php::a production worker reads the budget backfill queue": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -11892,7 +12008,8 @@
     },
     "tests/Feature/Settings/ApiTokenTest.php::it keeps only the old token when rotating it fails halfway": {
         "class": "in-process",
-        "reason": "makes the delete fail with a PersonalAccessToken::deleting listener registered in the test process, which a remote server never runs"
+        "reason": "ported to cargo test",
+        "rust_port": "keeps_only_the_old_token_when_rotating_it_fails_halfway"
     },
     "tests/Feature/Settings/BudgetNotificationPreferenceTest.php::a settings row created without the budget columns leaves the per-transaction default off": {
         "class": "in-process",
@@ -12088,6 +12205,11 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/accounts.rs",
         "covered_by": "accounts_take_their_owners_current_space"
+    },
+    "tests/Feature/StatsReportCommandsTest.php::a stats report is skipped without hitting any external service when subscriptions are disabled": {
+        "class": "in-process",
+        "reason": "ported to cargo test for the AI cohort report; the daily one and the funnel are held to PHP's by the_daily_report_matches_php_over_random_days and the_stripe_commands_email_test_and_the_funnel_match_php",
+        "rust_port": "it_skips_the_report_when_subscriptions_are_disabled"
     },
     "tests/Feature/StripeSubscriptionStatsCommandTest.php::accounts for quantity in MRR": {
         "class": "in-process",

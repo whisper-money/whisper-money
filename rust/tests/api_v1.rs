@@ -195,7 +195,8 @@ async fn a_preflight_is_a_no_content_exposing_the_headers_as_configured(app: App
         .await
         .assert_status(204)
         .assert_header("access-control-allow-origin", "*")
-        .assert_header("access-control-max-age", "86400");
+        .assert_header("access-control-max-age", "86400")
+        .assert_header_missing("access-control-allow-credentials");
 
     let user = User::factory().create().await?;
     app.get("/api/v1/spaces")

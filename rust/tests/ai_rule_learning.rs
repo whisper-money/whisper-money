@@ -2,6 +2,7 @@
 //! `tests/Feature/Ai/AiRuleLearnerTest.php`, `CategoryOverrideHandlerTest.php` and
 //! `CategorizationOverrideRouteTest.php`.
 
+use crate::support::QueryLog;
 use crate::support::logs::Logs;
 use app::enums::{CategoryCashflowDirection, CategorySource, CategoryType, RuleOrigin};
 use app::models::concerns::SoftDeletes;
@@ -126,6 +127,11 @@ async fn creates_an_ai_owned_rule_at_the_lowest_priority_and_links_the_transacti
     Ok(())
 }
 
+/// How often a learner read the user's descriptions since the last call.
+fn corpus_reads(queries: &QueryLog) -> usize {
+    queries.take().iter().filter(|sql| sql.contains("source_text")).count()
+}
+
 #[laravel::test]
 async fn learns_each_correction_of_a_batch_into_the_one_rule(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -134,6 +140,7 @@ async fn learns_each_correction_of_a_batch_into_the_one_rule(_app: Application) 
     let first = described(&user, &existing, "Netflix subscription").await?;
     let second = described(&user, &existing, "Spotify premium").await?;
 
+    let queries = QueryLog::start();
     let mut learner = RuleLearner::default();
     let first_rule = learner
         .learn_from_correction(&first, Some(target.id))
@@ -144,6 +151,7 @@ async fn learns_each_correction_of_a_batch_into_the_one_rule(_app: Application) 
         .await?
         .expect("a rule");
 
+    assert_eq!(corpus_reads(&queries), 1);
     assert_eq!(second_rule.id, first_rule.id);
     assert_eq!(
         rules_json(second_rule.id).await?["or"].as_array().map(Vec::len),
@@ -791,6 +799,32 @@ async fn it_still_applies_the_correction_when_learning_blows_up(_app: Applicatio
     assert!(rule.is_none());
     assert_eq!(logs.reported().len(), 1, "{:?}", logs.reported());
     assert_eq!(corrections().await?, 0);
+
+    Ok(())
+}
+
+/// PHP's container hands out a new learner each time, so the descriptions one memoized never
+/// reach the next request.
+#[laravel::test]
+async fn each_request_loads_the_descriptions_again(app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().create().await?;
+    let target = expense_category(&user).await?;
+    let existing = expense_category(&user).await?;
+    let queries = QueryLog::start();
+
+    for description in ["Netflix subscription", "Spotify premium"] {
+        let mut transaction = described(&user, &existing, description).await?;
+        update!(transaction {
+            category_source: Some(CategorySource::Ai)
+        })
+        .await?;
+        app.patch(format!("/transactions/{}", transaction.id))
+            .acting_as(&user)
+            .json(json!({ "category_id": target.id }))
+            .await
+            .assert_ok();
+        assert_eq!(corpus_reads(&queries), 1, "{description}");
+    }
 
     Ok(())
 }

@@ -16,7 +16,10 @@ use std::sync::{Arc, Mutex};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use laravel::config::mail::{Mail, MailerConfig};
 use laravel::db;
+use laravel::foundation::ApplicationBuilder;
+use laravel::mail::{Email, SentMessage, Transport};
 use laravel::process::{self, FakeResult, Invocation};
 use ring::rand::SystemRandom;
 use ring::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair};
@@ -45,6 +48,46 @@ impl QueryLog {
             .map(|mut queries| std::mem::take(&mut *queries))
             .unwrap_or_default()
     }
+}
+
+/// Fails every query from now on whose SQL `matches`, as a deadlock or a lost connection would.
+///
+/// # Panics
+///
+/// Panics when the application has no default connection.
+pub fn fail_queries(matches: impl Fn(&str) -> bool + Send + Sync + 'static) {
+    db::default_connection()
+        .expect("a default connection")
+        .before_executing(move |query| {
+            if matches(&query.sql) {
+                return Err(laravel::Error::msg("the database gave up on this query"));
+            }
+
+            Ok(())
+        });
+}
+
+#[derive(Clone)]
+struct RefusingMailer;
+
+impl Transport for RefusingMailer {
+    async fn send(&self, _email: &Email) -> laravel::Result<SentMessage> {
+        Err(laravel::Error::msg("SES said no"))
+    }
+}
+
+/// The application with a mailer that turns every send down.
+pub fn with_a_refusing_mailer(builder: ApplicationBuilder) -> ApplicationBuilder {
+    builder
+        .with_config(|config, _| {
+            let mail = config.section_mut::<Mail>();
+            mail.add_mailer("refusing", MailerConfig::custom("refusing"));
+            mail.default = "refusing".to_owned();
+        })
+        .with_services(|app| {
+            app.mail()
+                .extend("refusing", |_app, _mailer| async move { Ok(RefusingMailer) });
+        })
 }
 
 /// Inserts a scenario's rows as PHP left them. Rates are shared by every user: each scenario

@@ -2,15 +2,23 @@
 
 namespace Tests\Support\Parity\Fakes;
 
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use ReflectionNamedType;
+use ReflectionProperty;
 
 /**
  * What the Rust server recorded in place of a mailable, notification, job or event, as the remote
  * fakes hand it to a test's assertion callbacks: not the PHP object, but its fields (the Rust
- * type's `payload`) as properties, and the mail helpers tests use most.
+ * type's `payload`) as properties, and the mail helpers tests use most. A property the PHP class
+ * declares as a model or a date is read as one, so `$job->account->is($account)` works.
  *
- * A callback that needs the real object (a typed parameter, a method of the class, a model
- * relation) fails: the Rust target can't honour it.
+ * A callback that needs the real object (a typed parameter, a method of the class) fails: the Rust
+ * target can't honour it.
  *
  * @property-read string $class
  */
@@ -22,13 +30,20 @@ final class CapturedRecord
     public function __construct(private readonly array $record) {}
 
     /**
-     * A field of the payload, or else of the record (`to`, `subject`, `queue`…).
+     * A field of the payload, by its name or by Rust's (`purchase_date` for `purchaseDate`), or
+     * else of the record (`to`, `subject`, `queue`…).
      */
     public function __get(string $name): mixed
     {
         $payload = (array) ($this->record['payload'] ?? []);
 
-        return array_key_exists($name, $payload) ? $payload[$name] : $this->record($name);
+        foreach ([$name, Str::snake($name)] as $field) {
+            if (array_key_exists($field, $payload)) {
+                return $this->typed($name, $payload[$field]);
+            }
+        }
+
+        return $this->record($name);
     }
 
     public function __isset(string $name): bool
@@ -93,6 +108,23 @@ final class CapturedRecord
                 array_keys($recipient),
             )),
             default => isset($recipient->email) ? [(string) $recipient->email] : [],
+        };
+    }
+
+    /**
+     * The value as the PHP class declares the property: a model from its attributes, a date from
+     * its text, and anything else as it came.
+     */
+    private function typed(string $property, mixed $value): mixed
+    {
+        $class = (string) $this->record('class');
+        $type = property_exists($class, $property) ? (new ReflectionProperty($class, $property))->getType() : null;
+        $declared = $type instanceof ReflectionNamedType ? $type->getName() : '';
+
+        return match (true) {
+            is_array($value) && is_subclass_of($declared, Model::class) => (new $declared)->newFromBuilder($value, DB::getDefaultConnection()),
+            is_string($value) && is_a($declared, CarbonInterface::class, true) => Date::parse($value),
+            default => $value,
         };
     }
 

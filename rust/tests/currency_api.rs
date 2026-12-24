@@ -1,10 +1,13 @@
 //! `App\Services\CurrencyConversionService`, ported from `tests/Feature/CurrencyConversionServiceTest.php`.
 
+use crate::support::fail_queries;
+use crate::support::logs::Logs;
 use app::services::currency_api::CurrencyApi;
 use laravel::cache;
 use laravel::http::client;
 use laravel::testing::prelude::*;
 use serde_json::json;
+use tracing::Level;
 
 #[laravel::test]
 async fn converts_using_cdn_rates(_app: Application) -> laravel::Result<()> {
@@ -264,4 +267,59 @@ async fn answers_a_code_that_is_not_three_letters_without_any_request(_app: Appl
     http.assert_nothing_sent();
 
     Ok(())
+}
+
+/// The `database` store, whose queries [`fail_queries`] can break.
+fn cached_in_the_database() -> Application {
+    app::testing::configure().with_env("CACHE_STORE", "database").create()
+}
+
+fn deadlock_on_cache_writes() {
+    fail_queries(|sql| sql.starts_with("insert") && sql.contains("`cache`"));
+}
+
+#[laravel::test(app = cached_in_the_database)]
+async fn returns_the_fetched_rates_when_the_cache_write_deadlocks(_app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with(
+        "cdn.jsdelivr.net/*currencies/eur*",
+        json!({ "eur": { "btc": 0.000_015 } }),
+    );
+    deadlock_on_cache_writes();
+    let logs = Logs::capture();
+
+    let rates = CurrencyApi::default().rates_for("EUR", "2026-01-15").await?.clone();
+
+    assert_eq!(serde_json::Value::Object(rates), json!({ "btc": 0.000_015 }));
+    let warnings = logs.at(Level::WARN);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(warnings[0].field("message"), Some("Currency rate cache write failed"));
+    assert_eq!(warnings[0].field("key"), Some("currency-rates:eur:2026-01-15"));
+
+    Ok(())
+}
+
+#[laravel::test(app = cached_in_the_database)]
+async fn memoizes_rates_in_request_when_the_cache_write_deadlocks(_app: Application) -> laravel::Result<()> {
+    let http = client::fake().with(
+        "cdn.jsdelivr.net/*currencies/eur*",
+        json!({ "eur": { "btc": 0.000_015 } }),
+    );
+    deadlock_on_cache_writes();
+    let mut api = CurrencyApi::default();
+
+    api.rates_for("EUR", "2026-01-15").await?;
+    api.rates_for("EUR", "2026-01-15").await?;
+
+    http.assert_sent_count(1);
+
+    Ok(())
+}
+
+#[laravel::test(app = cached_in_the_database)]
+async fn the_cache_write_guard_does_not_swallow_a_broken_cache_read(_app: Application) {
+    let http = client::fake();
+    fail_queries(|sql| sql.starts_with("select") && sql.contains("`cache`"));
+
+    assert!(CurrencyApi::default().rates_for("EUR", "2026-01-15").await.is_err());
+    http.assert_nothing_sent();
 }

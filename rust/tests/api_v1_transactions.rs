@@ -1,6 +1,7 @@
 //! `/api/v1/transactions`: what the PHP suite (`tests/Feature/Api/V1/TransactionsTest.php`) can't
 //! check against this app, such as the job a write queues, and the filters' edges.
 
+use crate::support::QueryLog;
 use app::jobs::ReassignTransactionsToBudgets;
 use app::models::{Account, Label, PersonalAccessToken, Transaction, User};
 use laravel::model::create;
@@ -387,6 +388,37 @@ async fn a_new_transaction_stores_its_date_as_mysql_reads_it(app: Application) -
         .assert_created()
         .assert_json_path("data.transaction_date", json!("2026-03-04"));
     create("March 4, 2026").await.assert_status(500);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn labels_are_checked_in_one_query_each_however_many_are_sent(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let mut labels = Vec::new();
+    for _ in 0..30 {
+        labels.push(create!(Label::factory() { user_id: user.id }).await?.id);
+    }
+    let bearer = writer(&user).await?;
+    let queries = QueryLog::start();
+
+    for sent in [&labels[..], &labels[..1]] {
+        let transaction = create!(Transaction::factory() { user_id: user.id, account_id: account.id }).await?;
+        queries.take();
+        app.put(format!("/api/v1/transactions/{}/labels", transaction.id))
+            .header("authorization", &bearer)
+            .json(json!({ "label_ids": sent }))
+            .await
+            .assert_ok();
+
+        let lookups: Vec<String> = queries
+            .take()
+            .into_iter()
+            .filter(|sql| sql.contains("from `labels` where"))
+            .collect();
+        assert_eq!(lookups.len(), 2, "{} labels: {lookups:#?}", sent.len());
+    }
 
     Ok(())
 }

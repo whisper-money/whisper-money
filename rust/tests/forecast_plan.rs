@@ -22,6 +22,7 @@ use laravel::model::{create, update};
 use laravel::numeric::Decimal;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 
 fn day(text: &str) -> Date {
@@ -1800,6 +1801,202 @@ async fn forecast_accounts_include_and_offer_the_accounts_by_position_then_by_na
 
     assert_eq!(covered, expected);
     assert_eq!(offered, expected);
+
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------------------------
+// ForecastSalaryScenarioTest
+// ---------------------------------------------------------------------------------------------
+
+struct SalaryScenario {
+    user: User,
+    account: Account,
+    salary: Category,
+    groceries: Category,
+    plan: ForecastPlan,
+}
+
+/// The account the first version of the forecast got wrong: a salary whose description and payer
+/// change from one payment to the next, paid between the 22nd and the 29th; an extra payment one
+/// July in another category; and groceries spread over the month.
+async fn salary_scenario(app: &Application) -> laravel::Result<SalaryScenario> {
+    app.travel_to("2026-10-10T12:00:00Z".parse::<Timestamp>()?);
+    let user = user_in_eur().await?;
+    let account = checking(&user).await?;
+    balance_on(&account, "2026-10-09", 120_000).await?;
+    let salary = named_income_category(&user, "Salary").await?;
+    let bonus = named_income_category(&user, "Phantom Shares").await?;
+    let groceries = named_expense_category(&user, "Groceries").await?;
+
+    for (on, amount, description, payer, category) in [
+        ("2026-04-24", 284_000, "NOMINA ABRIL ACME SL", Some("ACME SL"), &salary),
+        (
+            "2026-05-28",
+            286_500,
+            "TRANSF. ACME SPAIN S.L. SALARIO",
+            Some("ACME SPAIN S.L."),
+            &salary,
+        ),
+        ("2026-06-26", 285_000, "ABONO NOMINA 06/26", None, &salary),
+        ("2026-07-29", 290_000, "NOMINA JULIO", Some("ACME SPAIN SL"), &salary),
+        (
+            "2026-08-27",
+            287_000,
+            "TRANSFERENCIA DE ACME SL CONCEPTO NOMINA 08",
+            Some("ACME"),
+            &salary,
+        ),
+        (
+            "2026-09-22",
+            286_000,
+            "ABONO NÓMINA SEPTIEMBRE",
+            Some("Acme Spain, S.L."),
+            &salary,
+        ),
+        (
+            "2026-07-15",
+            600_000,
+            "PHANTOM SHARES PAYOUT",
+            Some("ACME HOLDING"),
+            &bonus,
+        ),
+    ] {
+        let mut payment = charge(&account, on, amount, description, Some(category)).await?;
+        update!(payment {
+            debtor_name: payer.map(str::to_owned),
+            creditor_name: Some("JANE DOE".to_owned())
+        })
+        .await?;
+    }
+    for month in ["2026-07", "2026-08", "2026-09", "2026-10"] {
+        for (on, amount) in [
+            ("03", -6200),
+            ("09", -4800),
+            ("16", -7100),
+            ("23", -5300),
+            ("30", -3900),
+        ] {
+            let date = format!("{month}-{on}");
+            if date.as_str() < "2026-10-10" {
+                charge(&account, &date, amount, &format!("MERCADONA {on}"), Some(&groceries)).await?;
+            }
+        }
+    }
+    let plan = plan::build(&user, space_of(&user), None, 12, day("2026-10-10")).await?;
+
+    Ok(SalaryScenario {
+        user,
+        account,
+        salary,
+        groceries,
+        plan,
+    })
+}
+
+#[laravel::test]
+async fn salary_scenario_projects_the_salary_every_month_whatever_its_description_and_payer(
+    app: Application,
+) -> laravel::Result<()> {
+    let scenario = salary_scenario(&app).await?;
+
+    // The July payment, whose median is nothing, isn't among the incomes either.
+    let incomes: Vec<&CategoryEstimate> = scenario
+        .plan
+        .category_estimates
+        .iter()
+        .filter(|estimate| estimate.is_income())
+        .collect();
+    assert!(scenario.plan.items.is_empty());
+    assert_eq!(incomes.len(), 12);
+    for estimate in incomes {
+        assert_eq!(estimate.account_id, scenario.account.id);
+        assert_eq!(estimate.category_id, Some(scenario.salary.id));
+        assert_eq!(
+            (estimate.amount, estimate.day),
+            (287_000, Some(27)),
+            "{}",
+            estimate.month
+        );
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn salary_scenario_spreads_the_groceries_and_lets_the_balance_grow(app: Application) -> laravel::Result<()> {
+    let scenario = salary_scenario(&app).await?;
+
+    let groceries = scenario
+        .plan
+        .category_estimates
+        .iter()
+        .find(|estimate| estimate.category_id == Some(scenario.groceries.id) && estimate.month == "2026-11")
+        .expect("November's groceries");
+    assert_eq!(groceries.amount, 27_300);
+    let bought_on: Vec<usize> = groceries
+        .profile
+        .iter()
+        .flatten()
+        .enumerate()
+        .filter(|(_, share)| **share != 0)
+        .map(|(index, _)| index)
+        .collect();
+    assert_eq!(bought_on, [2, 8, 15, 22, 29]);
+
+    let projected = projected_months(&scenario.plan.input);
+    let months = &projected[&scenario.account.id.to_string()];
+    let november = &months[1];
+    assert_eq!(november.month, "2026-11");
+    assert_eq!((november.income, november.expenses), (287_000, 27_300));
+    assert_eq!(november.min_date, Some(day("2026-11-23")));
+    let closes = closes(months);
+    assert_eq!(closes.len(), 12);
+    assert!(
+        closes.windows(2).all(|pair| pair[1] - pair[0] == 287_000 - 27_300),
+        "{closes:?}"
+    );
+    assert!(months.iter().all(|month| month.min > 0));
+
+    Ok(())
+}
+
+/// `ForecastRealCaseScenarioTest`: the account the salary is moved on to every month has no income
+/// of its own.
+#[laravel::test]
+async fn salary_scenario_projects_no_income_where_the_salary_is_moved_to(app: Application) -> laravel::Result<()> {
+    let SalaryScenario {
+        user, account, salary, ..
+    } = salary_scenario(&app).await?;
+    let daily = checking(&user).await?;
+    balance_on(&daily, "2026-10-09", 300_000).await?;
+    let transfers = category_of(&user, CategoryType::Transfer, None, Some("Transfers")).await?;
+    for month in ["2026-07", "2026-08", "2026-09", "2026-10"] {
+        let on = format!("{month}-02");
+        charge(&account, &on, -172_000, "TRANSFERENCIA A DAILY", Some(&transfers)).await?;
+        charge(&daily, &on, 172_000, "TRANSFERENCIA DESDE PAYROLL", Some(&transfers)).await?;
+    }
+
+    let plan = plan::build(&user, space_of(&user), None, 12, day("2026-10-10")).await?;
+
+    let incomes: Vec<&CategoryEstimate> = plan
+        .category_estimates
+        .iter()
+        .filter(|estimate| estimate.is_income())
+        .collect();
+    assert_eq!(incomes.len(), 12);
+    for estimate in incomes {
+        assert_eq!(
+            (estimate.account_id, estimate.category_id),
+            (account.id, Some(salary.id))
+        );
+        assert_eq!(
+            (estimate.amount, estimate.day),
+            (287_000, Some(27)),
+            "{}",
+            estimate.month
+        );
+    }
 
     Ok(())
 }

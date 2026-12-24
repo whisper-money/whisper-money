@@ -1,9 +1,10 @@
 //! The achievements sweep end to end, real transactions in and medals out, and who is told:
 //! ported from the in-process tests of `tests/Feature/Achievements/AchievementSweepTest.php`.
 
+use crate::support::QueryLog;
 use app::enums::{AccountType, CategoryType};
 use app::jobs::drip::SendAchievementsEmailJob;
-use app::models::{Account, AccountBalance, Achievement, Category, Transaction, User, UserSetting};
+use app::models::{Account, AccountBalance, Achievement, Category, ExchangeRate, Transaction, User, UserSetting};
 use app::notifications::{AchievementUnlocked, AchievementsWelcome};
 use app::services::achievements::awarder;
 use laravel::http::client;
@@ -311,6 +312,102 @@ async fn sweep_reads_a_foreign_currency_reader_from_the_first_month_a_rate_can_e
         medal(&user, "transactions.1").await?.unwrap().achieved_on,
         months_ago(3)
     );
+
+    Ok(())
+}
+
+// AchievementRaceTest.php. The other request's row has to land between the awarder's read of the
+// medals held and its insert. Here it is there from the start under the key in capitals: the
+// awarder, which compares bytes, misses it, and the unique index, which ignores case, refuses the
+// insert.
+
+async fn racing_reader(streak: u16) -> laravel::Result<User> {
+    let user = create!(User::factory().onboarded() {
+        visit_streak: streak,
+        longest_visit_streak: streak,
+        last_active_at: Some(laravel::now().timestamp()),
+    })
+    .await?;
+    for key in ["transactions.1", "VISITS.1"] {
+        create!(Achievement::factory() { user_id: user.id, space_id: user.current_space_id, key: key }).await?;
+    }
+
+    Ok(user)
+}
+
+#[laravel::test]
+async fn it_leaves_the_medal_to_the_request_that_got_there_first(_app: Application) -> laravel::Result<()> {
+    let notifications = notification::fake();
+    let queue = queue::fake();
+    let mut user = racing_reader(3).await?;
+
+    let recorded = awarder::award_visit_runs(&mut user).await?;
+
+    assert!(recorded.is_empty());
+    assert_eq!(medal_count(&user).await?, 2);
+    notifications.assert_not_sent::<AchievementUnlocked>();
+    assert!(queue.pushed::<SendAchievementsEmailJob>().is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_still_announces_the_medal_the_other_request_did_not_take(_app: Application) -> laravel::Result<()> {
+    let notifications = notification::fake();
+    let queue = queue::fake();
+    // A week in a row clears both the three-day rung and the seven-day one.
+    let mut user = racing_reader(7).await?;
+
+    let recorded = awarder::award_visit_runs(&mut user).await?;
+
+    let keys: Vec<&str> = recorded.iter().map(|achievement| achievement.key.as_str()).collect();
+    assert_eq!(keys, ["visits.2"]);
+    notifications.assert_sent_times::<AchievementUnlocked>(1);
+    assert_eq!(queue.pushed::<SendAchievementsEmailJob>().len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn sweep_reads_the_rates_afresh_for_every_reader(app: Application) -> laravel::Result<()> {
+    let readers = [reader().await?, reader().await?];
+    for user in &readers {
+        record_month(user, months_ago(3), 300_000, 150_000).await?;
+        let foreign = checking(user, "BTC").await?;
+        create!(AccountBalance::factory() { account_id: foreign.id, balance_date: months_ago(3), balance: 100_000_i64 })
+            .await?;
+    }
+    // Every month end the sweep needs is stored, so a rate lookup is a query and never a request.
+    for months in 1..=3 {
+        create!(ExchangeRate::factory() {
+            base_currency: "eur",
+            date: months_ago(months).last_of_month(),
+            rates: json!({ "btc": 0.00001, "eur": 1.0, "usd": 1.1 }),
+        })
+        .await?;
+    }
+    let queries = QueryLog::start();
+    let lookups = || {
+        let taken = queries.take();
+        taken
+            .iter()
+            .filter(|sql| sql.to_lowercase().starts_with("select") && sql.contains("exchange_rates"))
+            .count()
+    };
+
+    app.command(&format!(
+        "achievements:sweep --user={} --quiet-notifications",
+        readers[0].email
+    ))
+    .await
+    .assert_successful();
+    let one = lookups();
+    app.command("achievements:sweep --quiet-notifications")
+        .await
+        .assert_successful();
+
+    assert!(one > 0);
+    assert_eq!(lookups(), one * 2);
 
     Ok(())
 }

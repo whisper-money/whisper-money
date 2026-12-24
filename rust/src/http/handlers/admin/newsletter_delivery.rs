@@ -124,14 +124,7 @@ pub async fn send(newsletter: Newsletter, request: Request) -> laravel::Result<R
     };
 
     if let Err(error) = sent {
-        return match error.downcast_ref::<Refusal>() {
-            // Validated as future a moment ago, but the minute may have turned.
-            Some(Refusal::PastTime) => invalid!(scheduled_at => translate("Pick a time in the future.")),
-            Some(Refusal::WrongStatus { .. }) => {
-                Ok(back(&request).with("error", translate("Only a draft can be sent or scheduled.")))
-            }
-            None => Err(error),
-        };
+        return Ok(back(&request).with("error", refused(error)?));
     }
 
     let message = if scheduled_at.is_none() {
@@ -141,6 +134,17 @@ pub async fn send(newsletter: Newsletter, request: Request) -> laravel::Result<R
     };
 
     Ok(to_show(newsletter.id).with("success", translate(message)))
+}
+
+/// What to tell the admin about a refused send: a message, or a field error for a time that has
+/// passed.
+fn refused(error: laravel::Error) -> laravel::Result<String> {
+    match error.downcast_ref::<Refusal>() {
+        // Validated as future a moment ago, but the minute may have turned.
+        Some(Refusal::PastTime) => invalid!(scheduled_at => translate("Pick a time in the future.")),
+        Some(Refusal::WrongStatus { .. }) => Ok(translate("Only a draft can be sent or scheduled.")),
+        None => Err(error),
+    }
 }
 
 // @parity route:POST /admin/newsletters/{newsletter}/unschedule
@@ -211,6 +215,24 @@ fn madrid_time(input: &str) -> Option<Timestamp> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[laravel::test(app = crate::testing::create)]
+    async fn a_refusal_from_the_service_on_schedule_becomes_a_field_error(_app: Application) -> laravel::Result<()> {
+        let newsletter = Newsletter::factory().create().await?;
+        let refusal = newsletters::schedule(&newsletter, laravel::now().timestamp())
+            .await
+            .expect_err("a refusal");
+
+        let error = refused(refusal).expect_err("a field error");
+
+        let invalid = error.downcast_ref::<InvalidInput>().expect("a validation error");
+        assert_eq!(
+            serde_json::to_value(invalid.errors()).expect("the errors"),
+            serde_json::json!({ "scheduled_at": ["Pick a time in the future."] })
+        );
+
+        Ok(())
+    }
 
     #[test]
     fn reads_the_time_in_madrid() {

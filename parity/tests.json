@@ -5049,9 +5049,10 @@
             "needs-hook:Notification::fake",
             "needs-hook:Queue::fake",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_leaves_the_medal_to_the_request_that_got_there_first"
     },
     {
         "id": "tests/Feature/Achievements/AchievementRaceTest.php::it still announces the medal the other request did not take",
@@ -5062,9 +5063,10 @@
             "needs-hook:Notification::fake",
             "needs-hook:Queue::fake",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_still_announces_the_medal_the_other_request_did_not_take"
     },
     {
         "id": "tests/Feature/Achievements/AchievementScreenTest.php::it counts the closed months in a row that were left fully categorized",
@@ -5388,9 +5390,10 @@
         "reasons": [
             "artisan",
             "no-http-call",
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "sweep_reads_the_rates_afresh_for_every_reader"
     },
     {
         "id": "tests/Feature/Achievements/AchievementSweepTest.php::it records a medal once, however many times the sweep runs",
@@ -6281,9 +6284,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "each_request_loads_the_descriptions_again"
     },
     {
         "id": "tests/Feature/Ai/ApplyRuleSuggestionsTest.php::it creates a proposed new category before applying the rule",
@@ -10218,9 +10222,11 @@
         "id": "tests/Feature/Api/V1/CrossCuttingTest.php::CORS > it answers a preflight from any origin on the public API, without credentials",
         "file": "tests/Feature/Api/V1/CrossCuttingTest.php",
         "suite": "Feature",
-        "class": "portable",
-        "reasons": [],
-        "rust_port": null
+        "class": "in-process",
+        "reasons": [
+            "override: answered before any route is matched, so a run against Rust proves nothing"
+        ],
+        "rust_port": "a_preflight_is_a_no_content_exposing_the_headers_as_configured"
     },
     {
         "id": "tests/Feature/Api/V1/CrossCuttingTest.php::CORS > it exposes the rate-limit headers to browser clients",
@@ -10242,17 +10248,21 @@
         "id": "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers a wrong method with the JSON error shape",
         "file": "tests/Feature/Api/V1/CrossCuttingTest.php",
         "suite": "Feature",
-        "class": "portable",
-        "reasons": [],
-        "rust_port": null
+        "class": "in-process",
+        "reasons": [
+            "override: answered before any route is matched, so a run against Rust proves nothing"
+        ],
+        "rust_port": "another_method_lists_the_allowed_ones_as_symfony_does"
     },
     {
         "id": "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it answers an unknown endpoint with the JSON error shape, even without an Accept header",
         "file": "tests/Feature/Api/V1/CrossCuttingTest.php",
         "suite": "Feature",
-        "class": "portable",
-        "reasons": [],
-        "rust_port": null
+        "class": "in-process",
+        "reasons": [
+            "override: answered before any route is matched, so a run against Rust proves nothing"
+        ],
+        "rust_port": "an_unknown_endpoint_answers_the_json_error_shape"
     },
     {
         "id": "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it hides the internals of a server error",
@@ -11107,9 +11117,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "query-count"
+            "query-count",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "labels_are_checked_in_one_query_each_however_many_are_sent"
     },
     {
         "id": "tests/Feature/Api/V1/TransactionsTest.php::labels > it clears every label with an empty list",
@@ -14199,9 +14210,9 @@
         "reasons": [
             "needs-hook:clock",
             "no-http-call",
-            "override: checks the Blade view and lang/*.json, which both backends share; the Rust views are held to PHP's rendering in every language by update_mails_render_as_php_renders_them"
+            "override: ported to cargo test for the subjects; the lines are held to PHP's rendering in every language by update_mails_render_as_php_renders_them"
         ],
-        "rust_port": null
+        "rust_port": "updates::every_campaign_subject_is_translated"
     },
     {
         "id": "tests/Feature/BlackFriday2026CampaignTest.php::it is scheduled once, at 09:00 Madrid on its own day of 2026",
@@ -17905,9 +17916,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "it_relies_on_a_currency_column_that_cannot_be_null"
     },
     {
         "id": "tests/Feature/Console/BankHealthCommandTest.php::a bank that connects for others is not broken for the users it rejected",
@@ -23000,9 +23012,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "memoizes_rates_in_request_when_the_cache_write_deadlocks"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::returns quantity when source equals target",
@@ -23024,9 +23037,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "returns_the_fetched_rates_when_the_cache_write_deadlocks"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::returns zero when source currency not found",
@@ -23060,9 +23074,10 @@
         "reasons": [
             "mocks",
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_cache_write_guard_does_not_swallow_a_broken_cache_read"
     },
     {
         "id": "tests/Feature/CurrencyConversionServiceTest.php::uses fallback URL when primary fails",
@@ -24777,9 +24792,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_discord_webhook_omits_empty_embeds_from_the_payload"
     },
     {
         "id": "tests/Feature/DiscordWebhookTest.php::posts content and embeds to the webhook url",
@@ -24788,9 +24804,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:Http::fake",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_discord_webhook_posts_content_and_embeds"
     },
     {
         "id": "tests/Feature/DocumentationImagesTest.php::it hands agents an absolute url for a screenshot, so the page stands on its own",
@@ -28534,9 +28551,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_forecast_email_preference_defaults_to_on"
     },
     {
         "id": "tests/Feature/Forecast/ForecastModelsTest.php::it keeps a forecast line's account on the same user",
@@ -29044,9 +29062,10 @@
         "reasons": [
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "salary_scenario_projects_no_income_where_the_salary_is_moved_to"
     },
     {
         "id": "tests/Feature/Forecast/ForecastRealCaseScenarioTest.php::it raises no alert anywhere, and the all-accounts total is the sum of its accounts",
@@ -29415,9 +29434,10 @@
             "artisan",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_count_of_new_suggestions_is_worked_out_again_in_the_weekly_refresh"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::the review data > it is only sent when the page asks for it, for every account even when the page shows one",
@@ -29593,9 +29613,10 @@
             "artisan",
             "needs-hook:clock",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "suggestions_are_not_counted_in_the_weekly_refresh_with_the_flag_off"
     },
     {
         "id": "tests/Feature/Forecast/ForecastReviewTest.php::with the Forecast flag off > it does not take answers",
@@ -29615,9 +29636,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "salary_scenario_projects_the_salary_every_month_whatever_its_description_and_payer"
     },
     {
         "id": "tests/Feature/Forecast/ForecastSalaryScenarioTest.php::it projects the salary every month around the 27th at the median of the last three months",
@@ -29639,9 +29661,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:clock",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "salary_scenario_spreads_the_groceries_and_lets_the_balance_grow"
     },
     {
         "id": "tests/Feature/Forecast/ForecastSimulationChangeTest.php::it carries the line on as a simulated one when a new day would move what came before",
@@ -34003,8 +34026,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
-            "needs-hook:Http::fake",
-            "needs-hook:Queue::fake"
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -34014,8 +34036,7 @@
         "suite": "Feature",
         "class": "portable",
         "reasons": [
-            "needs-hook:Http::fake",
-            "needs-hook:Queue::fake"
+            "needs-hook:Http::fake"
         ],
         "rust_port": null
     },
@@ -35540,9 +35561,10 @@
         "class": "in-process",
         "reasons": [
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "the_default_sender_is_used_for_the_mails_that_are_not_drips"
     },
     {
         "id": "tests/Feature/MailSenderTest.php::drip mailables hand their template UTM parameters for PostHog attribution",
@@ -41560,9 +41582,10 @@
         "class": "in-process",
         "reasons": [
             "mocks",
-            "needs-hook:config"
+            "needs-hook:config",
+            "override: ported to cargo test on the function the handler gives the service's refusal to: over HTTP, the request's own check refuses a past time first"
         ],
-        "rust_port": null
+        "rust_port": "http::handlers::admin::newsletter_delivery::tests::a_refusal_from_the_service_on_schedule_becomes_a_field_error"
     },
     {
         "id": "tests/Feature/Newsletters/AdminNewsletterDeliveryTest.php::a schedule is read as Madrid time and stored in UTC",
@@ -51132,6 +51155,16 @@
         "rust_port": null
     },
     {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it names the client a test says it is, and only then",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
         "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it sends a JSON body as it is",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
         "suite": "Feature",
@@ -51193,6 +51226,16 @@
     },
     {
         "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it starts every test with an empty jar and a reset server",
+        "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteDriverTest.php::client > it uploads as many bytes as a faked size claims",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
         "suite": "Feature",
         "class": "in-process",
@@ -51474,6 +51517,16 @@
     {
         "id": "tests/Feature/Parity/RemoteDriverTest.php::target > it runs against Rust with PARITY_TARGET=rust",
         "file": "tests/Feature/Parity/RemoteDriverTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "no-http-call"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/Parity/RemoteHooksTest.php::captured record > it reads a property as the PHP class declares it, whichever way Rust names it",
+        "file": "tests/Feature/Parity/RemoteHooksTest.php",
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
@@ -53019,9 +53072,10 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test for the subjects; the lines are held to PHP's rendering in every language by update_mails_render_as_php_renders_them"
         ],
-        "rust_port": null
+        "rust_port": "updates::every_campaign_subject_is_translated"
     },
     {
         "id": "tests/Feature/PublicPagesTest.php::it answers the health check",
@@ -56365,9 +56419,9 @@
         "suite": "Feature",
         "class": "in-process",
         "reasons": [
-            "override: makes the delete fail with a PersonalAccessToken::deleting listener registered in the test process, which a remote server never runs"
+            "override: ported to cargo test"
         ],
-        "rust_port": null
+        "rust_port": "keeps_only_the_old_token_when_rotating_it_fails_halfway"
     },
     {
         "id": "tests/Feature/Settings/ApiTokenTest.php::it lets a Pro account create a token",
@@ -58448,9 +58502,10 @@
             "artisan",
             "needs-hook:Http::fake",
             "needs-hook:config",
-            "no-http-call"
+            "no-http-call",
+            "override: ported to cargo test for the AI cohort report; the daily one and the funnel are held to PHP's by the_daily_report_matches_php_over_random_days and the_stripe_commands_email_test_and_the_funnel_match_php"
         ],
-        "rust_port": null
+        "rust_port": "it_skips_the_report_when_subscriptions_are_disabled"
     },
     {
         "id": "tests/Feature/StrayHttpRequestGuardTest.php::an unfaked outbound HTTP request is blocked in the Feature suite",

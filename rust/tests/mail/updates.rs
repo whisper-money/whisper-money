@@ -315,3 +315,28 @@ fn it_quotes_the_prices_checkout_charges_with_the_40_percent_the_code_takes_off(
     assert_eq!(rounded(yearly * 0.6), 32.36);
     assert_eq!(rounded(yearly * 0.6 / 12.0), 2.7);
 }
+
+/// The body lines are held by `update_mails_render_as_php_renders_them`; this holds the subjects.
+#[laravel::test]
+async fn every_campaign_subject_is_translated(_app: Application) {
+    let black_friday = BLACK_FRIDAY_VIEWS.map(|(_, subject)| subject);
+    let price_increase = [
+        "€3.99 becomes €8.99 on 1 October",
+        "If your subscription ends, you lose the €3.99 price",
+        "Your price is not going up",
+        "Your last chance at €3.99 ends on Wednesday",
+        "Last chance to keep your old price",
+        "After 1 October, nobody else can get your price",
+        "My mistake: the €3.99 price is extended to Thursday",
+    ];
+
+    for (locale, subjects) in [
+        ("es", &black_friday[..]),
+        ("fr", &black_friday[..]),
+        ("es", &price_increase[..]),
+    ] {
+        for subject in subjects {
+            assert_ne!(Translations::of(locale).get(subject), *subject, "in {locale}");
+        }
+    }
+}

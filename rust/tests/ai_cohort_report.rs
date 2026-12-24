@@ -625,7 +625,10 @@ async fn it_falls_back_to_the_default_discord_webhook_when_no_dedicated_one_is_s
 async fn it_skips_the_report_when_subscriptions_are_disabled(app: Application) -> laravel::Result<()> {
     let outbound = http::fake();
 
-    app.command("stats:ai-cohort-report").await.assert_successful();
+    app.command("stats:ai-cohort-report")
+        .await
+        .assert_successful()
+        .assert_output_contains("Subscriptions are disabled; skipping the AI cohort report.");
 
     outbound.assert_nothing_sent();
 
@@ -700,6 +703,38 @@ async fn it_trims_over_long_embed_text_instead_of_letting_discord_reject_the_rep
             && legend.ends_with('…')
             && embed["fields"][1]["value"] == "cabe de sobra"
     });
+
+    Ok(())
+}
+
+// DiscordWebhookTest.php
+
+#[laravel::test]
+async fn the_discord_webhook_posts_content_and_embeds(_app: Application) -> laravel::Result<()> {
+    let outbound = http::fake().with(DISCORD, http::response().status(204));
+
+    discord::send(
+        Some("https://discord.test/webhook"),
+        "hello",
+        vec![json!({ "title": "Test embed" })],
+    )
+    .await?;
+
+    outbound.assert_sent(|request| {
+        request.url() == "https://discord.test/webhook"
+            && request.data() == json!({ "content": "hello", "embeds": [{ "title": "Test embed" }] })
+    });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_discord_webhook_omits_empty_embeds_from_the_payload(_app: Application) -> laravel::Result<()> {
+    let outbound = http::fake().with(DISCORD, http::response().status(204));
+
+    discord::send(Some("https://discord.test/webhook"), "only content", Vec::new()).await?;
+
+    outbound.assert_sent(|request| request.data() == json!({ "content": "only content" }));
 
     Ok(())
 }

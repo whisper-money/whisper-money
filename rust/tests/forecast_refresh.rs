@@ -4,6 +4,7 @@
 use app::enums::AccountType;
 use app::models::{Account, ForecastItem, ForecastMatch, ForecastSnapshot, Transaction, User};
 use app::services::forecast::refresh::{self, Step};
+use app::services::forecast::suggestions;
 use laravel::db::{self, col};
 use laravel::feature::HasFeatures;
 use laravel::model::create;
@@ -193,6 +194,51 @@ async fn it_is_scheduled_hourly_with_a_lock_that_expires_within_the_hour(app: Ap
             .is_some_and(|line| line.contains("forecast:refresh 0 * * * *")),
         "forecast:refresh isn't scheduled hourly: {line:?}"
     );
+
+    Ok(())
+}
+
+/// The count of new yearly suggestions of a user whose home insurance comes once a year, as the
+/// cache holds it after Monday's refresh, with the count worked out while there were two charges.
+async fn cached_count_after_the_weekly_refresh(app: &Application, flag: bool) -> laravel::Result<Option<usize>> {
+    travel_to(app, "2026-11-26T12:00:00Z")?;
+    let mut user = create!(User::factory().onboarded() { currency_code: "EUR", timezone: "UTC" }).await?;
+    let space_id = user.active_space().await?.id;
+    let account = create!(Account::factory() {
+        user_id: user.id,
+        r#type: AccountType::Checking,
+        currency_code: "EUR",
+    })
+    .await?;
+    charge(&account, "2025-06-10", -32_000, "MAPFRE SEGURO HOGAR POLIZA").await?;
+    charge(&account, "2026-06-08", -34_500, "MAPFRE SEGURO HOGAR POLIZA").await?;
+    if flag {
+        activate(&user).await?;
+        assert_eq!(suggestions::count(&user, space_id).await?, 1);
+        Transaction::query()
+            .filter(Transaction::account_id.eq(account.id))
+            .delete()
+            .await?;
+    }
+
+    travel_to(app, "2026-11-30T06:10:00Z")?;
+    app.command("forecast:refresh").await.assert_successful();
+
+    laravel::cache::get(&format!("forecast:new-yearly-suggestions:{}:{space_id}", user.id)).await
+}
+
+#[laravel::test(app = app_with_stored_features)]
+async fn the_count_of_new_suggestions_is_worked_out_again_in_the_weekly_refresh(
+    app: Application,
+) -> laravel::Result<()> {
+    assert_eq!(cached_count_after_the_weekly_refresh(&app, true).await?, Some(0));
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_stored_features)]
+async fn suggestions_are_not_counted_in_the_weekly_refresh_with_the_flag_off(app: Application) -> laravel::Result<()> {
+    assert_eq!(cached_count_after_the_weekly_refresh(&app, false).await?, None);
 
     Ok(())
 }

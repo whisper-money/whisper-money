@@ -131,7 +131,7 @@ pub async fn ai_cohort_report(
     console: &mut Console,
 ) -> laravel::Result<u8> {
     if !Subscriptions::current().await?.enabled {
-        console.info("Subscriptions are disabled; skipping the AI cohort report.");
+        php_output::info(console, "Subscriptions are disabled; skipping the AI cohort report.");
         return Ok(0);
     }
 

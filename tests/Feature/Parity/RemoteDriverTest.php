@@ -213,6 +213,16 @@ describe('client', function () {
             ->and($sent[0]->getHeaderLine('Host'))->toBe('127.0.0.1:8765');
     });
 
+    it('names the client a test says it is, and only then', function () {
+        [$client, $sent] = rustDriverClient([new PsrResponse(200), new PsrResponse(200)]);
+
+        $client->send(SymfonyRequest::create('http://localhost/accounts', server: ['REMOTE_ADDR' => '203.0.113.9']));
+        $client->send(SymfonyRequest::create('http://localhost/accounts'));
+
+        expect($sent[0]->getHeaderLine('X-Forwarded-For'))->toBe('203.0.113.9')
+            ->and($sent[1]->hasHeader('X-Forwarded-For'))->toBeFalse();
+    });
+
     it('keeps the scheme and host a signed URL was signed for', function () {
         [$client, $sent] = rustDriverClient([new PsrResponse(200)]);
 
@@ -270,6 +280,16 @@ describe('client', function () {
             ->and($body)->toContain('name="account"')
             ->and($body)->toContain('filename="bank.csv"')
             ->and($body)->toContain("date,amount\n");
+    });
+
+    it('uploads as many bytes as a faked size claims', function () {
+        [$client, $sent] = rustDriverClient([new PsrResponse(200)]);
+
+        $client->send(SymfonyRequest::create('http://localhost/settings/banks', 'POST', files: [
+            'logo' => UploadedFile::fake()->createWithContent('logo.png', 'png')->size(600),
+        ]));
+
+        expect($sent[0]->getBody()->getSize())->toBeGreaterThan(600 * 1024);
     });
 
     it('sends a PATCH form url-encoded, with a null field sent empty', function () {
