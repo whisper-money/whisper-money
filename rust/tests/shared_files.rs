@@ -13,12 +13,10 @@ use laravel::testing::prelude::*;
 use regex::Regex;
 use serde_json::Value;
 
+use crate::support::repository_file;
+
 fn repository(path: &str) -> PathBuf {
     laravel::config().app.base_path.join(path)
-}
-
-fn source(path: &str) -> String {
-    std::fs::read_to_string(repository(path)).unwrap_or_else(|error| panic!("{path}: {error}"))
 }
 
 /// Every file under `directory`, however deep, with one of the `extensions`.
@@ -138,14 +136,14 @@ async fn the_manifest_starts_at_the_dashboard_in_standalone(app: Application) {
 async fn the_landing_page_detects_an_installed_app_in_the_display_mode_the_manifest_asks_for(app: Application) {
     let display = manifest(&app).await["display"].as_str().expect("a mode").to_owned();
 
-    assert!(source("resources/js/pages/welcome.tsx").contains("isInstalledPwa()"));
-    assert!(source("resources/js/lib/pwa.ts").contains(&format!("(display-mode: {display})")));
+    assert!(repository_file("resources/js/pages/welcome.tsx").contains("isInstalledPwa()"));
+    assert!(repository_file("resources/js/lib/pwa.ts").contains(&format!("(display-mode: {display})")));
 }
 
 /// An installed app keeps the mode it was installed with until Chrome updates it.
 #[laravel::test]
 async fn the_landing_page_still_detects_the_installs_made_under_the_fullscreen_manifest(_app: Application) {
-    assert!(source("resources/js/lib/pwa.ts").contains("(display-mode: fullscreen)"));
+    assert!(repository_file("resources/js/lib/pwa.ts").contains("(display-mode: fullscreen)"));
 }
 
 /// Chrome would paint the navigation bar in that one colour, whatever the theme.
@@ -166,7 +164,7 @@ async fn the_manifest_paints_the_splash_with_the_light_background(app: Applicati
 /// this fails, derive every copy again.
 #[laravel::test]
 async fn the_background_tokens_the_hard_coded_copies_come_from_have_not_drifted(_app: Application) {
-    let css = source("resources/css/app.css");
+    let css = repository_file("resources/css/app.css");
 
     assert!(css.contains("--background: oklch(1 0 0);"));
     assert!(css.contains("--background: oklch(0.225 0 0);"));
@@ -177,20 +175,20 @@ async fn the_background_tokens_the_hard_coded_copies_come_from_have_not_drifted(
 #[laravel::test]
 async fn the_signed_in_layout_applies_the_safe_area_on_the_scrolling_shell(_app: Application) {
     assert!(
-        source("resources/js/layouts/app/app-sidebar-layout.tsx")
+        repository_file("resources/js/layouts/app/app-sidebar-layout.tsx")
             .contains(r#"className="pt-safe min-w-0 overflow-x-clip pb-[90px] md:pb-0""#)
     );
-    assert!(!source("resources/js/components/app-sidebar-header.tsx").contains("pt-safe"));
+    assert!(!repository_file("resources/js/components/app-sidebar-header.tsx").contains("pt-safe"));
 }
 
 #[laravel::test]
 async fn a_popover_keeps_clear_of_the_top_safe_area(_app: Application) {
     assert!(
-        source("resources/js/components/ui/popover.tsx").contains(
+        repository_file("resources/js/components/ui/popover.tsx").contains(
             "collisionPadding={collisionPadding ?? { top: safeAreaTopPadding, right: 8, bottom: 8, left: 8 }}"
         )
     );
-    assert!(source("resources/css/app.css").contains("--safe-area-top: env(safe-area-inset-top, 0px);"));
+    assert!(repository_file("resources/css/app.css").contains("--safe-area-top: env(safe-area-inset-top, 0px);"));
 }
 
 // DocumentationImagesTest.php and DocumentationTest.php
@@ -278,7 +276,7 @@ async fn every_mermaid_block_of_the_documentation_names_a_diagram_that_is_drawn(
 
 #[laravel::test]
 async fn the_integrations_copy_names_the_connect_flows_providers_with_the_same_logos(_app: Application) {
-    let registry = source("resources/js/lib/connect-providers.tsx");
+    let registry = repository_file("resources/js/lib/connect-providers.tsx");
     let provider =
         Regex::new(r"institution: \{\s*name: '([^']+)',\s*country: '[^']+',\s*logo: '([^']+)'").expect("a pattern");
     let offered: BTreeSet<(String, Option<String>)> = provider
@@ -297,7 +295,7 @@ async fn the_integrations_copy_names_the_connect_flows_providers_with_the_same_l
 
 #[laravel::test]
 async fn the_integrations_page_offers_the_countries_the_connect_flow_offers(_app: Application) {
-    let flow = source("resources/js/hooks/use-connect-flow.ts");
+    let flow = repository_file("resources/js/hooks/use-connect-flow.ts");
     let codes = captures(r"(?s)CONNECT_COUNTRY_CODES = \[(.*?)\] as const;", &flow);
     let mut offered = captures(r"(?m)^\s*'([A-Z]{2})',$", &codes[0]);
     let mut named: Vec<String> = content().countries.keys().cloned().collect();
@@ -310,7 +308,7 @@ async fn the_integrations_page_offers_the_countries_the_connect_flow_offers(_app
 
 #[laravel::test]
 async fn the_committed_bank_catalogue_is_a_real_one_without_repeated_banks(_app: Application) -> laravel::Result<()> {
-    let catalogue: Value = serde_json::from_str(&source(integrations_page::CATALOGUE))?;
+    let catalogue: Value = serde_json::from_str(&repository_file(integrations_page::CATALOGUE))?;
     let countries = catalogue["countries"].as_object().expect("the countries");
 
     assert!(

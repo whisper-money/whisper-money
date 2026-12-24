@@ -261,6 +261,16 @@ pub fn root_without_a_build() -> PathBuf {
     base
 }
 
+/// A file of the repository, by its path from the root.
+///
+/// # Panics
+///
+/// When it can't be read.
+pub fn repository_file(path: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(path);
+    std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+}
+
 /// What PHP said of the sources of `widget-compiler-by-php.php`, and what Bun printed for each.
 ///
 /// # Panics
