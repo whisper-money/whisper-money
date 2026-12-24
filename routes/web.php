@@ -321,10 +321,11 @@ Route::middleware(['auth', 'verified', 'onboarded', 'subscribed'])->group(functi
         ->name('dashboard.setup.dismiss');
 
     // The dashboard's AI Connector notice: whether an assistant is connected
-    // yet, polled while the user connects one, and "Not interested". Closed
-    // to the shared accounts like the card above.
+    // yet, polled while the user connects one, and "Not interested", closed
+    // to the shared accounts like the card above. No numeric throttle on the
+    // poll: those share one counter per user, and it would use up the budget
+    // of the billing routes.
     Route::get('dashboard/ai-connector/status', [AiConnectorNoticeController::class, 'status'])
-        ->middleware('throttle:60,1')
         ->name('dashboard.ai-connector.status');
     Route::post('dashboard/ai-connector/dismiss', [AiConnectorNoticeController::class, 'dismiss'])
         ->middleware('block-shared')

@@ -121,7 +121,9 @@ class DashboardController extends Controller
     /**
      * Behind the AiConnectorNotice flag, the notice about connecting an AI
      * assistant; without the flag, no prop at all. Only the system dashboard
-     * draws it, so on a dashboard of the user's own it is not computed.
+     * draws it, so on a dashboard of the user's own it is not computed. In a
+     * request of its own: six months of foreign movements may have rates to
+     * fetch, and no other card should wait for them.
      *
      * @return array<string, mixed>
      */
@@ -134,7 +136,7 @@ class DashboardController extends Controller
         return [
             'aiConnectorNotice' => Inertia::defer(fn (): ?array => $this->selectedDashboard($request) === null
                 ? $this->connectorNotice->for($request->user())
-                : null, 'dashboard'),
+                : null, 'ai-connector-notice'),
         ];
     }
 

@@ -92,7 +92,7 @@ class CategorySpendingService
         $previous = $this->spentCategories($this->perCategory($this->expenseSide($aggregates['previous'])), $user->id, $drillParentId);
 
         [$uncategorized, $total] = $drillParentId === null
-            ? [-CashflowAggregate::total($current->filter(fn (CashflowAggregate $aggregate): bool => $aggregate->transaction->category_id === null)), -CashflowAggregate::total($current)]
+            ? [$this->uncategorizedTotal($current), -CashflowAggregate::total($current)]
             : [0, (int) $categories->sum('amount')];
 
         return [
@@ -118,11 +118,12 @@ class CategorySpendingService
     /**
      * What each top-level category spent in several periods, read in one
      * query by the rules of {@see self::comparedExpense()}. Refunds are
-     * netted, so an amount can be negative. Periods must not overlap and go
-     * from the oldest to the newest.
+     * netted, so an amount can be negative. `uncategorized` is what no
+     * category claims yet. Periods must not overlap and go from the oldest to
+     * the newest.
      *
      * @param  non-empty-array<string, PeriodComparator>  $periods
-     * @return array<string, array<string, int>> amounts by category id and period name, every period present
+     * @return array{categories: array<string, array<string, int>>, uncategorized: array<string, int>} amounts by period name, every period present; categories by id
      */
     public function topLevelExpense(User $user, array $periods): array
     {
@@ -135,9 +136,13 @@ class CategorySpendingService
 
         $parentMap = $this->tree->parentMap($user->id);
         $spent = [];
+        $uncategorized = [];
 
         foreach ($aggregates as $name => $group) {
-            foreach ($this->perCategory($this->expenseSide($group)) as $item) {
+            $expense = $this->expenseSide($group);
+            $uncategorized[$name] = $this->uncategorizedTotal($expense);
+
+            foreach ($this->perCategory($expense) as $item) {
                 $ancestors = $this->tree->ancestorAndSelfIds($user->id, $item['category_id'], $parentMap);
                 $rootId = end($ancestors);
 
@@ -151,7 +156,7 @@ class CategorySpendingService
             }
         }
 
-        return $spent;
+        return ['categories' => $spent, 'uncategorized' => $uncategorized];
     }
 
     /**
@@ -200,6 +205,14 @@ class CategorySpendingService
     private function expenseSide(Collection $aggregates): Collection
     {
         return $aggregates->filter(fn (CashflowAggregate $aggregate): bool => $aggregate->transaction->isExpenseSide());
+    }
+
+    /**
+     * @param  Collection<int, CashflowAggregate>  $expense
+     */
+    private function uncategorizedTotal(Collection $expense): int
+    {
+        return -CashflowAggregate::total($expense->filter(fn (CashflowAggregate $aggregate): bool => $aggregate->transaction->category_id === null));
     }
 
     /**

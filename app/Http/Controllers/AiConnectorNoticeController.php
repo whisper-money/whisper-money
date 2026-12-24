@@ -11,6 +11,8 @@ use Illuminate\Http\Response;
 
 /**
  * What the dashboard's AI Connector notice asks the server for once drawn.
+ * Neither action checks the flag: switching it off must not strand someone
+ * halfway through connecting.
  */
 class AiConnectorNoticeController extends Controller
 {

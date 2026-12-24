@@ -15,13 +15,15 @@ use Carbon\Carbon;
  * A rise is only told when it is clear. All of:
  *
  * - at least a week into the month, so one early bill is not a trend;
- * - real movements from before last month, so an import that starts halfway
- *   through it is not read as a rise;
+ * - every account with movements has some from before last month, so one
+ *   added or imported halfway through it is not read as a rise;
  * - something spent on the category in the same days of last month;
  * - at least 20 % more than then;
  * - at least 20 units of the user's currency more;
  * - at least 3 % of everything categorized in those days, which keeps the
- *   floor meaningful in currencies where 20 units is small change.
+ *   floor meaningful in currencies where 20 units is small change;
+ * - more than what was left uncategorized in those days, so that having
+ *   sorted more movements since is not read as spending more.
  *
  * Amounts are in the user's currency by the dashboard's own rules
  * ({@see CategorySpendingService::topLevelExpense()}). Movements dated after
@@ -52,12 +54,12 @@ class SpendingRise
     {
         $today = $user->localToday();
 
-        if ($today->day < self::MIN_DAYS_INTO_MONTH || ! $this->hasHistoryBeforeLastMonth($user, $today)) {
+        if ($today->day < self::MIN_DAYS_INTO_MONTH || ! $this->everyAccountPredatesLastMonth($user, $today)) {
             return null;
         }
 
-        $spent = $this->spending->topLevelExpense($user, $this->periods($today));
-        $rises = $this->clearRises($spent, $user->currency_code);
+        ['categories' => $spent, 'uncategorized' => $uncategorized] = $this->spending->topLevelExpense($user, $this->periods($today));
+        $rises = $this->clearRises($spent, $uncategorized['last_same_days'], $user->currency_code);
 
         if ($rises === []) {
             return null;
@@ -72,16 +74,22 @@ class SpendingRise
             'currency_code' => $user->currency_code,
             'rise' => $rises[$categoryId],
             'months' => $months,
-            'highest_since' => $this->highestSince($months),
+            'highest_since' => $this->highestSince($months, $this->months($uncategorized, $today)),
         ];
     }
 
-    private function hasHistoryBeforeLastMonth(User $user, Carbon $today): bool
+    private function everyAccountPredatesLastMonth(User $user, Carbon $today): bool
     {
-        return $user->transactions()
+        $lastMonth = $this->monthsAgo($today, 1)->toDateString();
+        $firstDates = $user->transactions()
             ->withoutEstimates()
-            ->where('transaction_date', '<', $this->monthsAgo($today, 1)->toDateString())
-            ->exists();
+            ->toBase()
+            ->groupBy('account_id')
+            ->selectRaw('min(transaction_date) as first_date')
+            ->pluck('first_date');
+
+        return $firstDates->isNotEmpty()
+            && $firstDates->every(fn (string $date): bool => substr($date, 0, 10) < $lastMonth);
     }
 
     /**
@@ -117,12 +125,13 @@ class SpendingRise
      * @param  array<string, array<string, int>>  $spent
      * @return array<string, int>
      */
-    private function clearRises(array $spent, string $currency): array
+    private function clearRises(array $spent, int $uncategorizedBefore, string $currency): array
     {
         $before = array_map(fn (array $periods): int => max(0, $periods['last_same_days']), $spent);
         $floor = max(
             Money::toMinor(self::MIN_RISE_MAJOR_UNITS, $currency),
             array_sum($before) * self::MIN_SHARE_PERCENT / 100,
+            $uncategorizedBefore + 1,
         );
 
         $rises = [];
@@ -161,15 +170,17 @@ class SpendingRise
     /**
      * The latest month that reached the current one's figure or, when none
      * did, the first of the six with any spending: every month after it was
-     * lower. Null when that is last month, which says nothing.
+     * lower. What a month left uncategorized counts as if it were all this
+     * category's. Null when that is last month, which says nothing.
      *
      * @param  list<array{month: string, amount: int}>  $months
+     * @param  list<array{month: string, amount: int}>  $uncategorized
      */
-    private function highestSince(array $months): ?string
+    private function highestSince(array $months, array $uncategorized): ?string
     {
         $current = array_pop($months);
         $lastMonth = end($months);
-        $since = collect($months)->last(fn (array $month): bool => $month['amount'] >= $current['amount'])
+        $since = collect($months)->last(fn (array $month, int $index): bool => $current['amount'] <= $month['amount'] + $uncategorized[$index]['amount'])
             ?? collect($months)->first(fn (array $month): bool => $month['amount'] > 0);
 
         return $since === null || $since === $lastMonth ? null : $since['month'];

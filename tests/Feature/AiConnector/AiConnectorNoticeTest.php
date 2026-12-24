@@ -211,6 +211,36 @@ describe('the finding', function (): void {
         '3 %' => [13000, 3000],
     ]);
 
+    it('reads the floors in the currency\'s own units', function (string $currency, int $before, int $now, ?int $rise): void {
+        $user = noticeUser(['currency_code' => $currency]);
+        noticeSpend($user, noticeCategory($user, 'Restaurants'), ['2026-11-10' => $before, '2026-12-10' => $now]);
+
+        expect(noticeFor($user)['finding']['rise'] ?? null)->toBe($rise);
+    })->with([
+        'under 20 yen' => ['JPY', 30, 49, null],
+        '20 yen' => ['JPY', 30, 50, 20],
+        '20 dinars, in thousandths' => ['KWD', 30000, 49999, null],
+    ]);
+
+    it('picks the first by id when two rose the same', function (): void {
+        $user = noticeUser();
+        $categories = collect([noticeCategory($user, 'One'), noticeCategory($user, 'Two')]);
+        $categories->each(fn (Category $category) => noticeSpend($user, $category, ['2026-11-10' => 10000, '2026-12-10' => 20000]));
+
+        expect(noticeFor($user)['finding']['category']['name'])->toBe($categories->sortBy('id')->first()->name);
+    });
+
+    it('nets refunds, down to a negative month', function (): void {
+        $user = noticeUser();
+        noticeSpend($user, noticeCategory($user, 'Travel'), ['2026-11-10' => -50000, '2026-12-10' => 90000]);
+        noticeSpend($user, noticeCategory($user, 'Restaurants'), ['2026-10-10' => -3000, '2026-11-10' => 10000, '2026-12-10' => 20000]);
+
+        $finding = noticeFor($user)['finding'];
+
+        expect($finding['category']['name'])->toBe('Restaurants')
+            ->and($finding['months'][3]['amount'])->toBe(-3000);
+    });
+
     it('says nothing in the first week of the month', function (string $today, bool $told): void {
         $user = noticeUser();
         noticeSpend($user, noticeCategory($user, 'Restaurants'), ['2026-11-01' => 10000, '2026-12-01' => 20000]);
@@ -232,6 +262,27 @@ describe('the finding', function (): void {
             ->and(noticeFor($user)['finding'])->toBeNull();
     });
 
+    it('does not read a second account added last month as a rise', function (): void {
+        $user = noticeUser();
+        $restaurants = noticeCategory($user, 'Restaurants');
+        noticeSpend($user, $restaurants, ['2026-11-10' => 10000]);
+        $card = Account::factory()->create(['user_id' => $user->id, 'currency_code' => 'EUR', 'type' => 'credit_card']);
+        noticeSpend($user, $restaurants, ['2026-11-20' => 1000, '2026-12-10' => 20000], ['account_id' => $card->id]);
+
+        expect(noticeFor($user)['finding'])->toBeNull();
+    });
+
+    it('does not read categorizing more as spending more', function (int $uncategorized, ?int $rise): void {
+        $user = noticeUser();
+        noticeSpend($user, noticeCategory($user, 'Groceries'), ['2026-11-10' => 5000, '2026-12-10' => 40000]);
+        noticeSpend($user, null, ['2026-11-11' => $uncategorized]);
+
+        expect(noticeFor($user)['finding']['rise'] ?? null)->toBe($rise);
+    })->with([
+        'when it could explain the rise' => [35000, null],
+        'when it could not' => [34999, 35000],
+    ]);
+
     it('compares a 31st with the whole of a shorter month', function (): void {
         $this->travelTo('2026-12-31 12:00:00');
         $user = noticeUser();
@@ -243,8 +294,9 @@ describe('the finding', function (): void {
             ->and($finding['months'][4]['amount'])->toBe(10000);
     });
 
-    it('names the month the current one is the highest since', function (array $spending, ?string $since): void {
+    it('names the month the current one is the highest since', function (array $spending, ?string $since, array $uncategorized = []): void {
         $user = noticeUser();
+        noticeSpend($user, null, $uncategorized);
         noticeSpend($user, noticeCategory($user, 'Restaurants'), [...$spending, '2026-11-10' => 10000, '2026-12-10' => 20000]);
 
         expect(noticeFor($user)['finding']['highest_since'])->toBe($since);
@@ -252,6 +304,7 @@ describe('the finding', function (): void {
         'the latest higher month' => [['2026-07-10' => 40000, '2026-09-10' => 30000, '2026-10-10' => 5000], '2026-09'],
         'a month that ties' => [['2026-09-10' => 20000], '2026-09'],
         'the first month with spending when none is higher' => [['2026-09-10' => 5000], '2026-09'],
+        'a month whose uncategorized spending could tie' => [['2026-08-10' => 5000, '2026-09-10' => 5000, '2026-10-10' => 5000], '2026-09', ['2026-09-11' => 15000]],
         'nothing when only last month has any' => [[], null],
         'nothing when last month was higher as a whole' => [['2026-11-28' => 30000], null],
     ]);
@@ -329,6 +382,14 @@ describe('the connection status', function (): void {
         'verified' => [CLAUDE_CALLBACK, 'Claude'],
         'an app calling itself Claude' => ['http://localhost:8123/callback', null],
     ]);
+
+    it('is connected by a personal token too, with no app to name', function (): void {
+        $user = noticeUser();
+        $user->createToken('cli', ['mcp:read']);
+
+        $this->actingAs($user)->getJson(route('dashboard.ai-connector.status'))
+            ->assertExactJson(['connected' => true, 'app' => null]);
+    });
 
     it('asks for a session', function (): void {
         $this->getJson(route('dashboard.ai-connector.status'))->assertUnauthorized();
