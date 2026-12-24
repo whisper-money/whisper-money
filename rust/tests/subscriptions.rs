@@ -2,6 +2,7 @@
 //! `subscribed` and `formerSubscriber` user factory states.
 
 use app::models::{FailedInvoice, Subscription, SubscriptionItem, User};
+use app::services::subscription_funnel;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::{SignedDuration, Timestamp};
@@ -186,6 +187,33 @@ async fn failed_invoices_are_open_until_resolved(_app: Application) -> laravel::
 
     open.load(FailedInvoice::subscription).await?;
     assert_eq!(open.subscription.id, subscription.id);
+
+    Ok(())
+}
+
+/// How many signed up and how many subscribed, over the funnel's weeks.
+async fn funnel_totals() -> laravel::Result<(i64, i64)> {
+    let weeks = subscription_funnel::collect(None).await?.weeks;
+
+    Ok((
+        weeks.iter().map(|week| week.registered).sum(),
+        weeks.iter().map(|week| week.subscribed).sum(),
+    ))
+}
+
+#[laravel::test]
+async fn the_funnel_leaves_the_seeded_subscriptions_out(app: Application) -> laravel::Result<()> {
+    app.travel_to(at("2026-10-15T12:00:00Z"));
+    let signed_up = at("2026-10-13T12:00:00Z");
+    for email in ["prensa@whisper.money", "demo@whisper.money"] {
+        create!(User::factory().subscribed("active") { email, created_at: signed_up }).await?;
+    }
+
+    assert_eq!(funnel_totals().await?, (0, 0));
+
+    // Anybody else who signed up and subscribed that week counts.
+    create!(User::factory().subscribed("active") { created_at: signed_up }).await?;
+    assert_eq!(funnel_totals().await?, (1, 1));
 
     Ok(())
 }

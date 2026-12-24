@@ -1,12 +1,14 @@
 //! `App\Http\Controllers\SavingsGoalController`: a goal's page and its writes.
 
 use app::enums::AccountType;
-use app::models::{Account, SavingsGoal, Transaction, User};
+use app::models::{Account, Category, SavingsGoal, Transaction, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::date;
 use serde_json::{Value, json};
+
+use crate::support::QueryLog;
 
 async fn savings_user() -> laravel::Result<User> {
     create!(User::factory().onboarded() { currency_code: "EUR", timezone: "UTC" }).await
@@ -112,6 +114,49 @@ async fn savings_goal_forms_refuse_what_php_refuses(app: Application) -> laravel
         .json(json!({ "count_current_balance": false }))
         .await
         .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_link_dialog_can_widen_the_recent_transactions_window_up_to_a_cap(app: Application) -> laravel::Result<()> {
+    let user = savings_user().await?;
+    let goal = create!(SavingsGoal::factory() { user_id: user.id }).await?;
+    let account = checking(&user).await?;
+    let category = create!(Category::factory() { user_id: user.id }).await?;
+    for _ in 0..55 {
+        create!(Transaction::factory() {
+            user_id: user.id,
+            account_id: account.id,
+            category_id: Some(category.id),
+            amount: -1_000,
+        })
+        .await?;
+    }
+    let page = async |query: &str| {
+        app.get(format!("/savings-goals/{}{query}", goal.id))
+            .acting_as(&user)
+            .await
+            .assert_ok()
+            .assert_inertia()
+    };
+
+    // Garbage falls back to the default page rather than to an unbounded query.
+    for (query, shown) in [("", 50), ("?recent=100", 55), ("?recent=nonsense", 50)] {
+        page(query)
+            .await
+            .equals("recentPageSize", 50)
+            .reload_only(&["recentTransactions"])
+            .await
+            .has_count("recentTransactions", shown);
+    }
+
+    // Asking past the cap is clamped to it, which only the query itself can show without seeding
+    // hundreds of rows.
+    let log = QueryLog::start();
+    page("?recent=10000").await.reload_only(&["recentTransactions"]).await;
+    let queries = log.take();
+    assert!(queries.iter().any(|sql| sql.contains("limit 500")), "{queries:#?}");
 
     Ok(())
 }

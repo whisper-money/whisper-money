@@ -2,6 +2,7 @@
 //! (`->timezone('Europe/Madrid')`), across daylight saving changes.
 
 use app::console::{MADRID, local_time_matches};
+use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::tz::TimeZone;
 
@@ -72,4 +73,51 @@ fn steps_lists_ranges_and_weekdays_match_as_cron_reads_them() {
 fn an_expression_the_reader_cant_parse_stops_the_app_instead_of_never_running() {
     let mut schedule = laravel::schedule::Schedule::default();
     app::console::in_timezone(schedule.command("demo:reset"), "0 8 * * MON-FRI", MADRID);
+}
+
+/// The commands that close a period at each owner's midnight run every hour, and a run holds a lock
+/// that expires within the hour, so one that died doesn't stop the next day's.
+#[laravel::test]
+async fn the_commands_that_close_periods_run_hourly_with_a_lock_that_expires_within_the_hour(
+    app: Application,
+) -> laravel::Result<()> {
+    let listed = app.command("schedule:list").await;
+    listed.assert_successful();
+    for command in ["budgets:generate-periods", "savings-goals:generate-periods"] {
+        let lines: Vec<String> = listed
+            .output()
+            .lines()
+            .filter(|line| line.contains(command))
+            .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "))
+            .collect();
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(lines[0].starts_with(&format!("{command} 0 * * * *")), "{lines:?}");
+    }
+
+    let now: Timestamp = "2026-10-15T05:00:00Z".parse()?;
+    app.travel_to(now);
+    let _mail = laravel::mail::fake();
+    let _http = laravel::http::client::fake();
+    // A run gives its lock back when it ends: refused, the lock stays to be read.
+    laravel::db::manager().before_executing(|query| {
+        if query.sql.starts_with("delete from `cache_locks`") {
+            return Err(laravel::Error::msg("The run died"));
+        }
+
+        Ok(())
+    });
+    app.command("schedule:run").await;
+
+    // Locks are written outside the test's transaction, so they are read and cleared outside it too.
+    // The table goes unquoted to get past the refusal above.
+    let connection = laravel::db::default_connection()?.outside_transaction();
+    let expirations: Vec<i64> = connection.table("cache_locks").pluck("expiration").await?;
+    connection.query("delete from cache_locks").delete().await?;
+
+    // Both, plus `forecast:refresh`, which has the same one.
+    let within_the_hour = now.as_second() + 3_600;
+    let expiring = expirations.iter().filter(|&&at| at == within_the_hour).count();
+    assert_eq!(expiring, 3, "{expirations:?}");
+
+    Ok(())
 }

@@ -1214,6 +1214,11 @@
         "reason": "ported to cargo test",
         "rust_port": "api_docs_writes_the_pages_and_drops_a_group_that_no_longer_exists"
     },
+    "tests/Feature/Api/V1/BudgetsTest.php::list > it reads a page of budgets in the same number of queries however many it holds": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_page_of_budgets_takes_the_same_queries_however_many_it_holds"
+    },
     "tests/Feature/Api/V1/CrossCuttingTest.php::errors > it hides the internals of a server error": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -1278,6 +1283,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "walks_forward_with_starting_after_through_ties_on_the_sort_key"
+    },
+    "tests/Feature/Api/V1/SavingsGoalsTest.php::list > it reads a page of goals in the same number of database queries however many it holds": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_page_of_goals_takes_the_same_queries_however_many_it_holds"
     },
     "tests/Feature/Api/V1/TransactionsTest.php::labels > it replaces the labels of an imported transaction and reassigns its budgets silently": {
         "class": "in-process",
@@ -1424,6 +1434,11 @@
         "reason": "ported to cargo test",
         "rust_port": "verification_email_links_to_the_public_signed_route"
     },
+    "tests/Feature/AutomationRuleApplicationTest.php::apply endpoint batches category and label writes": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "applying_a_rule_writes_the_categories_and_the_labels_in_batches"
+    },
     "tests/Feature/AutomationRuleApplicationTest.php::apply endpoint runs synchronously when matches are below threshold": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -1448,6 +1463,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "an_apply_job_status_is_only_read_by_its_owner"
+    },
+    "tests/Feature/AutomationRuleApplicationTest.php::matches endpoint avoids repeated relationship queries for description-only rules": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_matches_preview_loads_accounts_and_banks_once_for_a_description_only_rule"
     },
     "tests/Feature/AutomationRuleEvaluationTest.php::applies automation rules via listener on TransactionCreated event": {
         "class": "in-process",
@@ -1703,10 +1723,30 @@
         "reason": "ported to cargo test",
         "rust_port": "updates::it_sends_the_subject_in_the_readers_language"
     },
+    "tests/Feature/BudgetHistoricalAssignmentTest.php::a backfill out of tries stops the budget page spinning": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_backfill_out_of_tries_stops_the_budget_page_spinning"
+    },
     "tests/Feature/BudgetHistoricalAssignmentTest.php::a biweekly budget counts a spend in its previous period once, not twice": {
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_biweekly_budget_counts_a_spend_in_its_previous_period_once"
+    },
+    "tests/Feature/BudgetHistoricalAssignmentTest.php::historical transactions in the previous period are assigned for comparison": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_new_budget_takes_in_the_previous_periods_transactions_for_comparison"
+    },
+    "tests/Feature/BudgetHistoricalAssignmentTest.php::multiple budgets assign independently": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "new_budgets_each_take_in_only_their_own_transactions"
+    },
+    "tests/Feature/BudgetHistoricalAssignmentTest.php::transactions on boundary dates are assigned": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_new_budget_takes_in_the_first_and_the_last_day_of_its_period"
     },
     "tests/Feature/BudgetNotificationTest.php::a single limit-crossing transaction sends only the over-limit email": {
         "class": "in-process",
@@ -1778,6 +1818,21 @@
         "reason": "ported to cargo test",
         "rust_port": "users_local_today_reads_the_date_on_their_wall_clock"
     },
+    "tests/Feature/BudgetOwnerTimezoneTest.php::budgets:generate-periods > it closes a period once it is over for the owner": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_command_closes_a_period_once_it_is_over_for_the_owner"
+    },
+    "tests/Feature/BudgetOwnerTimezoneTest.php::budgets:generate-periods > it keeps the chain ahead of the owner's today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_command_keeps_the_chain_ahead_of_the_owners_today"
+    },
+    "tests/Feature/BudgetOwnerTimezoneTest.php::budgets:generate-periods > it runs every hour, since periods end at each owner's midnight": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_commands_that_close_periods_run_hourly_with_a_lock_that_expires_within_the_hour"
+    },
     "tests/Feature/BudgetOwnerTimezoneTest.php::the current period > it is eager loaded per owner when one list mixes timezones": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -1787,6 +1842,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "budgets_current_period_is_the_one_covering_the_owners_today"
+    },
+    "tests/Feature/BudgetOwnerTimezoneTest.php::the current period > it starts a new budget on the owner's today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_new_budget_starts_on_the_owners_today"
     },
     "tests/Feature/BudgetPeriodDateTest.php::getCurrentPeriod finds period on its boundary days regardless of time": {
         "class": "in-process",
@@ -1887,6 +1947,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "backfills_and_rebuilds_store_converted_amounts"
+    },
+    "tests/Feature/BudgetSnapshotCurrencyTest.php::resnapshot converts each row to its own owner currency": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_resnapshot_converts_each_row_to_its_own_owners_currency"
     },
     "tests/Feature/BudgetSnapshotCurrencyTest.php::resnapshot rewrites only the rows whose amount is off and reports how many changed": {
         "class": "in-process",
@@ -2233,6 +2298,16 @@
         "reason": "ported to cargo test",
         "rust_port": "it_rounds_the_savings_rate_and_keeps_overspending_negative"
     },
+    "tests/Feature/CatchAllBudgetRebuildTest.php::a label budget claims an expense over the whole catch-all period it overlaps, not only on its own dates": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_label_budget_claims_an_expense_over_the_whole_catch_all_period_it_overlaps"
+    },
+    "tests/Feature/CatchAllBudgetRebuildTest.php::budget backfills skip the queue the bank syncs fill": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "budget_backfills_skip_the_queue_the_bank_syncs_fill"
+    },
     "tests/Feature/CatchAllBudgetRebuildTest.php::budgets of different periods tracking the same categories each count the expense": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -2247,6 +2322,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "creating_a_catch_all_budget_does_not_queue_a_catch_all_rebuild"
+    },
+    "tests/Feature/CatchAllBudgetRebuildTest.php::the catch-all spends what the cashflow general block counts over the same range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_catch_all_spends_what_the_cashflow_general_block_counts_over_the_same_range"
     },
     "tests/Feature/CatchAllBudgetRebuildTest.php::the rebuild command heals a double-counted catch-all, leaving it alone on a dry run": {
         "class": "in-process",
@@ -3793,6 +3873,11 @@
         "reason": "ported to cargo test",
         "rust_port": "it_says_nothing_about_deleting_with_force_when_there_was_nothing_to_delete"
     },
+    "tests/Feature/CreditCardNoBalanceTest.php::it works out the usage of every card in one query each": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_usage_of_every_card_is_worked_out_in_one_query_each"
+    },
     "tests/Feature/CreditCardStatementTest.php::a weekly statement charged the day it closes > it attributes a payment on the closing day to the statement closing that day": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -4037,6 +4122,16 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "uses_fallback_url_when_primary_fails"
+    },
+    "tests/Feature/DashboardAnalyticsTest.php::net worth evolution preloads exchange rates for the requested date range": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "net_worth_evolution_reads_the_ranges_exchange_rates_once"
+    },
+    "tests/Feature/DashboardAnalyticsTest.php::net worth queries account balances a fixed number of times regardless of account count": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "net_worth_reads_balances_a_fixed_number_of_times_whatever_the_accounts"
     },
     "tests/Feature/DashboardNetWorthHistoryTest.php::it keeps every period an integer for the API and MCP readers": {
         "class": "in-process",
@@ -6450,6 +6545,11 @@
         "reason": "ported to cargo test",
         "rust_port": "the_months_left_count_from_the_start"
     },
+    "tests/Feature/LoanTest.php::it does not run the older balance history job when the account creation rolls back": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_loan_rolled_back_does_not_queue_its_older_history"
+    },
     "tests/Feature/LoanTest.php::it generates correct monthly balance when existing entries differ from theoretical": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -6489,6 +6589,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "no_months_are_left_past_the_term"
+    },
+    "tests/Feature/LoanTest.php::it rolls back the account and its balance when writing the loan detail fails": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_loan_whose_history_fails_leaves_neither_the_account_nor_its_balance"
     },
     "tests/Feature/LoanTest.php::it skips loan accounts that already have a balance for current month": {
         "class": "in-process",
@@ -7779,6 +7884,26 @@
         "reason": "ported to cargo test",
         "rust_port": "updates::it_renders_the_launch_email_in_spanish_without_the_video_language_note"
     },
+    "tests/Feature/MonthlyBudgetStartDayTest.php::a monthly budget still starts on the day it was given": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_monthly_budget_starts_on_the_day_it_was_given"
+    },
+    "tests/Feature/MonthlyBudgetStartDayTest.php::a monthly budget whose start day is 0 always has a period covering today": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_monthly_budget_whose_start_day_is_0_always_has_a_period_covering_today"
+    },
+    "tests/Feature/MonthlyBudgetStartDayTest.php::a weekly budget still starts on Sunday when its start day is 0": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_weekly_budget_starts_on_sunday_when_its_start_day_is_0"
+    },
+    "tests/Feature/MonthlyBudgetStartDayTest.php::the nightly command gets a frozen day-0 budget moving again": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_command_gets_a_frozen_day_0_budget_moving_again"
+    },
     "tests/Feature/MonthlySavingsGoalNotificationsTest.php::a goal created in the last days of a month gets neither a reminder nor a verdict for it": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -7884,6 +8009,11 @@
         "reason": "covered by another test: rust/tests/savings_goals.rs; generator rust/tests/fixtures/monthly-savings-by-php.php; goals created 5+ days before month end judged missed/partial-amount months",
         "covered_by": "monthly_savings_goals_match_the_ones_php_plays_out"
     },
+    "tests/Feature/MonthlySavingsGoalTest.php::a goal created in the last days of a month gets that month as a partial one": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_goal_created_in_the_last_days_of_a_month_gets_that_month_as_a_partial_one"
+    },
     "tests/Feature/MonthlySavingsGoalTest.php::a shared space measures a share-of-income target against every member's income": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -7899,10 +8029,20 @@
         "reason": "covered by another test: rust/tests/savings_goal_notifications/cross_check.rs; generator rust/tests/fixtures/savings-goal-notices-by-php.php; scenario 172: target 0, saved -9979, met",
         "covered_by": "cross_check::month_ends_are_announced_and_reminded_as_php_does"
     },
+    "tests/Feature/MonthlySavingsGoalTest.php::a transaction that arrives late recalculates a closed month": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_goal_recalculates_a_closed_month_when_a_transaction_arrives_late"
+    },
     "tests/Feature/MonthlySavingsGoalTest.php::an archived goal has no month in progress and its archive month reads archived, with no verdict": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/savings_goals.rs; generator rust/tests/fixtures/monthly-savings-by-php.php; 'archive' action, 30 archived scenarios",
         "covered_by": "monthly_savings_goals_match_the_ones_php_plays_out"
+    },
+    "tests/Feature/MonthlySavingsGoalTest.php::editing the target only changes the month in progress": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_goal_edits_only_change_the_month_in_progress"
     },
     "tests/Feature/MonthlySavingsGoalTest.php::months are judged against their own target, with difference, cumulative and streak": {
         "class": "in-process",
@@ -7914,6 +8054,11 @@
         "reason": "ported to cargo test",
         "rust_port": "monthly_goal_opening_the_same_month_twice_returns_the_existing_period"
     },
+    "tests/Feature/MonthlySavingsGoalTest.php::the daily command fills every missing month, also behind a month an edit opened early": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_goal_command_fills_every_missing_month_also_behind_one_an_edit_opened_early"
+    },
     "tests/Feature/MonthlySavingsGoalTest.php::the daily command leaves archived and one-off goals alone": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/savings_goal_notifications/cross_check.rs; generator rust/tests/fixtures/savings-goal-notices-by-php.php; archived and one-off goals get no periods",
@@ -7923,6 +8068,11 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/savings_goal_notifications/cross_check.rs; generator rust/tests/fixtures/savings-goal-notices-by-php.php; command run repeatedly, periods and closed_at compared",
         "covered_by": "cross_check::month_ends_are_announced_and_reminded_as_php_does"
+    },
+    "tests/Feature/MonthlySavingsGoalTest.php::without a complete month of income the target follows the month live and freezes at close": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "monthly_goal_without_a_complete_month_of_income_follows_the_month_live_and_freezes_at_close"
     },
     "tests/Feature/MonthlySummary/AnalysisWriterTest.php::it asks no model at all while the analysis is switched off": {
         "class": "in-process",
@@ -11109,6 +11259,11 @@
         "reason": "ported to cargo test",
         "rust_port": "the_re_evaluation_job_only_processes_the_ticked_transactions"
     },
+    "tests/Feature/ReEvaluateTransactionRulesTest.php::job queries automation rules once regardless of transaction count": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_re_evaluation_job_reads_the_rules_once_however_many_transactions"
+    },
     "tests/Feature/ReEvaluateTransactionRulesTest.php::status endpoint returns progress from cache": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -11249,6 +11404,11 @@
         "reason": "covered by another test: the whole answer is compared, with this exact message (json 3.19)",
         "covered_by": "the_ledger_forms_take_and_refuse_what_php_does"
     },
+    "tests/Feature/Rules/StorableDateTest.php::it rejects years PHP would silently truncate or MySQL refuses": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_balance_date_in_a_year_nobody_means_is_refused"
+    },
     "tests/Feature/SanctumAbilityMiddlewareTest.php::a request without a token is unauthenticated": {
         "class": "in-process",
         "reason": "mounts a throwaway route behind the 'ability' alias in the test process; no route of the app uses the alias, so a remote server has nothing to answer"
@@ -11289,6 +11449,16 @@
         "class": "in-process",
         "reason": "covered by another test: rust/tests/savings_goal_notifications/cross_check.rs; generator rust/tests/fixtures/savings-goal-notices-by-php.php; east-of-UTC owners closing early (scenario 2)",
         "covered_by": "cross_check::month_ends_are_announced_and_reminded_as_php_does"
+    },
+    "tests/Feature/SavingsGoalOwnerTimezoneTest.php::savings-goals:generate-periods > it closes October only once October is over for the owner": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "october_closes_only_once_it_is_over_for_the_owner"
+    },
+    "tests/Feature/SavingsGoalOwnerTimezoneTest.php::savings-goals:generate-periods > it is scheduled hourly with a lock that expires within the hour": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_commands_that_close_periods_run_hourly_with_a_lock_that_expires_within_the_hour"
     },
     "tests/Feature/SavingsGoalOwnerTimezoneTest.php::savings-goals:generate-periods > it keeps the 07:00 UTC reminder for a user without a timezone": {
         "class": "in-process",
@@ -11364,6 +11534,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "savings_goal_list_applies_the_same_sign_rule_per_account_type"
+    },
+    "tests/Feature/SavingsGoalTest.php::the link dialog can widen the recent transactions window, up to a cap": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_link_dialog_can_widen_the_recent_transactions_window_up_to_a_cap"
     },
     "tests/Feature/SavingsGoalTest.php::the starting amount does not inflate the projected pace": {
         "class": "in-process",
@@ -11729,6 +11904,11 @@
         "reason": "ported to cargo test",
         "rust_port": "default_categories_are_created_when_user_registers"
     },
+    "tests/Feature/Settings/CategoryTest.php::default categories are created without repeated category lookups": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "default_categories_are_created_after_one_lookup"
+    },
     "tests/Feature/Settings/CategoryTest.php::default categories are not created twice for the same user": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -11744,6 +11924,11 @@
         "reason": "ported to cargo test",
         "rust_port": "default_child_categories_attach_to_an_already_existing_parent"
     },
+    "tests/Feature/Settings/CategoryTest.php::duplicate category name database errors become validation errors": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_category_name_taken_meanwhile_is_a_validation_error"
+    },
     "tests/Feature/Settings/CategoryTest.php::factory categories never take a name the user already has": {
         "class": "in-process",
         "reason": "ported to cargo test",
@@ -11753,6 +11938,16 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "the_tree_service_expands_a_parent_id_to_include_all_descendants"
+    },
+    "tests/Feature/Settings/CategoryTreeTest.php::the tree service stops walking up at a trashed category": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::budget_transactions::tests::the_tree_stops_walking_up_at_a_trashed_category"
+    },
+    "tests/Feature/Settings/CategoryTreeTest.php::the tree service walks a category up to its root, with or without a preloaded parent map": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "services::budget_transactions::tests::the_tree_walks_a_category_up_to_its_root"
     },
     "tests/Feature/Settings/McpTokenTest.php::it cannot rotate or revoke an API token from the MCP screen": {
         "class": "in-process",
@@ -11814,6 +12009,26 @@
         "reason": "ported to cargo test",
         "rust_port": "budget_snapshots_and_their_email_hold_the_transaction_share"
     },
+    "tests/Feature/SharedAccountRestrictionsTest.php::it gives the shared accounts a wider MCP rate limit": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_shared_accounts_get_a_wider_mcp_rate_limit"
+    },
+    "tests/Feature/SharedAccountRestrictionsTest.php::it lets the press account read through the MCP": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_press_account_reads_through_the_mcp"
+    },
+    "tests/Feature/SharedAccountRestrictionsTest.php::it lets the press account write through the MCP": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_press_account_writes_through_the_mcp"
+    },
+    "tests/Feature/SharedAccountRestrictionsTest.php::it recognises the press account without inheriting the demo restrictions": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "users_press_account_is_recognised_without_the_demo_restrictions"
+    },
     "tests/Feature/SharedAccountRestrictionsTest.php::it still refuses the MCP to the demo account": {
         "class": "in-process",
         "reason": "covered by another test: list_spaces as demo returns isError with the \"demo account cannot be connected\" message",
@@ -11828,6 +12043,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "usage_stats::keeps_shared_account_calls_out_of_the_mcp_usage_report"
+    },
+    "tests/Feature/SharedAccountsExcludedFromMetricsTest.php::it keeps the seeded subscriptions out of the subscription funnel": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "the_funnel_leaves_the_seeded_subscriptions_out"
     },
     "tests/Feature/SharedAccountsExcludedFromMetricsTest.php::it reports no usage at all when only the shared accounts called the MCP": {
         "class": "in-process",
@@ -12868,6 +13088,11 @@
         "class": "in-process",
         "reason": "ported to cargo test",
         "rust_port": "a_hit_the_cache_cannot_count_is_let_through_and_logged"
+    },
+    "tests/Feature/TransactionCashflowBlockFilterTest.php::a block lets the outer transactions be read by index instead of scanning the table": {
+        "class": "in-process",
+        "reason": "ported to cargo test",
+        "rust_port": "a_block_lets_the_outer_transactions_be_read_by_index_instead_of_scanning_the_table"
     },
     "tests/Feature/TransactionFilterTest.php::date range scope keeps the whole boundary day when a bound carries a time": {
         "class": "in-process",

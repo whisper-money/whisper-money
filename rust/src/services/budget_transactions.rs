@@ -896,3 +896,57 @@ fn utc_date(at: Timestamp) -> Date {
 fn intersects(left: &[Uuid], right: &[Uuid]) -> bool {
     left.iter().any(|id| right.contains(id))
 }
+
+#[cfg(test)]
+mod tests {
+    use laravel::model::create;
+    use laravel::testing::prelude::*;
+
+    use super::*;
+    use crate::models::User;
+
+    async fn nested_categories(user: &User) -> laravel::Result<[Category; 3]> {
+        let root = create!(Category::factory() { user_id: user.id, r#type: CategoryType::Expense }).await?;
+        let child = Category::factory().child_of(&root).create().await?;
+        let grandchild = Category::factory().child_of(&child).create().await?;
+
+        Ok([root, child, grandchild])
+    }
+
+    #[laravel::test(app = crate::testing::create)]
+    async fn the_tree_walks_a_category_up_to_its_root(_app: Application) -> laravel::Result<()> {
+        let user = User::factory().create().await?;
+        let [root, child, grandchild] = nested_categories(&user).await?;
+
+        assert_eq!(
+            ancestor_and_self_ids(grandchild.id, &parent_map(user.id).await?),
+            [grandchild.id, child.id, root.id]
+        );
+        // Another user's category is not walked at all.
+        let stranger = User::factory().create().await?;
+        assert_eq!(
+            ancestor_and_self_ids(grandchild.id, &parent_map(stranger.id).await?),
+            [grandchild.id]
+        );
+
+        Ok(())
+    }
+
+    #[laravel::test(app = crate::testing::create)]
+    async fn the_tree_stops_walking_up_at_a_trashed_category(_app: Application) -> laravel::Result<()> {
+        let user = User::factory().create().await?;
+        let [_, mut child, grandchild] = nested_categories(&user).await?;
+        update!(child {
+            deleted_at: Some(laravel::now().timestamp())
+        })
+        .await?;
+        let map = parent_map(user.id).await?;
+
+        // The trashed parent is still reached from its child, but the walk goes no further, and a
+        // trashed category on its own resolves to just itself.
+        assert_eq!(ancestor_and_self_ids(grandchild.id, &map), [grandchild.id, child.id]);
+        assert_eq!(ancestor_and_self_ids(child.id, &map), [child.id]);
+
+        Ok(())
+    }
+}

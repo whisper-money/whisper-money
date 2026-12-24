@@ -297,3 +297,28 @@ async fn users_serialize_without_the_hidden_columns(_app: Application) -> larave
 
     Ok(())
 }
+
+fn with_subscriptions() -> Application {
+    app::testing::configure()
+        .with_env("SUBSCRIPTIONS_ENABLED", "true")
+        .create()
+}
+
+#[laravel::test(app = with_subscriptions)]
+async fn users_press_account_is_recognised_without_the_demo_restrictions(_app: Application) -> laravel::Result<()> {
+    let press = create!(User::factory().onboarded().subscribed("active") { email: "prensa@whisper.money" }).await?;
+    db::table("subscriptions")
+        .filter(db::col("user_id").eq(press.id))
+        .update(db::values! { stripe_id: format!("sub_press_{}", press.id) })
+        .await?;
+    let accounts = Accounts::current().await?;
+
+    assert!(press.is_press_account(&accounts));
+    assert!(!press.is_demo_account(&accounts));
+    assert!(!press.is_restricted_demo_account(&accounts));
+    assert!(press.is_restricted_shared_account(&accounts));
+    assert!(press.has_seeded_subscription().await?);
+    assert!(press.has_pro_plan().await?);
+
+    Ok(())
+}

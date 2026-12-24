@@ -2,11 +2,15 @@
 //! can't check against this app, and where Rust answers input PHP fails on.
 
 use app::models::{Label, PersonalAccessToken, SavingsGoal, User};
+use app::services::savings_goals::periods::{self, Targets};
 use laravel::db;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
 use serde_json::json;
+
+use crate::support::QueryLog;
 
 async fn writer(user: &User) -> laravel::Result<String> {
     let abilities = vec!["api:read".to_owned(), "api:write".to_owned()];
@@ -95,6 +99,48 @@ async fn a_kind_sent_as_a_list_is_refused(app: Application) -> laravel::Result<(
             .await?
             .is_none()
     );
+
+    Ok(())
+}
+
+async fn opened_monthly_goal(user: &User) -> laravel::Result<()> {
+    let mut goal = SavingsGoal::factory().monthly(30_000).recycle(user).create().await?;
+    goal.load(SavingsGoal::user).await?;
+    periods::advance(&mut Targets::default(), &goal).await?;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_page_of_goals_takes_the_same_queries_however_many_it_holds(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-10-15T12:00:00Z".parse::<Timestamp>()?);
+    let user = create!(User::factory() { currency_code: "EUR" }).await?;
+    let bearer = writer(&user).await?;
+    let log = QueryLog::start();
+    let queries_for = async |goals: usize| {
+        log.take();
+        let response = app.get("/api/v1/savings-goals").header("authorization", &bearer).await;
+        response.assert_ok();
+        assert_eq!(response.json()["data"].as_array().map(Vec::len), Some(goals));
+
+        // The cache table aside: a monthly goal reads its income target from the cache.
+        let mut queries = log.take();
+        queries.retain(|sql| !sql.contains("`cache`"));
+        queries
+    };
+
+    opened_monthly_goal(&user).await?;
+    create!(SavingsGoal::factory() { user_id: user.id }).await?;
+    // The first request also resolves the token.
+    queries_for(2).await;
+    let two = queries_for(2).await;
+    for _ in 0..2 {
+        opened_monthly_goal(&user).await?;
+        create!(SavingsGoal::factory() { user_id: user.id }).await?;
+    }
+    let six = queries_for(6).await;
+
+    assert_eq!(six.len(), two.len(), "{six:#?}");
 
     Ok(())
 }

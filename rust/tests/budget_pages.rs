@@ -2,10 +2,12 @@
 //! reorder (`BudgetTest.php`, `PlanningReorderTest.php`).
 
 use app::enums::CategoryType;
-use app::models::{Budget, Category, Label, SavingsGoal, User};
+use app::models::{Account, Budget, BudgetPeriod, BudgetTransaction, Category, Label, SavingsGoal, Transaction, User};
 use laravel::model::create;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::civil::{Date, date};
 use serde_json::{Value, json};
 
 async fn planner() -> laravel::Result<User> {
@@ -195,6 +197,101 @@ async fn budget_pages_edit_writes_only_what_changes(app: Application) -> laravel
     let cleared = Budget::find_or_fail(catch_all.id).await?;
     assert_eq!(cleared.period_start_day, None);
     assert_ne!(cleared.updated_at, Some(long_ago));
+
+    Ok(())
+}
+
+/// A budget over `category` made on the form, its history backfilled by the (sync) queue: its
+/// previous and its current period.
+async fn backfilled_budget(app: &Application, user: &User, category: &Category) -> laravel::Result<Vec<BudgetPeriod>> {
+    app.post("/budgets")
+        .acting_as(user)
+        .json(json!({
+            "name": category.name.clone(),
+            "period_type": "monthly",
+            "period_start_day": 1,
+            "category_ids": [category.id],
+            "rollover_type": "reset",
+            "allocated_amount": 100_000,
+        }))
+        .await
+        .assert_redirect();
+    let budget = Budget::query()
+        .filter(Budget::user_id.eq(user.id) & Budget::name.eq(category.name.clone()))
+        .sole()
+        .await?;
+
+    budget.periods().order_by(BudgetPeriod::start_date).get().await
+}
+
+async fn expense_on(user: &User, category: &Category, day: Date) -> laravel::Result<Transaction> {
+    let account = create!(Account::factory() { user_id: user.id, currency_code: "EUR" }).await?;
+
+    create!(Transaction::factory() {
+        user_id: user.id,
+        account_id: account.id,
+        category_id: Some(category.id),
+        currency_code: "EUR",
+        transaction_date: day,
+        amount: -4_000,
+    })
+    .await
+}
+
+async fn periods_of(transaction: &Transaction) -> laravel::Result<Vec<Uuid>> {
+    BudgetTransaction::query()
+        .filter(BudgetTransaction::transaction_id.eq(transaction.id))
+        .pluck(BudgetTransaction::budget_period_id)
+        .await
+}
+
+#[laravel::test]
+async fn a_new_budget_takes_in_the_previous_periods_transactions_for_comparison(
+    app: Application,
+) -> laravel::Result<()> {
+    app.travel_to("2026-10-10T09:00:00Z".parse::<Timestamp>()?);
+    let user = planner().await?;
+    let category = create!(Category::factory() { user_id: user.id }).await?;
+    let september = expense_on(&user, &category, date(2026, 9, 1)).await?;
+
+    let periods = backfilled_budget(&app, &user, &category).await?;
+
+    assert_eq!(periods[0].start_date, date(2026, 9, 1));
+    assert_eq!(periods_of(&september).await?, [periods[0].id]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_budget_takes_in_the_first_and_the_last_day_of_its_period(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-10-10T09:00:00Z".parse::<Timestamp>()?);
+    let user = planner().await?;
+    let category = create!(Category::factory() { user_id: user.id }).await?;
+    let first = expense_on(&user, &category, date(2026, 10, 1)).await?;
+    let last = expense_on(&user, &category, date(2026, 10, 31)).await?;
+
+    let periods = backfilled_budget(&app, &user, &category).await?;
+
+    assert_eq!(periods_of(&first).await?, [periods[1].id]);
+    assert_eq!(periods_of(&last).await?, [periods[1].id]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn new_budgets_each_take_in_only_their_own_transactions(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-10-10T09:00:00Z".parse::<Timestamp>()?);
+    let user = planner().await?;
+    let food = create!(Category::factory() { user_id: user.id }).await?;
+    let rent = create!(Category::factory() { user_id: user.id }).await?;
+    let meal = expense_on(&user, &food, date(2026, 10, 1)).await?;
+    let lease = expense_on(&user, &rent, date(2026, 10, 2)).await?;
+
+    let food_periods = backfilled_budget(&app, &user, &food).await?;
+    let rent_periods = backfilled_budget(&app, &user, &rent).await?;
+
+    assert_eq!(periods_of(&meal).await?, [food_periods[1].id]);
+    assert_eq!(periods_of(&lease).await?, [rent_periods[1].id]);
 
     Ok(())
 }

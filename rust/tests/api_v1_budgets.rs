@@ -1,12 +1,16 @@
 //! `/api/v1/budgets`: what the PHP suite (`tests/Feature/Api/V1/BudgetsTest.php`) can't check
 //! against this app, and where Rust answers input PHP fails on.
 
-use app::models::{Budget, Category, PersonalAccessToken, User};
+use app::models::{Budget, BudgetPeriod, Category, PersonalAccessToken, User};
 use laravel::db;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
+use laravel::time::civil::date;
 use serde_json::json;
+
+use crate::support::QueryLog;
 
 async fn writer(user: &User) -> laravel::Result<String> {
     let abilities = vec!["api:read".to_owned(), "api:write".to_owned()];
@@ -109,6 +113,49 @@ async fn a_period_type_sent_as_a_list_is_refused(app: Application) -> laravel::R
         .await
         .assert_status(422)
         .assert_json_path("errors.period_type.0", json!("The selected period type is invalid."));
+
+    Ok(())
+}
+
+async fn october_budget(user: &User) -> laravel::Result<()> {
+    let category = create!(Category::factory() { user_id: user.id }).await?;
+    let budget = create!(Budget::factory().monthly() { user_id: user.id }).await?;
+    budget.categories().attach(category.id).await?;
+    create!(BudgetPeriod::factory() {
+        budget_id: budget.id,
+        start_date: date(2026, 10, 1),
+        end_date: date(2026, 10, 31),
+        allocated_amount: 50_000,
+    })
+    .await?;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_page_of_budgets_takes_the_same_queries_however_many_it_holds(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-10-15T12:00:00Z".parse::<Timestamp>()?);
+    let user = User::factory().create().await?;
+    let bearer = writer(&user).await?;
+    let log = QueryLog::start();
+    let queries_for = async |budgets: usize| {
+        log.take();
+        let response = app.get("/api/v1/budgets").header("authorization", &bearer).await;
+        response.assert_ok();
+        assert_eq!(response.json()["data"].as_array().map(Vec::len), Some(budgets));
+
+        log.take()
+    };
+
+    october_budget(&user).await?;
+    // The first request also resolves the token.
+    queries_for(1).await;
+    let one = queries_for(1).await;
+    october_budget(&user).await?;
+    october_budget(&user).await?;
+    let three = queries_for(3).await;
+
+    assert_eq!(three.len(), one.len(), "{three:#?}");
 
     Ok(())
 }
