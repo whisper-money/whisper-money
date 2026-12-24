@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\WidgetDefinition;
 use App\Models\WidgetRevision;
 use App\Services\AccountMetricsService;
+use App\Services\AiConnector\ConnectorNotice;
 use App\Services\CashflowSummaryService;
 use App\Services\CategorySpendingService;
 use App\Services\CreditCards\CreditCardStatementService;
@@ -43,6 +44,7 @@ class DashboardController extends Controller
         private FirstDashboardState $firstDashboardState,
         private ForecastDashboardAlert $forecastAlert,
         private ForecastAudience $forecastAudience,
+        private ConnectorNotice $connectorNotice,
     ) {}
 
     public function __invoke(Request $request): Response
@@ -112,7 +114,30 @@ class DashboardController extends Controller
             'monthlySavingsGoals' => Inertia::defer(fn () => $this->currentMonthSavings->runningGoals($request->user()), 'dashboard'),
             'monthlySavingsLastMonth' => Inertia::defer(fn () => $this->currentMonthSavings->lastMonth($request->user()), 'dashboard'),
             ...$this->forecastProps($request),
+            ...$this->aiConnectorNoticeProps($request),
         ]);
+    }
+
+    /**
+     * Behind the AiConnectorNotice flag, the notice about connecting an AI
+     * assistant; without the flag, no prop at all. Only the system dashboard
+     * draws it, so on a dashboard of the user's own it is not computed. In a
+     * request of its own: six months of foreign movements may have rates to
+     * fetch, and no other card should wait for them.
+     *
+     * @return array<string, mixed>
+     */
+    private function aiConnectorNoticeProps(Request $request): array
+    {
+        if (! $this->connectorNotice->isActive($request->user())) {
+            return [];
+        }
+
+        return [
+            'aiConnectorNotice' => Inertia::defer(fn (): ?array => $this->selectedDashboard($request) === null
+                ? $this->connectorNotice->for($request->user())
+                : null, 'ai-connector-notice'),
+        ];
     }
 
     /**

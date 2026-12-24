@@ -59,6 +59,17 @@ enum AccessTokenType: string
     }
 
     /**
+     * Whether a token with these abilities is let in at `/mcp`: it carries
+     * `mcp:*` abilities, or the `*` wildcard.
+     *
+     * @param  array<int, string>  $abilities
+     */
+    public static function opensMcp(array $abilities): bool
+    {
+        return self::Mcp->matches($abilities) || in_array('*', $abilities, true);
+    }
+
+    /**
      * @param  array<int, string>  $abilities
      */
     public function matches(array $abilities): bool
