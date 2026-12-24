@@ -511,6 +511,9 @@ PHP still runs its own for that user, and the two don't share locks: keep away f
 (every six hours, at 00, 06, 12 and 18 UTC), or both may sync a connection at once. Don't run by hand
 the commands that mail every user: PHP sends those too.
 
+The whole schedule, and Stripe's and SES's webhooks, can move to `wm-rust-worker` before the domain does,
+and back: [Where background work runs](../docker/rust/README.md#where-background-work-runs) has the steps.
+
 ### 4. One-off backfills to run in PHP before the cutover
 
 Three PHP commands bring old rows in line with a change that shipped. Both backends write new rows
