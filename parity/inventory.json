@@ -2772,7 +2772,7 @@
             "kind": "config",
             "source": "app/Http/Controllers/OpenBanking/InstitutionController.php",
             "signature": {
-                "files": 3
+                "files": 4
             },
             "rust_status": "done",
             "rust_ref": "rust/src/config/services.rs"
@@ -3359,6 +3359,7 @@
                     "AccountMapping": "account_mapping",
                     "AccountLinked": "account_linked",
                     "CredentialsUpdated": "credentials_updated",
+                    "AppOpened": "app_opened",
                     "Command": "command"
                 }
             },
@@ -8645,7 +8646,8 @@
                 "constructor": [
                     "App\\Models\\BankingConnection $bankingConnection",
                     "bool $fullSync",
-                    "App\\Enums\\BankingSyncTrigger $trigger"
+                    "App\\Enums\\BankingSyncTrigger $trigger",
+                    "?App\\Services\\Banking\\PsuHeaders $psuHeaders"
                 ],
                 "contracts": [
                     "Illuminate\\Contracts\\Queue\\ShouldBeUnique",
@@ -12454,6 +12456,7 @@
                     "App\\Http\\Middleware\\HandleInertiaRequests",
                     "Illuminate\\Http\\Middleware\\AddLinkHeadersForPreloadedAssets",
                     "App\\Http\\Middleware\\TrackLastActiveAt",
+                    "App\\Http\\Middleware\\SyncBanksOnAppOpen",
                     "App\\Http\\Middleware\\BlockSharedAccountActions:auto"
                 ]
             },

@@ -7,7 +7,7 @@ interface BankingProviderInterface
     /**
      * Get available banking institutions for a country.
      *
-     * @return array<int, array{name: string, country: string, logo: string|null, maximum_consent_validity: int|null, beta: bool}>
+     * @return array<int, array{name: string, country: string, logo: string|null, maximum_consent_validity: int|null, required_psu_headers?: list<string>, beta: bool}>
      */
     public function getInstitutions(string $countryCode): array;
 

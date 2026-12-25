@@ -48060,6 +48060,152 @@
         "rust_port": "a_sync_skips_a_latam_subscribers_bank_but_not_their_direct_integrations"
     },
     {
+        "id": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php::a missing PSU header is transient, never charged to the connection",
+        "file": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "needs-hook:Http::fake",
+            "needs-hook:config",
+            "no-http-call",
+            "override: covered by another test: rust/tests/enable_banking_provider.rs; its \"psu header not provided\" case reads as transient"
+        ],
+        "rust_port": null,
+        "covered_by": "account_failures_are_classified_as_the_sync_expects"
+    },
+    {
+        "id": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php::opening the app > dispatches an online sync carrying the user's headers",
+        "file": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Queue::fake",
+            "needs-hook:config"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php::opening the app > dispatches once per user however often the app is opened",
+        "file": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Queue::fake",
+            "needs-hook:config"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php::opening the app > leaves alone what is not an app open or not worth a sync",
+        "file": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "needs-hook:Queue::fake",
+            "needs-hook:config",
+            "no-http-call",
+            "override: ported to cargo test"
+        ],
+        "rust_port": "what_is_not_an_app_open_or_not_worth_a_sync_is_left_alone"
+    },
+    {
+        "id": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php::opening the app > reaches a connection parked by a rate limit",
+        "file": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:Queue::fake",
+            "needs-hook:config"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php::the online sync > a failure is recorded without touching the connection",
+        "file": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks",
+            "needs-hook:Http::fake",
+            "needs-hook:config",
+            "no-http-call",
+            "override: ported to cargo test"
+        ],
+        "rust_port": "an_online_failure_is_recorded_without_touching_the_connection"
+    },
+    {
+        "id": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php::the online sync > a run the bank served nothing on does not count as a sync",
+        "file": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks",
+            "needs-hook:Http::fake",
+            "needs-hook:config",
+            "no-http-call",
+            "override: ported to cargo test"
+        ],
+        "rust_port": "an_online_run_the_bank_served_nothing_on_does_not_count_as_a_sync"
+    },
+    {
+        "id": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php::the online sync > a scheduled sync sends no PSU headers",
+        "file": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks",
+            "needs-hook:Http::fake",
+            "needs-hook:config",
+            "no-http-call",
+            "override: covered by another test: rust/tests/banking_online_sync.rs; its scheduled run sends no PSU headers"
+        ],
+        "rust_port": null,
+        "covered_by": "only_an_online_sync_sends_the_psu_headers_and_only_on_account_requests"
+    },
+    {
+        "id": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php::the online sync > is skipped rather than spending a background fetch",
+        "file": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks",
+            "needs-hook:Http::fake",
+            "needs-hook:config",
+            "no-http-call",
+            "override: ported to cargo test"
+        ],
+        "rust_port": "an_online_sync_is_skipped_rather_than_spending_a_background_fetch"
+    },
+    {
+        "id": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php::the online sync > keeps the rate-limit park the background allowance needs",
+        "file": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks",
+            "needs-hook:Http::fake",
+            "needs-hook:config",
+            "no-http-call",
+            "override: ported to cargo test"
+        ],
+        "rust_port": "an_online_sync_runs_in_a_rate_limit_backoff_and_keeps_it"
+    },
+    {
+        "id": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php::the online sync > sends the PSU headers on every account request and leaves none behind",
+        "file": "tests/Feature/OpenBanking/OnlineSyncOnAppOpenTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "mocks",
+            "needs-hook:Http::fake",
+            "needs-hook:config",
+            "no-http-call",
+            "override: covered by another test: rust/tests/banking_online_sync.rs; its online run. Rust passes the headers to the job explicitly, so there is no ambient PSU context to leave behind"
+        ],
+        "rust_port": null,
+        "covered_by": "only_an_online_sync_sends_the_psu_headers_and_only_on_account_requests"
+    },
+    {
         "id": "tests/Feature/OpenBanking/OpenBankingFeatureFlagTest.php::guests are redirected away from connections index",
         "file": "tests/Feature/OpenBanking/OpenBankingFeatureFlagTest.php",
         "suite": "Feature",
