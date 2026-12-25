@@ -276,6 +276,19 @@ test('the email states the date and amount and recaps the year without money amo
         ->and($body)->toContain('/settings/billing?');
 });
 
+test('a stored timezone PHP does not know reads the renewal on the UTC day', function () {
+    Carbon::setTestNow('2027-05-01 22:30:00');
+
+    $user = annualSubscriber();
+    $user->forceFill(['timezone' => 'Mars/Olympus_Mons'])->save();
+
+    // Renews late on the 15th in UTC.
+    handleUpcomingInvoice(upcomingInvoicePayload());
+
+    expect(Mail::queued(AnnualRenewalEmail::class)->first()->envelope()->subject)
+        ->toBe('Your Whisper Money annual plan renews on May 15, 2027');
+});
+
 test('the recap leaves out archived records and broken bank connections', function () {
     $user = annualSubscriber();
     Account::factory()->for($user)->create(['archived_at' => now()]);
