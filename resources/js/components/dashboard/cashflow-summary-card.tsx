@@ -95,8 +95,11 @@ export function CashflowSummaryCard({
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="grid grid-cols-3 gap-4">
-                    <StatTile size="sm">
+                {/* Three equal columns while the figures fit, as a grid would
+                    give; a tile too wide for its third (a peso amount on a
+                    phone) moves to its own row instead of being cut off. */}
+                <div className="flex flex-wrap gap-4">
+                    <StatTile size="sm" className="min-w-fit flex-1">
                         <StatTileLabel>{__('Income')}</StatTileLabel>
                         <StatTileValue>
                             <WholeAmount
@@ -106,7 +109,7 @@ export function CashflowSummaryCard({
                         </StatTileValue>
                     </StatTile>
 
-                    <StatTile size="sm">
+                    <StatTile size="sm" className="min-w-fit flex-1">
                         <StatTileLabel>{__('Expenses')}</StatTileLabel>
                         <StatTileValue>
                             <WholeAmount
@@ -116,7 +119,7 @@ export function CashflowSummaryCard({
                         </StatTileValue>
                     </StatTile>
 
-                    <StatTile size="sm">
+                    <StatTile size="sm" className="min-w-fit flex-1">
                         <StatTileLabel>{__('Net')}</StatTileLabel>
                         <StatTileValue className="flex items-center gap-1">
                             {isPositiveNet ? (
