@@ -6616,6 +6616,11 @@
         "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
         "covered_by": "billing_emails_go_out_as_php_sends_them"
     },
+    "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a stored timezone PHP does not know reads the renewal on the UTC day": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the replay puts users with an unknown stored timezone (Mars/Phobos) through the same emails and compares the dates they send",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
     "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a subscription set to cancel at period end sends nothing": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
@@ -6834,6 +6839,11 @@
     "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the keep-your-plan email offers two more weeks of trial with the plan back on": {
         "class": "in-process",
         "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails",
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the keep-your-plan email reads the end date on the UTC day for a timezone PHP does not know": {
+        "class": "in-process",
+        "reason": "covered by another test: rust/tests/billing_emails_parity.rs; the replay puts users with an unknown stored timezone (Mars/Phobos) through the same emails and compares the dates they send",
         "covered_by": "billing_emails_go_out_as_php_sends_them"
     },
     "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the keep-your-plan email states the end date, what was set up and links to the billing page": {

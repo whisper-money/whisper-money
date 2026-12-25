@@ -2330,9 +2330,9 @@
         {
             "id": "config:app.timezone",
             "kind": "config",
-            "source": "app/Http/Middleware/TrackLastActiveAt.php",
+            "source": "app/Models/SavingsGoal.php",
             "signature": {
-                "files": 5
+                "files": 2
             },
             "rust_status": "done",
             "rust_ref": "rust/src/models/user.rs"

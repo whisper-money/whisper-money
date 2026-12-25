@@ -60,7 +60,7 @@ pub async fn track_last_active_at(mut request: Request, next: Next) -> laravel::
 async fn track(user: &mut User) -> laravel::Result<()> {
     let now = laravel::now().timestamp();
     let last_active_at = user.last_active_at;
-    let timezone = timezone_of(user);
+    let timezone = user.local_timezone();
     let new_utc_day = last_active_at.is_none_or(|last| utc_date(last) != utc_date(now));
 
     if let Some(last) = last_active_at
@@ -121,14 +121,6 @@ fn streak(current: u16, last_active_at: Option<Timestamp>, now: Timestamp, span:
     } else {
         1
     }
-}
-
-/// Where the user lives, for their days and weeks: UTC when they never said or it's unknown.
-fn timezone_of(user: &User) -> tz::TimeZone {
-    user.timezone
-        .as_deref()
-        .and_then(|timezone| tz::TimeZone::get(timezone).ok())
-        .unwrap_or(tz::TimeZone::UTC)
 }
 
 fn utc_date(instant: Timestamp) -> civil::Date {
