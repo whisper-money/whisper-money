@@ -74,7 +74,9 @@ const SWITCH_TO_MONTHLY: CancellationOffer = {
 const EXTEND_TRIAL: CancellationOffer = {
     offer: 'extend_trial',
     days: 14,
-    trialEndsAt: '2026-12-09T23:59:59+00:00',
+    // Noon on the machine's own clock: the page shows the reader's day, and a
+    // UTC instant near midnight is already another day east or west of it.
+    trialEndsAt: new Date(2026, 11, 9, 12).toISOString(),
 };
 
 function answerWith(

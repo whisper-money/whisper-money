@@ -29,7 +29,9 @@ vi.mock('@inertiajs/react', () => ({
 
 const EXTENSION = {
     days: 14,
-    trialEndsAt: '2026-12-11T23:59:59+00:00',
+    // Noon on the machine's own clock: the page shows the reader's day, and a
+    // UTC instant near midnight is already another day east or west of it.
+    trialEndsAt: new Date(2026, 11, 11, 12).toISOString(),
     plan: { price: 8.99, billing_period: 'month' },
 };
 

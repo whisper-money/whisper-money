@@ -125,7 +125,7 @@ export function CashflowSummaryCard({
                                 <TrendingDown className="size-4 text-muted-foreground" />
                             )}
                             <WholeAmount
-                                amountInCents={Math.abs(current.net)}
+                                amountInCents={current.net}
                                 currencyCode={auth.user.currency_code}
                             />
                         </StatTileValue>
