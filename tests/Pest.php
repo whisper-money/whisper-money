@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\Ai\CategoryCatalog;
 use App\Services\Banking\BalanceSyncService;
 use App\Services\Banking\EnableBankingProvider;
+use App\Services\Banking\PsuContext;
 use App\Services\Banking\Sync\BankingConnectionSyncerFactory;
 use App\Services\Banking\TransactionSyncService;
 use App\Services\Forecast\ForecastCalendar;
@@ -523,7 +524,7 @@ function enableBankingTestKey(): string
  */
 function enableBankingProviderForTest(): EnableBankingProvider
 {
-    return new EnableBankingProvider('test-app-id', enableBankingTestKey());
+    return new EnableBankingProvider('test-app-id', enableBankingTestKey(), app(PsuContext::class));
 }
 
 /**

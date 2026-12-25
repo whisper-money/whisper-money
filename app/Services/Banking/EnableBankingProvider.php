@@ -39,6 +39,7 @@ class EnableBankingProvider implements BankingProviderInterface
     public function __construct(
         private string $appId,
         private string $privateKeyPath,
+        private ?PsuContext $psuContext = null,
     ) {}
 
     public function getInstitutions(string $countryCode): array
@@ -54,6 +55,9 @@ class EnableBankingProvider implements BankingProviderInterface
                 'country' => $aspsp['country'],
                 'logo' => $aspsp['logo'] ?? null,
                 'maximum_consent_validity' => $aspsp['maximum_consent_validity'] ?? null,
+                // What the bank needs to see before it counts a fetch as made
+                // with the user online: see PsuHeaderRequirements.
+                'required_psu_headers' => $aspsp['required_psu_headers'] ?? [],
                 // Our curated list, not the provider's `beta` flag: see
                 // `banking.beta_banks`.
                 'beta' => BankingProvider::EnableBanking->isBetaBank($aspsp['name'], $aspsp['country']),
@@ -120,7 +124,7 @@ class EnableBankingProvider implements BankingProviderInterface
         }
 
         try {
-            $response = $this->client()->get("/accounts/{$accountId}/transactions", $query);
+            $response = $this->accountClient()->get("/accounts/{$accountId}/transactions", $query);
 
             $response->throw();
         } catch (ConnectionException $e) {
@@ -152,7 +156,7 @@ class EnableBankingProvider implements BankingProviderInterface
     public function getBalances(string $accountId): array
     {
         try {
-            $response = $this->client()->get("/accounts/{$accountId}/balances");
+            $response = $this->accountClient()->get("/accounts/{$accountId}/balances");
 
             $response->throw();
         } catch (ConnectionException $e) {
@@ -180,7 +184,7 @@ class EnableBankingProvider implements BankingProviderInterface
 
     public function getAccount(string $accountId): array
     {
-        $response = $this->client()->get("/accounts/{$accountId}/details");
+        $response = $this->accountClient()->get("/accounts/{$accountId}/details");
 
         $response->throw();
 
@@ -257,7 +261,7 @@ class EnableBankingProvider implements BankingProviderInterface
             );
         }
 
-        if ($this->isTransientServerError($e) || $this->isPsuActionRequired($e)) {
+        if ($this->isTransientServerError($e) || $this->isPsuActionRequired($e) || $this->isMissingPsuHeader($e)) {
             throw new TransientBankingProviderException(
                 "EnableBanking could not serve account {$operation} right now.",
                 provider: 'enablebanking',
@@ -381,6 +385,18 @@ class EnableBankingProvider implements BankingProviderInterface
             && $this->detailErrorName($e) === 'PsuActionRequiredException';
     }
 
+    /**
+     * The bank wanted a PSU header an online fetch did not carry. Only an online
+     * fetch can get this, and only when the bank's `required_psu_headers` moved
+     * after we cached them, so it is our request to fix, not the connection's
+     * fault: transient, so it never spends the connection's retry budget.
+     */
+    private function isMissingPsuHeader(RequestException $e): bool
+    {
+        return $e->response->status() === 422
+            && ($this->errorBody($e)['error'] ?? null) === 'PSU_HEADER_NOT_PROVIDED';
+    }
+
     private function isInaccessibleAccount(RequestException $e): bool
     {
         // ponytail: the documented per-account 400; widen if other terminal
@@ -442,6 +458,17 @@ class EnableBankingProvider implements BankingProviderInterface
         $body = $e->response->json();
 
         return is_array($body) ? $body : [];
+    }
+
+    /**
+     * The client for the account data endpoints, the only ones EnableBanking
+     * reads PSU headers on. It carries them when the sync running now was
+     * started by the user (see PsuContext), and none otherwise, which is what
+     * makes the fetch a background one.
+     */
+    private function accountClient(): PendingRequest
+    {
+        return $this->client()->withHeaders($this->psuContext?->headers() ?? []);
     }
 
     private function client(): PendingRequest
