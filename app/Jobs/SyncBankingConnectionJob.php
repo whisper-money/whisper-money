@@ -191,15 +191,7 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
 
             $metadata = $syncer->sync($connection, $isFirstSync);
 
-            $connection->update([
-                'status' => BankingConnectionStatus::Active,
-                'last_synced_at' => $syncedAt,
-                'error_message' => null,
-                'rate_limited_until' => $this->rateLimitedUntilAfterSuccess($connection, $metadata),
-                'consecutive_sync_failures' => 0,
-                // Syncing again is what ends a break: the next one emails anew.
-                'action_required_reason' => null,
-            ]);
+            $this->recordSuccess($connection, $metadata, $syncedAt);
 
             $this->logSyncAttempt($connection, BankingSyncLogStatus::Success, $startTime, metadata: $metadata ?: null);
             $this->forgetRecurringCharges($connection, $isFirstSync);
@@ -265,24 +257,33 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * The rate-limit park a successful run leaves on the connection.
+     * An online run leaves the rate-limit park as it found it, even when its
+     * own balance call was rate limited: the park guards the background
+     * allowance, and an online fetch says nothing about that one.
      *
-     * A scheduled run clears an old park unless its own balance call was rate
-     * limited. An online run keeps it: its success says nothing about the
-     * background allowance the park is guarding, so lifting it would only send
-     * the next scheduled run into a 429.
+     * One that got nothing out of the bank is not recorded as a sync at all.
+     * It would hold back the next scheduled runs, and those are the ones whose
+     * silent streak expires a consent the bank has stopped honouring.
      *
      * @param  array<string, mixed>  $metadata
      */
-    private function rateLimitedUntilAfterSuccess(BankingConnection $connection, array $metadata): ?Carbon
+    private function recordSuccess(BankingConnection $connection, array $metadata, Carbon $syncedAt): void
     {
-        $backoff = $this->balanceRateLimitBackoff($connection, $metadata);
+        $isOnline = $this->psuHeaders !== null;
 
-        if ($backoff !== null || $this->psuHeaders === null) {
-            return $backoff;
+        if ($isOnline && ($metadata['served_nothing'] ?? false)) {
+            return;
         }
 
-        return $connection->rate_limited_until;
+        $connection->update([
+            'status' => BankingConnectionStatus::Active,
+            'last_synced_at' => $syncedAt,
+            'error_message' => null,
+            'rate_limited_until' => $isOnline ? $connection->rate_limited_until : $this->balanceRateLimitBackoff($connection, $metadata),
+            'consecutive_sync_failures' => 0,
+            // Syncing again is what ends a break: the next one emails anew.
+            'action_required_reason' => null,
+        ]);
     }
 
     /**
@@ -310,10 +311,22 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
     /**
      * Classify a failed run, record it, and leave the connection in the state
      * that classification calls for.
+     *
+     * An online run that fails is only recorded, unless the bank refused our
+     * access: the backoff and the retry budget are sized for scheduled cycles
+     * six hours apart, and a user reloading the app would run through them in
+     * an hour. It is not retried either; the next scheduled run covers it.
      */
     private function handleSyncFailure(BankingConnection $connection, \Throwable $e, float $startTime): void
     {
         $context = $this->failureContext($connection, $e);
+
+        if ($this->psuHeaders !== null && ! $this->isAuthError($e)) {
+            Log::warning('Banking sync failed', $context);
+            $this->logSyncAttempt($connection, BankingSyncLogStatus::Failed, $startTime, $e, $context);
+
+            return;
+        }
 
         // Only report once the connection actually gives up. Transient errors on a
         // non-final attempt are recovered by the retry and would otherwise spam one
@@ -391,7 +404,7 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
             );
         }
 
-        if ($connection->status === BankingConnectionStatus::Error || ! $this->isSyncableStatus($connection)) {
+        if ($this->psuHeaders !== null || $connection->status === BankingConnectionStatus::Error || ! $this->isSyncableStatus($connection)) {
             return;
         }
 

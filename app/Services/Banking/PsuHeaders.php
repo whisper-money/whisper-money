@@ -4,6 +4,7 @@ namespace App\Services\Banking;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /**
  * The end user's own request headers, in the `Psu-*` form EnableBanking reads
@@ -62,6 +63,9 @@ final readonly class PsuHeaders
         foreach (self::FORWARDED as $requestHeader => $psuHeader) {
             $headers[$psuHeader] = (string) $request->header($requestHeader, '');
         }
+
+        // Our own query strings carry searches and filters: not the bank's business.
+        $headers['Psu-Referer'] = Str::before($headers['Psu-Referer'], '?');
 
         $headers = array_map(fn (string $value): string => mb_substr($value, 0, self::MAX_VALUE_LENGTH), $headers);
 

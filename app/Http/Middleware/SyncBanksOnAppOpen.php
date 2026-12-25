@@ -20,7 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
  * day the scheduled sync lives on.
  *
  * "Opening the app" is a full page load: Inertia navigations after it are XHR
- * requests carrying `X-Inertia`, and those are left alone.
+ * requests carrying `X-Inertia`, and those are left alone, as are the
+ * `fetch()` calls a page makes, which do not ask for `text/html` by name.
  */
 class SyncBanksOnAppOpen
 {
@@ -65,7 +66,9 @@ class SyncBanksOnAppOpen
             ->where('provider', BankingProvider::EnableBanking)
             ->syncableState()
             ->notSyncedSince(now()->subMinutes(self::RECENTLY_SYNCED_MINUTES))
+            ->with('user.subscriptions')
             ->get()
+            ->reject(fn (BankingConnection $connection): bool => $connection->isOffOwnersPlan())
             ->each(fn (BankingConnection $connection) => SyncBankingConnectionJob::dispatch(
                 $connection,
                 trigger: BankingSyncTrigger::AppOpened,
@@ -78,7 +81,7 @@ class SyncBanksOnAppOpen
         return config('services.enablebanking.enabled')
             && $request->isMethod('GET')
             && ! $request->hasHeader('X-Inertia')
-            && ! $request->expectsJson()
+            && str_contains((string) $request->header('Accept'), 'text/html')
             && $response->isSuccessful();
     }
 }
