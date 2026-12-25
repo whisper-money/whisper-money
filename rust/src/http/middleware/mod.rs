@@ -1,5 +1,6 @@
 mod abandoned_requests;
 mod api_v1;
+mod app_open_sync;
 mod appearance;
 mod assets;
 mod auth;
@@ -23,6 +24,7 @@ pub use api_v1::{
     read_json_bodies_as_php, record_api_request, reject_malformed_api_ids, required_ability,
     throttle_api_requests_by_ip, throttle_api_v1, throttle_by_ip,
 };
+pub use app_open_sync::sync_banks_on_app_open;
 pub use appearance::{APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, appearance, handle_appearance};
 pub use assets::{cache_fingerprinted_assets, gzip};
 pub use auth::{

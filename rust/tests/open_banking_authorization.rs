@@ -195,7 +195,7 @@ async fn institutions_mark_only_the_curated_banks_as_beta(app: Application) -> l
     let http = http::fake().with(
         "api.enablebanking.com/aspsps*",
         json!({ "aspsps": [
-            { "name": "DKB", "country": "DE", "logo": "https://x/dkb.png", "beta": false },
+            { "name": "DKB", "country": "DE", "logo": "https://x/dkb.png", "beta": false, "required_psu_headers": ["Psu-Ip-Address"] },
             { "name": "Sparkasse", "country": "DE", "beta": true, "maximum_consent_validity": 7_776_000 },
         ]}),
     );
@@ -206,8 +206,8 @@ async fn institutions_mark_only_the_curated_banks_as_beta(app: Application) -> l
         .await
         .assert_ok()
         .assert_exact_json(json!([
-            { "name": "DKB", "country": "DE", "logo": "https://x/dkb.png", "maximum_consent_validity": null, "beta": true },
-            { "name": "Sparkasse", "country": "DE", "logo": null, "maximum_consent_validity": 7_776_000, "beta": false },
+            { "name": "DKB", "country": "DE", "logo": "https://x/dkb.png", "maximum_consent_validity": null, "required_psu_headers": ["Psu-Ip-Address"], "beta": true },
+            { "name": "Sparkasse", "country": "DE", "logo": null, "maximum_consent_validity": 7_776_000, "required_psu_headers": [], "beta": false },
         ]));
     http.assert_sent(|request| request.url() == "https://api.enablebanking.com/aspsps?country=DE&psu_type=personal");
 

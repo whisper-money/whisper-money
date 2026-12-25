@@ -405,6 +405,7 @@ async fn bitpanda_sync_calls_balance_sync_service_and_updates_last_synced_at(app
         banking_connection: connection.clone(),
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     })
     .await
     .assert_succeeded();

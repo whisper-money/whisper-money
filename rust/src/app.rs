@@ -17,7 +17,7 @@ use crate::http::middleware::{
     APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE,
     add_link_headers_for_preloaded_assets, block_shared_account_hijacks, cache_fingerprinted_assets, gzip,
     handle_appearance, match_php_api_responses, reject_unreadable_paths, reject_unrouted_paths, set_locale,
-    set_sentry_request, set_sentry_route, set_sentry_user, track_last_active_at,
+    set_sentry_request, set_sentry_route, set_sentry_user, sync_banks_on_app_open, track_last_active_at,
 };
 use crate::http::session_users::SessionUsers;
 use crate::mail::transport;
@@ -173,6 +173,7 @@ pub fn configure() -> ApplicationBuilder {
                     .append(set_locale)
                     .append(set_sentry_user)
                     .append(track_last_active_at)
+                    .append(sync_banks_on_app_open)
                     .append(add_link_headers_for_preloaded_assets)
                     .append(inertia::middleware(HandleInertiaRequests))
                     .append(block_shared_account_hijacks);

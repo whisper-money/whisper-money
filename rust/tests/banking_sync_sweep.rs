@@ -268,6 +268,7 @@ async fn a_sync_the_sweep_queues_is_logged_as_scheduled(app: Application) -> lar
         banking_connection: queued[0].banking_connection.clone(),
         full_sync: queued[0].full_sync,
         trigger: queued[0].trigger,
+        psu_headers: None,
     };
     app.job(job).attempt(1).await.assert_succeeded();
 

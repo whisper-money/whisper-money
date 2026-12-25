@@ -276,6 +276,7 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
                 banking_connection: connection.clone(),
                 full_sync: run["full_sync"] == json!(true),
                 trigger: serde_json::from_value::<BankingSyncTrigger>(run["trigger"].clone()).expect("a trigger"),
+                psu_headers: None,
             };
 
             let outcome = if run["kind"] == "historical" {

@@ -711,6 +711,7 @@ async fn binance_first_sync_gets_current_balance_immediately_and_dispatches_hist
         banking_connection: connection,
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     })
     .await
     .assert_succeeded();
@@ -750,6 +751,7 @@ async fn binance_subsequent_sync_does_not_dispatch_historical_job(app: Applicati
         banking_connection: connection,
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     })
     .await
     .assert_succeeded();

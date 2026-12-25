@@ -555,6 +555,7 @@ async fn kraken_sync_stores_the_portfolio_and_invested_amount_and_advances_the_l
         banking_connection: connection.clone(),
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     })
     .await
     .assert_succeeded();

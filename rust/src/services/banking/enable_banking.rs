@@ -12,6 +12,7 @@ use regex::Regex;
 use ring::signature::RsaKeyPair;
 use serde_json::{Value, json};
 
+use super::psu_headers::PsuHeaders;
 use super::{AppAuthenticationFailure, BankingError};
 use crate::config::services::EnableBanking;
 use crate::enums::BankingProvider;
@@ -49,6 +50,7 @@ pub struct TransactionsPage {
 pub struct EnableBankingProvider {
     app_id: String,
     private_key_path: String,
+    psu_headers: Option<PsuHeaders>,
 }
 
 impl EnableBankingProvider {
@@ -57,7 +59,15 @@ impl EnableBankingProvider {
         Self {
             app_id: app_id.into(),
             private_key_path: private_key_path.into(),
+            psu_headers: None,
         }
+    }
+
+    /// The same client, fetching account data as made while the user is online when it is given their
+    /// headers, and as a background fetch when it isn't.
+    #[must_use]
+    pub fn with_psu_headers(self, psu_headers: Option<PsuHeaders>) -> Self {
+        Self { psu_headers, ..self }
     }
 
     /// The client for the configured application. Missing credentials only fail once a request
@@ -178,7 +188,7 @@ impl EnableBankingProvider {
             query.push(("strategy", strategy));
         }
         let request = self
-            .client()?
+            .account_client()?
             .get("/accounts/{account}/transactions")
             .url_parameters([("account", account_id)])
             .query(query);
@@ -225,7 +235,7 @@ impl EnableBankingProvider {
     /// Classified as the sync job expects: see [`Self::classify_account_failure`].
     pub async fn balances(&self, account_id: &str) -> Result<Value, BankingError> {
         let request = self
-            .client()?
+            .account_client()?
             .get("/accounts/{account}/balances")
             .url_parameters([("account", account_id)]);
 
@@ -265,7 +275,7 @@ impl EnableBankingProvider {
     /// Any failure, unclassified.
     pub async fn account(&self, account_id: &str) -> Result<Value, BankingError> {
         let request = self
-            .client()?
+            .account_client()?
             .get("/accounts/{account}/details")
             .url_parameters([("account", account_id)]);
 
@@ -285,6 +295,13 @@ impl EnableBankingProvider {
         self.send(request).await?;
 
         Ok(())
+    }
+
+    /// The client for the account data endpoints, the only ones Enable Banking reads PSU headers on.
+    fn account_client(&self) -> Result<PendingRequest, BankingError> {
+        let psu_headers = self.psu_headers.iter().flat_map(|psu| &psu.headers);
+
+        Ok(self.client()?.headers(psu_headers))
     }
 
     fn client(&self) -> Result<PendingRequest, BankingError> {
@@ -405,7 +422,7 @@ fn classify_account_failure(response: Box<Response>, operation: &'static str) ->
             "EnableBanking account is no longer accessible while fetching {operation}."
         ));
     }
-    if status >= 500 || is_psu_action_required(&response) {
+    if status >= 500 || is_psu_action_required(&response) || is_missing_psu_header(&response) {
         return transient(
             format!("EnableBanking could not serve account {operation} right now."),
             Some(&response),
@@ -467,6 +484,12 @@ fn operation_of(path: &str) -> Option<String> {
 /// connection is a one-way door, and the bursts seen so far were the provider faulting.
 fn is_psu_action_required(response: &Response) -> bool {
     response.status() == 403 && detail_error_name(response).as_deref() == Some("PsuActionRequiredException")
+}
+
+/// The bank wanted a PSU header an online fetch didn't carry: its `required_psu_headers` changed after
+/// we cached them. Ours to fix, so transient, which never spends the connection's retry budget.
+fn is_missing_psu_header(response: &Response) -> bool {
+    response.status() == 422 && error_body(response)["error"] == "PSU_HEADER_NOT_PROVIDED"
 }
 
 fn is_inaccessible_account(response: &Response) -> bool {
@@ -545,6 +568,9 @@ fn institution(aspsp: &Value) -> Result<Institution, BankingError> {
         "country": country,
         "logo": fields.get("logo").cloned().unwrap_or(Value::Null),
         "maximum_consent_validity": fields.get("maximum_consent_validity").cloned().unwrap_or(Value::Null),
+        // What the bank must see before it counts a fetch as made with the user online.
+        "required_psu_headers": fields.get("required_psu_headers").filter(|headers| !headers.is_null()).cloned()
+            .unwrap_or_else(|| json!([])),
         // Our curated list, not the provider's `beta` flag: see `banking.beta_banks`.
         "beta": BankingProvider::EnableBanking.is_beta_bank(name, country.as_str()),
     }))

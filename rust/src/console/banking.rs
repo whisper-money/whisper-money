@@ -84,6 +84,7 @@ pub async fn sync_banking_connections(
                 banking_connection: connection.clone(),
                 full_sync: full,
                 trigger: BankingSyncTrigger::Command,
+                psu_headers: None,
             }
             .dispatch_sync()
             .await?;

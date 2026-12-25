@@ -316,16 +316,22 @@ impl BankingConnection {
         Self::user_id.is_in(db::table("users").select(["id"]).filter(col("deleted_at").is_null()))
     }
 
-    /// Connections a scheduled sync picks up: Active ones and Error ones still inside their retry
-    /// budget, with an unexpired consent, plus Active Enable Banking ones whose consent ran out
-    /// (the sync marks those expired), all outside a rate-limit backoff and with an owner.
+    /// Connections a scheduled sync picks up: those in a [syncable state](Self::syncable_state) outside
+    /// a rate-limit backoff.
     #[must_use]
     pub fn eligible_for_scheduled_sync() -> Condition {
         let now = laravel::now().timestamp();
 
-        Self::owner_exists()
-            & (Self::retried_with_valid_consent() | Self::consent_expired_while_active())
-            & (Self::rate_limited_until.is_null() | Self::rate_limited_until.le(now))
+        Self::syncable_state() & (Self::rate_limited_until.is_null() | Self::rate_limited_until.le(now))
+    }
+
+    /// Active connections and Error ones still inside their retry budget, with an unexpired consent,
+    /// plus Active Enable Banking ones whose consent ran out (the sync marks those expired), all with
+    /// an owner. An online sync reaches them in a rate-limit backoff too, which only guards the
+    /// background allowance.
+    #[must_use]
+    pub fn syncable_state() -> Condition {
+        Self::owner_exists() & (Self::retried_with_valid_consent() | Self::consent_expired_while_active())
     }
 
     /// Active connections, and Error ones still inside their retry budget, with an unexpired consent.

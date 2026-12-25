@@ -13,6 +13,7 @@ pub mod failures;
 pub mod indexa_capital;
 pub mod interactive_brokers;
 pub mod kraken;
+pub mod psu_headers;
 pub mod transaction_description;
 pub mod transaction_fingerprint;
 pub mod transaction_settlement;

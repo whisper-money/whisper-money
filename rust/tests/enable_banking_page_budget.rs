@@ -90,6 +90,7 @@ async fn run(app: &Application, connection: &BankingConnection) -> laravel::Resu
         banking_connection: connection,
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     })
     .await
     .assert_succeeded();

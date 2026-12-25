@@ -190,6 +190,7 @@ fn killed(connection: &BankingConnection) -> SyncBankingConnectionJob {
         banking_connection: connection.clone(),
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     }
 }
 
@@ -255,6 +256,7 @@ async fn a_sync_that_brings_history_in_bulk_forgets_the_recurring_charges_kept_f
             banking_connection: connection,
             full_sync,
             trigger,
+            psu_headers: None,
         };
         app.job(job).await.assert_succeeded();
 
@@ -287,6 +289,7 @@ fn scheduled(connection: &BankingConnection) -> SyncBankingConnectionJob {
         banking_connection: connection.clone(),
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     }
 }
 

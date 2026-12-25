@@ -575,6 +575,7 @@ async fn the_sync_job_values_a_coinbase_connection(app: Application) -> laravel:
         banking_connection: connection.clone(),
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     };
     app.job(job).attempt(1).await.assert_succeeded();
 
@@ -599,6 +600,7 @@ async fn the_sync_job_fails_a_connection_whose_key_cannot_sign(app: Application)
         banking_connection: connection.clone(),
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     };
     let error = app
         .job(job)

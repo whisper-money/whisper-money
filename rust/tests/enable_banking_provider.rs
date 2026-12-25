@@ -64,6 +64,14 @@ async fn account_failures_are_classified_as_the_sync_expects(_app: Application) 
             json!(["transient", 403, "PsuActionRequiredException", "OP"]),
         ),
         (
+            "psu header not provided",
+            status(
+                422,
+                json!({ "error": "PSU_HEADER_NOT_PROVIDED", "message": "PSU header not provided" }),
+            ),
+            json!(["transient", 422, null, "OP"]),
+        ),
+        (
             "expired session",
             status(401, json!({ "error": "EXPIRED_SESSION" })),
             json!("expired"),
