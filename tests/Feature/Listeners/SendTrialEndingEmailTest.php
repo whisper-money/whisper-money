@@ -194,6 +194,17 @@ test('the keep-your-plan email states the end date, what was set up and links to
         ->not->toContain('€');
 });
 
+test('the keep-your-plan email reads the end date on the UTC day for a timezone PHP does not know', function () {
+    $user = User::factory()->create(['stripe_id' => 'cus_123', 'timezone' => 'Mars/Olympus_Mons']);
+    canceledTrialSubscription($user);
+
+    handleTrialWillEnd(trialWillEndPayload(['cancel_at_period_end' => true]));
+
+    $mail = Mail::queued(TrialEndingCanceledEmail::class)->first();
+
+    expect($mail->render())->toContain($mail->trialEndsAt->setTimezone('UTC')->isoFormat('LL'));
+});
+
 test('the keep-your-plan email offers two more weeks of trial with the plan back on', function () {
     $user = User::factory()->create(['stripe_id' => 'cus_123']);
     canceledTrialSubscription($user);

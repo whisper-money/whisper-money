@@ -158,6 +158,21 @@ test('the day the streak turns on is the reader\'s own', function () {
     expect($user->fresh()->visit_streak)->toBe(2);
 });
 
+test('a stored timezone PHP does not know still gets the page, the streak and the day logged', function () {
+    $user = User::factory()->onboarded()->create([
+        'timezone' => 'Mars/Olympus_Mons',
+        'last_active_at' => now()->subDay(),
+        'visit_streak' => 4,
+        'longest_visit_streak' => 4,
+    ]);
+
+    $this->actingAs($user)->get(route('dashboard'))->assertOk();
+
+    expect($user->fresh()->visit_streak)->toBe(5)
+        ->and(UserActiveDay::query()->where('user_id', $user->id)->pluck('date')->map->toDateString()->all())
+        ->toBe(['2026-09-16']);
+});
+
 test('a visit the next week extends the weekly streak while the daily one restarts', function () {
     $user = User::factory()->onboarded()->create([
         'last_active_at' => now()->subWeek(),
