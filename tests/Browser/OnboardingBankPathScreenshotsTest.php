@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use App\Contracts\BankingProviderInterface;
 use App\Enums\BankingConnectionStatus;
+use App\Jobs\SyncBankingConnectionJob;
 use App\Models\Account;
 use App\Models\BankingConnection;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
+use Illuminate\Support\Facades\Queue;
 use Tests\Support\FakeBankingProvider;
 
 use function Pest\Laravel\actingAs;
@@ -129,6 +131,9 @@ it('captures the stuck state, with a way out of it', function () {
             'transaction_date' => now()->subMonths($month)->toDateString(),
         ]);
     }
+
+    // Opening the app would sync it, and a finished sync is never stuck.
+    Queue::fake([SyncBankingConnectionJob::class]);
 
     actingAs($user);
 

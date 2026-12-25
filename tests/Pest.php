@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\Ai\CategoryCatalog;
 use App\Services\Banking\BalanceSyncService;
 use App\Services\Banking\EnableBankingProvider;
+use App\Services\Banking\PsuContext;
 use App\Services\Banking\Sync\BankingConnectionSyncerFactory;
 use App\Services\Banking\TransactionSyncService;
 use App\Services\Forecast\ForecastCalendar;
@@ -505,7 +506,7 @@ function enableBankingProviderForTest(): EnableBankingProvider
         file_put_contents($path, $privateKey);
     }
 
-    return new EnableBankingProvider('test-app-id', $path);
+    return new EnableBankingProvider('test-app-id', $path, app(PsuContext::class));
 }
 
 /**

@@ -34,6 +34,13 @@ enum BankingSyncTrigger: string
     /** New API credentials saved for a key-based provider. */
     case CredentialsUpdated = 'credentials_updated';
 
+    /**
+     * The user opened the app, so the sync sends their PSU headers and the
+     * bank treats it as an online fetch rather than one of its four daily
+     * background ones.
+     */
+    case AppOpened = 'app_opened';
+
     /** `banking:sync` run by hand against specific users or connections. */
     case Command = 'command';
 }

@@ -13,6 +13,9 @@ use App\Exceptions\Banking\ExpiredBankingSessionException;
 use App\Exceptions\Banking\TransientBankingProviderException;
 use App\Models\BankingConnection;
 use App\Models\BankingSyncLog;
+use App\Services\Banking\PsuContext;
+use App\Services\Banking\PsuHeaderRequirements;
+use App\Services\Banking\PsuHeaders;
 use App\Services\Banking\Sync\BankingConnectionSyncerFactory;
 use App\Services\Forecast\RecurringCharges;
 use Illuminate\Bus\Queueable;
@@ -113,15 +116,25 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
     public BankingSyncTrigger $trigger = BankingSyncTrigger::Scheduled;
 
     /**
-     * @param  BankingSyncTrigger  $trigger  Third and last: callers pass
-     *                                       $fullSync positionally.
+     * The user's own headers, when they started this sync by opening the app:
+     * sent with every account request so the bank counts it as an online fetch.
+     * Null for every other sync, which must stay a background one. Declared
+     * with a default for the same reason as $trigger.
+     */
+    public ?PsuHeaders $psuHeaders = null;
+
+    /**
+     * @param  BankingSyncTrigger  $trigger  Third: callers pass $fullSync
+     *                                       positionally.
      */
     public function __construct(
         public BankingConnection $bankingConnection,
         public bool $fullSync = false,
         BankingSyncTrigger $trigger = BankingSyncTrigger::Scheduled,
+        ?PsuHeaders $psuHeaders = null,
     ) {
         $this->trigger = $trigger;
+        $this->psuHeaders = $psuHeaders;
     }
 
     public function uniqueId(): string
@@ -162,35 +175,23 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        if ($connection->isRateLimited()) {
-            Log::info('Banking connection rate limited, skipping sync', [
-                'connection_id' => $connection->id,
-                'rate_limited_until' => $connection->rate_limited_until?->toIso8601String(),
-            ]);
+        $deferral = $this->deferralReason($connection);
 
-            $this->logSyncAttempt($connection, BankingSyncLogStatus::Skipped, $startTime, metadata: [
-                'reason' => 'rate_limited',
-                'rate_limited_until' => $connection->rate_limited_until?->toIso8601String(),
-            ]);
+        if ($deferral !== null) {
+            $this->logSyncAttempt($connection, BankingSyncLogStatus::Skipped, $startTime, metadata: $deferral);
 
             return;
         }
+
+        $psuContext = app(PsuContext::class);
+        $psuContext->use($this->psuHeaders);
 
         try {
             $isFirstSync = ! $connection->last_synced_at || $this->fullSync;
 
             $metadata = $syncer->sync($connection, $isFirstSync);
-            $rateLimitedUntil = $this->balanceRateLimitBackoff($connection, $metadata);
 
-            $connection->update([
-                'status' => BankingConnectionStatus::Active,
-                'last_synced_at' => $syncedAt,
-                'error_message' => null,
-                'rate_limited_until' => $rateLimitedUntil,
-                'consecutive_sync_failures' => 0,
-                // Syncing again is what ends a break: the next one emails anew.
-                'action_required_reason' => null,
-            ]);
+            $this->recordSuccess($connection, $metadata, $syncedAt);
 
             $this->logSyncAttempt($connection, BankingSyncLogStatus::Success, $startTime, metadata: $metadata ?: null);
             $this->forgetRecurringCharges($connection, $isFirstSync);
@@ -200,7 +201,89 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
             return;
         } catch (\Throwable $e) {
             $this->handleSyncFailure($connection, $e, $startTime);
+        } finally {
+            $psuContext->use(null);
         }
+    }
+
+    /**
+     * Why this run should not reach the bank right now, as the metadata of the
+     * skipped sync-log row, or null to go ahead.
+     *
+     * An online sync is not held back by a rate-limit park: the park answers a
+     * spent background allowance, and an online fetch is not drawn from it.
+     * It is held back instead when it could not honestly be sent as online,
+     * because then it would be a background fetch the user's visit spent.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function deferralReason(BankingConnection $connection): ?array
+    {
+        if ($this->psuHeaders !== null) {
+            return $this->onlineSyncSkipReason($connection);
+        }
+
+        if (! $connection->isRateLimited()) {
+            return null;
+        }
+
+        Log::info('Banking connection rate limited, skipping sync', [
+            'connection_id' => $connection->id,
+            'rate_limited_until' => $connection->rate_limited_until?->toIso8601String(),
+        ]);
+
+        return [
+            'reason' => 'rate_limited',
+            'rate_limited_until' => $connection->rate_limited_until?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function onlineSyncSkipReason(BankingConnection $connection): ?array
+    {
+        if (! $this->psuHeaders->isFresh()) {
+            return ['reason' => 'psu_headers_stale'];
+        }
+
+        $required = app(PsuHeaderRequirements::class)->for($connection);
+
+        if ($required === null || ! $this->psuHeaders->covers($required)) {
+            return ['reason' => 'psu_headers_unavailable', 'required_psu_headers' => $required];
+        }
+
+        return null;
+    }
+
+    /**
+     * An online run leaves the rate-limit park as it found it, even when its
+     * own balance call was rate limited: the park guards the background
+     * allowance, and an online fetch says nothing about that one.
+     *
+     * One that got nothing out of the bank is not recorded as a sync at all.
+     * It would hold back the next scheduled runs, and those are the ones whose
+     * silent streak expires a consent the bank has stopped honouring.
+     *
+     * @param  array<string, mixed>  $metadata
+     */
+    private function recordSuccess(BankingConnection $connection, array $metadata, Carbon $syncedAt): void
+    {
+        $isOnline = $this->psuHeaders !== null;
+
+        if ($isOnline && ($metadata['served_nothing'] ?? false)) {
+            return;
+        }
+
+        $connection->update([
+            'status' => BankingConnectionStatus::Active,
+            'last_synced_at' => $syncedAt,
+            'error_message' => null,
+            'rate_limited_until' => $isOnline ? $connection->rate_limited_until : $this->balanceRateLimitBackoff($connection, $metadata),
+            'consecutive_sync_failures' => 0,
+            // Syncing again is what ends a break: the next one emails anew.
+            'action_required_reason' => null,
+        ]);
     }
 
     /**
@@ -228,10 +311,22 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
     /**
      * Classify a failed run, record it, and leave the connection in the state
      * that classification calls for.
+     *
+     * An online run that fails is only recorded, unless the bank refused our
+     * access: the backoff and the retry budget are sized for scheduled cycles
+     * six hours apart, and a user reloading the app would run through them in
+     * an hour. It is not retried either; the next scheduled run covers it.
      */
     private function handleSyncFailure(BankingConnection $connection, \Throwable $e, float $startTime): void
     {
         $context = $this->failureContext($connection, $e);
+
+        if ($this->psuHeaders !== null && ! $this->isAuthError($e)) {
+            Log::warning('Banking sync failed', $context);
+            $this->logSyncAttempt($connection, BankingSyncLogStatus::Failed, $startTime, $e, $context);
+
+            return;
+        }
 
         // Only report once the connection actually gives up. Transient errors on a
         // non-final attempt are recovered by the retry and would otherwise spam one
@@ -309,7 +404,7 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
             );
         }
 
-        if ($connection->status === BankingConnectionStatus::Error || ! $this->isSyncableStatus($connection)) {
+        if ($this->psuHeaders !== null || $connection->status === BankingConnectionStatus::Error || ! $this->isSyncableStatus($connection)) {
             return;
         }
 
