@@ -68,7 +68,7 @@ describe('UpgradeDialog', () => {
 
     it('sends a paused user to resume rather than selling the plan again', () => {
         mocks.pausedSubscription.current = {
-            resumesAt: '2026-12-25T09:00:00+00:00',
+            resumesAt: new Date(2026, 11, 25, 12).toISOString(),
         };
         renderDialog('ai_categorization');
 

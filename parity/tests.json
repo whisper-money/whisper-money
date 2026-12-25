@@ -34240,6 +34240,21 @@
         "covered_by": "billing_emails_go_out_as_php_sends_them"
     },
     {
+        "id": "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a stored timezone PHP does not know reads the renewal on the UTC day",
+        "file": "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "needs-hook:Mail::fake",
+            "needs-hook:clock",
+            "needs-hook:config",
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_emails_parity.rs; the replay puts users with an unknown stored timezone (Mars/Phobos) through the same emails and compares the dates they send"
+        ],
+        "rust_port": null,
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    {
         "id": "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php::a subscription set to cancel at period end sends nothing",
         "file": "tests/Feature/Listeners/SendAnnualRenewalReminderTest.php",
         "suite": "Feature",
@@ -34893,6 +34908,21 @@
             "needs-hook:config",
             "no-http-call",
             "override: covered by another test: rust/tests/billing_emails_parity.rs; the exact jobs, mails, logs, output and requests to Stripe for the same webhooks, commands and emails"
+        ],
+        "rust_port": null,
+        "covered_by": "billing_emails_go_out_as_php_sends_them"
+    },
+    {
+        "id": "tests/Feature/Listeners/SendTrialEndingEmailTest.php::the keep-your-plan email reads the end date on the UTC day for a timezone PHP does not know",
+        "file": "tests/Feature/Listeners/SendTrialEndingEmailTest.php",
+        "suite": "Feature",
+        "class": "in-process",
+        "reasons": [
+            "needs-hook:Mail::fake",
+            "needs-hook:clock",
+            "needs-hook:config",
+            "no-http-call",
+            "override: covered by another test: rust/tests/billing_emails_parity.rs; the replay puts users with an unknown stored timezone (Mars/Phobos) through the same emails and compares the dates they send"
         ],
         "rust_port": null,
         "covered_by": "billing_emails_go_out_as_php_sends_them"
@@ -62327,6 +62357,17 @@
     },
     {
         "id": "tests/Feature/TrackLastActiveAtTest.php::a second visit the same day leaves the streak where it is",
+        "file": "tests/Feature/TrackLastActiveAtTest.php",
+        "suite": "Feature",
+        "class": "portable",
+        "reasons": [
+            "needs-hook:clock",
+            "needs-hook:config"
+        ],
+        "rust_port": null
+    },
+    {
+        "id": "tests/Feature/TrackLastActiveAtTest.php::a stored timezone PHP does not know still gets the page, the streak and the day logged",
         "file": "tests/Feature/TrackLastActiveAtTest.php",
         "suite": "Feature",
         "class": "portable",

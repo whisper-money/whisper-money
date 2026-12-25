@@ -179,6 +179,29 @@ async fn a_visit_on_the_next_day_carries_the_streak_forward(app: Application) ->
 }
 
 #[laravel::test]
+async fn the_streak_turns_on_the_day_of_a_utc_offset_php_accepts(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-03-10T22:30:00Z".parse::<laravel::time::Timestamp>()?);
+    let user = insert_user("offset@example.com").await?;
+    let id = user.id;
+    db::query!(
+        "UPDATE users SET timezone = '+02:00', last_active_at = '2026-03-10 08:00:00', visit_streak = 1,
+        longest_visit_streak = 1 WHERE id = {id}"
+    )
+    .update()
+    .await?;
+    let user = User::find(user.id).await?.expect("the user exists");
+
+    // 00:30 on the 11th at +02:00, still the 10th in UTC.
+    app.get("/privacy")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("auth.user.visit_streak", 2);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_second_visit_within_minutes_writes_nothing(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-03-10T12:00:00Z".parse::<laravel::time::Timestamp>()?);
     let user = insert_user("throttled@example.com").await?;
