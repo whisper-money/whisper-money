@@ -123,19 +123,28 @@ async fn opening_the_app_queues_one_online_sync_with_the_users_headers(app: Appl
     let queue = queue::fake();
     let (user, connection) = stale_connection().await?;
 
-    for _ in 0..2 {
+    let visit = async |visitor: &User| {
         app.get(PAGE)
-            .acting_as(&user)
+            .acting_as(visitor)
             .header("user-agent", "Firefox/130")
             .header("accept-language", "es-ES")
             .await
             .assert_ok();
-        assert_eq!(
-            queued(&queue, 1).await.len(),
-            1,
-            "once per user however often they open it"
-        );
-    }
+    };
+    visit(&user).await;
+    assert_eq!(queued(&queue, 1).await.len(), 1);
+
+    // A second connection, which no lock of the first one's job holds back: only the cooldown does.
+    create!(BankingConnection::factory() { user_id: user.id, last_synced_at: Some(minutes_ago(180)) }).await?;
+    visit(&user).await;
+    let (other, others) = stale_connection().await?;
+    visit(&other).await;
+    let ids: Vec<_> = queued(&queue, 2).await.iter().map(|queued| queued.id).collect();
+    assert_eq!(
+        ids,
+        [connection.id, others.id],
+        "once per user however often they open it"
+    );
 
     queue.assert_pushed_where::<SyncBankingConnectionJob>(|job| {
         let headers = &job.psu_headers.as_ref().expect("the user's headers").headers;
