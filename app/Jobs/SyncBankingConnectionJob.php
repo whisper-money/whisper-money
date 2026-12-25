@@ -13,6 +13,9 @@ use App\Exceptions\Banking\ExpiredBankingSessionException;
 use App\Exceptions\Banking\TransientBankingProviderException;
 use App\Models\BankingConnection;
 use App\Models\BankingSyncLog;
+use App\Services\Banking\PsuContext;
+use App\Services\Banking\PsuHeaderRequirements;
+use App\Services\Banking\PsuHeaders;
 use App\Services\Banking\Sync\BankingConnectionSyncerFactory;
 use App\Services\Forecast\RecurringCharges;
 use Illuminate\Bus\Queueable;
@@ -113,15 +116,25 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
     public BankingSyncTrigger $trigger = BankingSyncTrigger::Scheduled;
 
     /**
-     * @param  BankingSyncTrigger  $trigger  Third and last: callers pass
-     *                                       $fullSync positionally.
+     * The user's own headers, when they started this sync by opening the app:
+     * sent with every account request so the bank counts it as an online fetch.
+     * Null for every other sync, which must stay a background one. Declared
+     * with a default for the same reason as $trigger.
+     */
+    public ?PsuHeaders $psuHeaders = null;
+
+    /**
+     * @param  BankingSyncTrigger  $trigger  Third: callers pass $fullSync
+     *                                       positionally.
      */
     public function __construct(
         public BankingConnection $bankingConnection,
         public bool $fullSync = false,
         BankingSyncTrigger $trigger = BankingSyncTrigger::Scheduled,
+        ?PsuHeaders $psuHeaders = null,
     ) {
         $this->trigger = $trigger;
+        $this->psuHeaders = $psuHeaders;
     }
 
     public function uniqueId(): string
@@ -162,31 +175,27 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        if ($connection->isRateLimited()) {
-            Log::info('Banking connection rate limited, skipping sync', [
-                'connection_id' => $connection->id,
-                'rate_limited_until' => $connection->rate_limited_until?->toIso8601String(),
-            ]);
+        $deferral = $this->deferralReason($connection);
 
-            $this->logSyncAttempt($connection, BankingSyncLogStatus::Skipped, $startTime, metadata: [
-                'reason' => 'rate_limited',
-                'rate_limited_until' => $connection->rate_limited_until?->toIso8601String(),
-            ]);
+        if ($deferral !== null) {
+            $this->logSyncAttempt($connection, BankingSyncLogStatus::Skipped, $startTime, metadata: $deferral);
 
             return;
         }
+
+        $psuContext = app(PsuContext::class);
+        $psuContext->use($this->psuHeaders);
 
         try {
             $isFirstSync = ! $connection->last_synced_at || $this->fullSync;
 
             $metadata = $syncer->sync($connection, $isFirstSync);
-            $rateLimitedUntil = $this->balanceRateLimitBackoff($connection, $metadata);
 
             $connection->update([
                 'status' => BankingConnectionStatus::Active,
                 'last_synced_at' => $syncedAt,
                 'error_message' => null,
-                'rate_limited_until' => $rateLimitedUntil,
+                'rate_limited_until' => $this->rateLimitedUntilAfterSuccess($connection, $metadata),
                 'consecutive_sync_failures' => 0,
                 // Syncing again is what ends a break: the next one emails anew.
                 'action_required_reason' => null,
@@ -200,7 +209,80 @@ class SyncBankingConnectionJob implements ShouldBeUnique, ShouldQueue
             return;
         } catch (\Throwable $e) {
             $this->handleSyncFailure($connection, $e, $startTime);
+        } finally {
+            $psuContext->use(null);
         }
+    }
+
+    /**
+     * Why this run should not reach the bank right now, as the metadata of the
+     * skipped sync-log row, or null to go ahead.
+     *
+     * An online sync is not held back by a rate-limit park: the park answers a
+     * spent background allowance, and an online fetch is not drawn from it.
+     * It is held back instead when it could not honestly be sent as online,
+     * because then it would be a background fetch the user's visit spent.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function deferralReason(BankingConnection $connection): ?array
+    {
+        if ($this->psuHeaders !== null) {
+            return $this->onlineSyncSkipReason($connection);
+        }
+
+        if (! $connection->isRateLimited()) {
+            return null;
+        }
+
+        Log::info('Banking connection rate limited, skipping sync', [
+            'connection_id' => $connection->id,
+            'rate_limited_until' => $connection->rate_limited_until?->toIso8601String(),
+        ]);
+
+        return [
+            'reason' => 'rate_limited',
+            'rate_limited_until' => $connection->rate_limited_until?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function onlineSyncSkipReason(BankingConnection $connection): ?array
+    {
+        if (! $this->psuHeaders->isFresh()) {
+            return ['reason' => 'psu_headers_stale'];
+        }
+
+        $required = app(PsuHeaderRequirements::class)->for($connection);
+
+        if ($required === null || ! $this->psuHeaders->covers($required)) {
+            return ['reason' => 'psu_headers_unavailable', 'required_psu_headers' => $required];
+        }
+
+        return null;
+    }
+
+    /**
+     * The rate-limit park a successful run leaves on the connection.
+     *
+     * A scheduled run clears an old park unless its own balance call was rate
+     * limited. An online run keeps it: its success says nothing about the
+     * background allowance the park is guarding, so lifting it would only send
+     * the next scheduled run into a 429.
+     *
+     * @param  array<string, mixed>  $metadata
+     */
+    private function rateLimitedUntilAfterSuccess(BankingConnection $connection, array $metadata): ?Carbon
+    {
+        $backoff = $this->balanceRateLimitBackoff($connection, $metadata);
+
+        if ($backoff !== null || $this->psuHeaders === null) {
+            return $backoff;
+        }
+
+        return $connection->rate_limited_until;
     }
 
     /**

@@ -19,6 +19,7 @@ use App\Services\Ai\Contracts\TransactionMatcher;
 use App\Services\Ai\LaravelAiRuleSuggestionGenerator;
 use App\Services\Ai\UncategorizedTransactionMatcher;
 use App\Services\Banking\EnableBankingProvider;
+use App\Services\Banking\PsuContext;
 use App\Services\Discord\DiscordWebhook;
 use App\Services\Widgets\Gateway\WidgetDataGateway;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -59,8 +60,12 @@ class AppServiceProvider extends ServiceProvider
                 // The routes that do call it are gated by `open-banking`.
                 (string) config('services.enablebanking.app_id'),
                 base_path((string) config('services.enablebanking.private_key_path')),
+                $this->app->make(PsuContext::class),
             );
         });
+
+        // Scoped, so the queue worker forgets it between jobs: see PsuContext.
+        $this->app->scoped(PsuContext::class);
 
         $this->app->bind(DiscordWebhook::class, function () {
             return new DiscordWebhook(config('services.discord.webhook_url'));

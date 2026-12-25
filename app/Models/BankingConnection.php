@@ -222,6 +222,24 @@ class BankingConnection extends Model
     public function scopeEligibleForScheduledSync(Builder $query): Builder
     {
         return $query
+            ->syncableState()
+            ->where(function (Builder $query) {
+                $query->whereNull('rate_limited_until')
+                    ->orWhere('rate_limited_until', '<=', now());
+            });
+    }
+
+    /**
+     * The scheduled sweep's eligibility without its rate-limit backoff: what an
+     * online sync from the user opening the app may reach, since the backoff
+     * guards the background allowance an online fetch does not draw from.
+     *
+     * @param  Builder<BankingConnection>  $query
+     * @return Builder<BankingConnection>
+     */
+    public function scopeSyncableState(Builder $query): Builder
+    {
+        return $query
             ->whereHas('user')
             ->where(function (Builder $query) {
                 $query->where(function (Builder $query) {
@@ -236,10 +254,6 @@ class BankingConnection extends Model
                             ->orWhere('valid_until', '>', now());
                     });
                 })->orWhere(fn (Builder $query) => $query->consentExpiredWhileActive());
-            })
-            ->where(function (Builder $query) {
-                $query->whereNull('rate_limited_until')
-                    ->orWhere('rate_limited_until', '<=', now());
             });
     }
 
