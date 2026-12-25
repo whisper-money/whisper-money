@@ -154,7 +154,7 @@ class TrackLastActiveAt
      */
     private function sameSpan(User $user, CarbonInterface $first, CarbonInterface $second, string $unit): bool
     {
-        $timezone = $user->timezone ?? config('app.timezone');
+        $timezone = $user->localTimezone();
         $first = $first->copy()->setTimezone($timezone);
         $second = $second->copy()->setTimezone($timezone);
 

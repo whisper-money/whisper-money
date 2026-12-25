@@ -158,10 +158,12 @@ describe('Billing – plan status', () => {
         mocks.state.subscription = null;
     });
 
+    // Every date here is noon on the machine's own clock: the page shows the
+    // reader's day, and a UTC instant near midnight is another day elsewhere.
     it('tells a trialing subscriber when the trial ends and what the first charge is', () => {
         mocks.state.subscription = {
             onTrial: true,
-            trialEndsAt: '2026-11-05T12:00:00+00:00',
+            trialEndsAt: new Date(2026, 10, 5, 12).toISOString(),
             onGracePeriod: false,
             plan: monthly,
         };
@@ -181,7 +183,7 @@ describe('Billing – plan status', () => {
     it('tells a subscriber who canceled the trial that they will not be charged', () => {
         mocks.state.subscription = {
             onTrial: true,
-            trialEndsAt: '2026-11-05T12:00:00+00:00',
+            trialEndsAt: new Date(2026, 10, 5, 12).toISOString(),
             onGracePeriod: true,
             plan: monthly,
         };
@@ -197,7 +199,7 @@ describe('Billing – plan status', () => {
     it('announces no amount when the trial plan could not be resolved', () => {
         mocks.state.subscription = {
             onTrial: true,
-            trialEndsAt: '2026-11-05T12:00:00+00:00',
+            trialEndsAt: new Date(2026, 10, 5, 12).toISOString(),
             onGracePeriod: false,
             plan: null,
         };
@@ -491,9 +493,9 @@ describe('Billing – a plan set to cancel', () => {
 
     const canceledTrial = {
         onTrial: true,
-        trialEndsAt: '2026-11-05T12:00:00+00:00',
+        trialEndsAt: new Date(2026, 10, 5, 12).toISOString(),
         onGracePeriod: true,
-        endsAt: '2026-11-05T12:00:00+00:00',
+        endsAt: new Date(2026, 10, 5, 12).toISOString(),
         plan: monthly,
         standardUpgrade: null,
     };
@@ -518,7 +520,7 @@ describe('Billing – a plan set to cancel', () => {
             ...canceledTrial,
             onTrial: false,
             trialEndsAt: null,
-            endsAt: '2026-12-20T12:00:00+00:00',
+            endsAt: new Date(2026, 11, 20, 12).toISOString(),
         };
         render(<Billing />);
 
@@ -639,7 +641,7 @@ describe('Billing – billing portal analytics', () => {
 describe('Billing – the in-app cancel flow', () => {
     const running = {
         onTrial: true,
-        trialEndsAt: '2026-11-25T12:00:00+00:00',
+        trialEndsAt: new Date(2026, 10, 25, 12).toISOString(),
         onGracePeriod: false,
         endsAt: null,
         plan: { price: 8.99, billing_period: 'month' },
@@ -700,8 +702,8 @@ describe('Billing – a paused plan', () => {
     };
     const running = {
         active: true,
-        startsAt: '2026-11-01T10:00:00+00:00',
-        resumesAt: '2026-12-25T09:00:00+00:00',
+        startsAt: new Date(2026, 10, 1, 12).toISOString(),
+        resumesAt: new Date(2026, 11, 25, 12).toISOString(),
         plan: { price: 8.99, billing_period: 'month' },
     };
 
@@ -800,7 +802,7 @@ describe('Billing – a paused plan', () => {
             pause: {
                 ...running,
                 active: false,
-                startsAt: '2026-11-25T10:00:00+00:00',
+                startsAt: new Date(2026, 10, 25, 12).toISOString(),
             },
         };
         render(<Billing />);

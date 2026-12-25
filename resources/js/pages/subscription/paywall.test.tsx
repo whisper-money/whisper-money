@@ -13,7 +13,9 @@ const emptyStats = {
     connectionsCount: 3,
     uncategorizedCount: 214,
     manualAccountsCount: 3,
-    endedAt: '2025-08-12T00:00:00+00:00',
+    // Noon on the machine's own clock: the page shows the reader's day, and a
+    // UTC instant near midnight is already another day east or west of it.
+    endedAt: new Date(2025, 7, 12, 12).toISOString(),
 };
 
 const latamPricing = {
@@ -56,7 +58,7 @@ const mocks = vi.hoisted(() => ({
             connectionsCount: 3,
             uncategorizedCount: 214,
             manualAccountsCount: 3,
-            endedAt: '2025-08-12T00:00:00+00:00',
+            endedAt: new Date(2025, 7, 12, 12).toISOString(),
         },
     },
 }));

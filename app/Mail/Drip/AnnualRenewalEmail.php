@@ -50,14 +50,10 @@ class AnnualRenewalEmail extends DripMail
 
     /**
      * Stripe reports the renewal in UTC, which can be another day for the
-     * reader; an unparseable legacy timezone falls back to UTC.
+     * reader; a user with no usable timezone reads it in the app's.
      */
     private function localRenewal(): CarbonImmutable
     {
-        return rescue(
-            fn () => $this->renewsAt->setTimezone($this->user->timezone ?? config('app.timezone')),
-            $this->renewsAt,
-            report: false,
-        );
+        return $this->renewsAt->setTimezone($this->user->localTimezone());
     }
 }

@@ -19,7 +19,10 @@ vi.mock('@inertiajs/react', () => ({
 function renderNotice(price: number | null = 8.99) {
     render(
         <MonthlySwitchNotice
-            monthlySwitch={{ switchesAt: '2027-02-14T10:00:00+00:00', price }}
+            monthlySwitch={{
+                switchesAt: new Date(2027, 1, 14, 12).toISOString(),
+                price,
+            }}
             currency="EUR"
             locale="en"
         />,

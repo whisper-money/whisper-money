@@ -29,8 +29,8 @@ vi.mock('@inertiajs/react', () => ({
             errors: mocks.errors,
             pause: {
                 active: true,
-                startsAt: '2026-11-01T10:00:00+00:00',
-                resumesAt: '2026-12-25T09:00:00+00:00',
+                startsAt: new Date(2026, 10, 1, 12).toISOString(),
+                resumesAt: new Date(2026, 11, 25, 12).toISOString(),
                 plan: { price: 8.99, billing_period: 'month' },
             },
         },

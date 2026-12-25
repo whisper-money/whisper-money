@@ -57,24 +57,26 @@ const YEARLY: CancellationOffer = {
 };
 const PAUSE: CancellationOffer = {
     offer: 'pause',
-    startsAt: '2026-11-25T10:00:00+00:00',
+    startsAt: new Date(2026, 10, 25, 12).toISOString(),
     price: 8.99,
     options: [
-        { months: 1, resumesAt: '2026-12-25T09:00:00+00:00' },
-        { months: 2, resumesAt: '2027-01-25T09:00:00+00:00' },
-        { months: 3, resumesAt: '2027-02-25T09:00:00+00:00' },
+        { months: 1, resumesAt: new Date(2026, 11, 25, 12).toISOString() },
+        { months: 2, resumesAt: new Date(2027, 0, 25, 12).toISOString() },
+        { months: 3, resumesAt: new Date(2027, 1, 25, 12).toISOString() },
     ],
 };
 const SWITCH_TO_MONTHLY: CancellationOffer = {
     offer: 'switch_to_monthly',
-    switchesAt: '2027-02-14T10:00:00+00:00',
+    switchesAt: new Date(2027, 1, 14, 12).toISOString(),
     price: 8.99,
     yearlyPrice: 53.94,
 };
 const EXTEND_TRIAL: CancellationOffer = {
     offer: 'extend_trial',
     days: 14,
-    trialEndsAt: '2026-12-09T23:59:59+00:00',
+    // Noon on the machine's own clock: the page shows the reader's day, and a
+    // UTC instant near midnight is already another day east or west of it.
+    trialEndsAt: new Date(2026, 11, 9, 12).toISOString(),
 };
 
 function answerWith(
@@ -84,7 +86,7 @@ function answerWith(
     return {
         id: 'answer-1',
         offers,
-        endsAt: '2026-11-25T10:00:00+00:00',
+        endsAt: new Date(2026, 10, 25, 12).toISOString(),
         onTrial: false,
         paused: false,
         ...overrides,

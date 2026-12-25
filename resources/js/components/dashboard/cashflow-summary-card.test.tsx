@@ -180,3 +180,24 @@ describe('CashflowSummaryCard spending limit', () => {
         );
     });
 });
+
+describe('CashflowSummaryCard net', () => {
+    function netTile(net: number): HTMLElement {
+        render(
+            <CashflowSummaryCard
+                data={{ current: { ...summary, net }, previous: summary }}
+                spendingLimit={null}
+            />,
+        );
+
+        return screen.getByText('Net').parentElement as HTMLElement;
+    }
+
+    it.each([
+        ['keeps the minus sign of a month in the red', -30000, '-€300'],
+        ['shows a month in the black unsigned', 30000, '€300'],
+        ['shows a month that broke even as zero', 0, '€0'],
+    ])('%s', (_, net, expected) => {
+        expect(netTile(net)).toHaveTextContent(new RegExp(`^Net${expected}$`));
+    });
+});
