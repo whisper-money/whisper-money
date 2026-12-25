@@ -808,6 +808,7 @@
         "reasons": [
             "browser",
             "needs-hook:Http::fake",
+            "needs-hook:Queue::fake",
             "needs-hook:config"
         ],
         "rust_port": null
@@ -1942,6 +1943,7 @@
         "reasons": [
             "browser",
             "needs-hook:Http::fake",
+            "needs-hook:Queue::fake",
             "needs-hook:config"
         ],
         "rust_port": null

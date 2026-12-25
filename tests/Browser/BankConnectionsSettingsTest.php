@@ -5,12 +5,14 @@ declare(strict_types=1);
 use App\Enums\AccountType;
 use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
+use App\Jobs\SyncBankingConnectionJob;
 use App\Models\Account;
 use App\Models\BankingConnection;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Tests\Support\FakeEnableBanking;
 
 use function Pest\Laravel\actingAs;
@@ -219,6 +221,9 @@ it('offers no manual sync while the bank has told us to back off', function () {
     // a rate limited connection really has in production.
     $connection = connectionsConnectionFactory($user)->rateLimited()->create();
     connectionsAccount($user, $connection, 'Sabadell Main', 'ext-backoff-1');
+
+    // Opening the app syncs a backed off connection as an online fetch.
+    Queue::fake([SyncBankingConnectionJob::class]);
 
     actingAs($user);
 

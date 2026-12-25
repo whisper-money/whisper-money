@@ -345,10 +345,22 @@ impl SyncRun {
         Ok(None)
     }
 
+    /// Records a run that ended well.
+    ///
+    /// An online one leaves a rate-limit backoff as it found it, even when its own balance call was
+    /// rate limited: the backoff guards the background allowance, which an online fetch says nothing
+    /// about. One that got nothing out of the bank isn't a sync at all: it would hold back the next
+    /// scheduled runs, whose silent streak is what expires a consent the bank stopped honouring.
     async fn succeeded(&mut self, synced_at: Timestamp, metadata: Value) -> laravel::Result<()> {
-        // An online success says nothing about the background allowance, so it leaves a backoff in place.
-        let kept_backoff = self.psu_headers.as_ref().and(self.connection.rate_limited_until);
-        let rate_limited_until = self.balance_rate_limit_backoff(&metadata).or(kept_backoff);
+        if self.is_online() && metadata["served_nothing"] == true {
+            return self.log(BankingSyncLogStatus::Success, metadata).await;
+        }
+
+        let rate_limited_until = if self.is_online() {
+            self.connection.rate_limited_until
+        } else {
+            self.balance_rate_limit_backoff(&metadata)
+        };
         let connection = &mut self.connection;
         update!(connection {
             status: BankingConnectionStatus::Active,
@@ -415,13 +427,28 @@ impl SyncRun {
         require_user_action(&mut self.connection, self.user.as_ref(), reason, failure).await
     }
 
+    /// Whether the user started this run by opening the app.
+    fn is_online(&self) -> bool {
+        self.psu_headers.is_some()
+    }
+
     /// Classifies a failed run, records it, and leaves the connection as the classification says.
+    ///
+    /// An online run that fails is only recorded, unless the bank refused our access: the backoff and
+    /// the retry budget are sized for scheduled runs six hours apart, and a user reloading the app
+    /// would spend them in an hour. Nor is it retried: the next scheduled run covers it.
     async fn handle_failure(&mut self, error: laravel::Error, attempt: &Attempt) -> laravel::Result<()> {
         let failure = error.downcast_ref::<BankingError>();
         let status = failure.and_then(BankingError::failed_reply).map(|reply| reply.status());
         let is_auth_error = matches!(status, Some(401 | 403));
         let is_transient = failure.is_some_and(BankingError::is_transient);
         let context = self.failure_context(&error);
+
+        if self.is_online() && !is_auth_error {
+            let logged = serde_json::Value::Object(context.clone());
+            tracing::warn!(context = %logged, "Banking sync failed");
+            return self.log_failure(&error, context).await;
+        }
 
         // Reported once the connection gives up: an earlier transient failure is the retry's.
         if self.attempt >= TRIES || is_auth_error {
@@ -512,7 +539,7 @@ impl SyncRun {
     }
 
     /// The job's `failed()`: records a death `handle` didn't, and parks a syncable connection in
-    /// Error.
+    /// Error, unless the run was an online one.
     async fn record_death(mut self, error: &laravel::Error) -> laravel::Result<()> {
         if !self.already_recorded_this_attempt().await? {
             let metadata = json!({ "reason": "job_died_outside_handle" });
@@ -520,7 +547,10 @@ impl SyncRun {
                 .await?;
         }
 
-        if self.connection.status == BankingConnectionStatus::Error || !is_syncable(self.connection.status) {
+        if self.is_online()
+            || self.connection.status == BankingConnectionStatus::Error
+            || !is_syncable(self.connection.status)
+        {
             return Ok(());
         }
         let connection = &mut self.connection;

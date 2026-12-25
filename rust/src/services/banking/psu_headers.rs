@@ -42,9 +42,17 @@ pub struct PsuHeaders {
 impl PsuHeaders {
     #[must_use]
     pub fn from_request(request: &Request) -> Self {
-        let forwarded = FORWARDED
-            .into_iter()
-            .filter_map(|(name, psu_name)| Some((psu_name, request.header(name)?.to_owned())));
+        let forwarded = FORWARDED.into_iter().filter_map(|(name, psu_name)| {
+            let value = request.header(name)?;
+            // Our own query strings carry searches and filters: not the bank's business.
+            let value = if name == "referer" {
+                value.split('?').next()?
+            } else {
+                value
+            };
+
+            Some((psu_name, value.to_owned()))
+        });
         let headers = [("Psu-Ip-Address", request.ip().to_string())]
             .into_iter()
             .chain(forwarded)

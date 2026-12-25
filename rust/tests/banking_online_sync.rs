@@ -79,6 +79,11 @@ fn online_sync(connection: &BankingConnection, psu_headers: Option<PsuHeaders>) 
 
 /// The connection's bank, listed once per entry of `required`, with an account that has nothing new.
 fn bank(connection: &BankingConnection, required: &[&[&str]]) -> HttpFake {
+    bank_answering(http::fake(), connection, required)
+}
+
+/// [`bank`], after the answers `first` already gives.
+fn bank_answering(first: HttpFake, connection: &BankingConnection, required: &[&[&str]]) -> HttpFake {
     let entries: Vec<_> = required
         .iter()
         .map(|headers| {
@@ -90,7 +95,7 @@ fn bank(connection: &BankingConnection, required: &[&[&str]]) -> HttpFake {
         })
         .collect();
 
-    http::fake()
+    first
         .with("api.enablebanking.com/aspsps*", json!({ "aspsps": entries }))
         .with("api.enablebanking.com/accounts/*/balances", json!({ "balances": [] }))
         .with(
@@ -118,6 +123,16 @@ async fn fresh(connection: &BankingConnection) -> laravel::Result<BankingConnect
         .expect("the connection"))
 }
 
+async fn only_log(connection: &BankingConnection) -> laravel::Result<BankingSyncLog> {
+    let mut logs = BankingSyncLog::query()
+        .filter(BankingSyncLog::banking_connection_id.eq(connection.id))
+        .get()
+        .await?;
+    assert_eq!(logs.len(), 1);
+
+    Ok(logs.remove(0))
+}
+
 #[laravel::test(app = with_enable_banking)]
 async fn opening_the_app_queues_one_online_sync_with_the_users_headers(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();
@@ -126,6 +141,8 @@ async fn opening_the_app_queues_one_online_sync_with_the_users_headers(app: Appl
     let visit = async |visitor: &User| {
         app.get(PAGE)
             .acting_as(visitor)
+            .header("accept", "text/html,*/*;q=0.8")
+            .header("referer", "https://whisper.money/transactions?search=rent")
             .header("user-agent", "Firefox/130")
             .header("accept-language", "es-ES")
             .await
@@ -153,6 +170,7 @@ async fn opening_the_app_queues_one_online_sync_with_the_users_headers(app: Appl
             && job.trigger == BankingSyncTrigger::AppOpened
             && headers["Psu-User-Agent"] == "Firefox/130"
             && headers["Psu-Accept-language"] == "es-ES"
+            && headers["Psu-Referer"] == "https://whisper.money/transactions"
             && headers["Psu-Ip-Address"] == "127.0.0.1"
     });
 
@@ -163,12 +181,21 @@ async fn opening_the_app_queues_one_online_sync_with_the_users_headers(app: Appl
 async fn what_is_not_an_app_open_or_not_worth_a_sync_is_left_alone(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();
 
-    for (header, value) in [("x-inertia", "true"), ("accept", "application/json")] {
+    for (accept, inertia) in [("text/html", true), ("application/json", false), ("*/*", false)] {
         let (visitor, _) = stale_connection().await?;
-        app.get(PAGE).acting_as(&visitor).header(header, value).await;
+        let request = app.get(PAGE).acting_as(&visitor).header("accept", accept);
+        if inertia {
+            request.header("x-inertia", "true").await;
+        } else {
+            request.await;
+        }
     }
     let (visitor, _) = stale_connection().await?;
-    app.get("/no-such-page").acting_as(&visitor).await.assert_not_found();
+    app.get("/no-such-page")
+        .acting_as(&visitor)
+        .header("accept", "text/html")
+        .await
+        .assert_not_found();
 
     for (factory, synced) in [
         (BankingConnection::factory(), 5),
@@ -185,7 +212,11 @@ async fn what_is_not_an_app_open_or_not_worth_a_sync_is_left_alone(app: Applicat
             last_synced_at: Some(minutes_ago(synced))
         })
         .await?;
-        app.get(PAGE).acting_as(&visitor).await.assert_ok();
+        app.get(PAGE)
+            .acting_as(&visitor)
+            .header("accept", "text/html")
+            .await
+            .assert_ok();
     }
 
     // Last, a connection in a rate-limit backoff, which an online sync does reach: once it is
@@ -195,7 +226,11 @@ async fn what_is_not_an_app_open_or_not_worth_a_sync_is_left_alone(app: Applicat
         user_id: visitor.id, last_synced_at: Some(minutes_ago(180)),
     })
     .await?;
-    app.get(PAGE).acting_as(&visitor).await.assert_ok();
+    app.get(PAGE)
+        .acting_as(&visitor)
+        .header("accept", "text/html")
+        .await
+        .assert_ok();
 
     let queued: Vec<_> = queued(&queue, 1).await.iter().map(|connection| connection.id).collect();
     assert_eq!(queued, [parked.id]);
@@ -266,11 +301,7 @@ async fn an_online_sync_is_skipped_rather_than_spending_a_background_fetch(app: 
             .assert_succeeded();
 
         assert!(!bank.sent().iter().any(|request| request.url().contains("/accounts/")));
-        let log = BankingSyncLog::query()
-            .filter(BankingSyncLog::banking_connection_id.eq(connection.id))
-            .first()
-            .await?
-            .expect("a log");
+        let log = only_log(&connection).await?;
         assert_eq!(log.status, BankingSyncLogStatus::Skipped);
         assert_eq!(log.metadata, Some(metadata));
     }
@@ -296,6 +327,60 @@ async fn an_online_sync_runs_in_a_rate_limit_backoff_and_keeps_it(app: Applicati
     assert_eq!(synced.status, BankingConnectionStatus::Active);
     assert!(synced.last_synced_at > Some(minutes_ago(1)));
     assert_eq!(synced.rate_limited_until, parked_until);
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn an_online_failure_is_recorded_without_touching_the_connection(app: Application) -> laravel::Result<()> {
+    for (status, body) in [
+        (429, json!({ "message": "Too many requests" })),
+        (400, json!({ "error": "SOMETHING_NEW" })),
+        (503, json!([])),
+    ] {
+        laravel::cache::flush().await?;
+        let connection = create!(BankingConnection::factory().rate_limited() {
+            last_synced_at: Some(minutes_ago(180)), consecutive_sync_failures: 2,
+        })
+        .await?;
+        with_account(&connection).await?;
+        let before = json!(fresh(&connection).await?);
+        let first = http::fake().with(
+            "api.enablebanking.com/accounts/*",
+            http::response().status(status).json(body),
+        );
+        let _bank = bank_answering(first, &connection, &[&[]]);
+        let job = || online_sync(&connection, Some(psu_headers(minutes_ago(1))));
+
+        app.job(job()).await.assert_succeeded();
+
+        assert_eq!(json!(fresh(&connection).await?), before, "{status}");
+        assert_eq!(only_log(&connection).await?.status, BankingSyncLogStatus::Failed);
+
+        job().died(&laravel::Error::msg("the job timed out"), 1).await?;
+        assert_eq!(json!(fresh(&connection).await?), before, "{status}: a run that died");
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn an_online_run_the_bank_served_nothing_on_does_not_count_as_a_sync(app: Application) -> laravel::Result<()> {
+    let (_, connection) = stale_connection().await?;
+    with_account(&connection).await?;
+    let first = http::fake().with(
+        "api.enablebanking.com/accounts/*/balances",
+        http::response().status(400).json(json!({ "error": "ASPSP_ERROR" })),
+    );
+    let _bank = bank_answering(first, &connection, &[&[]]);
+
+    app.job(online_sync(&connection, Some(psu_headers(minutes_ago(1)))))
+        .await
+        .assert_succeeded();
+
+    assert_eq!(fresh(&connection).await?.last_synced_at, connection.last_synced_at);
+    let log = only_log(&connection).await?;
+    assert_eq!(log.metadata.expect("metadata")["served_nothing"], true);
 
     Ok(())
 }

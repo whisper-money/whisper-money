@@ -23,8 +23,9 @@ const RECENTLY_SYNCED_MINUTES: i64 = 15;
 /// so the bank serves it as an online fetch, outside the four unattended ones a day the scheduled sync
 /// lives on: `App\Http\Middleware\SyncBanksOnAppOpen`.
 ///
-/// Opening the app is a full page load; the Inertia visits after it carry `X-Inertia`. The page never
-/// waits for the syncs to be queued, nor fails with them.
+/// Opening the app is a full page load: the Inertia visits after it carry `X-Inertia`, and a page's
+/// `fetch()` calls don't ask for `text/html` by name. The page never waits for the syncs to be queued,
+/// nor fails with them.
 #[middleware]
 pub async fn sync_banks_on_app_open(request: Request, next: Next) -> laravel::Result<Response> {
     let visit = if is_page_load(&request) && Services::current().await?.open_banking_enabled {
@@ -48,7 +49,11 @@ pub async fn sync_banks_on_app_open(request: Request, next: Next) -> laravel::Re
 }
 
 fn is_page_load(request: &Request) -> bool {
-    *request.method() == Method::GET && request.header("x-inertia").is_none() && !request.expects_json()
+    *request.method() == Method::GET
+        && request.header("x-inertia").is_none()
+        && request
+            .header("accept")
+            .is_some_and(|accept| accept.contains("text/html"))
 }
 
 async fn sync_banks_of(user: &User, psu_headers: &PsuHeaders) -> laravel::Result<()> {
@@ -72,7 +77,9 @@ async fn sync_banks_of(user: &User, psu_headers: &PsuHeaders) -> laravel::Result
         .get()
         .await?;
     for connection in &connections {
-        SyncBankingConnectionJob::queue_online(connection, psu_headers.clone()).await?;
+        if !connection.is_off_owners_plan(user).await? {
+            SyncBankingConnectionJob::queue_online(connection, psu_headers.clone()).await?;
+        }
     }
 
     Ok(())
