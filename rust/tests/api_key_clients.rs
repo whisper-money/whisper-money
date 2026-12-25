@@ -181,6 +181,7 @@ fn scheduled(connection: &BankingConnection) -> SyncBankingConnectionJob {
         banking_connection: connection.clone(),
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     }
 }
 

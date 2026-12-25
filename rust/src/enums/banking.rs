@@ -113,6 +113,9 @@ pub enum BankingSyncTrigger {
     AccountLinked,
     /// New API credentials saved for a key-based provider.
     CredentialsUpdated,
+    /// The user opened the app, so the sync sends their PSU headers and the bank counts it as an
+    /// online fetch rather than one of its four daily background ones.
+    AppOpened,
     /// `banking:sync` run by hand against specific users or connections.
     Command,
 }

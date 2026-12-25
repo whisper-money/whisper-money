@@ -86,6 +86,7 @@ async fn run(app: &Application, connection: &BankingConnection) {
         banking_connection: connection.clone(),
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     })
     .attempt(2)
     .await
@@ -334,6 +335,7 @@ async fn an_error_is_logged_and_spends_a_retry_only_on_the_final_attempt(app: Ap
             banking_connection: connection.clone(),
             full_sync: false,
             trigger: BankingSyncTrigger::Scheduled,
+            psu_headers: None,
         })
         .attempt(attempt)
     };

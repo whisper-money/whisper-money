@@ -27,6 +27,7 @@ use crate::parity::PortOf;
 use crate::queue::EMAILS;
 use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique, dispatch_unique_pending, release_unique_lock};
 use crate::services::banking::enable_banking::EnableBankingProvider;
+use crate::services::banking::psu_headers::{self, PsuHeaders};
 use crate::services::banking::{
     BankingError, FailedReply, balance_sync, binance, bitpanda, coinbase, enable_banking_syncer, indexa_capital,
     interactive_brokers, kraken, wise,
@@ -85,6 +86,11 @@ pub struct SyncBankingConnectionJob {
     #[serde(rename = "fullSync")]
     pub full_sync: bool,
     pub trigger: BankingSyncTrigger,
+    /// The user's own headers when they started this sync by opening the app: the bank then counts it
+    /// as an online fetch. `None` for every other sync, which must stay a background one, and for a
+    /// job queued before the field existed.
+    #[serde(rename = "psuHeaders", default)]
+    pub psu_headers: Option<PsuHeaders>,
 }
 
 #[job(tries = 2, backoff = 30.seconds(), timeout = 120.seconds())]
@@ -98,6 +104,7 @@ impl SyncBankingConnectionJob {
             connection: self.banking_connection,
             user: None,
             trigger: self.trigger,
+            psu_headers: self.psu_headers,
             attempt: attempt.number(),
             started: Instant::now(),
         };
@@ -137,6 +144,7 @@ impl SyncBankingConnectionJob {
             connection,
             user: None,
             trigger: self.trigger,
+            psu_headers: self.psu_headers,
             attempt,
             started: Instant::now(),
         }
@@ -163,12 +171,35 @@ impl SyncBankingConnectionJob {
         full_sync: bool,
         trigger: BankingSyncTrigger,
     ) -> laravel::Result<()> {
-        let job = Self {
+        Self {
             banking_connection: connection.clone(),
             full_sync,
             trigger,
-        };
-        dispatch_unique(job, connection.id, UNIQUE_FOR).await?;
+            psu_headers: None,
+        }
+        .queue()
+        .await
+    }
+
+    /// Queues the online sync of a user who just opened the app, with the headers they sent.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the lock or the queue can't be reached.
+    pub async fn queue_online(connection: &BankingConnection, psu_headers: PsuHeaders) -> laravel::Result<()> {
+        Self {
+            banking_connection: connection.clone(),
+            full_sync: false,
+            trigger: BankingSyncTrigger::AppOpened,
+            psu_headers: Some(psu_headers),
+        }
+        .queue()
+        .await
+    }
+
+    async fn queue(self) -> laravel::Result<()> {
+        let id = self.banking_connection.id;
+        dispatch_unique(self, id, UNIQUE_FOR).await?;
 
         Ok(())
     }
@@ -184,6 +215,7 @@ struct SyncRun {
     /// The owner, unless they were deleted.
     user: Option<User>,
     trigger: BankingSyncTrigger,
+    psu_headers: Option<PsuHeaders>,
     attempt: u32,
     started: Instant,
 }
@@ -235,15 +267,8 @@ impl SyncRun {
                 )
                 .await;
         }
-        if self.connection.is_rate_limited() {
-            let until = self.connection.rate_limited_until.map(php_date::iso8601);
-            tracing::info!(connection_id = %self.connection.id, rate_limited_until = until, "Banking connection rate limited, skipping sync");
-            return self
-                .log(
-                    BankingSyncLogStatus::Skipped,
-                    json!({ "reason": "rate_limited", "rate_limited_until": until }),
-                )
-                .await;
+        if let Some(deferral) = self.deferral().await? {
+            return self.log(BankingSyncLogStatus::Skipped, deferral).await;
         }
 
         let is_first_sync = self.connection.last_synced_at.is_none() || full_sync;
@@ -256,7 +281,9 @@ impl SyncRun {
             BankingProvider::Coinbase => coinbase::sync(&self.connection, is_first_sync).await,
             BankingProvider::InteractiveBrokers => interactive_brokers::sync(&self.connection, is_first_sync).await,
             BankingProvider::EnableBanking => {
-                let provider = EnableBankingProvider::configured().await?;
+                let provider = EnableBankingProvider::configured()
+                    .await?
+                    .with_psu_headers(self.psu_headers.clone());
                 enable_banking_syncer::sync(&provider, &self.connection, is_first_sync).await
             }
         };
@@ -272,6 +299,40 @@ impl SyncRun {
         }
     }
 
+    /// Why this run shouldn't reach the bank now, as its sync log's metadata.
+    ///
+    /// A rate-limit backoff answers a spent background allowance, which an online sync doesn't draw
+    /// from. An online sync is held back when it couldn't honestly be sent as one: it would be a
+    /// background fetch the user's visit spent.
+    async fn deferral(&self) -> laravel::Result<Option<Value>> {
+        let Some(psu_headers) = &self.psu_headers else {
+            return Ok(self.rate_limit_deferral());
+        };
+        if !psu_headers.is_fresh() {
+            return Ok(Some(json!({ "reason": "psu_headers_stale" })));
+        }
+
+        let provider = EnableBankingProvider::configured().await?;
+        let required = psu_headers::required_by_bank_of(&self.connection, &provider).await;
+        if required.as_ref().is_some_and(|required| psu_headers.covers(required)) {
+            return Ok(None);
+        }
+
+        Ok(Some(
+            json!({ "reason": "psu_headers_unavailable", "required_psu_headers": required }),
+        ))
+    }
+
+    fn rate_limit_deferral(&self) -> Option<Value> {
+        if !self.connection.is_rate_limited() {
+            return None;
+        }
+        let until = self.connection.rate_limited_until.map(php_date::iso8601);
+        tracing::info!(connection_id = %self.connection.id, rate_limited_until = until, "Banking connection rate limited, skipping sync");
+
+        Some(json!({ "reason": "rate_limited", "rate_limited_until": until }))
+    }
+
     /// Why the owner rules this sync out: they are gone, or their plan leaves the connection out.
     async fn owner_skip_reason(&self) -> laravel::Result<Option<&'static str>> {
         let Some(user) = &self.user else {
@@ -285,7 +346,9 @@ impl SyncRun {
     }
 
     async fn succeeded(&mut self, synced_at: Timestamp, metadata: Value) -> laravel::Result<()> {
-        let rate_limited_until = self.balance_rate_limit_backoff(&metadata);
+        // An online success says nothing about the background allowance, so it leaves a backoff in place.
+        let kept_backoff = self.psu_headers.as_ref().and(self.connection.rate_limited_until);
+        let rate_limited_until = self.balance_rate_limit_backoff(&metadata).or(kept_backoff);
         let connection = &mut self.connection;
         update!(connection {
             status: BankingConnectionStatus::Active,

@@ -214,6 +214,7 @@ async fn a_sync_skips_a_latam_subscribers_bank_but_not_their_direct_integrations
                 banking_connection: connection.clone(),
                 full_sync: false,
                 trigger: BankingSyncTrigger::Scheduled,
+                psu_headers: None,
             })
             .await;
     }

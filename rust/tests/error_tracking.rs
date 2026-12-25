@@ -318,6 +318,7 @@ fn sync(banking_connection: BankingConnection) -> SyncBankingConnectionJob {
         banking_connection,
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     }
 }
 

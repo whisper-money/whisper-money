@@ -327,6 +327,7 @@ async fn an_ib_timeout_does_not_spend_the_connection_scheduled_retry_budget(app:
         banking_connection: connection.clone(),
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     })
     .attempt(3)
     .await
@@ -371,6 +372,7 @@ async fn interactive_brokers_sync_stores_nav_balances_through_the_real_factory(
         banking_connection: connection.clone(),
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     })
     .await
     .assert_succeeded();

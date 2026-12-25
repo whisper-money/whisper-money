@@ -2,7 +2,7 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::test_hooks;
-use crate::http::middleware::{authenticate, set_locale, track_last_active_at};
+use crate::http::middleware::{authenticate, set_locale, sync_banks_on_app_open, track_last_active_at};
 
 /// The routes are in the `web` group, so `login-as` starts the same session as a real login. The
 /// parity driver isn't a browser and has no CSRF token, so they skip the CSRF check. Nor are they
@@ -13,6 +13,7 @@ pub fn routes(route: &mut Router) {
         .prefix("/_test")
         .without_middleware::<PreventRequestForgery>()
         .without_middleware::<track_last_active_at>()
+        .without_middleware::<sync_banks_on_app_open>()
         .group(|route| {
             route.get("/health", test_hooks::health);
             route.post("/login-as", test_hooks::login_as);

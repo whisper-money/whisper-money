@@ -31,6 +31,8 @@ mod banking_balance_sync;
 mod banking_connections;
 #[path = "../banking_mails.rs"]
 mod banking_mails;
+#[path = "../banking_online_sync.rs"]
+mod banking_online_sync;
 #[path = "../banking_sync_job.rs"]
 mod banking_sync_job;
 #[path = "../banking_sync_job_parity.rs"]

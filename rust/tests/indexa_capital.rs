@@ -367,6 +367,7 @@ async fn indexa_capital_sync_only_syncs_balances_not_transactions(app: Applicati
         banking_connection: connection.clone(),
         full_sync: false,
         trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
     })
     .await
     .assert_succeeded();
