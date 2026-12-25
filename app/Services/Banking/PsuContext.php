@@ -24,6 +24,6 @@ final class PsuContext
      */
     public function headers(): array
     {
-        return $this->headers?->headers ?? [];
+        return $this->headers->headers ?? [];
     }
 }

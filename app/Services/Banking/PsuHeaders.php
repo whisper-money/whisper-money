@@ -53,7 +53,7 @@ final readonly class PsuHeaders
      */
     public function __construct(
         public array $headers,
-        public CarbonImmutable $capturedAt,
+        private CarbonImmutable $capturedAt,
     ) {}
 
     public static function fromRequest(Request $request): self
