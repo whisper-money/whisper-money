@@ -41,7 +41,11 @@ jq -r '
   | ($j | max_by(.completedAt|fromdate)) as $last
   | "METRIC wall_s=\(($last.completedAt|fromdate) - $c)",
     "METRIC all_passed=\(if ($j|all(ok)) then 1 else 0 end)",
-    ($j[] | "METRIC job_\(.name|gsub("[^A-Za-z0-9]+";"_")|sub("_$";""))_s=\((.completedAt|fromdate)-(.startedAt|fromdate))"),
+    # One metric per job; matrix shards ("tests-shard (2)", "parity-rust (feature-1)")
+    # fold into their group, keeping the slowest shard.
+    ($j | map({k: (.name | sub("-shard";"") | sub("[- ]\\(?[0-9]+\\)?$";"") | sub("-[0-9]+\\)$";")") | gsub("[^A-Za-z0-9]+";"_") | sub("_$";"")),
+                v: ((.completedAt|fromdate)-(.startedAt|fromdate))})
+        | group_by(.k)[] | "METRIC job_\(.[0].k)_s=\(map(.v)|max)"),
     "critical_path_last_job: \($last.name)",
     ($j[] | select(ok|not) | "FAILED: \(.name) (\(.conclusion))")
 ' <<<"$json"

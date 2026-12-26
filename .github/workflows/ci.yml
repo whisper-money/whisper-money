@@ -831,7 +831,13 @@ jobs:
           # which against Rust is common, it leaves every later test of the
           # process out of the report, and those count as failing.
           if [[ "$RUN" = feature-* ]]; then
-            set -- --exclude-testsuite=Unit,Browser --parallel --processes=4 --max-batch-size=1 --shard="${RUN#feature-}/2"
+            # The shard is every other test file of the suites it runs. Not
+            # Pest's --shard: 5.3.7 passes --max-batch-size on to the
+            # --list-tests run it makes, which rejects it.
+            filter=$(find tests/Feature tests/Performance -name '*Test.php' | sort |
+              awk -v n="${RUN#feature-}" 'NR % 2 == n % 2' |
+              sed -e 's|\.php$|::|' -e 's|^tests/|Tests/|' -e 's|/|\\\\|g' | paste -sd'|')
+            set -- --exclude-testsuite=Unit,Browser --parallel --processes=4 --max-batch-size=1 --filter "$filter"
           else
             set -- --testsuite=Browser --ci --shard="${RUN#browser-}/5"
           fi
