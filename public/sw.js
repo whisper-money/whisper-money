@@ -20,7 +20,10 @@ const CACHE_VERSION = 'v2';
 const ASSETS_CACHE = `wm-assets-${CACHE_VERSION}`;
 const PAGES_CACHE = `wm-pages-${CACHE_VERSION}`;
 const DATA_CACHE = `wm-data-${CACHE_VERSION}`;
-const CURRENT_CACHES = [ASSETS_CACHE, PAGES_CACHE, DATA_CACHE];
+// Which filled views have been opened on this device. Unlike the pages, it
+// outlives the purge after a write, as app.tsx's own copy does.
+const SEEN_CACHE = `wm-seen-${CACHE_VERSION}`;
+const CURRENT_CACHES = [ASSETS_CACHE, PAGES_CACHE, DATA_CACHE, SEEN_CACHE];
 
 // One build is ~280 files; keep room for a few deploys. Eviction is by first
 // download (FIFO), so an unchanged chunk may be refetched after many deploys.
@@ -35,6 +38,13 @@ const MAIN_VIEW_PATHS = [
     /^\/(dashboard|cashflow|forecast|transactions|accounts)\/?$/,
     /^\/accounts\/[^/]+\/?$/,
 ];
+
+/**
+ * The views app.tsx draws whole from its own copy (PROP_DRIVEN_COMPONENTS in
+ * resources/js/lib/offline/page-cache.ts). Not /accounts/{id}: its chart asks
+ * for its figures once mounted, so its skeletons do have something to announce.
+ */
+const FILLED_VIEW_PATHS = /^\/(dashboard|accounts)\/?$/;
 
 const MANIFEST_URL = '/build/manifest.json';
 
@@ -200,6 +210,35 @@ function insertCachedAtMarker(html, cachedAt) {
         /<head(\s[^>]*)?>/i,
         (head) => `${head}<meta name="wm-sw-cached-at" content="${cachedAt}">`,
     );
+}
+
+/**
+ * Keeps the skeletons that came rendered in the HTML out of sight: with a copy
+ * of the view on the device, its figures replace them as soon as React mounts,
+ * and showing both reads as a flash. React draws its own skeletons, unmarked,
+ * if it turns out to need them.
+ *
+ * @param {string} html
+ * @param {string} pathname
+ */
+function hideServerSkeletons(html, pathname) {
+    if (!FILLED_VIEW_PATHS.test(pathname)) {
+        return html;
+    }
+
+    // Every placeholder pulses, whether or not it uses the Skeleton component.
+    // The page's JSON never matches: its quotes are escaped.
+    const hidden = html.replace(
+        /(\sclass="[^"]*)\banimate-pulse\b/g,
+        '$1animate-pulse wm-hidden',
+    );
+
+    return hidden === html
+        ? html
+        : hidden.replace(
+              '</head>',
+              '<style>.wm-hidden{visibility:hidden}</style></head>',
+          );
 }
 
 /** @param {string} html */
@@ -426,6 +465,16 @@ async function storePage(url, response) {
         PAGES_CACHE,
         MAX_PAGE_ENTRIES,
     );
+
+    if (FILLED_VIEW_PATHS.test(new URL(url).pathname)) {
+        await storeAndPrune(
+            url,
+            new Response(''),
+            SEEN_CACHE,
+            MAX_PAGE_ENTRIES,
+        );
+    }
+
     await precacheMainViews();
 }
 
@@ -439,38 +488,70 @@ async function fetchAndStorePage(event) {
     return response;
 }
 
-/** @param {Response} cached */
-async function withCachedAtMarker(cached) {
+/**
+ * @param {Response} cached
+ * @param {string} pathname
+ */
+async function withCachedAtMarker(cached, pathname) {
     const cachedAt = Number(cached.headers.get(CACHED_AT_HEADER)) || 0;
     const headers = new Headers(cached.headers);
     headers.delete(CACHED_AT_HEADER);
 
-    return new Response(insertCachedAtMarker(await cached.text(), cachedAt), {
+    const html = hideServerSkeletons(await cached.text(), pathname);
+
+    return new Response(insertCachedAtMarker(html, cachedAt), {
         status: 200,
         headers,
+    });
+}
+
+/**
+ * A page from the network that was opened here before: a reload, or the first
+ * entry after a write dropped its cached HTML.
+ *
+ * @param {Response} response
+ * @param {string} pathname
+ */
+async function withoutServerSkeletons(response, pathname) {
+    if (!isStorablePage(response) || !FILLED_VIEW_PATHS.test(pathname)) {
+        return response;
+    }
+
+    return new Response(hideServerSkeletons(await response.text(), pathname), {
+        status: 200,
+        headers: response.headers,
     });
 }
 
 /** @param {FetchEvent} event */
 async function handlePage(event) {
     const { request } = event;
-    const cached = await matchCached(PAGES_CACHE, request.url);
+    const { pathname } = new URL(request.url);
+    const [cached, seen] = await Promise.all([
+        matchCached(PAGES_CACHE, request.url),
+        matchCached(SEEN_CACHE, request.url),
+    ]);
+    const fetchPage = async () => {
+        const response = await fetchAndStorePage(event);
+
+        return seen ? withoutServerSkeletons(response, pathname) : response;
+    };
 
     if (!cached) {
-        return fetchAndStorePage(event);
+        return fetchPage();
     }
 
     if (isReload(request)) {
         try {
-            return await fetchAndStorePage(event);
+            return await fetchPage();
         } catch {
-            return withCachedAtMarker(cached);
+            return withCachedAtMarker(cached, pathname);
         }
     }
 
     inBackground(event, () => fetchAndStorePage(event));
 
-    return withCachedAtMarker(cached);
+    return withCachedAtMarker(cached, pathname);
 }
 
 /** @param {FetchEvent} event */
