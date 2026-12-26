@@ -62,17 +62,14 @@ jobs:
           fi
           echo "All tests shards passed."
 
-  # The suite split in 3 by Pest's --shard (each shard on its own runner, still
+  # The suite split in 4 by Pest's --shard (each shard on its own runner, still
   # 4 paratest workers each): one runner took 11-18 minutes, the critical path.
-  # More shards end no sooner: one file (ResetDemoAccountCommandTest) takes
-  # 5 minutes in a single worker, and every job waits for a runner of the 20
-  # the repository's runs share.
   tests-shard:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     services:
       mysql:
         image: mysql:8.0
@@ -128,8 +125,8 @@ jobs:
         # job), so the suite isn't run a second time for it.
         #
         # Each shard writes its raw coverage (--coverage-php); the `crap` job
-        # merges the three into the crap4j report.
-        run: ./vendor/bin/pest --exclude-testsuite=Browser,Performance --parallel --processes=4 --shard=${{ matrix.shard }}/3 --coverage-php=build/coverage/shard-${{ matrix.shard }}.cov --log-junit=build/parity/php-junit-${{ matrix.shard }}.xml
+        # merges the four into the crap4j report.
+        run: ./vendor/bin/pest --exclude-testsuite=Browser,Performance --parallel --processes=4 --shard=${{ matrix.shard }}/4 --coverage-php=build/coverage/shard-${{ matrix.shard }}.cov --log-junit=build/parity/php-junit-${{ matrix.shard }}.xml
         env:
           TESTCONTAINERS: false
           DB_CONNECTION: mysql
@@ -197,7 +194,7 @@ jobs:
           php -r '
             require "vendor/autoload.php";
             $paths = glob("build/coverage/shard-*.cov");
-            if (count($paths) !== 3) { fwrite(STDERR, "Expected 3 coverage files, got ".count($paths)."\n"); exit(1); }
+            if (count($paths) !== 4) { fwrite(STDERR, "Expected 4 coverage files, got ".count($paths)."\n"); exit(1); }
             $merged = (new SebastianBergmann\CodeCoverage\Serialization\Merger)->merge($paths);
             SebastianBergmann\CodeCoverage\Report\Facade::fromSerializedData($merged)->renderCrap4j("build/crap4j.xml");
           '
@@ -225,7 +222,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     services:
       mysql:
         image: mysql:8.0
@@ -276,7 +273,7 @@ jobs:
 
       - name: Browser Tests
         # The JUnit report feeds the parity scorecard, as in the `tests` job.
-        run: ./vendor/bin/pest --testsuite=Browser --ci --shard=${{ matrix.shard }}/4 --log-junit=build/parity/php-junit-browser-${{ matrix.shard }}.xml
+        run: ./vendor/bin/pest --testsuite=Browser --ci --shard=${{ matrix.shard }}/5 --log-junit=build/parity/php-junit-browser-${{ matrix.shard }}.xml
         env:
           TESTCONTAINERS: false
           DB_CONNECTION: mysql
@@ -795,7 +792,7 @@ jobs:
         # `feature-N` runs what `composer test:rust` runs (Feature and
         # Performance), split in 2 by --shard; `browser-N` the shards of
         # `browser-tests-matrix`.
-        run: [feature-1, feature-2, browser-1, browser-2, browser-3, browser-4]
+        run: [feature-1, feature-2, browser-1, browser-2, browser-3, browser-4, browser-5]
     services:
       mysql:
         image: mysql:8.0
@@ -867,7 +864,7 @@ jobs:
               sed -e 's|\.php$|::|' -e 's|^tests/|Tests/|' -e 's|/|\\\\|g' | paste -sd'|')
             set -- --exclude-testsuite=Unit,Browser --parallel --processes=4 --max-batch-size=1 --filter "$filter"
           else
-            set -- --testsuite=Browser --ci --shard="${RUN#browser-}/4"
+            set -- --testsuite=Browser --ci --shard="${RUN#browser-}/5"
           fi
           report="build/parity/rust-junit-$RUN.xml"
           ./vendor/bin/pest "$@" --log-junit="$report" || echo "Pest exited with $? (tests failing against Rust are expected)"
@@ -961,7 +958,7 @@ jobs:
         # uploaded and shown when the check fails. 2: an input is missing.
         run: |
           missing=()
-          for report in php-junit-{1..3} php-junit-performance php-junit-browser-{1..4} rust-junit-feature-{1,2} rust-junit-browser-{1..4}; do
+          for report in php-junit-{1..4} php-junit-performance php-junit-browser-{1..5} rust-junit-feature-{1,2} rust-junit-browser-{1..5}; do
             [ -s "build/parity/$report.xml" ] || missing+=("build/parity/$report.xml")
           done
           for report in cargo-test-{1..3}; do

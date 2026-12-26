@@ -12,6 +12,15 @@ if [ $# -ge 1 ]; then
   run_id=$1
 else
   sha=$(git rev-parse HEAD)
+  # Quiet window: wait (up to 20 min) until no other CI run of the repo is going,
+  # as they share the 20-job limit and their load shows up here as queue time.
+  for _ in $(seq 1 40); do
+    busy=$(gh api "repos/$REPO/actions/runs?status=in_progress&per_page=50" --jq '[.workflow_runs[] | select(.head_branch != "autoresearch/ci-time")] | length' || echo 0)
+    queued=$(gh api "repos/$REPO/actions/runs?status=queued&per_page=50" --jq '[.workflow_runs[] | select(.head_branch != "autoresearch/ci-time")] | length' || echo 0)
+    [ "$((busy + queued))" -eq 0 ] && break
+    sleep 30
+  done
+  echo "other runs going at push: $((busy + queued))"
   # Never two runs at once: cancel whatever is still going on this branch.
   for old in $(gh run list -R $REPO --branch autoresearch/ci-time --status in_progress --json databaseId,headSha --jq "map(select(.headSha!=\"$sha\"))[].databaseId") \
              $(gh run list -R $REPO --branch autoresearch/ci-time --status queued --json databaseId,headSha --jq "map(select(.headSha!=\"$sha\"))[].databaseId"); do
