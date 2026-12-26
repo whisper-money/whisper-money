@@ -12,6 +12,11 @@ if [ $# -ge 1 ]; then
   run_id=$1
 else
   sha=$(git rev-parse HEAD)
+  # Never two runs at once: cancel whatever is still going on this branch.
+  for old in $(gh run list -R $REPO --branch autoresearch/ci-time --status in_progress --json databaseId,headSha --jq "map(select(.headSha!=\"$sha\"))[].databaseId") \
+             $(gh run list -R $REPO --branch autoresearch/ci-time --status queued --json databaseId,headSha --jq "map(select(.headSha!=\"$sha\"))[].databaseId"); do
+    gh run cancel -R $REPO "$old" || true
+  done
   git push -q origin HEAD:refs/heads/autoresearch/ci-time
   run_id=""
   for _ in $(seq 1 60); do
