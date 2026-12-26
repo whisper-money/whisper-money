@@ -39,4 +39,23 @@ performance-tests, browser-tests, parity, ...) unchanged. No paid runners.
 Push only to `autoresearch/ci-time`. CI is noisy: gains <10 % need a re-run.
 
 ## What's Been Tried
-(see log.jsonl)
+Metrics: wall_s (primary), ideal_s (queue-free critical path from the needs graph,
+.auto/ideal.py), overlap_runs (other repo runs overlapping; they share the 20-job pool).
+
+| run | change | wall | ideal | overlap | verdict |
+|---|---|---|---|---|---|
+| 51942429698 | baseline | 919 | 910 | 1 | - |
+| 51944265319 | tests 4 shards + feature 2 shards (Pest --shard) | 721 | - | - | crash: Pest 5.3.7 --shard + --max-batch-size |
+| 51945891631 | same, feature shards by file filter | 804 | 768 | 4 | keep |
+| 51947645635 | rust split (lints / shipped tests, concurrent) | 874 | - | - | discard (rust-tests hid it) |
+| 51949509014 | rust-tests 3 shards + rust split | 796 | 722 | 3 | keep (best) |
+| 51951217328 | feature shards LPT by timings | 888 | 730 | 5 | discard (gap follows runner) |
+| 51953752068 | strip uploaded binaries | 854 | 733 | 5 | discard (net 0; flaky EXPLAIN test) |
+| 51955600132 + rerun | rust-build split server/tests | 846/920 | 696/726 | 6/12 | discard (ideal ~-10s, +1 job) |
+| 51959356250 | fewer shards (tests 3, browser 4) | 991 | 698 | 7 | discard (unjudgeable) |
+| 51966752250 | best + sequential shipped cargo test | 965 | 793 | 8 | discard (no quiet window; browser flake) |
+
+Key insights: tests was bounded by one file (ResetDemoAccountCommandTest, ~335s in one
+worker); rust-tests ran 6 binaries concurrently on 4 vCPU and was slower than sequential;
+per-test times vary ~1.45x by runner; after ~13% wall / ~21% ideal, queueing behind other
+agents' runs dominates (wall - ideal grew from 9s to 75-300s).
