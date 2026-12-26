@@ -60,7 +60,7 @@ function storedAmounts(ForecastItem $item): array
 
 it('works the page out with the line as changed from a month on, without storing it', function () {
     $this->actingAs($this->user)->from($this->from)
-        ->postJson(route('forecast.simulation.items.store', $this->item), $this->fromJanuary)
+        ->post(route('forecast.simulation.items.store', $this->item), $this->fromJanuary)
         ->assertRedirect($this->from)
         ->assertSessionHasNoErrors();
 

@@ -11,5 +11,3 @@ README.md export-ignore
 .github/workflows/browser-tests.yml export-ignore
 
 *.numbers binary
-
-parity/tests.json linguist-generated=true

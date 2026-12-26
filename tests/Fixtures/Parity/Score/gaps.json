@@ -1,5 +1,0 @@
-{
-    "gaps": {
-        "route": ["route:GET /fixture-b"]
-    }
-}

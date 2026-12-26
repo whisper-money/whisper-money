@@ -1,4 +1,0 @@
-#!/bin/sh
-# Valid JSON in the wrong shape, as tests/Fixtures/widgets/unexpected-output-compiler.ts.
-cat > /dev/null
-echo '{"hello":"world"}'

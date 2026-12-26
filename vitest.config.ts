@@ -4,13 +4,7 @@ import { resolve } from 'path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-    plugins: [
-        react(),
-        wayfinder({
-            command: process.env.WAYFINDER_COMMAND || undefined,
-            formVariants: true,
-        }),
-    ],
+    plugins: [react(), wayfinder({ formVariants: true })],
     test: {
         environment: 'jsdom',
         globals: true,

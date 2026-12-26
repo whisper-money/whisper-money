@@ -63,7 +63,6 @@ test('queued listener re-runs assignment when TransactionCreated fires', functio
     expect(BudgetTransaction::query()->count())->toBe(1);
 });
 
-// The sync queue serializes the listener and runs it, in PHP and in Rust.
 test('queued listener runs when TransactionUpdated changes category', function () {
     $oldCategory = Category::factory()->create(['user_id' => $this->user->id]);
     $newCategory = Category::factory()->create(['user_id' => $this->user->id]);
@@ -85,10 +84,13 @@ test('queued listener runs when TransactionUpdated changes category', function (
 
     BudgetTransaction::query()->delete();
 
+    Queue::fake();
     $response = $this->actingAs($this->user)->patchJson(route('transactions.update', $transaction), [
         'category_id' => $newCategory->id,
     ]);
     $response->assertSuccessful();
+
+    runQueuedAssignTransactionListener();
 
     expect(BudgetTransaction::query()->count())->toBe(1);
 });
@@ -116,10 +118,13 @@ test('queued listener runs when TransactionUpdated changes labels', function () 
 
     BudgetTransaction::query()->delete();
 
+    Queue::fake();
     $response = $this->actingAs($this->user)->patchJson(route('transactions.update', $transaction), [
         'label_ids' => [$label->id],
     ]);
     $response->assertSuccessful();
+
+    runQueuedAssignTransactionListener();
 
     expect($period->fresh()->budgetTransactions()->count())->toBe(1);
 });

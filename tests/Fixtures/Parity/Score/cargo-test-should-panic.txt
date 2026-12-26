@@ -1,7 +1,0 @@
-     Running unittests src/lib.rs (target/debug/deps/whisper_money-0123456789abcdef)
-
-running 2 tests
-test cursor::tests::it_requires_an_order - should panic ... ok
-test cursor::tests::it_refuses_a_gap - should panic ... FAILED
-
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
