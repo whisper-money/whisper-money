@@ -8,18 +8,6 @@ use serde_json::Value;
 use crate::models::{Transaction, User};
 use crate::parity::PortOf;
 
-/// A user signed in through the session guard: `Illuminate\Auth\Events\Login`.
-#[derive(Clone, Debug, Event, Serialize)]
-pub struct Login {
-    pub guard: String,
-    pub user: User,
-    pub remember: bool,
-}
-
-impl PortOf for Login {
-    const PHP_CLASS: &'static str = "Illuminate\\Auth\\Events\\Login";
-}
-
 /// A user signed up: `Illuminate\Auth\Events\Registered`.
 ///
 /// Laravel's `SendEmailVerificationNotification` is

@@ -265,6 +265,29 @@ async fn fakes_record_what_the_application_sends(app: Application) -> laravel::R
 }
 
 #[laravel::test]
+async fn captured_lists_the_guards_logins_as_phps(app: Application) -> laravel::Result<()> {
+    let user = User::factory().without_two_factor().create().await?;
+    app.post("/_test/fake")
+        .json(json!({ "kinds": ["events"] }))
+        .await
+        .assert_ok();
+    app.post("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await
+        .assert_redirect();
+
+    app.get("/_test/captured/events")
+        .await
+        .assert_json_path("unrecognized", 0)
+        .assert_json_count_at("records", 1)
+        .assert_json_path("records.0.class", "Illuminate\\Auth\\Events\\Login")
+        .assert_json_path("records.0.payload.user.id", json!(user.id))
+        .assert_json_path("records.0.payload.remember", false);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn captured_needs_a_kind_the_test_faked(app: Application) {
     app.get("/_test/captured/sms").await.assert_not_found();
     app.get("/_test/captured/jobs").await.assert_status(409);

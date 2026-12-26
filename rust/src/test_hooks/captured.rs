@@ -6,6 +6,7 @@
 
 use std::fmt::Debug;
 
+use laravel::auth::events::LoggedIn;
 use laravel::event::{EventFake, Queued, QueuedListener};
 use laravel::mail::{Email, MailFake, Mailable};
 use laravel::model::{Created, Deleted, Updated};
@@ -17,8 +18,8 @@ use serde_json::{Value, json};
 use super::probe::{ProbeEvent, ProbeJob, ProbeMail, ProbeNotification};
 use super::state::{Fakes, Kind};
 use crate::events::{
-    Login, PasswordReset, RecoveryCodeReplaced, RecoveryCodesGenerated, Registered, TransactionCreated,
-    TransactionDeleted, TransactionUpdated, TwoFactorAuthenticationChallenged, TwoFactorAuthenticationConfirmed,
+    PasswordReset, RecoveryCodeReplaced, RecoveryCodesGenerated, Registered, TransactionCreated, TransactionDeleted,
+    TransactionUpdated, TwoFactorAuthenticationChallenged, TwoFactorAuthenticationConfirmed,
     TwoFactorAuthenticationDisabled, TwoFactorAuthenticationEnabled, TwoFactorAuthenticationFailed,
     ValidTwoFactorAuthenticationCodeProvided, Verified, WebhookHandled, WebhookReceived,
 };
@@ -97,13 +98,14 @@ pub fn captured(fakes: &Fakes, kind: Kind) -> Option<Value> {
 /// in their `Debug` output, which lists every record on a line of its own...
 ///
 /// The framework's own authentication events (`laravel::auth::events::*`, such as the
-/// `UserAuthenticated` every signed-in request dispatches) aren't counted: the app dispatches the
-/// ones PHP tests assert on (`Login`, `Registered`, `Verified`, `PasswordReset`) as its own
-/// ported events, listed below.
+/// `UserAuthenticated` every signed-in request dispatches) aren't counted, except `LoggedIn`, which
+/// stands for PHP's `Login`: the app dispatches the others PHP tests assert on (`Registered`,
+/// `Verified`, `PasswordReset`) as its own ported events, listed below.
 fn recorded(fake: &impl Debug) -> usize {
     format!("{fake:#?}")
         .lines()
-        .filter(|line| line.starts_with("        \"") && !line.starts_with("        \"laravel::auth::events::"))
+        .filter(|line| line.starts_with("        \""))
+        .filter(|line| !line.contains("\"laravel::auth::events::") || line.contains("::LoggedIn<"))
         .count()
 }
 
@@ -225,7 +227,7 @@ fn jobs(fake: &QueueFake) -> Vec<Value> {
 fn events(fake: &EventFake) -> Vec<Value> {
     [
         events_of::<ProbeEvent>(fake),
-        events_of::<Login>(fake),
+        logins(fake),
         events_of::<Registered>(fake),
         events_of::<Verified>(fake),
         events_of::<PasswordReset>(fake),
@@ -245,6 +247,19 @@ fn events(fake: &EventFake) -> Vec<Value> {
         model_events_of::<User>(fake, "App\\Models\\User"),
     ]
     .concat()
+}
+
+/// The guard's `LoggedIn`, which it dispatches where PHP's dispatches `Login`.
+fn logins(fake: &EventFake) -> Vec<Value> {
+    fake.dispatched::<LoggedIn<User>>()
+        .iter()
+        .map(|event| {
+            json!({
+                "class": "Illuminate\\Auth\\Events\\Login",
+                "payload": { "guard": "web", "user": payload(&event.user), "remember": event.remember },
+            })
+        })
+        .collect()
 }
 
 /// A model's `Created`, `Updated` and `Deleted`, under the names Eloquent dispatches them by

@@ -47,7 +47,7 @@ impl UserProvider for SessionUsers {
     type User = User;
 
     async fn find(&self, id: &Uuid) -> laravel::Result<Option<User>> {
-        User::find(*id).await
+        User::first_where(User::id.eq(*id) & User::not_deleted()).await
     }
 
     async fn find_for_login(&self, email: &str) -> laravel::Result<Option<User>> {
