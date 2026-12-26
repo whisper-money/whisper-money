@@ -16,11 +16,15 @@ use std::sync::{Arc, Mutex};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use laravel::config::database::Database;
 use laravel::config::mail::{Mail, MailerConfig};
 use laravel::db;
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::middleware::Timeout;
 use laravel::mail::{Email, SentMessage, Transport};
 use laravel::process::{self, FakeResult, Invocation};
+use laravel::task;
+use laravel::time::ToSpan;
 use ring::rand::SystemRandom;
 use ring::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair};
 use serde_json::{Value, json};
@@ -65,6 +69,43 @@ pub fn fail_queries(matches: impl Fn(&str) -> bool + Send + Sync + 'static) {
 
             Ok(())
         });
+}
+
+/// The application with a request limit of a fifth of a second instead of a minute, for [`during_a_backup`].
+pub fn with_a_short_request_limit(builder: ApplicationBuilder) -> ApplicationBuilder {
+    builder.with_middleware(|middleware, _| {
+        middleware.replace(Timeout::after(200.milliseconds()));
+    })
+}
+
+/// What `request` answers while another session keeps `table` from being written for longer than
+/// [`with_a_short_request_limit`] allows, as a `mysqldump` that locks the tables does.
+///
+/// # Errors
+///
+/// Fails when the table can't be locked or released.
+pub async fn during_a_backup<T>(table: &str, request: impl IntoFuture<Output = T>) -> laravel::Result<T> {
+    let connection = db::default_connection()?;
+    let copy: String = connection
+        .query("SELECT DATABASE()")
+        .scalar()
+        .await?
+        .expect("the test's database");
+    // A session of its own: `LOCK TABLES` commits the transaction it is run in, and a test runs in one.
+    let settings = laravel::config().section::<Database>().connections[connection.name()].clone();
+    let mut backup = db::manager().connect(settings)?.begin().await?;
+    backup
+        .query(db::AssertSqlSafe(format!("LOCK TABLES {copy}.{table} READ")))
+        .unprepared()
+        .await?;
+
+    let (answer, released) = task::join!(request.into_future(), async {
+        task::sleep(1.seconds()).await;
+        backup.query("UNLOCK TABLES").unprepared().await
+    });
+    released?;
+
+    Ok(answer)
 }
 
 #[derive(Clone)]

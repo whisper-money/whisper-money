@@ -9,7 +9,7 @@ mod updates;
 mod user_emails_report;
 
 use app::enums::SuppressionReason;
-use app::http::handlers::email_unsubscribe;
+use app::http::handlers::{email_unsubscribe, ses_feedback};
 use app::locale::Translations;
 use app::mail::transport::Guarded;
 use app::mail::{MarketingUnsubscribe, local_trial_end, views};
@@ -20,6 +20,8 @@ use laravel::task;
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde::Deserialize;
+
+use crate::support::{during_a_backup, with_a_short_request_limit};
 
 /// A case of `fixtures/mails-by-php.json`.
 #[derive(Deserialize)]
@@ -301,6 +303,22 @@ fn app_with_an_ses_topic() -> Application {
         .create()
 }
 
+fn app_with_an_ses_topic_and_a_short_request_limit() -> Application {
+    with_a_short_request_limit(app::testing::configure().with_env("AWS_SES_TOPIC_ARN", SES_TOPIC)).create()
+}
+
+fn bounce() -> String {
+    serde_json::json!({
+        "Type": "Notification",
+        "TopicArn": SES_TOPIC,
+        "Message": serde_json::json!({
+            "notificationType": "Bounce",
+            "bounce": { "bounceType": "Permanent", "bouncedRecipients": [{ "emailAddress": "gone@example.com" }] },
+        }).to_string(),
+    })
+    .to_string()
+}
+
 /// `SesFeedbackTest`'s "prints a signed webhook URL that the endpoint accepts".
 #[laravel::test(app = app_with_an_ses_topic)]
 async fn the_feedback_url_command_prints_a_link_the_webhook_accepts(app: Application) -> laravel::Result<()> {
@@ -309,19 +327,30 @@ async fn the_feedback_url_command_prints_a_link_the_webhook_accepts(app: Applica
     let url = command.output().trim().to_owned();
     assert!(url.contains("/api/ses/feedback?signature="), "{url}");
 
-    let notification = serde_json::json!({
-        "Type": "Notification",
-        "TopicArn": SES_TOPIC,
-        "Message": serde_json::json!({
-            "notificationType": "Bounce",
-            "bounce": { "bounceType": "Permanent", "bouncedRecipients": [{ "emailAddress": "gone@example.com" }] },
-        }).to_string(),
-    });
     app.post(path_of(&url))
         .header("Content-Type", "text/plain")
-        .body(notification.to_string())
+        .body(bounce())
         .await
         .assert_ok();
+
+    assert!(SuppressedEmailAddress::is_suppressed("gone@example.com").await?);
+
+    Ok(())
+}
+
+/// SNS gives a delivery up after a minute or so, less than the nightly backup locks the tables for.
+#[laravel::test(app = app_with_an_ses_topic_and_a_short_request_limit)]
+async fn a_bounce_that_arrives_during_the_backup_is_still_recorded(app: Application) -> laravel::Result<()> {
+    let url = laravel::url::signed_route(ses_feedback::store, ())?;
+
+    during_a_backup(
+        "suppressed_email_addresses",
+        app.post(path_of(&url))
+            .header("Content-Type", "text/plain")
+            .body(bounce()),
+    )
+    .await?
+    .assert_ok();
 
     assert!(SuppressedEmailAddress::is_suppressed("gone@example.com").await?);
 

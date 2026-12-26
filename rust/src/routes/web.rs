@@ -939,7 +939,11 @@ pub fn routes(route: &mut Router) {
         .without_middleware::<block_shared_account_hijacks>()
         .without_middleware::<HandleInertiaRequests>()
         .group(|route| {
-            route.post("/webhook", stripe_webhook::store).middleware(run_to_the_end);
+            // As long as it takes, as php-fpm does: a backup may lock the tables for minutes.
+            route
+                .post("/webhook", stripe_webhook::store)
+                .middleware(Timeout::none())
+                .middleware(run_to_the_end);
             route.get("/payment/{id}", stripe_payment::show);
         });
 
