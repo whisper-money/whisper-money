@@ -34,3 +34,19 @@ pub async fn cache_fingerprinted_assets(request: Request, next: Next) -> laravel
 
     Ok(response)
 }
+
+/// Symfony's default for a response that sets no caching header of its own: the browser asks again
+/// each time and no proxy keeps it. The files of `public/` have validators instead, as from nginx.
+#[middleware]
+pub async fn default_cache_control(request: Request, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+    if ![header::CACHE_CONTROL, header::ETAG, header::LAST_MODIFIED]
+        .iter()
+        .any(|name| headers.contains_key(name))
+    {
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache, private"));
+    }
+
+    response
+}

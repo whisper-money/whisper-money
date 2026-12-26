@@ -36,6 +36,39 @@ async fn pages_and_files_are_gzipped_for_the_clients_that_take_it(app: Applicati
     }
 }
 
+/// What `public/sw.js` relies on: its own file is checked again on each visit, and the pages and
+/// data it stores, or drops, come with PHP's statuses and `Cache-Control`.
+#[laravel::test]
+async fn the_service_worker_gets_the_responses_php_gives_it(app: Application) {
+    app.get("/sw.js")
+        .await
+        .assert_ok()
+        .assert_header_missing("cache-control")
+        .assert_header_contains("content-type", "javascript");
+
+    let stale = app
+        .get("/privacy?from=1")
+        .header("x-inertia", "true")
+        .header("x-inertia-version", "an-older-build")
+        .await;
+    stale
+        .assert_conflict()
+        .assert_header("x-inertia-location", "http://localhost/privacy?from=1");
+
+    let signed_out = app.get("/api/saved-filters").header("accept", "application/json").await;
+    signed_out.assert_unauthorized();
+
+    let redirected = app.get("/dashboard").await;
+    redirected.assert_status(302);
+
+    let page = app.get("/privacy").await;
+    page.assert_ok();
+
+    for response in [stale, signed_out, redirected, page, app.get("/missing").await] {
+        response.assert_header("cache-control", "no-cache, private");
+    }
+}
+
 /// A name longer than the file system takes isn't there, and the page says so as Laravel's does.
 #[laravel::test]
 async fn a_path_nothing_answers_is_phps_not_found_page(app: Application) {
