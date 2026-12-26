@@ -32,6 +32,8 @@ const MAIN_VIEW_PATHS = [
     /^\/accounts\/[^/]+\/?$/,
 ];
 
+const SIGN_IN_PATHS = /^\/(login|register|two-factor-challenge)(\/|$)/;
+
 const EXCLUDED_DATA_PREFIXES = [
     '/admin',
     '/login',
@@ -133,17 +135,30 @@ function isStorableData(response) {
 }
 
 /**
- * The session is gone (a redirect to the login, or 401/419): whatever is cached
- * belongs to someone who is no longer signed in here.
+ * The session is gone: whatever is cached belongs to someone who is no longer
+ * signed in here.
  *
  * @param {Response} response
  */
 function isSignedOut(response) {
+    return response.status === 401 || response.status === 419;
+}
+
+/**
+ * Opening a sign-in page means the next main view may belong to someone else
+ * (session expired, another user), so the cached ones must go first.
+ *
+ * @param {{ method: string, url: string, mode: string }} request
+ * @param {string} origin
+ */
+function isSignInNavigation(request, origin) {
+    const url = new URL(request.url);
+
     return (
-        response.type === 'opaqueredirect' ||
-        response.redirected ||
-        response.status === 401 ||
-        response.status === 419
+        request.method === 'GET' &&
+        request.mode === 'navigate' &&
+        url.origin === origin &&
+        SIGN_IN_PATHS.test(url.pathname)
     );
 }
 
@@ -250,8 +265,9 @@ async function handleAsset(event) {
 
 /**
  * Keeps a good page, stamped with the time it was cached. A signed-out answer
- * purges every cached page and JSON response; a dev server page drops the
- * stored copy so a built page never shadows `composer run dev`.
+ * purges every cached page and JSON response. A redirect, a 403/404 or a dev
+ * server page drops the stored copy of that URL (the last one so a built page
+ * never shadows `composer run dev`); a 5xx keeps it.
  *
  * @param {string} url
  * @param {Response} response
@@ -263,13 +279,19 @@ async function storePage(url, response) {
         return;
     }
 
-    if (!isStorablePage(response)) {
+    const isGone =
+        response.type === 'opaqueredirect' ||
+        response.redirected ||
+        response.status === 403 ||
+        response.status === 404;
+
+    if (!isGone && !isStorablePage(response)) {
         return;
     }
 
-    const html = await response.text();
+    const html = isGone ? null : await response.text();
 
-    if (isDevServerPage(html)) {
+    if (html === null || isDevServerPage(html)) {
         await (await caches.open(PAGES_CACHE)).delete(url);
 
         return;
@@ -388,6 +410,10 @@ if (
     });
 
     self.addEventListener('fetch', (event) => {
+        if (isSignInNavigation(event.request, self.location.origin)) {
+            event.waitUntil(purgeUserCaches().catch(() => {}));
+        }
+
         const route = routeRequest(event.request, self.location.origin);
 
         if (route) {

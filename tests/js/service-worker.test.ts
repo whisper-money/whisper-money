@@ -24,6 +24,7 @@ interface FakeEvent {
 
 interface ServiceWorkerModule {
     routeRequest: (request: FakeRequest, origin: string) => Route;
+    isSignInNavigation: (request: FakeRequest, origin: string) => boolean;
     insertCachedAtMarker: (html: string, cachedAt: number) => string;
     isStorablePage: (response: Response) => boolean;
     handleAsset: (event: FakeEvent) => Promise<Response>;
@@ -44,7 +45,7 @@ function loadServiceWorker(): ServiceWorkerModule {
     );
 
     return new Function(
-        `${source}\nreturn { routeRequest, insertCachedAtMarker, isStorablePage, handleAsset, handlePage, handleData, deleteOldCaches, CURRENT_CACHES, ASSETS_CACHE, PAGES_CACHE, DATA_CACHE };`,
+        `${source}\nreturn { routeRequest, isSignInNavigation, insertCachedAtMarker, isStorablePage, handleAsset, handlePage, handleData, deleteOldCaches, CURRENT_CACHES, ASSETS_CACHE, PAGES_CACHE, DATA_CACHE };`,
     )() as ServiceWorkerModule;
 }
 
@@ -294,6 +295,25 @@ describe('service worker', () => {
         expect(sw.isStorablePage(redirected)).toBe(false);
     });
 
+    it.each(['/login', '/register', '/two-factor-challenge'])(
+        'treats opening %s as a reason to drop the cached views',
+        (path) => {
+            expect(sw.isSignInNavigation(navigation(path), ORIGIN)).toBe(true);
+        },
+    );
+
+    it('does not treat other navigations as signing in', () => {
+        expect(sw.isSignInNavigation(navigation('/dashboard'), ORIGIN)).toBe(
+            false,
+        );
+        expect(
+            sw.isSignInNavigation(
+                fakeRequest('/login', { method: 'POST' }),
+                ORIGIN,
+            ),
+        ).toBe(false);
+    });
+
     it('names every cache wm-*', () => {
         expect(sw.CURRENT_CACHES.every((name) => name.startsWith('wm-'))).toBe(
             true,
@@ -370,7 +390,28 @@ describe('service worker', () => {
             );
         });
 
-        it('purges every cached page and JSON when the session is gone', async () => {
+        it('forgets only that page when the refresh redirects', async () => {
+            const stores = installFakeCaches();
+            const fetchMock = stubFetch(async () =>
+                htmlResponse('<html><head></head></html>'),
+            );
+            for (const path of ['/dashboard', '/accounts']) {
+                const event = fakeEvent(navigation(path));
+                await sw.handlePage(event);
+                await event.settle();
+            }
+
+            fetchMock.mockImplementation(async () => loginRedirect());
+            const refresh = fakeEvent(navigation('/dashboard'));
+            await sw.handlePage(refresh);
+            await refresh.settle();
+
+            expect([...stores.get(sw.PAGES_CACHE)!.keys()]).toEqual([
+                `${ORIGIN}/accounts`,
+            ]);
+        });
+
+        it('keeps the cached page through a server error', async () => {
             const stores = installFakeCaches();
             const fetchMock = stubFetch(async () =>
                 htmlResponse('<html><head></head></html>'),
@@ -379,10 +420,31 @@ describe('service worker', () => {
             await sw.handlePage(first);
             await first.settle();
 
-            fetchMock.mockImplementation(async () => loginRedirect());
-            const second = fakeEvent(navigation('/dashboard'));
-            await sw.handlePage(second);
-            await second.settle();
+            fetchMock.mockImplementation(async () =>
+                htmlResponse('down', { status: 503 }),
+            );
+            const refresh = fakeEvent(navigation('/dashboard'));
+            await sw.handlePage(refresh);
+            await refresh.settle();
+
+            expect(stores.get(sw.PAGES_CACHE)!.size).toBe(1);
+        });
+
+        it('purges every cached page and JSON on a 419', async () => {
+            const stores = installFakeCaches();
+            const fetchMock = stubFetch(async () =>
+                htmlResponse('<html><head></head></html>'),
+            );
+            const first = fakeEvent(navigation('/dashboard'));
+            await sw.handlePage(first);
+            await first.settle();
+
+            fetchMock.mockImplementation(async () =>
+                htmlResponse('expired', { status: 419 }),
+            );
+            const refresh = fakeEvent(navigation('/dashboard'));
+            await sw.handlePage(refresh);
+            await refresh.settle();
 
             expect(stores.has(sw.PAGES_CACHE)).toBe(false);
             expect(stores.has(sw.DATA_CACHE)).toBe(false);
