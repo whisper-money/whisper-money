@@ -13,6 +13,7 @@ use std::collections::HashMap;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
@@ -99,11 +100,20 @@ pub async fn during_a_backup<T>(table: &str, request: impl IntoFuture<Output = T
         .unprepared()
         .await?;
 
-    let (answer, released) = task::join!(request.into_future(), async {
-        task::sleep(1.seconds()).await;
-        backup.query("UNLOCK TABLES").unprepared().await
-    });
+    let held = Duration::from_secs(1);
+    let started = Instant::now();
+    let ((answer, waited), released) = task::join!(
+        async {
+            let answer = request.await;
+            (answer, started.elapsed())
+        },
+        async {
+            task::sleep(held).await;
+            backup.query("UNLOCK TABLES").unprepared().await
+        }
+    );
     released?;
+    assert!(waited >= held, "answered while `{table}` was locked, after {waited:?}");
 
     Ok(answer)
 }

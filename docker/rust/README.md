@@ -107,7 +107,8 @@ sets `SERVER_PORT=80`, `SERVER_HOST=0.0.0.0` and `INERTIA_SSR=true`.
 - `REDIS_HOST` and `REDIS_PORT` aren't read, nor are nginx's and php-fpm's settings.
 - A request may take 60 seconds and a JSON or form body 8 MB, as on PHP; an upload, 16 MB. A command run
   from `/admin/commands` isn't cut off: like PHP's, it may use 60 seconds of processor time. Nor are
-  Stripe's and SES's webhooks, which wait out a backup that locks the tables.
+  Stripe's and SES's webhooks, which wait out a backup that locks the tables. Each one holds a database
+  connection meanwhile, so back up with `mysqldump --single-transaction`, which locks nothing.
 - `TRUSTED_PROXIES` means the same: nothing sits between the platform's proxy and the app.
 
 ## Beside PHP, on its database
