@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+    page: {} as { deferredProps?: Record<string, string[]> },
     replace: vi.fn(),
     on: vi.fn<
         (event: string, callback: (event: unknown) => void) => () => void
@@ -11,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@inertiajs/react', () => ({
     router: { replace: mocks.replace, on: mocks.on },
+    usePage: () => mocks.page,
 }));
 
 vi.mock('@/routes', () => ({
@@ -37,6 +39,7 @@ describe('useCashflowUrlSync', () => {
         vi.useFakeTimers();
         mocks.replace.mockClear();
         mocks.on.mockClear();
+        mocks.page = { deferredProps: { default: ['forecastRestOfMonth'] } };
     });
 
     afterEach(() => {
@@ -49,6 +52,13 @@ describe('useCashflowUrlSync', () => {
         expect(mocks.replace).not.toHaveBeenCalled();
 
         vi.runAllTimers();
+
+        expect(mocks.replace).toHaveBeenCalledOnce();
+    });
+
+    it('does not wait when nothing is deferred, so it never lands on top of the response', () => {
+        mocks.page = {};
+        renderHook(() => useCashflowUrlSync(august, bare));
 
         expect(mocks.replace).toHaveBeenCalledOnce();
     });
