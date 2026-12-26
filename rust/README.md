@@ -92,13 +92,14 @@ What carries over from PHP and what doesn't, for the cutover:
   `rust:`, and it takes a row without that for no session at all. Either app's cleanup deletes the
   expired rows of both, by its own `SESSION_LIFETIME`: keep it the same in the two, and leave
   `SESSION_COOKIE` unset, which would give both cookies one name.
-- **Remember-me cookies don't either.** PHP's is `remember_web_<sha1>` holding
-  `id|token|password hash`; Laravel for Rust's is `remember_web` holding JSON with a signature.
-  Both use the `users.remember_token` column, so nothing in the database changes, but a PHP cookie
-  logs nobody in on Rust.
+- **Remember-me cookies** carry over. PHP's is `remember_web_<sha1>` holding `id|token|password hash`;
+  Laravel for Rust's is `remember_web` holding JSON. A guest who brings PHP's is checked as PHP's
+  `SessionGuard` does, signed in and given Rust's in its place
+  (`src/http/middleware/php_remember_cookie.rs`), which needs PHP's `APP_KEY` as PHP has it,
+  `base64:` included. The trade is one way: going back to PHP signs them out.
 
-So every signed-in user signs in again once, at the cutover. Making the formats line up would
-mean patching the framework's session guard, which is not worth one sign-in.
+So at the cutover only those who didn't tick "remember me" sign in again, once. Remove the
+middleware 400 days after it, when the last of PHP's cookies has expired.
 
 As in PHP, changing the password leaves the other devices' sessions signed in and ends their
 remember cookies (`src/http/session_users.rs`).
@@ -561,7 +562,8 @@ a batched `email:update`, longer).
 - The [backfills](#4-one-off-backfills-to-run-in-php-before-the-cutover) are done.
 - `config/mcp.php`'s `redirect_domains` are in `src/services/oauth/registration.rs` too.
 - Write down the PHP image's tag and variables: the rollback needs both.
-- Tell users they'll have to sign in again once ([Signing in](#signing-in)).
+- Tell users that those who didn't tick "remember me" will have to sign in again once
+  ([Signing in](#signing-in)).
 
 **The day**, between 11:05 and 11:55 in Madrid, when nothing but `newsletters:send-scheduled` is due:
 

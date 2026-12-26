@@ -91,6 +91,8 @@ mod pages;
 mod passwords;
 #[path = "../php_cache_store.rs"]
 mod php_cache_store;
+#[path = "../php_remember_cookie.rs"]
+mod php_remember_cookie;
 #[path = "../php_sessions.rs"]
 mod php_sessions;
 #[path = "../php_time_parity.rs"]

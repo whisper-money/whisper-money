@@ -10,6 +10,7 @@ mod handle_inertia_requests;
 mod language;
 mod last_active;
 mod mcp;
+mod php_remember_cookie;
 mod preloaded_assets;
 mod sentry;
 mod shared_accounts;
@@ -49,6 +50,7 @@ pub use last_active::track_last_active_at;
 pub use mcp::{
     authenticate_mcp_oauth, authenticate_mcp_token, throttle_mcp, validate_mcp_headers, validate_mcp_origin,
 };
+pub use php_remember_cookie::{PHP_REMEMBER_COOKIE, accept_php_remember_cookie};
 pub use preloaded_assets::add_link_headers_for_preloaded_assets;
 pub use sentry::{set_sentry_request, set_sentry_route, set_sentry_user};
 pub use shared_accounts::{block_demo, block_shared, block_shared_account_hijacks};
