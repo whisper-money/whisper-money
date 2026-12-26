@@ -35,6 +35,14 @@ COPY --from=oven/bun:1.4.5 /usr/local/bin/bun /usr/local/bin/bun
 RUN ln -s bun /usr/local/bin/node && ln -s bun /usr/local/bin/bunx
 WORKDIR /app
 
+# The routes the frontend imports (resources/js/{actions,routes,wayfinder}), apart from the bundle:
+# when no route changed, `assets` gets the same files, so a local build reuses its Vite build. CI's
+# doesn't: SENTRY_RELEASE names each commit's release, which its source maps are uploaded under.
+FROM base AS routes
+
+COPY --from=server /usr/local/bin/whisper-money /usr/local/bin/whisper-money
+RUN mkdir -p resources/js && whisper-money wayfinder:generate --with-form
+
 FROM base AS packages
 
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
@@ -67,16 +75,17 @@ ARG VITE_POSTHOG_ONBOARDING_RECORDING_ENABLED
 ARG SENTRY_LARAVEL_DSN
 
 COPY scripts scripts
-COPY --from=server /usr/local/bin/whisper-money /usr/local/bin/whisper-money
 COPY lang lang
 COPY public public
 COPY resources resources
+COPY --from=routes /app/resources/js resources/js
 COPY tsconfig.json vite.config.ts vite.widget-preview.config.ts ./
 
 # The Sentry token is a BuildKit secret (`--secret id=sentry_auth_token`), so no layer keeps it.
 # The `find` is a guard: no source map may be served, even when an upload fails half way.
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
-    WAYFINDER_COMMAND="whisper-money wayfinder:generate" bun run build:ssr \
+    # The routes are already generated: Vite's Wayfinder plugin runs a command that does nothing.
+    WAYFINDER_COMMAND=true bun run build:ssr \
     && find public/build bootstrap/ssr -name '*.map' -delete \
     # Rust looks for the bundle under this name before it asks the SSR server for a page.
     && ln -s ssr.js bootstrap/ssr/app.js
@@ -95,7 +104,6 @@ COPY --from=packages /runtime/node_modules node_modules
 ENV PLAYWRIGHT_BROWSERS_PATH=/usr/local/playwright
 RUN bun node_modules/playwright/cli.js install --with-deps --no-shell chromium && rm -rf /var/lib/apt/lists/*
 
-COPY --from=server /usr/local/bin/whisper-money /usr/local/bin/whisper-money
 # The widget compiler reads its import aliases from tsconfig.json.
 COPY package.json tsconfig.json ./
 COPY lang lang
@@ -108,6 +116,8 @@ COPY --from=assets /app/bootstrap/ssr bootstrap/ssr
 RUN ln -s /app/storage/app/public public/storage
 COPY docker/rust/supervisord.conf /etc/supervisor/supervisord.conf
 COPY docker/rust/entrypoint.sh /entrypoint.sh
+# Last, as it changes on every push: the layers above don't depend on it.
+COPY --from=server /usr/local/bin/whisper-money /usr/local/bin/whisper-money
 
 ARG SENTRY_RELEASE
 ENV SENTRY_RELEASE=${SENTRY_RELEASE} \
