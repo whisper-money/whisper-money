@@ -13,7 +13,9 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { getCsrfToken } from '@/lib/csrf';
+import { announceStoppedWrite } from '@/lib/offline-write-guard';
 import { SharedData } from '@/types';
 import { Account } from '@/types/account';
 import type { BankingConnection } from '@/types/banking';
@@ -60,6 +62,7 @@ export function CreateAccountDialog({
     );
     const isFirstAccount = sharedAccountsList.length === 0;
 
+    const isReadOnly = useReadOnly();
     const [open, setOpen] = useState(false);
     const [mode, setMode] = useState<Mode>(initialMode);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -84,6 +87,14 @@ export function CreateAccountDialog({
     }, []);
 
     function handleOpenChange(newOpen: boolean) {
+        // A trigger that is not a button (the card on the accounts page)
+        // cannot be disabled, so it answers instead.
+        if (newOpen && isReadOnly) {
+            announceStoppedWrite();
+
+            return;
+        }
+
         setOpen(newOpen);
         if (!newOpen) {
             setMode(initialMode);
@@ -248,7 +259,7 @@ export function CreateAccountDialog({
     return (
         <>
             <Dialog open={open} onOpenChange={handleOpenChange}>
-                <DialogTrigger asChild>
+                <DialogTrigger asChild disabled={isReadOnly && !trigger}>
                     {trigger ?? (
                         <CreateButton data-testid="open-create-account">
                             {__('Create Account')}

@@ -21,9 +21,11 @@ import { initializeTheme } from './hooks/use-appearance';
 import { installBackClosesOverlays } from './hooks/use-back-closes';
 import { initializeChartColorScheme } from './hooks/use-chart-color-scheme';
 import { installChunkLoadRecovery } from './lib/chunk-load-recovery';
+import { installConnectionRecovery } from './lib/connection-recovery';
 import { installDeferredPropsRecovery } from './lib/deferred-props-recovery';
 import { installFailedNavigationToast } from './lib/failed-navigation-toast';
 import { trackInertiaLocationDepartures } from './lib/leave-page';
+import { installOfflineWriteGuard } from './lib/offline-write-guard';
 import { installOfflinePageCache } from './lib/offline/install-offline-page-cache';
 import { seedPageState } from './lib/page-state';
 import {
@@ -45,6 +47,8 @@ import { installSessionExpiryRecovery } from './lib/session-expiry-recovery';
 import { trackUnattendedRequests } from './lib/unattended-requests';
 import type { SharedData } from './types';
 
+// First: a visit it stops must not reach the other `before` listeners.
+installOfflineWriteGuard();
 installChunkLoadRecovery();
 installDeferredPropsRecovery();
 installSessionExpiryRecovery();
@@ -52,6 +56,7 @@ trackUnattendedRequests();
 trackInertiaLocationDepartures();
 installFailedNavigationToast();
 installOfflinePageCache();
+installConnectionRecovery();
 
 Sentry.init({
     dsn: import.meta.env.SENTRY_LARAVEL_DSN,

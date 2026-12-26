@@ -5013,5 +5013,10 @@
     "Connecting your AI is part of Standard.": "Conectar tu IA es parte de Standard.",
     "Try it free for :days days": "Probar :days días gratis",
     "Not connected yet.": "Todavía no está conectada.",
-    "Check again": "Comprobar otra vez"
+    "Check again": "Comprobar otra vez",
+    "Offline": "Sin conexión",
+    "Offline · data from :time": "Sin conexión · datos de :time",
+    "Offline · data from a moment ago": "Sin conexión · datos de hace un momento",
+    "Updating · data from :time": "Actualizando · datos de :time",
+    "Offline: changes can't be saved": "Sin conexión: no se pueden guardar cambios"
 }

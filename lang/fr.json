@@ -3731,5 +3731,10 @@
     "Copy": "Copier",
     "Copied to clipboard": "Copié dans le presse-papiers",
     "Not connected yet.": "Pas encore connectée.",
-    "Check again": "Vérifier à nouveau"
+    "Check again": "Vérifier à nouveau",
+    "Offline": "Hors connexion",
+    "Offline · data from :time": "Hors connexion · données : :time",
+    "Offline · data from a moment ago": "Hors connexion · données : il y a un instant",
+    "Updating · data from :time": "Mise à jour · données : :time",
+    "Offline: changes can't be saved": "Hors connexion : impossible d'enregistrer les modifications"
 }

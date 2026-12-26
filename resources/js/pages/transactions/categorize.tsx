@@ -2,6 +2,7 @@ import { categorize as categorizeRoute } from '@/actions/App/Http/Controllers/Tr
 import { AutomateCategorizationDialog } from '@/components/automation-rules/automate-categorization-dialog';
 import { AutomationRulesDialog } from '@/components/automation-rules/automation-rules-dialog';
 import { PostSaveApplyRulePrompt } from '@/components/automation-rules/post-save-apply-rule-prompt';
+import { OfflineBanner } from '@/components/offline-banner';
 import { ShortcutKbd } from '@/components/shortcuts/shortcut-kbd';
 import { CategorizerCard } from '@/components/transactions/categorizer-card';
 import { CategorizerCommand } from '@/components/transactions/categorizer-command';
@@ -230,6 +231,7 @@ export default function CategorizeTransactions({
             <Head title={__('Categorize Transactions')} />
 
             <div className="flex min-h-screen flex-col bg-white dark:bg-zinc-950">
+                <OfflineBanner />
                 <header className="flex items-center justify-between gap-6 px-4 py-3 dark:border-zinc-800">
                     <Link
                         href={backHref}
