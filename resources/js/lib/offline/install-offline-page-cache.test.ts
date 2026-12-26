@@ -273,6 +273,145 @@ describe('installOfflinePageCache', () => {
         expect(status.isRevalidatingCachedPage('/dashboard')).toBe(true);
     });
 
+    describe('when the connection comes back', () => {
+        /** A dashboard shown from the cache, whose refresh died offline. */
+        async function showCachedDashboard() {
+            const app = await install();
+            await seedDashboard(app.emit);
+            app.emit('navigate', {
+                page: page('cashflow/index', '/cashflow'),
+                type: 'visit',
+            });
+            app.emit('before', { visit: visit('visit-1', '/dashboard') });
+            app.emit('navigate', {
+                page: page('dashboard', '/dashboard', { netWorth: [1] }),
+                type: 'visit',
+                visitId: 'visit-1',
+            });
+            app.emit('finish', { visit: { id: 'visit-1' } });
+
+            return app;
+        }
+
+        /** What Inertia does with a visit of ours. */
+        function send({ emit, router }: Awaited<ReturnType<typeof install>>) {
+            const options = router.visit.mock.lastCall?.[1];
+            const finish = (cancelled: boolean) => {
+                emit('finish', { visit: { id: 'refresh' } });
+                options.onFinish({ cancelled });
+            };
+            const cancel = vi.fn(() => finish(true));
+
+            emit('before', { visit: visit('refresh', '/dashboard') });
+            options.onCancelToken({ cancel });
+
+            return { cancel, finish };
+        }
+
+        function openDialog(): HTMLElement {
+            const dialog = document.createElement('div');
+            dialog.setAttribute('role', 'dialog');
+            dialog.dataset.state = 'open';
+            document.body.append(dialog);
+
+            return dialog;
+        }
+
+        const reconnect = () => window.dispatchEvent(new Event('online'));
+        const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+        afterEach(() => {
+            document.body.innerHTML = '';
+        });
+
+        it('refreshes the page right away, once', async () => {
+            const app = await showCachedDashboard();
+
+            reconnect();
+            expect(app.router.visit).toHaveBeenCalledOnce();
+
+            // A request that dies is not sent again until the next reconnect.
+            send(app).finish(false);
+            expect(app.router.visit).toHaveBeenCalledOnce();
+        });
+
+        it('waits for an open dialog to close', async () => {
+            const { router, status } = await showCachedDashboard();
+            const dialog = openDialog();
+
+            reconnect();
+            await settle();
+            expect(router.visit).not.toHaveBeenCalled();
+            expect(status.getOfflineStatus()).toMatchObject({ isOnline: true });
+            expect(status.getOfflineStatus().cachedAt).not.toBeNull();
+
+            dialog.dataset.state = 'closed';
+            await vi.waitFor(() => expect(router.visit).toHaveBeenCalledOnce());
+        });
+
+        it('drops the request when a dialog opens meanwhile, and repeats it after', async () => {
+            const app = await showCachedDashboard();
+
+            reconnect();
+            const { cancel } = send(app);
+            const dialog = openDialog();
+            await vi.waitFor(() => expect(cancel).toHaveBeenCalledOnce());
+            expect(app.router.visit).toHaveBeenCalledOnce();
+
+            dialog.remove();
+            await vi.waitFor(() =>
+                expect(app.router.visit).toHaveBeenCalledTimes(2),
+            );
+        });
+
+        it('waits for a field being typed in, not for an empty one', async () => {
+            const { router } = await showCachedDashboard();
+            const field = document.createElement('input');
+            field.value = 'groceries';
+            document.body.append(field);
+            field.focus();
+
+            reconnect();
+            await settle();
+            expect(router.visit).not.toHaveBeenCalled();
+
+            field.value = '';
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            await vi.waitFor(() => expect(router.visit).toHaveBeenCalledOnce());
+        });
+
+        it('does not abort the save that closed the dialog', async () => {
+            const { emit, router } = await showCachedDashboard();
+            const dialog = openDialog();
+            reconnect();
+
+            emit('before', {
+                visit: visit('save', '/accounts', { method: 'post' }),
+            });
+            dialog.remove();
+            await settle();
+            expect(router.visit).not.toHaveBeenCalled();
+
+            emit('finish', { visit: { id: 'save' } });
+            expect(router.visit).toHaveBeenCalledOnce();
+        });
+
+        it('forgets the refresh when the user moves to another page', async () => {
+            const { emit, router } = await showCachedDashboard();
+            const dialog = openDialog();
+            reconnect();
+
+            emit('navigate', {
+                page: page('settings', '/settings'),
+                type: 'visit',
+            });
+            dialog.remove();
+            await settle();
+
+            expect(router.visit).not.toHaveBeenCalled();
+        });
+    });
+
     it('ignores the success of an async request for a page already left', async () => {
         const { emit, status } = await install();
 

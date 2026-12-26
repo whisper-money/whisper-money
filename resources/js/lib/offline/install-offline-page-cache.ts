@@ -26,6 +26,7 @@ import {
     type CachedPage,
     type PageCacheBackend,
 } from './page-cache';
+import { isUserEditing, watchUserEditing } from './unsaved-input';
 
 /**
  * Inserted by the service worker (public/sw.js) right after `<head>` when it
@@ -146,6 +147,16 @@ let isFirstNavigate = true;
  */
 let initialFill: { cachedAt: number; props: string[] } | null = null;
 
+interface Refresh {
+    preserveState: boolean;
+    /** Cancels its request while one is in flight. */
+    cancel: (() => void) | null;
+    stopWatching: () => void;
+}
+
+/** The refresh {@link revalidate} asked for, until it is done. */
+let refresh: Refresh | null = null;
+
 /** Set once a deploy's full load has been started, so it starts only once. */
 let reloadingForDeploy = false;
 
@@ -195,6 +206,7 @@ function markShownFromCache(
 }
 
 function markFresh(page: Page): void {
+    dropRefresh();
     staleProps = new Set();
     cachedOnScreen.delete(pathAndQuery(page.url));
 
@@ -211,13 +223,64 @@ function markFresh(page: Page): void {
  * skips for async visits. Unless `preserveState` is set it remounts the page,
  * so state seeded from cached props is replaced. Offline it fails quietly
  * (failed-navigation-toast).
+ *
+ * Never under something the user is typing: it waits until they are done, and
+ * a request already in flight when they start is dropped and sent again then.
  */
 function revalidate({ preserveState = false } = {}): void {
+    dropRefresh();
+    refresh = {
+        preserveState,
+        cancel: null,
+        stopWatching: watchUserEditing(advanceRefresh),
+    };
+    advanceRefresh();
+}
+
+function dropRefresh(): void {
+    refresh?.stopWatching();
+    refresh = null;
+}
+
+function advanceRefresh(): void {
+    const current = refresh;
+
+    if (current === null) {
+        return;
+    }
+
+    if (isUserEditing()) {
+        const { cancel } = current;
+        current.cancel = null;
+        cancel?.();
+
+        return;
+    }
+
+    // Another page visit may be a save: sending ours would abort it.
+    if (current.cancel !== null || isPageVisitInFlight()) {
+        return;
+    }
+
     router.visit(window.location.href, {
         preserveScroll: true,
-        preserveState,
+        preserveState: current.preserveState,
         replace: true,
+        onCancelToken: ({ cancel }) => {
+            current.cancel = cancel;
+        },
+        onFinish: ({ cancelled }) => {
+            current.cancel = null;
+
+            if (!cancelled && refresh === current) {
+                dropRefresh();
+            }
+        },
     });
+}
+
+function isPageVisitInFlight(): boolean {
+    return [...visits.values()].some((visit) => !visit.async);
 }
 
 /**
@@ -421,6 +484,7 @@ export function installOfflinePageCache(): void {
         const restoredCachedAt = cachedOnScreen.get(pathAndQuery(page.url));
 
         isFirstNavigate = false;
+        dropRefresh();
         currentPage = page;
         loadedUrl = page.url;
         void pageCache.activate(pageOwner(page).userId);
@@ -516,6 +580,7 @@ export function installOfflinePageCache(): void {
         }
 
         if (visit.full) {
+            dropRefresh();
             staleProps.delete(BASE_PROPS);
             loadedUrl = page.url;
         }
@@ -560,6 +625,7 @@ export function installOfflinePageCache(): void {
 
     router.on('finish', (event) => {
         visits.delete(event.detail.visit.id);
+        advanceRefresh();
     });
 
     // After a deploy, a page visit gets a 409 and Inertia loads the URL in
@@ -569,11 +635,8 @@ export function installOfflinePageCache(): void {
     // left alone: Inertia does not reload for those.
     router.on('location', (event) => {
         const { url, versionChange } = event.detail;
-        const pageVisitInFlight = [...visits.values()].some(
-            (visit) => !visit.async,
-        );
 
-        if (!versionChange || !pageVisitInFlight) {
+        if (!versionChange || !isPageVisitInFlight()) {
             return;
         }
 
