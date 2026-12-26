@@ -22,6 +22,8 @@ on:
 #
 # MySQL keeps its data in memory (--tmpfs): on disk, the suites spend much of
 # their time waiting for each commit to be flushed.
+#
+# Critical path on PRs: `tests`, then `crap` and `parity` waiting for it.
 jobs:
   build-assets:
     if: github.event_name != 'pull_request'
