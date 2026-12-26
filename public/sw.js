@@ -20,8 +20,8 @@ const CACHE_VERSION = 'v2';
 const ASSETS_CACHE = `wm-assets-${CACHE_VERSION}`;
 const PAGES_CACHE = `wm-pages-${CACHE_VERSION}`;
 const DATA_CACHE = `wm-data-${CACHE_VERSION}`;
-// Which filled views have been opened on this device. Unlike the pages, it
-// outlives the purge after a write, as app.tsx's own copy does.
+// Which filled views have been opened on this device, by path: cashflow writes
+// its period in its URL once open. Unlike the pages, it outlives the purge after a write, as app.tsx's own copy does.
 const SEEN_CACHE = `wm-seen-${CACHE_VERSION}`;
 const CURRENT_CACHES = [ASSETS_CACHE, PAGES_CACHE, DATA_CACHE, SEEN_CACHE];
 
@@ -466,9 +466,11 @@ async function storePage(url, response) {
         MAX_PAGE_ENTRIES,
     );
 
-    if (FILLED_VIEW_PATHS.test(new URL(url).pathname)) {
+    const { pathname } = new URL(url);
+
+    if (FILLED_VIEW_PATHS.test(pathname)) {
         await storeAndPrune(
-            url,
+            pathname,
             new Response(''),
             SEEN_CACHE,
             MAX_PAGE_ENTRIES,
@@ -529,7 +531,7 @@ async function handlePage(event) {
     const { pathname } = new URL(request.url);
     const [cached, seen] = await Promise.all([
         matchCached(PAGES_CACHE, request.url),
-        matchCached(SEEN_CACHE, request.url),
+        matchCached(SEEN_CACHE, pathname),
     ]);
     const fetchPage = async () => {
         const response = await fetchAndStorePage(event);

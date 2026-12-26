@@ -212,20 +212,29 @@ function urlToStore(page: Page): string {
     return loadedUrl === null || loadedUrl.includes('?') ? page.url : loadedUrl;
 }
 
+/** What the amounts of an answer are in: it does not say so itself. */
+function currencyOf(page: Page): string | undefined {
+    return (page.props as { auth?: { user?: { currency_code?: string } } }).auth
+        ?.user?.currency_code;
+}
+
 /**
  * The last answer of `url` kept for the user on screen by {@link storeJson},
- * from this same version of the app. Nothing on the server, where no page is
+ * from this same version of the app and in their currency. Nothing on the server, where no page is
  * ever on screen.
  */
-export function cachedJson(url: string): unknown {
+export function cachedJson(
+    url: string,
+): { answer: unknown; cachedAt: number } | undefined {
     if (currentPage === null) {
         return undefined;
     }
 
     const entry = pageCache.entryFor(currentPage, url);
 
-    return entry?.version === currentPage.version
-        ? entry.props.answer
+    return entry?.version === currentPage.version &&
+        entry.props.currency === currencyOf(currentPage)
+        ? { answer: entry.props.answer, cachedAt: entry.cached_at }
         : undefined;
 }
 
@@ -248,7 +257,10 @@ export function storeJson(url: string, answer: unknown): void {
         key: pageCacheKey({ ...owner, userId: owner.userId }, url),
         user_id: owner.userId,
         component: JSON_COMPONENT,
-        props: { answer } as unknown as CachedPage['props'],
+        props: {
+            answer,
+            currency: currencyOf(currentPage),
+        } as unknown as CachedPage['props'],
         url,
         version: currentPage.version,
         cached_at: Date.now(),

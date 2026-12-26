@@ -215,7 +215,7 @@ describe('installOfflinePageCache', () => {
         await seedDashboard(emit);
         storeJson('/api/a', { net: 1 });
 
-        expect(cachedJson('/api/a')).toEqual({ net: 1 });
+        expect(cachedJson('/api/a')).toMatchObject({ answer: { net: 1 } });
         await vi.waitFor(() =>
             expect([...rows.keys()]).toContain('user-1:space-1:/api/a'),
         );
@@ -827,7 +827,7 @@ describe('installOfflinePageCache', () => {
             await fill(initial);
 
             expect(cachedJson('/api/cashflow/summary?from=2026-12-01')).toEqual(
-                { net: 1 },
+                { answer: { net: 1 }, cachedAt: CACHED_AT },
             );
             expect(
                 cachedJson('/api/cashflow/summary?from=2026-11-01'),
@@ -844,6 +844,10 @@ describe('installOfflinePageCache', () => {
 
         it.each([
             ['another version', { version: 'v0' }],
+            [
+                'another currency',
+                { props: { answer: { net: 1 }, currency: 'JPY' } as never },
+            ],
             ['another user', { user_id: 'user-2', key: 'user-2:-:/api/a' }],
         ])('ignores the stored JSON of %s', async (_, overrides) => {
             const { rows, fill, cachedJson } = await install();

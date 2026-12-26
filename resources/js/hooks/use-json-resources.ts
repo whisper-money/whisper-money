@@ -4,8 +4,11 @@ import {
     cachedJson,
     storeJson,
 } from '@/lib/offline/install-offline-page-cache';
-import { setRequestFailed } from '@/lib/offline/offline-status';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+    setRequestFailed,
+    showingCachedJson,
+} from '@/lib/offline/offline-status';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface JsonResource<T> {
     /** While loading, the last answer: it may be about the URLs before. */
@@ -35,12 +38,23 @@ export function useJsonResources<T extends unknown[]>(
     const [attempt, setAttempt] = useState(0);
     const refetch = useCallback(() => setAttempt((count) => count + 1), []);
     const cached = useMemo(() => {
-        const answers = splitKey(key).map(cachedJson);
+        const entries = splitKey(key).map(cachedJson);
 
-        return key !== '' && answers.every((answer) => answer !== undefined)
-            ? (answers as T)
+        return key !== '' && entries.every((entry) => entry !== undefined)
+            ? {
+                  data: entries.map(({ answer }) => answer) as T,
+                  at: Math.min(...entries.map(({ cachedAt }) => cachedAt)),
+              }
             : null;
     }, [key]);
+    const cachedAt = settled?.key === key ? null : (cached?.at ?? null);
+    /** The URLs already being asked for again after dying on the network. */
+    const retriedKey = useRef<string | null>(null);
+
+    useEffect(
+        () => (cachedAt === null ? undefined : showingCachedJson(cachedAt)),
+        [cachedAt],
+    );
 
     useEffect(() => {
         if (key === '') {
@@ -56,9 +70,16 @@ export function useJsonResources<T extends unknown[]>(
                     return;
                 }
 
-                requested.forEach((url, index) =>
-                    storeJson(url, answers[index]),
-                );
+                retriedKey.current = null;
+
+                // Offline the service worker answers with its old copy, which
+                // must not be stamped as new.
+                if (navigator.onLine) {
+                    requested.forEach((url, index) =>
+                        storeJson(url, answers[index]),
+                    );
+                }
+
                 setSettled({ key, data: answers as T });
             })
             .catch((error) => {
@@ -67,9 +88,16 @@ export function useJsonResources<T extends unknown[]>(
                 }
 
                 // Out of reach (fetch rejects with a TypeError), not refused:
-                // the stored answer stays, under the offline notice.
-                if (cached !== null && error instanceof TypeError) {
+                // the stored answer stays, under the offline notice. Once only
+                // while the browser has a connection: the server may be back
+                // for everything but this, and it would be asked non-stop.
+                if (
+                    cached !== null &&
+                    error instanceof TypeError &&
+                    (retriedKey.current !== key || !navigator.onLine)
+                ) {
                     if (!isLeavingPage()) {
+                        retriedKey.current = key;
                         setRequestFailed(true);
                         window.addEventListener('online', refetch, {
                             once: true,
@@ -103,7 +131,7 @@ export function useJsonResources<T extends unknown[]>(
     }
 
     return {
-        data: cached ?? settled?.data ?? null,
+        data: cached?.data ?? settled?.data ?? null,
         isLoading: cached === null,
         hasError: false,
         refetch,

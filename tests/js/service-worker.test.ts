@@ -454,6 +454,10 @@ describe('service worker', () => {
 
             await open('/cashflow');
             expect(await open('/cashflow')).toContain(hidden);
+            // The URL cashflow rewrites itself to, on its first reload.
+            expect(
+                await open('/cashflow?period=2026-12', 'no-cache'),
+            ).toContain(hidden);
 
             await open('/forecast');
             expect(await open('/forecast')).not.toContain(hidden);
