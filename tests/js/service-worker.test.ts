@@ -434,6 +434,46 @@ describe('service worker', () => {
             );
         });
 
+        it('hides the skeletons of the server HTML only when it has a copy of a filled view', async () => {
+            installFakeCaches();
+            const html =
+                '<html><head></head><i class="h-4 animate-pulse"></i></html>';
+            const hidden = 'class="h-4 animate-pulse wm-hidden"';
+            stubFetch(async () => htmlResponse(html));
+            const open = async (path: string, cache?: string) => {
+                const event = fakeEvent(navigation(path, cache));
+                const text = await (await sw.handlePage(event)).text();
+                await event.settle();
+
+                return text;
+            };
+
+            expect(await open('/dashboard')).toBe(html);
+            expect(await open('/dashboard')).toContain(hidden);
+            expect(await open('/dashboard', 'no-cache')).toContain(hidden);
+
+            await open('/cashflow');
+            expect(await open('/cashflow')).not.toContain(hidden);
+        });
+
+        it('still hides them on the first entry after a write dropped the page', async () => {
+            const stores = installFakeCaches();
+            stubFetch(async () =>
+                htmlResponse(
+                    '<html><head></head><i class="animate-pulse"></i></html>',
+                ),
+            );
+            const first = fakeEvent(navigation('/dashboard'));
+            await sw.handlePage(first);
+            await first.settle();
+            stores.delete(sw.PAGES_CACHE);
+
+            const next = fakeEvent(navigation('/dashboard'));
+            expect(await (await sw.handlePage(next)).text()).toContain(
+                'wm-hidden',
+            );
+        });
+
         it('forgets only that page when the refresh redirects', async () => {
             const stores = installFakeCaches();
             const fetchMock = stubFetch(async () =>
