@@ -687,9 +687,10 @@ never run: `tests/Unit/Parity/RustTestModulesTest.php` fails until it has them. 
 `crate::support`. Test data is seeded from a test's full name, so moving a file to another suite
 changes the random values its factories draw.
 
-CI runs the same commands, split over `.github/workflows/ci.yml`: the `rust` job lints and tests the
-app without the hooks when `rust/**` or the workflow changes; `rust-build` compiles it with the hooks
-once, and `rust-tests` runs those tests from its binaries. Compiled dependencies come from a cache
+CI runs the same commands, split over `.github/workflows/ci.yml`: when `rust/**` or the workflow
+changes, the `rust` job lints the app with and without the hooks and `rust-shipped-tests` tests it
+without them; `rust-build` compiles it with the hooks once, and `rust-tests` runs those tests from its
+binaries, in 3 shards. Compiled dependencies come from a cache
 that only `.github/workflows/rust-cache.yml` saves, on pushes to `v1.x`.
 
 ### Faster local builds
@@ -938,7 +939,7 @@ branch, don't run it: the ratchet checks a stacked PR once it targets `v1.x`.
 - The `tests-shard`, `performance-tests` and `browser-tests-matrix` jobs write a JUnit report of their
   PHP run (`build/parity/php-junit*.xml`), the reference.
 - `rust-build` builds the server and the test binaries once (`--features test-hooks`) and hands
-  them on; `rust-tests` runs the tests into `build/parity/cargo-test.txt`.
+  them on; `rust-tests` runs the tests in 3 shards, into `build/parity/cargo-test-{1..3}.txt`.
 - `parity-rust` runs the Feature and Performance suites, and the five browser shards, against that
   server (`PARITY_TARGET=rust`, with `PARITY_RUST_BINARY` pointing at the binary so no worker
   builds its own) into `build/parity/rust-junit-*.xml`. The sidecars of the tests that reached a Rust route
