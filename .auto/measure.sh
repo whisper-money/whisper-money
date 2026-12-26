@@ -15,8 +15,8 @@ else
   # Quiet window: wait (up to 20 min) until no other CI run of the repo is going,
   # as they share the 20-job limit and their load shows up here as queue time.
   for _ in $(seq 1 40); do
-    busy=$(gh api "repos/$REPO/actions/runs?status=in_progress&per_page=50" --jq '[.workflow_runs[] | select(.head_branch != "autoresearch/ci-time")] | length' || echo 0)
-    queued=$(gh api "repos/$REPO/actions/runs?status=queued&per_page=50" --jq '[.workflow_runs[] | select(.head_branch != "autoresearch/ci-time")] | length' || echo 0)
+    busy=$(gh api "repos/$REPO/actions/runs?status=in_progress&per_page=50" --jq '[.workflow_runs[] | select(.head_branch != "autoresearch/ci-time")] | length' || echo 99)
+    queued=$(gh api "repos/$REPO/actions/runs?status=queued&per_page=50" --jq '[.workflow_runs[] | select(.head_branch != "autoresearch/ci-time")] | length' || echo 99)
     [ "$((busy + queued))" -eq 0 ] && break
     sleep 30
   done
