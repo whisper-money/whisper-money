@@ -31,6 +31,14 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # Deletes the cargo cache this run replaces.
+      actions: write
+    env:
+      # Only v1.x and version tags publish an image and upload source maps.
+      PUBLISH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/v1.x' || github.ref_type == 'tag') }}
+      # Only v1.x keeps the cargo cache: its PRs can read it, a tag can't (GitHub lets it read its own
+      # and main's), so a tag's build compiles the dependencies from scratch.
+      SAVE_CARGO_CACHE: ${{ github.ref == 'refs/heads/v1.x' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,8 +46,32 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      # What the last build of v1.x left in cargo's target directory, put
+      # in BuildKit's cache mount of Dockerfile.rust: without it, every run compiled all ~400
+      # dependencies from scratch. Only from the same toolchain, manifest and lockfile, so the
+      # directory never piles up what an older build left.
+      - name: Key of the cargo cache
+        id: cargo-cache
+        run: echo "prefix=rust-image-cargo-${{ hashFiles('rust/rust-toolchain.toml', 'rust/Cargo.toml', 'rust/Cargo.lock') }}-" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the cargo cache
+        uses: actions/cache/restore@v4
+        with:
+          path: cargo-cache
+          key: ${{ steps.cargo-cache.outputs.prefix }}${{ github.run_id }}
+          restore-keys: ${{ steps.cargo-cache.outputs.prefix }}
+
+      - name: Put the cargo cache in BuildKit
+        run: |
+          mkdir -p cargo-cache/target
+          printf '%s\n' 'FROM busybox:1' \
+            'RUN --mount=type=cache,target=/app/rust/target --mount=type=bind,source=target,target=/restored cp -a /restored/. /app/rust/target/ && du -sh /app/rust/target' \
+            > cargo-cache.Dockerfile
+          docker buildx build --progress=plain -f cargo-cache.Dockerfile cargo-cache
+          rm -rf cargo-cache
+
       - name: Login to GitHub Container Registry
-        if: github.event_name == 'push'
+        if: env.PUBLISH == 'true'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -64,14 +96,14 @@ jobs:
           context: .
           file: Dockerfile.rust
           platforms: linux/amd64
-          push: ${{ github.event_name == 'push' }}
+          push: ${{ env.PUBLISH == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           # The frontend's public settings (docker/rust/README.md). An unset variable passes an empty
           # value, which would override the Dockerfile's default title: hence the `||`.
           build-args: |
             SENTRY_RELEASE=whisper-money@${{ github.sha }}
-            SENTRY_UPLOAD_REQUIRED=${{ github.event_name == 'push' }}
+            SENTRY_UPLOAD_REQUIRED=${{ env.PUBLISH }}
             VITE_APP_NAME=${{ vars.VITE_APP_NAME || 'Whisper Money' }}
             VITE_POSTHOG_ENABLED=${{ vars.VITE_POSTHOG_ENABLED }}
             VITE_POSTHOG_API_KEY=${{ vars.VITE_POSTHOG_API_KEY }}
@@ -81,9 +113,49 @@ jobs:
             VITE_POSTHOG_ONBOARDING_RECORDING_ENABLED=${{ vars.VITE_POSTHOG_ONBOARDING_RECORDING_ENABLED }}
             SENTRY_LARAVEL_DSN=${{ vars.SENTRY_LARAVEL_DSN }}
           # A BuildKit secret, as in PHP's build: it never lands in a layer.
-          secrets: ${{ github.event_name == 'push' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
+          secrets: ${{ env.PUBLISH == 'true' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
           # Only the final image's layers (Chromium, system packages), not `mode=max`: the
-          # repository's 10 GB of cache are full, and PRs need the compiled dependencies more. Cargo's
-          # cache mounts aren't kept between runs, so the server compiles from scratch.
+          # repository's 10 GB of cache are full. Cargo's cache mounts are kept by the steps around.
           cache-from: type=gha,scope=rust
           cache-to: ${{ github.ref == 'refs/heads/v1.x' && 'type=gha,scope=rust' || '' }}
+
+      # The target directory only: the registry downloads faster than it restores. Without the app's
+      # own artifacts (its rlib and binary, about 40% of it), which every build makes again. About
+      # 1 GB in the repository's 10 GB, which are full: one entry, replaced on every push, so it
+      # doesn't grow by a copy a push. The image is out by now, so none of this fails the job.
+      - name: Take the cargo cache out of BuildKit
+        id: take-out
+        if: env.SAVE_CARGO_CACHE == 'true'
+        continue-on-error: true
+        run: |
+          printf '%s\n' 'FROM busybox:1 AS copy' \
+            'RUN --mount=type=cache,target=/app/rust/target mkdir /out && cd /app/rust && tar -cf - --exclude=target/release/build/whisper-money --exclude=target/release/whisper-money --exclude=target/release/libapp.rlib target | tar -xf - -C /out' \
+            'FROM scratch' 'COPY --from=copy /out /' > cargo-cache.Dockerfile
+          mkdir -p empty
+          docker buildx build --progress=plain -f cargo-cache.Dockerfile --output type=local,dest=cargo-cache empty
+          du -sh cargo-cache
+
+      - name: Save the cargo cache
+        if: env.SAVE_CARGO_CACHE == 'true' && steps.take-out.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: cargo-cache
+          key: ${{ steps.cargo-cache.outputs.prefix }}${{ github.run_id }}
+
+      # Only once the new entry is there: `cache/save` only warns when it can't save.
+      - name: Delete the cargo caches it replaces
+        if: env.SAVE_CARGO_CACHE == 'true' && steps.take-out.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEPT: ${{ steps.cargo-cache.outputs.prefix }}${{ github.run_id }}
+        run: |
+          entries=$(gh cache list --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF" --key rust-image-cargo- \
+              --limit 100 --json id,key)
+          if ! jq -e --arg kept "$KEPT" 'any(.[]; .key == $kept)' <<< "$entries" > /dev/null; then
+              echo "::warning::The new cargo cache wasn't saved; keeping the previous one."
+              exit 0
+          fi
+          jq -r --arg kept "$KEPT" '.[] | select(.key != $kept) | .id' <<< "$entries" |
+            xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY"
