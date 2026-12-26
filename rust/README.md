@@ -935,7 +935,7 @@ Every PR to `v1.x` runs the parity ratchet, the `parity` job of `.github/workflo
 branch protection makes a required check on `v1.x`. PRs to `main`, and PRs stacked on another
 branch, don't run it: the ratchet checks a stacked PR once it targets `v1.x`.
 
-- The `tests`, `performance-tests` and `browser-tests-matrix` jobs write a JUnit report of their
+- The `tests-shard`, `performance-tests` and `browser-tests-matrix` jobs write a JUnit report of their
   PHP run (`build/parity/php-junit*.xml`), the reference.
 - `rust-build` builds the server and the test binaries once (`--features test-hooks`) and hands
   them on; `rust-tests` runs the tests into `build/parity/cargo-test.txt`.

@@ -46,8 +46,34 @@ jobs:
           path: public/build
           retention-days: 1
 
+  # The required check: green only when every shard of `tests-shard` is.
+  # always(), not !cancelled(): a skipped job passes branch protection, so a
+  # cancelled run must still fail here.
   tests:
+    if: ${{ always() }}
     runs-on: ubuntu-24.04
+    needs: tests-shard
+    steps:
+      - name: Aggregate shard results
+        run: |
+          if [ "${{ needs.tests-shard.result }}" != "success" ]; then
+            echo "One or more tests shards failed: ${{ needs.tests-shard.result }}"
+            exit 1
+          fi
+          echo "All tests shards passed."
+
+  # The suite split in 4 by Pest's --shard (each shard on its own runner, still
+  # 4 paratest workers each): one runner took 11-18 minutes, the critical path.
+  # tests/.pest/shards.json only times the Browser suite, so these shards are
+  # dealt out by class, round-robin, and Pest warns the file is out of date.
+  # Don't follow its advice for this suite alone: --update-shards rewrites the
+  # file with only the classes of that run, dropping the Browser timings.
+  tests-shard:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       mysql:
         image: mysql:8.0
@@ -101,7 +127,10 @@ jobs:
         #
         # The JUnit report is the PHP side of the parity scorecard (the `parity`
         # job), so the suite isn't run a second time for it.
-        run: ./vendor/bin/pest --exclude-testsuite=Browser,Performance --parallel --processes=4 --coverage-crap4j=build/crap4j.xml --log-junit=build/parity/php-junit.xml
+        #
+        # Each shard writes its raw coverage (--coverage-php); the `crap` job
+        # merges the four into the crap4j report.
+        run: ./vendor/bin/pest --exclude-testsuite=Browser,Performance --parallel --processes=4 --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage-php=build/coverage/shard-${{ matrix.shard }}.cov --log-junit=build/parity/php-junit-${{ matrix.shard }}.xml
         env:
           TESTCONTAINERS: false
           DB_CONNECTION: mysql
@@ -111,19 +140,19 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: password
 
-      - name: Upload Coverage Report
+      - name: Upload Coverage
         uses: actions/upload-artifact@v4
         with:
-          name: crap4j-report
-          path: build/crap4j.xml
+          name: coverage-shard-${{ matrix.shard }}
+          path: build/coverage/shard-${{ matrix.shard }}.cov
           retention-days: 1
 
       - name: Upload Parity JUnit
         if: ${{ !cancelled() && github.base_ref == 'v1.x' }}
         uses: actions/upload-artifact@v4
         with:
-          name: parity-junit-php
-          path: build/parity/php-junit.xml
+          name: parity-junit-php-${{ matrix.shard }}
+          path: build/parity/php-junit-${{ matrix.shard }}.xml
           retention-days: 1
 
   # Reports methods this PR touched that exceed the complexity threshold.
@@ -155,11 +184,24 @@ jobs:
       - name: Generate Application Key
         run: php artisan key:generate
 
-      - name: Download Coverage Report
+      - name: Download Coverage
         uses: actions/download-artifact@v4
         with:
-          name: crap4j-report
-          path: build
+          pattern: coverage-shard-*
+          path: build/coverage
+          merge-multiple: true
+
+      # The shards' coverage, merged into the report `pest --coverage-crap4j`
+      # writes for a whole run (same default threshold, 30).
+      - name: Merge Coverage
+        run: |
+          php -r '
+            require "vendor/autoload.php";
+            $paths = glob("build/coverage/shard-*.cov");
+            if (count($paths) !== 4) { fwrite(STDERR, "Expected 4 coverage files, got ".count($paths)."\n"); exit(1); }
+            $merged = (new SebastianBergmann\CodeCoverage\Serialization\Merger)->merge($paths);
+            SebastianBergmann\CodeCoverage\Report\Facade::fromSerializedData($merged)->renderCrap4j("build/crap4j.xml");
+          '
 
       - name: Complexity Check
         run: php artisan crap --base=origin/${{ github.base_ref }}
@@ -233,7 +275,7 @@ jobs:
         run: php artisan passport:keys --force
 
       - name: Browser Tests
-        # The JUnit report feeds the parity scorecard, as in the `tests` job.
+        # The JUnit report feeds the parity scorecard, as in the `tests-shard` job.
         run: ./vendor/bin/pest --testsuite=Browser --ci --shard=${{ matrix.shard }}/5 --log-junit=build/parity/php-junit-browser-${{ matrix.shard }}.xml
         env:
           TESTCONTAINERS: false
@@ -437,7 +479,7 @@ jobs:
         run: php artisan key:generate
 
       - name: Performance Tests
-        # The JUnit report feeds the parity scorecard, as in the `tests` job.
+        # The JUnit report feeds the parity scorecard, as in the `tests-shard` job.
         run: ./vendor/bin/pest --testsuite=Performance --log-junit=build/parity/php-junit-performance.xml
         env:
           TESTCONTAINERS: false
@@ -886,7 +928,7 @@ jobs:
         # uploaded and shown when the check fails. 2: an input is missing.
         run: |
           missing=()
-          for report in php-junit php-junit-performance php-junit-browser-{1..5} rust-junit-feature rust-junit-browser-{1..5}; do
+          for report in php-junit-{1..4} php-junit-performance php-junit-browser-{1..5} rust-junit-feature rust-junit-browser-{1..5}; do
             [ -s "build/parity/$report.xml" ] || missing+=("build/parity/$report.xml")
           done
           [ -s build/parity/cargo-test.txt ] || missing+=(build/parity/cargo-test.txt)
