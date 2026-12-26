@@ -1,5 +1,6 @@
 import { cashflowUrlQuery, type CashflowUrlState } from '@/lib/cashflow-view';
 import { cashflow } from '@/routes';
+import type { Page, PendingVisit } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import { useEffect } from 'react';
 
@@ -46,15 +47,39 @@ export function useCashflowUrlSync(
             return;
         }
 
-        router.replace({
-            url: cashflow({ query: JSON.parse(queryKey) }).url,
-            props: (props) => ({
-                ...props,
-                ...state,
-            }),
-            preserveScroll: true,
-            preserveState: true,
+        let deferredRequested = false;
+        const stopWatching = router.on('before', ({ detail: { visit } }) => {
+            deferredRequested ||=
+                (visit as PendingVisit & { deferredProps?: boolean })
+                    .deferredProps === true;
         });
+
+        // Not during the render: Inertia asks for the deferred props right after
+        // it, and a client-side visit in between makes it drop them.
+        const timeout = setTimeout(() => {
+            const visit = {
+                url: cashflow({ query: JSON.parse(queryKey) }).url,
+                props: (props: Page['props']) => ({
+                    ...props,
+                    ...state,
+                }),
+                preserveScroll: true,
+                preserveState: true,
+            };
+
+            // The new URL makes Inertia ask again for the deferred props the page
+            // still lists, so once they are on their way it must not list them.
+            router.replace(
+                deferredRequested
+                    ? { ...visit, ...{ deferredProps: undefined } }
+                    : visit,
+            );
+        });
+
+        return () => {
+            stopWatching();
+            clearTimeout(timeout);
+        };
         // `state` is fully described by `queryKey`; listing it would refire on
         // every render, since the page builds a new object each time.
         // eslint-disable-next-line react-hooks/exhaustive-deps

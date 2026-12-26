@@ -1,11 +1,16 @@
 import { type CashflowUrlState } from '@/lib/cashflow-view';
 import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ replace: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+    replace: vi.fn(),
+    on: vi.fn<
+        (event: string, callback: (event: unknown) => void) => () => void
+    >(() => () => undefined),
+}));
 
 vi.mock('@inertiajs/react', () => ({
-    router: { replace: mocks.replace },
+    router: { replace: mocks.replace, on: mocks.on },
 }));
 
 vi.mock('@/routes', () => ({
@@ -29,11 +34,56 @@ const august: CashflowUrlState = { ...bare, period: '2026-08' };
 
 describe('useCashflowUrlSync', () => {
     beforeEach(() => {
+        vi.useFakeTimers();
         mocks.replace.mockClear();
+        mocks.on.mockClear();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('waits for the render to finish, so Inertia keeps the deferred props', () => {
+        renderHook(() => useCashflowUrlSync(august, bare));
+
+        expect(mocks.replace).not.toHaveBeenCalled();
+
+        vi.runAllTimers();
+
+        expect(mocks.replace).toHaveBeenCalledOnce();
+    });
+
+    it('does not make Inertia ask twice for deferred props already requested', () => {
+        renderHook(() => useCashflowUrlSync(august, bare));
+
+        const [, onBefore] = mocks.on.mock.calls[0];
+        onBefore({ detail: { visit: { deferredProps: true } } });
+        vi.runAllTimers();
+
+        const [params] = mocks.replace.mock.calls[0];
+        expect(params).toHaveProperty('deferredProps', undefined);
+    });
+
+    it('leaves deferred props not requested yet for Inertia to ask for', () => {
+        renderHook(() => useCashflowUrlSync(august, bare));
+        vi.runAllTimers();
+
+        const [params] = mocks.replace.mock.calls[0];
+        expect(params).not.toHaveProperty('deferredProps');
+    });
+
+    it('does not rewrite the URL of the page the user left for', () => {
+        const { unmount } = renderHook(() => useCashflowUrlSync(august, bare));
+
+        unmount();
+        vi.runAllTimers();
+
+        expect(mocks.replace).not.toHaveBeenCalled();
     });
 
     it('writes the period into the URL without asking the server', () => {
         renderHook(() => useCashflowUrlSync(august, bare));
+        vi.runAllTimers();
 
         expect(mocks.replace).toHaveBeenCalledOnce();
 
@@ -48,6 +98,7 @@ describe('useCashflowUrlSync', () => {
 
     it('leaves the URL alone once it already carries the view', () => {
         renderHook(() => useCashflowUrlSync(august, { ...august }));
+        vi.runAllTimers();
 
         expect(mocks.replace).not.toHaveBeenCalled();
     });
@@ -58,6 +109,7 @@ describe('useCashflowUrlSync', () => {
                 useCashflowUrlSync(august, initial),
             { initialProps: { initial: bare } },
         );
+        vi.runAllTimers();
 
         const [params] = mocks.replace.mock.calls[0];
         const nextProps = params.props({ ...bare, auth: {} });
@@ -65,6 +117,7 @@ describe('useCashflowUrlSync', () => {
         // Feeding its own output back in is what a re-render does. If this still
         // fired, the page would loop forever.
         rerender({ initial: nextProps });
+        vi.runAllTimers();
 
         expect(mocks.replace).toHaveBeenCalledOnce();
     });
@@ -83,6 +136,7 @@ describe('useCashflowUrlSync', () => {
                 bare,
             ),
         );
+        vi.runAllTimers();
 
         expect(mocks.replace.mock.calls[0][0].url).toBe(
             '/cashflow?period_type=custom&from=2026-09-01&to=2026-11-30&compare=1&category=restaurants-id',
@@ -93,6 +147,7 @@ describe('useCashflowUrlSync', () => {
         renderHook(() =>
             useCashflowUrlSync({ ...august, category: 'restaurants-id' }, bare),
         );
+        vi.runAllTimers();
 
         expect(mocks.replace.mock.calls[0][0].url).not.toContain('category');
     });
