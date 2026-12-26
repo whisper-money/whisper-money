@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Measures one CI run of the PR from this branch to v1.x.
+#   .auto/measure.sh            push HEAD, wait for its pull_request run, measure it
+#   .auto/measure.sh <run-id>   measure an existing run (no push)
+# Emits METRIC lines: wall_s (primary: run created -> last job completed),
+# all_passed (1/0), per-job seconds, and the critical-path job.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+REPO=whisper-money/whisper-money
+
+if [ $# -ge 1 ]; then
+  run_id=$1
+else
+  sha=$(git rev-parse HEAD)
+  git push -q origin HEAD:refs/heads/autoresearch/ci-time
+  run_id=""
+  for _ in $(seq 1 60); do
+    run_id=$(gh run list -R $REPO --workflow ci.yml --branch autoresearch/ci-time --event pull_request \
+      --json databaseId,headSha --jq "map(select(.headSha==\"$sha\"))[0].databaseId // empty")
+    [ -n "$run_id" ] && break
+    sleep 10
+  done
+  [ -n "$run_id" ] || { echo "no run for $sha"; exit 1; }
+  echo "run: https://github.com/$REPO/actions/runs/$run_id"
+  while [ "$(gh run view -R $REPO "$run_id" --json status --jq .status)" != completed ]; do sleep 30; done
+fi
+
+json=$(gh run view -R $REPO "$run_id" --json createdAt,conclusion,jobs,url)
+echo "url: $(jq -r .url <<<"$json")  conclusion: $(jq -r .conclusion <<<"$json")"
+jq -r '
+  (.createdAt|fromdate) as $c
+  | [.jobs[] | select(.completedAt != null and .startedAt != null and .conclusion != "skipped")] as $j
+  | ($j | max_by(.completedAt|fromdate)) as $last
+  | "METRIC wall_s=\(($last.completedAt|fromdate) - $c)",
+    "METRIC all_passed=\(if ($j|all(.conclusion=="success")) then 1 else 0 end)",
+    ($j[] | "METRIC job_\(.name|gsub("[^A-Za-z0-9]+";"_")|sub("_$";""))_s=\((.completedAt|fromdate)-(.startedAt|fromdate))"),
+    "critical_path_last_job: \($last.name)",
+    ($j[] | select(.conclusion != "success") | "FAILED: \(.name) (\(.conclusion))")
+' <<<"$json"
