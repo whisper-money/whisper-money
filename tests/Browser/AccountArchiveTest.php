@@ -69,7 +69,11 @@ it('archives an account off the accounts page and the dashboard, and brings it b
         ->assertSee('Archive account')
         ->assertSee('It disappears from the dashboard and from the accounts page.')
         ->click('[role="dialog"] button[type="submit"]')
-        ->assertSee('Archived')
+        // Not assertSee('Archived'): it matches case-insensitively, and the
+        // dialog's own "the archived accounts at the bottom" passes it before
+        // the request is even sent. The badge only renders from the props the
+        // PATCH sends back, so seeing it means the archive is saved.
+        ->assertVisible('[data-slot="badge"]:text-is("Archived")')
         ->assertNoJavascriptErrors();
 
     expect($archived->fresh()->archived_at)->not->toBeNull();
@@ -111,16 +115,35 @@ it('hides an account from the dashboard without taking it off the accounts page'
 
     $page->assertSee('Holiday Fund')
         ->click('[aria-label="Edit accounts"]')
-        ->assertSee('Toggle visibility and drag to reorder.')
-        // Accounts are listed by name, so "Holiday Fund" is the second row.
-        ->click('[aria-label="Hide from dashboard"] >> nth=1')
-        // The eye flips locally and nothing else on screen moves when the
-        // request comes back, so waiting for the network to go quiet is what
-        // keeps the reload below from racing the PATCH.
-        ->waitForEvent('networkidle')
-        ->assertNoJavascriptErrors();
+        ->assertSee('Toggle visibility and drag to reorder.');
 
-    expect($hidden->fresh()->hidden_on_dashboard)->toBeTrue();
+    // The eye flips locally and nothing else on screen moves when the request
+    // comes back, so the test listens for the PATCH's own Inertia finish event.
+    // Waiting for the network to go quiet is not enough: it can settle before
+    // the PATCH has even gone out. The listener goes in first, and the IIFE
+    // keeps script() from awaiting the promise before the click.
+    $page->script(<<<'JS'
+        (() => {
+            window.visibilitySaved = new Promise((resolve) => {
+                document.addEventListener('inertia:finish', function onFinish({ detail: { visit } }) {
+                    if (visit.method !== 'patch') {
+                        return;
+                    }
+                    document.removeEventListener('inertia:finish', onFinish);
+                    resolve(true);
+                });
+                setTimeout(() => resolve(false), 15000);
+            });
+        })()
+        JS);
+
+    // Accounts are listed by name, so "Holiday Fund" is the second row.
+    $page->click('[aria-label="Hide from dashboard"] >> nth=1');
+
+    expect($page->script('window.visibilitySaved'))->toBeTrue('The visibility PATCH never finished.')
+        ->and($hidden->fresh()->hidden_on_dashboard)->toBeTrue();
+
+    $page->assertNoJavascriptErrors();
 
     $page->navigate('/dashboard')
         ->assertSee('Everyday Checking')
