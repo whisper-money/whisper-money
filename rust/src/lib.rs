@@ -31,3 +31,7 @@ pub mod testing;
 pub mod totp;
 
 pub use app::{HEALTH_CHECK, build, configure};
+
+/// Counts what each thread allocates, for the memory of each request and job sent to Sentry.
+#[global_allocator]
+static ALLOCATOR: services::memory_usage::CountingAllocator = services::memory_usage::CountingAllocator;

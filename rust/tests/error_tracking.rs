@@ -601,6 +601,7 @@ async fn traces_carry_their_request_or_the_tags_of_their_job(app: Application) -
     let trace = &sent[0]["transaction"];
     assert_eq!(trace["contexts"]["trace"]["op"], "http.server");
     assert_eq!(trace["request"]["url"], "http://localhost/sentry-queue");
+    assert_takes_memory(trace);
 
     app.command("queue:work database --stop-when-empty")
         .await
@@ -612,8 +613,18 @@ async fn traces_carry_their_request_or_the_tags_of_their_job(app: Application) -
         .collect::<Vec<_>>();
     assert_eq!(jobs.len(), 2, "{sent:#?}");
     assert_eq!(jobs[0]["transaction"]["tags"]["probe"], "yes");
+    assert_takes_memory(&jobs[0]["transaction"]);
     let others = sent.iter().filter(|item| item.get("event").is_none()).count();
     assert_eq!(others - jobs.len(), 2, "only the errors' log lines: {sent:#?}");
 
     Ok(())
+}
+
+/// The bytes a request or job allocated, and the most it held at once, which can't be more.
+fn assert_takes_memory(trace: &Value) {
+    let data = &trace["contexts"]["trace"]["data"];
+    let allocated = data["memory.allocated_bytes"].as_u64().expect("the bytes allocated");
+    let peak = data["memory.peak_bytes"].as_u64().expect("the peak");
+    assert!(allocated > 0, "{data:#}");
+    assert!(peak > 0 && peak <= allocated, "{data:#}");
 }
