@@ -36,6 +36,7 @@ use tracing_subscriber::registry::LookupSpan;
 use crate::config::sentry::Sentry;
 use crate::models::User;
 use crate::services::banking::BankingError;
+use crate::services::memory_usage::MemoryUsage;
 
 /// The hidden context value the scope is kept in.
 const SCOPE: &str = "sentry";
@@ -251,7 +252,8 @@ impl ErrorTracker {
         }
     }
 
-    /// Sends the app's requests and jobs as traces, with what the framework does in them.
+    /// Sends the app's requests and jobs as traces, with what the framework does in them and the
+    /// memory they take.
     pub fn traces<S>() -> impl Layer<S>
     where
         S: Subscriber + for<'a> LookupSpan<'a>,
@@ -265,7 +267,7 @@ impl ErrorTracker {
                 && *metadata.level() <= Level::DEBUG
         });
 
-        SpanLayer::new().with_filter(framework.with_max_level_hint(LevelFilter::DEBUG))
+        MemoryUsage(SpanLayer::new()).with_filter(framework.with_max_level_hint(LevelFilter::DEBUG))
     }
 
     /// Sends the log lines from `level` up, PHP's `sentry_logs` channel. Never below `info`: the
