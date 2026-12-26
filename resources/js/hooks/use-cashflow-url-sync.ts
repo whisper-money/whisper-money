@@ -1,6 +1,7 @@
 import { cashflowUrlQuery, type CashflowUrlState } from '@/lib/cashflow-view';
 import { cashflow } from '@/routes';
-import { router } from '@inertiajs/react';
+import type { Page, PendingVisit } from '@inertiajs/core';
+import { router, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 
 function sameQuery(
@@ -40,23 +41,61 @@ export function useCashflowUrlSync(
     const initialQuery = cashflowUrlQuery(initial);
     const inSync = sameQuery(query, initialQuery);
     const queryKey = JSON.stringify(query);
+    const listsDeferredProps =
+        Object.keys(usePage().deferredProps ?? {}).length > 0;
 
     useEffect(() => {
         if (inSync) {
             return;
         }
 
-        router.replace({
+        const visit = {
             url: cashflow({ query: JSON.parse(queryKey) }).url,
-            props: (props) => ({
+            props: (props: Page['props']) => ({
                 ...props,
                 ...state,
             }),
             preserveScroll: true,
             preserveState: true,
+        };
+
+        // Straight away when nothing is deferred. A page rendered from the
+        // offline cache is one: waiting would land on top of the response that
+        // is about to replace it, and Inertia would drop that response.
+        if (!listsDeferredProps) {
+            router.replace(visit);
+
+            return;
+        }
+
+        let deferredRequested = false;
+        const stopWatching = router.on('before', (event) => {
+            deferredRequested ||=
+                (
+                    event.detail.visit as PendingVisit & {
+                        deferredProps?: boolean;
+                    }
+                ).deferredProps === true;
         });
+
+        // Not during the render: Inertia asks for the deferred props right after
+        // it, and a client-side visit in between makes it drop them.
+        const timeout = setTimeout(() => {
+            // The new URL makes Inertia ask again for the deferred props the page
+            // still lists, so once they are on their way it must not list them.
+            router.replace(
+                deferredRequested
+                    ? { ...visit, ...{ deferredProps: undefined } }
+                    : visit,
+            );
+        });
+
+        return () => {
+            stopWatching();
+            clearTimeout(timeout);
+        };
         // `state` is fully described by `queryKey`; listing it would refire on
         // every render, since the page builds a new object each time.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [inSync, queryKey]);
+    }, [inSync, queryKey, listsDeferredProps]);
 }
