@@ -4,6 +4,7 @@ import {
     budgetReserveView,
     calendarPeriodRange,
     cashflowUrlQuery,
+    cashflowViewFor,
     comparisonPhrases,
     previousRange,
     stepRange,
@@ -142,6 +143,23 @@ describe('budgetReserveView', () => {
         );
         expect(budgetReserveView(range('2026-01-01', '2026-06-30'))).toBe(
             'year',
+        );
+    });
+});
+
+describe('cashflowViewFor', () => {
+    const stored = { ...bare, period: '2026-08', compare: true };
+
+    it('opens a bare URL on the month in progress, not on the view a stored page carries', () => {
+        expect(cashflowViewFor('/cashflow', stored)).toEqual({
+            ...bare,
+            period: null,
+        });
+    });
+
+    it('opens a URL that names a view on that view', () => {
+        expect(cashflowViewFor('/cashflow?period=2026-08', stored)).toBe(
+            stored,
         );
     });
 });
