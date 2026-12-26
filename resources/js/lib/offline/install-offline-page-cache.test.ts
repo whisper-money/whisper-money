@@ -78,7 +78,7 @@ async function install() {
         withDb: (operation: () => Promise<unknown>) => operation(),
     }));
 
-    const { installOfflinePageCache } =
+    const { installOfflinePageCache, fillInitialPage } =
         await import('./install-offline-page-cache');
     const status = await import('./offline-status');
 
@@ -90,7 +90,30 @@ async function install() {
         preventDefault = () => {},
     ) => listeners[name]?.({ detail, preventDefault } as never);
 
-    return { emit, rows, router, status };
+    const fill = (initial: ReturnType<typeof page>) =>
+        fillInitialPage(initial as never);
+
+    return { emit, rows, router, status, table, fill };
+}
+
+const CACHED_AT = 1_000;
+
+/** The stored copy of a complete dashboard. */
+function dashboardRow(overrides: Partial<CachedPage> = {}): CachedPage {
+    return {
+        key: 'user-1:space-1:/dashboard',
+        user_id: 'user-1',
+        component: 'dashboard',
+        props: { netWorth: [1], greeting: 'cached' },
+        url: '/dashboard',
+        version: 'v1',
+        cached_at: CACHED_AT,
+        ...overrides,
+    };
+}
+
+function serviceWorkerHtml(cachedAt: number): void {
+    document.head.innerHTML = `<meta name="wm-sw-cached-at" content="${cachedAt}">`;
 }
 
 /** The dashboard seen once, complete: its deferred group landed. */
@@ -368,5 +391,168 @@ describe('installOfflinePageCache', () => {
             value: realLocation,
         });
         vi.unstubAllGlobals();
+    });
+
+    describe('before the first render', () => {
+        const freshDashboard = () =>
+            page('dashboard', '/dashboard', { greeting: 'fresh' }, DEFERRED);
+
+        it('fills the deferred props the server HTML lacks, stale until they land', async () => {
+            const { emit, rows, router, status, fill } = await install();
+            const initial = freshDashboard();
+            rows.set('row', dashboardRow());
+
+            await fill(initial);
+
+            expect(initial.props).toMatchObject({
+                netWorth: [1],
+                greeting: 'fresh',
+            });
+
+            emit('navigate', { page: initial, type: 'initial' });
+            expect(status.getOfflineStatus().cachedAt).toBe(CACHED_AT);
+            // Inertia asks for the deferred props by itself.
+            expect(router.visit).not.toHaveBeenCalled();
+
+            // A plain partial reload, as the retry of a lost request is.
+            emit('before', {
+                visit: visit('retry', '/dashboard', {
+                    async: true,
+                    preserveState: true,
+                    only: ['netWorth'],
+                }),
+            });
+            emit('success', {
+                page: page('dashboard', '/dashboard', { netWorth: [2] }),
+                visitId: 'retry',
+            });
+            expect(status.getOfflineStatus().cachedAt).toBeNull();
+        });
+
+        it.each([
+            ['older', CACHED_AT + 1, 'html'],
+            ['newer', CACHED_AT - 1, 'cached'],
+        ])(
+            'completes the service worker HTML from an %s copy and refreshes it in place',
+            async (_, htmlCachedAt, greeting) => {
+                serviceWorkerHtml(htmlCachedAt);
+                const { emit, rows, router, status, fill } = await install();
+                const initial = page(
+                    'dashboard',
+                    '/dashboard',
+                    { greeting: 'html' },
+                    DEFERRED,
+                );
+                rows.set('row', dashboardRow());
+
+                await fill(initial);
+
+                expect(initial.props).toMatchObject({
+                    netWorth: [1],
+                    greeting,
+                    auth: { user: USER },
+                });
+
+                emit('navigate', { page: initial, type: 'initial' });
+                expect(status.getOfflineStatus().cachedAt).toBe(CACHED_AT);
+                expect(router.replace).not.toHaveBeenCalled();
+                expect(router.visit).toHaveBeenCalledExactlyOnceWith(
+                    window.location.href,
+                    expect.objectContaining({ preserveState: true }),
+                );
+            },
+        );
+
+        it.each([
+            ['user', { user_id: 'user-2' }],
+            ['space', { key: 'user-1:space-2:/dashboard' }],
+            ['URL', { key: 'user-1:space-1:/dashboard?dashboard=2' }],
+            ['version', { version: 'v0' }],
+        ])('ignores a copy of another %s', async (_, overrides) => {
+            const { rows, fill } = await install();
+            const initial = freshDashboard();
+            rows.set('row', dashboardRow(overrides));
+
+            await fill(initial);
+
+            expect(initial.props).not.toHaveProperty('netWorth');
+        });
+
+        it.each([
+            ['account', { accounts: [{ id: 'a' }, { id: 'new' }] }],
+            ['widget', { selectedDashboard: { widgets: ['new'] } }],
+        ])('ignores a copy that lacks a new %s', async (_, freshProps) => {
+            const { rows, fill } = await install();
+            const initial = page(
+                'dashboard',
+                '/dashboard',
+                freshProps,
+                DEFERRED,
+            );
+            rows.set(
+                'row',
+                dashboardRow({
+                    props: { netWorth: [1], accounts: [{ id: 'a' }] },
+                }),
+            );
+
+            await fill(initial);
+
+            expect(initial.props).not.toHaveProperty('netWorth');
+        });
+
+        it('leaves views that seed state from props alone, and remounts them', async () => {
+            serviceWorkerHtml(CACHED_AT - 1);
+            const { emit, rows, router, fill } = await install();
+            const initial = page('cashflow/index', '/cashflow', {
+                period: null,
+            });
+            rows.set(
+                'row',
+                dashboardRow({
+                    key: 'user-1:space-1:/cashflow',
+                    component: 'cashflow/index',
+                    url: '/cashflow',
+                    props: { period: '2025-12' },
+                }),
+            );
+
+            await fill(initial);
+            expect(initial.props).toMatchObject({ period: null });
+
+            emit('navigate', { page: initial, type: 'initial' });
+            await vi.waitFor(() =>
+                expect(router.visit).toHaveBeenCalledWith(
+                    window.location.href,
+                    expect.objectContaining({ preserveState: false }),
+                ),
+            );
+        });
+
+        it('still renders when the copy is unreadable', async () => {
+            const { rows, fill } = await install();
+            const initial = freshDashboard();
+            rows.set('row', dashboardRow({ props: null as never }));
+
+            await expect(fill(initial)).resolves.toBeUndefined();
+            expect(initial.props).not.toHaveProperty('netWorth');
+        });
+
+        it('renders without the copy when IndexedDB does not answer in time', async () => {
+            const { rows, table, fill } = await install();
+            const initial = freshDashboard();
+            rows.set('row', dashboardRow());
+            table.where = (() => ({
+                notEqual: () => ({ count: () => new Promise(() => {}) }),
+            })) as never;
+            vi.useFakeTimers();
+
+            const filling = fill(initial);
+            await vi.advanceTimersByTimeAsync(150);
+            await filling;
+            vi.useRealTimers();
+
+            expect(initial.props).not.toHaveProperty('netWorth');
+        });
     });
 });

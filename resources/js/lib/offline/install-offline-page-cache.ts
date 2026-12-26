@@ -13,12 +13,17 @@ import {
 } from './offline-status';
 import {
     cachedPageForVisit,
+    canFillBeforeMount,
+    completeCachedHtmlProps,
+    describesSameData,
     fillDeferredPropsFromShownPage,
     PageCache,
     pageOwner,
     shouldStorePage,
     storedPage,
     withLiveSessionProps,
+    withoutDismissibleNotices,
+    type CachedPage,
     type PageCacheBackend,
 } from './page-cache';
 
@@ -33,6 +38,9 @@ const SW_CACHE_PREFIX = 'wm-';
 
 /** The service worker's cache of HTML pages (`wm-pages-<version>`). */
 const SW_PAGES_CACHE_PREFIX = 'wm-pages-';
+
+/** How long the first render may wait for IndexedDB before going without it. */
+const FIRST_RENDER_WAIT_MS = 150;
 
 /** Marks the page's own (non-deferred) props as stale in {@link staleProps}. */
 const BASE_PROPS = '*';
@@ -132,6 +140,12 @@ let staleProps = new Set<string>();
 
 let isFirstNavigate = true;
 
+/**
+ * What {@link fillInitialPage} put on the initial page before React mounted:
+ * how old that copy is, and which props came from it.
+ */
+let initialFill: { cachedAt: number; props: string[] } | null = null;
+
 /** Set once a deploy's full load has been started, so it starts only once. */
 let reloadingForDeploy = false;
 
@@ -170,8 +184,12 @@ function store(page: Page): void {
     );
 }
 
-function markShownFromCache(page: Page, cachedAt: number): void {
-    staleProps = new Set([BASE_PROPS]);
+function markShownFromCache(
+    page: Page,
+    cachedAt: number,
+    props: string[] = [BASE_PROPS],
+): void {
+    staleProps = new Set(props);
     cachedOnScreen.set(pathAndQuery(page.url), cachedAt);
     showingCachedPage(page.url, cachedAt);
 }
@@ -189,12 +207,117 @@ function markFresh(page: Page): void {
 
 /**
  * Asks the server for the page on screen. A full, synchronous visit rather
- * than `router.reload()`: it remounts the page, so state seeded from cached
- * props is replaced, and a 409 after a deploy reloads the app, which Inertia
- * skips for async visits. Offline it fails quietly (failed-navigation-toast).
+ * than `router.reload()`: a 409 after a deploy reloads the app, which Inertia
+ * skips for async visits. Unless `preserveState` is set it remounts the page,
+ * so state seeded from cached props is replaced. Offline it fails quietly
+ * (failed-navigation-toast).
  */
-function revalidate(): void {
-    router.visit(window.location.href, { preserveScroll: true, replace: true });
+function revalidate({ preserveState = false } = {}): void {
+    router.visit(window.location.href, {
+        preserveScroll: true,
+        preserveState,
+        replace: true,
+    });
+}
+
+/**
+ * Right after entering the app a page that only depends on its props stays
+ * mounted: its charts move to the fresh figures instead of replaying.
+ */
+function revalidateFirstPage(page: Page): void {
+    revalidate({ preserveState: canFillBeforeMount(page.component) });
+}
+
+/** The stored copy of a page from this same version of the app. */
+function usableEntry(page: Page): CachedPage | undefined {
+    const entry = pageCache.entryFor(page, page.url);
+
+    return entry?.component === page.component && entry.version === page.version
+        ? entry
+        : undefined;
+}
+
+/**
+ * Opens the cache for the page about to mount. Called before the page's code
+ * is downloaded, so {@link fillInitialPage} rarely has anything left to wait for.
+ */
+export function warmOfflinePageCache(page: Page | null): void {
+    if (page !== null) {
+        void pageCache.activate(pageOwner(page).userId);
+    }
+}
+
+/**
+ * Completes the initial page, before React mounts it, with the deferred props
+ * of its stored copy: the first paint shows the figures rather than skeletons,
+ * and the `navigate` listener below has the server refresh them. Gives up after
+ * {@link FIRST_RENDER_WAIT_MS}, leaving the page as the document brought it.
+ */
+export async function fillInitialPage(page: Page): Promise<void> {
+    const { userId } = pageOwner(page);
+
+    if (userId === null || !canFillBeforeMount(page.component)) {
+        return;
+    }
+
+    let timer: number | undefined;
+    const isReady = await Promise.race([
+        pageCache.activate(userId).then(
+            () => true,
+            () => false,
+        ),
+        new Promise<boolean>((resolve) => {
+            timer = window.setTimeout(
+                () => resolve(false),
+                FIRST_RENDER_WAIT_MS,
+            );
+        }),
+    ]);
+
+    window.clearTimeout(timer);
+
+    if (!isReady) {
+        return;
+    }
+
+    try {
+        initialFill = fillFromEntry(page);
+    } catch (error) {
+        // An unreadable copy must not keep the app from starting.
+        console.debug('Could not use the stored page', error);
+    }
+}
+
+function fillFromEntry(page: Page): typeof initialFill {
+    const entry = usableEntry(page);
+    const swCachedAt = readServiceWorkerCachedAt();
+
+    if (entry === undefined) {
+        return null;
+    }
+
+    if (!describesSameData(entry, page, swCachedAt)) {
+        return null;
+    }
+
+    if (swCachedAt !== null) {
+        page.props = completeCachedHtmlProps(
+            entry,
+            page.props,
+            swCachedAt,
+        ) as Page['props'];
+
+        return { cachedAt: entry.cached_at, props: [BASE_PROPS] };
+    }
+
+    const props = structuredClone(
+        withoutDismissibleNotices(entry.props),
+    ) as Page['props'];
+    const filled = fillDeferredPropsFromShownPage(page, { ...entry, props });
+
+    return filled.length > 0
+        ? { cachedAt: entry.cached_at, props: filled }
+        : null;
 }
 
 /**
@@ -209,23 +332,16 @@ async function revalidateServiceWorkerPage(
 ): Promise<void> {
     await pageCache.activate(pageOwner(page).userId);
 
-    const entry = pageCache.entryFor(page, page.url);
+    const entry = usableEntry(page);
     const stillOnPage =
         currentPage !== null &&
         currentPage.component === page.component &&
         pathname(currentPage.url) === pathname(page.url);
 
-    if (entry && entry.version === page.version && stillOnPage) {
-        const entryIsNewer = entry.cached_at >= swCachedAt;
-
+    if (entry && stillOnPage && describesSameData(entry, page, swCachedAt)) {
         router.replace({
             props: (current) =>
-                entryIsNewer
-                    ? {
-                          ...current,
-                          ...withLiveSessionProps(entry.props, current),
-                      }
-                    : { ...structuredClone(entry.props), ...current },
+                completeCachedHtmlProps(entry, current, swCachedAt),
             preserveScroll: true,
             preserveState: true,
         });
@@ -233,7 +349,7 @@ async function revalidateServiceWorkerPage(
         markShownFromCache(page, entry.cached_at);
     }
 
-    revalidate();
+    revalidateFirstPage(page);
 }
 
 /**
@@ -316,6 +432,17 @@ export function installOfflinePageCache(): void {
             return;
         }
 
+        // Back/forward shows the page kept in history, not the one filled.
+        if (isFirst && type === 'initial' && initialFill !== null) {
+            markShownFromCache(page, initialFill.cachedAt, initialFill.props);
+
+            if (swCachedAt !== null) {
+                revalidateFirstPage(page);
+            }
+
+            return;
+        }
+
         // `history` too: back/forward into a document the worker served.
         if (isFirst && swCachedAt !== null) {
             markShownFromCache(page, swCachedAt);
@@ -336,7 +463,9 @@ export function installOfflinePageCache(): void {
 
         markFresh(page);
 
-        if (isFirst) {
+        // A page restored from history may hold figures filled from the cache:
+        // storing it would stamp them as new.
+        if (isFirst && type !== 'history') {
             store(page);
         }
     });
@@ -391,13 +520,18 @@ export function installOfflinePageCache(): void {
             loadedUrl = page.url;
         }
 
-        if (visit.deferred) {
-            visit.only.forEach((key) => staleProps.delete(key));
-        }
+        const wasStale = staleProps.size > 0;
+
+        // Not only Inertia's deferred request: the retry of one that died
+        // (deferred-props-recovery) is a plain partial reload.
+        visit.only.forEach((key) => staleProps.delete(key));
 
         // A partial reload refreshes a few props, not the page: storing it
-        // would stamp the rest as new.
-        if ((!visit.full && !visit.deferred) || staleProps.size > 0) {
+        // would stamp the rest as new, unless those were the last stale ones.
+        if (
+            (!visit.full && !visit.deferred && !wasStale) ||
+            staleProps.size > 0
+        ) {
             return;
         }
 

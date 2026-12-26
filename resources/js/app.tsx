@@ -1,5 +1,6 @@
 import '../css/app.css';
 
+import { getInitialPageFromDOM, type Page } from '@inertiajs/core';
 import {
     createInertiaApp,
     router,
@@ -26,7 +27,11 @@ import { installDeferredPropsRecovery } from './lib/deferred-props-recovery';
 import { installFailedNavigationToast } from './lib/failed-navigation-toast';
 import { trackInertiaLocationDepartures } from './lib/leave-page';
 import { installOfflineWriteGuard } from './lib/offline-write-guard';
-import { installOfflinePageCache } from './lib/offline/install-offline-page-cache';
+import {
+    fillInitialPage,
+    installOfflinePageCache,
+    warmOfflinePageCache,
+} from './lib/offline/install-offline-page-cache';
 import { seedPageState } from './lib/page-state';
 import {
     initializePostHog,
@@ -107,7 +112,12 @@ const getProgressBarColor = () => {
     return isDark ? '#EEE' : '#4B5563'; // gray-400 for dark mode, gray-600 for light mode
 };
 
+const initialPage = getInitialPageFromDOM<Page<SharedData>>('app');
+
+warmOfflinePageCache(initialPage);
+
 createInertiaApp({
+    page: initialPage ?? undefined,
     title: (title) => (title ? `${title} - ${appName}` : appName),
     resolve: (name) =>
         resolvePageComponent(
@@ -120,7 +130,9 @@ createInertiaApp({
                 '!./pages/**/*.test.tsx',
             ]),
         ).then((module) => module.default),
-    setup({ el, App, props }) {
+    async setup({ el, App, props }) {
+        await fillInitialPage(props.initialPage);
+
         const root = createRoot(el);
         const initialPageProps = props.initialPage?.props as
             Partial<SharedData> | undefined;
