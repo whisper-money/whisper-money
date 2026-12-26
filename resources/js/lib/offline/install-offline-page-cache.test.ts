@@ -83,8 +83,11 @@ async function install() {
 
     installOfflinePageCache();
 
-    const emit = (name: string, detail: Record<string, unknown>) =>
-        listeners[name]?.({ detail });
+    const emit = (
+        name: string,
+        detail: Record<string, unknown>,
+        preventDefault = () => {},
+    ) => listeners[name]?.({ detail, preventDefault } as never);
 
     return { emit, rows, router, status };
 }
@@ -275,5 +278,47 @@ describe('installOfflinePageCache', () => {
             netWorth: [1],
             auth: { user: USER },
         });
+    });
+
+    it('drops the worker pages before the full load a deploy causes', async () => {
+        const deleted: string[] = [];
+        const assign = vi.fn();
+        const realLocation = window.location;
+        vi.stubGlobal('caches', {
+            keys: async () => ['wm-pages-v2', 'wm-assets-v2', 'wm-data-v2'],
+            delete: async (name: string) => void deleted.push(name),
+        });
+        Object.defineProperty(window, 'location', {
+            configurable: true,
+            value: {
+                origin: realLocation.origin,
+                href: `${realLocation.origin}/dashboard`,
+                reload: assign,
+            },
+        });
+        const { emit } = await install();
+        const preventDefault = vi.fn();
+        const location = {
+            url: new URL(`${realLocation.origin}/dashboard`),
+            versionChange: true,
+        };
+
+        // A poll that meets the new version: Inertia stays, so do we.
+        emit('before', { visit: visit('poll', '/dashboard', { async: true }) });
+        emit('location', location, preventDefault);
+        expect(preventDefault).not.toHaveBeenCalled();
+
+        emit('before', { visit: visit('revalidate', '/dashboard') });
+        emit('location', location, preventDefault);
+
+        expect(preventDefault).toHaveBeenCalledOnce();
+        await vi.waitFor(() => expect(assign).toHaveBeenCalledOnce());
+        expect(deleted).toEqual(['wm-pages-v2']);
+
+        Object.defineProperty(window, 'location', {
+            configurable: true,
+            value: realLocation,
+        });
+        vi.unstubAllGlobals();
     });
 });

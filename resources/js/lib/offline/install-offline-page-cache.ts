@@ -31,6 +31,9 @@ const SW_CACHED_AT_META = 'wm-sw-cached-at';
 /** Every Cache API cache the service worker creates starts with this. */
 const SW_CACHE_PREFIX = 'wm-';
 
+/** The service worker's cache of HTML pages (`wm-pages-<version>`). */
+const SW_PAGES_CACHE_PREFIX = 'wm-pages-';
+
 /** Marks the page's own (non-deferred) props as stale in {@link staleProps}. */
 const BASE_PROPS = '*';
 
@@ -61,7 +64,7 @@ const dexieBackend: PageCacheBackend = {
     clear: () => withDb(() => db.inertia_pages.clear(), undefined),
 };
 
-async function deleteServiceWorkerCaches(): Promise<void> {
+async function deleteServiceWorkerCaches(prefix: string): Promise<void> {
     try {
         if (typeof caches === 'undefined') {
             return;
@@ -71,7 +74,7 @@ async function deleteServiceWorkerCaches(): Promise<void> {
 
         await Promise.all(
             names
-                .filter((name) => name.startsWith(SW_CACHE_PREFIX))
+                .filter((name) => name.startsWith(prefix))
                 .map((name) => caches.delete(name)),
         );
     } catch {
@@ -84,7 +87,10 @@ async function deleteServiceWorkerCaches(): Promise<void> {
  * Runs on logout and whenever pages of another user are found.
  */
 export async function clearOfflineData(): Promise<void> {
-    await Promise.all([pageCache.clear(), deleteServiceWorkerCaches()]);
+    await Promise.all([
+        pageCache.clear(),
+        deleteServiceWorkerCaches(SW_CACHE_PREFIX),
+    ]);
 }
 
 const pageCache = new PageCache(dexieBackend, clearOfflineData);
@@ -407,5 +413,36 @@ export function installOfflinePageCache(): void {
 
     router.on('finish', (event) => {
         visits.delete(event.detail.visit.id);
+    });
+
+    // After a deploy, a page visit gets a 409 and Inertia loads the URL in
+    // full. The service worker would answer that navigation with its cached
+    // HTML of the old version (old assets, same 409 next time), so drop its
+    // pages first and navigate once they are gone. Async visits (polls) are
+    // left alone: Inertia does not reload for those.
+    router.on('location', (event) => {
+        const { url, versionChange } = event.detail;
+        const pageVisitInFlight = [...visits.values()].some(
+            (visit) => !visit.async,
+        );
+
+        if (!versionChange || !pageVisitInFlight) {
+            return;
+        }
+
+        event.preventDefault();
+
+        void deleteServiceWorkerCaches(SW_PAGES_CACHE_PREFIX).then(() => {
+            const here = new URL(window.location.href);
+
+            if (
+                here.origin + here.pathname + here.search ===
+                url.origin + url.pathname + url.search
+            ) {
+                window.location.reload();
+            } else {
+                window.location.href = url.href;
+            }
+        });
     });
 }
