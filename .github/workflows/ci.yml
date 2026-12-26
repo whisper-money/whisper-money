@@ -795,9 +795,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # `feature` runs what `composer test:rust` runs (Feature and
-        # Performance); `browser-N` the shards of `browser-tests-matrix`.
-        run: [feature, browser-1, browser-2, browser-3, browser-4, browser-5]
+        # `feature-N` runs half of what `composer test:rust` runs (Feature and
+        # Performance), split by test file; `browser-N` the shards of
+        # `browser-tests-matrix`.
+        run: [feature-1, feature-2, browser-1, browser-2, browser-3, browser-4, browser-5]
     services:
       mysql:
         image: mysql:8.0
@@ -822,8 +823,8 @@ jobs:
         run: npx playwright install --with-deps --only-shell chromium
 
       # The Rust server serves the PHP app's Vite build (APP_BASE_PATH=..).
-      # Same cache as `browser-tests-matrix`. Browser runs only: the `feature`
-      # run matches the `tests` job, which has no build, so both backends give
+      # Same cache as `browser-tests-matrix`. Browser runs only: the `feature-N`
+      # runs match the `tests` job, which has no build, so both backends give
       # the empty asset version the suites' Inertia requests send.
       - name: Cache built assets
         if: startsWith(matrix.run, 'browser')
@@ -860,8 +861,20 @@ jobs:
           # "preparation failed" flag, so once a `beforeEach` assertion fails,
           # which against Rust is common, it leaves every later test of the
           # process out of the report, and those count as failing.
-          if [ "$RUN" = feature ]; then
-            set -- --exclude-testsuite=Unit,Browser --parallel --processes=4 --max-batch-size=1
+          if [[ "$RUN" = feature-* ]]; then
+            # The shard is every other test file of the suites it runs: the
+            # directories below must stay those --exclude-testsuite leaves.
+            # Not Pest's --shard: 5.3.7 passes --max-batch-size on to the
+            # --list-tests run it makes, which rejects it. Past 32 KB PHPUnit's
+            # filter regex silently matches nothing (Pest's own limit too).
+            filter=$(find tests/Feature tests/Performance -name '*Test.php' | sort |
+              awk -v n="${RUN#feature-}" 'NR % 2 == n % 2' |
+              sed -e 's|\.php$|::|' -e 's|^tests/|Tests/|' -e 's|/|\\\\|g' | paste -sd'|')
+            if [ -z "$filter" ] || [ "${#filter}" -gt 32768 ]; then
+              echo "::error::The $RUN filter is empty or longer than 32768 characters (${#filter})"
+              exit 1
+            fi
+            set -- --exclude-testsuite=Unit,Browser --parallel --processes=4 --max-batch-size=1 --filter "$filter"
           else
             set -- --testsuite=Browser --ci --shard="${RUN#browser-}/5"
           fi
@@ -957,7 +970,7 @@ jobs:
         # uploaded and shown when the check fails. 2: an input is missing.
         run: |
           missing=()
-          for report in php-junit-{1..4} php-junit-performance php-junit-browser-{1..5} rust-junit-feature rust-junit-browser-{1..5}; do
+          for report in php-junit-{1..4} php-junit-performance php-junit-browser-{1..5} rust-junit-feature-{1,2} rust-junit-browser-{1..5}; do
             [ -s "build/parity/$report.xml" ] || missing+=("build/parity/$report.xml")
           done
           for report in cargo-test-{1..3}; do
