@@ -7,6 +7,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { type DashboardSummary } from '@/types/dashboard';
 import { __ } from '@/utils/i18n';
 import {
@@ -57,6 +58,8 @@ export function DashboardPicker({
         ...dashboards,
     ];
 
+    const isReadOnly = useReadOnly();
+
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -98,7 +101,10 @@ export function DashboardPicker({
                 {canManage && (
                     <>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onSelect={onCreate}>
+                        <DropdownMenuItem
+                            onSelect={onCreate}
+                            disabled={isReadOnly}
+                        >
                             <Plus className="size-4" />
                             <span className="flex-1">
                                 {__('New dashboard')}
@@ -120,7 +126,7 @@ export function DashboardPicker({
                         {/* Nothing to manage without the plan and without dashboards. */}
                         {(canCreate || dashboards.length > 0) && (
                             <DropdownMenuItem
-                                disabled={isLoading}
+                                disabled={isLoading || isReadOnly}
                                 onSelect={onManage}
                             >
                                 <Settings2 className="size-4" />

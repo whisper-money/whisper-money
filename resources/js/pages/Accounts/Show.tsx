@@ -45,6 +45,7 @@ import {
     StatTileTrend,
     StatTileValue,
 } from '@/components/ui/stat-tile';
+import { useReadOnly } from '@/hooks/use-read-only';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
 import { chartRoleColors } from '@/lib/chart-colors';
 import { BreadcrumbItem } from '@/types';
@@ -107,6 +108,7 @@ export default function AccountShow({
     automationRules = [],
     transactions = [],
 }: Props) {
+    const isReadOnly = useReadOnly();
     const [editOpen, setEditOpen] = useState(false);
     const [editTab, setEditTab] = useState<EditAccountTab>('account');
     const [archiveOpen, setArchiveOpen] = useState(false);
@@ -191,12 +193,15 @@ export default function AccountShow({
     const hasLinkedLoan = isRealEstate && !!linkedLoanAccount;
 
     const archiveMenuItem = isArchived ? (
-        <DropdownMenuItem onClick={handleUnarchive}>
+        <DropdownMenuItem onClick={handleUnarchive} disabled={isReadOnly}>
             <ArchiveRestore className="size-4" />
             {__('Unarchive account')}
         </DropdownMenuItem>
     ) : (
-        <DropdownMenuItem onClick={() => setArchiveOpen(true)}>
+        <DropdownMenuItem
+            onClick={() => setArchiveOpen(true)}
+            disabled={isReadOnly}
+        >
             <Archive className="size-4" />
             {__('Archive account')}
         </DropdownMenuItem>
@@ -211,6 +216,7 @@ export default function AccountShow({
         <Button
             variant="outline"
             onClick={handleAddTransaction}
+            disabled={isReadOnly}
             aria-label={__('Add transaction')}
         >
             <AddTransactionLabel />
@@ -299,7 +305,10 @@ export default function AccountShow({
                             />
                         ) : (
                             <MoreOptionsMenu>
-                                <DropdownMenuItem onClick={() => openEdit()}>
+                                <DropdownMenuItem
+                                    onClick={() => openEdit()}
+                                    disabled={isReadOnly}
+                                >
                                     <Pencil className="size-4" />
                                     {__('Edit…')}
                                 </DropdownMenuItem>

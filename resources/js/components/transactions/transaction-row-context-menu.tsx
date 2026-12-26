@@ -5,6 +5,7 @@ import {
     ContextMenuLabel,
     ContextMenuSeparator,
 } from '@/components/ui/context-menu';
+import { useReadOnly } from '@/hooks/use-read-only';
 import {
     getTransactionRowActions,
     type TransactionRowActionHandlers,
@@ -21,6 +22,8 @@ export function TransactionRowContextMenuContent({
     transaction,
     ...handlers
 }: TransactionRowActionHandlers & { transaction: ServerTransaction }) {
+    const isReadOnly = useReadOnly();
+
     return (
         <ContextMenuContent>
             <ContextMenuLabel>{__('Actions')}</ContextMenuLabel>
@@ -31,6 +34,7 @@ export function TransactionRowContextMenuContent({
                         <ContextMenuItem
                             onClick={action.onSelect}
                             variant={action.variant}
+                            disabled={isReadOnly}
                         >
                             <TransactionRowActionContent action={action} />
                         </ContextMenuItem>

@@ -8,6 +8,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useFormatAmount } from '@/hooks/use-format-amount';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { type BalanceActionLabels } from '@/types/account';
 import { __ } from '@/utils/i18n';
 import { ChevronDown, Pencil } from 'lucide-react';
@@ -58,6 +59,8 @@ export function BalanceHeaderActions({
     onEdit,
     archiveMenuItem,
 }: BalanceHeaderActionsProps) {
+    const isReadOnly = useReadOnly();
+
     return (
         <>
             {mortgage ? (
@@ -70,6 +73,7 @@ export function BalanceHeaderActions({
                 <Button
                     variant="outline"
                     className="flex-1 sm:flex-none"
+                    disabled={isReadOnly}
                     onClick={onUpdate}
                 >
                     {labels.update}
@@ -79,11 +83,14 @@ export function BalanceHeaderActions({
                 <DropdownMenuItem onClick={onSeeHistory}>
                     {labels.seeHistory}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={onImportHistory}>
+                <DropdownMenuItem
+                    onClick={onImportHistory}
+                    disabled={isReadOnly}
+                >
                     {labels.importHistory}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onEdit}>
+                <DropdownMenuItem onClick={onEdit} disabled={isReadOnly}>
                     <Pencil className="size-4" />
                     {__('Edit…')}
                 </DropdownMenuItem>
@@ -99,6 +106,7 @@ function UpdateMenu({
     onUpdateMarketValue,
     onUpdateOwedAmount,
 }: MortgageUpdate & { onUpdateMarketValue: () => void }) {
+    const isReadOnly = useReadOnly();
     const { formatAmount } = useFormatAmount();
 
     const nowLine = (amount: number | null | undefined) =>
@@ -111,7 +119,11 @@ function UpdateMenu({
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="flex-1 sm:flex-none">
+                <Button
+                    variant="outline"
+                    className="flex-1 sm:flex-none"
+                    disabled={isReadOnly}
+                >
                     {__('Update')}
                     <ChevronDown className="size-4" />
                 </Button>

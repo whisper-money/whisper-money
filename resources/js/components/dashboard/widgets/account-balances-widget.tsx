@@ -136,22 +136,26 @@ function AccountBalances({ data }: Pick<SystemWidgetProps, 'data'>) {
         [orderedAccounts, isHidden],
     );
 
-    const handleReorder = useCallback((ids: string[]) => {
-        setOrder(ids);
-        // Persist only; keep the deferred netWorthEvolution prop in place by
-        // requesting an unrelated cheap prop so it isn't refetched (skeleton).
-        // `name` is the shared `config('app.name')` string: a constant, so
-        // asking for it costs nothing and touches no user data.
-        router.patch(
-            reorder.url(),
-            { ids },
-            {
-                preserveScroll: true,
-                preserveState: true,
-                only: ['name'],
-            },
-        );
-    }, []);
+    const handleReorder = useCallback(
+        (ids: string[]) => {
+            setOrder(ids);
+            // Persist only; keep the deferred netWorthEvolution prop in place by
+            // requesting an unrelated cheap prop so it isn't refetched (skeleton).
+            // `name` is the shared `config('app.name')` string: a constant, so
+            // asking for it costs nothing and touches no user data.
+            router.patch(
+                reorder.url(),
+                { ids },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['name'],
+                    onNetworkError: () => setOrder(order),
+                },
+            );
+        },
+        [order],
+    );
 
     const handleToggleVisibility = useCallback(
         (id: string, hidden: boolean) => {
@@ -163,6 +167,11 @@ function AccountBalances({ data }: Pick<SystemWidgetProps, 'data'>) {
                     preserveScroll: true,
                     preserveState: true,
                     only: ['name'],
+                    onNetworkError: () =>
+                        setHiddenOverrides((prev) => ({
+                            ...prev,
+                            [id]: !hidden,
+                        })),
                 },
             );
         },

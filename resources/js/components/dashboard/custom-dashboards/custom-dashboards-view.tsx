@@ -19,6 +19,7 @@ import {
     EmptyStateTitle,
 } from '@/components/ui/empty-state';
 import { useLocale } from '@/hooks/use-locale';
+import { useReadOnly } from '@/hooks/use-read-only';
 import {
     useSetupCardCompletedEvent,
     useSetupCardViewedEvent,
@@ -95,6 +96,8 @@ export function CustomDashboardsView({
         auth.user,
     );
 
+    const isReadOnly = useReadOnly();
+
     // Edit mode belongs to one dashboard: opening another one reads it.
     const [editingId, setEditingId] = useState<string | null>(null);
     const [creating, setCreating] = useState(false);
@@ -152,6 +155,7 @@ export function CustomDashboardsView({
                             <Button
                                 variant={isEditing ? 'default' : 'outline'}
                                 size="sm"
+                                disabled={isReadOnly && !isEditing}
                                 onClick={() =>
                                     setEditingId(isEditing ? null : selected.id)
                                 }
