@@ -1,0 +1,1 @@
+{"type":"config","name":"CI wall time on PRs to v1.x","metricName":"wall_s","metricUnit":"s","bestDirection":"lower"}

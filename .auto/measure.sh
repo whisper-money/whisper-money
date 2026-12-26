@@ -17,7 +17,7 @@ else
              $(gh run list -R $REPO --branch autoresearch/ci-time --status queued --json databaseId,headSha --jq "map(select(.headSha!=\"$sha\"))[].databaseId"); do
     gh run cancel -R $REPO "$old" || true
   done
-  git push -q origin HEAD:refs/heads/autoresearch/ci-time
+  git push -q -f origin HEAD:refs/heads/autoresearch/ci-time
   run_id=""
   for _ in $(seq 1 60); do
     run_id=$(gh run list -R $REPO --workflow ci.yml --branch autoresearch/ci-time --event pull_request \
