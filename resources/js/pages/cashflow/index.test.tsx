@@ -42,6 +42,7 @@ vi.mock('@inertiajs/react', () => ({
         </a>
     ),
     usePage: () => ({
+        url: '/cashflow?period=2026-10&period_type=month',
         props: {
             auth: { user: { currency_code: 'EUR' } },
             period: '2026-10',

@@ -37,6 +37,7 @@ import {
     calendarPeriodRange,
     type CashflowPeriodType,
     type CashflowUrlState,
+    cashflowViewFor,
     type DateRange,
     previousRange,
     rangeQuery,
@@ -67,7 +68,7 @@ type CashflowPageProps = CashflowUrlState & {
 };
 
 /** The custom range the page opens on: the URL's, or the calendar period's. */
-function initialCustomRange(props: CashflowPageProps): DateRange {
+function initialCustomRange(props: CashflowUrlState): DateRange {
     if (props.periodType === 'custom' && props.from && props.to) {
         return { from: toLocalDate(props.from), to: toLocalDate(props.to) };
     }
@@ -92,25 +93,26 @@ function blockTransactionsHrefs(period: {
 }
 
 export default function CashflowPage() {
-    const pageProps = usePage<CashflowPageProps>().props;
+    const { props: pageProps, url } = usePage<CashflowPageProps>();
     const { auth, forecastRestOfMonth } = pageProps;
+    const view = cashflowViewFor(url, pageProps);
 
     const [periodType, setPeriodType] = useState<CashflowPeriodType>(
-        pageProps.periodType,
+        view.periodType,
     );
 
     const [currentDate, setCurrentDate] = useState<Date>(() =>
         parsePeriodParam(
-            pageProps.period,
-            pageProps.periodType === 'custom' ? 'month' : pageProps.periodType,
+            view.period,
+            view.periodType === 'custom' ? 'month' : view.periodType,
         ),
     );
     const [customRange, setCustomRange] = useState<DateRange>(() =>
-        initialCustomRange(pageProps),
+        initialCustomRange(view),
     );
-    const [compare, setCompare] = useState(Boolean(pageProps.compare));
+    const [compare, setCompare] = useState(Boolean(view.compare));
     const [isolatedCategoryId, setIsolatedCategoryId] = useState<string | null>(
-        pageProps.compare ? (pageProps.category ?? null) : null,
+        view.compare ? (view.category ?? null) : null,
     );
 
     // Memoized so children (e.g. the Sankey drill-down fetch) don't see a new
@@ -176,7 +178,7 @@ export default function CashflowPage() {
             compare,
             category: isolatedCategoryId,
         },
-        pageProps,
+        view,
     );
 
     const handlePeriodTypeChange = (next: CashflowPeriodType) => {
