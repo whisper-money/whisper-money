@@ -2,6 +2,7 @@ import { __ } from '@/utils/i18n';
 import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { isLeavingPage } from './leave-page';
+import { isRevalidatingCachedPage } from './offline/offline-status';
 import { wasUnattended } from './unattended-requests';
 
 /**
@@ -61,6 +62,12 @@ export function installFailedNavigationToast(): void {
         }
 
         const failedUrl = (event.detail.error as { url?: string }).url;
+
+        // The page on screen came from the offline cache and this was its
+        // refresh: the cached page stays, and the offline banner says so.
+        if (failedUrl !== undefined && isRevalidatingCachedPage(failedUrl)) {
+            return;
+        }
 
         if (failedUrl !== undefined && wasUnattended(failedUrl)) {
             lostBeats++;

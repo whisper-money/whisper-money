@@ -6,6 +6,7 @@ import type {
 } from '@/types/budget';
 import type { Transaction } from '@/types/transaction';
 import Dexie, { type EntityTable } from 'dexie';
+import type { CachedPage } from './offline/page-cache';
 
 export interface SyncMetadata {
     key: string;
@@ -19,6 +20,7 @@ type WhisperMoneyDB = Dexie & {
     budget_labels: EntityTable<BudgetLabel, 'id'>;
     budget_periods: EntityTable<BudgetPeriod, 'id'>;
     sync_metadata: EntityTable<SyncMetadata, 'key'>;
+    inertia_pages: EntityTable<CachedPage, 'key'>;
 };
 
 let dbInstance: WhisperMoneyDB | null = null;
@@ -111,6 +113,18 @@ function initializeDatabase(): WhisperMoneyDB {
             await transaction.table('budget_periods').clear();
             await transaction.table('sync_metadata').clear();
         });
+
+    // Version 12: the offline page cache (lib/offline), complete Inertia pages
+    // of the main views keyed by user, space and URL. Nothing else changes.
+    database.version(12).stores({
+        transactions: 'id, user_id, account_id, updated_at',
+        budgets: 'id, user_id, updated_at',
+        budget_categories: 'id, budget_id, updated_at',
+        budget_labels: 'id, budget_id, updated_at',
+        budget_periods: 'id, budget_id, start_date, updated_at',
+        sync_metadata: 'key',
+        inertia_pages: 'key, user_id, cached_at',
+    });
 
     return database;
 }
