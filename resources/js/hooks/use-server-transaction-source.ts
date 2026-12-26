@@ -236,6 +236,28 @@ export function useServerTransactionSource({
         [filters, navigateWithFilters],
     );
 
+    // Filters set offline never reached the server, nor the URL: ask again once
+    // the connection is back, before the refresh of the page loses them.
+    useEffect(() => {
+        const applyPendingFilters = () => {
+            const isPending =
+                JSON.stringify(clientFiltersToQueryParams(filters)) !==
+                JSON.stringify(
+                    clientFiltersToQueryParams(
+                        serverToClientFilters(appliedFilters),
+                    ),
+                );
+
+            if (isPending) {
+                navigateWithFilters(filters);
+            }
+        };
+
+        window.addEventListener('online', applyPendingFilters);
+
+        return () => window.removeEventListener('online', applyPendingFilters);
+    }, [filters, appliedFilters, navigateWithFilters]);
+
     // Refresh the transaction list from the server (resets accumulated pages),
     // and the summary of what the filters match, which an edit can move.
     const reload = useCallback(() => {

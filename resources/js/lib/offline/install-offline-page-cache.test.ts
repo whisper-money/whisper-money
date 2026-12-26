@@ -296,11 +296,15 @@ describe('installOfflinePageCache', () => {
         /** What Inertia does with a visit of ours. */
         function send({ emit, router }: Awaited<ReturnType<typeof install>>) {
             const options = router.visit.mock.lastCall?.[1];
-            const finish = (cancelled: boolean) => {
+            const finish = (end = {}) => {
                 emit('finish', { visit: { id: 'refresh' } });
-                options.onFinish({ cancelled });
+                options.onFinish({
+                    cancelled: false,
+                    interrupted: false,
+                    ...end,
+                });
             };
-            const cancel = vi.fn(() => finish(true));
+            const cancel = vi.fn(() => finish({ cancelled: true }));
 
             emit('before', { visit: visit('refresh', '/dashboard') });
             options.onCancelToken({ cancel });
@@ -331,7 +335,7 @@ describe('installOfflinePageCache', () => {
             expect(app.router.visit).toHaveBeenCalledOnce();
 
             // A request that dies is not sent again until the next reconnect.
-            send(app).finish(false);
+            send(app).finish();
             expect(app.router.visit).toHaveBeenCalledOnce();
         });
 
@@ -377,6 +381,91 @@ describe('installOfflinePageCache', () => {
 
             field.value = '';
             field.dispatchEvent(new Event('input', { bubbles: true }));
+            await vi.waitFor(() => expect(router.visit).toHaveBeenCalledOnce());
+        });
+
+        it('repeats the request another visit interrupted', async () => {
+            const app = await showCachedDashboard();
+            reconnect();
+            const { finish } = send(app);
+
+            app.emit('before', {
+                visit: visit('save', '/accounts/order', { method: 'patch' }),
+            });
+            finish({ interrupted: true });
+            expect(app.router.visit).toHaveBeenCalledOnce();
+
+            app.emit('finish', { visit: { id: 'save' } });
+            expect(app.router.visit).toHaveBeenCalledTimes(2);
+        });
+
+        it('is not held back by a prefetched click that never finished', async () => {
+            const { emit, router } = await showCachedDashboard();
+            emit('before', { visit: visit('abandoned', '/accounts') });
+
+            reconnect();
+
+            expect(router.visit).toHaveBeenCalledOnce();
+        });
+
+        it('replaces the request in flight when the connection flaps', async () => {
+            const app = await showCachedDashboard();
+            reconnect();
+            const { cancel } = send(app);
+
+            reconnect();
+
+            expect(cancel).toHaveBeenCalledOnce();
+            expect(app.router.visit).toHaveBeenCalledTimes(2);
+        });
+
+        it('still refreshes after a save that kept the page mounted', async () => {
+            const { emit, router } = await showCachedDashboard();
+            const dialog = openDialog();
+            reconnect();
+
+            emit('before', {
+                visit: visit('save', '/dashboard', {
+                    method: 'post',
+                    preserveState: true,
+                }),
+            });
+            emit('success', {
+                page: page('dashboard', '/dashboard'),
+                visitId: 'save',
+            });
+            emit('finish', { visit: { id: 'save' } });
+            dialog.remove();
+
+            await vi.waitFor(() => expect(router.visit).toHaveBeenCalledOnce());
+        });
+
+        it('waits for a save sent through axios as the dialog closed', async () => {
+            const { router } = await showCachedDashboard();
+            const dialog = openDialog();
+            reconnect();
+
+            let respond = () => {};
+            const { default: axios } = await import('axios');
+            const save = axios.patch('/transactions/1', null, {
+                adapter: (config) =>
+                    new Promise((resolve) => {
+                        respond = () =>
+                            resolve({
+                                config,
+                                data: null,
+                                headers: {},
+                                status: 200,
+                                statusText: 'OK',
+                            });
+                    }),
+            });
+            dialog.remove();
+            await settle();
+            expect(router.visit).not.toHaveBeenCalled();
+
+            respond();
+            await save;
             await vi.waitFor(() => expect(router.visit).toHaveBeenCalledOnce());
         });
 

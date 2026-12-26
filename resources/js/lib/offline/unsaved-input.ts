@@ -21,21 +21,22 @@ export function isUserEditing(): boolean {
  * rather than each primitive, so every overlay counts without registering.
  */
 export function watchUserEditing(callback: () => void): () => void {
-    const observer = new MutationObserver(callback);
-    // Later: during `focusout` the next field has no focus yet.
-    const onField = () => window.setTimeout(callback);
+    // Later: during `focusout` the next field has no focus yet, and the save
+    // that closed an overlay is still on its way out.
+    const onChange = () => window.setTimeout(callback);
+    const observer = new MutationObserver(onChange);
 
     observer.observe(document.body, {
         subtree: true,
         childList: true,
         attributeFilter: ['data-state'],
     });
-    document.addEventListener('focusout', onField);
-    document.addEventListener('input', onField);
+    document.addEventListener('focusout', onChange);
+    document.addEventListener('input', onChange);
 
     return () => {
         observer.disconnect();
-        document.removeEventListener('focusout', onField);
-        document.removeEventListener('input', onField);
+        document.removeEventListener('focusout', onChange);
+        document.removeEventListener('input', onChange);
     };
 }

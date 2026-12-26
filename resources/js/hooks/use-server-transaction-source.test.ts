@@ -169,6 +169,27 @@ describe('useServerTransactionSource', () => {
         expect(result.current.queryKey).toBe(1);
     });
 
+    it('asks again for the filters set offline once the connection is back', () => {
+        const { result } = renderSource();
+
+        window.dispatchEvent(new Event('online'));
+        expect(visit).not.toHaveBeenCalled();
+
+        act(() =>
+            result.current.onFiltersChange({
+                ...result.current.filters,
+                aiCategorizedOnly: true,
+            }),
+        );
+        visit.mockClear();
+        act(() => void window.dispatchEvent(new Event('online')));
+
+        expect(visit).toHaveBeenCalledExactlyOnceWith(
+            '/transactions?category_source=ai',
+            expect.objectContaining({ preserveState: true }),
+        );
+    });
+
     it('waits for a pause in typing before searching', () => {
         const { result } = renderSource();
 

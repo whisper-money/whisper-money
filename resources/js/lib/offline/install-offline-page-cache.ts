@@ -1,6 +1,7 @@
 import { logout } from '@/routes';
 import type { Page, PendingVisit } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { db, withDb } from '../dexie-db';
 import { isLeavingPage } from '../leave-page';
 import { wasUnattended } from '../unattended-requests';
@@ -106,6 +107,7 @@ const pageCache = new PageCache(dexieBackend, clearOfflineData);
 
 interface TrackedVisit {
     url: URL;
+    method: PendingVisit['method'];
     async: boolean;
     /** No `only`/`except`: the response carries the whole page. */
     full: boolean;
@@ -154,8 +156,15 @@ interface Refresh {
     stopWatching: () => void;
 }
 
-/** The refresh {@link revalidate} asked for, until it is done. */
+/**
+ * The refresh {@link revalidate} asked for, until it is done or the user leaves
+ * the page. A save meanwhile does not count as one, though it brings fresh
+ * props: Inertia keeps the page mounted, with what it copied into state.
+ */
 let refresh: Refresh | null = null;
+
+/** Writes sent through axios and not answered yet. */
+let axiosSavesInFlight = 0;
 
 /** Set once a deploy's full load has been started, so it starts only once. */
 let reloadingForDeploy = false;
@@ -206,7 +215,6 @@ function markShownFromCache(
 }
 
 function markFresh(page: Page): void {
-    dropRefresh();
     staleProps = new Set();
     cachedOnScreen.delete(pathAndQuery(page.url));
 
@@ -238,8 +246,12 @@ function revalidate({ preserveState = false } = {}): void {
 }
 
 function dropRefresh(): void {
-    refresh?.stopWatching();
+    const dropped = refresh;
+
+    // First: cancelling finishes the visit, which advances the refresh.
     refresh = null;
+    dropped?.stopWatching();
+    dropped?.cancel?.();
 }
 
 function advanceRefresh(): void {
@@ -257,8 +269,13 @@ function advanceRefresh(): void {
         return;
     }
 
-    // Another page visit may be a save: sending ours would abort it.
-    if (current.cancel !== null || isPageVisitInFlight()) {
+    // Ours would abort another page visit, and bring back what a save through
+    // axios is still changing.
+    if (
+        current.cancel !== null ||
+        isPageVisitInFlight() ||
+        axiosSavesInFlight > 0
+    ) {
         return;
     }
 
@@ -269,13 +286,25 @@ function advanceRefresh(): void {
         onCancelToken: ({ cancel }) => {
             current.cancel = cancel;
         },
-        onFinish: ({ cancelled }) => {
+        onFinish: ({ cancelled, interrupted }) => {
             current.cancel = null;
 
-            if (!cancelled && refresh === current) {
+            if (!cancelled && !interrupted && refresh === current) {
                 dropRefresh();
             }
         },
+    });
+}
+
+/**
+ * A click on a prefetched link that fails or is abandoned gets no event at all,
+ * so it would look in flight for good and hold back every refresh.
+ */
+function forgetPageVisits(): void {
+    visits.forEach(({ async, method }, id) => {
+        if (!async && method === 'get') {
+            visits.delete(id);
+        }
     });
 }
 
@@ -289,6 +318,40 @@ function isPageVisitInFlight(): boolean {
  */
 function revalidateFirstPage(page: Page): void {
     revalidate({ preserveState: canFillBeforeMount(page.component) });
+}
+
+function trackAxiosSaves(): void {
+    const count = (
+        config: InternalAxiosRequestConfig | undefined,
+        change: 1 | -1,
+    ) => {
+        if (config !== undefined && config.method !== 'get') {
+            axiosSavesInFlight += change;
+        }
+    };
+    const settle = (config: InternalAxiosRequestConfig | undefined) => {
+        count(config, -1);
+        // Later: the caller first puts the answer on screen.
+        window.setTimeout(advanceRefresh);
+    };
+
+    axios.interceptors.request.use((config) => {
+        count(config, 1);
+
+        return config;
+    });
+    axios.interceptors.response.use(
+        (response) => {
+            settle(response.config);
+
+            return response;
+        },
+        (error) => {
+            settle(error.config);
+
+            return Promise.reject(error);
+        },
+    );
 }
 
 /** The stored copy of a page from this same version of the app. */
@@ -427,11 +490,13 @@ async function revalidateServiceWorkerPage(
 export function installOfflinePageCache(): void {
     const swCachedAt = readServiceWorkerCachedAt();
 
+    trackAxiosSaves();
     window.addEventListener('offline', () => setBrowserOnline(false));
     window.addEventListener('online', () => {
         setBrowserOnline(true);
 
         if (staleProps.size > 0) {
+            forgetPageVisits();
             revalidate();
         }
     });
@@ -449,6 +514,7 @@ export function installOfflinePageCache(): void {
 
         visits.set(visit.id, {
             url: visit.url,
+            method: visit.method,
             async: visit.async,
             full: visit.only.length === 0 && visit.except.length === 0,
             deferred:
@@ -580,7 +646,6 @@ export function installOfflinePageCache(): void {
         }
 
         if (visit.full) {
-            dropRefresh();
             staleProps.delete(BASE_PROPS);
             loadedUrl = page.url;
         }
