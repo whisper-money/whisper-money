@@ -48,8 +48,8 @@ jobs:
 
       # What the last build of v1.x left in cargo's target directory, put
       # in BuildKit's cache mount of Dockerfile.rust: without it, every run compiled all ~400
-      # dependencies from scratch. Only from the same toolchain, manifest and lockfile, so the
-      # directory never piles up what an older build left.
+      # dependencies, and the whole app, from scratch. Only from the same toolchain, manifest and
+      # lockfile, so the directory never piles up what an older build left.
       - name: Key of the cargo cache
         id: cargo-cache
         run: echo "prefix=rust-image-cargo-${{ hashFiles('rust/rust-toolchain.toml', 'rust/Cargo.toml', 'rust/Cargo.lock') }}-" >> "$GITHUB_OUTPUT"
@@ -65,7 +65,7 @@ jobs:
         run: |
           mkdir -p cargo-cache/target
           printf '%s\n' 'FROM busybox:1' \
-            'RUN --mount=type=cache,target=/app/rust/target --mount=type=bind,source=target,target=/restored cp -a /restored/. /app/rust/target/ && du -sh /app/rust/target' \
+            'RUN --mount=type=cache,target=/app/rust/target,sharing=locked --mount=type=bind,source=target,target=/restored cp -a /restored/. /app/rust/target/ && du -sh /app/rust/target' \
             > cargo-cache.Dockerfile
           docker buildx build --progress=plain -f cargo-cache.Dockerfile cargo-cache
           rm -rf cargo-cache
@@ -120,16 +120,18 @@ jobs:
           cache-to: ${{ github.ref == 'refs/heads/v1.x' && 'type=gha,scope=rust' || '' }}
 
       # The target directory only: the registry downloads faster than it restores. Without the app's
-      # own artifacts (its rlib and binary, about 40% of it), which every build makes again. About
-      # 1 GB in the repository's 10 GB, which are full: one entry, replaced on every push, so it
-      # doesn't grow by a copy a push. The image is out by now, so none of this fails the job.
+      # own artifacts (its rlib and binary, about 40% of it), which every build makes again; the
+      # app's incremental state is kept, as it's what saves the time. About 1.1 GB in the
+      # repository's 10 GB, which are full: one entry, replaced on every push, so it doesn't grow
+      # by a copy a push. The image is out by now, so none of this fails the job. Should a build
+      # ever fail on that state, delete the `rust-image-cargo-*` entry and run it again.
       - name: Take the cargo cache out of BuildKit
         id: take-out
         if: env.SAVE_CARGO_CACHE == 'true'
         continue-on-error: true
         run: |
           printf '%s\n' 'FROM busybox:1 AS copy' \
-            'RUN --mount=type=cache,target=/app/rust/target mkdir /out && cd /app/rust && tar -cf - --exclude=target/release/build/whisper-money --exclude=target/release/whisper-money --exclude=target/release/libapp.rlib target | tar -xf - -C /out' \
+            'RUN --mount=type=cache,target=/app/rust/target,sharing=locked mkdir /out && cd /app/rust && tar -cf - --exclude=target/release/build/whisper-money --exclude=target/release/whisper-money --exclude=target/release/libapp.rlib target | tar -xf - -C /out' \
             'FROM scratch' 'COPY --from=copy /out /' > cargo-cache.Dockerfile
           mkdir -p empty
           docker buildx build --progress=plain -f cargo-cache.Dockerfile --output type=local,dest=cargo-cache empty
