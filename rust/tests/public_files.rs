@@ -1,5 +1,5 @@
 //! What nginx does in front of the PHP app and Rust does itself: gzip, and the browser cache of the
-//! files Vite fingerprints (`docker/nginx/nginx.conf`).
+//! files Vite fingerprints (`docker/nginx/nginx.conf`). And the `Cache-Control` Symfony gives the rest.
 
 use laravel::testing::prelude::*;
 
@@ -54,6 +54,8 @@ async fn the_service_worker_gets_the_responses_php_gives_it(app: Application) {
     stale
         .assert_conflict()
         .assert_header("x-inertia-location", "http://localhost/privacy?from=1");
+    // Without it the client doesn't take the 409 for a deploy, and keeps the worker's old pages.
+    assert!(stale.header("x-inertia-version").is_some());
 
     let signed_out = app.get("/api/saved-filters").header("accept", "application/json").await;
     signed_out.assert_unauthorized();
@@ -67,6 +69,10 @@ async fn the_service_worker_gets_the_responses_php_gives_it(app: Application) {
     for response in [stale, signed_out, redirected, page, app.get("/missing").await] {
         response.assert_header("cache-control", "no-cache, private");
     }
+    app.get("/documentation/imports")
+        .await
+        .assert_status(301)
+        .assert_header_missing("cache-control");
 }
 
 /// A name longer than the file system takes isn't there, and the page says so as Laravel's does.

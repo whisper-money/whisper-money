@@ -150,9 +150,9 @@ pub fn configure() -> ApplicationBuilder {
             // PHP's `post_max_size` and nginx's timeout: the framework's defaults are 2 MB and 30 seconds.
             middleware.append(LimitBody::megabytes(8));
             middleware.append(Timeout::after(60.seconds()));
+            middleware.append(default_cache_control);
             // What nginx does in front of the PHP app; in Rust's image nothing sits in front.
             middleware.append(cache_fingerprinted_assets);
-            middleware.append(default_cache_control);
             middleware.append(layer(gzip()));
             middleware.append(reject_unreadable_paths);
             middleware.trust_proxies(config.section::<Proxies>().for_framework());
