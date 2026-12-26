@@ -31,6 +31,12 @@ else
 fi
 
 json=$(gh run view -R $REPO "$run_id" --json createdAt,conclusion,jobs,url)
+# Noise tag: other runs of the repo overlapping this one (they share the 20-job limit).
+window=$(jq -r '[.createdAt, ([.jobs[].completedAt // empty] | max)] | @tsv' <<<"$json")
+read -r t0 t1 <<<"$window"
+overlap=$(gh api "repos/$REPO/actions/runs?per_page=50&created=>$(date -u -d "$t0 - 40 min" +%Y-%m-%dT%H:%M:%SZ)" \
+  --jq "[.workflow_runs[] | select(.id != $run_id and .created_at < \"$t1\" and .updated_at > \"$t0\")] | length")
+echo "METRIC overlap_runs=$overlap"
 echo "url: $(jq -r .url <<<"$json")  conclusion: $(jq -r .conclusion <<<"$json")"
 jq -r '
   # The draft PR title "[do not merge] CI benchmark" fails only the linter step
