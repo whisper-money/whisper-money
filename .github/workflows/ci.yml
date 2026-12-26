@@ -672,7 +672,8 @@ jobs:
           mkdir -p ../build/parity
           chmod +x ../build/rust-tests/*
           report=../build/parity/cargo-test-$SHARD.txt
-          binaries=$(ls ../build/rust-tests | sort | awk -v shard="$SHARD" 'NR % 3 == shard % 3')
+          binaries=$(ls ../build/rust-tests | sort | awk -v shard="$SHARD" -v total="$TOTAL" 'NR % total == shard % total')
+          [ -n "$binaries" ] || { echo "::error::No test binary falls in shard $SHARD"; exit 1; }
           echo "Binaries of shard $SHARD:" $binaries
           status=0
           for name in $binaries; do
@@ -690,6 +691,7 @@ jobs:
           exit "$status"
         env:
           SHARD: ${{ matrix.shard }}
+          TOTAL: ${{ strategy.job-total }}
 
       - name: Upload Rust Test Results
         if: ${{ !cancelled() }}

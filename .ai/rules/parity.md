@@ -49,7 +49,7 @@ enters the baseline. Don't chase vacuous tests into the baseline: port the route
 `rust/README.md`, "The parity check in CI", lists the commands: PHP JUnit, `composer test:rust`
 with `--max-batch-size=1`, `cargo test --features test-hooks`, `parity:schema`, then
 `php artisan parity:score --check`. Set `STRIPE_WEBHOOK_SECRET` to any value or the inventory
-looks stale. Quicker: download a PR run's `parity-junit-*`, `parity-cargo-test` and
+looks stale. Quicker: download a PR run's `parity-junit-*`, `parity-cargo-test-*` (all three shards) and
 `parity-schema-diff` artifacts and pass them to `parity:score` (`--help` lists the inputs).
 
 ## Coverage and gaps are regenerated in CI, never locally
