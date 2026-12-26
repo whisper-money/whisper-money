@@ -6,28 +6,37 @@ const ORIGIN = 'https://app.test';
 
 type Route = 'asset' | 'page' | 'data' | null;
 
-interface ServiceWorkerModule {
-    routeRequest: (request: Request | FakeRequest, origin: string) => Route;
-    insertCachedAtMarker: (html: string, cachedAt: number) => string;
-    isStorablePage: (response: Response) => boolean;
-    isStorableData: (response: Response) => boolean;
-    handlePage: (event: {
-        request: FakeRequest;
-        waitUntil: (promise: Promise<unknown>) => void;
-    }) => Promise<Response>;
-    handleData: (request: FakeRequest) => Promise<Response>;
-    CURRENT_CACHES: string[];
-}
-
 interface FakeRequest {
     method: string;
     url: string;
     mode: string;
     destination: string;
+    cache: string;
     headers: Headers;
 }
 
-/** Evaluates public/sw.js as plain script and hands back its functions. */
+interface FakeEvent {
+    request: FakeRequest;
+    waitUntil: (promise: Promise<unknown>) => void;
+    /** Waits for every background write the handler scheduled. */
+    settle: () => Promise<void>;
+}
+
+interface ServiceWorkerModule {
+    routeRequest: (request: FakeRequest, origin: string) => Route;
+    insertCachedAtMarker: (html: string, cachedAt: number) => string;
+    isStorablePage: (response: Response) => boolean;
+    handleAsset: (event: FakeEvent) => Promise<Response>;
+    handlePage: (event: FakeEvent) => Promise<Response>;
+    handleData: (event: FakeEvent) => Promise<Response>;
+    deleteOldCaches: () => Promise<void>;
+    CURRENT_CACHES: string[];
+    ASSETS_CACHE: string;
+    PAGES_CACHE: string;
+    DATA_CACHE: string;
+}
+
+/** Evaluates public/sw.js as a plain script and hands back its functions. */
 function loadServiceWorker(): ServiceWorkerModule {
     const source = readFileSync(
         resolve(__dirname, '../../public/sw.js'),
@@ -35,7 +44,7 @@ function loadServiceWorker(): ServiceWorkerModule {
     );
 
     return new Function(
-        `${source}\nreturn { routeRequest, insertCachedAtMarker, isStorablePage, isStorableData, handlePage, handleData, CURRENT_CACHES };`,
+        `${source}\nreturn { routeRequest, insertCachedAtMarker, isStorablePage, handleAsset, handlePage, handleData, deleteOldCaches, CURRENT_CACHES, ASSETS_CACHE, PAGES_CACHE, DATA_CACHE };`,
     )() as ServiceWorkerModule;
 }
 
@@ -49,14 +58,33 @@ function fakeRequest(
         method: 'GET',
         mode: 'cors',
         destination: '',
+        cache: 'default',
         ...overrides,
         url: path.startsWith('http') ? path : `${ORIGIN}${path}`,
         headers: new Headers(overrides.headers ?? {}),
     };
 }
 
-function navigation(path: string): FakeRequest {
-    return fakeRequest(path, { mode: 'navigate', destination: 'document' });
+function navigation(path: string, cache = 'default'): FakeRequest {
+    return fakeRequest(path, {
+        mode: 'navigate',
+        destination: 'document',
+        cache,
+    });
+}
+
+function fakeEvent(request: FakeRequest): FakeEvent {
+    const pending: Promise<unknown>[] = [];
+
+    return {
+        request,
+        waitUntil: (promise) => pending.push(promise),
+        settle: async () => {
+            while (pending.length > 0) {
+                await pending.shift();
+            }
+        },
+    };
 }
 
 function htmlResponse(body: string, init: ResponseInit = {}): Response {
@@ -67,10 +95,28 @@ function htmlResponse(body: string, init: ResponseInit = {}): Response {
     });
 }
 
+function jsonResponse(body: unknown, status = 200): Response {
+    return new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+    });
+}
+
+function loginRedirect(): Response {
+    const response = new Response(null, { status: 200 });
+    Object.defineProperty(response, 'type', { value: 'opaqueredirect' });
+    Object.defineProperty(response, 'status', { value: 0 });
+    Object.defineProperty(response, 'clone', { value: () => response });
+
+    return response;
+}
+
+type Stores = Map<string, Map<string, Response>>;
+
 /** A Cache API stand-in keyed on the URL, enough for the worker's calls. */
-function installFakeCaches(): Map<string, Map<string, Response>> {
-    const stores = new Map<string, Map<string, Response>>();
-    const keyOf = (request: string | FakeRequest) =>
+function installFakeCaches(options: { failWrites?: boolean } = {}): Stores {
+    const stores: Stores = new Map();
+    const keyOf = (request: string | { url: string }) =>
         typeof request === 'string' ? request : request.url;
     const open = (name: string) => {
         if (!stores.has(name)) {
@@ -83,9 +129,16 @@ function installFakeCaches(): Map<string, Map<string, Response>> {
             match: async (request: string | FakeRequest) =>
                 store.get(keyOf(request))?.clone(),
             put: async (request: string | FakeRequest, response: Response) => {
+                if (options.failWrites) {
+                    throw new DOMException(
+                        'Quota exceeded',
+                        'QuotaExceededError',
+                    );
+                }
+
                 store.set(keyOf(request), response);
             },
-            delete: async (request: string | FakeRequest) =>
+            delete: async (request: string | { url: string }) =>
                 store.delete(keyOf(request)),
             keys: async () => [...store.keys()].map((url) => ({ url })),
         };
@@ -94,13 +147,26 @@ function installFakeCaches(): Map<string, Map<string, Response>> {
     vi.stubGlobal('caches', {
         open: async (name: string) => open(name),
         match: async (
-            request: FakeRequest,
+            request: string | FakeRequest,
             { cacheName }: { cacheName: string },
         ) => open(cacheName).match(request),
+        keys: async () => [...stores.keys()],
+        delete: async (name: string) => stores.delete(name),
     });
 
     return stores;
 }
+
+function stubFetch(
+    implementation: () => Promise<Response>,
+): ReturnType<typeof vi.fn> {
+    const fetchMock = vi.fn(implementation);
+    vi.stubGlobal('fetch', fetchMock);
+
+    return fetchMock;
+}
+
+const offline = () => Promise.reject(new TypeError('Failed to fetch'));
 
 describe('service worker', () => {
     let sw: ServiceWorkerModule;
@@ -234,124 +300,204 @@ describe('service worker', () => {
         );
     });
 
+    it('deletes the old whisper-money-v1 cache on activate', async () => {
+        const stores = installFakeCaches();
+        stores.set('whisper-money-v1', new Map());
+        stores.set(sw.ASSETS_CACHE, new Map());
+
+        await sw.deleteOldCaches();
+
+        expect([...stores.keys()]).toEqual([sw.ASSETS_CACHE]);
+    });
+
     describe('handlePage', () => {
         it('stores a fresh page, then serves it from the cache with the marker', async () => {
             installFakeCaches();
-            vi.stubGlobal(
-                'fetch',
-                vi.fn(async () => htmlResponse('<html><head></head>v1</html>')),
-            );
-            const waitUntil = vi.fn();
+            stubFetch(async () => htmlResponse('<html><head></head>v1</html>'));
 
-            const first = await sw.handlePage({
-                request: navigation('/dashboard'),
-                waitUntil,
-            });
-            expect(await first.text()).toBe('<html><head></head>v1</html>');
-
-            const second = await sw.handlePage({
-                request: navigation('/dashboard'),
-                waitUntil,
-            });
-            expect(await second.text()).toMatch(
-                /^<html><head><meta name="wm-sw-cached-at" content="\d+"><\/head>v1<\/html>$/,
+            const first = fakeEvent(navigation('/dashboard'));
+            expect(await (await sw.handlePage(first)).text()).toBe(
+                '<html><head></head>v1</html>',
             );
-            expect(second.headers.has('x-wm-cached-at')).toBe(false);
-            expect(waitUntil).toHaveBeenCalledOnce();
+            await first.settle();
+
+            const second = fakeEvent(navigation('/dashboard'));
+            const served = await sw.handlePage(second);
+            expect(await served.text()).toMatch(
+                /^<html><head><meta name="wm-sw-cached-at" content="\d{13}"><\/head>v1<\/html>$/,
+            );
+            expect(served.headers.has('x-wm-cached-at')).toBe(false);
         });
 
-        it('forgets the cached page when the refresh redirects to the login', async () => {
-            const stores = installFakeCaches();
-            const fetchMock = vi.fn(async () =>
+        it('serves the cached page offline', async () => {
+            installFakeCaches();
+            const fetchMock = stubFetch(async () =>
                 htmlResponse('<html><head></head></html>'),
             );
-            vi.stubGlobal('fetch', fetchMock);
-            await sw.handlePage({
-                request: navigation('/dashboard'),
-                waitUntil: () => {},
-            });
+            const first = fakeEvent(navigation('/accounts'));
+            await sw.handlePage(first);
+            await first.settle();
 
-            const redirect = new Response(null, { status: 200 });
-            Object.defineProperty(redirect, 'type', {
-                value: 'opaqueredirect',
-            });
-            Object.defineProperty(redirect, 'status', { value: 0 });
-            fetchMock.mockResolvedValueOnce(redirect);
-            const refreshes: Promise<unknown>[] = [];
-            await sw.handlePage({
-                request: navigation('/dashboard'),
-                waitUntil: (promise) => refreshes.push(promise),
-            });
-            await Promise.all(refreshes);
+            fetchMock.mockImplementation(offline);
+            const second = fakeEvent(navigation('/accounts'));
+            const served = await sw.handlePage(second);
+            await second.settle();
 
-            expect([...stores.get('wm-pages-v2')!.keys()]).toEqual([]);
+            expect(await served.text()).toContain('wm-sw-cached-at');
+        });
+
+        it('goes to the network first on a reload, falling back offline', async () => {
+            installFakeCaches();
+            const fetchMock = stubFetch(async () =>
+                htmlResponse('<html><head></head>v1</html>'),
+            );
+            const first = fakeEvent(navigation('/dashboard'));
+            await sw.handlePage(first);
+            await first.settle();
+
+            fetchMock.mockImplementation(async () =>
+                htmlResponse('<html><head></head>v2</html>'),
+            );
+            const reload = fakeEvent(navigation('/dashboard', 'no-cache'));
+            expect(await (await sw.handlePage(reload)).text()).toBe(
+                '<html><head></head>v2</html>',
+            );
+
+            fetchMock.mockImplementation(offline);
+            const offlineReload = fakeEvent(navigation('/dashboard', 'reload'));
+            expect(await (await sw.handlePage(offlineReload)).text()).toContain(
+                'wm-sw-cached-at',
+            );
+        });
+
+        it('purges every cached page and JSON when the session is gone', async () => {
+            const stores = installFakeCaches();
+            const fetchMock = stubFetch(async () =>
+                htmlResponse('<html><head></head></html>'),
+            );
+            const first = fakeEvent(navigation('/dashboard'));
+            await sw.handlePage(first);
+            await first.settle();
+
+            fetchMock.mockImplementation(async () => loginRedirect());
+            const second = fakeEvent(navigation('/dashboard'));
+            await sw.handlePage(second);
+            await second.settle();
+
+            expect(stores.has(sw.PAGES_CACHE)).toBe(false);
+            expect(stores.has(sw.DATA_CACHE)).toBe(false);
         });
 
         it('does not store dev server pages', async () => {
             const stores = installFakeCaches();
-            vi.stubGlobal(
-                'fetch',
-                vi.fn(async () =>
-                    htmlResponse(
-                        '<html><head><script src="http://localhost:5173/@vite/client"></script></head></html>',
-                    ),
+            stubFetch(async () =>
+                htmlResponse(
+                    '<html><head><script src="http://localhost:5173/@vite/client"></script></head></html>',
                 ),
             );
 
-            await sw.handlePage({
-                request: navigation('/dashboard'),
-                waitUntil: () => {},
+            const event = fakeEvent(navigation('/dashboard'));
+            await sw.handlePage(event);
+            await event.settle();
+
+            expect(stores.get(sw.PAGES_CACHE)?.size ?? 0).toBe(0);
+        });
+
+        it('still answers when the cache cannot be written', async () => {
+            installFakeCaches({ failWrites: true });
+            stubFetch(async () => htmlResponse('<html><head></head></html>'));
+
+            const event = fakeEvent(navigation('/dashboard'));
+            const response = await sw.handlePage(event);
+            await event.settle();
+
+            expect(response.status).toBe(200);
+        });
+    });
+
+    describe('handleAsset', () => {
+        it('serves a stored asset without the network', async () => {
+            installFakeCaches();
+            const fetchMock = stubFetch(
+                async () => new Response('console.log(1)'),
+            );
+            const request = fakeRequest('/build/assets/app-Ab12.js', {
+                destination: 'script',
             });
 
-            expect(stores.get('wm-pages-v2')!.size).toBe(0);
+            const first = fakeEvent(request);
+            await sw.handleAsset(first);
+            await first.settle();
+            fetchMock.mockImplementation(offline);
+
+            expect(
+                await (await sw.handleAsset(fakeEvent(request))).text(),
+            ).toBe('console.log(1)');
         });
     });
 
     describe('handleData', () => {
         it('falls back to the last good JSON when the network fails', async () => {
             installFakeCaches();
-            const fetchMock = vi.fn(
-                async () =>
-                    new Response('{"total":42}', {
-                        headers: { 'Content-Type': 'application/json' },
-                    }),
+            const fetchMock = stubFetch(async () =>
+                jsonResponse({ total: 42 }),
             );
-            vi.stubGlobal('fetch', fetchMock);
             const request = fakeRequest('/dashboards/abc/widgets/data');
 
-            await sw.handleData(request);
-            fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+            const first = fakeEvent(request);
+            await sw.handleData(first);
+            await first.settle();
+            fetchMock.mockImplementation(offline);
 
-            expect(await (await sw.handleData(request)).json()).toEqual({
-                total: 42,
-            });
+            expect(
+                await (await sw.handleData(fakeEvent(request))).json(),
+            ).toEqual({ total: 42 });
+        });
+
+        it('returns fresh JSON when the cache cannot be written', async () => {
+            installFakeCaches({ failWrites: true });
+            stubFetch(async () => jsonResponse({ total: 7 }));
+
+            const event = fakeEvent(fakeRequest('/api/transactions'));
+            const response = await sw.handleData(event);
+            await event.settle();
+
+            expect(await response.json()).toEqual({ total: 7 });
         });
 
         it('does not store non-JSON or failed responses', async () => {
             const stores = installFakeCaches();
-            vi.stubGlobal(
-                'fetch',
-                vi.fn(async () =>
-                    htmlResponse('<html></html>', { status: 500 }),
-                ),
+            stubFetch(async () =>
+                htmlResponse('<html></html>', { status: 500 }),
             );
 
-            await sw.handleData(fakeRequest('/api/transactions'));
+            const event = fakeEvent(fakeRequest('/api/transactions'));
+            await sw.handleData(event);
+            await event.settle();
 
-            expect(stores.get('wm-data-v2')?.size ?? 0).toBe(0);
+            expect(stores.get(sw.DATA_CACHE)?.size ?? 0).toBe(0);
+        });
+
+        it('purges cached data on a 401', async () => {
+            const stores = installFakeCaches();
+            stores.set(sw.DATA_CACHE, new Map([['x', jsonResponse({})]]));
+            stubFetch(async () =>
+                jsonResponse({ message: 'Unauthenticated.' }, 401),
+            );
+
+            const event = fakeEvent(fakeRequest('/api/transactions'));
+            await sw.handleData(event);
+            await event.settle();
+
+            expect(stores.has(sw.DATA_CACHE)).toBe(false);
         });
 
         it('fails offline when nothing was cached', async () => {
             installFakeCaches();
-            vi.stubGlobal(
-                'fetch',
-                vi.fn(async () => {
-                    throw new TypeError('Failed to fetch');
-                }),
-            );
+            stubFetch(offline);
 
             await expect(
-                sw.handleData(fakeRequest('/api/transactions')),
+                sw.handleData(fakeEvent(fakeRequest('/api/transactions'))),
             ).rejects.toThrow('Failed to fetch');
         });
     });

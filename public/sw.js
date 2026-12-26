@@ -20,7 +20,10 @@ const PAGES_CACHE = `wm-pages-${CACHE_VERSION}`;
 const DATA_CACHE = `wm-data-${CACHE_VERSION}`;
 const CURRENT_CACHES = [ASSETS_CACHE, PAGES_CACHE, DATA_CACHE];
 
-const MAX_ASSET_ENTRIES = 200;
+// One build is ~280 files; keep room for a few deploys. Eviction is by first
+// download (FIFO), so an unchanged chunk may be refetched after many deploys.
+const MAX_ASSET_ENTRIES = 1000;
+const MAX_PAGE_ENTRIES = 50;
 const MAX_DATA_ENTRIES = 200;
 const CACHED_AT_HEADER = 'x-wm-cached-at';
 
@@ -93,6 +96,11 @@ function isMainViewPath(pathname) {
 
 /** @param {string} pathname */
 function isExcludedDataPath(pathname) {
+    // Job-status polls: an old "still running" answer offline would mislead.
+    if (pathname.endsWith('/status')) {
+        return true;
+    }
+
     return EXCLUDED_DATA_PREFIXES.some(
         (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
     );
@@ -100,16 +108,12 @@ function isExcludedDataPath(pathname) {
 
 /** @param {Response} response */
 function isStorable(response) {
-    return (
-        response.status === 200 &&
-        !response.redirected &&
-        !/no-store/i.test(response.headers.get('Cache-Control') || '')
-    );
+    return response.status === 200 && !response.redirected;
 }
 
 /**
  * A page worth keeping: a real 200 HTML view, never a login page reached
- * through a redirect, an error, or a dev page served by the Vite dev server.
+ * through a redirect or an error.
  *
  * @param {Response} response
  */
@@ -126,6 +130,31 @@ function isStorableData(response) {
         isStorable(response) &&
         (response.headers.get('Content-Type') || '').includes('json')
     );
+}
+
+/**
+ * The session is gone (a redirect to the login, or 401/419): whatever is cached
+ * belongs to someone who is no longer signed in here.
+ *
+ * @param {Response} response
+ */
+function isSignedOut(response) {
+    return (
+        response.type === 'opaqueredirect' ||
+        response.redirected ||
+        response.status === 401 ||
+        response.status === 419
+    );
+}
+
+/**
+ * A reload (F5, location.reload() from session-expiry or crash recovery) must
+ * reach the server; only fall back to the cache when it can't.
+ *
+ * @param {Request} request
+ */
+function isReload(request) {
+    return request.cache === 'reload' || request.cache === 'no-cache';
 }
 
 /**
@@ -146,21 +175,16 @@ function isDevServerPage(html) {
     return html.includes('/@vite/client');
 }
 
-/**
- * Deletes the oldest entries (cache.keys() keeps insertion order) above the cap.
- *
- * @param {Cache} cache
- * @param {number} maxEntries
- */
-async function pruneCache(cache, maxEntries) {
-    const keys = await cache.keys();
-    const overflow = keys.slice(0, Math.max(0, keys.length - maxEntries));
-
-    await Promise.all(overflow.map((request) => cache.delete(request)));
+/** Drops every cached page and JSON response. */
+async function purgeUserCaches() {
+    await Promise.all([caches.delete(PAGES_CACHE), caches.delete(DATA_CACHE)]);
 }
 
 /**
- * @param {Request} request
+ * Stores a response and drops the oldest entries (cache.keys() keeps insertion
+ * order) above the cap.
+ *
+ * @param {Request | string} request
  * @param {Response} response
  * @param {string} cacheName
  * @param {number} maxEntries
@@ -168,15 +192,45 @@ async function pruneCache(cache, maxEntries) {
 async function storeAndPrune(request, response, cacheName, maxEntries) {
     const cache = await caches.open(cacheName);
 
-    // Re-inserting moves the entry to the end, so pruning drops the least recent.
-    await cache.delete(request);
     await cache.put(request, response);
-    await pruneCache(cache, maxEntries);
+
+    const keys = await cache.keys();
+    const overflow = keys.slice(0, Math.max(0, keys.length - maxEntries));
+
+    await Promise.all(overflow.map((key) => cache.delete(key)));
 }
 
-/** @param {Request} request */
-async function handleAsset(request) {
-    const cached = await caches.match(request, { cacheName: ASSETS_CACHE });
+/**
+ * Runs a cache write after the response is sent; a full or blocked storage
+ * never fails a request that the network answered.
+ *
+ * @param {FetchEvent} event
+ * @param {() => Promise<unknown>} write
+ */
+function inBackground(event, write) {
+    event.waitUntil(
+        Promise.resolve()
+            .then(write)
+            .catch(() => {}),
+    );
+}
+
+/**
+ * @param {string} cacheName
+ * @param {Request | string} request
+ */
+async function matchCached(cacheName, request) {
+    try {
+        return await caches.match(request, { cacheName });
+    } catch {
+        return undefined;
+    }
+}
+
+/** @param {FetchEvent} event */
+async function handleAsset(event) {
+    const { request } = event;
+    const cached = await matchCached(ASSETS_CACHE, request);
 
     if (cached) {
         return cached;
@@ -185,11 +239,9 @@ async function handleAsset(request) {
     const response = await fetch(request);
 
     if (isStorable(response)) {
-        await storeAndPrune(
-            request,
-            response.clone(),
-            ASSETS_CACHE,
-            MAX_ASSET_ENTRIES,
+        const copy = response.clone();
+        inBackground(event, () =>
+            storeAndPrune(request, copy, ASSETS_CACHE, MAX_ASSET_ENTRIES),
         );
     }
 
@@ -197,57 +249,55 @@ async function handleAsset(request) {
 }
 
 /**
- * Fetches a main view and, when it is a good page, stores it stamped with the
- * time it was cached. A redirect or an auth error drops the stored copy, so a
- * logged-out user is never shown the last account's page again.
+ * Keeps a good page, stamped with the time it was cached. A signed-out answer
+ * purges every cached page and JSON response; a dev server page drops the
+ * stored copy so a built page never shadows `composer run dev`.
  *
- * @param {Request} request
+ * @param {string} url
+ * @param {Response} response
  */
-async function fetchAndStorePage(request) {
-    const response = await fetch(request);
-    const cache = await caches.open(PAGES_CACHE);
+async function storePage(url, response) {
+    if (isSignedOut(response)) {
+        await purgeUserCaches();
+
+        return;
+    }
 
     if (!isStorablePage(response)) {
-        if (
-            response.type === 'opaqueredirect' ||
-            response.redirected ||
-            [401, 403, 404, 419].includes(response.status)
-        ) {
-            await cache.delete(request.url);
-        }
-
-        return response;
+        return;
     }
 
-    const html = await response.clone().text();
+    const html = await response.text();
 
-    if (!isDevServerPage(html)) {
-        const headers = new Headers(response.headers);
-        headers.set(CACHED_AT_HEADER, String(Date.now()));
-        await cache.put(
-            request.url,
-            new Response(html, { status: 200, headers }),
-        );
+    if (isDevServerPage(html)) {
+        await (await caches.open(PAGES_CACHE)).delete(url);
+
+        return;
     }
+
+    const headers = new Headers(response.headers);
+    headers.set(CACHED_AT_HEADER, String(Date.now()));
+    await storeAndPrune(
+        url,
+        new Response(html, { status: 200, headers }),
+        PAGES_CACHE,
+        MAX_PAGE_ENTRIES,
+    );
+}
+
+/** @param {FetchEvent} event */
+async function fetchAndStorePage(event) {
+    const response = await fetch(event.request);
+    const copy = response.clone();
+
+    inBackground(event, () => storePage(event.request.url, copy));
 
     return response;
 }
 
-/**
- * @param {FetchEvent} event
- */
-async function handlePage(event) {
-    const { request } = event;
-    const cache = await caches.open(PAGES_CACHE);
-    const cached = await cache.match(request.url);
-
-    if (!cached) {
-        return fetchAndStorePage(request);
-    }
-
-    event.waitUntil(fetchAndStorePage(request).catch(() => {}));
-
-    const cachedAt = Number(cached.headers.get(CACHED_AT_HEADER)) || Date.now();
+/** @param {Response} cached */
+async function withCachedAtMarker(cached) {
+    const cachedAt = Number(cached.headers.get(CACHED_AT_HEADER)) || 0;
     const headers = new Headers(cached.headers);
     headers.delete(CACHED_AT_HEADER);
 
@@ -257,23 +307,37 @@ async function handlePage(event) {
     });
 }
 
-/** @param {Request} request */
-async function handleData(request) {
-    try {
-        const response = await fetch(request);
+/** @param {FetchEvent} event */
+async function handlePage(event) {
+    const { request } = event;
+    const cached = await matchCached(PAGES_CACHE, request.url);
 
-        if (isStorableData(response)) {
-            await storeAndPrune(
-                request,
-                response.clone(),
-                DATA_CACHE,
-                MAX_DATA_ENTRIES,
-            );
+    if (!cached) {
+        return fetchAndStorePage(event);
+    }
+
+    if (isReload(request)) {
+        try {
+            return await fetchAndStorePage(event);
+        } catch {
+            return withCachedAtMarker(cached);
         }
+    }
 
-        return response;
+    inBackground(event, () => fetchAndStorePage(event));
+
+    return withCachedAtMarker(cached);
+}
+
+/** @param {FetchEvent} event */
+async function handleData(event) {
+    const { request } = event;
+    let response;
+
+    try {
+        response = await fetch(request);
     } catch (error) {
-        const cached = await caches.match(request, { cacheName: DATA_CACHE });
+        const cached = await matchCached(DATA_CACHE, request);
 
         if (cached) {
             return cached;
@@ -281,13 +345,35 @@ async function handleData(request) {
 
         throw error;
     }
+
+    if (isSignedOut(response)) {
+        inBackground(event, purgeUserCaches);
+    } else if (isStorableData(response)) {
+        const copy = response.clone();
+        inBackground(event, () =>
+            storeAndPrune(request, copy, DATA_CACHE, MAX_DATA_ENTRIES),
+        );
+    }
+
+    return response;
 }
 
 const HANDLERS = {
-    asset: (event) => handleAsset(event.request),
-    page: (event) => handlePage(event),
-    data: (event) => handleData(event.request),
+    asset: handleAsset,
+    page: handlePage,
+    data: handleData,
 };
+
+/** Deletes every cache this version doesn't use, 'whisper-money-v1' included. */
+async function deleteOldCaches() {
+    const cacheNames = await caches.keys();
+
+    await Promise.all(
+        cacheNames
+            .filter((name) => !CURRENT_CACHES.includes(name))
+            .map((name) => caches.delete(name)),
+    );
+}
 
 if (
     typeof ServiceWorkerGlobalScope !== 'undefined' &&
@@ -298,18 +384,7 @@ if (
     });
 
     self.addEventListener('activate', (event) => {
-        event.waitUntil(
-            caches
-                .keys()
-                .then((cacheNames) =>
-                    Promise.all(
-                        cacheNames
-                            .filter((name) => !CURRENT_CACHES.includes(name))
-                            .map((name) => caches.delete(name)),
-                    ),
-                )
-                .then(() => self.clients.claim()),
-        );
+        event.waitUntil(deleteOldCaches().then(() => self.clients.claim()));
     });
 
     self.addEventListener('fetch', (event) => {
