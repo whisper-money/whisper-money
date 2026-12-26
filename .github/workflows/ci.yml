@@ -527,8 +527,7 @@ jobs:
         run: cargo clippy --all-targets --features test-hooks -- -D warnings
 
   # `cargo test` of the app as it ships (no test hooks), next to the lints of
-  # `rust` instead of after them. The test binaries run all at once, as in
-  # `rust-tests`: one after the other they took 5.5 minutes, the longest 2.
+  # `rust` instead of after them.
   rust-shipped-tests:
     runs-on: ubuntu-24.04
     needs: changes
@@ -550,8 +549,6 @@ jobs:
       CARGO_INCREMENTAL: 0
       # A quarter faster to build. Panics still print their file and line; backtraces don't.
       CARGO_PROFILE_DEV_DEBUG: none
-      # As rust/.cargo/config.toml, which only cargo reads: the binaries below start without it.
-      RUST_MIN_STACK: 8388608
       # Each test copies this database (testing_<N>) and loads
       # rust/database/schema/mysql-schema.sql into it with the mysql client.
       DB_HOST: 127.0.0.1
@@ -566,33 +563,14 @@ jobs:
       - name: Setup Rust
         uses: ./.github/actions/setup-rust
 
-      - name: Build Tests
-        run: |
-          cargo test --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/build.json"
-          jq -r 'select(.reason == "compiler-artifact" and .profile.test and .executable) | [.target.name, .executable] | @tsv' "$RUNNER_TEMP/build.json" > "$RUNNER_TEMP/tests.tsv"
-          cat "$RUNNER_TEMP/tests.tsv"
-
       - name: Tests
-        run: |
-          declare -A suites
-          while IFS=$'\t' read -r name executable; do
-            "$executable" --test-threads 2 > "$RUNNER_TEMP/$name.txt" 2>&1 &
-            suites[$name]=$!
-          done < "$RUNNER_TEMP/tests.tsv"
-          status=0
-          for name in "${!suites[@]}"; do
-            wait "${suites[$name]}" || status=$?
-            echo "::group::$name"; cat "$RUNNER_TEMP/$name.txt"; echo "::endgroup::"
-            grep -q '^test result:' "$RUNNER_TEMP/$name.txt" || { echo "::error::$name crashed before its results"; status=1; }
-          done
-          exit "$status"
+        run: cargo test
 
-      - name: Doc Tests
-        run: cargo test --doc
-
-  # The one build with the test hooks, for every job that needs it: the server
-  # (`parity-rust`, `parity-schema`) and the test binaries (`rust-tests`).
-  # Those jobs start from its artifacts and never compile.
+  # The builds with the test hooks, for every job that needs them: the server
+  # here (`parity-rust`, `parity-schema`), the test binaries in
+  # `rust-build-tests` (`rust-tests`). Those jobs start from their artifacts and
+  # never compile. Two jobs, so the eight that need only the server start
+  # without waiting for the test binaries.
   rust-build:
     needs: changes
     if: github.event_name == 'pull_request' || needs.changes.outputs.rust == 'true'
@@ -613,16 +591,10 @@ jobs:
       - name: Setup Rust
         uses: ./.github/actions/setup-rust
 
-      - name: Build Server and Tests
-        # Each test binary is uploaded under its target's name: `app` (the unit
-        # tests) and one per suite of rust/tests/suites/.
+      - name: Build Server
         run: |
-          cargo test --features test-hooks --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/build.json"
           cargo build --features test-hooks
-          mkdir "$RUNNER_TEMP/tests"
-          jq -r 'select(.reason == "compiler-artifact" and .profile.test and .executable) | [.target.name, .executable] | @tsv' "$RUNNER_TEMP/build.json" |
-            while IFS=$'\t' read -r name executable; do cp "$executable" "$RUNNER_TEMP/tests/$name"; done
-          ls -lh "$RUNNER_TEMP/tests" target/debug/whisper-money
+          ls -lh target/debug/whisper-money
 
       - name: Upload Server
         uses: actions/upload-artifact@v4
@@ -630,6 +602,36 @@ jobs:
           name: parity-rust-server
           path: rust/target/debug/whisper-money
           retention-days: 1
+
+  rust-build-tests:
+    needs: changes
+    if: github.event_name == 'pull_request' || needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: rust
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: 0
+      # A quarter faster to build. Panics still print their file and line; backtraces don't.
+      CARGO_PROFILE_DEV_DEBUG: none
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: ./.github/actions/setup-rust
+
+      - name: Build Tests
+        # Each test binary is uploaded under its target's name: `app` (the unit
+        # tests) and one per suite of rust/tests/suites/.
+        run: |
+          cargo test --features test-hooks --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/build.json"
+          mkdir "$RUNNER_TEMP/tests"
+          jq -r 'select(.reason == "compiler-artifact" and .profile.test and .executable) | [.target.name, .executable] | @tsv' "$RUNNER_TEMP/build.json" |
+            while IFS=$'\t' read -r name executable; do cp "$executable" "$RUNNER_TEMP/tests/$name"; done
+          ls -lh "$RUNNER_TEMP/tests"
 
       - name: Upload Test Binaries
         uses: actions/upload-artifact@v4
@@ -647,7 +649,7 @@ jobs:
   # after the other. A shard takes every third binary by name and runs them one
   # after the other with libtest's default threads, as `cargo test` does.
   rust-tests:
-    needs: rust-build
+    needs: rust-build-tests
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
