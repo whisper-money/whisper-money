@@ -1,0 +1,279 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { CachedPage } from './page-cache';
+
+const USER = { id: 'user-1', current_space_id: 'space-1' };
+const SHARED = ['errors', 'flash', 'auth'];
+
+type Listener = (event: { detail: Record<string, unknown> }) => void;
+
+function page(component: string, url: string, props = {}, extra = {}) {
+    return {
+        component,
+        url,
+        version: 'v1',
+        flash: {},
+        rescuedProps: [],
+        sharedProps: SHARED,
+        props: { errors: {}, flash: {}, auth: { user: USER }, ...props },
+        ...extra,
+    };
+}
+
+const DEFERRED = { deferredProps: { default: ['netWorth'] } };
+
+function visit(id: string, url: string, overrides = {}) {
+    return {
+        id,
+        url: new URL(url, window.location.origin),
+        method: 'get',
+        async: false,
+        prefetch: false,
+        preserveState: false,
+        only: [],
+        except: [],
+        component: null,
+        pageProps: null,
+        ...overrides,
+    } as Record<string, unknown>;
+}
+
+async function install() {
+    vi.resetModules();
+
+    const listeners: Record<string, Listener> = {};
+    const rows = new Map<string, CachedPage>();
+    const router = {
+        on: (name: string, callback: Listener) => {
+            listeners[name] = callback;
+
+            return () => delete listeners[name];
+        },
+        replace: vi.fn(),
+        visit: vi.fn(),
+    };
+    const table = {
+        where: () => ({
+            equals: (userId: string) => ({
+                toArray: async () =>
+                    [...rows.values()].filter((row) => row.user_id === userId),
+            }),
+            notEqual: (userId: string) => ({
+                count: async () =>
+                    [...rows.values()].filter((row) => row.user_id !== userId)
+                        .length,
+            }),
+        }),
+        count: async () => rows.size,
+        put: async (row: CachedPage) => void rows.set(row.key, row),
+        bulkDelete: async (keys: string[]) =>
+            keys.forEach((key) => rows.delete(key)),
+        clear: async () => rows.clear(),
+    };
+
+    vi.doMock('@inertiajs/react', () => ({ router }));
+    vi.doMock('@/routes', () => ({ logout: { url: () => '/logout' } }));
+    vi.doMock('../dexie-db', () => ({
+        db: { inertia_pages: table },
+        withDb: (operation: () => Promise<unknown>) => operation(),
+    }));
+
+    const { installOfflinePageCache } =
+        await import('./install-offline-page-cache');
+    const status = await import('./offline-status');
+
+    installOfflinePageCache();
+
+    const emit = (name: string, detail: Record<string, unknown>) =>
+        listeners[name]?.({ detail });
+
+    return { emit, rows, router, status };
+}
+
+/** The dashboard seen once, complete: its deferred group landed. */
+async function seedDashboard(
+    emit: Awaited<ReturnType<typeof install>>['emit'],
+) {
+    emit('navigate', {
+        page: page('dashboard', '/dashboard', {}, DEFERRED),
+        type: 'initial',
+    });
+    await vi.waitFor(() => Promise.resolve());
+    emit('before', {
+        visit: visit('deferred-1', '/dashboard', {
+            async: true,
+            preserveState: true,
+            only: ['netWorth'],
+            deferredProps: true,
+        }),
+    });
+    emit('success', {
+        page: page('dashboard', '/dashboard', { netWorth: [1] }, DEFERRED),
+        visitId: 'deferred-1',
+    });
+}
+
+describe('installOfflinePageCache', () => {
+    afterEach(() => {
+        vi.doUnmock('@inertiajs/react');
+        vi.doUnmock('@/routes');
+        vi.doUnmock('../dexie-db');
+        document.head.innerHTML = '';
+    });
+
+    it('stores a main view once its deferred props arrive, without session props', async () => {
+        const { emit, rows } = await install();
+
+        await seedDashboard(emit);
+
+        await vi.waitFor(() => expect(rows.size).toBe(1));
+        expect([...rows.values()][0]).toMatchObject({
+            key: 'user-1:space-1:/dashboard',
+            props: { netWorth: [1] },
+        });
+        expect([...rows.values()][0].props).not.toHaveProperty('auth');
+    });
+
+    it('renders the cached page, then reports fresh once every prop is', async () => {
+        const { emit, status } = await install();
+
+        await seedDashboard(emit);
+        emit('navigate', {
+            page: page('cashflow/index', '/cashflow'),
+            type: 'visit',
+        });
+
+        const dashboardVisit = visit('visit-1', '/dashboard');
+        emit('before', { visit: dashboardVisit });
+
+        expect(dashboardVisit.component).toBe('dashboard');
+        expect(
+            (dashboardVisit.pageProps as (c: object) => object)({
+                auth: { user: USER, fresh: true },
+            }),
+        ).toMatchObject({ netWorth: [1], auth: { fresh: true } });
+
+        const cachedPage = page('dashboard', '/dashboard', { netWorth: [1] });
+        emit('navigate', {
+            page: cachedPage,
+            type: 'visit',
+            visitId: 'visit-1',
+        });
+        expect(status.getOfflineStatus().cachedAt).not.toBeNull();
+
+        // The fresh response lacks the deferred prop: filled from the cache.
+        const fresh = page('dashboard', '/dashboard', {}, DEFERRED);
+        emit('beforeUpdate', { page: fresh });
+        expect(fresh.props).toMatchObject({ netWorth: [1] });
+        emit('success', { page: fresh, visitId: 'visit-1' });
+        expect(status.getOfflineStatus().cachedAt).not.toBeNull();
+
+        emit('before', {
+            visit: visit('deferred-2', '/dashboard', {
+                async: true,
+                preserveState: true,
+                only: ['netWorth'],
+                deferredProps: true,
+            }),
+        });
+        emit('success', {
+            page: page('dashboard', '/dashboard', { netWorth: [2] }, DEFERRED),
+            visitId: 'deferred-2',
+        });
+        expect(status.getOfflineStatus().cachedAt).toBeNull();
+    });
+
+    it('keeps the cached page and its age when the refresh dies offline', async () => {
+        const { emit, status } = await install();
+
+        await seedDashboard(emit);
+        emit('navigate', {
+            page: page('cashflow/index', '/cashflow'),
+            type: 'visit',
+        });
+        emit('before', { visit: visit('visit-1', '/dashboard') });
+        emit('navigate', {
+            page: page('dashboard', '/dashboard', { netWorth: [1] }),
+            type: 'visit',
+            visitId: 'visit-1',
+        });
+        emit('networkError', {
+            error: { url: `${window.location.origin}/dashboard` },
+        });
+        emit('finish', { visit: { id: 'visit-1' } });
+
+        expect(status.getOfflineStatus()).toMatchObject({ isOnline: false });
+        expect(status.getOfflineStatus().cachedAt).not.toBeNull();
+        expect(status.isRevalidatingCachedPage('/dashboard')).toBe(true);
+    });
+
+    it('ignores the success of an async request for a page already left', async () => {
+        const { emit, status } = await install();
+
+        await seedDashboard(emit);
+        emit('navigate', {
+            page: page('Accounts/Index', '/accounts'),
+            type: 'visit',
+        });
+        emit('before', {
+            visit: visit('reload-1', '/accounts', {
+                async: true,
+                preserveState: true,
+            }),
+        });
+        emit('before', { visit: visit('visit-1', '/dashboard') });
+        emit('navigate', {
+            page: page('dashboard', '/dashboard', { netWorth: [1] }),
+            type: 'visit',
+            visitId: 'visit-1',
+        });
+        emit('success', {
+            page: page('dashboard', '/dashboard', { netWorth: [1] }),
+            visitId: 'reload-1',
+        });
+
+        expect(status.getOfflineStatus().cachedAt).not.toBeNull();
+    });
+
+    it('wipes the pages and the service worker caches on logout', async () => {
+        const deleted: string[] = [];
+        vi.stubGlobal('caches', {
+            keys: async () => ['wm-shell-v1', 'wm-assets', 'other'],
+            delete: async (name: string) => void deleted.push(name),
+        });
+        const { emit, rows } = await install();
+
+        await seedDashboard(emit);
+        await vi.waitFor(() => expect(rows.size).toBe(1));
+        emit('before', {
+            visit: visit('logout', '/logout', { method: 'post' }),
+        });
+
+        await vi.waitFor(() => expect(rows.size).toBe(0));
+        expect(deleted).toEqual(['wm-shell-v1', 'wm-assets']);
+        vi.unstubAllGlobals();
+    });
+
+    it('swaps in the stored page for HTML the service worker served, then refreshes', async () => {
+        const first = await install();
+        await seedDashboard(first.emit);
+        await vi.waitFor(() => expect(first.rows.size).toBe(1));
+        const stored = [...first.rows.values()];
+
+        document.head.innerHTML = '<meta name="wm-sw-cached-at" content="5">';
+        const { emit, rows, router, status } = await install();
+        stored.forEach((row) => rows.set(row.key, row));
+
+        emit('navigate', {
+            page: page('dashboard', '/dashboard', {}, DEFERRED),
+            type: 'initial',
+        });
+        expect(status.getOfflineStatus().cachedAt).toBe(5);
+
+        await vi.waitFor(() => expect(router.visit).toHaveBeenCalled());
+        const { props } = router.replace.mock.calls[0][0];
+        expect(props({ auth: { user: USER } })).toMatchObject({
+            netWorth: [1],
+            auth: { user: USER },
+        });
+    });
+});

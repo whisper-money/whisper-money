@@ -1,4 +1,4 @@
-import type { Page, PendingVisit } from '@inertiajs/core';
+import type { Page, PageProps, PendingVisit } from '@inertiajs/core';
 import { pathAndQuery } from './offline-status';
 
 /**
@@ -14,19 +14,50 @@ const CACHED_COMPONENTS = new Set([
     'Accounts/Show',
 ]);
 
-/** How many pages one user keeps; the oldest go first. */
+/**
+ * Rendered from the cache only while the browser is offline. The fresh
+ * response after a cached render keeps the component mounted (Inertia forces
+ * preserveState), and the transactions table copies its rows into state at
+ * mount (use-server-transaction-source), so online it would keep the cached
+ * rows over the fresh ones. Offline there is no fresh response to lose.
+ */
+const OFFLINE_ONLY_COMPONENTS = new Set(['transactions/index']);
+
+/**
+ * How many pages one user keeps. The newest page of each main view always
+ * stays, so a run of filtered URLs cannot push the dashboard out.
+ */
 export const PAGE_CACHE_LIMIT = 30;
 
 /**
+ * Shared props about the session rather than the page's data: never stored,
+ * always taken from the live page when an entry renders, so a cached page
+ * cannot bring back another language, plan or feature set. Not every shared
+ * prop: some share a name with a page prop (Accounts/Index has its own
+ * `accounts`), and those belong to the page.
+ */
+export const SESSION_PROPS = [
+    'auth',
+    'errors',
+    'flash',
+    'features',
+    'locale',
+    'translations',
+    'currencies',
+    'formatLocales',
+];
+
+/**
  * An Inertia page as it was last seen complete: deferred props included, so an
- * offline dashboard renders its data rather than its skeletons.
+ * offline dashboard renders its data rather than its skeletons. Without the
+ * {@link SESSION_PROPS}.
  */
 export interface CachedPage {
     /** `user:space:path?query`, see {@link pageCacheKey}. */
     key: string;
     user_id: string;
     component: string;
-    props: Page['props'];
+    props: PageProps;
     url: string;
     version: string | null;
     cached_at: number;
@@ -57,6 +88,10 @@ export function pageCacheKey(
     url: string | URL,
 ): string {
     return `${owner.userId}:${owner.spaceId ?? '-'}:${pathAndQuery(url)}`;
+}
+
+function pathname(url: string): string {
+    return new URL(url, window.location.origin).pathname;
 }
 
 function getPath(source: unknown, path: string): unknown {
@@ -160,14 +195,9 @@ export function cachedPageForVisit(
     visit: PendingVisit,
     currentPage: Page | null,
     cache: PageCache,
+    browserOnline: boolean,
 ): CachedPage | null {
     if (currentPage === null || !isPlainPageVisit(visit)) {
-        return null;
-    }
-
-    const owner = pageOwner(currentPage);
-
-    if (owner.userId === null || owner.userId !== cache.owner) {
         return null;
     }
 
@@ -175,9 +205,7 @@ export function cachedPageForVisit(
         return null;
     }
 
-    const entry = cache.get(
-        pageCacheKey({ ...owner, userId: owner.userId }, visit.url),
-    );
+    const entry = cache.entryFor(currentPage, visit.url);
 
     if (entry === undefined) {
         return null;
@@ -189,22 +217,52 @@ export function cachedPageForVisit(
         return null;
     }
 
+    if (browserOnline && OFFLINE_ONLY_COMPONENTS.has(entry.component)) {
+        return null;
+    }
+
     return entry;
 }
 
+/**
+ * The entry to keep for a page, under the URL it was loaded from: a page can
+ * rewrite its own URL on mount (cashflow adds its default period), and the
+ * links people click still ask for the original one.
+ */
 export function storedPage(
     page: Page,
     userId: string,
+    loadedUrl: string,
     cachedAt: number,
 ): CachedPage {
+    const session = new Set(SESSION_PROPS);
+
     return {
-        key: pageCacheKey({ ...pageOwner(page), userId }, page.url),
+        key: pageCacheKey({ ...pageOwner(page), userId }, loadedUrl),
         user_id: userId,
         component: page.component,
-        props: page.props,
-        url: page.url,
+        props: Object.fromEntries(
+            Object.entries(page.props).filter(([key]) => !session.has(key)),
+        ),
+        url: loadedUrl,
         version: page.version,
         cached_at: cachedAt,
+    };
+}
+
+/** The cached props with the live page's session props on top. */
+export function withLiveSessionProps(
+    cached: PageProps,
+    live: PageProps,
+): PageProps {
+    return {
+        ...structuredClone(cached),
+        ...Object.fromEntries(
+            SESSION_PROPS.filter((key) => key in live).map((key) => [
+                key,
+                live[key],
+            ]),
+        ),
     };
 }
 
@@ -220,7 +278,7 @@ export function fillDeferredPropsFromShownPage(
 ): string[] {
     if (
         response.component !== shown.component ||
-        pathAndQuery(response.url) !== pathAndQuery(shown.url)
+        pathname(response.url) !== pathname(shown.url)
     ) {
         return [];
     }
@@ -246,6 +304,30 @@ export interface PageCacheBackend {
     /** Whether anything is stored for someone other than `userId` (anyone, for null). */
     hasEntriesNotOwnedBy(userId: string | null): Promise<boolean>;
     clear(): Promise<void>;
+}
+
+/** The keys over the limit: oldest first, never the newest of a component. */
+function keysToEvict(entries: CachedPage[]): string[] {
+    const newestFirst = [...entries].sort((a, b) => b.cached_at - a.cached_at);
+    const components = new Set<string>();
+    const kept = new Set<string>();
+
+    newestFirst.forEach((entry) => {
+        if (!components.has(entry.component)) {
+            components.add(entry.component);
+            kept.add(entry.key);
+        }
+    });
+
+    newestFirst.forEach((entry) => {
+        if (kept.size < PAGE_CACHE_LIMIT) {
+            kept.add(entry.key);
+        }
+    });
+
+    return newestFirst
+        .filter((entry) => !kept.has(entry.key))
+        .map((entry) => entry.key);
 }
 
 /**
@@ -303,8 +385,20 @@ export class PageCache {
         return this.activation;
     }
 
-    get(key: string): CachedPage | undefined {
-        return this.entries.get(key);
+    /**
+     * The entry for `url` as seen from `page`: same user and space. Never one
+     * of another user, whatever is on disk.
+     */
+    entryFor(page: Page, url: string | URL): CachedPage | undefined {
+        const owner = pageOwner(page);
+
+        if (owner.userId === null || owner.userId !== this.owner) {
+            return undefined;
+        }
+
+        return this.entries.get(
+            pageCacheKey({ ...owner, userId: owner.userId }, url),
+        );
     }
 
     async put(entry: CachedPage): Promise<void> {
@@ -314,10 +408,7 @@ export class PageCache {
 
         this.entries.set(entry.key, entry);
 
-        const evicted = [...this.entries.values()]
-            .sort((a, b) => b.cached_at - a.cached_at)
-            .slice(PAGE_CACHE_LIMIT)
-            .map((stale) => stale.key);
+        const evicted = keysToEvict([...this.entries.values()]);
 
         evicted.forEach((key) => this.entries.delete(key));
 

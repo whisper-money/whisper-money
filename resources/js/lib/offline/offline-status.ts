@@ -19,8 +19,8 @@ export interface OfflineStatus {
 let browserOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
 let requestFailed = false;
 let cachedAt: number | null = null;
-/** Path and query of the cached page on screen. */
-let cachedUrl: string | null = null;
+/** Path of the cached page on screen. */
+let cachedPath: string | null = null;
 let snapshot: OfflineStatus = { isOnline: browserOnline, cachedAt };
 
 const listeners = new Set<() => void>();
@@ -64,20 +64,27 @@ export function pathAndQuery(url: string | URL): string {
 }
 
 export function showingCachedPage(url: string, at: number): void {
-    cachedUrl = pathAndQuery(url);
+    cachedPath = new URL(url, window.location.origin).pathname;
     cachedAt = at;
     publish();
 }
 
 export function showingFreshPage(): void {
-    cachedUrl = null;
+    cachedPath = null;
     cachedAt = null;
     publish();
 }
 
-/** Whether a request for `url` is the revalidation of the cached page on screen. */
+/**
+ * Whether a request for `url` is for the cached page on screen: its refresh,
+ * or a deferred group or filter of it. By path, since a page may rewrite its
+ * query on mount (cashflow's default period).
+ */
 export function isRevalidatingCachedPage(url: string): boolean {
-    return cachedUrl !== null && cachedUrl === pathAndQuery(url);
+    return (
+        cachedPath !== null &&
+        cachedPath === new URL(url, window.location.origin).pathname
+    );
 }
 
 export function setBrowserOnline(online: boolean): void {
@@ -93,14 +100,4 @@ export function setBrowserOnline(online: boolean): void {
 export function setRequestFailed(failed: boolean): void {
     requestFailed = failed;
     publish();
-}
-
-/** Test helper: back to a fresh, online state. */
-export function resetOfflineStatus(): void {
-    browserOnline = true;
-    requestFailed = false;
-    cachedAt = null;
-    cachedUrl = null;
-    snapshot = { isOnline: true, cachedAt: null };
-    listeners.clear();
 }

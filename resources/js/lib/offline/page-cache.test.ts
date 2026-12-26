@@ -8,6 +8,7 @@ import {
     pageCacheKey,
     shouldStorePage,
     storedPage,
+    withLiveSessionProps,
     type CachedPage,
     type PageCacheBackend,
 } from './page-cache';
@@ -73,7 +74,7 @@ class MemoryBackend implements PageCacheBackend {
 }
 
 function entryFor(page: Page, cachedAt = 1_000): CachedPage {
-    return storedPage(page, ALICE, cachedAt);
+    return storedPage(page, ALICE, page.url, cachedAt);
 }
 
 describe('pageCacheKey', () => {
@@ -168,6 +169,20 @@ describe('fillDeferredPropsFromShownPage', () => {
         });
     });
 
+    it('still fills when the page rewrote its query on mount', () => {
+        const response = makePage({
+            url: '/dashboard',
+            deferredProps: { charts: ['netWorth'] },
+        });
+
+        expect(
+            fillDeferredPropsFromShownPage(
+                response,
+                makePage({ url: '/dashboard?period=month' }, { netWorth: [1] }),
+            ),
+        ).toEqual(['netWorth']);
+    });
+
     it('leaves a response for another page alone', () => {
         const response = makePage({
             url: '/cashflow',
@@ -201,7 +216,7 @@ describe('PageCache', () => {
 
         await cache.activate(ALICE);
 
-        expect(cache.get(entry.key)).toEqual(entry);
+        expect(cache.entryFor(makePage(), '/dashboard')).toEqual(entry);
         expect(onForeignEntries).not.toHaveBeenCalled();
     });
 
@@ -212,7 +227,7 @@ describe('PageCache', () => {
 
         expect(onForeignEntries).toHaveBeenCalledOnce();
         expect(backend.rows.size).toBe(0);
-        expect(cache.get(entryFor(makePage()).key)).toBeUndefined();
+        expect(cache.entryFor(makePage(), '/dashboard')).toBeUndefined();
     });
 
     it('wipes everything for a guest when anything is stored', async () => {
@@ -240,9 +255,51 @@ describe('PageCache', () => {
         }
 
         expect(backend.rows.size).toBe(PAGE_CACHE_LIMIT);
+        expect(cache.entryFor(makePage(), '/accounts/0')).toBeUndefined();
+    });
+
+    it('never evicts the newest page of a main view', async () => {
+        await cache.activate(ALICE);
+        await cache.put(
+            entryFor(
+                makePage({ component: 'Accounts/Index', url: '/accounts' }),
+                0,
+            ),
+        );
+
+        for (let index = 1; index <= PAGE_CACHE_LIMIT; index++) {
+            await cache.put(
+                entryFor(makePage({ url: `/transactions?q=${index}` }), index),
+            );
+        }
+
+        expect(cache.entryFor(makePage(), '/accounts')).toBeDefined();
+        expect(cache.entryFor(makePage(), '/transactions?q=1')).toBeUndefined();
+    });
+});
+
+describe('storedPage', () => {
+    it('leaves the session props out and keys by the URL it was loaded from', () => {
+        const page = makePage(
+            { url: '/cashflow?period=2026-12', component: 'cashflow/index' },
+            { summary: 1, translations: { Hi: 'Hola' }, accounts: ['own'] },
+        );
+
+        const entry = storedPage(page, ALICE, '/cashflow', 5);
+
+        expect(entry.key).toBe(`${ALICE}:space-1:/cashflow`);
+        expect(entry.url).toBe('/cashflow');
+        // `accounts` is shared too, but here it is the page's own prop.
+        expect(entry.props).toEqual({ summary: 1, accounts: ['own'] });
+    });
+
+    it('renders an entry with the live session props on top', () => {
         expect(
-            cache.get(entryFor(makePage({ url: '/accounts/0' })).key),
-        ).toBeUndefined();
+            withLiveSessionProps(
+                { summary: 1, accounts: ['cached'] },
+                { auth: { user: 'live' }, accounts: ['live shared'] },
+            ),
+        ).toEqual({ summary: 1, accounts: ['cached'], auth: { user: 'live' } });
     });
 });
 
@@ -260,7 +317,7 @@ describe('cachedPageForVisit', () => {
 
     it('renders the cached page for a plain visit to it', () => {
         expect(
-            cachedPageForVisit(makeVisit('/dashboard'), current, cache),
+            cachedPageForVisit(makeVisit('/dashboard'), current, cache, true),
         ).toMatchObject({ component: 'dashboard', url: '/dashboard' });
     });
 
@@ -279,6 +336,7 @@ describe('cachedPageForVisit', () => {
                 makeVisit('/dashboard', overrides as Partial<PendingVisit>),
                 current,
                 cache,
+                true,
             ),
         ).toBeNull();
     });
@@ -289,6 +347,7 @@ describe('cachedPageForVisit', () => {
                 makeVisit('/dashboard'),
                 makePage({ component: 'dashboard', url: '/dashboard' }),
                 cache,
+                true,
             ),
         ).toBeNull();
     });
@@ -299,6 +358,7 @@ describe('cachedPageForVisit', () => {
                 makeVisit('/dashboard?period=year'),
                 current,
                 cache,
+                true,
             ),
         ).toBeNull();
         expect(
@@ -313,6 +373,7 @@ describe('cachedPageForVisit', () => {
                     },
                 ),
                 cache,
+                true,
             ),
         ).toBeNull();
     });
@@ -321,9 +382,37 @@ describe('cachedPageForVisit', () => {
         const deployed = makePage({ url: '/cashflow', version: 'v2' });
 
         expect(
-            cachedPageForVisit(makeVisit('/dashboard'), deployed, cache),
+            cachedPageForVisit(makeVisit('/dashboard'), deployed, cache, true),
         ).toBeNull();
         await vi.waitFor(() => expect(backend.rows.size).toBe(0));
+    });
+
+    it('renders the transactions page only while offline', async () => {
+        await cache.put(
+            entryFor(
+                makePage({
+                    component: 'transactions/index',
+                    url: '/transactions',
+                }),
+            ),
+        );
+
+        expect(
+            cachedPageForVisit(
+                makeVisit('/transactions'),
+                current,
+                cache,
+                true,
+            ),
+        ).toBeNull();
+        expect(
+            cachedPageForVisit(
+                makeVisit('/transactions'),
+                current,
+                cache,
+                false,
+            ),
+        ).toMatchObject({ component: 'transactions/index' });
     });
 
     it('never renders a page for another user', () => {
@@ -339,6 +428,7 @@ describe('cachedPageForVisit', () => {
                     },
                 ),
                 cache,
+                true,
             ),
         ).toBeNull();
     });
