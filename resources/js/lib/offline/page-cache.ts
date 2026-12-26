@@ -24,6 +24,25 @@ const CACHED_COMPONENTS = new Set([
 const OFFLINE_ONLY_COMPONENTS = new Set(['transactions/index']);
 
 /**
+ * Views that draw everything from their props. The others copy some into state
+ * at mount (cashflow its period, forecast its month, transactions its rows), so
+ * fresh props only reach them through a remount. Check a view for that before
+ * adding it here; if it also draws without a request of its own, add its path
+ * to FILLED_VIEW_PATHS in public/sw.js.
+ */
+const PROP_DRIVEN_COMPONENTS = new Set([
+    'dashboard',
+    'Accounts/Index',
+    'Accounts/Show',
+]);
+
+const DISMISSIBLE_PROPS = new Set([
+    'setupChecklist',
+    'monthlySummary',
+    'aiConnectorNotice',
+]);
+
+/**
  * How many pages one user keeps. The newest page of each main view always
  * stays, so a run of filtered URLs cannot push the dashboard out.
  */
@@ -250,6 +269,67 @@ export function storedPage(
     };
 }
 
+/**
+ * Whether the stored copy may complete the page before React mounts it, and the
+ * fresh response then update it in place.
+ */
+export function canFillBeforeMount(component: string): boolean {
+    return PROP_DRIVEN_COMPONENTS.has(component);
+}
+
+/**
+ * Whether the copy's deferred props still describe a page that came with newer
+ * props of its own. An account the copy has never heard of would read as a
+ * balance of 0, and a new widget as an empty dashboard: skeletons are better.
+ * Always so when the page is cached HTML older than the copy, which then
+ * replaces all of it.
+ */
+export function describesSameData(
+    entry: CachedPage,
+    page: Page,
+    htmlCachedAt: number | null,
+): boolean {
+    if (htmlCachedAt !== null && entry.cached_at >= htmlCachedAt) {
+        return true;
+    }
+
+    const outline = (props: PageProps) =>
+        JSON.stringify([
+            props.selectedDashboard ?? null,
+            props.firstDashboardState ?? null,
+            Array.isArray(props.accounts)
+                ? props.accounts.map(({ id }: { id: string }) => id).sort()
+                : null,
+        ]);
+
+    return outline(entry.props) === outline(page.props);
+}
+
+/**
+ * The entry's props without the notices a user can dismiss: dismissing one does
+ * not touch the copy, so it would come back for a moment on the next load.
+ */
+export function withoutDismissibleNotices(props: PageProps): PageProps {
+    return Object.fromEntries(
+        Object.entries(props).filter(([key]) => !DISMISSIBLE_PROPS.has(key)),
+    );
+}
+
+/**
+ * The props of a page the service worker answered with its cached HTML,
+ * completed from the stored copy: all of it when that copy is newer than the
+ * HTML, otherwise only what the HTML lacks (the deferred props).
+ */
+export function completeCachedHtmlProps(
+    entry: CachedPage,
+    props: PageProps,
+    htmlCachedAt: number,
+): PageProps {
+    return entry.cached_at >= htmlCachedAt
+        ? { ...props, ...withLiveSessionProps(entry.props, props) }
+        : { ...structuredClone(entry.props), ...props };
+}
+
 /** The cached props with the live page's session props on top. */
 export function withLiveSessionProps(
     cached: PageProps,
@@ -274,7 +354,7 @@ export function withLiveSessionProps(
  */
 export function fillDeferredPropsFromShownPage(
     response: Page,
-    shown: Page,
+    shown: Pick<Page, 'component' | 'url' | 'props'>,
 ): string[] {
     if (
         response.component !== shown.component ||
