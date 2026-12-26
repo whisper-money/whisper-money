@@ -1,5 +1,5 @@
 //! What nginx does in front of the PHP app and Rust does itself: gzip, and the browser cache of the
-//! files Vite fingerprints (`docker/nginx/nginx.conf`).
+//! files Vite fingerprints (`docker/nginx/nginx.conf`). And the `Cache-Control` Symfony gives the rest.
 
 use laravel::testing::prelude::*;
 
@@ -34,6 +34,45 @@ async fn pages_and_files_are_gzipped_for_the_clients_that_take_it(app: Applicati
             .assert_ok()
             .assert_header_missing("content-encoding");
     }
+}
+
+/// What `public/sw.js` relies on: its own file is checked again on each visit, and the pages and
+/// data it stores, or drops, come with PHP's statuses and `Cache-Control`.
+#[laravel::test]
+async fn the_service_worker_gets_the_responses_php_gives_it(app: Application) {
+    app.get("/sw.js")
+        .await
+        .assert_ok()
+        .assert_header_missing("cache-control")
+        .assert_header_contains("content-type", "javascript");
+
+    let stale = app
+        .get("/privacy?from=1")
+        .header("x-inertia", "true")
+        .header("x-inertia-version", "an-older-build")
+        .await;
+    stale
+        .assert_conflict()
+        .assert_header("x-inertia-location", "http://localhost/privacy?from=1");
+    // Without it the client doesn't take the 409 for a deploy, and keeps the worker's old pages.
+    assert!(stale.header("x-inertia-version").is_some());
+
+    let signed_out = app.get("/api/saved-filters").header("accept", "application/json").await;
+    signed_out.assert_unauthorized();
+
+    let redirected = app.get("/dashboard").await;
+    redirected.assert_status(302);
+
+    let page = app.get("/privacy").await;
+    page.assert_ok();
+
+    for response in [stale, signed_out, redirected, page, app.get("/missing").await] {
+        response.assert_header("cache-control", "no-cache, private");
+    }
+    app.get("/documentation/imports")
+        .await
+        .assert_status(301)
+        .assert_header_missing("cache-control");
 }
 
 /// A name longer than the file system takes isn't there, and the page says so as Laravel's does.

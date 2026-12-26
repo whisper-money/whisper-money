@@ -67,6 +67,20 @@ describe('installFailedNavigationToast', () => {
         });
     });
 
+    it('stays quiet when the refresh of a cached page on screen fails', async () => {
+        const { listeners } = await freshModules();
+        const status = await import('./offline/offline-status');
+
+        status.showingCachedPage('https://whisper.money/dashboard', 1);
+        listeners.networkError?.(failure('https://whisper.money/dashboard'));
+
+        expect(toastError).not.toHaveBeenCalled();
+
+        listeners.networkError?.(failure('https://whisper.money/settings'));
+
+        expect(toastError).toHaveBeenCalledOnce();
+    });
+
     it('tells the user when a navigation they asked for died on the network', async () => {
         const { listeners } = await freshModules();
 

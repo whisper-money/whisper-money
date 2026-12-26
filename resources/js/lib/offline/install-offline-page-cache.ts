@@ -1,0 +1,459 @@
+import { logout } from '@/routes';
+import type { Page, PendingVisit } from '@inertiajs/core';
+import { router } from '@inertiajs/react';
+import { db, withDb } from '../dexie-db';
+import { isLeavingPage } from '../leave-page';
+import { wasUnattended } from '../unattended-requests';
+import {
+    pathAndQuery,
+    setBrowserOnline,
+    setRequestFailed,
+    showingCachedPage,
+    showingFreshPage,
+} from './offline-status';
+import {
+    cachedPageForVisit,
+    fillDeferredPropsFromShownPage,
+    PageCache,
+    pageOwner,
+    shouldStorePage,
+    storedPage,
+    withLiveSessionProps,
+    type PageCacheBackend,
+} from './page-cache';
+
+/**
+ * Inserted by the service worker (public/sw.js) right after `<head>` when it
+ * answers a navigation from its cache: when that HTML was cached, epoch ms.
+ */
+const SW_CACHED_AT_META = 'wm-sw-cached-at';
+
+/** Every Cache API cache the service worker creates starts with this. */
+const SW_CACHE_PREFIX = 'wm-';
+
+/** The service worker's cache of HTML pages (`wm-pages-<version>`). */
+const SW_PAGES_CACHE_PREFIX = 'wm-pages-';
+
+/** Marks the page's own (non-deferred) props as stale in {@link staleProps}. */
+const BASE_PROPS = '*';
+
+const dexieBackend: PageCacheBackend = {
+    loadForUser: (userId) =>
+        withDb(
+            () => db.inertia_pages.where('user_id').equals(userId).toArray(),
+            [],
+        ),
+    put: (entry) =>
+        withDb(async () => {
+            await db.inertia_pages.put(entry);
+        }, undefined),
+    remove: (keys) =>
+        withDb(() => db.inertia_pages.bulkDelete(keys), undefined),
+    hasEntriesNotOwnedBy: (userId) =>
+        withDb(async () => {
+            const count =
+                userId === null
+                    ? await db.inertia_pages.count()
+                    : await db.inertia_pages
+                          .where('user_id')
+                          .notEqual(userId)
+                          .count();
+
+            return count > 0;
+        }, false),
+    clear: () => withDb(() => db.inertia_pages.clear(), undefined),
+};
+
+async function deleteServiceWorkerCaches(prefix: string): Promise<void> {
+    try {
+        if (typeof caches === 'undefined') {
+            return;
+        }
+
+        const names = await caches.keys();
+
+        await Promise.all(
+            names
+                .filter((name) => name.startsWith(prefix))
+                .map((name) => caches.delete(name)),
+        );
+    } catch {
+        // Nothing cached is better than a crash: the next login starts clean.
+    }
+}
+
+/**
+ * Forgets every page kept for offline use, ours and the service worker's.
+ * Runs on logout and whenever pages of another user are found.
+ */
+export async function clearOfflineData(): Promise<void> {
+    await Promise.all([
+        pageCache.clear(),
+        deleteServiceWorkerCaches(SW_CACHE_PREFIX),
+    ]);
+}
+
+const pageCache = new PageCache(dexieBackend, clearOfflineData);
+
+interface TrackedVisit {
+    url: URL;
+    async: boolean;
+    /** No `only`/`except`: the response carries the whole page. */
+    full: boolean;
+    /** Inertia's own request for a group of deferred props. */
+    deferred: boolean;
+    only: string[];
+}
+
+/** The page Inertia has on screen, as its events report it. */
+let currentPage: Page | null = null;
+
+/** The URL the page on screen was loaded from, before any client-side rewrite. */
+let loadedUrl: string | null = null;
+
+/** Visits in flight, by id, until their `success` or `finish`. */
+const visits = new Map<string, TrackedVisit>();
+
+/** Visits rendered from the cache, by visit id, with when that page was cached. */
+const cachedRenders = new Map<string, number>();
+
+/**
+ * Cached pages shown in this tab and not refreshed yet, by path and query, so
+ * going back to one in history still says how old it is.
+ */
+const cachedOnScreen = new Map<string, number>();
+
+/**
+ * What on screen still comes from a cache: {@link BASE_PROPS} until a full
+ * response for the page lands, and each deferred prop filled from the cache
+ * until its own request does. Empty means fresh.
+ */
+let staleProps = new Set<string>();
+
+let isFirstNavigate = true;
+
+/** Set once a deploy's full load has been started, so it starts only once. */
+let reloadingForDeploy = false;
+
+function readServiceWorkerCachedAt(): number | null {
+    const content = document
+        .querySelector(`meta[name="${SW_CACHED_AT_META}"]`)
+        ?.getAttribute('content');
+    const cachedAt = Number(content);
+
+    return content && Number.isFinite(cachedAt) ? cachedAt : null;
+}
+
+function pathname(url: string | URL): string {
+    return new URL(url, window.location.origin).pathname;
+}
+
+function isLogout(visit: PendingVisit): boolean {
+    return (
+        visit.method === 'post' && visit.url.pathname === pathname(logout.url())
+    );
+}
+
+function store(page: Page): void {
+    const { userId } = pageOwner(page);
+
+    if (
+        userId === null ||
+        userId !== pageCache.owner ||
+        !shouldStorePage(page)
+    ) {
+        return;
+    }
+
+    void pageCache.put(
+        storedPage(page, userId, loadedUrl ?? page.url, Date.now()),
+    );
+}
+
+function markShownFromCache(page: Page, cachedAt: number): void {
+    staleProps = new Set([BASE_PROPS]);
+    cachedOnScreen.set(pathAndQuery(page.url), cachedAt);
+    showingCachedPage(page.url, cachedAt);
+}
+
+function markFresh(page: Page): void {
+    staleProps = new Set();
+    cachedOnScreen.delete(pathAndQuery(page.url));
+
+    if (loadedUrl !== null) {
+        cachedOnScreen.delete(pathAndQuery(loadedUrl));
+    }
+
+    showingFreshPage();
+}
+
+/**
+ * Asks the server for the page on screen. A full, synchronous visit rather
+ * than `router.reload()`: it remounts the page, so state seeded from cached
+ * props is replaced, and a 409 after a deploy reloads the app, which Inertia
+ * skips for async visits. Offline it fails quietly (failed-navigation-toast).
+ */
+function revalidate(): void {
+    router.visit(window.location.href, { preserveScroll: true, replace: true });
+}
+
+/**
+ * The HTML came from the service worker's cache, so the page on screen is as
+ * old as that copy. Fill it from the page this cache keeps for the URL (whole
+ * when that copy is newer, only what the HTML lacks, like the deferred props,
+ * when it is older), then ask the server.
+ */
+async function revalidateServiceWorkerPage(
+    page: Page,
+    swCachedAt: number,
+): Promise<void> {
+    await pageCache.activate(pageOwner(page).userId);
+
+    const entry = pageCache.entryFor(page, page.url);
+    const stillOnPage =
+        currentPage !== null &&
+        currentPage.component === page.component &&
+        pathname(currentPage.url) === pathname(page.url);
+
+    if (entry && entry.version === page.version && stillOnPage) {
+        const entryIsNewer = entry.cached_at >= swCachedAt;
+
+        router.replace({
+            props: (current) =>
+                entryIsNewer
+                    ? {
+                          ...current,
+                          ...withLiveSessionProps(entry.props, current),
+                      }
+                    : { ...structuredClone(entry.props), ...current },
+            preserveScroll: true,
+            preserveState: true,
+        });
+        // Either way the oldest data on screen is now the entry's.
+        markShownFromCache(page, entry.cached_at);
+    }
+
+    revalidate();
+}
+
+/**
+ * Keeps the main views (see `page-cache.ts`) in IndexedDB once complete, and
+ * renders the stored copy straight away on the next plain visit to one while
+ * the real request runs: stale-while-revalidate. The fresh response always
+ * replaces it, since Inertia only sends the request once the cached page is on
+ * screen. Wiped on logout and whenever another user signs in.
+ *
+ * Silently does nothing where IndexedDB is missing (`withDb`).
+ */
+export function installOfflinePageCache(): void {
+    const swCachedAt = readServiceWorkerCachedAt();
+
+    window.addEventListener('offline', () => setBrowserOnline(false));
+    window.addEventListener('online', () => {
+        setBrowserOnline(true);
+
+        if (staleProps.size > 0) {
+            revalidate();
+        }
+    });
+
+    router.on('before', (event) => {
+        const { visit } = event.detail;
+
+        // Before the response on purpose: a logout that fails offline still
+        // forgets the pages, which is the safe side on a shared device.
+        if (isLogout(visit)) {
+            void clearOfflineData();
+
+            return;
+        }
+
+        visits.set(visit.id, {
+            url: visit.url,
+            async: visit.async,
+            full: visit.only.length === 0 && visit.except.length === 0,
+            deferred:
+                (visit as PendingVisit & { deferredProps?: boolean })
+                    .deferredProps === true,
+            only: visit.only,
+        });
+
+        const entry = cachedPageForVisit(
+            visit,
+            currentPage,
+            pageCache,
+            navigator.onLine,
+        );
+
+        if (entry === null) {
+            return;
+        }
+
+        // Inertia's instant visit: it renders this page, then sends the
+        // request and applies the response over it.
+        visit.component = entry.component;
+        visit.pageProps = (current) =>
+            withLiveSessionProps(entry.props, current);
+        cachedRenders.set(visit.id, entry.cached_at);
+    });
+
+    router.on('navigate', (event) => {
+        const { page, type, visitId } = event.detail;
+        const isFirst = isFirstNavigate;
+        const renderedFromCache =
+            visitId === undefined ? undefined : cachedRenders.get(visitId);
+        const restoredCachedAt = cachedOnScreen.get(pathAndQuery(page.url));
+
+        isFirstNavigate = false;
+        currentPage = page;
+        loadedUrl = page.url;
+        void pageCache.activate(pageOwner(page).userId);
+
+        if (renderedFromCache !== undefined) {
+            cachedRenders.delete(visitId as string);
+            markShownFromCache(page, renderedFromCache);
+
+            return;
+        }
+
+        // `history` too: back/forward into a document the worker served.
+        if (isFirst && swCachedAt !== null) {
+            markShownFromCache(page, swCachedAt);
+            void revalidateServiceWorkerPage(page, swCachedAt);
+
+            return;
+        }
+
+        if (type === 'history' && restoredCachedAt !== undefined) {
+            markShownFromCache(page, restoredCachedAt);
+
+            if (navigator.onLine) {
+                revalidate();
+            }
+
+            return;
+        }
+
+        markFresh(page);
+
+        if (isFirst) {
+            store(page);
+        }
+    });
+
+    router.on('clientVisit', (event) => {
+        currentPage = event.detail.page;
+    });
+
+    router.on('beforeUpdate', (event) => {
+        if (staleProps.size === 0 || currentPage === null) {
+            return;
+        }
+
+        fillDeferredPropsFromShownPage(event.detail.page, currentPage).forEach(
+            (key) => staleProps.add(key),
+        );
+    });
+
+    // Settled here rather than on `finish`: a click served by a prefetched
+    // response gets its `success` but no `finish` of its own.
+    router.on('success', (event) => {
+        const { page, visitId } = event.detail;
+        const visit = visitId === undefined ? undefined : visits.get(visitId);
+
+        currentPage = page;
+        setRequestFailed(false);
+
+        if (visit === undefined) {
+            return;
+        }
+
+        visits.delete(visitId as string);
+
+        // An async response for a page already left: Inertia drops it but
+        // still reports success with the page on screen.
+        if (visit.async && pathname(visit.url) !== pathname(page.url)) {
+            return;
+        }
+
+        if (visit.full) {
+            staleProps.delete(BASE_PROPS);
+            loadedUrl = page.url;
+        }
+
+        if (visit.deferred) {
+            visit.only.forEach((key) => staleProps.delete(key));
+        }
+
+        // A partial reload refreshes a few props, not the page: storing it
+        // would stamp the rest as new.
+        if ((!visit.full && !visit.deferred) || staleProps.size > 0) {
+            return;
+        }
+
+        markFresh(page);
+        store(page);
+    });
+
+    // A response, even an error one, means the server is reachable.
+    router.on('error', () => setRequestFailed(false));
+    router.on('httpException', () => setRequestFailed(false));
+
+    router.on('networkError', (event) => {
+        const failedUrl = (event.detail.error as { url?: string }).url;
+
+        // The same requests failed-navigation-toast ignores: our own page
+        // departure, a prefetch or a poll.
+        if (
+            isLeavingPage() ||
+            (failedUrl !== undefined && wasUnattended(failedUrl))
+        ) {
+            return;
+        }
+
+        setRequestFailed(true);
+    });
+
+    router.on('finish', (event) => {
+        visits.delete(event.detail.visit.id);
+    });
+
+    // After a deploy, a page visit gets a 409 and Inertia loads the URL in
+    // full. The service worker would answer that navigation with its cached
+    // HTML of the old version (old assets, same 409 next time), so drop its
+    // pages first and navigate once they are gone. Async visits (polls) are
+    // left alone: Inertia does not reload for those.
+    router.on('location', (event) => {
+        const { url, versionChange } = event.detail;
+        const pageVisitInFlight = [...visits.values()].some(
+            (visit) => !visit.async,
+        );
+
+        if (!versionChange || !pageVisitInFlight) {
+            return;
+        }
+
+        event.preventDefault();
+
+        // A second 409 (a deferred group answered alongside) must not start
+        // another load that aborts this one.
+        if (reloadingForDeploy) {
+            return;
+        }
+
+        reloadingForDeploy = true;
+
+        void deleteServiceWorkerCaches(SW_PAGES_CACHE_PREFIX).then(() => {
+            const here = new URL(window.location.href);
+
+            if (
+                here.origin + here.pathname + here.search ===
+                url.origin + url.pathname + url.search
+            ) {
+                window.location.reload();
+            } else {
+                window.location.href = url.href;
+            }
+        });
+    });
+}

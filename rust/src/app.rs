@@ -15,9 +15,10 @@ use crate::config::sentry::Sentry;
 use crate::features::PennantStore;
 use crate::http::middleware::{
     APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE,
-    add_link_headers_for_preloaded_assets, block_shared_account_hijacks, cache_fingerprinted_assets, gzip,
-    handle_appearance, match_php_api_responses, reject_unreadable_paths, reject_unrouted_paths, set_locale,
-    set_sentry_request, set_sentry_route, set_sentry_user, sync_banks_on_app_open, track_last_active_at,
+    add_link_headers_for_preloaded_assets, block_shared_account_hijacks, cache_fingerprinted_assets,
+    default_cache_control, gzip, handle_appearance, match_php_api_responses, reject_unreadable_paths,
+    reject_unrouted_paths, set_locale, set_sentry_request, set_sentry_route, set_sentry_user, sync_banks_on_app_open,
+    track_last_active_at,
 };
 use crate::http::session_users::SessionUsers;
 use crate::mail::transport;
@@ -149,6 +150,7 @@ pub fn configure() -> ApplicationBuilder {
             // PHP's `post_max_size` and nginx's timeout: the framework's defaults are 2 MB and 30 seconds.
             middleware.append(LimitBody::megabytes(8));
             middleware.append(Timeout::after(60.seconds()));
+            middleware.append(default_cache_control);
             // What nginx does in front of the PHP app; in Rust's image nothing sits in front.
             middleware.append(cache_fingerprinted_assets);
             middleware.append(layer(gzip()));

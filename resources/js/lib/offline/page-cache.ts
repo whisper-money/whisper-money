@@ -1,0 +1,435 @@
+import type { Page, PageProps, PendingVisit } from '@inertiajs/core';
+import { pathAndQuery } from './offline-status';
+
+/**
+ * The main views kept for offline use, by Inertia component. Only these are
+ * stored, so only these can ever be rendered from the cache.
+ */
+const CACHED_COMPONENTS = new Set([
+    'dashboard',
+    'cashflow/index',
+    'forecast/index',
+    'transactions/index',
+    'Accounts/Index',
+    'Accounts/Show',
+]);
+
+/**
+ * Rendered from the cache only while the browser is offline. The fresh
+ * response after a cached render keeps the component mounted (Inertia forces
+ * preserveState), and the transactions table copies its rows into state at
+ * mount (use-server-transaction-source), so online it would keep the cached
+ * rows over the fresh ones. Offline there is no fresh response to lose.
+ */
+const OFFLINE_ONLY_COMPONENTS = new Set(['transactions/index']);
+
+/**
+ * How many pages one user keeps. The newest page of each main view always
+ * stays, so a run of filtered URLs cannot push the dashboard out.
+ */
+export const PAGE_CACHE_LIMIT = 30;
+
+/**
+ * Shared props about the session rather than the page's data: never stored,
+ * always taken from the live page when an entry renders, so a cached page
+ * cannot bring back another language, plan or feature set. Not every shared
+ * prop: some share a name with a page prop (Accounts/Index has its own
+ * `accounts`), and those belong to the page.
+ */
+export const SESSION_PROPS = [
+    'auth',
+    'errors',
+    'flash',
+    'features',
+    'locale',
+    'translations',
+    'currencies',
+    'formatLocales',
+];
+
+/**
+ * An Inertia page as it was last seen complete: deferred props included, so an
+ * offline dashboard renders its data rather than its skeletons. Without the
+ * {@link SESSION_PROPS}.
+ */
+export interface CachedPage {
+    /** `user:space:path?query`, see {@link pageCacheKey}. */
+    key: string;
+    user_id: string;
+    component: string;
+    props: PageProps;
+    url: string;
+    version: string | null;
+    cached_at: number;
+}
+
+interface PageOwner {
+    userId: string | null;
+    spaceId: string | null;
+}
+
+export function pageOwner(page: Page): PageOwner {
+    const user = (
+        page.props as {
+            auth?: {
+                user?: { id?: string; current_space_id?: string | null };
+            };
+        }
+    ).auth?.user;
+
+    return {
+        userId: user?.id ?? null,
+        spaceId: user?.current_space_id ?? null,
+    };
+}
+
+export function pageCacheKey(
+    owner: PageOwner & { userId: string },
+    url: string | URL,
+): string {
+    return `${owner.userId}:${owner.spaceId ?? '-'}:${pathAndQuery(url)}`;
+}
+
+function pathname(url: string): string {
+    return new URL(url, window.location.origin).pathname;
+}
+
+function getPath(source: unknown, path: string): unknown {
+    return path
+        .split('.')
+        .reduce<unknown>(
+            (value, segment) =>
+                value !== null && typeof value === 'object'
+                    ? (value as Record<string, unknown>)[segment]
+                    : undefined,
+            source,
+        );
+}
+
+function setPath(
+    target: Record<string, unknown>,
+    path: string,
+    value: unknown,
+): void {
+    const segments = path.split('.');
+    const last = segments.pop() as string;
+    let node = target;
+
+    for (const segment of segments) {
+        const child = node[segment];
+        node[segment] =
+            child !== null && typeof child === 'object' ? { ...child } : {};
+        node = node[segment] as Record<string, unknown>;
+    }
+
+    node[last] = value;
+}
+
+function deferredKeys(groups: Page['deferredProps'] | undefined): string[] {
+    return Object.values(groups ?? {}).flat();
+}
+
+function hasFlash(page: Page): boolean {
+    const sharedFlash = (page.props as { flash?: Record<string, unknown> })
+        .flash;
+
+    return (
+        Object.keys(page.flash ?? {}).length > 0 ||
+        Object.values(sharedFlash ?? {}).some(
+            (value) => value !== null && value !== undefined,
+        )
+    );
+}
+
+/**
+ * Whether a page is worth storing: a main view whose deferred props have all
+ * arrived, with no validation errors or flash messages that would replay later.
+ */
+export function shouldStorePage(page: Page): boolean {
+    if (!CACHED_COMPONENTS.has(page.component)) {
+        return false;
+    }
+
+    if (Object.keys(page.props.errors ?? {}).length > 0 || hasFlash(page)) {
+        return false;
+    }
+
+    const rescued = new Set(page.rescuedProps ?? []);
+
+    return deferredKeys(page.initialDeferredProps ?? page.deferredProps).every(
+        (key) => !rescued.has(key) && getPath(page.props, key) !== undefined,
+    );
+}
+
+/**
+ * A plain GET navigation to another page: the only visits a cached page may
+ * stand in for. Partial reloads, preserveState visits, async requests, polls,
+ * prefetches and instant visits keep their usual behaviour.
+ */
+export function isPlainPageVisit(visit: PendingVisit): boolean {
+    const internal = visit as PendingVisit & {
+        deferredProps?: boolean;
+        poll?: boolean;
+    };
+
+    return (
+        visit.method === 'get' &&
+        !visit.async &&
+        !visit.prefetch &&
+        visit.preserveState === false &&
+        visit.only.length === 0 &&
+        visit.except.length === 0 &&
+        !visit.component &&
+        !visit.pageProps &&
+        internal.deferredProps !== true &&
+        internal.poll !== true
+    );
+}
+
+/**
+ * The cached page a navigation should render while its request is in flight,
+ * if any: same user and space as the page on screen, a different URL, and the
+ * same asset version (an entry from another deploy is dropped instead).
+ */
+export function cachedPageForVisit(
+    visit: PendingVisit,
+    currentPage: Page | null,
+    cache: PageCache,
+    browserOnline: boolean,
+): CachedPage | null {
+    if (currentPage === null || !isPlainPageVisit(visit)) {
+        return null;
+    }
+
+    if (pathAndQuery(visit.url) === pathAndQuery(currentPage.url)) {
+        return null;
+    }
+
+    const entry = cache.entryFor(currentPage, visit.url);
+
+    if (entry === undefined) {
+        return null;
+    }
+
+    if (entry.version !== currentPage.version) {
+        void cache.remove(entry.key);
+
+        return null;
+    }
+
+    if (browserOnline && OFFLINE_ONLY_COMPONENTS.has(entry.component)) {
+        return null;
+    }
+
+    return entry;
+}
+
+/**
+ * The entry to keep for a page, under the URL it was loaded from: a page can
+ * rewrite its own URL on mount (cashflow adds its default period), and the
+ * links people click still ask for the original one.
+ */
+export function storedPage(
+    page: Page,
+    userId: string,
+    loadedUrl: string,
+    cachedAt: number,
+): CachedPage {
+    const session = new Set(SESSION_PROPS);
+
+    return {
+        key: pageCacheKey({ ...pageOwner(page), userId }, loadedUrl),
+        user_id: userId,
+        component: page.component,
+        props: Object.fromEntries(
+            Object.entries(page.props).filter(([key]) => !session.has(key)),
+        ),
+        url: loadedUrl,
+        version: page.version,
+        cached_at: cachedAt,
+    };
+}
+
+/** The cached props with the live page's session props on top. */
+export function withLiveSessionProps(
+    cached: PageProps,
+    live: PageProps,
+): PageProps {
+    return {
+        ...structuredClone(cached),
+        ...Object.fromEntries(
+            SESSION_PROPS.filter((key) => key in live).map((key) => [
+                key,
+                live[key],
+            ]),
+        ),
+    };
+}
+
+/**
+ * Copies onto a fresh response the deferred props it is still missing, from the
+ * cached page on screen, so revalidating does not flash the skeletons back
+ * while the fresh deferred props load. Returns the keys it filled: they stay
+ * stale until their own request lands.
+ */
+export function fillDeferredPropsFromShownPage(
+    response: Page,
+    shown: Page,
+): string[] {
+    if (
+        response.component !== shown.component ||
+        pathname(response.url) !== pathname(shown.url)
+    ) {
+        return [];
+    }
+
+    const filled = deferredKeys(response.deferredProps).filter(
+        (key) =>
+            getPath(response.props, key) === undefined &&
+            getPath(shown.props, key) !== undefined,
+    );
+
+    filled.forEach((key) =>
+        setPath(response.props, key, getPath(shown.props, key)),
+    );
+
+    return filled;
+}
+
+/** Where cached pages live between sessions. */
+export interface PageCacheBackend {
+    loadForUser(userId: string): Promise<CachedPage[]>;
+    put(entry: CachedPage): Promise<void>;
+    remove(keys: string[]): Promise<void>;
+    /** Whether anything is stored for someone other than `userId` (anyone, for null). */
+    hasEntriesNotOwnedBy(userId: string | null): Promise<boolean>;
+    clear(): Promise<void>;
+}
+
+/** The keys over the limit: oldest first, never the newest of a component. */
+function keysToEvict(entries: CachedPage[]): string[] {
+    const newestFirst = [...entries].sort((a, b) => b.cached_at - a.cached_at);
+    const components = new Set<string>();
+    const kept = new Set<string>();
+
+    newestFirst.forEach((entry) => {
+        if (!components.has(entry.component)) {
+            components.add(entry.component);
+            kept.add(entry.key);
+        }
+    });
+
+    newestFirst.forEach((entry) => {
+        if (kept.size < PAGE_CACHE_LIMIT) {
+            kept.add(entry.key);
+        }
+    });
+
+    return newestFirst
+        .filter((entry) => !kept.has(entry.key))
+        .map((entry) => entry.key);
+}
+
+/**
+ * The pages of the signed-in user, mirrored in memory so a navigation can
+ * decide synchronously (Inertia's `before` event) whether to render one.
+ */
+export class PageCache {
+    /** Undefined until the first activation, so a guest's first one still checks. */
+    private userId: string | null | undefined = undefined;
+
+    private entries = new Map<string, CachedPage>();
+
+    private activation: Promise<void> = Promise.resolve();
+
+    constructor(
+        private readonly backend: PageCacheBackend,
+        private readonly onForeignEntries: () => Promise<void>,
+    ) {}
+
+    get owner(): string | null {
+        return this.userId ?? null;
+    }
+
+    /**
+     * Switches the cache to the user now signed in (null for a guest). Pages of
+     * anyone else are wiped first, so they can never render.
+     */
+    activate(userId: string | null): Promise<void> {
+        if (userId === this.userId) {
+            return this.activation;
+        }
+
+        this.userId = userId;
+        this.entries = new Map();
+
+        this.activation = (async () => {
+            if (await this.backend.hasEntriesNotOwnedBy(userId)) {
+                await this.onForeignEntries();
+            }
+
+            if (userId === null) {
+                return;
+            }
+
+            const loaded = await this.backend.loadForUser(userId);
+
+            if (this.userId === userId) {
+                // A page stored while this was loading is newer than its copy.
+                loaded
+                    .filter((entry) => !this.entries.has(entry.key))
+                    .forEach((entry) => this.entries.set(entry.key, entry));
+            }
+        })();
+
+        return this.activation;
+    }
+
+    /**
+     * The entry for `url` as seen from `page`: same user and space. Never one
+     * of another user, whatever is on disk.
+     */
+    entryFor(page: Page, url: string | URL): CachedPage | undefined {
+        const owner = pageOwner(page);
+
+        if (owner.userId === null || owner.userId !== this.owner) {
+            return undefined;
+        }
+
+        return this.entries.get(
+            pageCacheKey({ ...owner, userId: owner.userId }, url),
+        );
+    }
+
+    async put(entry: CachedPage): Promise<void> {
+        if (entry.user_id !== this.userId) {
+            return;
+        }
+
+        this.entries.set(entry.key, entry);
+
+        const evicted = keysToEvict([...this.entries.values()]);
+
+        evicted.forEach((key) => this.entries.delete(key));
+
+        await this.backend.put(entry);
+
+        if (evicted.length > 0) {
+            await this.backend.remove(evicted);
+        }
+    }
+
+    async remove(key: string): Promise<void> {
+        if (!this.entries.has(key)) {
+            return;
+        }
+
+        this.entries.delete(key);
+        await this.backend.remove([key]);
+    }
+
+    async clear(): Promise<void> {
+        this.entries = new Map();
+        await this.backend.clear();
+    }
+}

@@ -24,6 +24,7 @@ import { installChunkLoadRecovery } from './lib/chunk-load-recovery';
 import { installDeferredPropsRecovery } from './lib/deferred-props-recovery';
 import { installFailedNavigationToast } from './lib/failed-navigation-toast';
 import { trackInertiaLocationDepartures } from './lib/leave-page';
+import { installOfflinePageCache } from './lib/offline/install-offline-page-cache';
 import { seedPageState } from './lib/page-state';
 import {
     initializePostHog,
@@ -50,6 +51,7 @@ installSessionExpiryRecovery();
 trackUnattendedRequests();
 trackInertiaLocationDepartures();
 installFailedNavigationToast();
+installOfflinePageCache();
 
 Sentry.init({
     dsn: import.meta.env.SENTRY_LARAVEL_DSN,

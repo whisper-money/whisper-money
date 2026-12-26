@@ -17,6 +17,7 @@ export default defineConfig({
         include: [
             'resources/js/**/*.test.{ts,tsx}',
             'videos/src/**/*.test.{ts,tsx}',
+            'tests/js/**/*.test.ts',
         ],
         setupFiles: ['./vitest.polyfills.ts', './vitest.setup.ts'],
     },

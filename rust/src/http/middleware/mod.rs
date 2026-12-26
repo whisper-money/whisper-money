@@ -26,7 +26,7 @@ pub use api_v1::{
 };
 pub use app_open_sync::sync_banks_on_app_open;
 pub use appearance::{APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, appearance, handle_appearance};
-pub use assets::{cache_fingerprinted_assets, gzip};
+pub use assets::{cache_fingerprinted_assets, default_cache_control, gzip};
 pub use auth::{
     CONFIRMED_AT, authenticate, ensure_email_is_verified, login_key, redirect_if_authenticated, require_password,
     seconds_since_confirmed, throttle_import_column_suggestions, throttle_login, throttle_onboarding_import_link,
