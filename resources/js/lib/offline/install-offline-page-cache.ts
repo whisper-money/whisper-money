@@ -350,9 +350,19 @@ export function installOfflinePageCache(): void {
             return;
         }
 
-        fillDeferredPropsFromShownPage(event.detail.page, currentPage).forEach(
-            (key) => staleProps.add(key),
-        );
+        const { page } = event.detail;
+        const filled = fillDeferredPropsFromShownPage(page, currentPage);
+
+        if (filled.length === 0) {
+            return;
+        }
+
+        filled.forEach((key) => staleProps.add(key));
+
+        // A prefetched response shares its props with Inertia's prefetch cache,
+        // which drops from `deferredProps` whatever already has a value: the
+        // filled props would never be requested. So take it out of there.
+        router.flush(page.url);
     });
 
     // Settled here rather than on `finish`: a click served by a prefetched
