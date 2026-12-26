@@ -14,7 +14,7 @@ use crate::config::proxies::Proxies;
 use crate::config::sentry::Sentry;
 use crate::features::PennantStore;
 use crate::http::middleware::{
-    APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE,
+    APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE, accept_php_remember_cookie,
     add_link_headers_for_preloaded_assets, block_shared_account_hijacks, cache_fingerprinted_assets,
     default_cache_control, gzip, handle_appearance, match_php_api_responses, reject_unreadable_paths,
     reject_unrouted_paths, set_locale, set_sentry_request, set_sentry_route, set_sentry_user, sync_banks_on_app_open,
@@ -171,6 +171,8 @@ pub fn configure() -> ApplicationBuilder {
             middleware.web(|web| {
                 web.prepend(reject_unrouted_paths)
                     .prepend(set_sentry_route)
+                    // Before anything asks who the user is.
+                    .append(accept_php_remember_cookie)
                     .append(handle_appearance)
                     .append(set_locale)
                     .append(set_sentry_user)

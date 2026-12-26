@@ -17,8 +17,8 @@ use crate::http::handlers::{
     stripe_webhook, subscribe, transaction_sync, transactions, trial_banner_dismissal, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
-    HandleInertiaRequests, Throttle, authenticate, bind_personal_access_token, block_demo, block_shared,
-    block_shared_account_hijacks, deny_framing, ensure_email_is_verified, ensure_forecast_is_active,
+    HandleInertiaRequests, Throttle, accept_php_remember_cookie, authenticate, bind_personal_access_token, block_demo,
+    block_shared, block_shared_account_hijacks, deny_framing, ensure_email_is_verified, ensure_forecast_is_active,
     ensure_onboarding_complete, ensure_open_banking_configured, ensure_user_is_admin, ensure_user_is_subscribed,
     handle_appearance, hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_banking_connections,
     hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels, hide_deleted_savings_goals,
@@ -915,6 +915,7 @@ pub fn routes(route: &mut Router) {
         .without_middleware::<EncryptCookies>()
         .without_middleware::<StartSession>()
         .without_middleware::<PreventRequestForgery>()
+        .without_middleware::<accept_php_remember_cookie>()
         .without_middleware::<handle_appearance>()
         .without_middleware::<set_locale>()
         .without_middleware::<set_sentry_user>()
@@ -931,6 +932,7 @@ pub fn routes(route: &mut Router) {
         .without_middleware::<EncryptCookies>()
         .without_middleware::<StartSession>()
         .without_middleware::<PreventRequestForgery>()
+        .without_middleware::<accept_php_remember_cookie>()
         .without_middleware::<handle_appearance>()
         .without_middleware::<set_locale>()
         .without_middleware::<track_last_active_at>()
