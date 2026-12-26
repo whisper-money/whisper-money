@@ -940,8 +940,8 @@ branch, don't run it: the ratchet checks a stacked PR once it targets `v1.x`.
   PHP run (`build/parity/php-junit*.xml`), the reference.
 - `rust-build` builds the server and the test binaries once (`--features test-hooks`) and hands
   them on; `rust-tests` runs the tests in 3 shards, into `build/parity/cargo-test-{1..3}.txt`.
-- `parity-rust` runs the Feature and Performance suites, and the five browser shards, against that
-  server (`PARITY_TARGET=rust`, with `PARITY_RUST_BINARY` pointing at the binary so no worker
+- `parity-rust` runs the Feature and Performance suites (in 2 runs, split by test file), and the
+  five browser shards, against that server (`PARITY_TARGET=rust`, with `PARITY_RUST_BINARY` pointing at the binary so no worker
   builds its own) into `build/parity/rust-junit-*.xml`. The sidecars of the tests that reached a Rust route
   (`build/parity/rust-exercised-*.jsonl`) travel with each report. Tests failing against Rust are expected
   and don't fail it; a run that leaves no report does.
