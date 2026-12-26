@@ -622,11 +622,6 @@ jobs:
           mkdir "$RUNNER_TEMP/tests"
           jq -r 'select(.reason == "compiler-artifact" and .profile.test and .executable) | [.target.name, .executable] | @tsv' "$RUNNER_TEMP/build.json" |
             while IFS=$'\t' read -r name executable; do cp "$executable" "$RUNNER_TEMP/tests/$name"; done
-          # Symbol tables only (there is no debug info to lose): a smaller upload
-          # here and download in every job that starts from these. Panics keep
-          # their file and line, which are data, not symbols.
-          ls -lh "$RUNNER_TEMP/tests" target/debug/whisper-money
-          strip "$RUNNER_TEMP"/tests/* target/debug/whisper-money
           ls -lh "$RUNNER_TEMP/tests" target/debug/whisper-money
 
       - name: Upload Server
