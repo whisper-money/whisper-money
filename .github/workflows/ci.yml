@@ -880,11 +880,21 @@ jobs:
           # which against Rust is common, it leaves every later test of the
           # process out of the report, and those count as failing.
           if [[ "$RUN" = feature-* ]]; then
-            # The shard is every other test file of the suites it runs. Not
-            # Pest's --shard: 5.3.7 passes --max-batch-size on to the
+            # The shard is its half of the suites' test files, split by the
+            # seconds tests/.pest/parity-rust-feature.json gives each (longest
+            # first, to the lighter half; a file it lacks counts 1s). Stale
+            # timings only unbalance the halves: every file lands in one.
+            # Not Pest's --shard: 5.3.7 passes --max-batch-size on to the
             # --list-tests run it makes, which rejects it.
             filter=$(find tests/Feature tests/Performance -name '*Test.php' | sort |
-              awk -v n="${RUN#feature-}" 'NR % 2 == n % 2' |
+              jq -rn --argjson n "${RUN#feature-}" --slurpfile t tests/.pest/parity-rust-feature.json --rawfile files /dev/stdin '
+                ($t[0].timings) as $t
+                | [$files | split("\n")[] | select(length > 0) | {f: ., w: (($t[.] // 1) + 1)}]
+                | sort_by(-.w, .f)
+                | reduce .[] as $x ({bins: [0, 0], out: [[], []]};
+                    (if .bins[0] <= .bins[1] then 0 else 1 end) as $i
+                    | .bins[$i] += $x.w | .out[$i] += [$x.f])
+                | .out[$n - 1][]' |
               sed -e 's|\.php$|::|' -e 's|^tests/|Tests/|' -e 's|/|\\\\|g' | paste -sd'|')
             set -- --exclude-testsuite=Unit,Browser --parallel --processes=4 --max-batch-size=1 --filter "$filter"
           else

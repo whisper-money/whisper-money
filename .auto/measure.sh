@@ -47,5 +47,6 @@ jq -r '
                 v: ((.completedAt|fromdate)-(.startedAt|fromdate))})
         | group_by(.k)[] | "METRIC job_\(.[0].k)_s=\(map(.v)|max)"),
     "critical_path_last_job: \($last.name)",
+    "ends (s after run created): \([$j[] | {n: .name, e: ((.completedAt|fromdate) - $c)}] | sort_by(-.e) | .[0:8] | map("\(.n)=\(.e)") | join(", "))",
     ($j[] | select(ok|not) | "FAILED: \(.name) (\(.conclusion))")
 ' <<<"$json"
