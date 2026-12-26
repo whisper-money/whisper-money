@@ -1,0 +1,12 @@
+{
+    "items": [
+        {"id": "route:GET /a", "kind": "route", "source": "app/Http/Controllers/Settings/AController.php:10", "signature": {}, "rust_status": "done", "rust_ref": "rust/src/a.rs:1"},
+        {"id": "route:GET /b", "kind": "route", "source": "app/Http/Controllers/BController.php:5", "signature": {}, "rust_status": "partial", "rust_ref": "rust/src/b.rs:1"},
+        {"id": "route:GET /c", "kind": "route", "source": "app/Http/Controllers/BController.php:9", "signature": {}, "rust_status": "missing", "rust_ref": null},
+        {"id": "job:App\\Jobs\\AJob", "kind": "job", "source": "app/Jobs/AJob.php:3", "signature": {}, "rust_status": "missing", "rust_ref": null},
+        {"id": "job:App\\Jobs\\BJob", "kind": "job", "source": "app/Jobs/BJob.php:3", "signature": {}, "rust_status": "missing", "rust_ref": null},
+        {"id": "command:demo:run", "kind": "command", "source": "routes/console.php:4", "signature": {}, "rust_status": "missing", "rust_ref": null},
+        {"id": "command:demo:stop", "kind": "command", "source": "routes/console.php:8", "signature": {}, "rust_status": "done", "rust_ref": "rust/src/c.rs:1"},
+        {"id": "command:demo:wait", "kind": "command", "source": "routes/console.php:12", "signature": {}, "rust_status": "done", "rust_ref": "rust/src/c.rs:9"}
+    ]
+}

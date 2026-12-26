@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Tests\Feature\AFeatureTest" file="tests/Feature/AFeatureTest.php" tests="7">
+    <testcase name="`group` → it nests" file="tests/Feature/AFeatureTest.php::`group` → it nests"/>
+    <testcase name="it fails on PHP" file="tests/Feature/AFeatureTest.php::it fails on PHP"/>
+    <testcase name="it fails on Rust" file="tests/Feature/AFeatureTest.php::it fails on Rust">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">Expected response status code [200] but received 404.</failure>
+    </testcase>
+    <testsuite name="it has rows" tests="2">
+      <testcase name="it has rows with data set &quot;(1)&quot;" file="tests/Feature/AFeatureTest.php::it has rows with data set &quot;(1)&quot;"/>
+      <testcase name="it has rows with data set &quot;(2)&quot;" file="tests/Feature/AFeatureTest.php::it has rows with data set &quot;(2)&quot;">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Failed asserting that two strings are identical.</failure>
+      </testcase>
+    </testsuite>
+    <testcase name="it is waived" file="tests/Feature/AFeatureTest.php::it is waived">
+      <error type="GuzzleHttp\Exception\ConnectException">Connection refused</error>
+    </testcase>
+    <testcase name="it passes everywhere" file="tests/Feature/AFeatureTest.php::it passes everywhere"/>
+  </testsuite>
+  <testsuite name="Tests\Unit\AUnitTest" file="tests/Unit/AUnitTest.php" tests="3">
+    <testcase name="it has a failing port" file="tests/Unit/AUnitTest.php::it has a failing port"><skipped/></testcase>
+    <testcase name="it is not ported" file="tests/Unit/AUnitTest.php::it is not ported"><skipped/></testcase>
+    <testcase name="it is ported" file="tests/Unit/AUnitTest.php::it is ported"><skipped/></testcase>
+  </testsuite>
+</testsuites>

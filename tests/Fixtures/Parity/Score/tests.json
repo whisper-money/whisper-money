@@ -1,0 +1,13 @@
+[
+    {"id": "tests/Browser/ABrowserTest.php::it renders in a browser", "file": "tests/Browser/ABrowserTest.php", "suite": "Browser", "class": "portable", "reasons": ["browser"], "rust_port": null},
+    {"id": "tests/Feature/AFeatureTest.php::group > it nests", "file": "tests/Feature/AFeatureTest.php", "suite": "Feature", "class": "portable", "reasons": [], "rust_port": null},
+    {"id": "tests/Feature/AFeatureTest.php::it fails on PHP", "file": "tests/Feature/AFeatureTest.php", "suite": "Feature", "class": "portable", "reasons": [], "rust_port": null},
+    {"id": "tests/Feature/AFeatureTest.php::it fails on Rust", "file": "tests/Feature/AFeatureTest.php", "suite": "Feature", "class": "portable", "reasons": [], "rust_port": null},
+    {"id": "tests/Feature/AFeatureTest.php::it has rows", "file": "tests/Feature/AFeatureTest.php", "suite": "Feature", "class": "portable", "reasons": [], "rust_port": null},
+    {"id": "tests/Feature/AFeatureTest.php::it is missing from the Rust run", "file": "tests/Feature/AFeatureTest.php", "suite": "Feature", "class": "portable", "reasons": [], "rust_port": null},
+    {"id": "tests/Feature/AFeatureTest.php::it is waived", "file": "tests/Feature/AFeatureTest.php", "suite": "Feature", "class": "portable", "reasons": [], "rust_port": null},
+    {"id": "tests/Feature/AFeatureTest.php::it passes everywhere", "file": "tests/Feature/AFeatureTest.php", "suite": "Feature", "class": "portable", "reasons": [], "rust_port": null},
+    {"id": "tests/Unit/AUnitTest.php::it has a failing port", "file": "tests/Unit/AUnitTest.php", "suite": "Unit", "class": "in-process", "reasons": ["unit"], "rust_port": "money::tests::it_rounds"},
+    {"id": "tests/Unit/AUnitTest.php::it is not ported", "file": "tests/Unit/AUnitTest.php", "suite": "Unit", "class": "in-process", "reasons": ["unit"], "rust_port": null},
+    {"id": "tests/Unit/AUnitTest.php::it is ported", "file": "tests/Unit/AUnitTest.php", "suite": "Unit", "class": "in-process", "reasons": ["unit"], "rust_port": "money::tests::it_formats"}
+]

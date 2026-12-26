@@ -1,0 +1,270 @@
+{
+    "summary": {
+        "tables": 86,
+        "identical": 86,
+        "different": 0,
+        "missing_in_rust": 0,
+        "extra_in_rust": 0,
+        "identical_percent": 100.0
+    },
+    "tables": {
+        "account_balances": {
+            "status": "identical"
+        },
+        "account_import_configs": {
+            "status": "identical"
+        },
+        "accounts": {
+            "status": "identical"
+        },
+        "achievements": {
+            "status": "identical"
+        },
+        "ai_consents": {
+            "status": "identical"
+        },
+        "api_requests": {
+            "status": "identical"
+        },
+        "automation_rule_labels": {
+            "status": "identical"
+        },
+        "automation_rules": {
+            "status": "identical"
+        },
+        "banking_connections": {
+            "status": "identical"
+        },
+        "banking_sync_logs": {
+            "status": "identical"
+        },
+        "banks": {
+            "status": "identical"
+        },
+        "budget_category": {
+            "status": "identical"
+        },
+        "budget_label": {
+            "status": "identical"
+        },
+        "budget_periods": {
+            "status": "identical"
+        },
+        "budget_transactions": {
+            "status": "identical"
+        },
+        "budgets": {
+            "status": "identical"
+        },
+        "cache": {
+            "status": "identical"
+        },
+        "cache_locks": {
+            "status": "identical"
+        },
+        "cancellation_survey_responses": {
+            "status": "identical"
+        },
+        "categories": {
+            "status": "identical"
+        },
+        "category_corrections": {
+            "status": "identical"
+        },
+        "credit_card_details": {
+            "status": "identical"
+        },
+        "dashboard_widgets": {
+            "status": "identical"
+        },
+        "dashboards": {
+            "status": "identical"
+        },
+        "exchange_rates": {
+            "status": "identical"
+        },
+        "failed_invoices": {
+            "status": "identical"
+        },
+        "failed_jobs": {
+            "status": "identical"
+        },
+        "features": {
+            "status": "identical"
+        },
+        "forecast_account_settings": {
+            "status": "identical"
+        },
+        "forecast_alerts": {
+            "status": "identical"
+        },
+        "forecast_dismissals": {
+            "status": "identical"
+        },
+        "forecast_estimate_adjustments": {
+            "status": "identical"
+        },
+        "forecast_excluded_transactions": {
+            "status": "identical"
+        },
+        "forecast_item_overrides": {
+            "status": "identical"
+        },
+        "forecast_item_versions": {
+            "status": "identical"
+        },
+        "forecast_items": {
+            "status": "identical"
+        },
+        "forecast_matches": {
+            "status": "identical"
+        },
+        "forecast_recurring_drops": {
+            "status": "identical"
+        },
+        "forecast_recurring_kinds": {
+            "status": "identical"
+        },
+        "forecast_recurring_views": {
+            "status": "identical"
+        },
+        "forecast_review_completions": {
+            "status": "identical"
+        },
+        "forecast_snapshots": {
+            "status": "identical"
+        },
+        "free_plan_survey_responses": {
+            "status": "identical"
+        },
+        "import_chunks": {
+            "status": "identical"
+        },
+        "imports": {
+            "status": "identical"
+        },
+        "integration_request_votes": {
+            "status": "identical"
+        },
+        "integration_requests": {
+            "status": "identical"
+        },
+        "job_batches": {
+            "status": "identical"
+        },
+        "jobs": {
+            "status": "identical"
+        },
+        "label_transaction": {
+            "status": "identical"
+        },
+        "labels": {
+            "status": "identical"
+        },
+        "loan_details": {
+            "status": "identical"
+        },
+        "mcp_tool_calls": {
+            "status": "identical"
+        },
+        "monthly_summaries": {
+            "status": "identical"
+        },
+        "newsletter_recipients": {
+            "status": "identical"
+        },
+        "newsletters": {
+            "status": "identical"
+        },
+        "notifications": {
+            "status": "identical"
+        },
+        "oauth_access_tokens": {
+            "status": "identical"
+        },
+        "oauth_auth_codes": {
+            "status": "identical"
+        },
+        "oauth_clients": {
+            "status": "identical"
+        },
+        "oauth_device_codes": {
+            "status": "identical"
+        },
+        "oauth_refresh_tokens": {
+            "status": "identical"
+        },
+        "password_reset_tokens": {
+            "status": "identical"
+        },
+        "personal_access_tokens": {
+            "status": "identical"
+        },
+        "real_estate_details": {
+            "status": "identical"
+        },
+        "rule_suggestions": {
+            "status": "identical"
+        },
+        "saved_filters": {
+            "status": "identical"
+        },
+        "savings_goal_periods": {
+            "status": "identical"
+        },
+        "savings_goals": {
+            "status": "identical"
+        },
+        "sessions": {
+            "status": "identical"
+        },
+        "space_invitations": {
+            "status": "identical"
+        },
+        "space_user": {
+            "status": "identical"
+        },
+        "spaces": {
+            "status": "identical"
+        },
+        "stuck_cohort_snapshots": {
+            "status": "identical"
+        },
+        "subscription_items": {
+            "status": "identical"
+        },
+        "subscriptions": {
+            "status": "identical"
+        },
+        "suggestion_runs": {
+            "status": "identical"
+        },
+        "suppressed_email_addresses": {
+            "status": "identical"
+        },
+        "transactions": {
+            "status": "identical"
+        },
+        "user_active_days": {
+            "status": "identical"
+        },
+        "user_leads": {
+            "status": "identical"
+        },
+        "user_mail_logs": {
+            "status": "identical"
+        },
+        "user_settings": {
+            "status": "identical"
+        },
+        "users": {
+            "status": "identical"
+        },
+        "widget_definitions": {
+            "status": "identical"
+        },
+        "widget_revisions": {
+            "status": "identical"
+        }
+    }
+}

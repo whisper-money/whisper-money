@@ -5,9 +5,7 @@ declare(strict_types=1);
 use App\Models\Achievement;
 use App\Models\MonthlySummary;
 use App\Models\User;
-use App\Services\MonthlySummary\CardRenderer;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 
@@ -20,9 +18,8 @@ use function Pest\Laravel\actingAs;
  * read, that the public link works for somebody who is not logged in, and that
  * the notice on the dashboard stays put away after a reload.
  *
- * Chromium is never started for a card. The renderer answers with a path and a
- * 1x1 PNG sits at it, so the previews paint like the real thing without drawing
- * thirty pictures nobody looks at.
+ * Chromium is never started for a card: a stand-in leaves a 1x1 PNG for each, so
+ * the previews paint like the real thing.
  */
 
 beforeEach(function (): void {
@@ -33,25 +30,12 @@ beforeEach(function (): void {
     // and on any day of the month. February 2026 is the month that closed.
     $this->travelTo('2026-03-10 09:00:00');
 
-    stubSummaryCards();
+    fakeCardBrowser();
 });
 
-function stubSummaryCards(): void
-{
-    Storage::fake('public');
-    Storage::disk('public')->put('monthly-summaries/stub/card.png', (string) base64_decode(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-        true,
-    ));
-
-    test()->mock(CardRenderer::class, function ($mock): void {
-        $mock->shouldReceive('path')->andReturn('monthly-summaries/stub/card.png');
-        // Relative on purpose: the public page prints this into an <img>, and a
-        // real hostname would send the browser out to the internet mid-test.
-        $mock->shouldReceive('url')->andReturn('/storage/monthly-summaries/stub/card.png');
-        $mock->shouldReceive('forget')->andReturnNull();
-    });
-}
+afterEach(function (): void {
+    forgetStoredCards();
+});
 
 /**
  * A reader whose February closed, with the figures the factory freezes.
@@ -200,7 +184,7 @@ it('mints a public link, serves it to a stranger, and stops once it is revoked',
 
     $shared->assertSee('Track your own money')
         // The card is what unfurls, and nothing about the reader goes with it.
-        ->assertSourceHas('monthly-summaries/stub/card.png')
+        ->assertSourceHas("monthly-summaries/{$summary->id}/")
         ->assertDontSee('160,223')
         ->assertNoJavascriptErrors();
 

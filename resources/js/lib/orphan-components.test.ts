@@ -186,7 +186,7 @@ const pendingWiringPaths = new Set(
  * It reads every source file once per component: ~2.5s locally and 4-5.5s on
  * a busy CI runner, past vitest's 5s default.
  */
-const ORPHAN_SCAN_TIMEOUT_MS = 20_000;
+const ORPHAN_SCAN_TIMEOUT_MS = 30_000;
 
 describe('Orphan component detection', () => {
     it(

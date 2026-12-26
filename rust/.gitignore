@@ -1,0 +1,4 @@
+/target
+.env
+.env.testing
+/.cargo/config.local.toml
