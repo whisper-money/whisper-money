@@ -1,6 +1,7 @@
 import { logout } from '@/routes';
 import type { Page, PendingVisit } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { db, withDb } from '../dexie-db';
 import { isLeavingPage } from '../leave-page';
 import { wasUnattended } from '../unattended-requests';
@@ -26,6 +27,7 @@ import {
     type CachedPage,
     type PageCacheBackend,
 } from './page-cache';
+import { isUserEditing, watchUserEditing } from './unsaved-input';
 
 /**
  * Inserted by the service worker (public/sw.js) right after `<head>` when it
@@ -105,6 +107,7 @@ const pageCache = new PageCache(dexieBackend, clearOfflineData);
 
 interface TrackedVisit {
     url: URL;
+    method: PendingVisit['method'];
     async: boolean;
     /** No `only`/`except`: the response carries the whole page. */
     full: boolean;
@@ -145,6 +148,23 @@ let isFirstNavigate = true;
  * how old that copy is, and which props came from it.
  */
 let initialFill: { cachedAt: number; props: string[] } | null = null;
+
+interface Refresh {
+    preserveState: boolean;
+    /** Cancels its request while one is in flight. */
+    cancel: (() => void) | null;
+    stopWatching: () => void;
+}
+
+/**
+ * The refresh {@link revalidate} asked for, until it is done or the user leaves
+ * the page. A save meanwhile does not count as one, though it brings fresh
+ * props: Inertia keeps the page mounted, with what it copied into state.
+ */
+let refresh: Refresh | null = null;
+
+/** Writes sent through axios and not answered yet. */
+let axiosSavesInFlight = 0;
 
 /** Set once a deploy's full load has been started, so it starts only once. */
 let reloadingForDeploy = false;
@@ -211,13 +231,85 @@ function markFresh(page: Page): void {
  * skips for async visits. Unless `preserveState` is set it remounts the page,
  * so state seeded from cached props is replaced. Offline it fails quietly
  * (failed-navigation-toast).
+ *
+ * Never under something the user is typing: it waits until they are done, and
+ * a request already in flight when they start is dropped and sent again then.
  */
 function revalidate({ preserveState = false } = {}): void {
+    dropRefresh();
+    refresh = {
+        preserveState,
+        cancel: null,
+        stopWatching: watchUserEditing(advanceRefresh),
+    };
+    advanceRefresh();
+}
+
+function dropRefresh(): void {
+    const dropped = refresh;
+
+    // First: cancelling finishes the visit, which advances the refresh.
+    refresh = null;
+    dropped?.stopWatching();
+    dropped?.cancel?.();
+}
+
+function advanceRefresh(): void {
+    const current = refresh;
+
+    if (current === null) {
+        return;
+    }
+
+    if (isUserEditing()) {
+        const { cancel } = current;
+        current.cancel = null;
+        cancel?.();
+
+        return;
+    }
+
+    // Ours would abort another page visit, and bring back what a save through
+    // axios is still changing.
+    if (
+        current.cancel !== null ||
+        isPageVisitInFlight() ||
+        axiosSavesInFlight > 0
+    ) {
+        return;
+    }
+
     router.visit(window.location.href, {
         preserveScroll: true,
-        preserveState,
+        preserveState: current.preserveState,
         replace: true,
+        onCancelToken: ({ cancel }) => {
+            current.cancel = cancel;
+        },
+        onFinish: ({ cancelled, interrupted }) => {
+            current.cancel = null;
+
+            if (!cancelled && !interrupted && refresh === current) {
+                dropRefresh();
+            }
+        },
     });
+}
+
+/**
+ * A click on a prefetched link that fails or is abandoned gets no event at all,
+ * so it would look in flight for good and hold back every refresh.
+ */
+function forgetPageVisits(): void {
+    visits.forEach(({ async, method }, id) => {
+        if (!async && method === 'get') {
+            visits.delete(id);
+        }
+    });
+}
+
+function isPageVisitInFlight(): boolean {
+    return [...visits.values()].some((visit) => !visit.async);
 }
 
 /**
@@ -226,6 +318,40 @@ function revalidate({ preserveState = false } = {}): void {
  */
 function revalidateFirstPage(page: Page): void {
     revalidate({ preserveState: canFillBeforeMount(page.component) });
+}
+
+function trackAxiosSaves(): void {
+    const count = (
+        config: InternalAxiosRequestConfig | undefined,
+        change: 1 | -1,
+    ) => {
+        if (config !== undefined && config.method !== 'get') {
+            axiosSavesInFlight += change;
+        }
+    };
+    const settle = (config: InternalAxiosRequestConfig | undefined) => {
+        count(config, -1);
+        // Later: the caller first puts the answer on screen.
+        window.setTimeout(advanceRefresh);
+    };
+
+    axios.interceptors.request.use((config) => {
+        count(config, 1);
+
+        return config;
+    });
+    axios.interceptors.response.use(
+        (response) => {
+            settle(response.config);
+
+            return response;
+        },
+        (error) => {
+            settle(error.config);
+
+            return Promise.reject(error);
+        },
+    );
 }
 
 /** The stored copy of a page from this same version of the app. */
@@ -364,11 +490,13 @@ async function revalidateServiceWorkerPage(
 export function installOfflinePageCache(): void {
     const swCachedAt = readServiceWorkerCachedAt();
 
+    trackAxiosSaves();
     window.addEventListener('offline', () => setBrowserOnline(false));
     window.addEventListener('online', () => {
         setBrowserOnline(true);
 
         if (staleProps.size > 0) {
+            forgetPageVisits();
             revalidate();
         }
     });
@@ -386,6 +514,7 @@ export function installOfflinePageCache(): void {
 
         visits.set(visit.id, {
             url: visit.url,
+            method: visit.method,
             async: visit.async,
             full: visit.only.length === 0 && visit.except.length === 0,
             deferred:
@@ -421,6 +550,7 @@ export function installOfflinePageCache(): void {
         const restoredCachedAt = cachedOnScreen.get(pathAndQuery(page.url));
 
         isFirstNavigate = false;
+        dropRefresh();
         currentPage = page;
         loadedUrl = page.url;
         void pageCache.activate(pageOwner(page).userId);
@@ -560,6 +690,7 @@ export function installOfflinePageCache(): void {
 
     router.on('finish', (event) => {
         visits.delete(event.detail.visit.id);
+        advanceRefresh();
     });
 
     // After a deploy, a page visit gets a 409 and Inertia loads the URL in
@@ -569,11 +700,8 @@ export function installOfflinePageCache(): void {
     // left alone: Inertia does not reload for those.
     router.on('location', (event) => {
         const { url, versionChange } = event.detail;
-        const pageVisitInFlight = [...visits.values()].some(
-            (visit) => !visit.async,
-        );
 
-        if (!versionChange || !pageVisitInFlight) {
+        if (!versionChange || !isPageVisitInFlight()) {
             return;
         }
 
