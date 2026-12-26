@@ -862,12 +862,18 @@ jobs:
           # which against Rust is common, it leaves every later test of the
           # process out of the report, and those count as failing.
           if [[ "$RUN" = feature-* ]]; then
-            # The shard is every other test file of the suites it runs. Not
-            # Pest's --shard: 5.3.7 passes --max-batch-size on to the
-            # --list-tests run it makes, which rejects it.
+            # The shard is every other test file of the suites it runs: the
+            # directories below must stay those --exclude-testsuite leaves.
+            # Not Pest's --shard: 5.3.7 passes --max-batch-size on to the
+            # --list-tests run it makes, which rejects it. Past 32 KB PHPUnit's
+            # filter regex silently matches nothing (Pest's own limit too).
             filter=$(find tests/Feature tests/Performance -name '*Test.php' | sort |
               awk -v n="${RUN#feature-}" 'NR % 2 == n % 2' |
               sed -e 's|\.php$|::|' -e 's|^tests/|Tests/|' -e 's|/|\\\\|g' | paste -sd'|')
+            if [ -z "$filter" ] || [ "${#filter}" -gt 32768 ]; then
+              echo "::error::The $RUN filter is empty or longer than 32768 characters (${#filter})"
+              exit 1
+            fi
             set -- --exclude-testsuite=Unit,Browser --parallel --processes=4 --max-batch-size=1 --filter "$filter"
           else
             set -- --testsuite=Browser --ci --shard="${RUN#browser-}/5"
