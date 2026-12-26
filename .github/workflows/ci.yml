@@ -764,9 +764,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # `feature` runs what `composer test:rust` runs (Feature and
-        # Performance); `browser-N` the shards of `browser-tests-matrix`.
-        run: [feature, browser-1, browser-2, browser-3, browser-4, browser-5]
+        # `feature-N` runs what `composer test:rust` runs (Feature and
+        # Performance), split in 2 by --shard; `browser-N` the shards of
+        # `browser-tests-matrix`.
+        run: [feature-1, feature-2, browser-1, browser-2, browser-3, browser-4, browser-5]
     services:
       mysql:
         image: mysql:8.0
@@ -829,8 +830,8 @@ jobs:
           # "preparation failed" flag, so once a `beforeEach` assertion fails,
           # which against Rust is common, it leaves every later test of the
           # process out of the report, and those count as failing.
-          if [ "$RUN" = feature ]; then
-            set -- --exclude-testsuite=Unit,Browser --parallel --processes=4 --max-batch-size=1
+          if [[ "$RUN" = feature-* ]]; then
+            set -- --exclude-testsuite=Unit,Browser --parallel --processes=4 --max-batch-size=1 --shard="${RUN#feature-}/2"
           else
             set -- --testsuite=Browser --ci --shard="${RUN#browser-}/5"
           fi
@@ -925,7 +926,7 @@ jobs:
         # uploaded and shown when the check fails. 2: an input is missing.
         run: |
           missing=()
-          for report in php-junit-{1..4} php-junit-performance php-junit-browser-{1..5} rust-junit-feature rust-junit-browser-{1..5}; do
+          for report in php-junit-{1..4} php-junit-performance php-junit-browser-{1..5} rust-junit-feature-{1,2} rust-junit-browser-{1..5}; do
             [ -s "build/parity/$report.xml" ] || missing+=("build/parity/$report.xml")
           done
           [ -s build/parity/cargo-test.txt ] || missing+=(build/parity/cargo-test.txt)
