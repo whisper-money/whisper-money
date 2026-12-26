@@ -500,8 +500,39 @@ jobs:
 
   # The Laravel Rust app in rust/ (the v1.x migration target). Runs only when
   # rust/ or this workflow changes.
-  # The app as it ships, without the test hooks: formatting, lints and the whole suite.
+  # Formatting and lints, with and without the test hooks. The suite of the app
+  # as it ships runs next to it, in `rust-shipped-tests`.
   rust:
+    runs-on: ubuntu-24.04
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    defaults:
+      run:
+        working-directory: rust
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      # A quarter faster to build. Panics still print their file and line; backtraces don't.
+      CARGO_PROFILE_DEV_DEBUG: none
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: ./.github/actions/setup-rust
+
+      - name: Check Formatting
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Clippy (test hooks)
+        run: cargo clippy --all-targets --features test-hooks -- -D warnings
+
+  # `cargo test` of the app as it ships (no test hooks), next to the lints of
+  # `rust` instead of after them.
+  rust-shipped-tests:
     runs-on: ubuntu-24.04
     needs: changes
     if: needs.changes.outputs.rust == 'true'
@@ -535,15 +566,6 @@ jobs:
 
       - name: Setup Rust
         uses: ./.github/actions/setup-rust
-
-      - name: Check Formatting
-        run: cargo fmt --check
-
-      - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
-
-      - name: Clippy (test hooks)
-        run: cargo clippy --all-targets --features test-hooks -- -D warnings
 
       - name: Tests
         run: cargo test
@@ -599,10 +621,19 @@ jobs:
   # `cargo test --features test-hooks`, from the binaries built above. Fails
   # when a Rust test does; `parity` reads its output either way, to score the
   # ported in-process tests.
+  #
+  # In 3 shards, each on its own runner and MySQL: the binaries all at once on
+  # one runner (2 threads each on 4 cores) took 6-9 minutes, against 5.5 one
+  # after the other. A shard takes every third binary by name and runs them one
+  # after the other with libtest's default threads, as `cargo test` does.
   rust-tests:
     needs: rust-build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       mysql:
         image: mysql:8.0
@@ -636,41 +667,36 @@ jobs:
       - name: Rust Tests
         working-directory: rust
         run: |
+          # A failing binary must fail the step through the tee below.
+          set -o pipefail
           mkdir -p ../build/parity
           chmod +x ../build/rust-tests/*
-          run() {
-            source="tests/suites/$1.rs"
-            [ "$1" != app ] || source='unittests src/lib.rs'
-            echo "     Running $source ($1)"
-            "../build/rust-tests/$1" --color never --test-threads 2
-          }
-          # All at once: one test of `console` lasts as long as the other suites together.
-          declare -A suites
-          for binary in ../build/rust-tests/*; do
-            name=$(basename "$binary")
-            run "$name" > "$RUNNER_TEMP/$name.txt" 2>&1 &
-            suites[$name]=$!
-          done
+          report=../build/parity/cargo-test-$SHARD.txt
+          binaries=$(ls ../build/rust-tests | sort | awk -v shard="$SHARD" 'NR % 3 == shard % 3')
+          echo "Binaries of shard $SHARD:" $binaries
           status=0
-          for name in "${!suites[@]}"; do
-            wait "${suites[$name]}" || status=$?
-            cat "$RUNNER_TEMP/$name.txt" >> ../build/parity/cargo-test.txt
+          for name in $binaries; do
+            source="tests/suites/$name.rs"
+            [ "$name" != app ] || source='unittests src/lib.rs'
+            echo "     Running $source ($name)" | tee -a "$report"
+            "../build/rust-tests/$name" --color never 2>&1 | tee -a "$report" || status=$?
           done
-          cat ../build/parity/cargo-test.txt
-          if [ "$(grep -c '^test result:' ../build/parity/cargo-test.txt)" -ne "${#suites[@]}" ]; then
+          if [ "$(grep -c '^test result:' "$report")" -ne "$(wc -w <<< "$binaries")" ]; then
             # Not uploaded: a cut-short run would read as hundreds of regressions.
-            rm ../build/parity/cargo-test.txt
+            rm "$report"
             echo "::error::A test binary crashed before its results"
             exit 1
           fi
           exit "$status"
+        env:
+          SHARD: ${{ matrix.shard }}
 
       - name: Upload Rust Test Results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: parity-cargo-test
-          path: build/parity/cargo-test.txt
+          name: parity-cargo-test-${{ matrix.shard }}
+          path: build/parity/cargo-test-${{ matrix.shard }}.txt
           retention-days: 1
 
   # Builds the schema with the PHP migrations and with the Rust migrations on
@@ -912,8 +938,9 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: parity-cargo-test
+          pattern: parity-cargo-test-*
           path: build/parity
+          merge-multiple: true
 
       - name: Download Schema Diff
         continue-on-error: true
@@ -931,7 +958,9 @@ jobs:
           for report in php-junit-{1..4} php-junit-performance php-junit-browser-{1..5} rust-junit-feature rust-junit-browser-{1..5}; do
             [ -s "build/parity/$report.xml" ] || missing+=("build/parity/$report.xml")
           done
-          [ -s build/parity/cargo-test.txt ] || missing+=(build/parity/cargo-test.txt)
+          for report in cargo-test-{1..3}; do
+            [ -s "build/parity/$report.txt" ] || missing+=("build/parity/$report.txt")
+          done
           compgen -G 'build/parity/rust-exercised-*.jsonl' > /dev/null || missing+=('build/parity/rust-exercised-*.jsonl')
           # The committed diff is the one from the last local run: only CI's counts.
           if [ -s parity-schema/schema-diff.json ]; then
