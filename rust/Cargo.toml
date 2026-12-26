@@ -86,6 +86,13 @@ debug = "line-tables-only"
 # Sentry's stack traces name files and lines only with them.
 [profile.release]
 debug = "line-tables-only"
+# Only the production image builds this profile. Without ThinLTO across codegen units (half of
+# compiling the app), an incremental build optimizes again only the units a change touched: locally,
+# a one-line change compiles in about 25 seconds instead of 4 minutes. The price is less inlining:
+# no LTO in the dependencies either, and 256 codegen units for the app instead of 16. Measured, it
+# cost nothing visible on the pages, and about 4% on the heaviest aggregation.
+incremental = true
+lto = "off"
 
 # Dependencies are compiled once, so they are worth optimizing.
 [profile.dev.package."*"]
