@@ -19,14 +19,12 @@ COPY resources/views/vendor/mail resources/views/vendor/mail
 COPY resources/js/widgets/widget-sdk-reference.json resources/js/widgets/widget-classes.json resources/js/widgets/
 
 # The caches live outside the image, so the binary is copied out of them. Every checkout shares them,
-# and cargo tells what changed by date, so every file is touched: the app is always compiled again,
-# incrementally, which reuses what didn't change by its content, whatever checkout compiled it last.
-# One build at a time: another's could finish after this one's touch, and be taken for this one's.
+# and cargo tells what changed by date: the app itself is always compiled again.
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/app/rust/target,sharing=locked \
+    --mount=type=cache,target=/app/rust/target \
     cd rust \
     && export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-$(nproc)}" \
-    && find . ../resources -path ./target -prune -o -type f -exec touch {} + \
+    && cargo clean --release --locked -p whisper-money \
     && cargo build --release --locked \
     && cp target/release/whisper-money /usr/local/bin/whisper-money
 
