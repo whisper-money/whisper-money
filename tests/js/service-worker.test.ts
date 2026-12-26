@@ -760,9 +760,12 @@ describe('service worker', () => {
             await first.settle();
             fetchMock.mockImplementation(offline);
 
+            const fallback = await sw.handleData(fakeEvent(request));
+            expect(await fallback.json()).toEqual({ total: 42 });
+            // How the page tells it from the server's own answer.
             expect(
-                await (await sw.handleData(fakeEvent(request))).json(),
-            ).toEqual({ total: 42 });
+                Number(fallback.headers.get('x-wm-cached-at')),
+            ).toBeGreaterThan(0);
         });
 
         it('returns fresh JSON when the cache cannot be written', async () => {

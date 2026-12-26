@@ -1,12 +1,14 @@
-import { fetchJson } from '@/lib/fetch-json';
+import { fetchDatedJson } from '@/lib/fetch-json';
 import { isLeavingPage } from '@/lib/leave-page';
 import {
     cachedJson,
     storeJson,
 } from '@/lib/offline/install-offline-page-cache';
 import {
+    getOfflineStatus,
     setRequestFailed,
     showingCachedJson,
+    subscribeToOfflineStatus,
 } from '@/lib/offline/offline-status';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -34,6 +36,8 @@ export function useJsonResources<T extends unknown[]>(
     const [settled, setSettled] = useState<{
         key: string;
         data: T | null;
+        /** When the service worker's copy is from, if that is what came. */
+        cachedAt: number | null;
     } | null>(null);
     const [attempt, setAttempt] = useState(0);
     const refetch = useCallback(() => setAttempt((count) => count + 1), []);
@@ -47,7 +51,8 @@ export function useJsonResources<T extends unknown[]>(
               }
             : null;
     }, [key]);
-    const cachedAt = settled?.key === key ? null : (cached?.at ?? null);
+    const cachedAt =
+        settled?.key === key ? settled.cachedAt : (cached?.at ?? null);
     /** The URLs already being asked for again after dying on the network. */
     const retriedKey = useRef<string | null>(null);
 
@@ -62,25 +67,62 @@ export function useJsonResources<T extends unknown[]>(
         }
 
         let cancelled = false;
+        let stopWaiting = () => {};
         const requested = splitKey(key);
 
-        Promise.all(requested.map((url) => fetchJson(url)))
+        // Asks again when the server is back, whichever request finds out (not
+        // the `online` event: any answer clears the status without it). Once only while the browser
+        // has one: the server may be back for everything but this, and it would
+        // be asked non-stop.
+        const askAgainOnline = (): boolean => {
+            if (retriedKey.current === key && navigator.onLine) {
+                return false;
+            }
+
+            if (!isLeavingPage()) {
+                retriedKey.current = key;
+                setRequestFailed(true);
+                stopWaiting = subscribeToOfflineStatus(() => {
+                    if (getOfflineStatus().isOnline) {
+                        stopWaiting();
+                        refetch();
+                    }
+                });
+            }
+
+            return true;
+        };
+
+        Promise.all(requested.map((url) => fetchDatedJson(url)))
             .then((answers) => {
                 if (cancelled) {
                     return;
                 }
 
-                retriedKey.current = null;
+                const copies = answers.flatMap(
+                    ({ cachedAt }) => cachedAt ?? [],
+                );
 
-                // Offline the service worker answers with its old copy, which
-                // must not be stamped as new.
-                if (navigator.onLine) {
-                    requested.forEach((url, index) =>
-                        storeJson(url, answers[index]),
-                    );
+                // A copy is never stored: it would be stamped as new.
+                answers.forEach(({ answer, cachedAt }, index) => {
+                    if (cachedAt === null) {
+                        storeJson(requested[index], answer);
+                    }
+                });
+
+                if (copies.length === 0) {
+                    retriedKey.current = null;
+                } else if (!askAgainOnline()) {
+                    setSettled({ key, data: null, cachedAt: null });
+
+                    return;
                 }
 
-                setSettled({ key, data: answers as T });
+                setSettled({
+                    key,
+                    data: answers.map(({ answer }) => answer) as T,
+                    cachedAt: copies.length > 0 ? Math.min(...copies) : null,
+                });
             })
             .catch((error) => {
                 if (cancelled) {
@@ -88,32 +130,22 @@ export function useJsonResources<T extends unknown[]>(
                 }
 
                 // Out of reach (fetch rejects with a TypeError), not refused:
-                // the stored answer stays, under the offline notice. Once only
-                // while the browser has a connection: the server may be back
-                // for everything but this, and it would be asked non-stop.
+                // the stored answer stays, under the offline notice.
                 if (
                     cached !== null &&
                     error instanceof TypeError &&
-                    (retriedKey.current !== key || !navigator.onLine)
+                    askAgainOnline()
                 ) {
-                    if (!isLeavingPage()) {
-                        retriedKey.current = key;
-                        setRequestFailed(true);
-                        window.addEventListener('online', refetch, {
-                            once: true,
-                        });
-                    }
-
                     return;
                 }
 
                 console.error('Failed to fetch the figures:', error);
-                setSettled({ key, data: null });
+                setSettled({ key, data: null, cachedAt: null });
             });
 
         return () => {
             cancelled = true;
-            window.removeEventListener('online', refetch);
+            stopWaiting();
         };
     }, [key, attempt, cached, refetch]);
 

@@ -576,7 +576,13 @@ async function handleData(event) {
     if (isSignedOut(response)) {
         inBackground(event, purgeUserCaches);
     } else if (isStorableData(response)) {
-        const copy = response.clone();
+        // Dated, so a page answered with it later can tell how old it is.
+        const headers = new Headers(response.headers);
+        headers.set(CACHED_AT_HEADER, String(Date.now()));
+        const copy = new Response(response.clone().body, {
+            status: 200,
+            headers,
+        });
         inBackground(event, () =>
             storeAndPrune(request, copy, DATA_CACHE, MAX_DATA_ENTRIES),
         );
