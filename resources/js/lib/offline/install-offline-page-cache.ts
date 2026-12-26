@@ -220,8 +220,8 @@ function currencyOf(page: Page): string | undefined {
 
 /**
  * The last answer of `url` kept for the user on screen by {@link storeJson},
- * from this same version of the app and in their currency. Nothing on the server, where no page is
- * ever on screen.
+ * from this same version of the app and in their currency. Nothing on the
+ * server, where no page is ever on screen.
  */
 export function cachedJson(
     url: string,
@@ -376,7 +376,8 @@ function isPageVisitInFlight(): boolean {
 }
 
 /**
- * Right after entering the app a page the stored copy could fill stays mounted: its charts move to the fresh figures instead of replaying.
+ * Right after entering the app a page the stored copy could fill stays mounted:
+ * its charts move to the fresh figures instead of replaying.
  */
 function revalidateFirstPage(page: Page): void {
     revalidate({ preserveState: canFillBeforeMount(page.component) });

@@ -21,7 +21,8 @@ const ASSETS_CACHE = `wm-assets-${CACHE_VERSION}`;
 const PAGES_CACHE = `wm-pages-${CACHE_VERSION}`;
 const DATA_CACHE = `wm-data-${CACHE_VERSION}`;
 // Which filled views have been opened on this device, by path: cashflow writes
-// its period in its URL once open. Unlike the pages, it outlives the purge after a write, as app.tsx's own copy does.
+// its period in its URL once open. Unlike the pages, it outlives the purge after
+// a write, as app.tsx's own copy does.
 const SEEN_CACHE = `wm-seen-${CACHE_VERSION}`;
 const CURRENT_CACHES = [ASSETS_CACHE, PAGES_CACHE, DATA_CACHE, SEEN_CACHE];
 
@@ -42,7 +43,8 @@ const MAIN_VIEW_PATHS = [
 /**
  * The views app.tsx draws whole from its own copy (FILLABLE_COMPONENTS in
  * resources/js/lib/offline/page-cache.ts). Not /accounts/{id}: its chart asks
- * for figures that are not stored once mounted, so its skeletons do have something to announce.
+ * for figures that are not stored once mounted, so its skeletons do have
+ * something to announce.
  */
 const FILLED_VIEW_PATHS = /^\/(dashboard|cashflow|accounts)\/?$/;
 

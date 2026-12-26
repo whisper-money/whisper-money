@@ -71,9 +71,9 @@ export function useJsonResources<T extends unknown[]>(
         const requested = splitKey(key);
 
         // Asks again when the server is back, whichever request finds out (not
-        // the `online` event: any answer clears the status without it). Once only while the browser
-        // has one: the server may be back for everything but this, and it would
-        // be asked non-stop.
+        // the `online` event: any answer clears the status without it). Once
+        // only while the browser has a connection: the server may be back for
+        // everything but this, and it would be asked non-stop.
         const askAgainOnline = (): boolean => {
             if (retriedKey.current === key && navigator.onLine) {
                 return false;
