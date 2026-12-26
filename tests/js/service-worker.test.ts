@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -130,7 +130,8 @@ type Stores = Map<string, Map<string, Response>>;
 function installFakeCaches(options: { failWrites?: boolean } = {}): Stores {
     const stores: Stores = new Map();
     const keyOf = (request: string | { url: string }) =>
-        typeof request === 'string' ? request : request.url;
+        new URL(typeof request === 'string' ? request : request.url, ORIGIN)
+            .href;
     const open = (name: string) => {
         if (!stores.has(name)) {
             stores.set(name, new Map());
@@ -572,6 +573,7 @@ describe('service worker', () => {
             'transactions.js',
             'vendor.js',
         ].map((name) => `/build/assets/${name}`);
+        const absolute = (path: string) => `${ORIGIN}${path}`;
 
         it('picks the main views, what they import and nothing else', () => {
             expect(sw.mainViewAssets(manifest).sort()).toEqual(expected);
@@ -581,7 +583,9 @@ describe('service worker', () => {
             const stores = installFakeCaches();
             stores.set(
                 sw.ASSETS_CACHE,
-                new Map([['/build/assets/app.js', new Response('cached')]]),
+                new Map([
+                    [absolute('/build/assets/app.js'), new Response('cached')],
+                ]),
             );
             const fetchMock = stubFetch(async (request) => {
                 if (request === '/build/manifest.json') {
@@ -603,9 +607,63 @@ describe('service worker', () => {
 
             // One failed file doesn't stop the others.
             expect([...stores.get(sw.ASSETS_CACHE)!.keys()].sort()).toEqual(
-                expected.filter((url) => url !== '/build/assets/chart.js'),
+                expected
+                    .filter((url) => url !== '/build/assets/chart.js')
+                    .map(absolute),
             );
             expect(fetchMock).not.toHaveBeenCalledWith('/build/assets/app.js');
+        });
+
+        it('matches the page files of the six main views', () => {
+            const pages = globSync('resources/js/pages/**/*.tsx', {
+                cwd: resolve(__dirname, '../..'),
+            }).filter((path) => !path.endsWith('.test.tsx'));
+            const pagesManifest = Object.fromEntries(
+                pages.map((path) => [path, { file: path }]),
+            );
+
+            expect(sw.mainViewAssets(pagesManifest).sort()).toEqual(
+                [
+                    'Accounts/Index',
+                    'Accounts/Show',
+                    'cashflow/index',
+                    'dashboard',
+                    'forecast/index',
+                    'transactions/index',
+                ].map((name) => `/build/resources/js/pages/${name}.tsx`),
+            );
+        });
+
+        it('makes room without dropping an old file the build still needs', async () => {
+            const stores = installFakeCaches();
+            const old = Array.from(
+                { length: 999 },
+                (_, i) => `/build/assets/old-${i}.js`,
+            );
+            stores.set(
+                sw.ASSETS_CACHE,
+                new Map(
+                    ['/build/assets/vendor.js', ...old].map((path) => [
+                        absolute(path),
+                        new Response('cached'),
+                    ]),
+                ),
+            );
+            stubFetch(async (request) =>
+                request === '/build/manifest.json'
+                    ? jsonResponse(manifest)
+                    : new Response('asset'),
+            );
+
+            await sw.precacheMainViews();
+
+            const cached = [...stores.get(sw.ASSETS_CACHE)!.keys()];
+            expect(cached).toEqual(
+                expect.arrayContaining(expected.map(absolute)),
+            );
+            expect(cached).toHaveLength(700);
+            expect(cached).not.toContain(absolute(old[0]));
+            expect(cached).toContain(absolute(old[998]));
         });
 
         it('does nothing without a manifest', async () => {

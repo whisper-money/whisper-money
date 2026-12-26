@@ -25,6 +25,8 @@ const CURRENT_CACHES = [ASSETS_CACHE, PAGES_CACHE, DATA_CACHE];
 // One build is ~280 files; keep room for a few deploys. Eviction is by first
 // download (FIFO), so an unchanged chunk may be refetched after many deploys.
 const MAX_ASSET_ENTRIES = 1000;
+// What a precache trims down to, so a whole build fits before the cap is hit.
+const PRECACHE_ASSET_ENTRIES = 700;
 const MAX_PAGE_ENTRIES = 50;
 const MAX_DATA_ENTRIES = 200;
 const CACHED_AT_HEADER = 'x-wm-cached-at';
@@ -313,8 +315,7 @@ function mainViewAssets(manifest) {
 
 /**
  * Downloads the main views' assets that are not cached yet. Best-effort: with
- * no manifest (dev server) it does nothing, and a file that fails is tried
- * again next time.
+ * no manifest it does nothing, and a file that fails is tried again next time.
  */
 async function precacheMainViews() {
     const response = await fetch(MANIFEST_URL, { cache: 'no-cache' });
@@ -326,11 +327,32 @@ async function precacheMainViews() {
     const urls = mainViewAssets(await response.json());
 
     // A few at a time, to leave room for the page's own requests.
-    while (urls.length > 0) {
+    for (let i = 0; i < urls.length; i += PRECACHE_BATCH_SIZE) {
         await Promise.allSettled(
-            urls.splice(0, PRECACHE_BATCH_SIZE).map(precacheAsset),
+            urls.slice(i, i + PRECACHE_BATCH_SIZE).map(precacheAsset),
         );
     }
+
+    await pruneAssetsExcept(urls);
+}
+
+/**
+ * Drops the oldest assets, but never the given ones: a file that no deploy
+ * changes is among the oldest and still needed.
+ *
+ * @param {string[]} urls
+ */
+async function pruneAssetsExcept(urls) {
+    const cache = await caches.open(ASSETS_CACHE);
+    const keys = await cache.keys();
+    const needed = new Set(urls);
+
+    await Promise.all(
+        keys
+            .filter(({ url }) => !needed.has(new URL(url).pathname))
+            .slice(0, Math.max(0, keys.length - PRECACHE_ASSET_ENTRIES))
+            .map((key) => cache.delete(key)),
+    );
 }
 
 /** @param {string} url */
@@ -342,7 +364,7 @@ async function precacheAsset(url) {
     const response = await fetch(url);
 
     if (isStorable(response)) {
-        await storeAndPrune(url, response, ASSETS_CACHE, MAX_ASSET_ENTRIES);
+        await (await caches.open(ASSETS_CACHE)).put(url, response);
     }
 }
 
