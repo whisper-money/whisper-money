@@ -37,6 +37,29 @@ export type CashflowUrlState = {
     category: string | null;
 };
 
+/**
+ * The view the page opens on. A bare URL asks for the month in progress,
+ * whatever the props say: a page kept for offline use may carry the view that
+ * was on screen when it was stored, a month that is over by now.
+ */
+export function cashflowViewFor(
+    url: string,
+    props: CashflowUrlState,
+): CashflowUrlState {
+    if (url.includes('?')) {
+        return props;
+    }
+
+    return {
+        periodType: 'month',
+        period: null,
+        from: null,
+        to: null,
+        compare: false,
+        category: null,
+    };
+}
+
 /** The query string of a state: only what it sets, so a bare page stays bare. */
 export function cashflowUrlQuery(
     state: CashflowUrlState,
