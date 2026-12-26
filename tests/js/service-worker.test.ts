@@ -24,7 +24,7 @@ interface FakeEvent {
 
 interface ServiceWorkerModule {
     routeRequest: (request: FakeRequest, origin: string) => Route;
-    isSignInNavigation: (request: FakeRequest, origin: string) => boolean;
+    invalidatesUserCaches: (request: FakeRequest, origin: string) => boolean;
     insertCachedAtMarker: (html: string, cachedAt: number) => string;
     isStorablePage: (response: Response) => boolean;
     handleAsset: (event: FakeEvent) => Promise<Response>;
@@ -45,7 +45,7 @@ function loadServiceWorker(): ServiceWorkerModule {
     );
 
     return new Function(
-        `${source}\nreturn { routeRequest, isSignInNavigation, insertCachedAtMarker, isStorablePage, handleAsset, handlePage, handleData, deleteOldCaches, CURRENT_CACHES, ASSETS_CACHE, PAGES_CACHE, DATA_CACHE };`,
+        `${source}\nreturn { routeRequest, invalidatesUserCaches, insertCachedAtMarker, isStorablePage, handleAsset, handlePage, handleData, deleteOldCaches, CURRENT_CACHES, ASSETS_CACHE, PAGES_CACHE, DATA_CACHE };`,
     )() as ServiceWorkerModule;
 }
 
@@ -298,17 +298,48 @@ describe('service worker', () => {
     it.each(['/login', '/register', '/two-factor-challenge'])(
         'treats opening %s as a reason to drop the cached views',
         (path) => {
-            expect(sw.isSignInNavigation(navigation(path), ORIGIN)).toBe(true);
+            expect(sw.invalidatesUserCaches(navigation(path), ORIGIN)).toBe(
+                true,
+            );
         },
     );
 
-    it('does not treat other navigations as signing in', () => {
-        expect(sw.isSignInNavigation(navigation('/dashboard'), ORIGIN)).toBe(
+    it('keeps the cache for other reads', () => {
+        expect(sw.invalidatesUserCaches(navigation('/dashboard'), ORIGIN)).toBe(
             false,
         );
         expect(
-            sw.isSignInNavigation(
-                fakeRequest('/login', { method: 'POST' }),
+            sw.invalidatesUserCaches(fakeRequest('/api/transactions'), ORIGIN),
+        ).toBe(false);
+    });
+
+    it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
+        'treats a %s as a write that makes the cache stale',
+        (method) => {
+            expect(
+                sw.invalidatesUserCaches(
+                    fakeRequest('/accounts/1', { method }),
+                    ORIGIN,
+                ),
+            ).toBe(true);
+        },
+    );
+
+    it('ignores writes from dev tooling', () => {
+        expect(
+            sw.invalidatesUserCaches(
+                fakeRequest('/_boost/browser-logs', { method: 'POST' }),
+                ORIGIN,
+            ),
+        ).toBe(false);
+    });
+
+    it('ignores writes to other origins', () => {
+        expect(
+            sw.invalidatesUserCaches(
+                fakeRequest('https://sentry.io/api/1/envelope/', {
+                    method: 'POST',
+                }),
                 ORIGIN,
             ),
         ).toBe(false);

@@ -145,21 +145,26 @@ function isSignedOut(response) {
 }
 
 /**
- * Opening a sign-in page means the next main view may belong to someone else
- * (session expired, another user), so the cached ones must go first.
+ * Whether the cached pages and JSON must go before this request: opening a
+ * sign-in page (the next view may belong to someone else) or any write, which
+ * makes what is cached stale. The request itself is never intercepted.
  *
  * @param {{ method: string, url: string, mode: string }} request
  * @param {string} origin
  */
-function isSignInNavigation(request, origin) {
+function invalidatesUserCaches(request, origin) {
     const url = new URL(request.url);
 
-    return (
-        request.method === 'GET' &&
-        request.mode === 'navigate' &&
-        url.origin === origin &&
-        SIGN_IN_PATHS.test(url.pathname)
-    );
+    if (url.origin !== origin) {
+        return false;
+    }
+
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+        // Dev tooling such as /_boost/browser-logs posts on every JS error.
+        return !url.pathname.startsWith('/_');
+    }
+
+    return request.mode === 'navigate' && SIGN_IN_PATHS.test(url.pathname);
 }
 
 /**
@@ -410,7 +415,11 @@ if (
     });
 
     self.addEventListener('fetch', (event) => {
-        if (isSignInNavigation(event.request, self.location.origin)) {
+        // A write made offline never reaches the server, so nothing went stale.
+        if (
+            self.navigator.onLine &&
+            invalidatesUserCaches(event.request, self.location.origin)
+        ) {
             event.waitUntil(purgeUserCaches().catch(() => {}));
         }
 
