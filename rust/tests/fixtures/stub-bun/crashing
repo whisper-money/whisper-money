@@ -1,5 +1,0 @@
-#!/bin/sh
-# A compiler that dies instead of answering, as tests/Fixtures/widgets/crashing-compiler.ts.
-cat > /dev/null
-echo boom >&2
-exit 3

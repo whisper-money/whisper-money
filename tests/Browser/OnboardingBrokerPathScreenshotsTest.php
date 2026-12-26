@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Contracts\BankingProviderInterface;
 use App\Models\Account;
 use App\Models\User;
-use Tests\Support\FakeEnableBanking;
+use Tests\Support\FakeBankingProvider;
 
 use function Pest\Laravel\actingAs;
 
@@ -20,7 +21,7 @@ use function Pest\Laravel\actingAs;
 beforeEach(function () {
     config(['subscriptions.enabled' => false]);
 
-    FakeEnableBanking::fake();
+    app()->instance(BankingProviderInterface::class, new FakeBankingProvider);
 });
 
 /** Indexa is only offered from Spain, which is where the design places it. */

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Contracts\BankingProviderInterface;
 use App\Enums\AccountType;
 use App\Enums\BankingConnectionActionReason;
 use App\Enums\BankingConnectionStatus;
@@ -11,9 +12,10 @@ use App\Models\BankingConnection;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
-use Tests\Support\FakeEnableBanking;
+use Tests\Support\FakeBankingProvider;
 
 use function Pest\Laravel\actingAs;
 
@@ -26,13 +28,13 @@ use function Pest\Laravel\actingAs;
  * and reconnecting an expired connection live in
  * tests/Browser/BankConnectionFlowTest.php and are not repeated here.
  *
- * @see FakeEnableBanking
+ * @see FakeBankingProvider
  */
 beforeEach(function () {
     // Bypass the Stripe-backed subscription gate; gating itself is covered elsewhere.
     config(['subscriptions.enabled' => false]);
 
-    FakeEnableBanking::fake();
+    app()->instance(BankingProviderInterface::class, new FakeBankingProvider);
 });
 
 /**
@@ -90,21 +92,32 @@ function connectionsAccount(User $user, BankingConnection $connection, string $n
  */
 function connectionsFakeWise(bool $validToken = true): void
 {
-    Http::fake([
-        '*/v1/profiles/*' => Http::response(['activities' => [], 'cursor' => null]),
-        '*/v1/profiles' => $validToken
-            ? Http::response([['id' => 36875276, 'type' => 'personal', 'details' => []]])
-            : Http::response(['error' => 'unauthorized'], 401),
-        '*/v2/borderless-accounts*' => Http::response([[
-            'id' => 44333087,
-            'profileId' => 36875276,
-            'balances' => [
-                ['currency' => 'EUR', 'amount' => ['value' => 19.81]],
-                ['currency' => 'USD', 'amount' => ['value' => 4.5]],
-            ],
-        ]]),
-        '*' => Http::response([], 404),
-    ]);
+    Http::fake(function (Request $request) use ($validToken) {
+        $url = $request->url();
+
+        if (str_contains($url, '/v1/profiles/')) {
+            return Http::response(['activities' => [], 'cursor' => null]);
+        }
+
+        if (str_contains($url, '/v1/profiles')) {
+            return $validToken
+                ? Http::response([['id' => 36875276, 'type' => 'personal', 'details' => []]])
+                : Http::response(['error' => 'unauthorized'], 401);
+        }
+
+        if (str_contains($url, '/v2/borderless-accounts')) {
+            return Http::response([[
+                'id' => 44333087,
+                'profileId' => 36875276,
+                'balances' => [
+                    ['currency' => 'EUR', 'amount' => ['value' => 19.81]],
+                    ['currency' => 'USD', 'amount' => ['value' => 4.5]],
+                ],
+            ]]);
+        }
+
+        return Http::response([], 404);
+    });
 }
 
 /**
@@ -288,10 +301,6 @@ it('warns that a consent is expiring soon and renews it from the notice', functi
     $page->assertSee('Expiring soon')
         ->assertSee('Your bank only grants access for a limited time, and this permission runs out shortly.')
         ->click('Reconnect')
-        ->assertPathIs(FakeEnableBanking::BANK_PAGE);
-
-    FakeEnableBanking::comeBackFrom($page)
-        ->assertPathIs('/settings/connections')
         // The renewal leaves the app for the bank and comes back through the
         // callback, so the state of the card is the signal, not the toast: that
         // one has auto-dismissed by the time the round trip finishes.
@@ -458,8 +467,24 @@ it('stops syncing one account of a connection and links it back', function () {
     connectionsAccount($user, $connection, 'Sabadell Main', 'ext-manage-1');
     $second = connectionsAccount($user, $connection, 'Sabadell Savings', 'ext-manage-2');
 
-    // The bank still offers both accounts, which is what makes linking one back
-    // possible: see FakeEnableBanking.
+    // The fake provider reports no accounts for an existing session, so this
+    // test drives the discovery call itself: the bank still offers the account
+    // that was just unlinked, which is what makes linking it back possible.
+    $provider = Mockery::mock(BankingProviderInterface::class);
+    $provider->shouldReceive('getSession')->andReturn([
+        'status' => 'AUTHORIZED',
+        'accounts' => [['uid' => 'ext-manage-1'], ['uid' => 'ext-manage-2']],
+    ]);
+    $provider->shouldReceive('getAccount')->with('ext-manage-2')->andReturn([
+        'uid' => 'ext-manage-2',
+        'account_id' => ['iban' => 'ES6200810602620003333338'],
+        'currency' => 'EUR',
+        'name' => 'Sabadell Savings',
+    ]);
+    $provider->shouldReceive('getTransactions')->andReturn(['transactions' => [], 'continuation_key' => null]);
+    $provider->shouldReceive('getBalances')->andReturn(['balances' => []]);
+    $provider->shouldReceive('revokeSession');
+    app()->instance(BankingProviderInterface::class, $provider);
 
     actingAs($user);
 

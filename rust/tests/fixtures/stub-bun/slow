@@ -1,3 +1,0 @@
-#!/bin/sh
-# A compile that never finishes in time, as tests/Fixtures/widgets/slow-compiler.ts.
-exec sleep 30

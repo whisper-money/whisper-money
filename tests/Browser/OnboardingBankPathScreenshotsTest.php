@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Contracts\BankingProviderInterface;
 use App\Enums\BankingConnectionStatus;
 use App\Jobs\SyncBankingConnectionJob;
 use App\Models\Account;
@@ -10,7 +11,7 @@ use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
-use Tests\Support\FakeEnableBanking;
+use Tests\Support\FakeBankingProvider;
 
 use function Pest\Laravel\actingAs;
 
@@ -25,7 +26,7 @@ use function Pest\Laravel\actingAs;
 beforeEach(function () {
     config(['subscriptions.enabled' => false]);
 
-    FakeEnableBanking::fake();
+    app()->instance(BankingProviderInterface::class, new FakeBankingProvider);
 });
 
 /** Spain is connectable, so the picker opens on its banks rather than asking. */

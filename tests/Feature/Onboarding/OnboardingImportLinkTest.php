@@ -48,7 +48,7 @@ it('queues the import link to the user’s own email, on the emails queue', func
         ->postJson('/onboarding/import-link', ['account_id' => $account->id])
         ->assertAccepted();
 
-    Mail::assertQueued(OnboardingImportLinkEmail::class, function ($mail) use ($user, $account): bool {
+    Mail::assertQueued(OnboardingImportLinkEmail::class, function (OnboardingImportLinkEmail $mail) use ($user, $account): bool {
         return $mail->hasTo($user->email)
             && $mail->account->is($account)
             && $mail->queue === 'emails';

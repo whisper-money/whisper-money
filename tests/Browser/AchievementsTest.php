@@ -7,6 +7,8 @@ use App\Models\Achievement;
 use App\Models\MonthlySummary;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\Achievements\CardRenderer;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 
@@ -19,8 +21,8 @@ use function Pest\Laravel\actingAs;
  * the URL the reader asked for, and that the two things the shell says out loud
  * — the categorize nudge and the medal announcement — appear and stay away.
  *
- * Chromium is never started for a card: a stand-in leaves a 1x1 PNG for each, so
- * the pictures paint like the real thing.
+ * Chromium is never started for a card. The renderer answers with a path and a
+ * 1x1 PNG sits at it, so the preview in the dialog paints like the real thing.
  */
 
 beforeEach(function (): void {
@@ -32,12 +34,21 @@ beforeEach(function (): void {
     // the page renders.
     $this->travelTo('2026-03-10 09:00:00');
 
-    fakeCardBrowser();
+    stubMedalCards();
 });
 
-afterEach(function (): void {
-    forgetStoredCards();
-});
+function stubMedalCards(): void
+{
+    Storage::fake(CardRenderer::DISK);
+    Storage::disk(CardRenderer::DISK)->put('achievements/stub/medal.png', (string) base64_decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        true,
+    ));
+
+    test()->mock(CardRenderer::class, function ($mock): void {
+        $mock->shouldReceive('path')->andReturn('achievements/stub/medal.png');
+    });
+}
 
 /**
  * A reader the visit tracker will leave alone.

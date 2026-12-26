@@ -69,7 +69,7 @@ test('storing a transaction dated inside the balance history queues a rebuild', 
 
     Queue::assertPushed(
         RecalculateHistoricalBalancesJob::class,
-        fn ($job): bool => $job->account->is($account),
+        fn (RecalculateHistoricalBalancesJob $job): bool => $job->account->is($account),
     );
 });
 

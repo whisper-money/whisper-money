@@ -44,7 +44,7 @@ it('resets a forgotten password from the emailed link', function () {
 
     $token = null;
 
-    Notification::assertSentTo($user, ResetPassword::class, function (object $notification) use (&$token): bool {
+    Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use (&$token): bool {
         $token = $notification->token;
 
         return true;

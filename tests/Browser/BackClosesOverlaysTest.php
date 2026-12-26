@@ -3,6 +3,7 @@
 use App\Models\MonthlySummary;
 use App\Models\User;
 use App\Notifications\MonthlySummaryReady;
+use App\Services\MonthlySummary\CardRenderer;
 
 use function Pest\Laravel\actingAs;
 
@@ -25,10 +26,6 @@ beforeEach(function () {
     actingAs($user);
 });
 
-afterEach(function (): void {
-    forgetStoredCards();
-});
-
 /**
  * Opens Transactions coming from the Dashboard, so there is a page to go back
  * to, once its list has loaded: a click before that can miss on a slow run.
@@ -42,7 +39,10 @@ function transactionsFromDashboard(int $width, int $height): mixed
 
 function ringBellOnce(User $user): void
 {
-    fakeCardBrowser();
+    test()->mock(CardRenderer::class, function ($mock): void {
+        $mock->shouldReceive('warm')->andReturnNull();
+        $mock->shouldReceive('url')->andReturn('https://whisper.money/storage/card.png');
+    });
 
     $user->notify(new MonthlySummaryReady(MonthlySummary::factory()->sent()->create([
         'user_id' => $user->id,

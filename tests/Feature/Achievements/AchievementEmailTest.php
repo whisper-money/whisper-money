@@ -72,11 +72,6 @@ it('warms the very file the share dialog will serve a Pro reader', function (): 
         'stripe_price' => 'price_test123',
     ]);
 
-    // The app's own disk instead of the faked one, which Rust can't see.
-    Storage::forgetDisk(CardRenderer::DISK);
-    $directory = "achievements/v1/{$user->id}";
-    $this->beforeApplicationDestroyed(fn () => Storage::disk(CardRenderer::DISK)->deleteDirectory($directory));
-
     $assertDrawn = fn (int $times) => Process::assertRanTimes(fn (PendingProcess $process): bool => in_array(
         base_path('scripts/render-card.mjs'), $process->command, true,
     ), $times);
@@ -93,7 +88,6 @@ it('warms the very file the share dialog will serve a Pro reader', function (): 
     // they name the same file and the dialog gets the picture the email already
     // drew. Disagree on it and the medal is drawn twice, once wrong.
     $assertDrawn(1);
-    expect(Storage::disk(CardRenderer::DISK)->allFiles($directory))->toHaveCount(1);
 });
 
 /**

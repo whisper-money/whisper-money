@@ -30,4 +30,3 @@ Dockerfile.*
 docker-compose*.yml
 
 screenshots
-rust

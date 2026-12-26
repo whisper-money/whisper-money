@@ -104,7 +104,7 @@ it('queues the AI categorization batch when the user leaves the AI suggestions s
 
     Queue::assertPushed(
         CategorizeOnboardingTransactionsJob::class,
-        fn ($job): bool => $job->user->is($user),
+        fn (CategorizeOnboardingTransactionsJob $job): bool => $job->user->is($user),
     );
 });
 
