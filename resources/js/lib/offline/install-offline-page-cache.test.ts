@@ -50,6 +50,7 @@ async function install() {
         },
         replace: vi.fn(),
         visit: vi.fn(),
+        flush: vi.fn(),
     };
     const table = {
         where: () => ({
@@ -183,6 +184,46 @@ describe('installOfflinePageCache', () => {
             visitId: 'deferred-2',
         });
         expect(status.getOfflineStatus().cachedAt).toBeNull();
+    });
+
+    it('still lets Inertia ask for the deferred props of a prefetched click', async () => {
+        const { emit, router } = await install();
+
+        await seedDashboard(emit);
+        emit('navigate', {
+            page: page('Accounts/Index', '/accounts'),
+            type: 'visit',
+        });
+
+        // Inertia's prefetch cache, holding the response the click will use.
+        const prefetched = {
+            ...page('dashboard', '/dashboard'),
+            deferredProps: { default: ['netWorth'] },
+        };
+        const prefetchCache = new Map([['/dashboard', prefetched]]);
+        router.flush.mockImplementation((url: string) =>
+            prefetchCache.delete(url),
+        );
+
+        const click = visit('visit-1', '/dashboard');
+        emit('before', { visit: click });
+        expect(click.component).toBe('dashboard');
+        emit('navigate', {
+            page: page('dashboard', '/dashboard', { netWorth: [1] }),
+            type: 'visit',
+            visitId: 'visit-1',
+        });
+        emit('beforeUpdate', { page: prefetched });
+        expect(prefetched.props).toMatchObject({ netWorth: [1] });
+
+        // What Inertia does next (updateCachedOncePropsFromCurrentPage): drop
+        // the deferred props that already have a value from what it caches.
+        prefetchCache.forEach(({ deferredProps, props }) => {
+            deferredProps.default = deferredProps.default.filter(
+                (key) => !(key in props),
+            );
+        });
+        expect(prefetched.deferredProps).toEqual({ default: ['netWorth'] });
     });
 
     it('keeps the cached page and its age when the refresh dies offline', async () => {

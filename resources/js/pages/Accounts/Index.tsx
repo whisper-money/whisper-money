@@ -145,20 +145,24 @@ export default function AccountsIndex({
         return [...ordered, ...rest];
     }, [visibleAccounts, order]);
 
-    const handleReorder = useCallback((ids: string[]) => {
-        setOrder(ids);
-        // Persist and re-sync the canonical order; the deferred accountMetrics
-        // prop is left untouched (kept from the current page).
-        router.patch(
-            reorder.url(),
-            { ids },
-            {
-                preserveScroll: true,
-                preserveState: true,
-                only: ['accounts'],
-            },
-        );
-    }, []);
+    const handleReorder = useCallback(
+        (ids: string[]) => {
+            setOrder(ids);
+            // Persist and re-sync the canonical order; the deferred accountMetrics
+            // prop is left untouched (kept from the current page).
+            router.patch(
+                reorder.url(),
+                { ids },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['accounts'],
+                    onNetworkError: () => setOrder(order),
+                },
+            );
+        },
+        [order],
+    );
 
     // Build a map of linked loan metrics keyed by real estate account ID.
     // Intentionally reads the RAW (unsigned) accountMetrics prop, not the

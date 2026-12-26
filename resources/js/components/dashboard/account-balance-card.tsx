@@ -12,6 +12,7 @@ import {
     figuresCurrencyCode,
 } from '@/hooks/use-dashboard-data';
 import { useLocale } from '@/hooks/use-locale';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { chartRoleColors } from '@/lib/chart-colors';
 import { cn } from '@/lib/utils';
 import { supportsInvestedAmount } from '@/types/account';
@@ -503,6 +504,7 @@ function NoBalanceYet({
     account: Pick<AccountWithMetrics, 'id' | 'type'>;
     onAddBalance?: () => void;
 }) {
+    const isReadOnly = useReadOnly();
     const label =
         account.type === 'loan'
             ? __('Add what you still owe')
@@ -516,6 +518,7 @@ function NoBalanceYet({
             <Button
                 variant="outline"
                 size="sm"
+                disabled={isReadOnly && onAddBalance !== undefined}
                 asChild={!onAddBalance}
                 onClick={onAddBalance}
             >
