@@ -37,6 +37,10 @@ read -r t0 t1 <<<"$window"
 overlap=$(gh api "repos/$REPO/actions/runs?per_page=50&created=>$(date -u -d "$t0 - 40 min" +%Y-%m-%dT%H:%M:%SZ)" \
   --jq "[.workflow_runs[] | select(.id != $run_id and .created_at < \"$t1\" and .updated_at > \"$t0\")] | length")
 echo "METRIC overlap_runs=$overlap"
+# Queue-free critical path, from the needs graph of ci.yml at the run's commit.
+sha=$(gh run view -R $REPO "$run_id" --json headSha --jq .headSha)
+git show "$sha:.github/workflows/ci.yml" > "${TMPDIR:-/tmp}/ci-$sha.yml"
+python3 .auto/ideal.py "${TMPDIR:-/tmp}/ci-$sha.yml" <<<"$json" || true
 echo "url: $(jq -r .url <<<"$json")  conclusion: $(jq -r .conclusion <<<"$json")"
 jq -r '
   # The draft PR title "[do not merge] CI benchmark" fails only the linter step
