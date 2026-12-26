@@ -39,6 +39,7 @@ import {
     EmptyStateTitle,
 } from '@/components/ui/empty-state';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useReadOnly } from '@/hooks/use-read-only';
 import AppSidebarLayout from '@/layouts/app/app-sidebar-layout';
 import { initiallyExpandedGroups } from '@/lib/forecast/plan-rows';
 import { forecastView } from '@/lib/forecast/scope';
@@ -75,12 +76,13 @@ function defaultMonth(forecast: ForecastData | ForecastAllData): string | null {
  */
 function AddButton({ mobile = false }: { mobile?: boolean }) {
     const editor = useForecastEditor();
+    const isReadOnly = useReadOnly();
 
     return (
         <Button
             variant="outline"
             className={mobile ? 'h-10 rounded-full' : undefined}
-            disabled={editor === null}
+            disabled={editor === null || isReadOnly}
             onClick={() => editor?.open({ kind: 'add' })}
             data-test="forecast-add"
         >

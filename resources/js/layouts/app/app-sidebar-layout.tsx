@@ -2,6 +2,7 @@ import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { OfflineBanner } from '@/components/offline-banner';
 import { BankConnectionIssueBanner } from '@/components/open-banking/bank-connection-issue-banner';
 import { SubscriptionPaymentIssueBanner } from '@/components/subscription/payment-issue-banner';
 import { TrialEndingBanner } from '@/components/subscription/trial-ending-banner';
@@ -28,6 +29,7 @@ export default function AppSidebarLayout({
                     breadcrumbs={breadcrumbs}
                     mobileLeading={mobileLeading}
                 />
+                <OfflineBanner />
                 <SubscriptionPaymentIssueBanner />
                 <BankConnectionIssueBanner />
                 <TrialEndingBanner />

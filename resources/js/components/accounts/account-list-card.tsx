@@ -8,6 +8,7 @@ import {
     figuresCurrencyCode,
 } from '@/hooks/use-dashboard-data';
 import { ownsBalanceUpdates } from '@/hooks/use-owns-balance-updates';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { chartRoleColors } from '@/lib/chart-colors';
 import { cn } from '@/lib/utils';
 import { formatAccountType, supportsInvestedAmount } from '@/types/account';
@@ -55,6 +56,7 @@ export function AccountListCard({
     const currencyCode = figuresCurrencyCode(account, displayCurrencyCode);
     const { accountMainLineColor, accountGainLineColor, mortgageLineColor } =
         chartRoleColors;
+    const isReadOnly = useReadOnly();
     const [updateBalanceOpen, setUpdateBalanceOpen] = useState(false);
 
     const hasMortgage = !!linkedLoanMetrics;
@@ -439,6 +441,7 @@ export function AccountListCard({
                             <Button
                                 className="cursor-pointer"
                                 variant="secondary"
+                                disabled={isReadOnly}
                                 onClick={() => setUpdateBalanceOpen(true)}
                             >
                                 {account.type === 'loan'

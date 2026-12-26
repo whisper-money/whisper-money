@@ -5,6 +5,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { type TransactionRowAction } from '@/lib/transaction-row-actions';
 import { __ } from '@/utils/i18n';
 import { type ComponentProps, Fragment } from 'react';
@@ -19,6 +20,8 @@ export function TransactionRowDropdownMenuContent({
 }: { actions: TransactionRowAction[] } & ComponentProps<
     typeof DropdownMenuContent
 >) {
+    const isReadOnly = useReadOnly();
+
     return (
         <DropdownMenuContent {...props}>
             <DropdownMenuLabel>{__('Actions')}</DropdownMenuLabel>
@@ -27,6 +30,7 @@ export function TransactionRowDropdownMenuContent({
                     {action.separated && <DropdownMenuSeparator />}
                     <DropdownMenuItem
                         variant={action.variant}
+                        disabled={isReadOnly}
                         onClick={action.onSelect}
                     >
                         <TransactionRowActionContent action={action} />

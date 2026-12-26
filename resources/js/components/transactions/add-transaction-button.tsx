@@ -7,7 +7,9 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { ICON_ONLY_BELOW_SM } from '@/lib/icon-only-below-sm';
+import { offlineWriteMessage } from '@/lib/offline-write-guard';
 import { cn } from '@/lib/utils';
 import { __ } from '@/utils/i18n';
 import { Plus } from 'lucide-react';
@@ -58,7 +60,8 @@ export function AddTransactionButton({
 }: AddTransactionButtonProps) {
     const { show, loading, dialog } = useNewTransactionDialog(origin);
 
-    const isDisabled = !hasTransactionalAccounts;
+    const isReadOnly = useReadOnly();
+    const isDisabled = isReadOnly || !hasTransactionalAccounts;
 
     function handleOpen() {
         if (!isDisabled) {
@@ -88,9 +91,11 @@ export function AddTransactionButton({
                         </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                        {isDisabled
-                            ? __('You need an account to record transactions')
-                            : __('Create a new transaction')}
+                        {isReadOnly
+                            ? offlineWriteMessage()
+                            : isDisabled
+                              ? __('You need an account to record transactions')
+                              : __('Create a new transaction')}
                     </TooltipContent>
                 </Tooltip>
             </TooltipProvider>
