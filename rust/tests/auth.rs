@@ -1,5 +1,7 @@
 use app::models::User;
+use laravel::model::update;
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
 use serde_json::json;
 
 fn app_without_registration() -> Application {
@@ -71,6 +73,70 @@ async fn users_sign_in_and_are_remembered_as_returning(app: Application) -> lara
     assert!(user.last_logged_in_at.is_some());
 
     Ok(())
+}
+
+/// PHP's `SessionGuard::user()` dispatches `Login` when the cookie signs the user in, but not when
+/// the session does.
+#[laravel::test]
+async fn coming_back_with_the_remember_cookie_counts_as_signing_in(app: Application) -> laravel::Result<()> {
+    let user = User::factory().without_two_factor().create().await?;
+    let signed_in = app
+        .post("/login")
+        .form([
+            ("email", user.email.as_str()),
+            ("password", "password"),
+            ("remember", "on"),
+        ])
+        .await;
+    let remembered = signed_in.cookie("remember_web").expect("the cookie");
+
+    forget_last_login(&user).await?;
+    let came_back = app.get("/settings/password").cookie("remember_web", &remembered).await;
+    came_back.assert_ok().assert_authenticated_as(&user);
+    assert!(last_login(&user).await?.is_some());
+
+    forget_last_login(&user).await?;
+    app.get("/settings/password")
+        .with_cookies_from(&came_back)
+        .await
+        .assert_ok();
+    assert!(last_login(&user).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_deleted_users_remember_cookie_signs_nobody_in(app: Application) -> laravel::Result<()> {
+    let user = User::factory().without_two_factor().create().await?;
+    let signed_in = app
+        .post("/login")
+        .form([
+            ("email", user.email.as_str()),
+            ("password", "password"),
+            ("remember", "on"),
+        ])
+        .await;
+    let remembered = signed_in.cookie("remember_web").expect("the cookie");
+
+    forget_last_login(&user).await?;
+    update!(User::query().filter(User::id.eq(user.id)) { deleted_at: Some(laravel::now().timestamp()) }).await?;
+    app.get("/settings/password")
+        .cookie("remember_web", &remembered)
+        .await
+        .assert_guest();
+    assert!(last_login(&user).await?.is_none());
+
+    Ok(())
+}
+
+async fn forget_last_login(user: &User) -> laravel::Result<()> {
+    update!(User::query().filter(User::id.eq(user.id)) { last_logged_in_at: None }).await?;
+
+    Ok(())
+}
+
+async fn last_login(user: &User) -> laravel::Result<Option<Timestamp>> {
+    Ok(User::find(user.id).await?.expect("the user").last_logged_in_at)
 }
 
 #[laravel::test]

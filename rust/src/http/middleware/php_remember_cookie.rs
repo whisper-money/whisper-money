@@ -6,7 +6,6 @@ use laravel::str::Uuid;
 use sha2::Sha256;
 use subtle::ConstantTimeEq;
 
-use crate::http::handlers::auth::log_in;
 use crate::models::User;
 use crate::models::concerns::SoftDeletes;
 
@@ -29,7 +28,7 @@ pub async fn accept_php_remember_cookie(auth: Auth<User>, request: Request, next
     if !auth.check().await?
         && let Some(user) = user_from_recaller(&recaller).await?
     {
-        log_in(&auth, user, true).await?;
+        auth.login(&user).remember(true).await?;
     }
 
     Ok(next.run(request).await.without_cookie(PHP_REMEMBER_COOKIE))

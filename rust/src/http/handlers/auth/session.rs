@@ -70,7 +70,7 @@ pub async fn store(auth: Auth<User>, session: Session, input: ValidRequest<Crede
         return Ok(Redirect::to(laravel::url::to("/two-factor-challenge")).into_response());
     }
 
-    super::log_in(&auth, user, credentials.remember).await?;
+    auth.login(&user).remember(credentials.remember).await?;
 
     let response = if request.wants_json() {
         Json(json!({ "two_factor": false })).into_response()

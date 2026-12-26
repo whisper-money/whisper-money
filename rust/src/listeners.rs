@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use laravel::auth::events::LoggedIn;
 use laravel::db::values;
 use laravel::event::{Event, listener};
 use laravel::model::update;
@@ -17,8 +18,7 @@ use crate::config::mail::DripEmails;
 use crate::config::services::Services;
 use crate::enums::{CategorySource, UpsellSource};
 use crate::events::{
-    Login, Registered, TransactionCreated, TransactionDeleted, TransactionUpdated, Verified, WebhookHandled,
-    WebhookReceived,
+    Registered, TransactionCreated, TransactionDeleted, TransactionUpdated, Verified, WebhookHandled, WebhookReceived,
 };
 use crate::http::handlers::php_empty;
 use crate::http::middleware::current_language;
@@ -60,10 +60,11 @@ pub async fn report_retried_job(event: Event<JobProcessed>) -> laravel::Result<(
 }
 
 /// Records when the user last signed in, without firing model events:
-/// `App\Listeners\UpdateLastLoggedInAt`.
+/// `App\Listeners\UpdateLastLoggedInAt`. The guard dispatches `LoggedIn` where PHP's dispatches
+/// `Login`: when a user signs in, and when a remember cookie signs them back in.
 // @parity listener:App\Listeners\UpdateLastLoggedInAt@handle
 #[listener]
-pub async fn update_last_logged_in_at(event: Event<Login>) -> laravel::Result<()> {
+pub async fn update_last_logged_in_at(event: Event<LoggedIn<User>>) -> laravel::Result<()> {
     let mut user = event.user.clone();
 
     update!(user {

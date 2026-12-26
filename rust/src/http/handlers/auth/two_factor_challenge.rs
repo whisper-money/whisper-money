@@ -59,7 +59,7 @@ pub async fn store(auth: Auth<User>, session: Session, input: ValidRequest<Chall
         .await?;
 
     let remember = session.pull::<bool>(LOGIN_REMEMBER).unwrap_or(false);
-    super::log_in(&auth, user, remember).await?;
+    auth.login(&user).remember(remember).await?;
 
     let response = if request.wants_json() {
         StatusCode::NO_CONTENT.into_response()
