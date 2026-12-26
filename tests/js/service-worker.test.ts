@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -22,7 +22,19 @@ interface FakeEvent {
     settle: () => Promise<void>;
 }
 
+type Manifest = Record<
+    string,
+    {
+        file: string;
+        css?: string[];
+        imports?: string[];
+        dynamicImports?: string[];
+    }
+>;
+
 interface ServiceWorkerModule {
+    mainViewAssets: (manifest: Manifest) => string[];
+    precacheMainViews: () => Promise<void>;
     routeRequest: (request: FakeRequest, origin: string) => Route;
     invalidatesUserCaches: (request: FakeRequest, origin: string) => boolean;
     insertCachedAtMarker: (html: string, cachedAt: number) => string;
@@ -45,7 +57,7 @@ function loadServiceWorker(): ServiceWorkerModule {
     );
 
     return new Function(
-        `${source}\nreturn { routeRequest, invalidatesUserCaches, insertCachedAtMarker, isStorablePage, handleAsset, handlePage, handleData, deleteOldCaches, CURRENT_CACHES, ASSETS_CACHE, PAGES_CACHE, DATA_CACHE };`,
+        `${source}\nreturn { mainViewAssets, precacheMainViews, routeRequest, invalidatesUserCaches, insertCachedAtMarker, isStorablePage, handleAsset, handlePage, handleData, deleteOldCaches, CURRENT_CACHES, ASSETS_CACHE, PAGES_CACHE, DATA_CACHE };`,
     )() as ServiceWorkerModule;
 }
 
@@ -118,7 +130,8 @@ type Stores = Map<string, Map<string, Response>>;
 function installFakeCaches(options: { failWrites?: boolean } = {}): Stores {
     const stores: Stores = new Map();
     const keyOf = (request: string | { url: string }) =>
-        typeof request === 'string' ? request : request.url;
+        new URL(typeof request === 'string' ? request : request.url, ORIGIN)
+            .href;
     const open = (name: string) => {
         if (!stores.has(name)) {
             stores.set(name, new Map());
@@ -159,7 +172,7 @@ function installFakeCaches(options: { failWrites?: boolean } = {}): Stores {
 }
 
 function stubFetch(
-    implementation: () => Promise<Response>,
+    implementation: (url: string | FakeRequest) => Promise<Response>,
 ): ReturnType<typeof vi.fn> {
     const fetchMock = vi.fn(implementation);
     vi.stubGlobal('fetch', fetchMock);
@@ -505,6 +518,164 @@ describe('service worker', () => {
             await event.settle();
 
             expect(response.status).toBe(200);
+        });
+    });
+
+    describe('precache', () => {
+        const page = (name: string, imports: string[] = []) => ({
+            file: `assets/${name}.js`,
+            imports,
+        });
+        const manifest: Manifest = {
+            'resources/js/app.tsx': {
+                file: 'assets/app.js',
+                css: ['assets/app.css'],
+                imports: ['_vendor.js'],
+                dynamicImports: [
+                    'resources/js/pages/dashboard.tsx',
+                    'resources/js/pages/settings/profile.tsx',
+                ],
+            },
+            'resources/js/pages/dashboard.tsx': {
+                ...page('dashboard', ['_chart.js']),
+                dynamicImports: ['resources/js/components/lazy-card.tsx'],
+            },
+            'resources/js/pages/cashflow/index.tsx': page('cashflow'),
+            'resources/js/pages/forecast/index.tsx': page('forecast'),
+            'resources/js/pages/transactions/index.tsx': page('transactions'),
+            'resources/js/pages/transactions/categorize.tsx':
+                page('categorize'),
+            'resources/js/pages/Accounts/Index.tsx': page('accounts'),
+            'resources/js/pages/Accounts/Show.tsx': page('account'),
+            'resources/js/pages/settings/profile.tsx': page('profile', [
+                '_settings.js',
+            ]),
+            'resources/js/components/lazy-card.tsx': page('lazy-card'),
+            // Chunks can import each other.
+            '_chart.js': {
+                ...page('chart', ['_vendor.js']),
+                css: ['assets/chart.css'],
+            },
+            '_vendor.js': page('vendor', ['_chart.js']),
+            '_settings.js': page('settings'),
+        };
+        const expected = [
+            'account.js',
+            'accounts.js',
+            'app.css',
+            'app.js',
+            'cashflow.js',
+            'chart.css',
+            'chart.js',
+            'dashboard.js',
+            'forecast.js',
+            'lazy-card.js',
+            'transactions.js',
+            'vendor.js',
+        ].map((name) => `/build/assets/${name}`);
+        const absolute = (path: string) => `${ORIGIN}${path}`;
+
+        it('picks the main views, what they import and nothing else', () => {
+            expect(sw.mainViewAssets(manifest).sort()).toEqual(expected);
+        });
+
+        it('downloads what is missing when a fresh main view arrives', async () => {
+            const stores = installFakeCaches();
+            stores.set(
+                sw.ASSETS_CACHE,
+                new Map([
+                    [absolute('/build/assets/app.js'), new Response('cached')],
+                ]),
+            );
+            const fetchMock = stubFetch(async (request) => {
+                if (request === '/build/manifest.json') {
+                    return jsonResponse(manifest);
+                }
+
+                if (request === '/build/assets/chart.js') {
+                    return offline();
+                }
+
+                return typeof request === 'string'
+                    ? new Response('asset')
+                    : htmlResponse('<html><head></head></html>');
+            });
+
+            const event = fakeEvent(navigation('/dashboard'));
+            await sw.handlePage(event);
+            await event.settle();
+
+            // One failed file doesn't stop the others.
+            expect([...stores.get(sw.ASSETS_CACHE)!.keys()].sort()).toEqual(
+                expected
+                    .filter((url) => url !== '/build/assets/chart.js')
+                    .map(absolute),
+            );
+            expect(fetchMock).not.toHaveBeenCalledWith('/build/assets/app.js');
+        });
+
+        it('matches the page files of the six main views', () => {
+            const pages = globSync('resources/js/pages/**/*.tsx', {
+                cwd: resolve(__dirname, '../..'),
+            }).filter((path) => !path.endsWith('.test.tsx'));
+            const pagesManifest = Object.fromEntries(
+                pages.map((path) => [path, { file: path }]),
+            );
+
+            expect(sw.mainViewAssets(pagesManifest).sort()).toEqual(
+                [
+                    'Accounts/Index',
+                    'Accounts/Show',
+                    'cashflow/index',
+                    'dashboard',
+                    'forecast/index',
+                    'transactions/index',
+                ].map((name) => `/build/resources/js/pages/${name}.tsx`),
+            );
+        });
+
+        it('makes room without dropping an old file the build still needs', async () => {
+            const stores = installFakeCaches();
+            const old = Array.from(
+                { length: 999 },
+                (_, i) => `/build/assets/old-${i}.js`,
+            );
+            stores.set(
+                sw.ASSETS_CACHE,
+                new Map(
+                    ['/build/assets/vendor.js', ...old].map((path) => [
+                        absolute(path),
+                        new Response('cached'),
+                    ]),
+                ),
+            );
+            stubFetch(async (request) =>
+                request === '/build/manifest.json'
+                    ? jsonResponse(manifest)
+                    : new Response('asset'),
+            );
+
+            await sw.precacheMainViews();
+
+            const cached = [...stores.get(sw.ASSETS_CACHE)!.keys()];
+            expect(cached).toEqual(
+                expect.arrayContaining(expected.map(absolute)),
+            );
+            expect(cached).toHaveLength(700);
+            expect(cached).not.toContain(absolute(old[0]));
+            expect(cached).toContain(absolute(old[998]));
+        });
+
+        it('does nothing without a manifest', async () => {
+            const stores = installFakeCaches();
+            const fetchMock = stubFetch(async () =>
+                htmlResponse('not found', { status: 404 }),
+            );
+
+            await sw.precacheMainViews();
+
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            expect(stores.size).toBe(0);
         });
     });
 

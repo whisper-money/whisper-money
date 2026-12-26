@@ -1,7 +1,9 @@
 /*
  * Whisper Money service worker: keeps the main views usable offline (read-only).
  *
- * - Hashed build assets (/build/assets/*): cache-first, bounded.
+ * - Hashed build assets (/build/assets/*): cache-first, bounded. Those of the
+ *   main views are downloaded ahead of time, so a cached view opens offline even
+ *   if its code was never needed online.
  * - Navigations to the main views: answered from the cache at once (marked with
  *   <meta name="wm-sw-cached-at">) and refreshed in the background.
  * - Same-origin JSON GETs (widget data, transaction lists…): network-first,
@@ -23,6 +25,8 @@ const CURRENT_CACHES = [ASSETS_CACHE, PAGES_CACHE, DATA_CACHE];
 // One build is ~280 files; keep room for a few deploys. Eviction is by first
 // download (FIFO), so an unchanged chunk may be refetched after many deploys.
 const MAX_ASSET_ENTRIES = 1000;
+// What a precache trims down to, so a whole build fits before the cap is hit.
+const PRECACHE_ASSET_ENTRIES = 700;
 const MAX_PAGE_ENTRIES = 50;
 const MAX_DATA_ENTRIES = 200;
 const CACHED_AT_HEADER = 'x-wm-cached-at';
@@ -31,6 +35,14 @@ const MAIN_VIEW_PATHS = [
     /^\/(dashboard|cashflow|forecast|transactions|accounts)\/?$/,
     /^\/accounts\/[^/]+\/?$/,
 ];
+
+const MANIFEST_URL = '/build/manifest.json';
+
+/** The manifest entries of the app itself and of the MAIN_VIEW_PATHS pages. */
+const MAIN_VIEW_ENTRIES =
+    /^resources\/js\/(app|pages\/(dashboard|transactions\/index|(cashflow|forecast|Accounts)\/[^/]+))\.tsx$/;
+
+const PRECACHE_BATCH_SIZE = 6;
 
 const SIGN_IN_PATHS = /^\/(login|register|two-factor-challenge)(\/|$)/;
 
@@ -269,10 +281,114 @@ async function handleAsset(event) {
 }
 
 /**
+ * The files the main views need to render: their chunks and CSS, and those of
+ * everything they import. Lazy parts of a view (`import()`) count too, but not
+ * the other pages, which app.tsx imports the same way.
+ *
+ * @param {Record<string, { file: string, css?: string[], imports?: string[], dynamicImports?: string[] }>} manifest
+ * @returns {string[]} Paths, such as '/build/assets/app-Ab12Cd.js'.
+ */
+function mainViewAssets(manifest) {
+    // A Set visits the keys added while it is being iterated, each one once.
+    const keys = new Set(
+        Object.keys(manifest).filter((key) => MAIN_VIEW_ENTRIES.test(key)),
+    );
+    const files = new Set();
+
+    for (const key of keys) {
+        const {
+            file,
+            css = [],
+            imports = [],
+            dynamicImports = [],
+        } = manifest[key];
+        const lazyParts = dynamicImports.filter(
+            (name) => !name.startsWith('resources/js/pages/'),
+        );
+
+        [file, ...css].forEach((name) => files.add(`/build/${name}`));
+        [...imports, ...lazyParts].forEach((name) => keys.add(name));
+    }
+
+    return [...files];
+}
+
+/**
+ * Downloads the main views' assets that are not cached yet. Best-effort: with
+ * no manifest it does nothing, and a file that fails is tried again next time.
+ */
+async function precacheMainViews() {
+    const response = await fetch(MANIFEST_URL, { cache: 'no-cache' });
+
+    if (!isStorableData(response)) {
+        return;
+    }
+
+    const urls = mainViewAssets(await response.json());
+
+    // A few at a time, to leave room for the page's own requests.
+    for (let i = 0; i < urls.length; i += PRECACHE_BATCH_SIZE) {
+        await Promise.allSettled(
+            urls.slice(i, i + PRECACHE_BATCH_SIZE).map(precacheAsset),
+        );
+    }
+
+    await pruneAssetsExcept(urls);
+}
+
+/**
+ * Drops the oldest assets, but never the given ones: a file that no deploy
+ * changes is among the oldest and still needed.
+ *
+ * @param {string[]} urls
+ */
+async function pruneAssetsExcept(urls) {
+    const cache = await caches.open(ASSETS_CACHE);
+    const keys = await cache.keys();
+    const needed = new Set(urls);
+
+    await Promise.all(
+        keys
+            .filter(({ url }) => !needed.has(new URL(url).pathname))
+            .slice(0, Math.max(0, keys.length - PRECACHE_ASSET_ENTRIES))
+            .map((key) => cache.delete(key)),
+    );
+}
+
+/** @param {string} url */
+async function precacheAsset(url) {
+    if (await matchCached(ASSETS_CACHE, url)) {
+        return;
+    }
+
+    const response = await fetch(url);
+
+    if (isStorable(response)) {
+        await (await caches.open(ASSETS_CACHE)).put(url, response);
+    }
+}
+
+/**
+ * The first precache, for the page that installed this worker. Skipped when no
+ * main view is open: a visitor of the landing page doesn't need the app.
+ */
+async function precacheForOpenMainView() {
+    const windows = await self.clients.matchAll({ type: 'window' });
+
+    if (windows.some(({ url }) => isMainViewPath(new URL(url).pathname))) {
+        await precacheMainViews();
+    }
+}
+
+/**
  * Keeps a good page, stamped with the time it was cached. A signed-out answer
  * purges every cached page and JSON response. A redirect, a 403/404 or a dev
  * server page drops the stored copy of that URL (the last one so a built page
  * never shadows `composer run dev`); a 5xx keeps it.
+ *
+ * A fresh page is also when a new deploy (or a logout, which empties the caches)
+ * is noticed: this file doesn't change with each build, so the worker is not
+ * reinstalled.
  *
  * @param {string} url
  * @param {Response} response
@@ -310,6 +426,7 @@ async function storePage(url, response) {
         PAGES_CACHE,
         MAX_PAGE_ENTRIES,
     );
+    await precacheMainViews();
 }
 
 /** @param {FetchEvent} event */
@@ -411,7 +528,12 @@ if (
     });
 
     self.addEventListener('activate', (event) => {
-        event.waitUntil(deleteOldCaches().then(() => self.clients.claim()));
+        const claimed = deleteOldCaches().then(() => self.clients.claim());
+
+        event.waitUntil(claimed);
+        // Not in waitUntil: page requests wait until activation ends. If the
+        // browser stops the worker halfway, the next main view resumes it.
+        claimed.then(precacheForOpenMainView).catch(() => {});
     });
 
     self.addEventListener('fetch', (event) => {
