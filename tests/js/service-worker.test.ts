@@ -453,7 +453,14 @@ describe('service worker', () => {
             expect(await open('/dashboard', 'no-cache')).toContain(hidden);
 
             await open('/cashflow');
-            expect(await open('/cashflow')).not.toContain(hidden);
+            expect(await open('/cashflow')).toContain(hidden);
+            // The URL cashflow rewrites itself to, on its first reload.
+            expect(
+                await open('/cashflow?period=2026-12', 'no-cache'),
+            ).toContain(hidden);
+
+            await open('/forecast');
+            expect(await open('/forecast')).not.toContain(hidden);
         });
 
         it('still hides them on the first entry after a write dropped the page', async () => {
@@ -753,9 +760,12 @@ describe('service worker', () => {
             await first.settle();
             fetchMock.mockImplementation(offline);
 
+            const fallback = await sw.handleData(fakeEvent(request));
+            expect(await fallback.json()).toEqual({ total: 42 });
+            // How the page tells it from the server's own answer.
             expect(
-                await (await sw.handleData(fakeEvent(request))).json(),
-            ).toEqual({ total: 42 });
+                Number(fallback.headers.get('x-wm-cached-at')),
+            ).toBeGreaterThan(0);
         });
 
         it('returns fresh JSON when the cache cannot be written', async () => {

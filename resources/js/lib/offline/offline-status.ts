@@ -21,6 +21,8 @@ let requestFailed = false;
 let cachedAt: number | null = null;
 /** Path of the cached page on screen. */
 let cachedPath: string | null = null;
+/** When each stored JSON answer on screen was cached, until its refresh lands. */
+const cachedJsonOnScreen = new Map<symbol, number>();
 let snapshot: OfflineStatus = { isOnline: browserOnline, cachedAt };
 
 const listeners = new Set<() => void>();
@@ -28,7 +30,16 @@ const listeners = new Set<() => void>();
 const SERVER_SNAPSHOT: OfflineStatus = { isOnline: true, cachedAt: null };
 
 function publish(): void {
-    const next = { isOnline: browserOnline && !requestFailed, cachedAt };
+    const ages = [...cachedJsonOnScreen.values()];
+
+    if (cachedAt !== null) {
+        ages.push(cachedAt);
+    }
+
+    const next = {
+        isOnline: browserOnline && !requestFailed,
+        cachedAt: ages.length > 0 ? Math.min(...ages) : null,
+    };
 
     if (
         next.isOnline === snapshot.isOnline &&
@@ -73,6 +84,21 @@ export function showingFreshPage(): void {
     cachedPath = null;
     cachedAt = null;
     publish();
+}
+
+/**
+ * Says how old a stored JSON answer on screen is, apart from the page around
+ * it, which may be fresh. Returns how to say it is gone.
+ */
+export function showingCachedJson(at: number): () => void {
+    const answer = Symbol();
+    cachedJsonOnScreen.set(answer, at);
+    publish();
+
+    return () => {
+        cachedJsonOnScreen.delete(answer);
+        publish();
+    };
 }
 
 /**

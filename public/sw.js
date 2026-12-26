@@ -20,8 +20,9 @@ const CACHE_VERSION = 'v2';
 const ASSETS_CACHE = `wm-assets-${CACHE_VERSION}`;
 const PAGES_CACHE = `wm-pages-${CACHE_VERSION}`;
 const DATA_CACHE = `wm-data-${CACHE_VERSION}`;
-// Which filled views have been opened on this device. Unlike the pages, it
-// outlives the purge after a write, as app.tsx's own copy does.
+// Which filled views have been opened on this device, by path: cashflow writes
+// its period in its URL once open. Unlike the pages, it outlives the purge after
+// a write, as app.tsx's own copy does.
 const SEEN_CACHE = `wm-seen-${CACHE_VERSION}`;
 const CURRENT_CACHES = [ASSETS_CACHE, PAGES_CACHE, DATA_CACHE, SEEN_CACHE];
 
@@ -40,11 +41,12 @@ const MAIN_VIEW_PATHS = [
 ];
 
 /**
- * The views app.tsx draws whole from its own copy (PROP_DRIVEN_COMPONENTS in
+ * The views app.tsx draws whole from its own copy (FILLABLE_COMPONENTS in
  * resources/js/lib/offline/page-cache.ts). Not /accounts/{id}: its chart asks
- * for its figures once mounted, so its skeletons do have something to announce.
+ * for figures that are not stored once mounted, so its skeletons do have
+ * something to announce.
  */
-const FILLED_VIEW_PATHS = /^\/(dashboard|accounts)\/?$/;
+const FILLED_VIEW_PATHS = /^\/(dashboard|cashflow|accounts)\/?$/;
 
 const MANIFEST_URL = '/build/manifest.json';
 
@@ -466,9 +468,11 @@ async function storePage(url, response) {
         MAX_PAGE_ENTRIES,
     );
 
-    if (FILLED_VIEW_PATHS.test(new URL(url).pathname)) {
+    const { pathname } = new URL(url);
+
+    if (FILLED_VIEW_PATHS.test(pathname)) {
         await storeAndPrune(
-            url,
+            pathname,
             new Response(''),
             SEEN_CACHE,
             MAX_PAGE_ENTRIES,
@@ -529,7 +533,7 @@ async function handlePage(event) {
     const { pathname } = new URL(request.url);
     const [cached, seen] = await Promise.all([
         matchCached(PAGES_CACHE, request.url),
-        matchCached(SEEN_CACHE, request.url),
+        matchCached(SEEN_CACHE, pathname),
     ]);
     const fetchPage = async () => {
         const response = await fetchAndStorePage(event);
@@ -574,7 +578,13 @@ async function handleData(event) {
     if (isSignedOut(response)) {
         inBackground(event, purgeUserCaches);
     } else if (isStorableData(response)) {
-        const copy = response.clone();
+        // Dated, so a page answered with it later can tell how old it is.
+        const headers = new Headers(response.headers);
+        headers.set(CACHED_AT_HEADER, String(Date.now()));
+        const copy = new Response(response.clone().body, {
+            status: 200,
+            headers,
+        });
         inBackground(event, () =>
             storeAndPrune(request, copy, DATA_CACHE, MAX_DATA_ENTRIES),
         );
