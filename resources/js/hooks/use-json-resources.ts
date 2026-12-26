@@ -1,0 +1,115 @@
+import { fetchJson } from '@/lib/fetch-json';
+import { isLeavingPage } from '@/lib/leave-page';
+import {
+    cachedJson,
+    storeJson,
+} from '@/lib/offline/install-offline-page-cache';
+import { setRequestFailed } from '@/lib/offline/offline-status';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+export interface JsonResource<T> {
+    /** While loading, the last answer: it may be about the URLs before. */
+    data: T | null;
+    /** Nothing to show for these URLs yet, not even a stored answer. */
+    isLoading: boolean;
+    hasError: boolean;
+}
+
+const SEPARATOR = '\n';
+
+/**
+ * The JSON at every one of `urls`, in order, refetched whenever they change;
+ * nothing while there are none. The answers kept for offline use are there from
+ * the first render, until the server's replace them. Answers that settle after
+ * the URLs moved on are dropped, so a quick series of period changes cannot
+ * paint an older one last.
+ */
+export function useJsonResources<T extends unknown[]>(
+    urls: string[],
+): JsonResource<T> & { refetch: () => void } {
+    const key = urls.join(SEPARATOR);
+    const [settled, setSettled] = useState<{
+        key: string;
+        data: T | null;
+    } | null>(null);
+    const [attempt, setAttempt] = useState(0);
+    const refetch = useCallback(() => setAttempt((count) => count + 1), []);
+    const cached = useMemo(() => {
+        const answers = splitKey(key).map(cachedJson);
+
+        return key !== '' && answers.every((answer) => answer !== undefined)
+            ? (answers as T)
+            : null;
+    }, [key]);
+
+    useEffect(() => {
+        if (key === '') {
+            return;
+        }
+
+        let cancelled = false;
+        const requested = splitKey(key);
+
+        Promise.all(requested.map((url) => fetchJson(url)))
+            .then((answers) => {
+                if (cancelled) {
+                    return;
+                }
+
+                requested.forEach((url, index) =>
+                    storeJson(url, answers[index]),
+                );
+                setSettled({ key, data: answers as T });
+            })
+            .catch((error) => {
+                if (cancelled) {
+                    return;
+                }
+
+                // Out of reach (fetch rejects with a TypeError), not refused:
+                // the stored answer stays, under the offline notice.
+                if (cached !== null && error instanceof TypeError) {
+                    if (!isLeavingPage()) {
+                        setRequestFailed(true);
+                        window.addEventListener('online', refetch, {
+                            once: true,
+                        });
+                    }
+
+                    return;
+                }
+
+                console.error('Failed to fetch the figures:', error);
+                setSettled({ key, data: null });
+            });
+
+        return () => {
+            cancelled = true;
+            window.removeEventListener('online', refetch);
+        };
+    }, [key, attempt, cached, refetch]);
+
+    if (key === '') {
+        return { data: null, isLoading: false, hasError: false, refetch };
+    }
+
+    if (settled?.key === key) {
+        return {
+            data: settled.data,
+            isLoading: false,
+            hasError: settled.data === null,
+            refetch,
+        };
+    }
+
+    return {
+        data: cached ?? settled?.data ?? null,
+        isLoading: cached === null,
+        hasError: false,
+        refetch,
+    };
+}
+
+function splitKey(key: string): string[] {
+    return key === '' ? [] : key.split(SEPARATOR);
+}

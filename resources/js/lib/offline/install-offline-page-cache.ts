@@ -18,7 +18,9 @@ import {
     completeCachedHtmlProps,
     describesSameData,
     fillDeferredPropsFromShownPage,
+    JSON_COMPONENT,
     PageCache,
+    pageCacheKey,
     pageOwner,
     shouldStorePage,
     storedPage,
@@ -199,9 +201,58 @@ function store(page: Page): void {
         return;
     }
 
-    void pageCache.put(
-        storedPage(page, userId, loadedUrl ?? page.url, Date.now()),
-    );
+    void pageCache.put(storedPage(page, userId, urlToStore(page), Date.now()));
+}
+
+/**
+ * The URL the page was loaded from, unless that one asked for a view the user
+ * has since moved away from: a month's URL never keeps another month.
+ */
+function urlToStore(page: Page): string {
+    return loadedUrl === null || loadedUrl.includes('?') ? page.url : loadedUrl;
+}
+
+/**
+ * The last answer of `url` kept for the user on screen by {@link storeJson},
+ * from this same version of the app. Nothing on the server, where no page is
+ * ever on screen.
+ */
+export function cachedJson(url: string): unknown {
+    if (currentPage === null) {
+        return undefined;
+    }
+
+    const entry = pageCache.entryFor(currentPage, url);
+
+    return entry?.version === currentPage.version
+        ? entry.props.answer
+        : undefined;
+}
+
+/**
+ * Keeps the JSON a page asked for after mounting, so the page can draw it on
+ * its first render next time, as it does its own stored props.
+ */
+export function storeJson(url: string, answer: unknown): void {
+    if (currentPage === null) {
+        return;
+    }
+
+    const owner = pageOwner(currentPage);
+
+    if (owner.userId === null) {
+        return;
+    }
+
+    void pageCache.put({
+        key: pageCacheKey({ ...owner, userId: owner.userId }, url),
+        user_id: owner.userId,
+        component: JSON_COMPONENT,
+        props: { answer } as unknown as CachedPage['props'],
+        url,
+        version: currentPage.version,
+        cached_at: Date.now(),
+    });
 }
 
 function markShownFromCache(
@@ -313,8 +364,7 @@ function isPageVisitInFlight(): boolean {
 }
 
 /**
- * Right after entering the app a page that only depends on its props stays
- * mounted: its charts move to the fresh figures instead of replaying.
+ * Right after entering the app a page the stored copy could fill stays mounted: its charts move to the fresh figures instead of replaying.
  */
 function revalidateFirstPage(page: Page): void {
     revalidate({ preserveState: canFillBeforeMount(page.component) });
@@ -380,6 +430,9 @@ export function warmOfflinePageCache(page: Page | null): void {
  * {@link FIRST_RENDER_WAIT_MS}, leaving the page as the document brought it.
  */
 export async function fillInitialPage(page: Page): Promise<void> {
+    // The first render reads `cachedJson` before any `navigate`.
+    currentPage = page;
+
     const { userId } = pageOwner(page);
 
     if (userId === null || !canFillBeforeMount(page.component)) {

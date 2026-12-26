@@ -11,13 +11,12 @@ import {
     TargetLineLegend,
 } from '@/components/savings-goals/monthly/monthly-savings-bar-chart';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useJsonResources } from '@/hooks/use-json-resources';
 import { useLocale } from '@/hooks/use-locale';
-import { fetchJson } from '@/lib/fetch-json';
 import { monthDate, monthKey } from '@/lib/monthly-savings';
 import { formatDate } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { Repeat } from 'lucide-react';
-import { useEffect, useState } from 'react';
 
 export interface MonthlySavingsTotals extends Omit<
     MonthlySavingsBar,
@@ -53,33 +52,13 @@ export function MonthlySavingsCashflowCard({
     currencyCode,
 }: Props) {
     const locale = useLocale();
-    const key = monthKey(month);
-    // Kept with the month it answers for, so stepping to another month never
-    // shows the last one's figures against the new month's net while it loads.
-    const [loaded, setLoaded] = useState<{
-        key: string;
-        totals: MonthlySavingsTotals | null;
-    } | null>(null);
-    const totals = loaded?.key === key ? loaded.totals : null;
-
-    useEffect(() => {
-        let current = true;
-
-        fetchJson<{ data: MonthlySavingsTotals | null }>(
-            monthlySavings.url({ query: { month: key } }),
-        )
-            .then(
-                (response) =>
-                    current && setLoaded({ key, totals: response.data }),
-            )
-            // The card is a side note on this page; a failed load just
-            // leaves it out rather than taking the page's error banner.
-            .catch(() => current && setLoaded({ key, totals: null }));
-
-        return () => {
-            current = false;
-        };
-    }, [key]);
+    // Never the last month's figures against the new month's net. A failed load
+    // just leaves the card out, a side note on this page, rather than taking
+    // the page's error banner.
+    const { data, isLoading } = useJsonResources<
+        [{ data: MonthlySavingsTotals | null }]
+    >([monthlySavings.url({ query: { month: monthKey(month) } })]);
+    const totals = isLoading ? null : (data?.[0].data ?? null);
 
     if (totals === null) {
         return null;

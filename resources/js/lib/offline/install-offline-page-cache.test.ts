@@ -78,7 +78,7 @@ async function install() {
         withDb: (operation: () => Promise<unknown>) => operation(),
     }));
 
-    const { installOfflinePageCache, fillInitialPage } =
+    const { installOfflinePageCache, fillInitialPage, cachedJson, storeJson } =
         await import('./install-offline-page-cache');
     const status = await import('./offline-status');
 
@@ -93,7 +93,16 @@ async function install() {
     const fill = (initial: ReturnType<typeof page>) =>
         fillInitialPage(initial as never);
 
-    return { emit, rows, router, status, table, fill };
+    return {
+        emit,
+        rows,
+        router,
+        status,
+        table,
+        fill,
+        cachedJson,
+        storeJson,
+    };
 }
 
 const CACHED_AT = 1_000;
@@ -110,6 +119,16 @@ function dashboardRow(overrides: Partial<CachedPage> = {}): CachedPage {
         cached_at: CACHED_AT,
         ...overrides,
     };
+}
+
+/** The stored answer of a request a page made after mounting. */
+function jsonRow(url: string): CachedPage {
+    return dashboardRow({
+        key: `user-1:space-1:${url}`,
+        component: 'json',
+        props: { answer: { net: 1 } } as never,
+        url,
+    });
 }
 
 function serviceWorkerHtml(cachedAt: number): void {
@@ -158,6 +177,48 @@ describe('installOfflinePageCache', () => {
             props: { netWorth: [1] },
         });
         expect([...rows.values()][0].props).not.toHaveProperty('auth');
+    });
+
+    it('never stores a month under the URL of another', async () => {
+        const { emit, rows } = await install();
+        const loaded = '/cashflow?period=2026-10&period_type=month';
+        const shown = '/cashflow?period=2026-11&period_type=month';
+        emit('navigate', {
+            page: page('dashboard', '/dashboard', {}, DEFERRED),
+            type: 'initial',
+        });
+        await vi.waitFor(() => Promise.resolve());
+
+        emit('navigate', { page: page('cashflow/index', loaded) });
+        emit('before', {
+            visit: visit('deferred', loaded, {
+                async: true,
+                only: ['forecastRestOfMonth'],
+                deferredProps: true,
+            }),
+        });
+        // The user stepped to November before the deferred props landed.
+        emit('success', {
+            page: page('cashflow/index', shown, { period: '2026-11' }),
+            visitId: 'deferred',
+        });
+
+        await vi.waitFor(() => expect(rows.size).toBe(1));
+        expect([...rows.keys()]).toEqual([`user-1:space-1:${shown}`]);
+    });
+
+    it('keeps the JSON a page asked for, for the user on screen', async () => {
+        const { emit, rows, cachedJson, storeJson } = await install();
+        storeJson('/api/a', { net: 1 });
+        expect(rows.size).toBe(0);
+
+        await seedDashboard(emit);
+        storeJson('/api/a', { net: 1 });
+
+        expect(cachedJson('/api/a')).toEqual({ net: 1 });
+        await vi.waitFor(() =>
+            expect([...rows.keys()]).toContain('user-1:space-1:/api/a'),
+        );
     });
 
     it('renders the cached page, then reports fresh once every prop is', async () => {
@@ -732,21 +793,21 @@ describe('installOfflinePageCache', () => {
         it('leaves views that seed state from props alone, and remounts them', async () => {
             serviceWorkerHtml(CACHED_AT - 1);
             const { emit, rows, router, fill } = await install();
-            const initial = page('cashflow/index', '/cashflow', {
-                period: null,
+            const initial = page('forecast/index', '/forecast', {
+                month: null,
             });
             rows.set(
                 'row',
                 dashboardRow({
-                    key: 'user-1:space-1:/cashflow',
-                    component: 'cashflow/index',
-                    url: '/cashflow',
-                    props: { period: '2025-12' },
+                    key: 'user-1:space-1:/forecast',
+                    component: 'forecast/index',
+                    url: '/forecast',
+                    props: { month: '2025-12' },
                 }),
             );
 
             await fill(initial);
-            expect(initial.props).toMatchObject({ period: null });
+            expect(initial.props).toMatchObject({ month: null });
 
             emit('navigate', { page: initial, type: 'initial' });
             await vi.waitFor(() =>
@@ -755,6 +816,42 @@ describe('installOfflinePageCache', () => {
                     expect.objectContaining({ preserveState: false }),
                 ),
             );
+        });
+
+        it('has the stored JSON of cashflow ready, and keeps it mounted', async () => {
+            serviceWorkerHtml(CACHED_AT);
+            const { emit, rows, router, fill, cachedJson } = await install();
+            const initial = page('cashflow/index', '/cashflow');
+            rows.set('json', jsonRow('/api/cashflow/summary?from=2026-12-01'));
+
+            await fill(initial);
+
+            expect(cachedJson('/api/cashflow/summary?from=2026-12-01')).toEqual(
+                { net: 1 },
+            );
+            expect(
+                cachedJson('/api/cashflow/summary?from=2026-11-01'),
+            ).toBeUndefined();
+
+            emit('navigate', { page: initial, type: 'initial' });
+            await vi.waitFor(() =>
+                expect(router.visit).toHaveBeenCalledWith(
+                    window.location.href,
+                    expect.objectContaining({ preserveState: true }),
+                ),
+            );
+        });
+
+        it.each([
+            ['another version', { version: 'v0' }],
+            ['another user', { user_id: 'user-2', key: 'user-2:-:/api/a' }],
+        ])('ignores the stored JSON of %s', async (_, overrides) => {
+            const { rows, fill, cachedJson } = await install();
+            rows.set('json', { ...jsonRow('/api/a'), ...overrides });
+
+            await fill(page('cashflow/index', '/cashflow'));
+
+            expect(cachedJson('/api/a')).toBeUndefined();
         });
 
         it('still renders when the copy is unreadable', async () => {

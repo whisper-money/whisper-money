@@ -453,7 +453,10 @@ describe('service worker', () => {
             expect(await open('/dashboard', 'no-cache')).toContain(hidden);
 
             await open('/cashflow');
-            expect(await open('/cashflow')).not.toContain(hidden);
+            expect(await open('/cashflow')).toContain(hidden);
+
+            await open('/forecast');
+            expect(await open('/forecast')).not.toContain(hidden);
         });
 
         it('still hides them on the first entry after a write dropped the page', async () => {

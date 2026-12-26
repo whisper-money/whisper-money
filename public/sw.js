@@ -40,11 +40,11 @@ const MAIN_VIEW_PATHS = [
 ];
 
 /**
- * The views app.tsx draws whole from its own copy (PROP_DRIVEN_COMPONENTS in
+ * The views app.tsx draws whole from its own copy (FILLABLE_COMPONENTS in
  * resources/js/lib/offline/page-cache.ts). Not /accounts/{id}: its chart asks
- * for its figures once mounted, so its skeletons do have something to announce.
+ * for figures that are not stored once mounted, so its skeletons do have something to announce.
  */
-const FILLED_VIEW_PATHS = /^\/(dashboard|accounts)\/?$/;
+const FILLED_VIEW_PATHS = /^\/(dashboard|cashflow|accounts)\/?$/;
 
 const MANIFEST_URL = '/build/manifest.json';
 
