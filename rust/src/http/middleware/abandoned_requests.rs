@@ -4,7 +4,10 @@ use tokio::sync::oneshot;
 
 /// Finishes the request though the browser leaves halfway, as PHP does: a click elsewhere drops the
 /// handler here, which between two calls would leave Stripe charged and the plan here unchanged. A
-/// deploy waits for it too.
+/// deploy waits for it too, as long as `SERVER_SHUTDOWN_TIMEOUT`.
+///
+/// The request's time limit still drops the handler, as it runs inside this: a route that must outlast it
+/// takes `Timeout::none()` as well.
 #[middleware]
 pub async fn run_to_the_end(request: Request, next: Next) -> laravel::Result<Response> {
     finished(next.run(request)).await

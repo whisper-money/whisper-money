@@ -2,20 +2,32 @@
 //! Stripe has to be asked twice, which the PHP SDK's stand-in there replaces, Stripe being down,
 //! the events about a deleted owner PHP fails on and Rust doesn't, and an install without a webhook secret.
 
+use app::jobs::drip::SendTrialEndingEmailJob;
 use app::models::{Subscription, User};
+use laravel::foundation::ApplicationBuilder;
 use laravel::http::client as http;
+use laravel::queue;
 use laravel::testing::prelude::*;
 use laravel::time::{SignedDuration, Timestamp};
 use serde_json::{Value, json};
 
+use crate::support::{during_a_backup, with_a_short_request_limit};
+
 fn with_stripe() -> Application {
+    stripe_app().create()
+}
+
+fn with_stripe_and_a_short_request_limit() -> Application {
+    with_a_short_request_limit(stripe_app()).create()
+}
+
+fn stripe_app() -> ApplicationBuilder {
     app::testing::configure()
         .with_env("SUBSCRIPTIONS_ENABLED", "true")
         .with_env("STRIPE_SECRET", "sk_test_fake")
         .with_env("STRIPE_API_BASE", "https://api.stripe.com")
         // Unsigned deliveries: the signature is tested with the handler and in the cross-check.
         .with_env("STRIPE_WEBHOOK_SECRET", "")
-        .create()
 }
 
 fn with_a_webhook_secret() -> Application {
@@ -212,6 +224,27 @@ async fn an_unsigned_delivery_changes_nothing(app: Application) -> laravel::Resu
     app.post("/stripe/webhook").json(ended).await.assert_status(403);
 
     assert!(user.default_subscription().await?.expect("a subscription").is_active());
+
+    Ok(())
+}
+
+/// The nightly backup locks every table for minutes: the event waits for it, and is not cut short
+/// between two of its writes.
+#[laravel::test(app = with_stripe_and_a_short_request_limit)]
+async fn an_event_that_arrives_during_the_backup_is_still_handled(app: Application) -> laravel::Result<()> {
+    customer().await?;
+    let queue = queue::fake();
+    let trial_will_end = json!({
+        "id": "evt_1",
+        "type": "customer.subscription.trial_will_end",
+        "data": { "object": { "id": "sub_1", "customer": "cus_1", "trial_end": 1_798_848_000 } },
+    });
+
+    during_a_backup("cache", app.post("/stripe/webhook").json(trial_will_end))
+        .await?
+        .assert_ok();
+
+    assert_eq!(queue.pushed::<SendTrialEndingEmailJob>().len(), 1);
 
     Ok(())
 }
