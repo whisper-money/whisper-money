@@ -256,6 +256,28 @@ impl FailsTwice {
     }
 }
 
+/// Holds a megabyte after many polls, while another thread allocates half of one in its span, and
+/// does it all off the request's task, as the routes that run to the end do.
+async fn take_memory() -> laravel::Result<&'static str> {
+    app::http::middleware::finished(async {
+        for _ in 0..5_000 {
+            tokio::task::yield_now().await;
+        }
+        let held = std::hint::black_box(vec![1_u8; MEGABYTE]);
+        let span = tracing::Span::current();
+        std::thread::scope(|threads| {
+            threads.spawn(|| span.in_scope(|| drop(std::hint::black_box(vec![1_u8; MEGABYTE / 2]))));
+        });
+        tokio::task::yield_now().await;
+        drop(held);
+    })
+    .await?;
+
+    Ok("taken")
+}
+
+const MEGABYTE: usize = 1_000_000;
+
 async fn queue_a_job() -> laravel::Result<&'static str> {
     FailsTwice.dispatch().await?;
 
@@ -301,6 +323,7 @@ fn with_sentry() -> Application {
                     route.get("/sentry-unavailable/{probe}", unavailable);
                     route.get("/sentry-logs/{probe}", write_lines);
                     route.get("/sentry-queue", queue_a_job);
+                    route.get("/sentry-memory", take_memory);
                 })
                 .api(|route| {
                     route.get("/v1/sentry-probe/{probe}", probe);
@@ -620,11 +643,32 @@ async fn traces_carry_their_request_or_the_tags_of_their_job(app: Application) -
     Ok(())
 }
 
+#[laravel::test(app = with_sentry)]
+async fn traces_carry_the_memory_their_request_took(app: Application) -> laravel::Result<()> {
+    let fake = laravel::resolve::<FakeSentry>().await?;
+    let _logging = tracing::subscriber::set_default(tracing_subscriber::registry().with(ErrorTracker::traces()));
+
+    from_browser(app.get("/sentry-memory"), None).await.assert_ok();
+    let sent = fake.take();
+    let (allocated, peak) = memory(&sent[0]["transaction"]);
+    assert!(allocated >= MEGABYTE as u64 * 3 / 2, "{allocated}");
+    // Though the many polls before it each free what the SDK keeps for the span.
+    assert!((MEGABYTE as u64..10 * MEGABYTE as u64).contains(&peak), "{peak}");
+
+    Ok(())
+}
+
 /// The bytes a request or job allocated, and the most it held at once, which can't be more.
 fn assert_takes_memory(trace: &Value) {
+    let (allocated, peak) = memory(trace);
+    assert!(peak > 0 && peak <= allocated, "{allocated} {peak}");
+}
+
+fn memory(trace: &Value) -> (u64, u64) {
     let data = &trace["contexts"]["trace"]["data"];
-    let allocated = data["memory.allocated_bytes"].as_u64().expect("the bytes allocated");
-    let peak = data["memory.peak_bytes"].as_u64().expect("the peak");
-    assert!(allocated > 0, "{data:#}");
-    assert!(peak > 0 && peak <= allocated, "{data:#}");
+
+    (
+        data["memory.allocated_bytes"].as_u64().expect("the bytes allocated"),
+        data["memory.peak_bytes"].as_u64().expect("the peak"),
+    )
 }

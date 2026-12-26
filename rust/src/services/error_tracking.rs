@@ -267,9 +267,7 @@ impl ErrorTracker {
                 && *metadata.level() <= Level::DEBUG
         });
 
-        SpanLayer::new()
-            .and_then(MemoryUsage)
-            .with_filter(framework.with_max_level_hint(LevelFilter::DEBUG))
+        MemoryUsage(SpanLayer::new()).with_filter(framework.with_max_level_hint(LevelFilter::DEBUG))
     }
 
     /// Sends the log lines from `level` up, PHP's `sentry_logs` channel. Never below `info`: the

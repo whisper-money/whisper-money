@@ -417,6 +417,14 @@ sync and import jobs set. It reads PHP's `SENTRY_RELEASE`, `SENTRY_ENVIRONMENT`,
 - `SENTRY_ENABLE_LOGS` alone turns the log lines on, from `LOG_LEVEL` up but never below `info`;
   PHP also needs `sentry_logs` in `LOG_STACK`.
 
+In place of profiles, each request's and job's trace carries the memory it took, in bytes
+(`src/services/memory_usage.rs`): `memory.allocated_bytes`, all it allocated (a `Vec` that grows
+counts each block it moved to, so this is churn, not what it held), and `memory.peak_bytes`, the
+most it held at once over what it started with. Sort by them in the trace explorer
+(`p95(memory.peak_bytes)` by `transaction`). They count what the request's or job's tasks allocate
+and free, those spawned with its span included, but not child processes (Chromium), nor Tokio work
+spawned without its span; memory one task allocates and another frees counts where it is freed.
+
 `LOG_CHANNEL` has to be `stderr` (the image's) or `daily`: the framework refuses to start with PHP's
 `stack`, and doesn't read `LOG_STACK`.
 

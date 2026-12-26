@@ -1,19 +1,20 @@
 //! How much memory each traced request and job takes, which Sentry's Rust SDK has no profiler for.
 //!
 //! [`CountingAllocator`] counts, per thread, the bytes handed out and given back. [`MemoryUsage`]
-//! reads those counts each time a transaction's span is entered and exited (tokio re-enters it on
-//! every poll, on whichever thread runs it) and adds up what happened in between. What another task
-//! frees of the span's memory, or the span of another's, counts where it is freed: the figures are
-//! close, not exact.
+//! reads those counts each time a span of the transaction is entered and exited (tokio re-enters it
+//! on every poll, on whichever thread runs it, and tasks spawned with it enter it on theirs) and adds
+//! up what happened in between. Memory is counted where it is freed, so what another task frees of
+//! the transaction's, or it of another's, makes the figures close rather than exact.
 
 use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 
+use sentry::integrations::tracing::SpanLayer;
 use sentry::{Hub, Transaction, TransactionOrSpan};
 use tracing::Subscriber;
-use tracing::span::Id;
+use tracing::span::{Attributes, Id, Record};
 use tracing_subscriber::layer::{Context, Layer};
-use tracing_subscriber::registry::LookupSpan;
+use tracing_subscriber::registry::{LookupSpan, SpanRef};
 
 /// The span data the totals are sent as, both in bytes.
 pub const ALLOCATED_BYTES: &str = "memory.allocated_bytes";
@@ -61,7 +62,8 @@ impl Counts {
 }
 
 fn counted(change: impl FnOnce(&Counts)) {
-    // Gone only while the thread ends, when nothing is being measured.
+    // Never gone: the cells have no destructor, so reading them registers none from inside the
+    // allocator, which would allocate.
     let _ = COUNTS.try_with(change);
 }
 
@@ -105,7 +107,8 @@ unsafe impl GlobalAlloc for CountingAllocator {
         counted(|counts| counts.shrank(layout.size()));
     }
 
-    /// Counted as a new block and the old one freed, which is what it costs when it moves.
+    /// Counted as the old block freed and a new one handed out, grown in place or not: the moment
+    /// both are held never reaches the peak.
     unsafe fn realloc(&self, pointer: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
         // SAFETY: the caller upholds `GlobalAlloc::realloc`'s contract.
         let moved = unsafe { System.realloc(pointer, layout, new_size) };
@@ -119,88 +122,138 @@ unsafe impl GlobalAlloc for CountingAllocator {
     }
 }
 
-/// Adds `memory.allocated_bytes` and `memory.peak_bytes` to every transaction.
+/// The SDK's `SpanLayer`, which also adds `memory.allocated_bytes` and `memory.peak_bytes` to each
+/// transaction.
 ///
-/// It goes after the SDK's `SpanLayer` (`SpanLayer::new().and_then(MemoryUsage)`): that one makes
-/// the span's transaction the hub's current span when it is entered, where this finds it.
-pub struct MemoryUsage;
+/// It measures strictly inside what `SpanLayer` does on enter and exit: what that allocates for the
+/// span's hub on enter and frees on exit would otherwise lower the held memory on every poll.
+pub struct MemoryUsage(pub SpanLayer);
 
-/// A transaction's totals so far, kept in its span.
+/// A transaction's totals so far, kept in its root span.
 struct Usage {
     transaction: Transaction,
-    /// Times the span is entered on the thread running it now: only the outermost enter counts.
-    depth: u32,
-    entered_at: Snapshot,
     allocated: u64,
     live: i64,
     peak: i64,
+}
+
+/// A span this thread entered, under the root it is measured for. Only the first of a root's spans
+/// a thread enters measures (`entered_at`): the others are already inside its window.
+struct Entered {
+    span: Id,
+    root: Id,
+    entered_at: Option<Snapshot>,
+}
+
+thread_local! {
+    static ENTERED: RefCell<Vec<Entered>> = const { RefCell::new(Vec::new()) };
 }
 
 impl<S> Layer<S> for MemoryUsage
 where
     S: Subscriber + for<'a> LookupSpan<'a>,
 {
-    fn on_enter(&self, id: &Id, ctx: Context<'_, S>) {
-        let Some(span) = ctx.span(id) else { return };
-        let mut extensions = span.extensions_mut();
-        if extensions.get_mut::<Usage>().is_none() {
-            // A transaction has no parent; a span without one may still be outside it.
-            if span.parent().is_some() {
-                return;
-            }
-            let Some(transaction) = current_transaction() else {
-                return;
-            };
-            extensions.insert(Usage {
-                transaction,
-                depth: 0,
-                entered_at: Snapshot::default(),
-                allocated: 0,
-                live: 0,
-                peak: 0,
-            });
-        }
-        let (Some(usage), Some(now)) = (extensions.get_mut::<Usage>(), snapshot()) else {
-            return;
-        };
+    fn on_new_span(&self, attributes: &Attributes<'_>, id: &Id, ctx: Context<'_, S>) {
+        self.0.on_new_span(attributes, id, ctx);
+    }
 
-        usage.depth += 1;
-        if usage.depth == 1 {
-            usage.entered_at = now;
-            set_high(now.live);
+    fn on_record(&self, span: &Id, values: &Record<'_>, ctx: Context<'_, S>) {
+        self.0.on_record(span, values, ctx);
+    }
+
+    fn on_enter(&self, id: &Id, ctx: Context<'_, S>) {
+        self.0.on_enter(id, ctx.clone());
+
+        if let Some(root) = ctx.span(id).and_then(measured_root) {
+            let _ = ENTERED.try_with(|entered| {
+                let mut entered = entered.borrow_mut();
+                let first = !entered.iter().any(|span| span.root == root);
+                // Pushed before reading the counts, so its own allocation isn't the span's.
+                entered.push(Entered {
+                    span: id.clone(),
+                    root,
+                    entered_at: None,
+                });
+                if first && let (Some(last), Some(now)) = (entered.last_mut(), snapshot()) {
+                    last.entered_at = Some(now);
+                    set_high(now.live);
+                }
+            });
         }
     }
 
     fn on_exit(&self, id: &Id, ctx: Context<'_, S>) {
-        let Some(span) = ctx.span(id) else { return };
-        let mut extensions = span.extensions_mut();
-        let (Some(usage), Some(now)) = (extensions.get_mut::<Usage>(), snapshot()) else {
-            return;
-        };
-
-        usage.depth = usage.depth.saturating_sub(1);
-        if usage.depth > 0 {
-            return;
+        if let Some(now) = snapshot()
+            && let Ok(Some(Entered {
+                root,
+                entered_at: Some(entered_at),
+                ..
+            })) = ENTERED.try_with(|entered| {
+                let mut entered = entered.borrow_mut();
+                let position = entered.iter().rposition(|span| span.span == *id)?;
+                Some(entered.remove(position))
+            })
+        {
+            // Whatever else is measured on this thread keeps its own high mark.
+            set_high(entered_at.high.max(now.high));
+            if let Some(root) = ctx.span(&root)
+                && let Some(usage) = root.extensions_mut().get_mut::<Usage>()
+            {
+                usage.add(entered_at, now);
+            }
         }
-        let entered_at = usage.entered_at;
-        usage.allocated = usage
-            .allocated
-            .wrapping_add(now.allocated.wrapping_sub(entered_at.allocated));
-        usage.peak = usage.peak.max(usage.live + now.high.wrapping_sub(entered_at.live));
-        usage.live += now.live.wrapping_sub(entered_at.live);
-        // Whatever else is measured on this thread keeps its own high mark.
-        set_high(entered_at.high.max(now.high));
 
-        // Sent with the last exit, before the span closes and the transaction is finished.
-        usage.transaction.set_data(ALLOCATED_BYTES, usage.allocated.into());
-        usage.transaction.set_data(PEAK_BYTES, usage.peak.into());
+        self.0.on_exit(id, ctx);
+    }
+
+    fn on_close(&self, id: Id, ctx: Context<'_, S>) {
+        if let Some(span) = ctx.span(&id)
+            && let Some(usage) = span.extensions_mut().remove::<Usage>()
+        {
+            usage.transaction.set_data(ALLOCATED_BYTES, usage.allocated.into());
+            usage.transaction.set_data(PEAK_BYTES, usage.peak.into());
+        }
+
+        self.0.on_close(id, ctx);
     }
 }
 
-/// The transaction the span just entered stands for. One Sentry doesn't keep ignores its data.
-fn current_transaction() -> Option<Transaction> {
-    match Hub::current().configure_scope(|scope| scope.get_span())? {
-        TransactionOrSpan::Transaction(transaction) => Some(transaction),
-        TransactionOrSpan::Span(_) => None,
+impl Usage {
+    /// What one thread did between entering and leaving the transaction.
+    fn add(&mut self, entered_at: Snapshot, now: Snapshot) {
+        self.allocated = self
+            .allocated
+            .saturating_add(now.allocated.wrapping_sub(entered_at.allocated));
+        self.peak = self
+            .peak
+            .max(self.live.saturating_add(now.high.wrapping_sub(entered_at.live)));
+        self.live = self.live.saturating_add(now.live.wrapping_sub(entered_at.live));
     }
+}
+
+/// The root of the span, when it is a transaction: its first enter is when `SpanLayer` has just made
+/// the transaction the hub's current span.
+fn measured_root<S>(span: SpanRef<'_, S>) -> Option<Id>
+where
+    S: for<'a> LookupSpan<'a>,
+{
+    let mut root = span;
+    while let Some(parent) = root.parent() {
+        root = parent;
+    }
+    let mut extensions = root.extensions_mut();
+    if extensions.get_mut::<Usage>().is_none() {
+        let TransactionOrSpan::Transaction(transaction) = Hub::current().configure_scope(|scope| scope.get_span())?
+        else {
+            return None;
+        };
+        extensions.insert(Usage {
+            transaction,
+            allocated: 0,
+            live: 0,
+            peak: 0,
+        });
+    }
+
+    Some(root.id())
 }
