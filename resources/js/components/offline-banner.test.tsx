@@ -1,5 +1,6 @@
 import {
     setBrowserOnline,
+    setRequestFailed,
     showingCachedPage,
     showingFreshPage,
 } from '@/lib/offline/offline-status';
@@ -7,16 +8,16 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OfflineBanner } from './offline-banner';
 
-vi.mock('@inertiajs/react', () => ({
-    usePage: () => ({ props: { locale: 'en-US' } }),
-}));
-
 const MINUTE = 60_000;
 
 const banner = () => screen.queryByTestId('offline-banner');
+const updating = () => screen.queryByTestId('updating-notice');
 
 describe('OfflineBanner', () => {
-    beforeEach(() => vi.useFakeTimers());
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    });
 
     afterEach(() => {
         act(() => {
@@ -24,6 +25,7 @@ describe('OfflineBanner', () => {
             showingFreshPage();
         });
         vi.useRealTimers();
+        vi.restoreAllMocks();
     });
 
     it('shows nothing when online and fresh', () => {
@@ -52,7 +54,8 @@ describe('OfflineBanner', () => {
         render(<OfflineBanner />);
         act(() => setBrowserOnline(false));
 
-        expect(banner()?.textContent).toBe('Offline');
+        expect(banner()).toBeVisible();
+        expect(banner()).not.toHaveTextContent('data from');
 
         act(() => setBrowserOnline(true));
 
@@ -64,14 +67,26 @@ describe('OfflineBanner', () => {
         render(<OfflineBanner />);
 
         act(() => vi.advanceTimersByTime(1_000));
-        expect(banner()).toBeNull();
+        expect(updating()).toBeNull();
 
         act(() => vi.advanceTimersByTime(1_000));
-        expect(banner()).toHaveTextContent(
+        expect(updating()).toHaveTextContent(
             'Updating · data from 5 minutes ago',
         );
 
         act(() => showingFreshPage());
+        expect(updating()).toBeNull();
+    });
+
+    it('does not flash when one request fails with the connection up', () => {
+        vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+        render(<OfflineBanner />);
+
+        act(() => setRequestFailed(true));
+        act(() => vi.advanceTimersByTime(500));
         expect(banner()).toBeNull();
+
+        act(() => vi.advanceTimersByTime(500));
+        expect(banner()).toBeVisible();
     });
 });

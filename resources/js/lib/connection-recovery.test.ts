@@ -26,7 +26,7 @@ it('leaves read-only once the server answers again after a failed request', asyn
     installConnectionRecovery();
 
     setRequestFailed(true);
-    await vi.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(probe).toHaveBeenCalledOnce();
     expect(getOfflineStatus().isOnline).toBe(false);

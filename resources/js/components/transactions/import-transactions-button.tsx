@@ -8,7 +8,10 @@ import {
 import { useImportLinkLanding } from '@/hooks/use-import-link-landing';
 import { useReadOnly } from '@/hooks/use-read-only';
 import { useTransactionDialogData } from '@/hooks/use-transaction-dialog-data';
-import { offlineWriteMessage } from '@/lib/offline-write-guard';
+import {
+    announceStoppedWrite,
+    offlineWriteMessage,
+} from '@/lib/offline-write-guard';
 import { refreshPageAfterWrite } from '@/lib/refresh-page';
 import { __ } from '@/utils/i18n';
 import { Upload } from 'lucide-react';
@@ -23,6 +26,8 @@ export function ImportTransactionsButton() {
 
     const handleOpenDrawer = async () => {
         if (isReadOnly) {
+            announceStoppedWrite();
+
             return;
         }
 

@@ -63,13 +63,11 @@ describe('installOfflineWriteGuard', () => {
     it('stops useHttp, axios and fetch writes with a single toast', async () => {
         await expect(
             http.processRequest({ method: 'post', url: '/notifications/read' }),
-        ).rejects.toThrow('Network error');
-        await expect(axios.post('/transactions', {})).rejects.toThrow(
-            'Network Error',
-        );
+        ).rejects.toThrow(MESSAGE);
+        await expect(axios.post('/transactions', {})).rejects.toThrow(MESSAGE);
         await expect(
             window.fetch('/balances', { method: 'POST' }),
-        ).rejects.toThrow('Failed to fetch');
+        ).rejects.toThrow(MESSAGE);
 
         expect(sentByAxios).not.toHaveBeenCalled();
         expect(sentByFetch).not.toHaveBeenCalled();
@@ -87,6 +85,16 @@ describe('installOfflineWriteGuard', () => {
         toast.error('Something else');
 
         expect(toastTitles()).toContain('Something else');
+    });
+
+    it('takes down the loading toast the caller meant to replace', async () => {
+        const id = toast.loading('Applying rules…');
+
+        await axios
+            .post('/transactions/re-evaluate')
+            .catch(() => toast.error('Failed', { id }));
+
+        expect(toastTitles()).toEqual([MESSAGE]);
     });
 
     it('leaves reads, other origins and signing out alone while offline', async () => {

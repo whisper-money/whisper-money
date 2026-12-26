@@ -9,7 +9,10 @@ import {
 } from '@/components/ui/tooltip';
 import { useReadOnly } from '@/hooks/use-read-only';
 import { ICON_ONLY_BELOW_SM } from '@/lib/icon-only-below-sm';
-import { offlineWriteMessage } from '@/lib/offline-write-guard';
+import {
+    announceStoppedWrite,
+    offlineWriteMessage,
+} from '@/lib/offline-write-guard';
 import { cn } from '@/lib/utils';
 import { __ } from '@/utils/i18n';
 import { Plus } from 'lucide-react';
@@ -64,7 +67,10 @@ export function AddTransactionButton({
     const isDisabled = isReadOnly || !hasTransactionalAccounts;
 
     function handleOpen() {
-        if (!isDisabled) {
+        // The tooltip that says why does not exist on a phone.
+        if (isReadOnly) {
+            announceStoppedWrite();
+        } else if (!isDisabled) {
             void show();
         }
     }

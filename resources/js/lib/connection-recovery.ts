@@ -9,20 +9,18 @@ const RETRY_MS = 5_000;
 const PROBE_URL = '/favicon/favicon.ico';
 
 /**
- * Notices that the server is back when the browser cannot.
+ * Notices that the server is back when the browser does not say so.
  *
  * One request dying on the network marks the app offline, and with that
- * read-only, until another gets through. If the browser never lost its own
- * connection there is no `online` event coming, and a user who stays on the
- * page would be locked out of saving after a single blip. So ask every few
- * seconds, and once the server answers raise the event the browser did not:
- * the offline page cache then clears the status and refreshes the page.
+ * read-only, though the browser never lost its connection and no `online`
+ * event is coming; and some browsers report offline wrongly (VPNs, virtual
+ * adapters). Either would lock a user who can reach the server out of saving.
+ * So ask right away and every few seconds, and once the server answers raise
+ * the event the browser did not: the offline page cache then clears the status
+ * and refreshes the page.
  */
 export function installConnectionRecovery(): void {
     let isProbing = false;
-
-    const isServerUnreachable = () =>
-        !getOfflineStatus().isOnline && navigator.onLine;
 
     async function probeUntilReachable(): Promise<void> {
         if (isProbing) {
@@ -31,11 +29,11 @@ export function installConnectionRecovery(): void {
 
         isProbing = true;
 
-        while (isServerUnreachable()) {
-            await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
-
-            if (isServerUnreachable() && (await canReachServer())) {
+        while (!getOfflineStatus().isOnline) {
+            if (await canReachServer()) {
                 window.dispatchEvent(new Event('online'));
+            } else {
+                await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
             }
         }
 
@@ -43,11 +41,16 @@ export function installConnectionRecovery(): void {
     }
 
     subscribeToOfflineStatus(() => void probeUntilReachable());
+    void probeUntilReachable();
 }
 
 async function canReachServer(): Promise<boolean> {
     try {
-        await fetch(PROBE_URL, { method: 'HEAD', cache: 'no-store' });
+        await fetch(PROBE_URL, {
+            method: 'HEAD',
+            cache: 'no-store',
+            signal: AbortSignal.timeout(RETRY_MS),
+        });
 
         return true;
     } catch {

@@ -1,3 +1,5 @@
+import ConvertedAmountsController from '@/actions/App/Http/Controllers/Api/ConvertedAmountsController';
+import { store as markRecurringSeen } from '@/actions/App/Http/Controllers/Forecast/ForecastRecurringViewController';
 import { update as updateTimezone } from '@/actions/App/Http/Controllers/Settings/TimezoneController';
 import { logout } from '@/routes';
 import { shown as secondOfferShown } from '@/routes/subscribe/second-offer';
@@ -28,8 +30,8 @@ export function offlineWriteMessage(): string {
  * says so once: offline the app is read-only, with no queue to send later.
  *
  * Covers the three ways the app talks to the server: Inertia (visits, forms
- * and `useHttp`), axios and `fetch`. Callers see what they would see if the
- * network had failed, so their own cleanup runs.
+ * and `useHttp`), axios and `fetch`. Callers get a network failure, so their
+ * own cleanup runs, with our message for the ones that print the error's.
  *
  * Install it before anything else that listens to the router's `before`: a
  * stopped visit never gets a `finish`, so nobody else may start tracking it.
@@ -67,7 +69,7 @@ export function installOfflineWriteGuard(): void {
     axios.interceptors.request.use((config) => {
         if (stopWrite(config.method ?? 'get', axios.getUri(config))) {
             throw new AxiosError(
-                'Network Error',
+                offlineWriteMessage(),
                 AxiosError.ERR_NETWORK,
                 config,
             );
@@ -87,7 +89,7 @@ export function installOfflineWriteGuard(): void {
                 request?.url ?? String(input),
             )
         ) {
-            throw new TypeError('Failed to fetch');
+            throw new TypeError(offlineWriteMessage());
         }
 
         return originalFetch(input, init);
@@ -95,7 +97,7 @@ export function installOfflineWriteGuard(): void {
 }
 
 function networkError(url: string): HttpNetworkError {
-    return new HttpNetworkError('Network error', url);
+    return new HttpNetworkError(offlineWriteMessage(), url);
 }
 
 /** Whether this request must not go out; tells the user when it was theirs. */
@@ -120,17 +122,19 @@ function stopWrite(method: string, url: string | URL): boolean {
         return false;
     }
 
-    if (!isBackgroundWrite(pathname)) {
+    if (!isUnattended(pathname)) {
         announceStoppedWrite();
     }
 
     return true;
 }
 
-/** Writes the app makes on its own: the user has no change to lose. */
-function isBackgroundWrite(pathname: string): boolean {
+/** Requests the app sends on its own: the user has no change to lose. */
+function isUnattended(pathname: string): boolean {
     return (
         pathname === updateTimezone.url() ||
+        pathname === ConvertedAmountsController.url() ||
+        pathname === markRecurringSeen.url() ||
         pathname === secondOfferShown.url() ||
         /^\/widgets\/[^/]+\/errors$/.test(pathname)
     );
@@ -138,10 +142,9 @@ function isBackgroundWrite(pathname: string): boolean {
 
 let isStopping = false;
 let stoppingTimeout: number | undefined;
-let showError: typeof toast.error = toast.error;
 
 export function announceStoppedWrite(): void {
-    showError(offlineWriteMessage(), { id: TOAST_ID });
+    toast.warning(offlineWriteMessage(), { id: TOAST_ID });
 
     // The caller's `catch` runs in the microtasks that follow.
     isStopping = true;
@@ -154,11 +157,21 @@ export function announceStoppedWrite(): void {
 /**
  * Most callers answer a failed write with a toast of their own ("Failed to
  * save…"), which would land on top of ours and say less. Dropped here rather
- * than in each of their `catch` blocks.
+ * than in each of their `catch` blocks. One meant to replace a loading toast
+ * takes that one down, or it would spin forever.
  */
 function muteErrorsOfStoppedWrites(): void {
-    showError = toast.error;
+    const showError = toast.error;
 
-    toast.error = (message, data) =>
-        isStopping ? TOAST_ID : showError(message, data);
+    toast.error = (message, data) => {
+        if (!isStopping) {
+            return showError(message, data);
+        }
+
+        if (data?.id !== undefined) {
+            toast.dismiss(data.id);
+        }
+
+        return TOAST_ID;
+    };
 }

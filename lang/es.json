@@ -5016,7 +5016,7 @@
     "Check again": "Comprobar otra vez",
     "Offline": "Sin conexión",
     "Offline · data from :time": "Sin conexión · datos de :time",
-    "Offline · data just updated": "Sin conexión · datos recién actualizados",
+    "Offline · data from a moment ago": "Sin conexión · datos de hace un momento",
     "Updating · data from :time": "Actualizando · datos de :time",
     "Offline: changes can't be saved": "Sin conexión: no se pueden guardar cambios"
 }
