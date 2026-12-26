@@ -62,14 +62,17 @@ jobs:
           fi
           echo "All tests shards passed."
 
-  # The suite split in 4 by Pest's --shard (each shard on its own runner, still
+  # The suite split in 3 by Pest's --shard (each shard on its own runner, still
   # 4 paratest workers each): one runner took 11-18 minutes, the critical path.
+  # More shards end no sooner: one file (ResetDemoAccountCommandTest) takes
+  # 5 minutes in a single worker, and every job waits for a runner of the 20
+  # the repository's runs share.
   tests-shard:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3]
     services:
       mysql:
         image: mysql:8.0
@@ -125,8 +128,8 @@ jobs:
         # job), so the suite isn't run a second time for it.
         #
         # Each shard writes its raw coverage (--coverage-php); the `crap` job
-        # merges the four into the crap4j report.
-        run: ./vendor/bin/pest --exclude-testsuite=Browser,Performance --parallel --processes=4 --shard=${{ matrix.shard }}/4 --coverage-php=build/coverage/shard-${{ matrix.shard }}.cov --log-junit=build/parity/php-junit-${{ matrix.shard }}.xml
+        # merges the three into the crap4j report.
+        run: ./vendor/bin/pest --exclude-testsuite=Browser,Performance --parallel --processes=4 --shard=${{ matrix.shard }}/3 --coverage-php=build/coverage/shard-${{ matrix.shard }}.cov --log-junit=build/parity/php-junit-${{ matrix.shard }}.xml
         env:
           TESTCONTAINERS: false
           DB_CONNECTION: mysql
@@ -194,7 +197,7 @@ jobs:
           php -r '
             require "vendor/autoload.php";
             $paths = glob("build/coverage/shard-*.cov");
-            if (count($paths) !== 4) { fwrite(STDERR, "Expected 4 coverage files, got ".count($paths)."\n"); exit(1); }
+            if (count($paths) !== 3) { fwrite(STDERR, "Expected 3 coverage files, got ".count($paths)."\n"); exit(1); }
             $merged = (new SebastianBergmann\CodeCoverage\Serialization\Merger)->merge($paths);
             SebastianBergmann\CodeCoverage\Report\Facade::fromSerializedData($merged)->renderCrap4j("build/crap4j.xml");
           '
@@ -222,7 +225,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4]
     services:
       mysql:
         image: mysql:8.0
@@ -273,7 +276,7 @@ jobs:
 
       - name: Browser Tests
         # The JUnit report feeds the parity scorecard, as in the `tests` job.
-        run: ./vendor/bin/pest --testsuite=Browser --ci --shard=${{ matrix.shard }}/5 --log-junit=build/parity/php-junit-browser-${{ matrix.shard }}.xml
+        run: ./vendor/bin/pest --testsuite=Browser --ci --shard=${{ matrix.shard }}/4 --log-junit=build/parity/php-junit-browser-${{ matrix.shard }}.xml
         env:
           TESTCONTAINERS: false
           DB_CONNECTION: mysql
@@ -566,11 +569,9 @@ jobs:
       - name: Tests
         run: cargo test
 
-  # The builds with the test hooks, for every job that needs them: the server
-  # here (`parity-rust`, `parity-schema`), the test binaries in
-  # `rust-build-tests` (`rust-tests`). Those jobs start from their artifacts and
-  # never compile. Two jobs, so the eight that need only the server start
-  # without waiting for the test binaries.
+  # The one build with the test hooks, for every job that needs it: the server
+  # (`parity-rust`, `parity-schema`) and the test binaries (`rust-tests`).
+  # Those jobs start from its artifacts and never compile.
   rust-build:
     needs: changes
     if: github.event_name == 'pull_request' || needs.changes.outputs.rust == 'true'
@@ -591,10 +592,16 @@ jobs:
       - name: Setup Rust
         uses: ./.github/actions/setup-rust
 
-      - name: Build Server
+      - name: Build Server and Tests
+        # Each test binary is uploaded under its target's name: `app` (the unit
+        # tests) and one per suite of rust/tests/suites/.
         run: |
+          cargo test --features test-hooks --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/build.json"
           cargo build --features test-hooks
-          ls -lh target/debug/whisper-money
+          mkdir "$RUNNER_TEMP/tests"
+          jq -r 'select(.reason == "compiler-artifact" and .profile.test and .executable) | [.target.name, .executable] | @tsv' "$RUNNER_TEMP/build.json" |
+            while IFS=$'\t' read -r name executable; do cp "$executable" "$RUNNER_TEMP/tests/$name"; done
+          ls -lh "$RUNNER_TEMP/tests" target/debug/whisper-money
 
       - name: Upload Server
         uses: actions/upload-artifact@v4
@@ -602,36 +609,6 @@ jobs:
           name: parity-rust-server
           path: rust/target/debug/whisper-money
           retention-days: 1
-
-  rust-build-tests:
-    needs: changes
-    if: github.event_name == 'pull_request' || needs.changes.outputs.rust == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: rust
-    env:
-      CARGO_TERM_COLOR: never
-      CARGO_INCREMENTAL: 0
-      # A quarter faster to build. Panics still print their file and line; backtraces don't.
-      CARGO_PROFILE_DEV_DEBUG: none
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Rust
-        uses: ./.github/actions/setup-rust
-
-      - name: Build Tests
-        # Each test binary is uploaded under its target's name: `app` (the unit
-        # tests) and one per suite of rust/tests/suites/.
-        run: |
-          cargo test --features test-hooks --no-run --message-format=json-render-diagnostics > "$RUNNER_TEMP/build.json"
-          mkdir "$RUNNER_TEMP/tests"
-          jq -r 'select(.reason == "compiler-artifact" and .profile.test and .executable) | [.target.name, .executable] | @tsv' "$RUNNER_TEMP/build.json" |
-            while IFS=$'\t' read -r name executable; do cp "$executable" "$RUNNER_TEMP/tests/$name"; done
-          ls -lh "$RUNNER_TEMP/tests"
 
       - name: Upload Test Binaries
         uses: actions/upload-artifact@v4
@@ -649,7 +626,7 @@ jobs:
   # after the other. A shard takes every third binary by name and runs them one
   # after the other with libtest's default threads, as `cargo test` does.
   rust-tests:
-    needs: rust-build-tests
+    needs: rust-build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -818,7 +795,7 @@ jobs:
         # `feature-N` runs what `composer test:rust` runs (Feature and
         # Performance), split in 2 by --shard; `browser-N` the shards of
         # `browser-tests-matrix`.
-        run: [feature-1, feature-2, browser-1, browser-2, browser-3, browser-4, browser-5]
+        run: [feature-1, feature-2, browser-1, browser-2, browser-3, browser-4]
     services:
       mysql:
         image: mysql:8.0
@@ -890,7 +867,7 @@ jobs:
               sed -e 's|\.php$|::|' -e 's|^tests/|Tests/|' -e 's|/|\\\\|g' | paste -sd'|')
             set -- --exclude-testsuite=Unit,Browser --parallel --processes=4 --max-batch-size=1 --filter "$filter"
           else
-            set -- --testsuite=Browser --ci --shard="${RUN#browser-}/5"
+            set -- --testsuite=Browser --ci --shard="${RUN#browser-}/4"
           fi
           report="build/parity/rust-junit-$RUN.xml"
           ./vendor/bin/pest "$@" --log-junit="$report" || echo "Pest exited with $? (tests failing against Rust are expected)"
@@ -984,7 +961,7 @@ jobs:
         # uploaded and shown when the check fails. 2: an input is missing.
         run: |
           missing=()
-          for report in php-junit-{1..4} php-junit-performance php-junit-browser-{1..5} rust-junit-feature-{1,2} rust-junit-browser-{1..5}; do
+          for report in php-junit-{1..3} php-junit-performance php-junit-browser-{1..4} rust-junit-feature-{1,2} rust-junit-browser-{1..4}; do
             [ -s "build/parity/$report.xml" ] || missing+=("build/parity/$report.xml")
           done
           for report in cargo-test-{1..3}; do
