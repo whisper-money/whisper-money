@@ -312,7 +312,14 @@ describe('installOfflinePageCache', () => {
         emit('location', location, preventDefault);
 
         expect(preventDefault).toHaveBeenCalledOnce();
-        await vi.waitFor(() => expect(assign).toHaveBeenCalledOnce());
+
+        // The deferred group answered alongside gets its own 409: one load only.
+        emit('location', location, preventDefault);
+        expect(preventDefault).toHaveBeenCalledTimes(2);
+
+        await vi.waitFor(() => expect(assign).toHaveBeenCalled());
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(assign).toHaveBeenCalledOnce();
         expect(deleted).toEqual(['wm-pages-v2']);
 
         Object.defineProperty(window, 'location', {

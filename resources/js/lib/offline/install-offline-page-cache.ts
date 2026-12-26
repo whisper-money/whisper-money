@@ -132,6 +132,9 @@ let staleProps = new Set<string>();
 
 let isFirstNavigate = true;
 
+/** Set once a deploy's full load has been started, so it starts only once. */
+let reloadingForDeploy = false;
+
 function readServiceWorkerCachedAt(): number | null {
     const content = document
         .querySelector(`meta[name="${SW_CACHED_AT_META}"]`)
@@ -431,6 +434,14 @@ export function installOfflinePageCache(): void {
         }
 
         event.preventDefault();
+
+        // A second 409 (a deferred group answered alongside) must not start
+        // another load that aborts this one.
+        if (reloadingForDeploy) {
+            return;
+        }
+
+        reloadingForDeploy = true;
 
         void deleteServiceWorkerCaches(SW_PAGES_CACHE_PREFIX).then(() => {
             const here = new URL(window.location.href);
