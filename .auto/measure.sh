@@ -33,12 +33,15 @@ fi
 json=$(gh run view -R $REPO "$run_id" --json createdAt,conclusion,jobs,url)
 echo "url: $(jq -r .url <<<"$json")  conclusion: $(jq -r .conclusion <<<"$json")"
 jq -r '
+  # The draft PR title "[do not merge] CI benchmark" fails only the linter step
+  # "Conventional PR title" (by design); any other failed step counts.
+  def ok: .conclusion == "success" or ([.steps[] | select(.conclusion == "failure") | .name] == ["Conventional PR title"]);
   (.createdAt|fromdate) as $c
   | [.jobs[] | select(.completedAt != null and .startedAt != null and .conclusion != "skipped")] as $j
   | ($j | max_by(.completedAt|fromdate)) as $last
   | "METRIC wall_s=\(($last.completedAt|fromdate) - $c)",
-    "METRIC all_passed=\(if ($j|all(.conclusion=="success")) then 1 else 0 end)",
+    "METRIC all_passed=\(if ($j|all(ok)) then 1 else 0 end)",
     ($j[] | "METRIC job_\(.name|gsub("[^A-Za-z0-9]+";"_")|sub("_$";""))_s=\((.completedAt|fromdate)-(.startedAt|fromdate))"),
     "critical_path_last_job: \($last.name)",
-    ($j[] | select(.conclusion != "success") | "FAILED: \(.name) (\(.conclusion))")
+    ($j[] | select(ok|not) | "FAILED: \(.name) (\(.conclusion))")
 ' <<<"$json"
