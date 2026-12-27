@@ -32,7 +32,8 @@ export function AppSidebarHeader({
                     <SidebarTrigger className="-ml-1" />
                     <Breadcrumbs breadcrumbs={breadcrumbs} />
                 </div>
-                <div className="flex items-center gap-2">
+                {/* On the phone it spans the space left, which the chip fits in */}
+                <div className="flex items-center gap-2 max-md:min-w-0 max-md:flex-1 max-md:justify-end">
                     <AppOpenSyncChip />
                     <StreakChip />
                     <HeaderAddTransactionButton />

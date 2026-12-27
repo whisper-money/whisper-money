@@ -1,6 +1,12 @@
 import type { SyncedBank, SyncRound } from '@/lib/app-open-sync';
 import { setTranslations } from '@/utils/i18n';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+} from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import english from '../../../../lang/en.json';
@@ -130,9 +136,9 @@ const NEWS = bank({ new_transactions: 7 });
 const WAITING = bank({ name: 'Beta', state: 'waiting' });
 
 it.each([
-    ['running', [NEWS, WAITING], 7, 'running', 'Updating1 of 2', '1 of 2'],
-    ['news', [NEWS], 7, 'finished', '7 new', '7 new'],
-    ['one', [NEWS], 1, 'finished', '1 new', '1 new'],
+    ['running', [NEWS, WAITING], 7, 'running', 'Updating1 of 2', '1 of 21/2'],
+    ['news', [NEWS], 7, 'finished', '7 new', '7 new+7'],
+    ['one', [NEWS], 1, 'finished', '1 new', '1 new+1'],
     ['nothing', [bank()], 0, 'finished', 'All up to date', 'Up to date'],
     [
         'news and a silent bank',
@@ -140,7 +146,7 @@ it.each([
         5,
         'finished',
         '5 new1 without an answer',
-        '5 new',
+        '5 new+5',
     ],
     [
         'no news and a silent bank',
@@ -201,6 +207,11 @@ it('says how long ago it was, and never claims an update no bank gave', () => {
 
     show([SILENT], 0, { isViewed: true });
     expect(chip()).toHaveTextContent('1 without an answer');
+    cleanup();
+
+    device.isMobile = true;
+    show([SILENT], 0, { isViewed: true });
+    expect(chip().textContent).toBe('Nothing new');
 });
 
 it('reads the result out, not the steps', () => {
