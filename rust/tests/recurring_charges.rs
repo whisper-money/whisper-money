@@ -6,6 +6,7 @@ use app::models::{
     Account, ForecastAlert, ForecastItem, ForecastRecurringKind, ForecastRecurringView, Transaction, User,
 };
 use app::services::forecast::recurring;
+use app::services::wayfinder::routes::known_to_the_frontend;
 use app::support::php_cache::PhpValues;
 use laravel::http::Method;
 use laravel::model::create;
@@ -13,7 +14,7 @@ use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::date;
-use serde_json::{Value, json};
+use serde_json::json;
 
 /// A user with the panel and a streaming subscription charged on the 5th of the last 4 months.
 async fn subscriber(app: &Application) -> laravel::Result<(User, String)> {
@@ -71,7 +72,7 @@ async fn a_charge_shows_its_last_twelve_months(app: Application) -> laravel::Res
     Ok(())
 }
 
-/// Every forecast route of the PHP app, with rows of the user's in its path, so a `404` can only be
+/// Every forecast route the frontend knows (`resources/wayfinder/routes.txt`), with rows of the user's in its path, so a `404` can only be
 /// the flag's.
 #[laravel::test]
 async fn every_forecast_route_is_behind_the_flag_and_the_recurring_charges_ones_only_need_a_login(
@@ -89,15 +90,20 @@ async fn every_forecast_route_is_behind_the_flag_and_the_recurring_charges_ones_
         first_seen_at: laravel::now().timestamp(),
     })
     .await?;
-    let inventory: Value = serde_json::from_str(include_str!("../../parity/inventory.json"))?;
-    let routes: Vec<(Method, String)> = inventory["items"]
-        .as_array()
-        .expect("items")
-        .iter()
-        .filter_map(|entry| entry["id"].as_str()?.strip_prefix("route:")?.split_once(' '))
-        .filter(|(_, path)| path.starts_with("/forecast"))
-        .map(|(method, path)| {
-            let path = path
+    // By method, then path: a later request may undo what an earlier one needs (`start-over`).
+    let mut signatures: Vec<(String, String)> = known_to_the_frontend(app.routes())?
+        .into_iter()
+        .filter(|route| route.uri.starts_with("/forecast"))
+        .map(|route| {
+            let method = route.methods.iter().find(|method| *method != "head").expect("a method");
+            (method.to_uppercase(), route.uri)
+        })
+        .collect();
+    signatures.sort();
+    let routes: Vec<(Method, String)> = signatures
+        .into_iter()
+        .map(|(method, uri)| {
+            let path = uri
                 .replace("{key}", &key)
                 .replace("{item}", &item.id.to_string())
                 .replace("{account}", &account.id.to_string())

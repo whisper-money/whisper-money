@@ -13,7 +13,7 @@
  * the OutroCard. Register it below once per locale. App components see a mocked Inertia page (system/inertia-mock.tsx),
  * so pick ones that render from props rather than fetching their own data.
  *
- * Both scripts run `php artisan wayfinder:generate` first, since app
+ * Both scripts run `bun run wayfinder` first, since app
  * components import the generated routes; run them from the repo root.
  *
  * Music is generated: `node videos/scripts/generate-music.mjs` rewrites

@@ -47,7 +47,7 @@ Workflow:
    - Implement minimal fix.
    - Add regression test covering Sentry failure path.
 5. Verify:
-   - Run targeted test command, e.g. `php artisan test --compact --filter=<test-or-class>`.
+   - Run targeted test command, e.g. `cargo test --features test-hooks --test <suite> <file>::` in `rust/`, or `bun run test <file>` for the frontend.
    - Run lint/format commands required by touched files.
    - If failures occur, fix and rerun until pass.
 6. PR:

@@ -1,9 +1,11 @@
 ---
 paths:
-  - 'app/Mcp/**'
+  - 'rust/src/mcp/**'
 ---
 
 # MCP server
+
+> Written for the PHP app, which v1.0.1 removed: the class, file and test names below are PHP's. The Rust port is under `rust/src/mcp/`; check it before following a step literally.
 
 ## Adding or removing a tool touches four other files, all enforced
 Registering a class in `WhisperMoneyServer::$tools` is the easy half. Four surfaces go red in CI if they are not updated with it:

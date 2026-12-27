@@ -7,7 +7,10 @@ export default defineConfig({
     plugins: [
         react(),
         wayfinder({
-            command: process.env.WAYFINDER_COMMAND || undefined,
+            // The Rust backend's `wayfinder:generate` (package.json), unless
+            // this names another command, such as an already built binary.
+            command: process.env.WAYFINDER_COMMAND || 'bun run --silent wayfinder',
+            patterns: ['rust/resources/wayfinder/routes.txt'],
             formVariants: true,
         }),
     ],

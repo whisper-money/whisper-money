@@ -3,7 +3,7 @@
     "appended_tabs": [
         {
             "name": "server",
-            "command": "composer run dev",
+            "command": "bunx concurrently -k -n server,vite \"cd rust && cargo run\" \"bun run dev\"",
             "auto_run": false
         }
     ]

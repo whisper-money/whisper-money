@@ -6,8 +6,6 @@
 
 @import './theme.css';
 
-@source '../views';
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
 /* `[data-chart-color='neutral']` lets one block show the neutral chart palette
    while the page uses another (the /design-system palettes, side by side). The

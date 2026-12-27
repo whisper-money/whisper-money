@@ -1,9 +1,11 @@
 ---
 paths:
-  - 'app/Services/Banking/*Client.php'
+  - 'rust/src/services/banking/**'
 ---
 
 # Banking
+
+> Written for the PHP app, which v1.0.1 removed: the class, file and test names below are PHP's. The Rust port is under `rust/src/services/banking/` (the transport translation is `transport.rs`); check it before following a step literally.
 
 ## Route a banking client's HTTP calls through TranslatesTransportFailures
 A banking client must not let a transport failure escape raw. `SyncBankingConnectionJob::handleTemporaryError()` charges `consecutive_sync_failures` for anything that is not a `TransientBankingProviderException`, and running that budget out drops the connection out of every future scheduled sync silently, with no way back but reconnecting. A raw `ConnectionException` therefore turns a provider blip into a dead connection, and gets the user "an unexpected error occurred" instead of "temporarily unavailable".

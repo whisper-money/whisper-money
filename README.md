@@ -195,7 +195,7 @@ TELEMETRY_ENABLED=false
 
 ### Upgrading from 0.x
 
-These steps are for the Docker image and Coolify. An install made with `setup.sh` runs the PHP code of the repository and has no upgrade path yet: don't run `whispermoney upgrade` on it.
+These steps are for the Docker image and Coolify. An install made with the old `setup.sh` ran the PHP code of the repository, which 1.0.1 removed along with the script: it has no upgrade path yet. Keep it on its last 0.x commit, or move its database, storage and `APP_KEY` to the Docker image with the steps below.
 
 The database, the storage volume and `APP_KEY` carry over: keep all three. New in this image: [telemetry](#telemetry), on unless you turn it off. The 0.x image ran PHP with a Redis inside, and the new one refuses to start with some of its settings:
 

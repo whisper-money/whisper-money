@@ -1,7 +1,8 @@
 //! Laravel's markdown mail as the PHP app renders it: a view inside `<x-mail::message>`, its
 //! markdown turned into HTML by CommonMark (with tables), framed by the published layout
-//! (`resources/views/vendor/mail/html`) and the theme's CSS inlined (`inline_css`); and the plain
-//! text part from the same view through the `text` components.
+//! (`resources/views/mail/markdown-layout.html`) and the theme's CSS inlined (`inline_css`,
+//! `resources/views/mail/theme.css`); and the plain text part from the same view through the `text`
+//! components.
 //!
 //! A mail builds its body with [`MarkdownMail`], one block per line of its Blade view, in the
 //! view's order. Values are escaped like Blade's `{{ }}` before the markdown is read, so a name
@@ -18,7 +19,7 @@ use crate::locale::Translations;
 use crate::support::commonmark;
 
 const LAYOUT: &str = include_str!("../../resources/views/mail/markdown-layout.html");
-const THEME: &str = include_str!("../../../resources/views/vendor/mail/html/themes/default.css");
+const THEME: &str = include_str!("../../resources/views/mail/theme.css");
 
 /// A button's colour: `<x-mail::button :color="…">`.
 #[derive(Clone, Copy, Debug)]

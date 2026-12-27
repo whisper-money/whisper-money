@@ -1,5 +1,8 @@
-//! `wayfinder:generate` against PHP's: `scripts/wayfinder-routes.php` lists the routes the frontend
-//! knows and hashes the files PHP makes of them.
+//! `wayfinder:generate` against the files PHP's Wayfinder wrote for the routes of
+//! `resources/wayfinder/routes.txt`, hashed in `tests/fixtures/wayfinder-by-php.json` before the PHP
+//! app was removed. After changing the list on purpose, rerun `the_files_are_the_ones_php_generates`
+//! with `UPDATE_WAYFINDER_FIXTURE=1` (`cargo test --features test-hooks --test console wayfinder::`),
+//! which rewrites the hashes.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -7,11 +10,10 @@ use std::fs;
 use app::services::wayfinder::routes::{NOT_IN_THE_TABLE, known_to_the_frontend};
 use app::services::wayfinder::typescript;
 use laravel::testing::prelude::*;
-use serde_json::Value;
+use serde::Serialize;
 
 const BY_PHP: &str = include_str!("fixtures/wayfinder-by-php.json");
-const INVENTORY: &str = include_str!("../../parity/inventory.json");
-const REGENERATE: &str = "run `php rust/scripts/wayfinder-routes.php`";
+const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/wayfinder-by-php.json");
 
 #[laravel::test]
 async fn the_files_are_the_ones_php_generates(app: Application) -> laravel::Result<()> {
@@ -30,6 +32,14 @@ async fn the_files_are_the_ones_php_generates(app: Application) -> laravel::Resu
         })
         .collect::<BTreeMap<_, _>>();
 
+    if std::env::var_os("UPDATE_WAYFINDER_FIXTURE").is_some() {
+        let mut json = Vec::new();
+        let formatter = serde_json::ser::PrettyFormatter::with_indent(b"    ");
+        ours.serialize(&mut serde_json::Serializer::with_formatter(&mut json, formatter))?;
+        json.push(b'\n');
+        fs::write(FIXTURE, json)?;
+    }
+
     let differ = by_php
         .keys()
         .chain(ours.keys())
@@ -37,61 +47,7 @@ async fn the_files_are_the_ones_php_generates(app: Application) -> laravel::Resu
         .collect::<BTreeSet<_>>();
     assert!(
         differ.is_empty(),
-        "PHP writes these otherwise (if its routes changed, {REGENERATE}): {differ:#?}"
-    );
-
-    Ok(())
-}
-
-/// CI keeps the inventory equal to PHP's own routes, so this catches a route PHP gained or renamed.
-#[laravel::test]
-async fn the_list_has_every_route_of_the_php_app(app: Application) -> laravel::Result<()> {
-    let inventory: Value = serde_json::from_str(INVENTORY)?;
-    let by_php = inventory["items"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|item| item["kind"] == "route")
-        .map(|item| {
-            let route = &item["signature"];
-            let methods = route["methods"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str);
-            [
-                methods.collect::<Vec<_>>().join("|"),
-                route["uri"].as_str().unwrap_or_default().to_owned(),
-                route["name"].as_str().unwrap_or("-").to_owned(),
-                route["action"].as_str().unwrap_or_default().to_owned(),
-            ]
-            .join(" ")
-        })
-        .collect::<BTreeSet<_>>();
-    let listed = known_to_the_frontend(app.routes())?
-        .into_iter()
-        .map(|route| {
-            let methods = route.methods.iter().filter(|method| *method != "head");
-            let controller = route.controller.unwrap_or_else(|| "Closure".to_owned());
-            [
-                methods
-                    .map(|method| method.to_uppercase())
-                    .collect::<Vec<_>>()
-                    .join("|"),
-                route.uri,
-                route.name.unwrap_or_else(|| "-".to_owned()),
-                route
-                    .action
-                    .map_or_else(|| controller.clone(), |action| format!("{controller}@{action}")),
-            ]
-            .join(" ")
-        })
-        .collect::<BTreeSet<_>>();
-
-    let differ = by_php.symmetric_difference(&listed).collect::<Vec<_>>();
-    assert!(
-        differ.is_empty(),
-        "resources/wayfinder/routes.txt isn't PHP's routes: {REGENERATE}. {differ:#?}"
+        "These files changed (if routes.txt changed on purpose, rerun with UPDATE_WAYFINDER_FIXTURE=1): {differ:#?}"
     );
 
     Ok(())
