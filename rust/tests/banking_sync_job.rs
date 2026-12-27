@@ -9,7 +9,9 @@ use app::enums::{
 };
 use app::jobs::banking::{SendDailyBankTransactionsSyncedEmailJob, SyncBankingConnectionJob};
 use app::mail::banking::{BankTransactionsSyncedEmail, BankingConnectionActionRequiredEmail};
-use app::models::{Account, Bank, BankingConnection, BankingSyncLog, Transaction, User, UserMailLog, UserSetting};
+use app::models::{
+    Account, AccountBalance, Bank, BankingConnection, BankingSyncLog, Transaction, User, UserMailLog, UserSetting,
+};
 use app::services::forecast::recurring;
 use app::support::php_cache::PhpValues;
 use laravel::http::client as http;
@@ -347,6 +349,88 @@ async fn an_account_the_bank_refuses_is_skipped_and_the_rest_of_the_connection_s
         assert_eq!(log.status, BankingSyncLogStatus::Success, "{refusal}");
         assert_eq!(log.metadata.expect("metadata")["transactions_synced"], 1, "{refusal}");
     }
+
+    Ok(())
+}
+
+/// A day the bank lists newest first: a 30.00 card payment after a 50.00 one, from 1000.00.
+fn spending_on(day: &str) -> serde_json::Value {
+    let movement = |id: &str, amount: &str, balance: &str| {
+        json!({
+            "transaction_id": format!("{id}-{day}"),
+            "status": "BOOK",
+            "booking_date": day,
+            "transaction_amount": { "amount": amount, "currency": "EUR" },
+            "credit_debit_indicator": "DBIT",
+            "remittance_information": ["Card payment"],
+            "balance_after_transaction": { "amount": balance, "currency": "EUR" },
+        })
+    };
+
+    json!([movement("tx-2", "30.00", "920.00"), movement("tx-1", "50.00", "950.00")])
+}
+
+fn bank_balance(amount: &str, day: &str) -> serde_json::Value {
+    json!({ "balances": [{
+        "balance_type": "ITAV",
+        "balance_amount": { "amount": amount, "currency": "EUR" },
+        "reference_date": day,
+    }] })
+}
+
+async fn balances_of(account: &Account) -> laravel::Result<Vec<(String, i64, bool)>> {
+    Ok(AccountBalance::query()
+        .filter(AccountBalance::account_id.eq(account.id))
+        .order_by(AccountBalance::balance_date.asc())
+        .get()
+        .await?
+        .into_iter()
+        .map(|balance| (balance.balance_date.to_string(), balance.balance, balance.derived))
+        .collect())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn the_banks_balance_holds_its_day_for_the_run_and_a_later_run_closes_that_day(
+    app: Application,
+) -> laravel::Result<()> {
+    let _mails = mail::fake();
+    let user = onboarded().await?;
+    let connection = create!(BankingConnection::factory() { user_id: user.id, last_synced_at: hours_ago(24) }).await?;
+    let account = synced_account(&connection, "ext-1").await?;
+
+    // Mid-morning the bank's balance still lacks the 30.00 that its transactions already list.
+    app.travel_to("2026-04-15T09:00:00Z".parse::<Timestamp>()?);
+    let _bank = http::fake()
+        .with(
+            "api.enablebanking.com/accounts/ext-1/balances",
+            bank_balance("950.00", "2026-04-15"),
+        )
+        .with(
+            "api.enablebanking.com/accounts/ext-1/transactions*",
+            json!({ "transactions": spending_on("2026-04-15"), "continuation_key": null }),
+        );
+    app.job(scheduled(&connection)).await.assert_succeeded();
+    assert_eq!(balances_of(&account).await?, [("2026-04-15".to_owned(), 95_000, false)]);
+
+    // The next day's run lists the 15th again, and closes it.
+    app.travel_to("2026-04-16T09:00:00Z".parse::<Timestamp>()?);
+    let _bank = http::fake()
+        .with(
+            "api.enablebanking.com/accounts/ext-1/balances",
+            bank_balance("920.00", "2026-04-16"),
+        )
+        .with(
+            "api.enablebanking.com/accounts/ext-1/transactions*",
+            json!({ "transactions": spending_on("2026-04-15"), "continuation_key": null }),
+        );
+    app.job(scheduled(&fresh(&connection).await?)).await.assert_succeeded();
+    assert_eq!(
+        balances_of(&account).await?,
+        [
+            ("2026-04-15".to_owned(), 92_000, false),
+            ("2026-04-16".to_owned(), 92_000, false)
+        ]
+    );
 
     Ok(())
 }

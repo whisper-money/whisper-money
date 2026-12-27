@@ -40,6 +40,15 @@ fn default_page_budgets() -> Value {
     json!({ "default": null, "Trade Republic": 10 })
 }
 
+/// How an account's balance call went.
+enum BalanceCall {
+    Failed,
+    /// The bank answered: `stored_on` is the day its balance was stored on, if it gave one.
+    Answered {
+        stored_on: Option<Date>,
+    },
+}
+
 /// What a run that ended well leaves.
 pub struct Synced {
     /// The run's facts for the sync log.
@@ -131,7 +140,8 @@ impl Run {
 
         // Balances first: the paginated transactions call is what spends the consent's daily
         // allowance and what throws, so a balance call queued behind it never happens.
-        let balance_synced = self.sync_balances(provider, connection, account).await?;
+        let balance = self.sync_balances(provider, connection, account).await?;
+        let balance_synced = !matches!(balance, BalanceCall::Failed);
         if !balance_synced {
             self.balance_failed += 1;
         }
@@ -141,6 +151,10 @@ impl Run {
             date_to: &date_to,
             strategy: strategy.as_deref(),
             save_daily_balances: !account.is_linked(),
+            bank_balance_day: match balance {
+                BalanceCall::Answered { stored_on } => stored_on,
+                BalanceCall::Failed => None,
+            },
             page_budget,
         };
         let created = match transaction_sync::sync(provider, account, window).await {
@@ -212,21 +226,21 @@ impl Run {
         provider: &EnableBankingProvider,
         connection: &BankingConnection,
         account: &mut Account,
-    ) -> laravel::Result<bool> {
+    ) -> laravel::Result<BalanceCall> {
         if self.balance_rate_limit.is_some() {
-            return Ok(false);
+            return Ok(BalanceCall::Failed);
         }
         let error = match balance_sync::sync(provider, account).await {
-            Ok(was_given) => {
-                self.balances_given.extend(was_given.then_some(account.id));
-                return Ok(true);
+            Ok(stored_on) => {
+                self.balances_given.extend(stored_on.map(|_| account.id));
+                return Ok(BalanceCall::Answered { stored_on });
             }
             Err(error) => error,
         };
         let failure = error.downcast_ref::<BankingError>();
         if matches!(failure, Some(BankingError::ExpiredSession(_))) {
             unlink_account_outside_session(provider, connection, account, error).await?;
-            return Ok(false);
+            return Ok(BalanceCall::Failed);
         }
         let error = expired_if_session_refused(provider, connection, error).await;
         let failure = error.downcast_ref::<BankingError>();
@@ -249,7 +263,7 @@ impl Run {
             "EnableBanking balance sync failed, continuing"
         );
 
-        Ok(false)
+        Ok(BalanceCall::Failed)
     }
 
     /// Counts what one account imported under the bank it came from.

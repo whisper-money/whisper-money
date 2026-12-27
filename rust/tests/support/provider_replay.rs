@@ -2,6 +2,7 @@
 //! the page a response renders, the rows a query aggregates as JSON, comparing a step, and what
 //! Kraken's, Binance's and Coinbase's signed requests carry.
 
+use app::services::banking::transaction_settlement::is_unsettled;
 use app::services::banking::{binance, kraken};
 use laravel::db;
 use laravel::http::client as http;
@@ -215,4 +216,73 @@ pub fn jwt_of(request: &http::Request, public_key: &Value) -> Value {
         "fresh": (nbf - now).abs() <= 30,
         "verified": verified,
     })
+}
+
+/// Whether the daily balances the Enable Banking replies of a step lead to part from PHP's on
+/// purpose. PHP kept the balance after the last transaction it saw on each day, which is wrong for
+/// banks that list newest first, pending and foreign-currency ones included; let the transactions
+/// overwrite the balance the bank itself gave in the same run; and left a row the backwards walk
+/// had derived marked derived when it overwrote it. Rust keeps the day's closing balance (or none,
+/// when the settled transactions don't settle it), leaves the bank's balance of the run alone, and
+/// marks what it stores as the bank's word. So a step differs when a day with a transaction with a
+/// balance lists another transaction, or is also the day of a balance the bank gave, or one of
+/// `derived_days`, the days that held a derived balance before the step; or when a transaction
+/// with a balance is unsettled or not in the account's `currency`.
+pub fn closes_days_unlike_php(answers: &Value, derived_days: &[Value], currency: &str) -> bool {
+    let today = laravel::now().date().to_string();
+    let day_of = |date: Option<&Value>| match date.and_then(Value::as_str) {
+        Some(date) => date.chars().take(10).collect::<String>(),
+        None => today.clone(),
+    };
+    // Per day: how many transactions are listed, and whether one has a balance.
+    let mut movements: std::collections::HashMap<String, (usize, bool)> = std::collections::HashMap::new();
+    let mut stated: Vec<String> = derived_days.iter().map(|day| day_of(Some(day))).collect();
+    for reply in answers.as_array().into_iter().flatten() {
+        let listed = |key: &str| -> Vec<Value> {
+            match &reply["json"][key] {
+                Value::Array(items) => items.clone(),
+                Value::Object(items) => items.values().cloned().collect(),
+                _ => Vec::new(),
+            }
+        };
+        for transaction in listed("transactions") {
+            let date = ["booking_date", "transaction_date", "value_date"]
+                .into_iter()
+                .map(|key| &transaction[key])
+                .find(|date| !date.is_null());
+            let day = movements.entry(day_of(date)).or_default();
+            day.0 += 1;
+            let after = &transaction["balance_after_transaction"];
+            if after.as_object().is_some_and(|after| !after.is_empty()) && !after["amount"].is_null() {
+                let foreign = transaction["transaction_amount"]["currency"]
+                    .as_str()
+                    .is_some_and(|own| own != currency);
+                if foreign || is_unsettled(&transaction) {
+                    return true;
+                }
+                day.1 = true;
+            }
+        }
+        for balance in listed("balances") {
+            stated.push(day_of(balance.get("reference_date").filter(|date| !date.is_null())));
+        }
+    }
+
+    movements
+        .iter()
+        .any(|(day, (listed, has_balance))| *has_balance && (*listed > 1 || stated.contains(day)))
+}
+
+/// The days holding a derived balance of the accounts `accounts` (a SQL condition on `account_id`)
+/// names, for [`closes_days_unlike_php`].
+///
+/// # Errors
+///
+/// Fails when the query fails.
+pub async fn derived_days(accounts: &str) -> laravel::Result<Vec<Value>> {
+    rows(format!(
+        "SELECT CAST(COALESCE(JSON_ARRAYAGG(balance_date), JSON_ARRAY()) AS CHAR) FROM account_balances \
+         WHERE derived = 1 AND account_id {accounts}"
+    ))
+    .await
 }
