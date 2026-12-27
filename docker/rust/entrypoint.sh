@@ -75,7 +75,8 @@ done
 
 if [ "$SESSION_DRIVER" = redis ]; then
     echo "Checking the sessions' Redis..."
-    status=$(app session:check 2>&1) || fail "SESSION_DRIVER=redis, but $status Set REDIS_HOST (or REDIS_URL) to a Redis this container reaches: the image runs none."
+    # Not `status`: that is `migrate:status`'s, read below.
+    session_status=$(app session:check 2>&1) || fail "SESSION_DRIVER=redis, but $session_status Set REDIS_HOST (or REDIS_URL) to a Redis this container reaches: the image runs none."
 fi
 
 if [ "$RUN_MIGRATIONS" = true ]; then
