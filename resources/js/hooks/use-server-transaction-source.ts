@@ -10,6 +10,7 @@ import {
     type CursorPaginatedResponse,
 } from '@/lib/cursor-pagination';
 import { normalizeTransaction } from '@/lib/normalize-transaction';
+import { usePageRefreshed } from '@/lib/page-refresh';
 import { type ServerDayTotal } from '@/lib/transaction-day-groups';
 import { serializeFilters } from '@/lib/transaction-filter-serialization';
 import { type CategoryType } from '@/types/category';
@@ -157,6 +158,7 @@ export function useServerTransactionSource({
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [isNavigating, setIsNavigating] = useState(false);
     const [queryKey, setQueryKey] = useState(0);
+    const hasLoadedMore = useRef(false);
 
     const replaceLoadedRows = useCallback((props: Record<string, unknown>) => {
         const txns = props.transactions;
@@ -166,6 +168,7 @@ export function useServerTransactionSource({
         }
 
         const rows = txns.data.map(normalizeTransaction);
+        hasLoadedMore.current = false;
         setAllTransactions(rows);
         setNextCursor(txns.next_cursor);
         setServed({
@@ -174,6 +177,14 @@ export function useServerTransactionSource({
                 (props.dayTotals as Record<string, ServerDayTotal>) ?? {},
         });
     }, []);
+
+    // Not under someone who loaded more pages: the list would shrink to its
+    // first one from under them.
+    usePageRefreshed((props) => {
+        if (!hasLoadedMore.current) {
+            replaceLoadedRows(props);
+        }
+    });
 
     // Reset is handled explicitly via onSuccess in navigateWithFilters,
     // and append is handled via onSuccess in loadMore.
@@ -275,6 +286,7 @@ export function useServerTransactionSource({
         }
 
         setIsLoadingMore(true);
+        hasLoadedMore.current = true;
         try {
             const params = clientFiltersToQueryParams(filters);
             params.cursor = nextCursor;

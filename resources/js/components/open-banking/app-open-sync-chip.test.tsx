@@ -1,0 +1,281 @@
+import type { SyncedBank, SyncRound } from '@/lib/app-open-sync';
+import { setTranslations } from '@/utils/i18n';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { beforeEach, expect, it, vi } from 'vitest';
+import english from '../../../../lang/en.json';
+import { AppOpenSyncChip } from './app-open-sync-chip';
+
+const sync = vi.hoisted(() => ({
+    state: { round: null, isViewed: false } as {
+        round: SyncRound | null;
+        isViewed: boolean;
+    },
+    followAppOpenSync: vi.fn(),
+    markSyncViewed: vi.fn(),
+    takeSyncAnnouncement: vi.fn(() => false),
+}));
+const device = vi.hoisted(() => ({ isMobile: false, isPrivate: false }));
+
+vi.mock('@/lib/app-open-sync', () => ({
+    ...sync,
+    useAppOpenSync: () => sync.state,
+}));
+vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => device.isMobile }));
+vi.mock('@/contexts/privacy-mode-context', () => ({
+    usePrivacyMode: () => ({ isPrivacyModeEnabled: device.isPrivate }),
+}));
+vi.mock('@/hooks/use-locale', () => ({ useLocale: () => 'en-US' }));
+vi.mock('@/components/ui/adaptive-popover', () => ({
+    AdaptivePopover: ({
+        trigger,
+        open,
+        onOpenChange,
+        children,
+    }: {
+        trigger: ReactNode;
+        open: boolean;
+        onOpenChange: (open: boolean) => void;
+        children: ReactNode;
+    }) => (
+        <>
+            <div onClick={() => onOpenChange(!open)}>{trigger}</div>
+            {open && <section>{children}</section>}
+        </>
+    ),
+}));
+vi.mock('@inertiajs/react', () => ({
+    usePage: () => ({ props: { auth: { user: { id: 'user-1' } } } }),
+    Link: ({ href, children }: { href: string; children: ReactNode }) => (
+        <a href={href}>{children}</a>
+    ),
+}));
+
+function bank(overrides: Partial<SyncedBank> = {}): SyncedBank {
+    return {
+        id: overrides.name ?? 'Alpha',
+        name: 'Alpha',
+        logo: null,
+        state: 'done',
+        new_transactions: 0,
+        accounts: [
+            {
+                id: `${overrides.name ?? 'Alpha'}-account`,
+                name: 'Payroll',
+                currency: 'EUR',
+                balance_before: 100000,
+                balance_after: 100000,
+            },
+        ],
+        ...overrides,
+    };
+}
+
+const SILENT = bank({ name: 'Beta', state: 'no_answer', accounts: [] });
+const BROKEN = bank({ name: 'Gamma', state: 'needs_user', accounts: [] });
+
+function show(
+    banks: SyncedBank[],
+    count = 0,
+    { state = 'finished' as SyncRound['state'], isViewed = false } = {},
+) {
+    sync.state = {
+        isViewed,
+        round: {
+            state,
+            id: 'round-1',
+            started_at: new Date().toISOString(),
+            finished_at: state === 'finished' ? new Date().toISOString() : null,
+            banks,
+            transactions: {
+                count,
+                newest: count
+                    ? [
+                          {
+                              id: 't1',
+                              account_id: 'a1',
+                              description: 'Groceries',
+                              amount: -6420,
+                              currency: 'EUR',
+                              date: '2026-12-26',
+                          },
+                      ]
+                    : [],
+                url: count ? '/transactions?account_ids=a1' : null,
+            },
+        },
+    };
+
+    return render(<AppOpenSyncChip />);
+}
+
+const chip = () => screen.getByTestId('app-open-sync-chip');
+
+beforeEach(() => {
+    device.isMobile = false;
+    device.isPrivate = false;
+    setTranslations(english);
+    vi.clearAllMocks();
+});
+
+it('draws nothing without a round', () => {
+    sync.state = { round: null, isViewed: false };
+    const { container } = render(<AppOpenSyncChip />);
+
+    expect(container).toBeEmptyDOMElement();
+    expect(sync.followAppOpenSync).toHaveBeenCalledWith('user-1');
+});
+
+const NEWS = bank({ new_transactions: 7 });
+const WAITING = bank({ name: 'Beta', state: 'waiting' });
+
+it.each([
+    ['running', [NEWS, WAITING], 7, 'running', 'Updating1 of 2', '1 of 2'],
+    ['news', [NEWS], 7, 'finished', '7 new', '7 new'],
+    ['one', [NEWS], 1, 'finished', '1 new', '1 new'],
+    ['nothing', [bank()], 0, 'finished', 'All up to date', 'Up to date'],
+    [
+        'news and a silent bank',
+        [NEWS, SILENT],
+        5,
+        'finished',
+        '5 new1 without an answer',
+        '5 new',
+    ],
+    [
+        'no news and a silent bank',
+        [bank(), SILENT],
+        0,
+        'finished',
+        'Nothing new1 without an answer',
+        'Nothing new',
+    ],
+    [
+        'a bank to reconnect',
+        [bank(), BROKEN],
+        0,
+        'finished',
+        'Nothing new1 to reconnect',
+        'Nothing new',
+    ],
+    [
+        'both',
+        [bank(), SILENT, BROKEN],
+        0,
+        'finished',
+        'Nothing new2 not updated',
+        'Nothing new',
+    ],
+] as const)('says %s', (_, banks, count, state, full, compact) => {
+    const { unmount } = show([...banks], count, { state });
+    expect(chip()).toHaveTextContent(full);
+    unmount();
+
+    device.isMobile = true;
+    show([...banks], count, { state });
+    expect(chip().textContent).toBe(compact);
+});
+
+it('turns quiet once viewed, and marks it on opening a result only', () => {
+    const running = show([WAITING], 0, { state: 'running' });
+    fireEvent.click(chip());
+    expect(sync.markSyncViewed).not.toHaveBeenCalled();
+    running.unmount();
+
+    const result = show([NEWS], 7);
+    fireEvent.click(chip());
+    expect(sync.markSyncViewed).toHaveBeenCalled();
+    result.unmount();
+
+    show([NEWS], 7, { isViewed: true });
+    expect(chip()).toHaveTextContent('Updated just now');
+});
+
+it('says how long ago it was, and never claims an update no bank gave', () => {
+    vi.useFakeTimers();
+    const { unmount } = show([bank()], 0, { isViewed: true });
+    act(() => vi.advanceTimersByTime(5 * 60_000));
+    expect(chip()).toHaveTextContent('Updated 5 minutes ago');
+    unmount();
+    vi.useRealTimers();
+
+    show([SILENT], 0, { isViewed: true });
+    expect(chip()).toHaveTextContent('1 without an answer');
+});
+
+it('reads the result out, not the steps', () => {
+    const { unmount } = show([WAITING], 0, { state: 'running' });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    unmount();
+
+    sync.takeSyncAnnouncement.mockReturnValueOnce(true);
+    show([NEWS], 7);
+    expect(screen.getByRole('status')).toHaveTextContent('7 new');
+});
+
+it('lists what each bank brought, with a change only when both balances are known', () => {
+    const account = { ...bank().accounts[0], balance_after: 87240 };
+    show(
+        [
+            bank({ new_transactions: 5, accounts: [account] }),
+            bank({
+                name: 'Two',
+                accounts: [
+                    { ...account, id: 'x', name: 'First', balance_after: null },
+                    {
+                        ...account,
+                        id: 'y',
+                        name: 'Second',
+                        balance_before: null,
+                        balance_after: 5000,
+                    },
+                ],
+            }),
+            SILENT,
+            BROKEN,
+        ],
+        5,
+    );
+    fireEvent.click(chip());
+    const panel = document.querySelector('section')!;
+
+    expect(panel).toHaveTextContent('5 new transactions');
+    expect(panel).toHaveTextContent('Payroll · 5 new');
+    expect(panel).toHaveTextContent('€872.40-€127.60');
+    expect(panel).toHaveTextContent('First€1,000.00Second€50.00');
+    expect(panel).toHaveTextContent('No answer. We will try again later.');
+    expect(panel).toHaveTextContent('Groceries-€64.20');
+    expect(
+        screen.getByRole('link', { name: 'View transactions' }),
+    ).toHaveAttribute('href', '/transactions?account_ids=a1');
+    expect(screen.getByRole('link', { name: 'Reconnect' })).toHaveAttribute(
+        'href',
+        '/settings/connections',
+    );
+});
+
+it('shows a running round and one without news', () => {
+    const running = show([bank(), WAITING], 0, { state: 'running' });
+    fireEvent.click(chip());
+    expect(document.querySelector('section')).toHaveTextContent(
+        /Updating your banks.*meanwhile.*Asking for transactions/,
+    );
+    running.unmount();
+
+    show([bank()]);
+    fireEvent.click(chip());
+    expect(document.querySelector('section')).toHaveTextContent(
+        /All up to date.*no new transactions.*No changes/,
+    );
+    expect(screen.queryByRole('link')).toBeNull();
+});
+
+it('masks every amount in privacy mode', () => {
+    device.isPrivate = true;
+    const account = { ...bank().accounts[0], balance_after: 87240 };
+    show([bank({ new_transactions: 1, accounts: [account] })], 1);
+    fireEvent.click(chip());
+
+    const text = document.querySelector('section')!.textContent;
+    expect(text).not.toMatch(/872|127|64/);
+});

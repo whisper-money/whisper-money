@@ -37,6 +37,7 @@ import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { chartRoleColors } from '@/lib/chart-colors';
+import { usePageRefreshed } from '@/lib/page-refresh';
 import {
     Account,
     isRealEstateAccount,
@@ -411,8 +412,14 @@ export function AccountBalanceChart({
     const [isLoading, setIsLoading] = useState(true);
 
     const fetchBalanceData = useCallback(
-        async (currentGranularity: ChartGranularity) => {
-            setIsLoading(true);
+        async (
+            currentGranularity: ChartGranularity,
+            { keepShown = false } = {},
+        ) => {
+            if (!keepShown) {
+                setIsLoading(true);
+            }
+
             try {
                 const now = new Date();
                 const to = format(now, 'yyyy-MM-dd');
@@ -454,6 +461,10 @@ export function AccountBalanceChart({
     useEffect(() => {
         fetchBalanceData(granularity);
     }, [fetchBalanceData, granularity, refreshKey]);
+
+    usePageRefreshed(() => {
+        void fetchBalanceData(granularity, { keepShown: true });
+    });
 
     const showInvestmentBenefits = supportsInvestedAmount(account);
 

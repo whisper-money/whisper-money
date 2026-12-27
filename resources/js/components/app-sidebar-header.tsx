@@ -1,6 +1,7 @@
 import { StreakChip } from '@/components/achievements/streak-chip';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { NotificationBell } from '@/components/notifications/notification-bell';
+import { AppOpenSyncChip } from '@/components/open-banking/app-open-sync-chip';
 import { HeaderAddTransactionButton } from '@/components/transactions/header-add-transaction-button';
 import { ImportTransactionsButton } from '@/components/transactions/import-transactions-button';
 import { Separator } from '@/components/ui/separator';
@@ -32,6 +33,7 @@ export function AppSidebarHeader({
                     <Breadcrumbs breadcrumbs={breadcrumbs} />
                 </div>
                 <div className="flex items-center gap-2">
+                    <AppOpenSyncChip />
                     <StreakChip />
                     <HeaderAddTransactionButton />
                     <ImportTransactionsButton />

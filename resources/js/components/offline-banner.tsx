@@ -1,4 +1,5 @@
 import { useOfflineStatus } from '@/hooks/use-offline-status';
+import { formatMinutesAgo } from '@/utils/date';
 import { __ } from '@/utils/i18n';
 import { RefreshCw, WifiOff } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -134,22 +135,4 @@ function DataAge({
     return minutes < 1
         ? momentAgo
         : __(older, { time: formatMinutesAgo(minutes) });
-}
-
-/** "5 minutes ago", "3 hours ago", "2 days ago". */
-function formatMinutesAgo(minutes: number): string {
-    // The language the sentence around it is in, not `useLocale()`: that is
-    // the region amounts and dates are written for, which may differ.
-    const format = new Intl.RelativeTimeFormat(
-        document.documentElement.lang || 'en',
-    );
-    const hours = Math.floor(minutes / 60);
-
-    if (hours < 1) {
-        return format.format(-minutes, 'minute');
-    }
-
-    return hours < 24
-        ? format.format(-hours, 'hour')
-        : format.format(-Math.floor(hours / 24), 'day');
 }

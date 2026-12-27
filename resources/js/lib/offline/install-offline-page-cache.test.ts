@@ -51,6 +51,7 @@ async function install() {
         replace: vi.fn(),
         visit: vi.fn(),
         flush: vi.fn(),
+        flushAll: vi.fn(),
     };
     const table = {
         where: () => ({
@@ -78,8 +79,13 @@ async function install() {
         withDb: (operation: () => Promise<unknown>) => operation(),
     }));
 
-    const { installOfflinePageCache, fillInitialPage, cachedJson, storeJson } =
-        await import('./install-offline-page-cache');
+    const {
+        installOfflinePageCache,
+        fillInitialPage,
+        cachedJson,
+        storeJson,
+        refreshShownPage,
+    } = await import('./install-offline-page-cache');
     const status = await import('./offline-status');
 
     installOfflinePageCache();
@@ -102,6 +108,7 @@ async function install() {
         fill,
         cachedJson,
         storeJson,
+        refreshShownPage,
     };
 }
 
@@ -883,5 +890,58 @@ describe('installOfflinePageCache', () => {
 
             expect(initial.props).not.toHaveProperty('netWorth');
         });
+    });
+});
+
+describe('refreshing the page on screen for news of its banks', () => {
+    const show = async (component: string, url: string) => {
+        const app = await install();
+        app.emit('navigate', {
+            page: page(component, url, { netWorth: [1] }),
+            type: 'initial',
+        });
+
+        return app;
+    };
+
+    it('asks for it in place, keeping its deferred figures on screen', async () => {
+        const app = await show('dashboard', '/dashboard');
+
+        app.refreshShownPage();
+
+        expect(app.router.flushAll).toHaveBeenCalledOnce();
+        expect(app.router.visit).toHaveBeenCalledOnce();
+        expect(app.router.visit.mock.calls[0][1]).toMatchObject({
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+
+        const fresh = page('dashboard', '/dashboard', {}, DEFERRED);
+        app.emit('beforeUpdate', { page: fresh });
+        expect(fresh.props).toMatchObject({ netWorth: [1] });
+    });
+
+    it('waits for an open dialog to close', async () => {
+        const app = await show('dashboard', '/dashboard');
+        const dialog = document.createElement('div');
+        dialog.setAttribute('role', 'dialog');
+        dialog.dataset.state = 'open';
+        document.body.append(dialog);
+
+        app.refreshShownPage();
+        expect(app.router.visit).not.toHaveBeenCalled();
+        expect(app.status.getOfflineStatus().cachedAt).toBeNull();
+
+        dialog.remove();
+        await vi.waitFor(() => expect(app.router.visit).toHaveBeenCalledOnce());
+    });
+
+    it('leaves a page that is not about their money alone', async () => {
+        const app = await show('settings/profile', '/settings/profile');
+
+        app.refreshShownPage();
+
+        expect(app.router.visit).not.toHaveBeenCalled();
     });
 });

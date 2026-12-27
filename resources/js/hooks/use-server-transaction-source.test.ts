@@ -1,8 +1,10 @@
 import { type CursorPaginatedResponse } from '@/lib/cursor-pagination';
+import { announcePageRefreshed } from '@/lib/page-refresh';
 import {
     type ServerTransaction,
     type TransactionFilters,
 } from '@/types/transaction';
+import type { PageProps } from '@inertiajs/core';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -277,5 +279,36 @@ describe('useServerTransactionSource', () => {
             { signal },
         );
         expect(visit).not.toHaveBeenCalled();
+    });
+
+    it('takes the rows of a page refreshed under it, unless more were loaded', async () => {
+        const refreshed = {
+            transactions: page([row('new'), row('a')], 'cursor-2'),
+            dayTotals: { '2026-10-01': { count: 5, total: -500 } },
+        } as unknown as PageProps;
+        const { result } = renderSource();
+
+        act(() => announcePageRefreshed(refreshed));
+        expect(result.current.rows.map(({ id }) => id)).toEqual(['new', 'a']);
+
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({
+                json: async () => ({
+                    props: {
+                        transactions: page([row('b')], null),
+                        dayTotals: {},
+                    },
+                }),
+            }),
+        );
+        await act(async () => result.current.pagination.loadMore());
+        act(() => announcePageRefreshed(refreshed));
+
+        expect(result.current.rows.map(({ id }) => id)).toEqual([
+            'new',
+            'a',
+            'b',
+        ]);
     });
 });

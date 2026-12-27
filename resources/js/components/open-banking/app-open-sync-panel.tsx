@@ -1,0 +1,294 @@
+import { BankLogo } from '@/components/bank-logo';
+import { AmountDisplay } from '@/components/ui/amount-display';
+import { Spinner } from '@/components/ui/spinner';
+import {
+    type SyncedAccount,
+    type SyncedBank,
+    type SyncRound,
+} from '@/lib/app-open-sync';
+import { cn } from '@/lib/utils';
+import { index as connectionsIndex } from '@/routes/settings/connections';
+import { __ } from '@/utils/i18n';
+import { Link } from '@inertiajs/react';
+
+function newTransactionsLabel(count: number): string {
+    return count === 1
+        ? __('1 new (transactions)')
+        : __(':count new (transactions)', { count });
+}
+
+function panelTitle({ state, banks, transactions }: SyncRound): string {
+    const { count } = transactions;
+
+    if (state === 'running') {
+        return __('Updating your banks');
+    }
+
+    if (count > 0) {
+        return count === 1
+            ? __('1 new transaction')
+            : __(':count new transactions', { count });
+    }
+
+    if (banks.every((bank) => bank.state === 'done')) {
+        return __('All up to date');
+    }
+
+    return banks.some((bank) => bank.state === 'done')
+        ? __('Nothing new')
+        : __('Your banks could not be updated');
+}
+
+/** What came of the round, in as many short sentences as it takes. */
+function panelSummary({ state, banks, transactions }: SyncRound): string {
+    if (state === 'running') {
+        return __('You can keep using the app meanwhile.');
+    }
+
+    const balances = banks
+        .flatMap(({ accounts }) => accounts)
+        .filter(({ balance_after }) => balance_after !== null).length;
+    const silent = banks.filter((bank) => bank.state === 'no_answer').length;
+    const broken = banks.filter((bank) => bank.state === 'needs_user').length;
+
+    if (transactions.count === 0 && silent + broken === 0) {
+        return __('Your banks have no new transactions.');
+    }
+
+    const sentences = [
+        {
+            count: balances,
+            one: '1 balance updated.',
+            many: ':count balances updated.',
+        },
+        {
+            count: silent,
+            one: '1 bank did not answer.',
+            many: ':count banks did not answer.',
+        },
+        {
+            count: broken,
+            one: '1 bank needs to be reconnected.',
+            many: ':count banks need to be reconnected.',
+        },
+    ];
+
+    return sentences
+        .filter(({ count }) => count > 0)
+        .map(({ count, one, many }) =>
+            count === 1 ? __(one) : __(many, { count }),
+        )
+        .join(' ');
+}
+
+function AccountBalance({ account }: { account: SyncedAccount }) {
+    const { currency, balance_before, balance_after } = account;
+    const balance = balance_after ?? balance_before;
+
+    if (balance === null) {
+        return null;
+    }
+
+    const change =
+        balance_before !== null && balance_after !== null
+            ? balance_after - balance_before
+            : null;
+
+    return (
+        <span className="flex shrink-0 flex-col items-end gap-0.5 whitespace-nowrap tabular-nums">
+            <AmountDisplay
+                amountInCents={balance}
+                currencyCode={currency}
+                className="text-[13px] leading-4 font-medium"
+            />
+            {change !== null && (
+                <span
+                    className={cn(
+                        'text-xs leading-4',
+                        change > 0 ? 'text-success' : 'text-muted-foreground',
+                    )}
+                >
+                    {change === 0 ? (
+                        __('No changes')
+                    ) : (
+                        <AmountDisplay
+                            amountInCents={change}
+                            currencyCode={currency}
+                            showSign
+                        />
+                    )}
+                </span>
+            )}
+        </span>
+    );
+}
+
+/** What there is to say of a bank under its name. */
+function BankDetail({
+    bank,
+    onNavigate,
+}: {
+    bank: SyncedBank;
+    onNavigate: () => void;
+}) {
+    const news =
+        bank.new_transactions > 0
+            ? newTransactionsLabel(bank.new_transactions)
+            : null;
+
+    if (bank.state === 'waiting') {
+        return __('Asking for transactions and balance...');
+    }
+
+    if (bank.state === 'no_answer') {
+        return [news, __('No answer. We will try again later.')]
+            .filter(Boolean)
+            .join(' · ');
+    }
+
+    if (bank.state === 'needs_user') {
+        return (
+            <>
+                {__('It needs to be reconnected.')}{' '}
+                <Link
+                    href={connectionsIndex.url()}
+                    onClick={onNavigate}
+                    className="text-foreground underline underline-offset-2"
+                >
+                    {__('Reconnect')}
+                </Link>
+            </>
+        );
+    }
+
+    // Several accounts are named one by one below.
+    const name = bank.accounts.length === 1 ? bank.accounts[0].name : null;
+
+    return [name, news].filter(Boolean).join(' · ');
+}
+
+function BankRow({
+    bank,
+    onNavigate,
+}: {
+    bank: SyncedBank;
+    onNavigate: () => void;
+}) {
+    const isDone = bank.state === 'done';
+
+    return (
+        <li className="flex flex-col gap-2 border-t px-4 py-2.5">
+            <div className="flex items-center gap-3">
+                <BankLogo
+                    src={bank.logo}
+                    name={bank.name}
+                    fallback="letter"
+                    className="size-8 shrink-0 rounded-full text-[13px]"
+                />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="truncate text-[13px] leading-4 font-medium">
+                        {bank.name}
+                    </span>
+                    <span className="text-xs leading-4 break-words text-muted-foreground">
+                        <BankDetail bank={bank} onNavigate={onNavigate} />
+                    </span>
+                </span>
+                {bank.state === 'waiting' && (
+                    <Spinner
+                        role={undefined}
+                        aria-label={undefined}
+                        aria-hidden
+                        className="shrink-0 motion-reduce:animate-none"
+                    />
+                )}
+                {isDone && bank.accounts.length === 1 && (
+                    <AccountBalance account={bank.accounts[0]} />
+                )}
+            </div>
+            {isDone && bank.accounts.length > 1 && (
+                <ul className="flex flex-col gap-2 pl-11">
+                    {bank.accounts.map((account) => (
+                        <li key={account.id} className="flex gap-3">
+                            <span className="min-w-0 flex-1 truncate text-xs leading-4 text-muted-foreground">
+                                {account.name}
+                            </span>
+                            <AccountBalance account={account} />
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </li>
+    );
+}
+
+/** What the round of bank syncs brought, bank by bank. */
+export function AppOpenSyncPanel({
+    round,
+    onNavigate,
+}: {
+    round: SyncRound;
+    onNavigate: () => void;
+}) {
+    const { newest, url } = round.transactions;
+
+    return (
+        // The drawer scrolls by itself; the popover is as tall as the window lets it.
+        <div className="flex flex-col md:max-h-(--radix-popover-content-available-height) md:overflow-y-auto">
+            <div className="flex flex-col gap-0.5 px-4 pt-3.5 pb-3">
+                <span className="text-sm leading-[18px] font-semibold">
+                    {panelTitle(round)}
+                </span>
+                <span className="text-xs leading-4 text-pretty text-muted-foreground">
+                    {panelSummary(round)}
+                </span>
+            </div>
+            <ul>
+                {round.banks.map((bank) => (
+                    <BankRow
+                        key={bank.id}
+                        bank={bank}
+                        onNavigate={onNavigate}
+                    />
+                ))}
+            </ul>
+            {newest.length > 0 && (
+                <div className="flex flex-col gap-0.5 border-t px-4 pt-3 pb-1.5">
+                    <span className="text-xs leading-4 text-muted-foreground">
+                        {__('New transactions')}
+                    </span>
+                    <ul>
+                        {newest.map((transaction) => (
+                            <li
+                                key={transaction.id}
+                                className="flex items-baseline gap-3 py-1.5 text-[13px] leading-[18px]"
+                            >
+                                <span className="min-w-0 flex-1 truncate">
+                                    {transaction.description}
+                                </span>
+                                <AmountDisplay
+                                    amountInCents={transaction.amount}
+                                    currencyCode={transaction.currency}
+                                    showSign
+                                    className={cn(
+                                        'shrink-0 font-medium whitespace-nowrap tabular-nums',
+                                        transaction.amount > 0 &&
+                                            'text-success',
+                                    )}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+            {round.state === 'finished' && url !== null && (
+                <Link
+                    href={url}
+                    onClick={onNavigate}
+                    className="flex h-11 shrink-0 items-center justify-center border-t text-[13px] font-medium hover:underline"
+                >
+                    {__('View transactions')}
+                </Link>
+            )}
+        </div>
+    );
+}

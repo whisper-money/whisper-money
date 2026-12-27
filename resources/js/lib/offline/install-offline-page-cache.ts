@@ -4,6 +4,7 @@ import { router } from '@inertiajs/react';
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { db, withDb } from '../dexie-db';
 import { isLeavingPage } from '../leave-page';
+import { announcePageRefreshed } from '../page-refresh';
 import { wasUnattended } from '../unattended-requests';
 import {
     pathAndQuery,
@@ -48,6 +49,22 @@ const FIRST_RENDER_WAIT_MS = 150;
 
 /** Marks the page's own (non-deferred) props as stale in {@link staleProps}. */
 const BASE_PROPS = '*';
+
+/**
+ * Pages that draw the user's money and may be refreshed under them. Not the
+ * rest: some hold a form or a step half done, and some act on being asked for.
+ */
+const REFRESHABLE_COMPONENTS = new Set([
+    'dashboard',
+    'cashflow/index',
+    'forecast/index',
+    'transactions/index',
+    'Accounts/Index',
+    'Accounts/Show',
+    'budgets/index',
+    'budgets/show',
+    'savings-goals/show',
+]);
 
 const dexieBackend: PageCacheBackend = {
     loadForUser: (userId) =>
@@ -142,6 +159,9 @@ const cachedOnScreen = new Map<string, number>();
  * until its own request does. Empty means fresh.
  */
 let staleProps = new Set<string>();
+
+/** When the server last sent the page on screen, epoch ms. */
+let freshAt = Date.now();
 
 let isFirstNavigate = true;
 
@@ -279,6 +299,7 @@ function markShownFromCache(
 
 function markFresh(page: Page): void {
     staleProps = new Set();
+    freshAt = Date.now();
     cachedOnScreen.delete(pathAndQuery(page.url));
 
     if (loadedUrl !== null) {
@@ -306,6 +327,30 @@ function revalidate({ preserveState = false } = {}): void {
         stopWatching: watchUserEditing(advanceRefresh),
     };
     advanceRefresh();
+}
+
+/**
+ * The server has news for the page on screen (its banks were synced): asks for
+ * it again without remounting, so filters, scroll and whatever is half done
+ * stay. What the page does not draw from its props hears of it through
+ * `usePageRefreshed()`.
+ *
+ * Until the answer lands the page counts as cached, which keeps its deferred
+ * figures on screen instead of their skeletons, and a failure quiet.
+ */
+export function refreshShownPage(): void {
+    // Prefetched a moment ago, without the news.
+    router.flushAll();
+
+    if (
+        currentPage === null ||
+        !REFRESHABLE_COMPONENTS.has(currentPage.component)
+    ) {
+        return;
+    }
+
+    // One already waiting to remount the page has its own reasons to.
+    revalidate({ preserveState: refresh?.preserveState ?? true });
 }
 
 function dropRefresh(): void {
@@ -342,12 +387,21 @@ function advanceRefresh(): void {
         return;
     }
 
+    if (staleProps.size === 0 && currentPage !== null) {
+        markShownFromCache(currentPage, freshAt);
+    }
+
     router.visit(window.location.href, {
         preserveScroll: true,
         preserveState: current.preserveState,
         replace: true,
         onCancelToken: ({ cancel }) => {
             current.cancel = cancel;
+        },
+        onSuccess: ({ props }) => {
+            if (current.preserveState) {
+                announcePageRefreshed(props);
+            }
         },
         onFinish: ({ cancelled, interrupted }) => {
             current.cancel = null;

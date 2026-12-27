@@ -1,0 +1,264 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SyncRound } from './app-open-sync';
+
+const refreshShownPage = vi.fn();
+const get = vi.fn();
+let navigate: (userId?: string) => void;
+
+const NOW = new Date('2026-12-27T10:00:00Z');
+
+function round(overrides: Partial<SyncRound> = {}): SyncRound {
+    return {
+        state: 'running',
+        id: 'round-1',
+        started_at: '2026-12-27T10:00:00Z',
+        finished_at: null,
+        banks: [
+            {
+                id: 'bank-1',
+                name: 'Alpha',
+                logo: null,
+                state: 'waiting',
+                new_transactions: 0,
+                accounts: [],
+            },
+        ],
+        transactions: { count: 0, newest: [], url: null },
+        ...overrides,
+    };
+}
+
+const finished = (finishedAt = '2026-12-27T10:00:05Z') =>
+    round({ state: 'finished', finished_at: finishedAt });
+
+const NONE = { state: 'none', id: null, banks: [] };
+
+const answer = (data: unknown, date = NOW.toUTCString()) =>
+    Promise.resolve({ data, headers: { date } });
+
+/** A document just loaded: the module's state starts over. */
+async function loadDocument() {
+    vi.resetModules();
+    vi.doMock('axios', () => ({
+        default: {
+            get,
+            isAxiosError: (error: { isAxiosError?: boolean }) =>
+                error.isAxiosError === true,
+        },
+    }));
+    vi.doMock('@inertiajs/react', () => ({
+        router: {
+            on: (
+                _: string,
+                listener: (event: { detail: { page: unknown } }) => void,
+            ) => {
+                navigate = (userId) =>
+                    listener({
+                        detail: {
+                            page: {
+                                props: {
+                                    auth: {
+                                        user: userId ? { id: userId } : null,
+                                    },
+                                },
+                            },
+                        },
+                    });
+            },
+        },
+    }));
+    vi.doMock('./offline/install-offline-page-cache', () => ({
+        refreshShownPage,
+    }));
+
+    const store = await import('./app-open-sync');
+    const { renderHook } = await import('@testing-library/react');
+    const { result } = renderHook(() => store.useAppOpenSync());
+
+    return { ...store, shown: result };
+}
+
+async function wait(ms: number) {
+    const { act } = await import('@testing-library/react');
+    await act(() => vi.advanceTimersByTimeAsync(ms));
+}
+
+beforeEach(() => {
+    vi.useFakeTimers({ now: NOW });
+    vi.spyOn(performance, 'now').mockReturnValue(500);
+    localStorage.clear();
+    get.mockReset();
+    refreshShownPage.mockReset();
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+});
+
+describe('asking', () => {
+    it('asks once per document, however often the header mounts', async () => {
+        get.mockImplementation(() => answer(NONE));
+        const { followAppOpenSync, shown } = await loadDocument();
+
+        followAppOpenSync('user-1');
+        await wait(0);
+        navigate('user-1');
+        followAppOpenSync('user-1');
+        await wait(60_000);
+
+        expect(get).toHaveBeenCalledOnce();
+        expect(get.mock.calls[0][0]).toBe('/open-banking/app-open-sync/status');
+        expect(shown.current.round).toBeNull();
+    });
+
+    it('polls while the round runs, across visits, and stops when it ends', async () => {
+        get.mockImplementationOnce(() => answer(round()));
+        get.mockImplementationOnce(() => answer(round()));
+        get.mockImplementation(() => answer(finished()));
+        const { followAppOpenSync, shown } = await loadDocument();
+
+        followAppOpenSync('user-1');
+        await wait(0);
+        expect(shown.current.round?.state).toBe('running');
+
+        navigate('user-1');
+        followAppOpenSync('user-1');
+        expect(shown.current.round?.state).toBe('running');
+
+        await wait(60_000);
+        expect(get).toHaveBeenCalledTimes(3);
+        expect(shown.current.round?.state).toBe('finished');
+        expect(refreshShownPage).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the round on screen through failed requests', async () => {
+        get.mockImplementationOnce(() => answer(round()));
+        get.mockImplementationOnce(() => Promise.reject(new Error('offline')));
+        get.mockImplementationOnce(() =>
+            Promise.reject({ isAxiosError: true, response: { status: 503 } }),
+        );
+        get.mockImplementation(() => answer(finished()));
+        const { followAppOpenSync, shown } = await loadDocument();
+
+        followAppOpenSync('user-1');
+        await wait(4_000);
+        expect(shown.current.round?.state).toBe('running');
+
+        await wait(2_000);
+        expect(shown.current.round?.state).toBe('finished');
+    });
+
+    it('does not insist when the server refuses', async () => {
+        get.mockImplementation(() =>
+            Promise.reject({ isAxiosError: true, response: { status: 404 } }),
+        );
+        const { followAppOpenSync } = await loadDocument();
+
+        followAppOpenSync('user-1');
+        await wait(60_000);
+
+        expect(get).toHaveBeenCalledOnce();
+    });
+
+    it('gives up after its deadline, leaving nothing spinning', async () => {
+        get.mockImplementation(() => answer(round()));
+        const { followAppOpenSync, shown } = await loadDocument();
+
+        followAppOpenSync('user-1');
+        await wait(149_000);
+        expect(shown.current.round).not.toBeNull();
+
+        await wait(5_000);
+        expect(shown.current.round).toBeNull();
+
+        const asked = get.mock.calls.length;
+        await wait(600_000);
+        expect(get).toHaveBeenCalledTimes(asked);
+    });
+
+    it('asks a last time after a short sleep, but not when it could start another round', async () => {
+        get.mockImplementationOnce(() => answer(round()));
+        get.mockImplementation(() => answer(finished()));
+        const awake = await loadDocument();
+        awake.followAppOpenSync('user-1');
+        await wait(0);
+        vi.setSystemTime(NOW.getTime() + 5 * 60_000);
+        await wait(2_000);
+        expect(awake.shown.current.round?.state).toBe('finished');
+
+        get.mockReset();
+        get.mockImplementation(() => answer(round()));
+        const asleep = await loadDocument();
+        asleep.followAppOpenSync('user-1');
+        await wait(0);
+        vi.setSystemTime(NOW.getTime() + 60 * 60_000);
+        await wait(2_000);
+        expect(get).toHaveBeenCalledOnce();
+        expect(asleep.shown.current.round).toBeNull();
+    });
+
+    it('forgets the round when the user signs out', async () => {
+        get.mockImplementation(() => answer(round()));
+        const { followAppOpenSync, shown } = await loadDocument();
+        followAppOpenSync('user-1');
+        await wait(0);
+
+        navigate(undefined);
+        await wait(60_000);
+
+        expect(shown.current.round).toBeNull();
+        expect(get).toHaveBeenCalledOnce();
+    });
+});
+
+describe('a result', () => {
+    it('is read out once', async () => {
+        get.mockImplementationOnce(() => answer(round()));
+        get.mockImplementation(() => answer(finished()));
+        const { followAppOpenSync, takeSyncAnnouncement } =
+            await loadDocument();
+        followAppOpenSync('user-1');
+        await wait(0);
+        expect(takeSyncAnnouncement()).toBe(false);
+
+        await wait(2_000);
+        expect(takeSyncAnnouncement()).toBe(true);
+        expect(takeSyncAnnouncement()).toBe(false);
+    });
+
+    it('stays viewed after a reload, until another round', async () => {
+        get.mockImplementation(() => answer(finished('2026-12-27T09:50:00Z')));
+        const first = await loadDocument();
+        first.followAppOpenSync('user-1');
+        await wait(0);
+        expect(first.shown.current.isViewed).toBe(false);
+        first.markSyncViewed();
+
+        const reloaded = await loadDocument();
+        reloaded.followAppOpenSync('user-1');
+        await wait(0);
+        expect(reloaded.shown.current.isViewed).toBe(true);
+        expect(reloaded.takeSyncAnnouncement()).toBe(false);
+        expect(refreshShownPage).not.toHaveBeenCalled();
+
+        get.mockImplementation(() =>
+            answer({ ...finished('2026-12-27T09:50:00Z'), id: 'round-2' }),
+        );
+        const next = await loadDocument();
+        next.followAppOpenSync('user-1');
+        await wait(0);
+        expect(next.shown.current.isViewed).toBe(false);
+    });
+
+    it('refreshes a page drawn before a round that was already over when asked', async () => {
+        vi.spyOn(performance, 'now').mockReturnValue(4_000);
+        get.mockImplementation(() => answer(finished('2026-12-27T09:59:57Z')));
+        const { followAppOpenSync } = await loadDocument();
+
+        followAppOpenSync('user-1');
+        await wait(0);
+
+        expect(refreshShownPage).toHaveBeenCalledOnce();
+    });
+});
