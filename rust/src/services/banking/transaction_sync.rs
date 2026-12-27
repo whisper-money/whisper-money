@@ -107,7 +107,7 @@ pub async fn sync(
                 for transaction in iterated(&page.transactions)? {
                     let fingerprint = import.transaction(transaction).await?;
                     if save_daily_balances && let Some(fingerprint) = fingerprint {
-                        listed.track(transaction, fingerprint, &import.account.currency_code)?;
+                        listed.track(transaction, fingerprint, &import.account.currency_code);
                     }
                 }
                 oldest_seen = oldest_date(oldest_seen.take(), &page.transactions)?;
@@ -323,14 +323,17 @@ fn description(data: &Value) -> laravel::Result<String> {
 
 /// The booking date, else the transaction's, else its value date, else today: as the bank wrote it.
 fn booking_date(data: &Value) -> laravel::Result<String> {
-    let date = [&data["booking_date"], &data["transaction_date"], &data["value_date"]]
-        .into_iter()
-        .find(|value| !value.is_null());
-
-    match date {
+    match stated_date(data) {
         Some(date) => Ok(string(date)?),
         None => Ok(laravel::now().date().to_string()),
     }
+}
+
+/// The date the bank gave the transaction, if it gave one: the booking date before the others.
+pub fn stated_date(data: &Value) -> Option<&Value> {
+    [&data["booking_date"], &data["transaction_date"], &data["value_date"]]
+        .into_iter()
+        .find(|value| !value.is_null())
 }
 
 /// The day a date the bank wrote falls on, as Carbon parses it for the `date` cast.
@@ -395,41 +398,47 @@ struct Listed {
     /// Each one's fingerprint and balance after: transactions alike in content are told apart by
     /// the balance they leave.
     seen: HashSet<(String, Option<i64>)>,
-    /// Each one's booking date as the bank wrote it, signed amount and balance after.
-    listed: Vec<(String, i64, Option<i64>)>,
+    /// Each one's movement, or why its date can't be read.
+    listed: Vec<laravel::Result<Movement>>,
 }
 
 impl Listed {
-    /// Keeps a settled transaction, amounts in the account's currency, which the bank's balances
-    /// are in. One in another currency moves the balance by an amount it doesn't give, so it counts
-    /// as a movement without a balance.
-    fn track(&mut self, transaction: &Value, fingerprint: String, currency: &str) -> laravel::Result<()> {
-        let after = &transaction["balance_after_transaction"];
-        let in_currency = transaction["transaction_amount"]["currency"]
-            .as_str()
-            .is_none_or(|own| own == currency);
-        let balance_after = (php_value::bool(after) && !after["amount"].is_null() && in_currency)
-            .then(|| money::to_minor(php_value::float(&after["amount"]), currency));
-        if self.seen.insert((fingerprint, balance_after)) {
-            self.listed
-                .push((booking_date(transaction)?, amount(transaction, currency), balance_after));
+    /// Keeps a settled transaction, amounts in the account's currency.
+    fn track(&mut self, transaction: &Value, fingerprint: String, currency: &str) {
+        if self.seen.insert((fingerprint, balance_after(transaction, currency))) {
+            self.listed.push(movement(transaction, currency));
         }
-
-        Ok(())
     }
 
-    fn movements(&self) -> laravel::Result<Vec<Movement>> {
-        self.listed
-            .iter()
-            .map(|(date, amount, balance_after)| {
-                Ok(Movement {
-                    day: day(date)?,
-                    amount: *amount,
-                    balance_after: *balance_after,
-                })
-            })
-            .collect()
+    fn movements(self) -> laravel::Result<Vec<Movement>> {
+        self.listed.into_iter().collect()
     }
+}
+
+/// The movement a transaction's payload makes on its account, which is held in `currency`.
+///
+/// # Errors
+///
+/// Fails when the payload's date can't be read.
+pub fn movement(transaction: &Value, currency: &str) -> laravel::Result<Movement> {
+    Ok(Movement {
+        day: day(&booking_date(transaction)?)?,
+        amount: amount(transaction, currency),
+        balance_after: balance_after(transaction, currency),
+    })
+}
+
+/// The balance the bank reports after a transaction, in the account's currency, which its balances
+/// are in. A transaction in another currency moves the balance by an amount it doesn't give, so it
+/// counts as one without a balance.
+fn balance_after(transaction: &Value, currency: &str) -> Option<i64> {
+    let after = &transaction["balance_after_transaction"];
+    let in_currency = transaction["transaction_amount"]["currency"]
+        .as_str()
+        .is_none_or(|own| own == currency);
+
+    (php_value::bool(after) && !after["amount"].is_null() && in_currency)
+        .then(|| money::to_minor(php_value::float(&after["amount"]), currency))
 }
 
 /// Stores each day's closing balance as the bank's word on it (`derived` false), so the backwards

@@ -14,8 +14,11 @@
 //! transaction the bank gave no balance after is settled only by the order, and only when that
 //! order ends the day on a transaction with a balance. A day none of that settles gets no balance
 //! at all rather than a guess.
+//!
+//! Stored transactions have lost the order the bank listed them in, so [`proven_closings`] takes
+//! only what the chain settles without it.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use laravel::time::civil::Date;
 
@@ -28,6 +31,23 @@ pub struct Movement {
     pub amount: i64,
     /// The balance the bank reports after it, if it reports one.
     pub balance_after: Option<i64>,
+}
+
+impl Movement {
+    /// The balances before and after it, if the bank reports one.
+    fn link(&self) -> Option<(i64, i64)> {
+        self.balance_after.map(|after| (after - self.amount, after))
+    }
+}
+
+/// What a day's stored transactions prove about the balance it closed on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProvenDay {
+    pub day: Date,
+    /// The balance the day closed on, unless its transactions leave it open.
+    pub closing: Option<i64>,
+    /// The balance after each of the day's transactions that has one.
+    pub balances_after: Vec<i64>,
 }
 
 /// The order a bank lists a day's transactions in.
@@ -63,10 +83,7 @@ struct Day {
 
 impl Day {
     fn new(day: Date, listed: &[&Movement]) -> Self {
-        let links: Vec<(i64, i64)> = listed
-            .iter()
-            .filter_map(|movement| movement.balance_after.map(|after| (after - movement.amount, after)))
-            .collect();
+        let links: Vec<(i64, i64)> = listed.iter().filter_map(|movement| movement.link()).collect();
         let known = |movement: Option<&&Movement>| movement.is_some_and(|movement| movement.balance_after.is_some());
 
         Self {
@@ -80,6 +97,33 @@ impl Day {
         }
     }
 
+    /// A day of stored movements, which may hold the same one twice. A repeated link is either that
+    /// or money that went back and forth, so it counts once, and the chain proves nothing when
+    /// counting it again would move either of its ends.
+    fn stored(day: Date, stored: &[&Movement]) -> Self {
+        let mut seen = HashSet::new();
+        let (once, repeated): (Vec<&Movement>, Vec<&Movement>) = stored
+            .iter()
+            .partition(|movement| movement.link().is_none_or(|link| seen.insert(link)));
+        let mut moved_again = repeated
+            .into_iter()
+            .filter_map(Movement::link)
+            .filter(|(before, after)| before != after);
+        let mut day = Self::new(day, &once);
+        let is_open = match &day.chain {
+            Chain::Path { opening, closing } => {
+                moved_again.any(|(before, after)| before == *closing || after == *opening)
+            }
+            Chain::Cycle { .. } => moved_again.next().is_some(),
+            Chain::Broken => false,
+        };
+        if is_open {
+            day.chain = Chain::Broken;
+        }
+
+        day
+    }
+
     /// The day's closing balance, given the order the bank's days show and its neighbours.
     fn closing(&self, listing: Option<Order>, previous: Option<i64>, next: Option<&Day>) -> Option<i64> {
         if let Chain::Path { closing, .. } = self.chain
@@ -90,10 +134,37 @@ impl Day {
         if let Some(order) = self.order.or(listing) {
             return self.booked_last(order);
         }
+        self.proven_closing(previous, next)
+    }
+
+    /// The day's closing balance by its chain alone, whatever order it is listed in.
+    fn proven_closing(&self, previous: Option<i64>, next: Option<&Day>) -> Option<i64> {
         match &self.chain {
-            Chain::Cycle { balances } if !self.has_unknown => opening_from_neighbours(balances, previous, next),
-            _ => None,
+            _ if self.has_unknown => None,
+            Chain::Path { closing, .. } => Some(*closing),
+            Chain::Cycle { balances } => opening_from_neighbours(balances, previous, next),
+            Chain::Broken => None,
         }
+    }
+
+    /// Whether the next day can't have opened on a balance this one closed on, so one of them is
+    /// missing a movement. A day whose own chain is broken says nothing.
+    fn contradicts(&self, next: &Day) -> bool {
+        if self.has_unknown || next.has_unknown {
+            return false;
+        }
+        let closings = match &self.chain {
+            Chain::Path { closing, .. } => std::slice::from_ref(closing),
+            Chain::Cycle { balances } => balances,
+            Chain::Broken => return false,
+        };
+        let openings = match &next.chain {
+            Chain::Path { opening, .. } => std::slice::from_ref(opening),
+            Chain::Cycle { balances } => balances,
+            Chain::Broken => return false,
+        };
+
+        !closings.iter().any(|closing| openings.contains(closing))
     }
 
     /// The balance after the transaction booked last, by the order the bank lists in.
@@ -111,11 +182,10 @@ impl Day {
 /// each listed once.
 #[must_use]
 pub fn closing_balances(movements: &[Movement]) -> Vec<(Date, i64)> {
-    let mut by_day: BTreeMap<Date, Vec<&Movement>> = BTreeMap::new();
-    for movement in movements {
-        by_day.entry(movement.day).or_default().push(movement);
-    }
-    let days: Vec<Day> = by_day.iter().map(|(day, listed)| Day::new(*day, listed)).collect();
+    let days: Vec<Day> = by_day(movements)
+        .iter()
+        .map(|(day, listed)| Day::new(*day, listed))
+        .collect();
     let listing = listing_order(&days);
 
     let mut closings = Vec::new();
@@ -128,6 +198,46 @@ pub fn closing_balances(movements: &[Movement]) -> Vec<(Date, i64)> {
     }
 
     closings
+}
+
+/// What every day of `movements` proves about its closing balance, by day in ascending order.
+/// `movements` are the account's stored transactions, in any order, the same one maybe twice.
+///
+/// Some may be missing: the import keeps one of two transactions of a day alike in all but their
+/// balance. What is left can still chain, to the wrong balance, so a day proves nothing when it
+/// doesn't link up with the days around it.
+#[must_use]
+pub fn proven_closings(movements: &[Movement]) -> Vec<ProvenDay> {
+    let days: Vec<Day> = by_day(movements)
+        .iter()
+        .map(|(day, stored)| Day::stored(*day, stored))
+        .collect();
+
+    let mut proven = Vec::with_capacity(days.len());
+    let mut previous = None;
+    for (index, day) in days.iter().enumerate() {
+        let next = days.get(index + 1);
+        let is_contradicted = next.is_some_and(|next| day.contradicts(next))
+            || index.checked_sub(1).is_some_and(|before| days[before].contradicts(day));
+        let closing = day.proven_closing(previous, next).filter(|_| !is_contradicted);
+        proven.push(ProvenDay {
+            day: day.day,
+            closing,
+            balances_after: day.links.iter().map(|link| link.1).collect(),
+        });
+        previous = closing;
+    }
+
+    proven
+}
+
+fn by_day(movements: &[Movement]) -> BTreeMap<Date, Vec<&Movement>> {
+    let mut by_day: BTreeMap<Date, Vec<&Movement>> = BTreeMap::new();
+    for movement in movements {
+        by_day.entry(movement.day).or_default().push(movement);
+    }
+
+    by_day
 }
 
 /// The chain a day's links form, each an edge from the balance before a movement to the balance
@@ -378,5 +488,89 @@ mod tests {
         assert_eq!(closing_balances(&alone), []);
         assert_eq!(closing_balances(&ends_unknown), [closed(14, 999)]);
         assert_eq!(closing_balances(&ends_known), [closed(14, 999), closed(15, 920)]);
+    }
+
+    /// The closing balance each day of stored `movements` proves.
+    fn proven(movements: &[Movement]) -> Vec<Option<i64>> {
+        proven_closings(movements).into_iter().map(|day| day.closing).collect()
+    }
+
+    #[test]
+    fn stored_movements_prove_a_closing_whatever_their_order() {
+        let movements = [movement(15, -50, 950), movement(15, 10, 930), movement(15, -30, 920)];
+
+        assert_eq!(
+            proven_closings(&movements),
+            [ProvenDay {
+                day: date(15),
+                closing: Some(930),
+                balances_after: vec![950, 930, 920],
+            }]
+        );
+    }
+
+    #[test]
+    fn stored_movements_never_prove_a_closing_by_their_order() {
+        let ordered = [movement(14, -1, 1000), movement(14, -1, 999)];
+        let gap = [movement(15, -49, 950), movement(15, -30, 800)];
+        let without_balance = [unknown(15, -30), movement(15, -49, 920)];
+        let cycle = [movement(16, 30, 1030), movement(16, -10, 1020), movement(16, -20, 1000)];
+
+        assert_eq!(proven(&[&ordered[..], &gap].concat()), [Some(999), None]);
+        assert_eq!(proven(&[&ordered[..], &without_balance].concat()), [Some(999), None]);
+        assert_eq!(proven(&cycle), [None]);
+    }
+
+    #[test]
+    fn stored_movements_that_cancel_out_close_on_what_a_neighbour_proves() {
+        let cycle = [movement(15, 10, 1010), movement(15, -10, 1000)];
+        let before = [movement(14, -10, 1000)];
+        let after = [movement(16, -5, 995)];
+
+        assert_eq!(proven(&[&before[..], &cycle].concat()), [Some(1000), Some(1000)]);
+        assert_eq!(proven(&[&cycle[..], &after].concat()), [Some(1000), Some(995)]);
+    }
+
+    #[test]
+    fn a_movement_stored_twice_counts_once() {
+        let movements = [movement(15, -50, 950), movement(15, -50, 950), movement(15, -30, 920)];
+
+        assert_eq!(proven(&movements), [Some(920)]);
+    }
+
+    #[test]
+    fn a_repeated_movement_that_could_be_the_last_one_proves_nothing() {
+        // 1000 → 990 → 1000 → 990, or 1000 → 990 → 1000 with the first one stored twice.
+        let back_and_forth = [movement(15, -10, 990), movement(15, 10, 1000), movement(15, -10, 990)];
+        // 1000 → 990 → 980 → 990, or the same and 990 → 980 once more.
+        let path = [
+            movement(15, -10, 990),
+            movement(15, -10, 980),
+            movement(15, 10, 990),
+            movement(15, -10, 980),
+        ];
+
+        assert_eq!(
+            proven(&[&[movement(14, -5, 1000)], &back_and_forth[..]].concat()),
+            [Some(1000), None]
+        );
+        assert_eq!(proven(&path), [None]);
+    }
+
+    #[test]
+    fn a_day_that_does_not_link_up_with_its_neighbours_proves_nothing() {
+        // 1000 → 990 → 980 → 1000, the second of two identical charges never stored: what is left
+        // chains from 980 to 990.
+        let missing_one = [movement(15, -10, 990), movement(15, 20, 1000)];
+        let before = [movement(14, -5, 1000)];
+        let after = [movement(16, -5, 995)];
+        let far = [movement(17, -5, 990)];
+
+        assert_eq!(proven(&[&before[..], &missing_one].concat()), [None, None]);
+        assert_eq!(proven(&[&missing_one[..], &after].concat()), [None, None]);
+        assert_eq!(
+            proven(&[&before[..], &missing_one, &after, &far].concat()),
+            [None, None, None, Some(990)]
+        );
     }
 }

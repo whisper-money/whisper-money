@@ -5,6 +5,7 @@ mod bank_health;
 mod bank_logo;
 mod bank_notices;
 mod banks;
+mod daily_balances;
 mod daily_stats;
 mod demo_reset;
 mod failed_jobs;

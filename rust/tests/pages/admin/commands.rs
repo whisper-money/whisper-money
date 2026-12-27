@@ -277,7 +277,7 @@ async fn every_curated_command_exists(app: Application) -> laravel::Result<()> {
         .values()
         .flat_map(|commands| commands.as_object().expect("a group").keys())
         .collect();
-    assert_eq!(lines.len(), 18);
+    assert_eq!(lines.len(), 19);
     for line in lines {
         let name = line.split(' ').next().unwrap_or_default();
         app.command(&format!("{name} --help")).await.assert_successful();
