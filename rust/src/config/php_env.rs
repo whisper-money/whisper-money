@@ -359,6 +359,7 @@ pub fn apply(config: &mut Config, env: &Env) {
         .set(super::mail::NewsletterSenders::from_php_env(&env))
         .set(super::monthly_summary::MonthlySummary::from_php_env(&env))
         .set(super::passwords::PasswordTimeout::from_php_env(&env))
+        .set(super::redis::RedisKeys::from_php_env(&env))
         .set(super::registration::Registration::from_php_env(&env))
         .set(super::services::Services::from_php_env(&env))
         .set(super::services::EnableBanking::from_php_env(&env))

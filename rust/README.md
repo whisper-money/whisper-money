@@ -86,12 +86,19 @@ What carries over from PHP and what doesn't, for the cutover:
 - **Sessions don't.** PHP keeps them PHP-serialized under `login_web_<sha1>`; Laravel for Rust keeps
   its own JSON session (`_auth.web`), in a cookie of another name (`whisper_money_session`, where
   PHP's is `whisper-money-session`). Neither reads the other's.
-  They do share the table. Production runs both on `SESSION_DRIVER=database`, and Rust keeps PHP's
-  `sessions` as it is, `last_activity` in Unix seconds included (`src/support/php_sessions.rs`), so
-  there is no migration. (With PHP on `redis`, only Rust uses the table.) Its payloads start with
-  `rust:`, and it takes a row without that for no session at all. Either app's cleanup deletes the
-  expired rows of both, by its own `SESSION_LIFETIME`: keep it the same in the two, and leave
-  `SESSION_COOKIE` unset, which would give both cookies one name.
+  Rust keeps them where `SESSION_DRIVER` says, `database` unless set:
+  - **`database`** shares PHP's `sessions` table as it is, `last_activity` in Unix seconds included
+    (`src/support/php_sessions.rs`), so there is no migration. Its payloads start with `rust:`, and it
+    takes a row without that for no session at all. Either app's cleanup deletes the expired rows of
+    both, by its own `SESSION_LIFETIME`: keep it the same in the two.
+  - **`redis`** keeps each session at `<REDIS_PREFIX>rust-session:<id>`, beside PHP's
+    `<REDIS_PREFIX><CACHE_PREFIX><id>`, in the connection `SESSION_CONNECTION` names (the default one,
+    database `REDIS_DB`), and Redis expires it after `SESSION_LIFETIME` idle minutes
+    (`src/support/redis_sessions.rs`). It reads PHP's `REDIS_*` variables (`src/config/redis.rs`).
+    Production runs it, as PHP does: the nightly `mysqldump` locks the tables for minutes, which would hold up
+    every request that reads the session from MySQL.
+
+  Either way, leave `SESSION_COOKIE` unset, which would give both cookies one name.
 - **Remember-me cookies** carry over. PHP's is `remember_web_<sha1>` holding `id|token|password hash`;
   Laravel for Rust's is `remember_web` holding JSON. A guest who brings PHP's is checked as PHP's
   `SessionGuard` does, signed in and given Rust's in its place

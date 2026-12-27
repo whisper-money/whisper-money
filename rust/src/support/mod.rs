@@ -23,6 +23,7 @@ pub mod php_time;
 pub mod php_url;
 pub mod php_value;
 pub mod rate_limiter;
+pub mod redis_sessions;
 pub mod request_exception;
 pub mod rs256;
 pub mod sleep;

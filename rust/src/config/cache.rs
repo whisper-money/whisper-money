@@ -32,7 +32,7 @@ fn cache(env: &Env) -> Cache {
 
 /// `Str::slug` for an app name: lowercase letters and digits, every run of spaces, dashes and
 /// underscores one `-`, anything else dropped.
-fn slug(name: &str) -> String {
+pub(crate) fn slug(name: &str) -> String {
     let words: Vec<String> = name
         .split(|c: char| c.is_whitespace() || c == '-' || c == '_')
         .map(|word| {

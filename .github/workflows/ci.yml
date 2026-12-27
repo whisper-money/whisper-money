@@ -545,6 +545,12 @@ jobs:
         ports:
           - 3306:3306
         options: --tmpfs /var/lib/mysql --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+      # The `redis` session driver's tests (rust/tests/redis_sessions.rs).
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=3
     defaults:
       run:
         working-directory: rust
@@ -643,6 +649,12 @@ jobs:
         ports:
           - 3306:3306
         options: --tmpfs /var/lib/mysql --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+      # The `redis` session driver's tests (rust/tests/redis_sessions.rs).
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=3
     env:
       # As rust/.cargo/config.toml, which only cargo reads.
       RUST_MIN_STACK: 8388608

@@ -95,8 +95,8 @@ PHP's values:
 | Variable | PHP | Rust | With PHP's value |
 | --- | --- | --- | --- |
 | `LOG_CHANNEL` | `stack` | `stderr` (or `daily`) | The framework refuses to start. `LOG_STACK` isn't read. |
-| `SESSION_DRIVER` | `database`, `redis` | `database` | `database` is fine ([Signing in](../../rust/README.md#signing-in)). The `redis` driver isn't compiled in. |
-| `CACHE_STORE` | `redis` | `database` | No Redis support is compiled in, and the processes share their locks in the cache. |
+| `SESSION_DRIVER` | `database`, `redis` | `database` or `redis` | Both work ([Signing in](../../rust/README.md#signing-in)). `redis` keeps the sessions out of MySQL, so a backup that locks the tables doesn't hold up every request. |
+| `CACHE_STORE` | `redis` | `database` | The server, the workers and the scheduler share their locks in PHP's `cache_locks` table. |
 | `QUEUE_CONNECTION` | `database` | `database` | |
 
 The image sets Rust's values, so removing the variables works too. `templates/coolify/whisper-money.yaml`
@@ -104,7 +104,10 @@ has Redis's in the compose file itself: with it, edit the file. The image also
 sets `SERVER_PORT=80`, `SERVER_HOST=0.0.0.0` and `INERTIA_SSR=true`.
 
 - In production, Rust answers `400` to hosts that aren't `APP_URL`'s or its subdomains (`/up` aside).
-- `REDIS_HOST` and `REDIS_PORT` aren't read, nor are nginx's and php-fpm's settings.
+- With `SESSION_DRIVER=redis`, Redis is reached as PHP reaches it: `REDIS_URL`, or else `REDIS_HOST`,
+  `REDIS_PORT`, `REDIS_USERNAME` and `REDIS_PASSWORD`, with `REDIS_DB` (and `SESSION_CONNECTION`).
+  The image runs no Redis of its own, so `REDIS_HOST=127.0.0.1` from PHP's compose file reaches nothing.
+  Nginx's and php-fpm's settings aren't read.
 - A request may take 60 seconds and a JSON or form body 8 MB, as on PHP; an upload, 16 MB. A command run
   from `/admin/commands` isn't cut off: like PHP's, it may use 60 seconds of processor time. Nor are
   Stripe's and SES's webhooks, which wait out a backup that locks the tables. Each one holds a database
