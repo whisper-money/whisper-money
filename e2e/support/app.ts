@@ -43,14 +43,6 @@ export async function loginAs(page: Page, user: Row): Promise<void> {
     await contextHook(page.context(), 'login-as', { user_id: user.id });
 }
 
-/** Puts these keys in the browser's session; a `null` takes the key out. */
-export async function putInSession(
-    page: Page,
-    values: Record<string, unknown>,
-): Promise<void> {
-    await contextHook(page.context(), 'session', values);
-}
-
 async function contextHook(
     context: BrowserContext,
     path: string,

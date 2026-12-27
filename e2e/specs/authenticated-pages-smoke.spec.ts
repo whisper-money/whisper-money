@@ -21,8 +21,8 @@ import {
     forgetStoredCards,
     loginAs,
     now,
-    type Row,
     row,
+    type Row,
     see,
     test,
 } from '../support';

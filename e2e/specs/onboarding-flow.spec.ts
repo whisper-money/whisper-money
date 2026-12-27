@@ -72,7 +72,6 @@ test('syncs user currency from first onboarding account after signup', async ({
     const account = await row('accounts', { user_id: user.id });
 
     expect(user.currency_code).toBe('EUR');
-    expect(account).not.toBeNull();
     expect(account.currency_code).toBe('EUR');
 });
 
@@ -266,7 +265,6 @@ test('creates a real estate account during onboarding by default', async ({
 
     const account = await row('accounts', { user_id: user.id });
 
-    expect(account).not.toBeNull();
     expect(account.type).toBe('real_estate');
     expect(account.name).toBe('My Apartment');
     expect(account.currency_code).toBe('EUR');
@@ -476,7 +474,6 @@ test('completes entire onboarding flow with account creation, transaction import
 
     // Account should exist with correct properties
     const account = await row('accounts', { user_id: user.id });
-    expect(account).not.toBeNull();
     expect(account.type).toBe('checking');
     expect(account.currency_code).toBe('EUR');
     expect(account.name).toBe('My Checking Account');

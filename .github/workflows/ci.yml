@@ -271,6 +271,7 @@ jobs:
           WAYFINDER_COMMAND: env APP_ENV=testing APP_BASE_PATH=. LOG_CHANNEL=stderr build/e2e/whisper-money wayfinder:generate
 
       - name: Typecheck
+        if: matrix.shard == 1
         run: bunx tsc -p e2e --noEmit
 
       - name: Browser Tests

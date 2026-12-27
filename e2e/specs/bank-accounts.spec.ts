@@ -190,7 +190,6 @@ test('can create a loan account with balance and loan details', async ({
 
     const loan = await row('accounts', { user_id: user.id, type: 'loan' });
 
-    expect(loan).not.toBeNull();
     expect(loan.currency_code).toBe('EUR');
     const balances = await rows(
         'account_balances',
@@ -238,7 +237,6 @@ for (const [name, [typeLabel, type, balance]] of Object.entries(
 
         const account = await row('accounts', { user_id: user.id, type: type });
 
-        expect(account).not.toBeNull();
         expect(account.currency_code).toBe('EUR');
 
         expect(
@@ -302,7 +300,6 @@ test('can create a real estate account linked to an existing loan', async ({
         type: 'real_estate',
     });
 
-    expect(account).not.toBeNull();
     // Historical balances are generated from purchase_date (2024-02-01) to today
     expect(
         await count('account_balances', { account_id: account.id }),
@@ -318,7 +315,6 @@ test('can create a real estate account linked to an existing loan', async ({
 
     const detail = await row('real_estate_details', { account_id: account.id });
 
-    expect(detail).not.toBeNull();
     expect(detail.linked_loan_account_id).toBe(loanAccount.id);
     expect(detail.address).toBe('123 Linked Street');
 });

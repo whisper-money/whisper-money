@@ -21,8 +21,8 @@ import {
     notNull,
     type Page,
     placeWidget,
-    type Row,
     row,
+    type Row,
     see,
     systemWidget,
     test,
@@ -179,9 +179,9 @@ test('keeps a widget that throws to its cell, stores its error, and goes back to
     await expect(page.locator('[data-widget="net-worth"]')).toBeAttached();
     await dontSee(page, 'Supermercado este año');
 
-    await page.waitForTimeout(500);
-
-    expect((await fresh(widget)).last_error.revision).toBe(2);
+    await expect
+        .poll(async () => (await fresh(widget)).last_error.revision)
+        .toBe(2);
     expect((await fresh(widget)).last_error.phase).toBe('render');
 
     await page.locator('[aria-label="Options for Groceries by month"]').click();
@@ -257,9 +257,8 @@ test('adds a user widget in edit mode and sizes it among the ones its manifest a
         page.locator('[role="menuitemradio"]:has-text("Half")'),
     ).toBeHidden();
     await page.locator('[role="menuitemradio"]:has-text("Full width")').click();
-    await page.waitForTimeout(500);
 
-    expect((await fresh(placement)).width).toBe('1/1');
+    await expect.poll(async () => (await fresh(placement)).width).toBe('1/1');
 });
 
 test('opens in safe mode without user widgets and removes the one at fault', async ({
@@ -926,10 +925,11 @@ test("picks a category in place in a widget's table, as on /transactions", async
         .locator(`${cell} [data-testid="row-category-select"] >> nth=0`)
         .click();
     await page.getByText('Taller', { exact: true }).first().click();
-    await page.waitForTimeout(1000);
-    await dontSee(page, 'Edit Transaction');
 
-    expect((await fresh(motoclub)).category_id).toBe(workshop.id);
+    await dontSee(page, 'Edit Transaction');
+    await expect
+        .poll(async () => (await fresh(motoclub)).category_id)
+        .toBe(workshop.id);
 });
 
 test("ticks a widget's rows for the bulk actions bar, and opens the row menu on a right click", async ({

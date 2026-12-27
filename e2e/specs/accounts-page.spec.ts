@@ -204,7 +204,6 @@ test('can link and unlink a loan from the real estate details page', async ({
         account_id: property.id,
     });
 
-    expect(detail).not.toBeNull();
     expect((await fresh(detail)).linked_loan_account_id).toBeNull();
 });
 

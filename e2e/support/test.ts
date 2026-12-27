@@ -7,8 +7,8 @@ import {
     useServer,
 } from './app';
 import { truncate } from './database';
-import { forgetSpaces } from './factories';
-import { trackWrites } from './in-flight';
+import { resetFactories } from './factories';
+import { forgetWrites, trackWrites } from './in-flight';
 import { type Server, startServer } from './server';
 
 type TestFixtures = {
@@ -25,7 +25,10 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         // Playwright reads the fixtures a function needs from its destructured argument.
         // eslint-disable-next-line no-empty-pattern
         async ({}, provide, workerInfo) => {
-            const server = await startServer(workerInfo.parallelIndex);
+            const server = await startServer(
+                workerInfo.parallelIndex,
+                workerInfo.workerIndex,
+            );
             useServer(server.url);
             await provide(server);
             await server.stop();
@@ -39,7 +42,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         async ({ server }, provide) => {
             useServer(server.url);
             forgetHttpStubs();
-            forgetSpaces();
+            resetFactories();
             await reset();
             await truncate();
             // The paywall has tests of its own, which turn it on.
@@ -59,6 +62,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         page.on('pageerror', (error) => errors.push(error));
 
         await provide(page);
+        forgetWrites();
 
         if (failOnPageErrors) {
             expect(errors, 'JavaScript errors on the page').toEqual([]);

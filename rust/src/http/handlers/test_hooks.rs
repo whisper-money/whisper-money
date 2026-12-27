@@ -1,4 +1,4 @@
-//! The `/_test/*` routes the PHP parity driver calls. `rust/README.md` documents the contract.
+//! The `/_test/*` routes the PHP parity driver and the browser tests in `e2e/` call. `rust/README.md` documents the contract.
 
 use std::collections::BTreeMap;
 

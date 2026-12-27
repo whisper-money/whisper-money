@@ -57,7 +57,6 @@ test('user can create a budget with category', async ({ page }) => {
         user_id: user.id,
         name: 'Monthly Groceries',
     });
-    expect(budget).not.toBeNull();
     expect(
         await count('budget_category', {
             budget_id: budget.id,

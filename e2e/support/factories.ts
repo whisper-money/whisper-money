@@ -5,7 +5,15 @@ import {
     createHmac,
     randomBytes,
 } from 'node:crypto';
-import { insert, link, type Row, rows, update, uuid } from './database';
+import {
+    insert,
+    link,
+    resetIds,
+    type Row,
+    rows,
+    update,
+    uuid,
+} from './database';
 import { now } from './dates';
 import { APP_KEY } from './server';
 
@@ -758,6 +766,9 @@ export async function createToken(
     return `${id}|${secret}`;
 }
 
-export function forgetSpaces(): void {
+/** So a test gets the same rows whatever ran before it. */
+export function resetFactories(): void {
     spaces.clear();
+    sequence = 0;
+    resetIds();
 }

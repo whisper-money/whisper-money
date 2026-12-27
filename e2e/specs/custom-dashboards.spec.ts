@@ -11,8 +11,8 @@ import {
     iPhoneSE,
     loginAs,
     type Page,
-    type Row,
     row,
+    type Row,
     rows,
     see,
     systemWidget,
@@ -116,37 +116,44 @@ test('builds two dashboards, edits their widgets and picks the default one', asy
     await dontSee(page, 'A third');
     await page.locator('[role="menuitemradio"]:has-text("Half")').click();
 
-    await page.waitForTimeout(500);
-    expect(
-        (
-            await row('dashboard_widgets', {
-                dashboard_id: monthly.id,
-                system_widget: 'cashflow',
-            })
-        ).width,
-    ).toBe('1/2');
+    await expect
+        .poll(
+            async () =>
+                (
+                    await row('dashboard_widgets', {
+                        dashboard_id: monthly.id,
+                        system_widget: 'cashflow',
+                    })
+                ).width,
+        )
+        .toBe('1/2');
 
     // Drag net worth to the front.
     await dragWidget(page, 'net-worth', 'top-labels');
-    await page.waitForTimeout(500);
 
-    expect(
-        (
-            await rows(
-                'dashboard_widgets',
-                { dashboard_id: monthly.id },
-                'position',
-            )
-        )[0].system_widget,
-    ).toBe('net-worth');
+    await expect
+        .poll(
+            async () =>
+                (
+                    await rows(
+                        'dashboard_widgets',
+                        { dashboard_id: monthly.id },
+                        'position',
+                    )
+                )[0].system_widget,
+        )
+        .toBe('net-worth');
 
     // Removing is optimistic and sticks.
     await page.locator('[aria-label="Remove Top labels"]').click();
     await expect(page.locator('[aria-label="Resize Top labels"]')).toBeHidden();
-    await page.waitForTimeout(500);
-    expect(await count('dashboard_widgets', { dashboard_id: monthly.id })).toBe(
-        2,
-    );
+
+    await expect
+        .poll(
+            async () =>
+                await count('dashboard_widgets', { dashboard_id: monthly.id }),
+        )
+        .toBe(2);
 
     await page.getByText('Done', { exact: true }).first().click();
     await expect(page.locator('[aria-label="Resize Cashflow"]')).toBeHidden();
@@ -171,8 +178,9 @@ test('builds two dashboards, edits their widgets and picks the default one', asy
         page.locator('[aria-label="Default dashboard"]'),
     ).toBeAttached();
 
-    await page.waitForTimeout(500);
-    expect((await fresh(user)).default_dashboard_id).toBe(monthly.id);
+    await expect
+        .poll(async () => (await fresh(user)).default_dashboard_id)
+        .toBe(monthly.id);
     expect(await count('dashboards', { user_id: user.id })).toBe(2);
 
     // The app now opens on it, and the system dashboard is still a click away.
@@ -227,9 +235,8 @@ test('reorders widgets with the keyboard', async ({ page }) => {
             '[data-widget="top-categories"] [aria-label="Drag to reorder"]',
         )
         .press('Space');
-    await page.waitForTimeout(500);
 
-    expect((await fresh(first)).position).toBe(1);
+    await expect.poll(async () => (await fresh(first)).position).toBe(1);
 });
 
 test.describe(() => {

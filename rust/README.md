@@ -761,7 +761,7 @@ E2E_DB_PASSWORD=password bun run e2e --grep "archive" --trace=on
 
 `bun run e2e` builds the server first, but never the frontend: build it again after changing
 `resources/`. Each Playwright worker starts its own server, on a free port and a database of its own
-(`whisper_money_e2e_0`, …), because a server holds one clock and one set of fakes. Nothing leaves
+(`whisper_money_e2e_<checkout>_0`, …), because a server holds one clock and one set of fakes. Nothing leaves
 the machine: outbound HTTP only ever gets stubs, and mail goes to the server's log.
 
 | Variable | Default | |
@@ -1114,8 +1114,8 @@ replace the baseline entry of a renamed test with its new ID.
 
 ## Test hooks
 
-The `test-hooks` Cargo feature mounts `/_test/*` routes so the PHP test suite can drive the Rust
-server over HTTP (the Pest remote driver). They let anyone log in as any user, so they are fenced
+The `test-hooks` Cargo feature mounts `/_test/*` routes so the PHP test suite (the Pest remote driver)
+and the browser tests in `e2e/` can drive the Rust server over HTTP. They let anyone log in as any user, so they are fenced
 three ways: the feature is off by default, a release build with it fails to compile, and the
 server refuses to start with it unless `APP_ENV` is `local` or `testing`. Keep such a server on
 loopback (the default `SERVER_HOST`).

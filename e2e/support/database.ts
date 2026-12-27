@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { hook } from './app';
 import { Moment, now } from './dates';
 import { writesSettled } from './in-flight';
+import { DATABASE_PREFIX } from './server';
 
 /** A database row. Its columns are whatever the table has. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -198,9 +199,17 @@ export async function link(table: string, values: Row): Promise<void> {
 
 let emptyTables: string | null = null;
 
-/** Empties every table, but for what the migrations seeded. */
+/** Empties every table, in a database of the suite's own and no other. */
 export async function truncate(): Promise<void> {
     if (emptyTables === null) {
+        const [{ name: database }] = await run({
+            select: 'SELECT DATABASE() AS name',
+        });
+
+        if (!database.startsWith(DATABASE_PREFIX)) {
+            throw new Error(`Refusing to empty the database ${database}`);
+        }
+
         const names = await run({
             select: "SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> 'migrations'",
         });
@@ -215,6 +224,10 @@ export async function truncate(): Promise<void> {
 }
 
 let lastId = 0;
+
+export function resetIds(): void {
+    lastId = 0;
+}
 
 /** A UUIDv7, in the order they are made even within a millisecond, as Laravel's are. */
 export function uuid(): string {

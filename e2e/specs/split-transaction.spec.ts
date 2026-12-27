@@ -10,7 +10,6 @@ import {
     fresh,
     loginAs,
     now,
-    row,
     rows,
     see,
     test,
@@ -162,5 +161,5 @@ test('shows the parts on a savings goal page, and the original again once merged
     await dontSee(page, '$25.00');
     await dontSee(page, '$15.00');
 
-    expect(await row('transactions', { id: original.id })).not.toBeNull();
+    expect((await fresh(original)).deleted_at).toBeNull();
 });

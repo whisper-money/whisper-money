@@ -68,7 +68,6 @@ test('user can create a catch-all budget', async ({ page }) => {
         user_id: user.id,
         name: 'Everything Else',
     });
-    expect(budget).not.toBeNull();
     expect(budget.is_catch_all).toBe(1);
 });
 

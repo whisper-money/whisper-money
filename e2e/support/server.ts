@@ -1,5 +1,5 @@
 import { type ChildProcess, execFile, spawn } from 'node:child_process';
-import { generateKeyPairSync } from 'node:crypto';
+import { createHash, generateKeyPairSync } from 'node:crypto';
 import {
     closeSync,
     mkdirSync,
@@ -14,7 +14,7 @@ import { promisify } from 'node:util';
 export const ROOT = resolve(import.meta.dirname, '../..');
 
 /** The server binary, built with the `test-hooks` feature. CI hands over a prebuilt one. */
-export const BINARY = resolve(
+const BINARY = resolve(
     ROOT,
     process.env.E2E_SERVER_BINARY ?? 'rust/target/debug/whisper-money',
 );
@@ -23,15 +23,26 @@ export const BINARY = resolve(
 export const APP_KEY = Buffer.from('e2e-e2e-e2e-e2e-e2e-e2e-e2e-e2e-');
 
 const RUNTIME = join(ROOT, 'e2e/.runtime');
+
+/** Every database the suite creates, and empties, starts with this. */
+export const DATABASE_PREFIX = 'whisper_money_e2e_';
+
+/** Two checkouts on one MySQL each get databases of their own. */
+const CHECKOUT = createHash('sha256').update(ROOT).digest('hex').slice(0, 6);
+
 const BOOT_TIMEOUT_MS = 30_000;
 
 export type Server = { url: string; stop: () => Promise<void> };
 
 /**
  * One server holds one clock, one cache and one set of fakes, so each Playwright worker starts its
- * own, against its own database.
+ * own, against its own database. `run` names its log: after a failure Playwright replaces the worker,
+ * and the new one must not overwrite it.
  */
-export async function startServer(worker: number): Promise<Server> {
+export async function startServer(
+    worker: number,
+    run: number,
+): Promise<Server> {
     mkdirSync(RUNTIME, { recursive: true });
 
     const port = await freePort();
@@ -45,7 +56,7 @@ export async function startServer(worker: number): Promise<Server> {
         maxBuffer: 64 * 1024 * 1024,
     });
 
-    const log = join(RUNTIME, `server-${worker}.log`);
+    const log = join(RUNTIME, `server-${run}.log`);
     const output = openSync(log, 'w');
     const child = spawn(BINARY, [], {
         cwd: join(ROOT, 'rust'),
@@ -64,11 +75,20 @@ export async function startServer(worker: number): Promise<Server> {
         url,
         stop: async () => {
             process.off('exit', kill);
+
+            if (hasExited(child)) {
+                return;
+            }
+
             const exited = new Promise((done) => child.once('exit', done));
             child.kill();
             await exited;
         },
     };
+}
+
+function hasExited(child: ChildProcess): boolean {
+    return child.exitCode !== null || child.signalCode !== null;
 }
 
 function environment(
@@ -92,7 +112,12 @@ function environment(
         DB_PORT: process.env.E2E_DB_PORT ?? '3306',
         DB_USERNAME: process.env.E2E_DB_USERNAME ?? 'root',
         DB_PASSWORD: process.env.E2E_DB_PASSWORD ?? '',
-        DB_DATABASE: `whisper_money_e2e_${worker}`,
+        DB_DATABASE: `${DATABASE_PREFIX}${CHECKOUT}_${worker}`,
+        // Blank, or the server takes them from rust/.env and works on another database.
+        DATABASE_URL: '',
+        DB_READ_HOSTS: '',
+        DB_WRITE_URL: '',
+        PROD_DB_URL: '',
         SESSION_DRIVER: 'database',
         SESSION_SECURE_COOKIE: 'false',
         CACHE_STORE: 'memory',
@@ -131,7 +156,7 @@ async function waitUntilHealthy(
 ): Promise<void> {
     const deadline = Date.now() + BOOT_TIMEOUT_MS;
 
-    while (Date.now() < deadline && child.exitCode === null) {
+    while (Date.now() < deadline && !hasExited(child)) {
         const response = await fetch(`${url}/_test/health`).catch(() => null);
 
         if (response?.ok) {
