@@ -1,28 +1,88 @@
 # Changelog
 
+# [1.0.0](https://github.com/whisper-money/whisper-money/compare/v0.2.16...v1.0.0) (2026-12-27)
+
+### ⚠ BREAKING CHANGES
+
+* **rust:** Whisper Money now runs on [Laravel Rust](https://laravel.com/rust/docs/0.x) instead of Laravel PHP. The published image (`latest`, `production`, `1.0.0`) is the Rust image, for amd64 and arm64. Self-hosters upgrading from 0.x: start `v0.2.16-production` once on your database so it is migrated, then switch to this image (README, "Upgrading from 0.x"). Usage telemetry can be turned off with `TELEMETRY_ENABLED=false`. ([#1896](https://github.com/whisper-money/whisper-money/issues/1896)) ([f89efcc](https://github.com/whisper-money/whisper-money/commit/f89efcc1e))
+
+### Highlights
+
+* **rust:** the whole backend (web, API, OAuth/MCP, queues, scheduler, Stripe and SES webhooks) is a 1:1 Rust port; whisper.money has served it since 2026-12-27 ([#1896](https://github.com/whisper-money/whisper-money/issues/1896))
+* **rust:** keep web sessions in redis ([#1893](https://github.com/whisper-money/whisper-money/issues/1893))
+* **release:** serve the Rust image as `latest` and document self-hosting, with a switch to turn telemetry off ([#1894](https://github.com/whisper-money/whisper-money/issues/1894))
+
+### Bug Fixes
+
+* **banking:** stop an unfinished bank reconnect from passing for a working connection ([#1739](https://github.com/whisper-money/whisper-money/issues/1739)) ([f02e480](https://github.com/whisper-money/whisper-money/commit/f02e480107989f26d7103c6bd4090f4403a05a61))
+* **cashflow:** show the rest-of-month forecast when entering from the menu, and open it offline ([#1869](https://github.com/whisper-money/whisper-money/issues/1869)) ([1b8d592](https://github.com/whisper-money/whisper-money/commit/1b8d592b829c108a04e86267eba38ae044871d60))
+* **deps:** update Symfony to 8.2.2 to stop crafted uploads pointing at server files (CVE-2026-149603) ([#1742](https://github.com/whisper-money/whisper-money/issues/1742)) ([e2328b2](https://github.com/whisper-money/whisper-money/commit/e2328b2f5b5df86e77ae28473f7b3a75aab27b30))
+* **docker:** keep PHP warnings and internal paths out of production responses ([#1744](https://github.com/whisper-money/whisper-money/issues/1744)) ([d13d916](https://github.com/whisper-money/whisper-money/commit/d13d91688982e7bcd171ad9fe9f391b68cf6e40a))
+* **forecast:** let money moved into a trend-projected investment grow with it ([#1741](https://github.com/whisper-money/whisper-money/issues/1741)) ([5456617](https://github.com/whisper-money/whisper-money/commit/54566177512bb33195e03ae1460e5669862bd8d3))
+* **forecast:** stop showing three scattered purchases as a recurring charge ([#1735](https://github.com/whisper-money/whisper-money/issues/1735)) ([45465b7](https://github.com/whisper-money/whisper-money/commit/45465b794c6981ec497616187fd06e08fc486a5f))
+* **offline:** keep what you are typing when the connection comes back ([#1874](https://github.com/whisper-money/whisper-money/issues/1874)) ([945c11d](https://github.com/whisper-money/whisper-money/commit/945c11d2431764f2e6c16c3f1bb7252816b625b9))
+* **offline:** refresh the figures after hovering and clicking a menu link (regression from [#1865](https://github.com/whisper-money/whisper-money/issues/1865)) ([#1870](https://github.com/whisper-money/whisper-money/issues/1870)) ([7e7d600](https://github.com/whisper-money/whisper-money/commit/7e7d600f4f59150e6e89a8bb05fa281f024d4f3e))
+* **settings:** show the same settings in the menu and on the page, with clearer names ([#1774](https://github.com/whisper-money/whisper-money/issues/1774)) ([a42bf76](https://github.com/whisper-money/whisper-money/commit/a42bf769f91e71ba50b883e50d98dbb951ea4b74))
+* show the dashboard's negative net, stop a 500 on an unknown stored time zone, and make subscription date tests pass in any zone ([#1856](https://github.com/whisper-money/whisper-money/issues/1856)) ([fab69b3](https://github.com/whisper-money/whisper-money/commit/fab69b390af6bdba3916f144de9331e8e7e901a9))
+
+### Features
+
+* **accounts:** show when an account's bank stopped syncing, with a link to fix it ([#1769](https://github.com/whisper-money/whisper-money/issues/1769)) ([c28e532](https://github.com/whisper-money/whisper-money/commit/c28e532926cd1ae9fc799d5ebee75b252c13f422))
+* **ai-connector:** find who never connected an assistant, and what to tell them about their spending ([#1829](https://github.com/whisper-money/whisper-money/issues/1829)) ([980a454](https://github.com/whisper-money/whisper-money/commit/980a4548f59537fdbac3fbefa4291826566e889d))
+* **ai-connector:** invite people to ask their AI about their spending, from the dashboard ([#1833](https://github.com/whisper-money/whisper-money/issues/1833)) ([afa936b](https://github.com/whisper-money/whisper-money/commit/afa936b47baad7e874cea5da21a4e739abd7143d))
+* **ai-connector:** send ChatGPT users straight to our listing, and drop the token pitch ([#1849](https://github.com/whisper-money/whisper-money/issues/1849)) ([054c0a6](https://github.com/whisper-money/whisper-money/commit/054c0a6df7aed0dcb5828b0d695435fb105b7a0c))
+* **ai:** categorize on the original bank text and learn rules from it, so renamed transactions don't mislead the AI ([#1730](https://github.com/whisper-money/whisper-money/issues/1730)) ([a60b1d4](https://github.com/whisper-money/whisper-money/commit/a60b1d4a49bc39208a2f7a4d9b491b6c8f70cd5f))
+* **analytics:** measure trial banner views and checkouts started from billing ([#1743](https://github.com/whisper-money/whisper-money/issues/1743)) ([7c1fd23](https://github.com/whisper-money/whisper-money/commit/7c1fd23766fa3223afb0ca0fe6cd1cf38e396840))
+* **docker:** let production choose whether it runs the scheduler, and keep OAuth tokens alive across deploys ([#1851](https://github.com/whisper-money/whisper-money/issues/1851)) ([c932192](https://github.com/whisper-money/whisper-money/commit/c932192e027d57aa4e3980f0b4f726819bb4b24f))
+* **forecast:** add to the plan or see it first in the forecast, with a verdict on whether it helps ([#1733](https://github.com/whisper-money/whisper-money/issues/1733)) ([43c3902](https://github.com/whisper-money/whisper-money/commit/43c3902d73a08844519d10a54488a28e0e1d5c9f))
+* **forecast:** see a change to an existing line in the forecast before saving it ([#1737](https://github.com/whisper-money/whisper-money/issues/1737)) ([b4b7fa9](https://github.com/whisper-money/whisper-money/commit/b4b7fa9337aafe0559ffd00be8a1f17f27bd19a5))
+* **navigation:** put bank connections one tap away and show when they need you ([#1770](https://github.com/whisper-money/whisper-money/issues/1770)) ([b269ec2](https://github.com/whisper-money/whisper-money/commit/b269ec212b4989e39cbdc4f44d4559a81a56084e))
+* **offline:** draw the cashflow straight from the cached copy, without the skeleton flash ([#1887](https://github.com/whisper-money/whisper-money/issues/1887)) ([a1c5710](https://github.com/whisper-money/whisper-money/commit/a1c57102d84d85fcece043f9a3a0d7e09e9ee123))
+* **offline:** draw the dashboard and accounts straight from the cached copy, without the skeleton flash ([#1872](https://github.com/whisper-money/whisper-money/issues/1872)) ([1462c17](https://github.com/whisper-money/whisper-money/commit/1462c176116f99376bb03f046fd4c0185134815d))
+* **offline:** open any cached main view without a connection, even if its code was never downloaded ([#1867](https://github.com/whisper-money/whisper-money/issues/1867)) ([eef83c4](https://github.com/whisper-money/whisper-money/commit/eef83c4382b34dae76553339c5a449a9dabb4c9c))
+* **offline:** open the main views and their data without a connection, from a service worker cache ([#1863](https://github.com/whisper-money/whisper-money/issues/1863)) ([646566c](https://github.com/whisper-money/whisper-money/commit/646566c8afabde87956c8263aa607f6581e10e34))
+* **offline:** open the main views instantly from a local copy, and keep them readable offline ([#1865](https://github.com/whisper-money/whisper-money/issues/1865)) ([c1accba](https://github.com/whisper-money/whisper-money/commit/c1accbab6f332ded0f315ce0a73b58e83bc2661a))
+* **offline:** say when the app is offline and how old the data is, and block changes that can't be saved ([#1866](https://github.com/whisper-money/whisper-money/issues/1866)) ([aae3b56](https://github.com/whisper-money/whisper-money/commit/aae3b56f1b8be04ace682a9bbb5ad99b837a0016))
+* **open-banking:** fetch fresh bank transactions when the user opens the app, without spending the daily background limit ([#1858](https://github.com/whisper-money/whisper-money/issues/1858)) ([94b35eb](https://github.com/whisper-money/whisper-money/commit/94b35eb7fd048ef733b663666c413e9337e196c0))
+* **recurring:** let users dismiss a detected recurring charge that isn't one, and undo or restore it ([#1734](https://github.com/whisper-money/whisper-money/issues/1734)) ([d74f1b6](https://github.com/whisper-money/whisper-money/commit/d74f1b68aecf1abc7b0d081148319dd9700ddb5b))
+* **transactions:** keep the description each transaction arrived with, so renames don't break import dedup ([#1728](https://github.com/whisper-money/whisper-money/issues/1728)) ([8b22a18](https://github.com/whisper-money/whisper-money/commit/8b22a18bf4fddf2b472ba4047c4f5ddff42757ff))
+* **transactions:** let MCP and the API rename imported and bank transactions ([#1727](https://github.com/whisper-money/whisper-money/issues/1727)) ([84b87f5](https://github.com/whisper-money/whisper-money/commit/84b87f533e0c1fb72b9e12bce42a968585f79e54))
+* **transactions:** make the edit dialog lead with the transaction so it stops feeling overloaded ([#1736](https://github.com/whisper-money/whisper-money/issues/1736)) ([9882607](https://github.com/whisper-money/whisper-money/commit/9882607dbc1a912767d6d627fdda564c5b33e95d))
+* **transactions:** rename a bank or imported transaction's description and restore the original in one click ([#1729](https://github.com/whisper-money/whisper-money/issues/1729)) ([268611f](https://github.com/whisper-money/whisper-money/commit/268611f0067f85af2fc4510821d7d5d87a1af3ba))
+* **transactions:** renaming a transaction doesn't break import dedup, rules or recurring detection ([#1731](https://github.com/whisper-money/whisper-money/issues/1731)) ([dcddbcb](https://github.com/whisper-money/whisper-money/commit/dcddbcba1c31a81ddd6c6b67ccf3b3c86dcabd62))
+
+### Performance Improvements
+
+* **rust:** compile the production binary incrementally, so a one-line change builds in minutes ([#1877](https://github.com/whisper-money/whisper-money/issues/1877)) ([02090da](https://github.com/whisper-money/whisper-money/commit/02090da4d937af9b40efe7f8775f1a7830aea5dd))
+* **transactions:** stop shipping 2,400 banks with every transactions page load ([#1740](https://github.com/whisper-money/whisper-money/issues/1740)) ([688797c](https://github.com/whisper-money/whisper-money/commit/688797c51d3b0f670c9cec4820542cac37f9ccb9))
+
+### Reverts
+
+* undo [#1876](https://github.com/whisper-money/whisper-money/issues/1876) and [#1877](https://github.com/whisper-money/whisper-money/issues/1877), merged into main by mistake instead of v1.x ([#1883](https://github.com/whisper-money/whisper-money/issues/1883)) ([6fd61fb](https://github.com/whisper-money/whisper-money/commit/6fd61fbb1f60cbfb0f886eb65bac70679b5050f0))
+
 ## [0.2.16](https://github.com/whisper-money/whisper-money/compare/v0.2.15...v0.2.16) (2026-12-21)
 
 ### Bug Fixes
 
-* **banking:** an unclassified Enable Banking 401/403 is our failure, not the user's ([#1660](https://github.com/whisper-money/whisper-money/issues/1660)) ([9f73ce2](https://github.com/whisper-money/whisper-money/commit/9f73ce20ca417af5b86fa86468ac48861e7dbc0c))
-* **banking:** hand a connection the bank keeps rejecting to the user ([#1659](https://github.com/whisper-money/whisper-money/issues/1659)) ([1246e91](https://github.com/whisper-money/whisper-money/commit/1246e9187d412890b8c15a1b582200864f17c87e))
-* **billing:** quote the discounted charge in the subscription-resuming email ([#1654](https://github.com/whisper-money/whisper-money/issues/1654)) ([29877a3](https://github.com/whisper-money/whisper-money/commit/29877a357c1209e951884ecd9fe39823194aa4a1))
-* **billing:** quote the discounted first charge in the trial-ending email ([#1653](https://github.com/whisper-money/whisper-money/issues/1653)) ([461e65b](https://github.com/whisper-money/whisper-money/commit/461e65b26ae3706e02ff707b5fe5369d42646de0))
-* **budgets:** budget hint follows each transaction's own share + My share e2e test ([#1667](https://github.com/whisper-money/whisper-money/issues/1667)) ([1f2cc6f](https://github.com/whisper-money/whisper-money/commit/1f2cc6f09ae8e986582dc0c5978b368ca977507b))
-* **budgets:** retry the queued budget unassignment when its delete deadlocks ([#1671](https://github.com/whisper-money/whisper-money/issues/1671)) ([597eba7](https://github.com/whisper-money/whisper-money/commit/597eba7b80e126f15c6e7133d294f816b04edc60))
-* **history:** don't crash an open overlay when Safari refuses its history entry ([#1657](https://github.com/whisper-money/whisper-money/issues/1657)) ([ef6e847](https://github.com/whisper-money/whisper-money/commit/ef6e84712349013849ceb225b4b50621330c24b1))
-* **settings:** show SectionNav section headers as group captions, not options ([#1672](https://github.com/whisper-money/whisper-money/issues/1672)) ([90c3fc8](https://github.com/whisper-money/whisper-money/commit/90c3fc82c04c9db4c030a52715d833ecb323fd21))
-* **transactions:** summary card and day headers add up the user's share ([#1670](https://github.com/whisper-money/whisper-money/issues/1670)) ([c3c1f38](https://github.com/whisper-money/whisper-money/commit/c3c1f38fbc85684bc7d955b9985fb04c0a19e3da))
-* **transactions:** the table reflects a split, merge back or duplicate as soon as its modal closes ([#1687](https://github.com/whisper-money/whisper-money/issues/1687)) ([e51f3f0](https://github.com/whisper-money/whisper-money/commit/e51f3f0aff6c2260ca9c56024febad2bfb5bfdfb))
+* **banking:** an unclassified Enable Banking 401/403 is our failure, not the user's ([#1660](https://github.com/whisper-money/whisper-money/issues/1660)) ([9f73ce2](https://github.com/whisper-money/whisper-money/commit/9f73ce20ca417af5b86fa86468ac48861e7dbc0c)) by [@victor-falcon](https://github.com/victor-falcon)
+* **banking:** hand a connection the bank keeps rejecting to the user ([#1659](https://github.com/whisper-money/whisper-money/issues/1659)) ([1246e91](https://github.com/whisper-money/whisper-money/commit/1246e9187d412890b8c15a1b582200864f17c87e)) by [@victor-falcon](https://github.com/victor-falcon)
+* **billing:** quote the discounted charge in the subscription-resuming email ([#1654](https://github.com/whisper-money/whisper-money/issues/1654)) ([29877a3](https://github.com/whisper-money/whisper-money/commit/29877a357c1209e951884ecd9fe39823194aa4a1)) by [@victor-falcon](https://github.com/victor-falcon)
+* **billing:** quote the discounted first charge in the trial-ending email ([#1653](https://github.com/whisper-money/whisper-money/issues/1653)) ([461e65b](https://github.com/whisper-money/whisper-money/commit/461e65b26ae3706e02ff707b5fe5369d42646de0)) by [@victor-falcon](https://github.com/victor-falcon)
+* **budgets:** budget hint follows each transaction's own share + My share e2e test ([#1667](https://github.com/whisper-money/whisper-money/issues/1667)) ([1f2cc6f](https://github.com/whisper-money/whisper-money/commit/1f2cc6f09ae8e986582dc0c5978b368ca977507b)) by [@victor-falcon](https://github.com/victor-falcon)
+* **budgets:** retry the queued budget unassignment when its delete deadlocks ([#1671](https://github.com/whisper-money/whisper-money/issues/1671)) ([597eba7](https://github.com/whisper-money/whisper-money/commit/597eba7b80e126f15c6e7133d294f816b04edc60)) by [@victor-falcon](https://github.com/victor-falcon)
+* **history:** don't crash an open overlay when Safari refuses its history entry ([#1657](https://github.com/whisper-money/whisper-money/issues/1657)) ([ef6e847](https://github.com/whisper-money/whisper-money/commit/ef6e84712349013849ceb225b4b50621330c24b1)) by [@victor-falcon](https://github.com/victor-falcon)
+* **settings:** show SectionNav section headers as group captions, not options ([#1672](https://github.com/whisper-money/whisper-money/issues/1672)) ([90c3fc8](https://github.com/whisper-money/whisper-money/commit/90c3fc82c04c9db4c030a52715d833ecb323fd21)) by [@victor-falcon](https://github.com/victor-falcon)
+* **transactions:** summary card and day headers add up the user's share ([#1670](https://github.com/whisper-money/whisper-money/issues/1670)) ([c3c1f38](https://github.com/whisper-money/whisper-money/commit/c3c1f38fbc85684bc7d955b9985fb04c0a19e3da)) by [@victor-falcon](https://github.com/victor-falcon)
+* **transactions:** the table reflects a split, merge back or duplicate as soon as its modal closes ([#1687](https://github.com/whisper-money/whisper-money/issues/1687)) ([e51f3f0](https://github.com/whisper-money/whisper-money/commit/e51f3f0aff6c2260ca9c56024febad2bfb5bfdfb)) by [@victor-falcon](https://github.com/victor-falcon)
 
 ### Features
 
-* **transactions:** bulk action to set the note of many transactions ([#1689](https://github.com/whisper-money/whisper-money/issues/1689)) ([b09d6e4](https://github.com/whisper-money/whisper-money/commit/b09d6e4cf2edf3e15f40f8e2801c789715d9baf6))
-* **transactions:** every figure honours a transaction's own share ([#1663](https://github.com/whisper-money/whisper-money/issues/1663)) ([2596f7f](https://github.com/whisper-money/whisper-money/commit/2596f7f010d520f0842c6453c04cef69d72d0cbe))
-* **transactions:** launch My share to every user, removing the TransactionShare flag ([#1669](https://github.com/whisper-money/whisper-money/issues/1669)) ([b92fbc8](https://github.com/whisper-money/whisper-money/commit/b92fbc8077296adab160f4f18c6f1c9471fe1176))
-* **transactions:** per-transaction share contract behind the TransactionShare flag ([#1661](https://github.com/whisper-money/whisper-money/issues/1661)) ([1163121](https://github.com/whisper-money/whisper-money/commit/116312117738c2cb05b8b98e9083307cf863f5f8))
-* **transactions:** set my share from the phone and for a whole selection ([#1664](https://github.com/whisper-money/whisper-money/issues/1664)) ([3660540](https://github.com/whisper-money/whisper-money/commit/366054045d851853d0e60de88c9c9f80fde07e54))
-* **transactions:** set my share of a transaction from the desktop table ([#1662](https://github.com/whisper-money/whisper-money/issues/1662)) ([eebadbd](https://github.com/whisper-money/whisper-money/commit/eebadbdbefff12779851982c67d932210351b720))
+* **transactions:** bulk action to set the note of many transactions ([#1689](https://github.com/whisper-money/whisper-money/issues/1689)) ([b09d6e4](https://github.com/whisper-money/whisper-money/commit/b09d6e4cf2edf3e15f40f8e2801c789715d9baf6)) by [@victor-falcon](https://github.com/victor-falcon)
+* **transactions:** every figure honours a transaction's own share ([#1663](https://github.com/whisper-money/whisper-money/issues/1663)) ([2596f7f](https://github.com/whisper-money/whisper-money/commit/2596f7f010d520f0842c6453c04cef69d72d0cbe)) by [@victor-falcon](https://github.com/victor-falcon)
+* **transactions:** launch My share to every user, removing the TransactionShare flag ([#1669](https://github.com/whisper-money/whisper-money/issues/1669)) ([b92fbc8](https://github.com/whisper-money/whisper-money/commit/b92fbc8077296adab160f4f18c6f1c9471fe1176)) by [@victor-falcon](https://github.com/victor-falcon)
+* **transactions:** per-transaction share contract behind the TransactionShare flag ([#1661](https://github.com/whisper-money/whisper-money/issues/1661)) ([1163121](https://github.com/whisper-money/whisper-money/commit/116312117738c2cb05b8b98e9083307cf863f5f8)) by [@victor-falcon](https://github.com/victor-falcon)
+* **transactions:** set my share from the phone and for a whole selection ([#1664](https://github.com/whisper-money/whisper-money/issues/1664)) ([3660540](https://github.com/whisper-money/whisper-money/commit/366054045d851853d0e60de88c9c9f80fde07e54)) by [@victor-falcon](https://github.com/victor-falcon)
+* **transactions:** set my share of a transaction from the desktop table ([#1662](https://github.com/whisper-money/whisper-money/issues/1662)) ([eebadbd](https://github.com/whisper-money/whisper-money/commit/eebadbdbefff12779851982c67d932210351b720)) by [@victor-falcon](https://github.com/victor-falcon)
 
 ## [0.2.15](https://github.com/whisper-money/whisper-money/compare/v0.2.14...v0.2.15) (2026-12-14)
 
