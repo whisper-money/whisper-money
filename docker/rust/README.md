@@ -53,7 +53,8 @@ PHP's, and may be mounted read-only: it doesn't change the owner of its files ei
 Enable Banking key too) must be readable by `www-data` (uid 33, as in PHP's image). Without that pair it
 keeps the one in `/app/storage`, or makes one. It copies at start only: after PHP first writes the
 pair, or a new one, redeploy the Rust apps. Once PHP is gone, put a new pair in `/app/storage/keys` by
-hand and redeploy: one made in the container's `/app/storage` is lost on the next deploy.
+hand and redeploy: one made in the container's `/app/storage` is lost on the next deploy, unless all of `/app/storage` is a
+volume, as in `docker-compose.production.yml` and the Coolify template.
 
 ## Running a part of it
 

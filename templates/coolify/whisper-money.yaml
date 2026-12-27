@@ -13,8 +13,8 @@ services:
             - APP_ENV=production
             - APP_DEBUG=false
             - APP_URL=${SERVICE_FQDN_WHISPERMONEY_80}
-            # Required in practice: left empty, every start makes a new one and what the last one
-            # encrypted is lost. The first start prints one in the logs: save it here.
+            # Set APP_KEY in Coolify's Environment Variables before the first deploy (README, "Quick
+            # Deploy"). Left empty, every start makes a new one and what the last one encrypted is lost.
             - APP_KEY=${APP_KEY:-}
             - DB_CONNECTION=mysql
             - DB_HOST=mysql

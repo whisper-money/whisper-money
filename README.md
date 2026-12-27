@@ -89,9 +89,11 @@ The app is at **<http://localhost:8000>**. Mails, such as the one that verifies 
 
 `ghcr.io/whisper-money/whisper-money` has everything in one container: the web server, the queue workers and the scheduler. `latest` is the newest build; to stay on a version, use its tag (`1.0.0`, `1.0` or `1`).
 
-1. **Copy the production environment file:**
+1. **Get the repository**, for its Compose file, and copy the production environment file:
 
 ```bash
+git clone https://github.com/whisper-money/whisper-money.git
+cd whisper-money
 cp .env.production.example .env
 ```
 
@@ -101,7 +103,7 @@ cp .env.production.example .env
 docker run --rm ghcr.io/whisper-money/whisper-money:latest whisper-money key:generate --show
 ```
 
-3. **Set `DB_PASSWORD`** in `.env`, and `APP_URL` to the address you will open the app at. Any other host gets a `400`.
+3. **Set `DB_PASSWORD`** in `.env`, and `APP_URL` to the address you will open the app at. Any other, even `127.0.0.1` instead of `localhost`, shows a `400 Bad request`.
 
 4. **Start the services:**
 
@@ -115,11 +117,7 @@ The application will be available at `http://localhost:8080`. Until you configur
 docker compose -f docker-compose.production.yml logs app | grep verify-email
 ```
 
-To use a different port, set `APP_PORT`, and the same port in `APP_URL`:
-
-```bash
-APP_PORT=3000 docker compose -f docker-compose.production.yml up -d
-```
+To use a different port, set it in `.env` as `APP_PORT` (`APP_PORT=3000`) and in `APP_URL`, and run `up -d` again.
 
 To keep the sessions in Redis instead of MySQL, set `SESSION_DRIVER=redis` and `REDIS_HOST=redis` in `.env`, and start the optional service too:
 
@@ -137,7 +135,8 @@ Whisper Money can be easily deployed to [Coolify](https://coolify.io) using our 
 2. Choose **Empty Compose File** as the source
 3. Paste the contents from our template:
    👉 **[whisper-money.yaml](https://raw.githubusercontent.com/whisper-money/whisper-money/main/templates/coolify/whisper-money.yaml)**
-4. Set `APP_KEY` (below) and deploy!
+4. Run `docker run --rm ghcr.io/whisper-money/whisper-money:latest whisper-money key:generate --show` on any machine with Docker, save what it prints as `APP_KEY` in Coolify's **Environment Variables**, and deploy!
+5. Open the app and register. Until you set `MAIL_MAILER` and its credentials, no mail is sent: the link that verifies your account is in the logs of the `whisper-money` container (search for `verify-email`)
 
 The template includes:
 
@@ -154,12 +153,12 @@ The Coolify template and `.env.production.example` already set the ones marked w
 
 | Variable           | Value | |
 | ------------------ | ----- | - |
-| `APP_KEY`          | The output of `whisper-money key:generate --show` (above). Left empty, every start makes a new one, and what the last one encrypted is lost | |
+| `APP_KEY`          | What `whisper-money key:generate --show` prints, run as in the steps above. Left empty, every start makes a new one, and what the last one encrypted is lost | |
 | `APP_URL`          | The address the app is served at. Other hosts get a `400`, its subdomains aside | ✓ |
 | `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | The MySQL database | ✓ |
 | `CACHE_STORE`      | `database`: the container doesn't start with another | ✓ |
 | `QUEUE_CONNECTION` | `database`: the container doesn't start with another | ✓ |
-| `MAIL_MAILER`      | `resend` (with `RESEND_API_KEY`), `smtp` (with `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME` and `MAIL_PASSWORD`), `ses`, or `log`, which sends nothing | ✓ |
+| `MAIL_MAILER`      | `resend` (with `RESEND_API_KEY`), `smtp` (with `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME` and `MAIL_PASSWORD`), `ses`, or `log`, which only writes them to the container's log | ✓ |
 
 ### Optional Environment Variables
 
@@ -187,22 +186,34 @@ The Coolify template and `.env.production.example` already set the ones marked w
 
 ### Upgrading from 0.x
 
+These steps are for the Docker image and Coolify. An install made with `setup.sh` runs the PHP code of the repository and has no upgrade path yet: don't run `whispermoney upgrade` on it.
+
 The database, the storage volume and `APP_KEY` carry over: keep all three. The 0.x image ran PHP with a Redis inside, and the new one refuses to start with some of its settings:
 
-1. Back up the database.
-2. Wait until the `jobs` table is empty, or as empty as it gets: the new image can't run what 0.x queued, and moves it to `failed_jobs`.
-3. Change these variables in your `.env`. On Coolify, paste the template again, or edit these lines in your compose file:
+1. Save your `APP_KEY`. If you never set one, 0.x printed the one in use in its log at start: copy it before you recreate the container, then set it.
+2. Back up the database.
+3. Start the last 0.x image, `ghcr.io/whisper-money/whisper-money:v0.2.16-production`, once, even if you already run 0.2.16: with Compose, set `WHISPER_IMAGE` to it in `.env` and run `up -d`; on Coolify, change the `image:` line and redeploy. It applies the last PHP migrations, which the new image can't: it refuses to start without them.
+4. Leave it running until this count stops going down. The new image can't run what 0.x queued: it moves it to `failed_jobs`.
+
+```bash
+docker compose -f docker-compose.production.yml exec mysql \
+  sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SELECT COUNT(*) FROM jobs"'
+```
+
+5. Change these variables in your `.env`. On Coolify, paste the template again, or edit these lines in your compose file:
 
 | Variable                   | 0.x             | Now                                          |
 | -------------------------- | --------------- | -------------------------------------------- |
 | `LOG_CHANNEL`              | `stack`         | `stderr`, or remove it                       |
+| `LOG_LEVEL`                | `error`         | `info`, if `MAIL_MAILER=log`, or the mails don't show |
 | `CACHE_STORE`              | `redis`         | `database`                                   |
 | `SESSION_DRIVER`           | `redis`         | `database`, or `redis` with a Redis of yours |
 | `REDIS_HOST`, `REDIS_PORT` | `127.0.0.1`     | Remove them, unless you run a Redis          |
-| `APP_KEY`                  | Could be empty  | Required. If it was empty, 0.x printed the one in use in its log at start |
+| `APP_URL`                  | Any value worked | The address you open the app at. Any other host gets a `400` |
+| `APP_KEY`                  | Could be empty  | The one you saved                            |
 | `AI_PROVIDER`              | Any `laravel/ai` provider | `gemini`, `ollama` or `openai-compatible` ([AI Provider](#ai-provider)) |
 
-4. Pull the image and start it. Users who didn't tick "remember me" sign in again once.
+6. Set the image back to `ghcr.io/whisper-money/whisper-money:latest` (with Compose, remove `WHISPER_IMAGE`), pull it and start it. Users who didn't tick "remember me" sign in again once.
 
 To stay on PHP, pin the last 0.x image: `ghcr.io/whisper-money/whisper-money:v0.2.16-production`.
 
@@ -230,6 +241,14 @@ application id as `kid`). The application's redirect URL has to be
 | `ENABLEBANKING_APP_ID`           | -       | The application id                                                                                   |
 | `ENABLEBANKING_PRIVATE_KEY_PATH` | -       | Path to the RSA private key, relative to `/app` in the container (e.g. `storage/keys/enablebanking.pem`)    |
 | `ENABLEBANKING_REDIRECT_URL`     | -       | `${APP_URL}/open-banking/callback`                                                                   |
+
+Put the key in the storage volume, where the app's user can read it:
+
+```bash
+docker compose -f docker-compose.production.yml exec app mkdir -p storage/keys
+docker compose -f docker-compose.production.yml cp enablebanking.pem app:/app/storage/keys/
+docker compose -f docker-compose.production.yml exec app chown www-data storage/keys/enablebanking.pem
+```
 
 All three are required together. With any of them missing, open banking stays
 off and nothing else is affected.
