@@ -743,6 +743,40 @@ SCCACHE_CACHE_SIZE = "10G"  # in ~/.cache/sccache
 
 There is no need to set a linker: rustc already links with lld, and mold was no faster.
 
+### Browser tests (Playwright)
+
+`e2e/` holds the browser tests: Playwright, headless Chromium, against the real server. They need no
+PHP. They need a MySQL that can create databases, the `mysql` client, the built frontend and, once,
+`bunx playwright install --only-shell chromium`:
+
+```sh
+cargo build --features test-hooks                # from rust/
+mkdir -p resources/js/routes resources/js/actions # from here on, from the repository root
+WAYFINDER_COMMAND="env APP_ENV=local APP_BASE_PATH=. LOG_CHANNEL=stderr rust/target/debug/whisper-money wayfinder:generate" bun run build
+
+E2E_DB_PASSWORD=password bun run e2e                        # everything
+E2E_DB_PASSWORD=password bun run e2e budget-crud            # one file of e2e/specs/
+E2E_DB_PASSWORD=password bun run e2e --grep "archive" --trace=on
+```
+
+`bun run e2e` builds the server first, but never the frontend: build it again after changing
+`resources/`. Each Playwright worker starts its own server, on a free port and a database of its own
+(`whisper_money_e2e_<checkout>_0`, …), because a server holds one clock and one set of fakes. Nothing leaves
+the machine: outbound HTTP only ever gets stubs, and mail goes to the server's log.
+
+| Variable | Default | |
+| --- | --- | --- |
+| `E2E_DB_HOST`, `E2E_DB_PORT`, `E2E_DB_USERNAME`, `E2E_DB_PASSWORD` | `127.0.0.1`, `3306`, `root`, empty | Where the databases are created. |
+| `E2E_WORKERS` | 4 (2 in CI) | Servers and browsers at once. |
+| `E2E_SERVER_BINARY` | none | A server already built with the `test-hooks` feature, from the repository root, instead of building one. |
+| `E2E_SCREENSHOTS` | none | `1` saves the screens the specs capture to `e2e/screenshots/`. |
+
+A spec signs in, seeds and fakes through `e2e/support/`: `createUser()` and the other factories write
+rows through [`POST /_test/sql`](#post-_testsql), `loginAs()`, `config()`, `travelTo()` and
+`stubHttp()` call the other hooks. A failing test leaves its screenshot and trace in
+`e2e/test-results/`, and its server's log in `e2e/.runtime/`. In CI the `e2e` job runs them in 3
+shards, and `browser-tests` is the required check that needs all of them.
+
 ## Performance: PHP vs Rust
 
 | Page | Server PHP | Server Rust | Δ | HTML ready PHP | HTML ready Rust | Δ | Fully loaded PHP | Fully loaded Rust | Δ |
@@ -1081,8 +1115,8 @@ replace the baseline entry of a renamed test with its new ID.
 
 ## Test hooks
 
-The `test-hooks` Cargo feature mounts `/_test/*` routes so the PHP test suite can drive the Rust
-server over HTTP (the Pest remote driver). They let anyone log in as any user, so they are fenced
+The `test-hooks` Cargo feature mounts `/_test/*` routes so the PHP test suite (the Pest remote driver)
+and the browser tests in `e2e/` can drive the Rust server over HTTP. They let anyone log in as any user, so they are fenced
 three ways: the feature is off by default, a release build with it fails to compile, and the
 server refuses to start with it unless `APP_ENV` is `local` or `testing`. Keep such a server on
 loopback (the default `SERVER_HOST`).
@@ -1147,6 +1181,22 @@ UTC. The clock stays where it is until the next call, across requests.
 | --- | --- |
 | `200` | `{ "now": "<the application's time after the change>", "frozen": true \| false }` |
 | `422` | `{ "message": "…", "errors": { "now": ["…"] } }` — `now` isn't an RFC 3339 time |
+
+### `POST /_test/sql`
+
+Seeds and reads the server's own database, for a driver without a MySQL client: the browser tests
+in `e2e/`. `execute` runs statements separated by semicolons on one connection; `select` then
+answers a query's rows. Both are optional.
+
+```json
+{ "execute": "INSERT INTO banks (id, name) VALUES (UUID(), 'BBVA')", "select": "SELECT name FROM banks" }
+```
+
+```json
+{ "rows": [{ "name": "BBVA" }] }
+```
+
+Numbers come back as numbers; dates and decimals as text.
 
 ### `POST /_test/reset`
 

@@ -206,10 +206,11 @@ jobs:
       - name: Complexity Check
         run: php artisan crap --base=origin/${{ github.base_ref }}
 
+  # always(), as in `tests`.
   browser-tests:
-    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    if: ${{ always() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
-    needs: browser-tests-matrix
+    needs: [browser-tests-matrix, e2e]
     steps:
       - name: Aggregate shard results
         run: |
@@ -217,7 +218,76 @@ jobs:
             echo "One or more browser-tests shards failed: ${{ needs.browser-tests-matrix.result }}"
             exit 1
           fi
+          if [ "${{ needs.e2e.result }}" != "success" ]; then
+            echo "One or more e2e shards failed: ${{ needs.e2e.result }}"
+            exit 1
+          fi
           echo "All browser-tests shards passed."
+
+  # The Playwright suite (e2e/) against the Rust server `rust-build` made. No
+  # PHP: Rust generates the frontend's routes and migrates the databases, one
+  # per Playwright worker.
+  e2e:
+    if: github.event_name == 'pull_request'
+    needs: rust-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: password
+        ports:
+          - 3306:3306
+        options: --tmpfs /var/lib/mysql --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+    env:
+      E2E_SERVER_BINARY: build/e2e/whisper-money
+      E2E_DB_PASSWORD: password
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun & Node Deps
+        uses: ./.github/actions/setup-bun-deps
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Download Server
+        uses: actions/download-artifact@v4
+        with:
+          name: parity-rust-server
+          path: build/e2e
+
+      - name: Build Assets
+        run: |
+          chmod +x "$E2E_SERVER_BINARY"
+          mkdir -p resources/js/routes resources/js/actions
+          bun run build
+        env:
+          WAYFINDER_COMMAND: env APP_ENV=testing APP_BASE_PATH=. LOG_CHANNEL=stderr build/e2e/whisper-money wayfinder:generate
+
+      - name: Typecheck
+        if: matrix.shard == 1
+        run: bunx tsc -p e2e --noEmit
+
+      - name: Browser Tests
+        run: bun run e2e --shard=${{ matrix.shard }}/3
+
+      - name: Upload Report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report-${{ matrix.shard }}
+          path: |
+            e2e/playwright-report
+            e2e/.runtime/*.log
+          include-hidden-files: true
+          retention-days: 7
 
   browser-tests-matrix:
     if: github.event_name == 'pull_request'

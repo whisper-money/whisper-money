@@ -127,6 +127,24 @@ async fn select(query: String, prod: bool) -> laravel::Result<Vec<Record>> {
         .collect()
 }
 
+/// The rows of a query as JSON objects, for the `/_test/sql` hook. Bytes that aren't UTF-8 are `null`.
+#[cfg(feature = "test-hooks")]
+pub async fn rows(query: String) -> laravel::Result<Vec<Value>> {
+    let records = select(query, false).await?;
+
+    Ok(records
+        .into_iter()
+        .map(|record| {
+            let fields = record.into_iter().map(|(name, cell)| match cell {
+                Cell::Value(value) => (name, value),
+                Cell::Binary(_) => (name, Value::Null),
+            });
+
+            Value::Object(fields.collect())
+        })
+        .collect())
+}
+
 /// The column as PDO's MySQL driver types it: numbers as numbers, but a decimal, a date or an
 /// integer past PHP's range as text.
 fn cell(row: &Row, index: usize) -> laravel::Result<Cell> {

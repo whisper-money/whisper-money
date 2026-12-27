@@ -38,6 +38,7 @@ vendor/bin/pint --dirty   # PHP code formatting
 php artisan test --exclude-testsuite=Browser     # Run all tests
 php artisan test tests/Feature/ExampleTest.php  # Run specific file
 php artisan test --filter=testName              # Filter by test name
+bun run e2e                                     # Browser tests (Playwright) against the Rust server; setup in rust/README.md, "Browser tests (Playwright)"
 ```
 
 ### CI Requirements (must pass before finalizing changes)

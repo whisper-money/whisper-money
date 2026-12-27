@@ -23,6 +23,10 @@ Simplify the method. When the complexity is genuinely warranted (a state machine
 
 Do not lower complexity by splitting a method into near-identical pieces: that raises duplication, and the duplication check *does* block.
 
+## Browser tests
+
+`bun run e2e` runs the Playwright suite in `e2e/` against the Rust server (`bun run e2e budget-crud` for one file). Setup is in `rust/README.md`, "Browser tests (Playwright)".
+
 <laravel-boost-guidelines>
 === foundation rules ===
 

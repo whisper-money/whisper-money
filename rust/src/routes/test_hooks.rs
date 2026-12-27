@@ -24,6 +24,7 @@ pub fn routes(route: &mut Router) {
             route
                 .post("/session", test_hooks::session)
                 .without_middleware::<set_locale>();
+            route.post("/sql", test_hooks::sql);
             route.post("/rate-limits", test_hooks::rate_limits);
             route.post("/pages", test_hooks::mount_page);
             route.post("/fake", test_hooks::fake);
