@@ -6,6 +6,7 @@ import {
     dontSee,
     expect,
     expectPath,
+    fillAmount,
     loginAs,
     see,
     test,
@@ -23,7 +24,7 @@ test('formats amount on blur', async ({ page }) => {
 
     await see(page, 'Transactions');
     await page.locator('[data-testid="add-transaction-button"]').click();
-    await page.locator('#amount').fill('1234.5');
+    await fillAmount(page, '#amount', '1234.5');
     await page.locator('#description').click();
     await expect(page.locator('#amount')).toHaveValue('1,234.50');
 });
@@ -40,7 +41,7 @@ test('accepts comma as decimal separator', async ({ page }) => {
 
     await see(page, 'Transactions');
     await page.locator('[data-testid="add-transaction-button"]').click();
-    await page.locator('#amount').fill('10,50');
+    await fillAmount(page, '#amount', '10,50');
     await page.locator('#description').click();
     await expect(page.locator('#amount')).toHaveValue('10.50');
 });
@@ -63,7 +64,7 @@ test('can create a transaction with amount input', async ({ page }) => {
     await page.locator('[data-testid="add-transaction-button"]').click();
     await see(page, 'Transaction');
     await page.locator('#description').fill('Test Transaction');
-    await page.locator('#amount').fill('123.45');
+    await fillAmount(page, '#amount', '123.45');
     // The account, category and label fields open behind the reveal.
     await page.locator('[data-testid="toggle-more-options"]').click();
     await page.locator('[data-testid="account-select"]').click();
@@ -112,7 +113,7 @@ test('commits the amount when pressing enter', async ({ page }) => {
     await page.getByText(category.name, { exact: true }).first().click();
     // The amount goes in last and Enter submits from inside it, so the
     // field never blurs: the keypress itself has to commit the value.
-    await page.locator('#amount').fill('99.99');
+    await fillAmount(page, '#amount', '99.99');
     await page.locator('#amount').press('Enter');
     await dontSee(page, 'Create Transaction');
     await expectPath(page, '/transactions');
@@ -141,7 +142,7 @@ test('accepts negative amounts', async ({ page }) => {
     await see(page, 'Transactions');
     await page.locator('[data-testid="add-transaction-button"]').click();
     await page.locator('#description').fill('Test Negative Amount');
-    await page.locator('#amount').fill('-50.00');
+    await fillAmount(page, '#amount', '-50.00');
     // The account, category and label fields open behind the reveal.
     await page.locator('[data-testid="toggle-more-options"]').click();
     await page.locator('[data-testid="account-select"]').click();

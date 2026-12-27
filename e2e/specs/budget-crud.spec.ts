@@ -8,6 +8,7 @@ import {
     expect,
     expectPath,
     expectScript,
+    fillAmount,
     forCategories,
     fresh,
     loginAs,
@@ -44,7 +45,7 @@ test('user can create a budget with category', async ({ page }) => {
     await page.waitForTimeout(500);
     await page.locator('button:has-text("Carry Over")').click();
     await page.locator('[role="option"]:has-text("Reset/Pool")').click();
-    await page.locator('#allocated-amount').fill('500');
+    await fillAmount(page, '#allocated-amount', '500');
     await page.locator('label:has-text("Rollover Type")').click();
     // Click elsewhere to blur the amount input
     await page.waitForTimeout(1000);
@@ -84,7 +85,7 @@ test('user can update budget name', async ({ page }) => {
     await page.waitForTimeout(1000);
     await see(page, 'Edit Budget');
     await page.locator('#name').fill('New Budget Name');
-    await page.locator('#allocated-amount').fill('500');
+    await fillAmount(page, '#allocated-amount', '500');
     await page.locator('button:has-text("Save Changes")').click();
     await expect(page).toHaveTitle(containing('New Budget Name'));
     await page.waitForLoadState('networkidle');

@@ -7,6 +7,7 @@ import {
     createUser,
     dontSee,
     expect,
+    fillAmount,
     fresh,
     loginAs,
     now,
@@ -47,8 +48,8 @@ test('splits a transaction into two parts and merges it back', async ({
     await see(page, 'Edit Transaction');
     await page.locator('[data-testid="split-transaction"]').click();
     await see(page, 'Split transaction');
-    await page.locator('#split-amount-0').fill('30');
-    await page.locator('#split-amount-1').fill('20');
+    await fillAmount(page, '#split-amount-0', '30');
+    await fillAmount(page, '#split-amount-1', '20');
     await see(page, 'All shared out');
     await page.locator('[data-testid="submit-split"]').click();
     await dontSee(page, 'All shared out');
@@ -95,8 +96,8 @@ test('splits from the row menu, the entry point people actually use', async ({
     await see(page, 'Split');
     await page.getByText('Split', { exact: true }).first().click();
     await see(page, 'Split transaction');
-    await page.locator('#split-amount-0').fill('25');
-    await page.locator('#split-amount-1').fill('15');
+    await fillAmount(page, '#split-amount-0', '25');
+    await fillAmount(page, '#split-amount-1', '15');
     await see(page, 'All shared out');
     await page.locator('[data-testid="submit-split"]').click();
     await dontSee(page, 'All shared out');
@@ -143,8 +144,8 @@ test('shows the parts on a savings goal page, and the original again once merged
     await see(page, 'Split');
     await page.getByText('Split', { exact: true }).first().click();
     await see(page, 'Split transaction');
-    await page.locator('#split-amount-0').fill('25');
-    await page.locator('#split-amount-1').fill('15');
+    await fillAmount(page, '#split-amount-0', '25');
+    await fillAmount(page, '#split-amount-1', '15');
     await see(page, 'All shared out');
     await page.locator('[data-testid="submit-split"]').click();
     await see(page, '$25.00');

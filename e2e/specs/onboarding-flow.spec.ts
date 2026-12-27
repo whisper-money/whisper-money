@@ -11,6 +11,7 @@ import {
     expect,
     expectPath,
     expectQuery,
+    fillAmount,
     hasActiveAiConsent,
     loginAs,
     now,
@@ -295,7 +296,7 @@ test('does not ask for a balance twice when the form already took one', async ({
     await page.locator('[role="option"]:has-text("Loan")').click();
     await page.locator('button[name="currency_code"]').click();
     await page.locator('[role="option"]:has-text("EUR")').click();
-    await page.locator('#balance').fill('120000');
+    await fillAmount(page, '#balance', '120000');
     await page.getByText('Add this account', { exact: true }).first().click();
     await see(page, "What's missing?");
     await dontSee(page, 'Set Account Balance');
@@ -388,7 +389,7 @@ test('completes entire onboarding flow with account creation, transaction import
     // asked now, and then it is back to the hub with the account in it.
     await see(page, 'Set Account Balance');
     await see(page, 'No file gave us its balance');
-    await page.locator('#balance').fill('1500');
+    await fillAmount(page, '#balance', '1500');
     await page.getByText('Save Balance', { exact: true }).first().click();
 
     await see(page, 'My Checking Account');

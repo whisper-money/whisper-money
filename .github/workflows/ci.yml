@@ -206,8 +206,9 @@ jobs:
       - name: Complexity Check
         run: php artisan crap --base=origin/${{ github.base_ref }}
 
+  # always(), as in `tests`.
   browser-tests:
-    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    if: ${{ always() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     needs: [browser-tests-matrix, e2e]
     steps:

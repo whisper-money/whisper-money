@@ -6,6 +6,7 @@ import {
     dontSee,
     expect,
     expectPath,
+    fillAmount,
     loginAs,
     now,
     type Row,
@@ -43,13 +44,13 @@ test('manual revaluation percentage is preserved when balance changes', async ({
     await see(page, 'Annual Revaluation (%)');
 
     // Set purchase data so auto-calc fires initially
-    await page.locator('#purchase_price').fill('200000');
+    await fillAmount(page, '#purchase_price', '200000');
     await page.locator('#purchase_price').press('Tab');
     await page
         .locator('#purchase_date')
         .fill(now().subMonths(24).toDateString());
     await page.locator('#purchase_date').press('Tab');
-    await page.locator('#balance').fill('240000');
+    await fillAmount(page, '#balance', '240000');
     await page.locator('#balance').press('Tab');
 
     await expect(page.locator('#revaluation_percentage')).not.toHaveValue('');
@@ -59,7 +60,7 @@ test('manual revaluation percentage is preserved when balance changes', async ({
     await page.locator('#revaluation_percentage').fill('5.00');
 
     // Change balance — manual override should survive
-    await page.locator('#balance').fill('250000');
+    await fillAmount(page, '#balance', '250000');
     await page.locator('#balance').press('Tab');
     await page.waitForTimeout(1000);
 

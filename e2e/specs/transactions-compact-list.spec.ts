@@ -55,7 +55,7 @@ test('draws the table on a wide screen and the compact list once the sidebar lea
             '[data-testid="transaction-list-layout"][data-layout="list"]',
         ),
     ).toBeAttached();
-    await expect(page.getByText('table', { exact: true }).first()).toBeHidden();
+    await expect(page.locator('table')).toBeHidden();
     await expect(
         page.locator(
             '[data-testid="transaction-list-row"]:has-text("Weekly groceries market")',

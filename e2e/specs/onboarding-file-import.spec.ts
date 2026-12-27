@@ -178,16 +178,27 @@ test('captures the progress, and the results the file left behind', async ({
     await see(page, 'Did we read it right?');
     await page.getByText("That's right", { exact: true }).first().click();
     await see(page, 'Import 312 transactions');
+
+    // Progress is reported a batch of 20 at a time. The fourth one waits until
+    // the screen has been seen at the end of the third.
+    let sent = 0;
+    let release = () => {};
+    const seen = new Promise<void>((done) => (release = done));
+    await page.route('**/transactions', async (route) => {
+        if (route.request().method() === 'POST' && ++sent > 60) {
+            await seen;
+        }
+
+        await route.continue();
+    });
     await page
         .getByText('Import 312 transactions', { exact: true })
         .first()
         .click();
-
-    // Progress is reported a batch at a time, so a batch boundary is a state
-    // the screen actually passes through rather than a moment to race for.
     await see(page, 'Bringing them in');
     await see(page, '60 of 312');
     await screenshot(page, 'import-progress');
+    release();
 
     // The two rows at the bottom of the file have no date, so they never
     // reached the import — and the user would otherwise never hear about them.

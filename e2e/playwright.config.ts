@@ -16,6 +16,10 @@ export default defineConfig({
         : [['list']],
     use: {
         headless: true,
+        // The page never reaches the internet either: Sentry, PostHog, a bank's logo.
+        launchOptions: {
+            args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
+        },
         testIdAttribute: 'data-test',
         actionTimeout: 15_000,
         navigationTimeout: 30_000,

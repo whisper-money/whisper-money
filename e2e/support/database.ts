@@ -115,16 +115,20 @@ export async function rows(
     );
 }
 
-/** The first matching row, which has to be there. */
+/** The only matching row or, given an order, the first one. */
 export async function row(
     table: string,
     where: Row,
     order?: string,
 ): Promise<Row> {
-    const [first] = await rows(table, where, order);
+    const [first, second] = await rows(table, where, order);
 
     if (first === undefined) {
         throw new Error(`No ${table} row where ${condition(where)}`);
+    }
+
+    if (second !== undefined && order === undefined) {
+        throw new Error(`Several ${table} rows where ${condition(where)}`);
     }
 
     return first;

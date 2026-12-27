@@ -100,3 +100,23 @@ export const iPhone15 = {
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 3,
 };
+
+/**
+ * Types into an `AmountInput`, until it sticks. A menu or a dialog that is still closing or opening
+ * can take the focus away for a moment, and the field rewrites its text when it loses it.
+ */
+export async function fillAmount(
+    page: Page,
+    selector: string,
+    amount: string,
+): Promise<void> {
+    const field = page.locator(selector);
+
+    await expect(async () => {
+        await field.focus();
+        await field.fill(amount);
+        await page.waitForTimeout(150);
+        await expect(field).toBeFocused({ timeout: 1 });
+        await expect(field).toHaveValue(amount, { timeout: 1 });
+    }).toPass({ timeout: 15_000 });
+}

@@ -8,6 +8,7 @@ import {
     createUser,
     dontSee,
     expect,
+    fillAmount,
     fresh,
     loginAs,
     row,
@@ -101,7 +102,7 @@ test('can update and view balance history from account details page', async ({
         .locator('[data-slot="page-header"] button:has-text("Update balance")')
         .click();
     await expect(page.locator('#balance-amount')).toHaveValue('100000.00');
-    await page.locator('#balance-amount').fill('120000.00');
+    await fillAmount(page, '#balance-amount', '120000.00');
     await page.locator('#balance-date').click();
     await page.locator('#balance-date').fill('2024-02-01');
     await page.locator('button[type="submit"]:has-text("Save")').click();

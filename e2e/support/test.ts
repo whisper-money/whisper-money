@@ -8,7 +8,7 @@ import {
 } from './app';
 import { truncate } from './database';
 import { resetFactories } from './factories';
-import { forgetWrites, trackWrites } from './in-flight';
+import { forgetRequests, trackRequests } from './in-flight';
 import { type Server, startServer } from './server';
 
 type TestFixtures = {
@@ -44,10 +44,11 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
             forgetHttpStubs();
             resetFactories();
             await reset();
+            // First of all: until there are stubs, the reset leaves outbound HTTP real.
+            await fakeCurrencyApi();
             await truncate();
             // The paywall has tests of its own, which turn it on.
             await config({ 'subscriptions.enabled': false });
-            await fakeCurrencyApi();
             await provide();
         },
         { auto: true },
@@ -56,13 +57,13 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     failOnPageErrors: [true, { option: true }],
 
     page: async ({ page, failOnPageErrors }, provide) => {
-        trackWrites(page);
+        trackRequests(page);
 
         const errors: Error[] = [];
         page.on('pageerror', (error) => errors.push(error));
 
         await provide(page);
-        forgetWrites();
+        forgetRequests();
 
         if (failOnPageErrors) {
             expect(errors, 'JavaScript errors on the page').toEqual([]);

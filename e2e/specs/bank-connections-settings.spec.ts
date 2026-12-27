@@ -16,8 +16,8 @@ import {
     loginAs,
     now,
     refresh,
-    row,
     type Row,
+    row,
     rows,
     see,
     stubHttp,
@@ -434,7 +434,7 @@ test('updates the API token of a broker connection whose credentials were reject
             await row(
                 'account_balances',
                 { account_id: wallet.id },
-                'created_at desc',
+                'balance_date desc',
             )
         ).balance,
     ).toBe(1981);
@@ -589,7 +589,7 @@ test('connects a broker with an API key from settings', async ({ page }) => {
             await row(
                 'account_balances',
                 { account_id: wallet.id },
-                'created_at desc',
+                'balance_date desc',
             )
         ).balance;
     }

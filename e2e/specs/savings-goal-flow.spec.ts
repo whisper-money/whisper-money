@@ -6,6 +6,7 @@ import {
     expect,
     expectPath,
     expectScript,
+    fillAmount,
     fresh,
     loginAs,
     now,
@@ -47,7 +48,7 @@ test('creates a savings goal from the planning page and opens it', async ({
     await page.getByText('Create', { exact: true }).first().click();
     await page.locator('[role="menuitem"]:has-text("Savings Goal")').click();
     await see(page, 'Create Savings Goal');
-    await page.locator('#goal-target').fill('1000');
+    await fillAmount(page, '#goal-target', '1000');
     await page.locator('#goal-target-date').fill(targetDate);
     await page.locator('#goal-name').fill('Trip to Japan');
     await page.locator('[role="dialog"] button[type="submit"]').click();
@@ -97,7 +98,7 @@ test('creates a monthly goal with a single click right after typing the amount',
         .click();
     await page.locator('#goal-name').fill('Rainy day fund');
     await page.locator('#goal-monthly-target').click();
-    await page.locator('#goal-monthly-target').fill('300');
+    await fillAmount(page, '#goal-monthly-target', '300');
     await expectScript(
         page,
         "document.activeElement.id === 'goal-monthly-target'",
@@ -133,7 +134,7 @@ test('refuses a savings goal whose target year was mistyped', async ({
     await page.getByText('Create', { exact: true }).first().click();
     await page.locator('[role="menuitem"]:has-text("Savings Goal")').click();
     await see(page, 'Create Savings Goal');
-    await page.locator('#goal-target').fill('1000');
+    await fillAmount(page, '#goal-target', '1000');
     await page.locator('#goal-target-date').fill('20026-11-10');
     await page.locator('#goal-name').fill('Typo');
     await page.locator('[role="dialog"] button[type="submit"]').click();
@@ -253,7 +254,7 @@ test('edits the target and archives the goal, which moves it to the archived sec
     // already holds the moment it gains focus, which lands on top of a
     // value typed into a field that was not focused yet.
     await page.locator('#edit-goal-target').click();
-    await page.locator('#edit-goal-target').fill('500');
+    await fillAmount(page, '#edit-goal-target', '500');
     await expect(page.locator('#edit-goal-target')).toHaveValue('500');
     // Blur commits the amount; the name field above it takes the focus.
     await page.locator('#edit-goal-name').click();

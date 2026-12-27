@@ -17,6 +17,7 @@ import {
     createUser,
     PASSWORD,
 } from './factories';
+import { requestsSettled } from './in-flight';
 import { dontSee, expectScript, see } from './page';
 import { ROOT } from './server';
 
@@ -52,6 +53,7 @@ export const auth = {
         await page.goto('/login');
         await auth.signIn(page, user, password);
         await see(page, 'Dashboard');
+        await requestsSettled();
     },
 
     /** Through the user menu in the sidebar. */

@@ -369,7 +369,9 @@ test('drives the selection from the keyboard', async ({ page }) => {
     await page.locator(trainPass).press('Escape');
     await expect(page.locator('[data-test="bulk-actions-bar"]')).toBeHidden();
 
-    expect(await fixture.movementNamed('Monthly train pass')).not.toBeNull();
+    expect(
+        (await fixture.movementNamed('Monthly train pass')).deleted_at,
+    ).toBeNull();
 });
 
 test('runs the automation rules again for a single row from its actions menu', async ({

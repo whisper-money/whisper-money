@@ -9,6 +9,7 @@ import {
     now,
     oneTimePassword,
     refresh,
+    requestsSettled,
     type Row,
     see,
     test,
@@ -191,6 +192,7 @@ test('disables two-factor so the password alone signs in again', async ({
     await page.locator('[name="recovery_code"]').fill('aaaaaaaaaa-bbbbbbbbbb');
     await page.getByText('Continue', { exact: true }).first().click();
     await see(page, 'Dashboard');
+    await requestsSettled();
 
     await page.goto('/settings/two-factor');
 

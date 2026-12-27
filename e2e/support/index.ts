@@ -3,6 +3,7 @@ export * from './app';
 export * from './database';
 export * from './dates';
 export * from './factories';
+export { requestsSettled } from './in-flight';
 export * from './journeys';
 export * from './page';
 export { ROOT } from './server';

@@ -10,6 +10,7 @@ import {
     dontSee,
     expect,
     expectPath,
+    fillAmount,
     loginAs,
     now,
     type Page,
@@ -41,7 +42,7 @@ async function createManualAccountTypeViaUi(
     await page.locator(`[role="option"]:has-text("${currency}")`).click();
 
     if (balance !== null) {
-        await page.locator('#balance').fill(balance);
+        await fillAmount(page, '#balance', balance);
     }
 
     await page.locator('[data-testid="submit-account"]').click();
@@ -177,11 +178,11 @@ test('can create a loan account with balance and loan details', async ({
     await page.locator('[role="option"]:has-text("Loan")').click();
     await page.locator('button[name="currency_code"]').click();
     await page.locator('[role="option"]:has-text("EUR")').click();
-    await page.locator('#balance').fill('180000');
+    await fillAmount(page, '#balance', '180000');
     await page.locator('#annual_interest_rate').fill('3.5');
     await page.locator('#loan_term_months').fill('360');
     await page.locator('#loan_start_date').fill('2024-01-01');
-    await page.locator('#original_amount').fill('250000');
+    await fillAmount(page, '#original_amount', '250000');
     await page.locator('[data-testid="submit-account"]').click();
     await dontSee(
         page,
@@ -276,11 +277,11 @@ test('can create a real estate account linked to an existing loan', async ({
     await page.locator('[role="option"]:has-text("Real Estate")').click();
     await page.locator('button[name="currency_code"]').click();
     await page.locator('[role="option"]:has-text("EUR")').click();
-    await page.locator('#balance').fill('320000');
+    await fillAmount(page, '#balance', '320000');
     await page.locator('button[name="property_type"]').click();
     await page.locator('[role="option"]:has-text("Residential")').click();
     await page.locator('#address').fill('123 Linked Street');
-    await page.locator('#purchase_price').fill('275000');
+    await fillAmount(page, '#purchase_price', '275000');
     await page.locator('#purchase_date').fill('2024-02-01');
     await page.locator('#area_value').fill('82');
     await page.locator('button[name="area_unit"]').click();

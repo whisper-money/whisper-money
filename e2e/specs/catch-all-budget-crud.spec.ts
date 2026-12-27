@@ -6,6 +6,7 @@ import {
     dontSee,
     expect,
     expectPath,
+    fillAmount,
     loginAs,
     now,
     row,
@@ -34,7 +35,7 @@ test('catch-all toggle hides category and label selection', async ({
     await see(page, 'Categories');
     await screenshot(page, 'catch-all-create-default');
     await page.locator('#name').fill('Everything Else');
-    await page.locator('#allocated-amount').fill('500');
+    await fillAmount(page, '#allocated-amount', '500');
     await page.locator('label:has-text("Budget Name")').click();
     await page.locator('label:has-text("Catch-all budget")').click();
     await page.waitForTimeout(1000);
@@ -58,7 +59,7 @@ test('user can create a catch-all budget', async ({ page }) => {
     await page.locator('[role="menuitem"]:has-text("Budget")').click();
     await page.locator('#name').fill('Everything Else');
     await page.locator('label:has-text("Catch-all budget")').click();
-    await page.locator('#allocated-amount').fill('500');
+    await fillAmount(page, '#allocated-amount', '500');
     await page.locator('label:has-text("Budget Name")').click();
     await page.locator('[role="dialog"] button[type="submit"]').click();
     await expectPath(page, /^\/budgets\//);

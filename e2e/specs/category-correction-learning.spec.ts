@@ -64,5 +64,12 @@ test('learns a forward rule from an inline correction and lets the user undo it'
     await page.getByText('Undo', { exact: true }).first().click();
 
     // The undo is a request with no UI echo.
-    await expect.poll(() => count('automation_rules', learned)).toBe(0);
+    await expect
+        .poll(() =>
+            count('automation_rules', {
+                origin: 'correction',
+                deleted_at: null,
+            }),
+        )
+        .toBe(0);
 });
