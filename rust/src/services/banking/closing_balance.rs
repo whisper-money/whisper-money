@@ -7,29 +7,27 @@
 //! from the day's opening balance to its closing one. The closing balance is the end of that chain:
 //! the balance after one transaction that no other transaction of the day starts from.
 //!
-//! A day whose chain has no single end (its movements cancel out, or some are missing) falls back,
-//! in order, to the order the bank's other days show (its last transaction listed when they run
-//! oldest first, its first when newest first), then to the neighbouring days: a day whose movements
-//! cancel out closes on the balance it opened on, the previous day's closing. A day none of that
-//! settles gets no balance at all rather than a guess.
+//! A day the chain doesn't settle falls back, in order, to the order its own movements are listed
+//! in, then to the order the bank's other days show (its last transaction listed when they run
+//! oldest first, its first when newest first), then, for a day whose movements cancel out, to the
+//! balance it opened on: the previous day's closing or the next day's opening. A day with a
+//! transaction the bank gave no balance after is settled only by the order, and only when that
+//! order ends the day on a transaction with a balance. A day none of that settles gets no balance
+//! at all rather than a guess.
 
 use std::collections::{BTreeMap, HashMap};
 
-/// One transaction the bank reported a balance after, in the account's currency's minor units.
+use laravel::time::civil::Date;
+
+/// One settled transaction of the account, amounts in the account's currency's minor units.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Movement {
-    /// The day the transaction is booked on, as the bank wrote it.
-    pub day: String,
+    /// The day the transaction is booked on.
+    pub day: Date,
     /// The signed amount: a debit negative.
     pub amount: i64,
-    /// The balance the bank reports after it.
-    pub balance_after: i64,
-}
-
-impl Movement {
-    fn balance_before(&self) -> i64 {
-        self.balance_after - self.amount
-    }
+    /// The balance the bank reports after it, if it reports one.
+    pub balance_after: Option<i64>,
 }
 
 /// The order a bank lists a day's transactions in.
@@ -42,48 +40,89 @@ enum Order {
 /// What a day's chain of balances says on its own.
 enum Chain {
     /// The chain runs from one balance to another: the day closed on `closing`.
-    Path {
-        opening: i64,
-        closing: i64,
-        order: Option<Order>,
-    },
+    Path { opening: i64, closing: i64 },
     /// The movements cancel out: the day closed on the balance it opened on, one of `balances`.
     Cycle { balances: Vec<i64> },
     /// Movements are missing, or don't link up.
     Broken,
 }
 
-/// The closing balance of every day `movements` settle, by day in ascending order. `movements`
-/// are in the order the bank listed them, across every page.
-#[must_use]
-pub fn closing_balances(movements: &[Movement]) -> Vec<(String, i64)> {
-    let mut days: BTreeMap<&str, Vec<&Movement>> = BTreeMap::new();
-    for movement in movements {
-        days.entry(movement.day.as_str()).or_default().push(movement);
-    }
-    let chains: Vec<(&str, &[&Movement], Chain)> = days
-        .iter()
-        .map(|(day, listed)| (*day, listed.as_slice(), chain(listed)))
-        .collect();
-    let order = listing_order(&chains);
+/// One day's movements, as the bank listed them.
+struct Day {
+    day: Date,
+    /// `(balance before, balance after)` of each movement with a balance, in the order listed.
+    links: Vec<(i64, i64)>,
+    /// Whether a movement of the day has no balance after.
+    has_unknown: bool,
+    /// Whether the movements listed first and last have a balance after.
+    first_known: bool,
+    last_known: bool,
+    chain: Chain,
+    order: Option<Order>,
+}
 
-    let mut closings: Vec<(String, i64)> = Vec::new();
-    let mut previous: Option<i64> = None;
-    for (index, (day, listed, chain)) in chains.iter().enumerate() {
-        let closing = match chain {
-            Chain::Path { closing, .. } => Some(*closing),
-            _ => match order {
-                Some(Order::OldestFirst) => listed.last().map(|movement| movement.balance_after),
-                Some(Order::NewestFirst) => listed.first().map(|movement| movement.balance_after),
-                None => match chain {
-                    Chain::Cycle { balances } => opening_from_neighbours(balances, previous, chains.get(index + 1)),
-                    _ => None,
-                },
-            },
-        };
-        if let Some(closing) = closing {
-            closings.push(((*day).to_owned(), closing));
+impl Day {
+    fn new(day: Date, listed: &[&Movement]) -> Self {
+        let links: Vec<(i64, i64)> = listed
+            .iter()
+            .filter_map(|movement| movement.balance_after.map(|after| (after - movement.amount, after)))
+            .collect();
+        let known = |movement: Option<&&Movement>| movement.is_some_and(|movement| movement.balance_after.is_some());
+
+        Self {
+            day,
+            chain: chain(&links),
+            order: order_listed(&links),
+            has_unknown: links.len() < listed.len(),
+            first_known: known(listed.first()),
+            last_known: known(listed.last()),
+            links,
         }
+    }
+
+    /// The day's closing balance, given the order the bank's days show and its neighbours.
+    fn closing(&self, listing: Option<Order>, previous: Option<i64>, next: Option<&Day>) -> Option<i64> {
+        if let Chain::Path { closing, .. } = self.chain
+            && !self.has_unknown
+        {
+            return Some(closing);
+        }
+        if let Some(order) = self.order.or(listing) {
+            return self.booked_last(order);
+        }
+        match &self.chain {
+            Chain::Cycle { balances } if !self.has_unknown => opening_from_neighbours(balances, previous, next),
+            _ => None,
+        }
+    }
+
+    /// The balance after the transaction booked last, by the order the bank lists in.
+    fn booked_last(&self, order: Order) -> Option<i64> {
+        match order {
+            Order::OldestFirst if self.last_known => self.links.last().map(|link| link.1),
+            Order::NewestFirst if self.first_known => self.links.first().map(|link| link.1),
+            _ => None,
+        }
+    }
+}
+
+/// The closing balance of every day `movements` settle, by day in ascending order. `movements`
+/// are the account's settled transactions in the order the bank listed them, across every page,
+/// each listed once.
+#[must_use]
+pub fn closing_balances(movements: &[Movement]) -> Vec<(Date, i64)> {
+    let mut by_day: BTreeMap<Date, Vec<&Movement>> = BTreeMap::new();
+    for movement in movements {
+        by_day.entry(movement.day).or_default().push(movement);
+    }
+    let days: Vec<Day> = by_day.iter().map(|(day, listed)| Day::new(*day, listed)).collect();
+    let listing = listing_order(&days);
+
+    let mut closings = Vec::new();
+    let mut previous = None;
+    for (index, day) in days.iter().enumerate() {
+        let closing = day.closing(listing, previous, days.get(index + 1));
+        closings.extend(closing.map(|closing| (day.day, closing)));
         // A day left unsettled says nothing about how the next one opened.
         previous = closing;
     }
@@ -91,16 +130,16 @@ pub fn closing_balances(movements: &[Movement]) -> Vec<(String, i64)> {
     closings
 }
 
-/// The chain a day's movements form: each one an edge from the balance before it to the balance
+/// The chain a day's links form, each an edge from the balance before a movement to the balance
 /// after it. A path from one balance to another has a single start and a single end; a cycle, none.
-fn chain(listed: &[&Movement]) -> Chain {
-    let mut net: HashMap<i64, i64> = HashMap::new();
-    for movement in listed {
-        *net.entry(movement.balance_after).or_default() += 1;
-        *net.entry(movement.balance_before()).or_default() -= 1;
-    }
-    if !is_connected(listed) {
+fn chain(links: &[(i64, i64)]) -> Chain {
+    if links.is_empty() || !is_connected(links) {
         return Chain::Broken;
+    }
+    let mut net: HashMap<i64, i64> = HashMap::new();
+    for (before, after) in links {
+        *net.entry(*after).or_default() += 1;
+        *net.entry(*before).or_default() -= 1;
     }
     let ends: Vec<(i64, i64)> = net
         .iter()
@@ -109,34 +148,29 @@ fn chain(listed: &[&Movement]) -> Chain {
         .collect();
     match ends.as_slice() {
         // Movements that leave the balance as it was, such as one of no amount.
-        [] if net.len() == 1 => {
-            let balance = listed[0].balance_after;
-            Chain::Path {
-                opening: balance,
-                closing: balance,
-                order: None,
-            }
-        }
+        [] if net.len() == 1 => Chain::Path {
+            opening: links[0].1,
+            closing: links[0].1,
+        },
         [] => {
             let mut balances: Vec<i64> = net.into_keys().collect();
             balances.sort_unstable();
             Chain::Cycle { balances }
         }
-        [(first, 1), (second, -1)] | [(second, -1), (first, 1)] => Chain::Path {
-            opening: *second,
-            closing: *first,
-            order: order_listed(listed),
+        [(closing, 1), (opening, -1)] | [(opening, -1), (closing, 1)] => Chain::Path {
+            opening: *opening,
+            closing: *closing,
         },
         _ => Chain::Broken,
     }
 }
 
-/// Whether every movement of the day links up with the others through shared balances.
-fn is_connected(listed: &[&Movement]) -> bool {
+/// Whether every link of the day connects to the others through shared balances.
+fn is_connected(links: &[(i64, i64)]) -> bool {
     let mut group: HashMap<i64, i64> = HashMap::new();
-    for movement in listed {
-        let before = root(&mut group, movement.balance_before());
-        let after = root(&mut group, movement.balance_after);
+    for (before, after) in links {
+        let before = root(&mut group, *before);
+        let after = root(&mut group, *after);
         group.insert(before, after);
     }
     let balances: Vec<i64> = group.keys().copied().collect();
@@ -158,26 +192,24 @@ fn root(group: &mut HashMap<i64, i64>, balance: i64) -> i64 {
     top
 }
 
-/// The order a day's movements are listed in, when each one picks up where its neighbour left off.
-fn order_listed(listed: &[&Movement]) -> Option<Order> {
-    let pairs = || listed.windows(2).map(|pair| (pair[0], pair[1]));
-    if listed.len() < 2 {
-        None
-    } else if pairs().all(|(earlier, later)| earlier.balance_after == later.balance_before()) {
-        Some(Order::OldestFirst)
-    } else if pairs().all(|(earlier, later)| later.balance_after == earlier.balance_before()) {
-        Some(Order::NewestFirst)
-    } else {
-        None
+/// The order a day's links are listed in, when each picks up where its neighbour left off in one
+/// direction only: a movement and its reversal read the same both ways.
+fn order_listed(links: &[(i64, i64)]) -> Option<Order> {
+    if links.len() < 2 {
+        return None;
+    }
+    let oldest_first = links.windows(2).all(|pair| pair[0].1 == pair[1].0);
+    let newest_first = links.windows(2).all(|pair| pair[1].1 == pair[0].0);
+    match (oldest_first, newest_first) {
+        (true, false) => Some(Order::OldestFirst),
+        (false, true) => Some(Order::NewestFirst),
+        _ => None,
     }
 }
 
 /// The order every day whose order shows agrees on, if any day shows one and none disagrees.
-fn listing_order(chains: &[(&str, &[&Movement], Chain)]) -> Option<Order> {
-    let mut shown = chains.iter().filter_map(|(_, _, chain)| match chain {
-        Chain::Path { order, .. } => *order,
-        _ => None,
-    });
+fn listing_order(days: &[Day]) -> Option<Order> {
+    let mut shown = days.iter().filter_map(|day| day.order);
     let first = shown.next()?;
 
     shown.all(|order| order == first).then_some(first)
@@ -185,15 +217,11 @@ fn listing_order(chains: &[(&str, &[&Movement], Chain)]) -> Option<Order> {
 
 /// The balance a day whose movements cancel out opened, and so closed, on: the previous day's
 /// closing, or the next day's opening, when it is one of the day's balances and they don't disagree.
-fn opening_from_neighbours(
-    balances: &[i64],
-    previous: Option<i64>,
-    next: Option<&(&str, &[&Movement], Chain)>,
-) -> Option<i64> {
-    let next_opening = match next {
-        Some((_, _, Chain::Path { opening, .. })) => Some(*opening),
+fn opening_from_neighbours(balances: &[i64], previous: Option<i64>, next: Option<&Day>) -> Option<i64> {
+    let next_opening = next.and_then(|next| match next.chain {
+        Chain::Path { opening, .. } if !next.has_unknown => Some(opening),
         _ => None,
-    };
+    });
     let candidates: Vec<i64> = [previous, next_opening]
         .into_iter()
         .flatten()
@@ -210,139 +238,145 @@ fn opening_from_neighbours(
 mod tests {
     use super::*;
 
-    fn movement(day: &str, amount: i64, balance_after: i64) -> Movement {
+    fn date(day: i8) -> Date {
+        Date::new(2025, 1, day).expect("a date")
+    }
+
+    fn movement(day: i8, amount: i64, balance_after: i64) -> Movement {
         Movement {
-            day: day.to_owned(),
+            day: date(day),
             amount,
-            balance_after,
+            balance_after: Some(balance_after),
         }
     }
 
-    fn day(day: &str, closing: i64) -> (String, i64) {
-        (day.to_owned(), closing)
+    fn unknown(day: i8, amount: i64) -> Movement {
+        Movement {
+            day: date(day),
+            amount,
+            balance_after: None,
+        }
+    }
+
+    fn closed(day: i8, closing: i64) -> (Date, i64) {
+        (date(day), closing)
     }
 
     #[test]
     fn a_day_listed_oldest_first_closes_on_its_last_transaction() {
-        let movements = [movement("2025-01-15", -50, 950), movement("2025-01-15", -30, 920)];
+        let movements = [movement(15, -50, 950), movement(15, -30, 920)];
 
-        assert_eq!(closing_balances(&movements), [day("2025-01-15", 920)]);
+        assert_eq!(closing_balances(&movements), [closed(15, 920)]);
     }
 
     #[test]
     fn a_day_listed_newest_first_closes_on_its_first_transaction() {
-        let movements = [
-            movement("2025-01-15", -30, 920),
-            movement("2025-01-15", -50, 950),
-            movement("2025-01-15", 100, 1000),
-        ];
+        let movements = [movement(15, -30, 920), movement(15, -50, 950), movement(15, 100, 1000)];
 
-        assert_eq!(closing_balances(&movements), [day("2025-01-15", 920)]);
+        assert_eq!(closing_balances(&movements), [closed(15, 920)]);
     }
 
     #[test]
     fn a_day_listed_in_no_order_closes_on_the_end_of_its_chain() {
-        let movements = [
-            movement("2025-01-15", -50, 950),
-            movement("2025-01-15", 10, 930),
-            movement("2025-01-15", -30, 920),
-        ];
+        let movements = [movement(15, -50, 950), movement(15, 10, 930), movement(15, -30, 920)];
 
-        assert_eq!(closing_balances(&movements), [day("2025-01-15", 930)]);
+        assert_eq!(closing_balances(&movements), [closed(15, 930)]);
+    }
+
+    #[test]
+    fn a_movement_of_no_amount_closes_on_its_balance() {
+        assert_eq!(closing_balances(&[movement(15, 0, 1000)]), [closed(15, 1000)]);
+    }
+
+    #[test]
+    fn a_repeated_amount_still_chains() {
+        let movements = [movement(15, -10, 980), movement(15, -10, 1000), movement(15, -10, 990)];
+
+        assert_eq!(closing_balances(&movements), [closed(15, 980)]);
     }
 
     #[test]
     fn a_day_whose_movements_cancel_out_follows_the_order_the_other_days_show() {
         let newest_first = [
-            movement("2025-01-16", -5, 1015),
-            movement("2025-01-16", 20, 1020),
-            movement("2025-01-15", -10, 1000),
-            movement("2025-01-15", 10, 1010),
+            movement(16, -5, 1015),
+            movement(16, 20, 1020),
+            movement(15, -10, 1000),
+            movement(15, 10, 1010),
         ];
         let oldest_first = [
-            movement("2025-01-15", 10, 1010),
-            movement("2025-01-15", -10, 1000),
-            movement("2025-01-16", 20, 1020),
-            movement("2025-01-16", -5, 1015),
+            movement(15, 10, 1010),
+            movement(15, -10, 1000),
+            movement(16, 20, 1020),
+            movement(16, -5, 1015),
         ];
 
-        assert_eq!(
-            closing_balances(&newest_first),
-            [day("2025-01-15", 1000), day("2025-01-16", 1015)]
-        );
-        assert_eq!(
-            closing_balances(&oldest_first),
-            [day("2025-01-15", 1000), day("2025-01-16", 1015)]
-        );
+        assert_eq!(closing_balances(&newest_first), [closed(15, 1000), closed(16, 1015)]);
+        assert_eq!(closing_balances(&oldest_first), [closed(15, 1000), closed(16, 1015)]);
+    }
+
+    #[test]
+    fn a_day_whose_movements_cancel_out_follows_its_own_order() {
+        let movements = [movement(15, 30, 1030), movement(15, -10, 1020), movement(15, -20, 1000)];
+
+        assert_eq!(closing_balances(&movements), [closed(15, 1000)]);
     }
 
     #[test]
     fn a_day_whose_movements_cancel_out_closes_on_the_previous_days_closing() {
-        let movements = [
-            movement("2025-01-14", -10, 1000),
-            movement("2025-01-15", 10, 1010),
-            movement("2025-01-15", -10, 1000),
-        ];
+        let movements = [movement(14, -10, 1000), movement(15, 10, 1010), movement(15, -10, 1000)];
 
-        assert_eq!(
-            closing_balances(&movements),
-            [day("2025-01-14", 1000), day("2025-01-15", 1000)]
-        );
+        assert_eq!(closing_balances(&movements), [closed(14, 1000), closed(15, 1000)]);
     }
 
     #[test]
     fn a_day_whose_movements_cancel_out_with_nothing_around_it_gets_no_balance() {
-        let movements = [movement("2025-01-15", 10, 1010), movement("2025-01-15", -10, 1000)];
+        let movements = [movement(15, 10, 1010), movement(15, -10, 1000)];
 
         assert_eq!(closing_balances(&movements), []);
     }
 
     #[test]
     fn a_day_with_a_gap_in_its_chain_gets_no_balance_unless_the_order_shows() {
-        let gap = [movement("2025-01-15", -50, 950), movement("2025-01-15", -30, 800)];
-        let mut ordered = vec![movement("2025-01-14", -1, 1000), movement("2025-01-14", -1, 999)];
+        let gap = [movement(15, -50, 950), movement(15, -30, 800)];
+        let mut ordered = vec![movement(14, -1, 1000), movement(14, -1, 999)];
         ordered.extend(gap.clone());
 
         assert_eq!(closing_balances(&gap), []);
-        assert_eq!(
-            closing_balances(&ordered),
-            [day("2025-01-14", 999), day("2025-01-15", 800)]
-        );
+        assert_eq!(closing_balances(&ordered), [closed(14, 999), closed(15, 800)]);
     }
 
     #[test]
     fn days_that_disagree_on_the_order_settle_no_broken_day() {
         let movements = [
-            movement("2025-01-14", -1, 1000),
-            movement("2025-01-14", -1, 999),
-            movement("2025-01-16", -1, 500),
-            movement("2025-01-16", -1, 501),
-            movement("2025-01-15", -50, 950),
-            movement("2025-01-15", -30, 800),
+            movement(14, -1, 1000),
+            movement(14, -1, 999),
+            movement(16, -1, 500),
+            movement(16, -1, 501),
+            movement(15, -50, 950),
+            movement(15, -30, 800),
         ];
 
-        assert_eq!(
-            closing_balances(&movements),
-            [day("2025-01-14", 999), day("2025-01-16", 500)]
-        );
+        assert_eq!(closing_balances(&movements), [closed(14, 999), closed(16, 500)]);
     }
 
     #[test]
-    fn a_movement_of_no_amount_closes_on_its_balance() {
-        assert_eq!(
-            closing_balances(&[movement("2025-01-15", 0, 1000)]),
-            [day("2025-01-15", 1000)]
-        );
-    }
-
-    #[test]
-    fn a_repeated_amount_still_chains() {
-        let movements = [
-            movement("2025-01-15", -10, 980),
-            movement("2025-01-15", -10, 1000),
-            movement("2025-01-15", -10, 990),
+    fn a_day_with_a_movement_without_a_balance_needs_the_order_to_end_on_one_with_a_balance() {
+        let alone = [movement(15, -50, 950), unknown(15, -30)];
+        let ends_unknown = [
+            movement(14, -1, 1000),
+            movement(14, -1, 999),
+            movement(15, -49, 950),
+            unknown(15, -30),
+        ];
+        let ends_known = [
+            movement(14, -1, 1000),
+            movement(14, -1, 999),
+            unknown(15, -30),
+            movement(15, -49, 920),
         ];
 
-        assert_eq!(closing_balances(&movements), [day("2025-01-15", 980)]);
+        assert_eq!(closing_balances(&alone), []);
+        assert_eq!(closing_balances(&ends_unknown), [closed(14, 999)]);
+        assert_eq!(closing_balances(&ends_known), [closed(14, 999), closed(15, 920)]);
     }
 }

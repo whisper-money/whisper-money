@@ -15,7 +15,7 @@ use crate::support;
 use std::collections::HashMap;
 
 use crate::support::provider_replay::{
-    closes_days_unlike_php, compared, jwt_of, reply, replying, rows, signed, unsigned_url, without_nonce,
+    closes_days_unlike_php, compared, derived_days, jwt_of, reply, replying, rows, signed, unsigned_url, without_nonce,
 };
 use crate::support::replay;
 use app::enums::BankingSyncTrigger;
@@ -271,13 +271,12 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
             if !fixture["rates"].is_null() {
                 fake = fake.with("*currency-api*", fixture["rates"].clone());
             }
-            let derived = rows(format!(
-                "SELECT CAST(COALESCE(JSON_ARRAYAGG(balance_date), JSON_ARRAY()) AS CHAR) FROM account_balances \
-                 WHERE derived = 1 AND account_id IN \
-                 (SELECT id FROM accounts WHERE banking_connection_id = '{connection_id}')"
+            let derived = derived_days(&format!(
+                "IN (SELECT id FROM accounts WHERE banking_connection_id = '{connection_id}')"
             ))
             .await?;
-            balances_part |= closes_days_unlike_php(&step["answers"], &derived);
+            // Every Enable Banking account of the fixture is in euros.
+            balances_part |= closes_days_unlike_php(&step["answers"], &derived, "EUR");
             let fake = answering(fake, &step["answers"]);
             let connection = BankingConnection::query()
                 .filter(BankingConnection::id.eq(connection_id))
@@ -507,6 +506,12 @@ async fn assert_matches_php(app: &Application, fixture: &str) -> laravel::Result
         tally.connections >= 100,
         "only {} connections compared",
         tally.connections
+    );
+    assert!(
+        tally.balances_left_out * 2 <= tally.runs,
+        "balances left out of {} of {} runs",
+        tally.balances_left_out,
+        tally.runs
     );
     assert!(
         tally.mismatches.is_empty(),

@@ -92,7 +92,7 @@ pub async fn sync(
     let mut pages = 0;
     let mut oldest_seen: Option<String> = None;
     let mut continuation_key;
-    let mut movements: Vec<Movement> = Vec::new();
+    let mut listed = Listed::default();
 
     loop {
         continuation_key = Value::Null;
@@ -105,9 +105,9 @@ pub async fn sync(
                 pages += 1;
 
                 for transaction in iterated(&page.transactions)? {
-                    import.transaction(transaction).await?;
-                    if save_daily_balances {
-                        track_movement(transaction, &mut movements, &import.account.currency_code)?;
+                    let fingerprint = import.transaction(transaction).await?;
+                    if save_daily_balances && let Some(fingerprint) = fingerprint {
+                        listed.track(transaction, fingerprint, &import.account.currency_code)?;
                     }
                 }
                 oldest_seen = oldest_date(oldest_seen.take(), &page.transactions)?;
@@ -133,8 +133,6 @@ pub async fn sync(
                     date_to = %date_to,
                     "EnableBanking rejected the transactions period; retrying with a narrower window"
                 );
-                // The narrower window lists those days again, from its first page.
-                movements.retain(|movement| movement.day < narrowed);
                 date_from = narrowed;
                 strategy = None;
             }
@@ -145,7 +143,12 @@ pub async fn sync(
     let created = import.created;
     let account = import.account;
     if save_daily_balances {
-        save_balances(account, closing_balance::closing_balances(&movements), bank_balance_day).await?;
+        save_balances(
+            account,
+            closing_balance::closing_balances(&listed.movements()?),
+            bank_balance_day,
+        )
+        .await?;
     }
     record_pagination_frontier(account, !continuation_key.is_null(), oldest_seen, date_to, created).await?;
 
@@ -173,21 +176,22 @@ struct Import<'a> {
 impl Import<'_> {
     /// Imports one transaction unless it is un-settled or already there, keyed by its fingerprint
     /// or, for rows stored before fingerprints existed, by the bank's id case-insensitively. The
-    /// unique index on the fingerprint still stops a concurrent sync's copy.
-    async fn transaction(&mut self, data: &Value) -> laravel::Result<()> {
+    /// unique index on the fingerprint still stops a concurrent sync's copy. Returns the
+    /// fingerprint of a settled transaction, imported or not.
+    async fn transaction(&mut self, data: &Value) -> laravel::Result<Option<String>> {
         if !data.is_object() && !data.is_array() {
             return Err(malformed(
                 "importTransaction(): Argument #2 ($data) must be of type array",
             ));
         }
         if is_unsettled(data) {
-            return Ok(());
+            return Ok(None);
         }
         let external_id = external_id(data)?;
         let fingerprint =
             transaction_fingerprint::for_transaction(data, self.bank_name.as_deref(), self.country.as_deref())?;
         if self.known.contains(&fingerprint, external_id.as_deref()) {
-            return Ok(());
+            return Ok(Some(fingerprint));
         }
 
         let currency = match &data["transaction_amount"]["currency"] {
@@ -219,15 +223,15 @@ impl Import<'_> {
         let transaction = match created {
             Ok(transaction) => transaction,
             // A concurrent sync stored the same fingerprint first: a duplicate.
-            Err(error) if db::is_unique_violation(&error) => return Ok(()),
+            Err(error) if db::is_unique_violation(&error) => return Ok(Some(fingerprint)),
             Err(error) => return Err(error),
         };
         TransactionCreated { transaction }.dispatch().await?;
 
-        self.known.insert(fingerprint, external_id.as_deref());
+        self.known.insert(fingerprint.clone(), external_id.as_deref());
         self.created += 1;
 
-        Ok(())
+        Ok(Some(fingerprint))
     }
 }
 
@@ -384,31 +388,58 @@ fn continuation_argument(key: &Value) -> laravel::Result<Option<String>> {
     }
 }
 
-/// Keeps a transaction the bank reports the balance after, with its signed amount, both in the
-/// account's currency, which the bank's balances are in.
-fn track_movement(transaction: &Value, movements: &mut Vec<Movement>, currency: &str) -> laravel::Result<()> {
-    let after = &transaction["balance_after_transaction"];
-    if !php_value::bool(after) || after["amount"].is_null() {
-        return Ok(());
-    }
-    movements.push(Movement {
-        day: booking_date(transaction)?,
-        amount: amount(transaction, currency),
-        balance_after: money::to_minor(php_value::float(&after["amount"]), currency),
-    });
+/// The settled transactions a run listed, each once however many times the bank lists it, for the
+/// balance each day closed on.
+#[derive(Default)]
+struct Listed {
+    /// Each one's fingerprint and balance after: transactions alike in content are told apart by
+    /// the balance they leave.
+    seen: HashSet<(String, Option<i64>)>,
+    /// Each one's booking date as the bank wrote it, signed amount and balance after.
+    listed: Vec<(String, i64, Option<i64>)>,
+}
 
-    Ok(())
+impl Listed {
+    /// Keeps a settled transaction, amounts in the account's currency, which the bank's balances
+    /// are in. One in another currency moves the balance by an amount it doesn't give, so it counts
+    /// as a movement without a balance.
+    fn track(&mut self, transaction: &Value, fingerprint: String, currency: &str) -> laravel::Result<()> {
+        let after = &transaction["balance_after_transaction"];
+        let in_currency = transaction["transaction_amount"]["currency"]
+            .as_str()
+            .is_none_or(|own| own == currency);
+        let balance_after = (php_value::bool(after) && !after["amount"].is_null() && in_currency)
+            .then(|| money::to_minor(php_value::float(&after["amount"]), currency));
+        if self.seen.insert((fingerprint, balance_after)) {
+            self.listed
+                .push((booking_date(transaction)?, amount(transaction, currency), balance_after));
+        }
+
+        Ok(())
+    }
+
+    fn movements(&self) -> laravel::Result<Vec<Movement>> {
+        self.listed
+            .iter()
+            .map(|(date, amount, balance_after)| {
+                Ok(Movement {
+                    day: day(date)?,
+                    amount: *amount,
+                    balance_after: *balance_after,
+                })
+            })
+            .collect()
+    }
 }
 
 /// Stores each day's closing balance as the bank's word on it (`derived` false), so the backwards
 /// walk never rewrites it, except on the day this run stored the bank's own balance on.
 async fn save_balances(
     account: &Account,
-    balances: Vec<(String, i64)>,
+    balances: Vec<(Date, i64)>,
     bank_balance_day: Option<Date>,
 ) -> laravel::Result<()> {
     for (date, balance) in balances {
-        let date = day(&date)?;
         if Some(date) == bank_balance_day {
             continue;
         }

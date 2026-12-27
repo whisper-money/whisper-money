@@ -7,7 +7,7 @@
 use crate::support;
 use std::collections::HashMap;
 
-use crate::support::provider_replay::{closes_days_unlike_php, compared, fake_replying, rows};
+use crate::support::provider_replay::{closes_days_unlike_php, compared, derived_days, fake_replying, rows};
 use crate::support::replay;
 use app::events::TransactionCreated;
 use app::models::Account;
@@ -142,12 +142,8 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
 
             let call = &step["call"];
             if op == "transactions" && call["save_daily_balances"] == json!(true) {
-                let derived = rows(format!(
-                    "SELECT CAST(COALESCE(JSON_ARRAYAGG(balance_date), JSON_ARRAY()) AS CHAR) FROM account_balances \
-                     WHERE account_id = '{account_id}' AND derived = 1"
-                ))
-                .await?;
-                balances_part |= closes_days_unlike_php(&step["answers"], &derived);
+                let derived = derived_days(&format!("= '{account_id}'")).await?;
+                balances_part |= closes_days_unlike_php(&step["answers"], &derived, &account.currency_code);
             }
             let result = match op {
                 "transactions" => transaction_sync::sync(
@@ -237,6 +233,12 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
 
 fn assert_matches(tally: &Tally) {
     assert!(tally.accounts >= 20, "only {} accounts compared", tally.accounts);
+    let steps: usize = tally.steps.values().sum();
+    assert!(
+        tally.balances_left_out * 2 <= steps,
+        "balances left out of {} of {steps} steps",
+        tally.balances_left_out
+    );
     assert!(
         tally.mismatches.is_empty(),
         "{} mismatches over {} accounts, steps {:?}:\n{}",

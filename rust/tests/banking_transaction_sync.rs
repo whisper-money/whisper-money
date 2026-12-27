@@ -54,6 +54,7 @@ async fn account_at(bank: Option<&str>, country: &str) -> laravel::Result<Accoun
         banking_connection_id: Some(connection.id),
         external_account_id: Some("ext-123".to_owned()),
         bank_id: bank_id,
+        currency_code: "EUR",
     })
     .await
 }
@@ -370,6 +371,39 @@ async fn sync_closes_a_day_whose_movements_cancel_out_by_the_order_the_other_day
         balances_of(&account).await?,
         owned(&[("2025-01-15", 92_000, false), ("2025-01-16", 92_000, false)])
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn sync_counts_each_settled_transaction_once_however_often_the_bank_lists_it(
+    _app: Application,
+) -> laravel::Result<()> {
+    let mut account = account().await?;
+    let mut newest_first = two_days_oldest_first();
+    newest_first.reverse();
+    let mut pending = with_balance("txn-pending", "99.00", "DBIT", "2025-01-20", "1816.00");
+    pending["status"] = json!("PDNG");
+    // The second page lists the first page's last transaction again, next to a pending one; then
+    // the bank refuses the window, and the narrower retry lists everything once more.
+    let first_page = json!([pending, newest_first[0], newest_first[1], newest_first[2]]);
+    let second_page = json!([newest_first[2], newest_first[3], newest_first[4]]);
+    let _fake = http::fake().with(
+        TRANSACTIONS,
+        http::sequence()
+            .push(page(first_page, Some("next")))
+            .push(page(second_page, Some("more")))
+            .push(
+                http::response()
+                    .status(422)
+                    .json(json!({ "message": "Wrong transactions period requested" })),
+            )
+            .push(page(json!(newest_first), None)),
+    );
+
+    sync(&mut account, "2024-01-01", "2025-01-31").await?;
+
+    assert_eq!(balances_of(&account).await?, owned(&TWO_CLOSINGS));
 
     Ok(())
 }
