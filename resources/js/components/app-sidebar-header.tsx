@@ -50,7 +50,7 @@ export function AppSidebarHeader({
                         className="data-[orientation=vertical]:h-6 md:hidden"
                     />
                     <NotificationBell className="md:hidden" />
-                    <NavUser className="md:hidden" />
+                    <NavUser className="w-auto shrink-0 md:hidden" />
                 </div>
             </div>
         </header>
