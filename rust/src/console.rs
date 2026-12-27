@@ -161,6 +161,9 @@ fn schedule(schedule: &mut Schedule) {
         MADRID,
     );
 
+    // Not in PHP's schedule: each claim of `command()` below is a row nothing else deletes.
+    command(schedule, "cache:prune database").daily_at("03:35");
+
     for (line, expression) in BLACK_FRIDAY_SENDS {
         in_timezone(command(schedule, line), expression, MADRID)
             .when(|| async { in_black_friday_year(laravel::now().timestamp()) });

@@ -386,7 +386,7 @@ PHP's, so there are none in Rust either.
 ### The schedule
 
 `routes/console.php` has 29 entries. An entry is ported with the command it runs, in the task that
-ports the command, as `src/console.rs` shows: `in_timezone(schedule.command("…"), "0 4 * * *",
+ports the command, as `src/console.rs` shows: `in_timezone(command(schedule, "…"), "0 4 * * *",
 MADRID)` for `->dailyAt('04:00')->timezone('Europe/Madrid')` (the framework evaluates schedules in UTC
 only), `without_overlapping_for(60.minutes())` for `->withoutOverlapping(60)`, and the PHP `->when()`
 guards as `when` filters. `budgets:generate-periods`, `savings-goals:generate-periods` and `forecast:refresh` (hourly,
@@ -410,9 +410,12 @@ is due on the same days.
 
 Every entry has `on_one_runner` (Laravel's `onOneServer`), which PHP's don't: a deploy keeps the old
 worker running until the new one is healthy, so for a moment there are two schedulers. The first to reach
-a due task claims that minute in `cache_locks`, and the other skips it. It holds for two workers with the
-same `CACHE_PREFIX` and the same command line and time for the task: a deploy that changes either can
-still run it twice. A task cut off by the deploy isn't run again by the other.
+a due task claims that minute in `cache_locks`, and the other skips it; `cache:prune` (daily, 03:35 UTC,
+Rust's only) deletes the old claims. It holds for two workers that both make claims, with the same
+`CACHE_PREFIX` and the same command line and time for the task: an image from before the claims, or a
+deploy that changes any of these, can still run it twice. A task cut off by the deploy isn't run again by
+the other. Before running `real-estate:apply-revaluation` by hand, check what it did: it revalues again
+the properties it had finished.
 
 ## Sentry and logs
 

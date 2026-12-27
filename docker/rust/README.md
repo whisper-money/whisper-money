@@ -38,7 +38,8 @@ supervisor (`supervisord.conf`) keeps up:
 
 - `server`, on port 80, which also serves `public/`. Point the platform's health check at `/up`.
 - the queue workers, on the queues and in the numbers of the PHP image;
-- `scheduler` (`schedule:work`): run one container only, or the schedule runs twice;
+- `scheduler` (`schedule:work`): run it in one container (during a deploy, two may overlap: each task
+  still runs once);
 - `inertia-ssr`.
 
 All of them log to the container's output (`docker logs`). To run a command:

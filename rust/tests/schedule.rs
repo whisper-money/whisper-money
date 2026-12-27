@@ -165,6 +165,26 @@ async fn every_entry_runs_on_one_scheduler(app: Application) -> laravel::Result<
 }
 
 #[laravel::test]
+async fn the_daily_prune_deletes_the_claims_that_expired(app: Application) -> laravel::Result<()> {
+    let connection = laravel::db::default_connection()?.outside_transaction();
+    let now: Timestamp = "2027-01-15T03:35:10Z".parse()?;
+    app.travel_to(now);
+    for (key, expiration) in [("expired", now.as_second() - 1), ("live", now.as_second() + 60)] {
+        let row = laravel::db::values! { key: key, owner: "a", expiration: expiration };
+        connection.table("cache_locks").insert(row).await?;
+    }
+
+    app.command("schedule:run").await.assert_successful();
+
+    let keys: Vec<String> = connection.table("cache_locks").pluck("key").await?;
+    connection.query("delete from cache_locks").delete().await?;
+    assert!(!keys.contains(&"expired".to_owned()), "{keys:?}");
+    assert!(keys.contains(&"live".to_owned()), "{keys:?}");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn two_schedulers_revalue_a_property_once(app: Application) -> laravel::Result<()> {
     let _mail = laravel::mail::fake();
     let _http = laravel::http::client::fake();
