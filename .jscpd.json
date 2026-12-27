@@ -1,9 +1,9 @@
 {
-    "path": ["app", "resources/js"],
-    "format": ["php", "typescript", "tsx"],
+    "path": ["resources/js"],
+    "format": ["typescript", "tsx"],
     "minLines": 8,
     "minTokens": 60,
-    "threshold": 5.2,
+    "threshold": 1.2,
     "reporters": ["console"],
     "ignore": [
         "**/resources/js/routes/**",

@@ -432,26 +432,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_regions_are_the_php_configs() {
-        let path = format!("{}/../config/currencies.php", env!("CARGO_MANIFEST_DIR"));
-        let config = std::fs::read_to_string(&path).unwrap();
-        let by_region = &config[config.find("'by_region'").unwrap()..];
-        let by_region = &by_region[..by_region.find("],").unwrap()];
-        let php: Vec<String> = by_region
-            .lines()
-            .filter_map(|line| line.trim().strip_suffix(','))
-            .filter(|line| line.contains("=>"))
-            .map(str::to_owned)
-            .collect();
-        let rust: Vec<String> = BY_REGION
-            .iter()
-            .map(|(region, currency)| format!("'{region}' => '{currency}'"))
-            .collect();
-
-        assert_eq!(rust, php);
-    }
-
-    #[test]
     fn a_currency_is_read_off_a_region_or_a_timezone() {
         assert_eq!(for_region("es"), Some("EUR"));
         assert_eq!(for_timezone(Some("Asia/Karachi")), Some("PKR"));

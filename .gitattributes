@@ -12,4 +12,3 @@ README.md export-ignore
 
 *.numbers binary
 
-parity/tests.json linguist-generated=true

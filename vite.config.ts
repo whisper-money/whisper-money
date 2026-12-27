@@ -51,9 +51,10 @@ export default defineConfig({
         babel({ presets: [reactCompilerPreset()] }),
         tailwindcss(),
         wayfinder({
-            // PHP's `wayfinder:generate` unless this names another, such as the
-            // Rust backend's (rust/README.md).
-            command: process.env.WAYFINDER_COMMAND || undefined,
+            // The Rust backend's `wayfinder:generate` (package.json), unless
+            // this names another command, such as an already built binary.
+            command: process.env.WAYFINDER_COMMAND || 'bun run --silent wayfinder',
+            patterns: ['rust/resources/wayfinder/routes.txt'],
             formVariants: true,
         }),
         ...(sentryAuthToken

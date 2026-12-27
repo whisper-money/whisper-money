@@ -1,5 +1,7 @@
 # Adding a currency
 
+> Written for the PHP app, which v1.0.1 removed: the paths and commands below are PHP's. The Rust backend in `rust/` ports the same pieces; check it before following a step literally.
+
 Adding a currency is a config change, not a feature. In the common case it is a
 single entry in `config/currencies.php` plus one translation string. Everything
 else — validation, the Inertia props that feed the dropdowns, and conversion —

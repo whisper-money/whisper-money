@@ -8,22 +8,19 @@ metadata:
 
 # Wayfinder Development
 
-## Documentation
-
-Use `search-docs` for detailed Wayfinder patterns and documentation.
-
 ## Quick Reference
 
 ### Generate Routes
 
-Run after route changes if Vite plugin isn't installed:
+The Rust backend generates them (`rust/src/console/wayfinder.rs`) from the list in
+`rust/resources/wayfinder/routes.txt`, which names each route as the frontend imports it. Vite runs
+it before each build and when that list changes; to run it by hand:
 ```bash
-php artisan wayfinder:generate --no-interaction
+bun run wayfinder --with-form
 ```
-For form helpers, use `--with-form` flag:
-```bash
-php artisan wayfinder:generate --with-form --no-interaction
-```
+A new route a page links to needs a line in `routes.txt` (see the header of
+`rust/src/services/wayfinder/routes.rs`), then
+`UPDATE_WAYFINDER_FIXTURE=1 cargo test --features test-hooks --test console wayfinder::` in `rust/`.
 
 ### Import Patterns
 
@@ -69,7 +66,7 @@ Use Wayfinder with the `<Form>` component:
 
 ## Verification
 
-1. Run `php artisan wayfinder:generate` to regenerate routes if Vite plugin isn't installed
+1. Run `bun run wayfinder --with-form` to regenerate routes outside Vite
 2. Check TypeScript imports resolve correctly
 3. Verify route URLs match expected paths
 

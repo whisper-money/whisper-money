@@ -2,7 +2,7 @@
 // (promo-b-en / promo-b-es) that the film zooms through.
 //
 // Prerequisites: the root dependencies installed (Playwright comes from the
-// root package.json), `composer run dev` running in this checkout, and the two
+// root package.json), the app running in this checkout (rust/README.md), and the two
 // accounts seeded with their widgets (see REVIEW.md, "How it was made").
 //
 // Usage, from the repository root:

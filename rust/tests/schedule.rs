@@ -1,10 +1,16 @@
 //! When the schedule's entries are due: PHP's cron expressions read in the entry's timezone
-//! (`->timezone('Europe/Madrid')`), across daylight saving changes.
+//! (`->timezone('Europe/Madrid')`), across daylight saving changes. And that two schedulers up at
+//! once, as during a deploy, run each entry once.
 
 use app::console::{MADRID, local_time_matches};
+use app::models::{Account, AccountBalance, RealEstateDetail};
+use laravel::model::create;
+use laravel::numeric::Decimal;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::civil::date;
 use laravel::time::tz::TimeZone;
+use serde_json::Value;
 
 /// Whether `expression` is due at the UTC instant `utc`, read in `timezone`.
 fn due(expression: &str, timezone: &str, utc: &str) -> bool {
@@ -111,13 +117,141 @@ async fn the_commands_that_close_periods_run_hourly_with_a_lock_that_expires_wit
     // Locks are written outside the test's transaction, so they are read and cleared outside it too.
     // The table goes unquoted to get past the refusal above.
     let connection = laravel::db::default_connection()?.outside_transaction();
-    let expirations: Vec<i64> = connection.table("cache_locks").pluck("expiration").await?;
+    // Only the overlap locks: the claim of the minute lasts an hour too.
+    let expirations: Vec<i64> = connection
+        .table("cache_locks")
+        .filter(laravel::db::col("key").like("%:overlap"))
+        .pluck("expiration")
+        .await?;
     connection.query("delete from cache_locks").delete().await?;
 
     // Both, plus `forecast:refresh`, which has the same one.
     let within_the_hour = now.as_second() + 3_600;
     let expiring = expirations.iter().filter(|&&at| at == within_the_hour).count();
     assert_eq!(expiring, 3, "{expirations:?}");
+
+    Ok(())
+}
+
+/// Runs what is due at `now` as two schedulers do: the second starts once the first has finished, when
+/// an overlap lock is already free.
+async fn run_two_schedulers(app: &Application, now: &str) -> laravel::Result<()> {
+    app.travel_to(now.parse::<Timestamp>()?);
+    for _ in 0..2 {
+        app.command("schedule:run").await;
+    }
+
+    // Written outside the test's transaction, so it doesn't undo them.
+    laravel::db::default_connection()?
+        .outside_transaction()
+        .query("delete from cache_locks")
+        .delete()
+        .await?;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_entry_runs_on_one_scheduler(app: Application) -> laravel::Result<()> {
+    let listed = app.command("schedule:list --json").await;
+    listed.assert_successful();
+    let entries: Vec<Value> = serde_json::from_str(listed.output())?;
+
+    assert!(entries.len() > 25, "{entries:?}");
+    let unguarded: Vec<&Value> = entries.iter().filter(|entry| entry["on_one_server"] != true).collect();
+    assert!(unguarded.is_empty(), "schedule them with `command()`: {unguarded:?}");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_daily_prune_deletes_the_claims_that_expired(app: Application) -> laravel::Result<()> {
+    let connection = laravel::db::default_connection()?.outside_transaction();
+    let now: Timestamp = "2027-01-15T03:35:10Z".parse()?;
+    app.travel_to(now);
+    for (key, expiration) in [("expired", now.as_second() - 1), ("live", now.as_second() + 60)] {
+        let row = laravel::db::values! { key: key, owner: "a", expiration: expiration };
+        connection.table("cache_locks").insert(row).await?;
+    }
+
+    app.command("schedule:run").await.assert_successful();
+
+    let keys: Vec<String> = connection.table("cache_locks").pluck("key").await?;
+    connection.query("delete from cache_locks").delete().await?;
+    assert!(!keys.contains(&"expired".to_owned()), "{keys:?}");
+    assert!(keys.contains(&"live".to_owned()), "{keys:?}");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn two_schedulers_revalue_a_property_once(app: Application) -> laravel::Result<()> {
+    let _mail = laravel::mail::fake();
+    let _http = laravel::http::client::fake();
+    let account = Account::factory().real_estate().create().await?;
+    create!(RealEstateDetail::factory() {
+        account_id: account.id,
+        revaluation_percentage: Some("6.00".parse::<Decimal>()?),
+    })
+    .await?;
+    create!(AccountBalance {
+        account_id: account.id,
+        balance_date: date(2027, 1, 1),
+        balance: 10_000_000,
+    })
+    .await?;
+
+    run_two_schedulers(&app, "2027-02-01T00:00:10Z").await?;
+
+    let balances: Vec<i64> = AccountBalance::query()
+        .filter(AccountBalance::account_id.eq(account.id))
+        .order_by(AccountBalance::balance_date)
+        .pluck(AccountBalance::balance)
+        .await?;
+    // 10,000,000 * (1 + 0.06)^(1/12). Twice would be 10,097,588.
+    assert_eq!(balances, [10_000_000, 10_048_676]);
+
+    Ok(())
+}
+
+#[cfg(feature = "test-hooks")]
+fn app_with_stripe() -> Application {
+    let builder = app::testing::configure()
+        .with_env("STRIPE_SECRET", "sk_test_cross_check")
+        .with_env("STRIPE_API_BASE", "https://api.stripe.com");
+
+    app::test_hooks::register(builder, std::sync::Arc::default()).create()
+}
+
+#[cfg(feature = "test-hooks")]
+#[laravel::test(app = app_with_stripe)]
+async fn two_schedulers_post_the_daily_report_to_discord_once(app: Application) -> laravel::Result<()> {
+    use crate::support::stripe_replay::stripe_answering_after;
+    use laravel::http::client as http;
+
+    let state = laravel::resolve::<app::test_hooks::TestState>().await?;
+    state.set_config(serde_json::from_value(serde_json::json!({
+        "subscriptions.enabled": true,
+        "services.discord.webhook_url": "https://discord.test/hook",
+    }))?);
+    let _mail = laravel::mail::fake();
+    // Stripe's answers for two reports, so that a second one wouldn't fail before it posts.
+    let cases: Vec<Value> = serde_json::from_str(include_str!("fixtures/daily-stats-by-php.json"))?;
+    let answers = cases[0]["stripe"].as_array().expect("requests");
+    let fake = stripe_answering_after(
+        http::fake().with("discord.test/*", http::response().status(204)),
+        &Value::from([answers.as_slice(), answers.as_slice()].concat()),
+    );
+
+    // 09:00 in Madrid.
+    run_two_schedulers(&app, "2027-01-15T08:00:10Z").await?;
+
+    let posts = fake
+        .sent()
+        .into_iter()
+        .filter(|request| request.url().starts_with("https://discord.test/"))
+        .count();
+    assert_eq!(posts, 1);
 
     Ok(())
 }

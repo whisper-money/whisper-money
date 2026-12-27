@@ -446,6 +446,21 @@ async fn a_response_from_a_test_hook_is_not_marked(app: Application) {
         .assert_json_path("health_check", app::HEALTH_CHECK);
 }
 
+#[laravel::test]
+async fn sql_seeds_and_reads_the_database(app: Application) {
+    app.post("/_test/sql")
+        .json(json!({
+            "execute": "INSERT INTO banks (id, name) VALUES (UUID(), 'First Bank'); INSERT INTO banks (id, name) VALUES (UUID(), 'Second Bank')",
+            "select": "SELECT name, logo, 7 AS seven FROM banks ORDER BY name",
+        }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "rows": [
+            { "name": "First Bank", "logo": null, "seven": 7 },
+            { "name": "Second Bank", "logo": null, "seven": 7 },
+        ] }));
+}
+
 async fn insert_user() -> laravel::Result<User> {
     let id = laravel::str::uuid();
     db::query!(

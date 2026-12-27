@@ -170,8 +170,15 @@ async fn visit_page(app: &Application, visit: &Visit, user: Option<&User>) -> Ma
     page["props"].as_object().cloned().unwrap_or_default()
 }
 
-fn assert_same_props(visit: &Visit, props: Map<String, Value>) {
-    if let Some(difference) = first_difference("props", &Value::Object(props), &json!(visit.props)) {
+fn assert_same_props(visit: &Visit, mut props: Map<String, Value>) {
+    // PHP's pages were captured at 0.2.16; the version moves with every release, the rest doesn't.
+    let mut expected = json!(visit.props);
+    if let Some(expected) = expected.as_object_mut() {
+        expected.remove("version");
+    }
+    props.remove("version");
+
+    if let Some(difference) = first_difference("props", &Value::Object(props), &expected) {
         panic!("{} in {:?}: {difference}", visit.uri, visit.language);
     }
 }

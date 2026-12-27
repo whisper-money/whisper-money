@@ -1,7 +1,7 @@
 {
     "setup-worktree": [
         "cp $ROOT_WORKTREE_PATH/.env .env",
-        "composer install",
+        "cp $ROOT_WORKTREE_PATH/rust/.env rust/.env",
         "bun install"
     ]
 }

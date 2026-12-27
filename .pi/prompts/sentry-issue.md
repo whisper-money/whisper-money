@@ -17,9 +17,9 @@ Rules:
 - Never expose secrets. Do not print tokens, `.env`, Sentry auth, DB URLs, or PII.
 - Use the Sentry CLI (`sentry`) first. Prefer stored OAuth login over env build tokens; if `SENTRY_AUTH_TOKEN` is invalid or too narrow, run CLI commands as `env -u SENTRY_AUTH_TOKEN sentry ...` unless `SENTRY_FORCE_ENV_TOKEN=1` is intentionally set.
 - Never print raw Sentry JSON that may contain PII. Redact emails, user IDs when summarizing. Keep secrets out of output.
-- For Laravel ecosystem changes, use `application-info` and `search-docs` before code changes.
-- Activate/read relevant project skills when touched: Pest tests, Inertia React, Wayfinder, Tailwind, Fortify, Pennant.
-- Every code change needs programmatic verification. Add or update a focused Pest/test when feasible. Run minimum affected tests. Run `vendor/bin/pint --dirty --format agent` after PHP edits.
+- For backend changes, read `rust/AGENTS.md` and the Laravel for Rust skills in `rust/.agents/skills/` before code changes.
+- Activate/read relevant project skills when touched: Inertia React, Wayfinder, Tailwind.
+- Every code change needs programmatic verification. Add or update a focused Rust test (`#[laravel::test]`) or Vitest test when feasible. Run minimum affected tests. Run `cargo fmt` after Rust edits.
 - Prefer small surgical fix. No dependency changes without approval.
 
 Workflow:
@@ -47,7 +47,7 @@ Workflow:
    - Implement minimal fix.
    - Add regression test covering Sentry failure path.
 5. Verify:
-   - Run targeted test command, e.g. `php artisan test --compact --filter=<test-or-class>`.
+   - Run targeted test command, e.g. `cargo test --features test-hooks --test <suite> <file>::` in `rust/`, or `bun run test <file>` for the frontend.
    - Run lint/format commands required by touched files.
    - If failures occur, fix and rerun until pass.
 6. PR:

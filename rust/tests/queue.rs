@@ -459,14 +459,11 @@ async fn every_queued_job_timeout_stays_below_the_database_queue_retry_after() {
     }
 }
 
-/// `tests/Feature/QueueConfigTest.php`: a job on a queue no production worker reads never runs.
+/// A job on a queue no production worker reads never runs.
 #[laravel::test]
 async fn a_production_worker_reads_the_budget_backfill_queue() {
-    let supervisor = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../docker/supervisor/supervisord.conf"
-    ))
-    .expect("the supervisor config");
+    let supervisor = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../docker/rust/supervisord.conf"))
+        .expect("the supervisor config");
     let queues: Vec<&str> = supervisor
         .lines()
         .filter_map(|line| line.split("queue:work ").nth(1))
@@ -485,47 +482,6 @@ async fn a_production_worker_reads_the_budget_backfill_queue() {
         queues::AI,
     ] {
         assert!(queues.contains(&queue), "no worker reads `{queue}`: {queues:?}");
-    }
-}
-
-/// The Rust image runs the PHP one's workers: the same queues, in as many processes.
-#[test]
-fn the_rust_image_runs_the_workers_of_the_php_one() {
-    let workers = |file: &str| {
-        let config = std::fs::read_to_string(format!("{}/../docker/{file}", env!("CARGO_MANIFEST_DIR"))).unwrap();
-        let mut workers: Vec<(String, String)> = config
-            .split("\n[program:")
-            .filter_map(|program| {
-                let setting = |name: &str| program.lines().find_map(|line| line.strip_prefix(name));
-                let work = setting("command=")?.split_once("queue:work ")?.1;
-                let queues = work.split_whitespace().find(|option| option.starts_with("--queue="))?;
-                Some((queues.to_owned(), setting("numprocs=").unwrap_or("1").to_owned()))
-            })
-            .collect();
-        workers.sort();
-        workers
-    };
-
-    let php = workers("supervisor/supervisord.conf");
-    assert_eq!(php.len(), 4);
-    assert_eq!(workers("rust/supervisord.conf"), php);
-}
-
-/// A ported job without `$tries` takes the `--tries` of the worker that reads its queue.
-#[laravel::test]
-async fn the_tries_of_each_queue_follow_its_production_worker() {
-    let supervisor = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../docker/supervisor/supervisord.conf"
-    ))
-    .expect("the supervisor config");
-
-    for work in supervisor.lines().filter_map(|line| line.split("queue:work ").nth(1)) {
-        let option = |name: &str| work.split_whitespace().find_map(|option| option.strip_prefix(name));
-        let tries: u32 = option("--tries=").expect("every worker sets --tries").parse().unwrap();
-        for queue in option("--queue=").expect("every worker names its queues").split(',') {
-            assert_eq!(queues::worker_tries(queue), tries, "`{queue}`");
-        }
     }
 }
 
