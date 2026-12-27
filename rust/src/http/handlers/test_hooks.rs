@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use laravel::auth::Auth;
 use laravel::container::Inject;
+use laravel::db::{self, AssertSqlSafe};
 use laravel::http::client;
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -11,6 +12,7 @@ use laravel::time::Timestamp;
 use laravel::{cache, inertia, mail, notification};
 use serde_json::{Value, json};
 
+use crate::console::agent_db;
 use crate::models::User;
 use crate::test_hooks::probe::{ProbeEvent, ProbeJob, ProbeMail, ProbeNotification};
 use crate::test_hooks::{Kind, TestClock, TestState, captured, outbound};
@@ -107,6 +109,33 @@ pub async fn session(request: Request) -> laravel::Result<Json<Value>> {
     }
 
     Ok(Json(json!({ "keys": values.keys().collect::<Vec<_>>() })))
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct Sql {
+    /// Statements to run, separated by semicolons, on one connection.
+    execute: Option<String>,
+    /// A query whose rows to answer.
+    select: Option<String>,
+}
+
+/// Seeds and reads the server's own database, for a driver without a MySQL client: the browser
+/// tests in `e2e/`.
+pub async fn sql(Valid(input): Valid<Sql>) -> laravel::Result<Json<Value>> {
+    if let Some(statements) = input.execute {
+        db::default_connection()?
+            .query(AssertSqlSafe(statements))
+            .unprepared()
+            .await?;
+    }
+
+    let rows = match input.select {
+        Some(query) => agent_db::rows(query).await?,
+        None => Vec::new(),
+    };
+
+    Ok(Json(json!({ "rows": rows })))
 }
 
 /// A limiter counter as PHP's `RateLimiter` keeps it: the hits under `key`, and when the window

@@ -1,0 +1,162 @@
+import { type ChildProcess, execFile, spawn } from 'node:child_process';
+import { generateKeyPairSync } from 'node:crypto';
+import {
+    closeSync,
+    mkdirSync,
+    openSync,
+    readFileSync,
+    writeFileSync,
+} from 'node:fs';
+import { createServer } from 'node:net';
+import { join, relative, resolve } from 'node:path';
+import { promisify } from 'node:util';
+
+export const ROOT = resolve(import.meta.dirname, '../..');
+
+/** The server binary, built with the `test-hooks` feature. CI hands over a prebuilt one. */
+export const BINARY = resolve(
+    ROOT,
+    process.env.E2E_SERVER_BINARY ?? 'rust/target/debug/whisper-money',
+);
+
+/** Signs and encrypts nothing but test data. */
+export const APP_KEY = Buffer.from('e2e-e2e-e2e-e2e-e2e-e2e-e2e-e2e-');
+
+const RUNTIME = join(ROOT, 'e2e/.runtime');
+const BOOT_TIMEOUT_MS = 30_000;
+
+export type Server = { url: string; stop: () => Promise<void> };
+
+/**
+ * One server holds one clock, one cache and one set of fakes, so each Playwright worker starts its
+ * own, against its own database.
+ */
+export async function startServer(worker: number): Promise<Server> {
+    mkdirSync(RUNTIME, { recursive: true });
+
+    const port = await freePort();
+    const url = `http://127.0.0.1:${port}`;
+    const env = environment(worker, url, port);
+
+    // Creates the database when it is missing.
+    await promisify(execFile)(BINARY, ['migrate', '--force'], {
+        cwd: join(ROOT, 'rust'),
+        env,
+        maxBuffer: 64 * 1024 * 1024,
+    });
+
+    const log = join(RUNTIME, `server-${worker}.log`);
+    const output = openSync(log, 'w');
+    const child = spawn(BINARY, [], {
+        cwd: join(ROOT, 'rust'),
+        env,
+        stdio: ['ignore', output, output],
+    });
+    closeSync(output);
+
+    // A worker that dies without tearing its fixtures down still takes its server along.
+    const kill = () => child.kill();
+    process.once('exit', kill);
+
+    await waitUntilHealthy(child, url, log);
+
+    return {
+        url,
+        stop: async () => {
+            process.off('exit', kill);
+            const exited = new Promise((done) => child.once('exit', done));
+            child.kill();
+            await exited;
+        },
+    };
+}
+
+function environment(
+    worker: number,
+    url: string,
+    port: number,
+): NodeJS.ProcessEnv {
+    return {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH,
+        APP_NAME: 'Whisper Money',
+        APP_ENV: 'testing',
+        APP_KEY: `base64:${APP_KEY.toString('base64')}`,
+        APP_DEBUG: 'true',
+        APP_URL: url,
+        APP_BASE_PATH: '..',
+        LOG_CHANNEL: 'stderr',
+        LOG_LEVEL: 'warn',
+        DB_HOST: process.env.E2E_DB_HOST ?? '127.0.0.1',
+        DB_PORT: process.env.E2E_DB_PORT ?? '3306',
+        DB_USERNAME: process.env.E2E_DB_USERNAME ?? 'root',
+        DB_PASSWORD: process.env.E2E_DB_PASSWORD ?? '',
+        DB_DATABASE: `whisper_money_e2e_${worker}`,
+        SESSION_DRIVER: 'database',
+        SESSION_SECURE_COOKIE: 'false',
+        CACHE_STORE: 'memory',
+        QUEUE_CONNECTION: 'sync',
+        MAIL_MAILER: 'log',
+        BCRYPT_ROUNDS: '4',
+        INERTIA_SSR: 'false',
+        EMAIL_VERIFICATION_ENABLED: 'true',
+        ENABLEBANKING_APP_ID: 'test-app-id',
+        ENABLEBANKING_PRIVATE_KEY_PATH: relative(ROOT, privateKey(worker)),
+        ENABLEBANKING_REDIRECT_URL: `${url}/open-banking/callback`,
+        SERVER_HOST: '127.0.0.1',
+        SERVER_PORT: String(port),
+        // As rust/.cargo/config.toml, which only cargo reads.
+        RUST_MIN_STACK: '8388608',
+    };
+}
+
+/** A throwaway key for the bank provider to sign with: only the faked API ever sees it. */
+function privateKey(worker: number): string {
+    const path = join(RUNTIME, `enablebanking-${worker}.pem`);
+    const { privateKey } = generateKeyPairSync('rsa', {
+        modulusLength: 2048,
+        publicKeyEncoding: { type: 'spki', format: 'pem' },
+        privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    });
+    writeFileSync(path, privateKey, { mode: 0o600 });
+
+    return path;
+}
+
+async function waitUntilHealthy(
+    child: ChildProcess,
+    url: string,
+    log: string,
+): Promise<void> {
+    const deadline = Date.now() + BOOT_TIMEOUT_MS;
+
+    while (Date.now() < deadline && child.exitCode === null) {
+        const response = await fetch(`${url}/_test/health`).catch(() => null);
+
+        if (response?.ok) {
+            return;
+        }
+
+        await new Promise((done) => setTimeout(done, 50));
+    }
+
+    child.kill();
+
+    throw new Error(
+        `The server didn't start:\n${readFileSync(log, 'utf8').slice(-4000)}`,
+    );
+}
+
+async function freePort(): Promise<number> {
+    return new Promise((done, fail) => {
+        const server = createServer();
+        server.once('error', fail);
+        server.listen(0, '127.0.0.1', () => {
+            const address = server.address();
+            server.close(() =>
+                done(typeof address === 'object' && address ? address.port : 0),
+            );
+        });
+    });
+}
