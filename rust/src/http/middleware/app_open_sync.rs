@@ -28,10 +28,10 @@ pub async fn sync_banks_on_app_open(request: Request, next: Next) -> laravel::Re
     if let Some((user, psu_headers)) = visit
         && response.status().is_success()
         && let Err(error) = task::background(async move {
-            match app_open_sync::claim(&user).await? {
-                Some(round) => round.queue(&user, &psu_headers).await,
-                None => Ok(()),
-            }
+            let connections = app_open_sync::claim(&user).await?;
+            app_open_sync::queue(&connections, &psu_headers).await;
+
+            Ok(())
         })
     {
         tracing::warn!(%error, "The banks were not synced on app open");

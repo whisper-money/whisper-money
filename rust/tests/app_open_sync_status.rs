@@ -69,18 +69,6 @@ async fn status(app: &Application, user: &User) -> Value {
         .json()
 }
 
-/// The user's round once its syncs are queued, which happens behind the request that starts it.
-async fn round(app: &Application, user: &User) -> Value {
-    for _ in 0..200 {
-        let status = status(app, user).await;
-        if status["state"] != "starting" {
-            return status;
-        }
-        task::sleep(10.milliseconds()).await;
-    }
-    panic!("the round never left `starting`");
-}
-
 /// The syncs the rounds queued, once there are `count`.
 async fn queued(queue: &QueueFake, count: usize) -> Vec<SyncBankingConnectionJob> {
     for _ in 0..200 {
@@ -158,15 +146,14 @@ async fn the_page_may_ask_before_or_after_its_own_load_starts_the_round(app: App
 
     // The service worker drew the page from its cache: the request comes before the page load.
     let first = status(&app, &user).await;
-    assert_ne!(first["state"], "none");
     app.get("/privacy")
         .acting_as(&user)
         .header("accept", "text/html")
         .await
         .assert_ok();
 
-    let running = round(&app, &user).await;
-    assert_eq!(running["id"], first["id"], "both are the same round");
+    let running = status(&app, &user).await;
+    assert_eq!(running, first, "both are the same round");
     assert_eq!(running["state"], "running");
     assert_eq!(running["finished_at"], Value::Null);
     assert_eq!(
@@ -202,21 +189,34 @@ async fn there_is_no_round_without_a_bank_to_ask(app: Application) -> laravel::R
     });
 
     let visitor = user().await?;
-    assert_eq!(round(&app, &visitor).await, none, "no banks");
+    assert_eq!(status(&app, &visitor).await, none, "no banks");
 
-    // Within the cooldown, a bank due since doesn't start another.
-    connection(&visitor, "Bank", "EUR").await?;
-    assert_eq!(round(&app, &visitor).await, none, "a round within the cooldown");
+    let (mut fresh, _) = connection(&visitor, "Bank", "EUR").await?;
+    update!(fresh {
+        last_synced_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+    assert_eq!(status(&app, &visitor).await, none, "a bank that just synced");
 
     // What the cooldown's key held before the rounds were recorded.
     let earlier = user().await?;
     connection(&earlier, "Bank", "EUR").await?;
     cache::put(&format!("banking:app-open-sync:{}", earlier.id), true, 30.minutes()).await?;
-    assert_eq!(round(&app, &earlier).await, none, "a cooldown from before the deploy");
+    assert_eq!(status(&app, &earlier).await, none, "a cooldown from before the deploy");
     queue.assert_nothing_pushed();
 
     app.travel(31.minutes());
-    assert_eq!(round(&app, &earlier).await["state"], "running", "the cooldown is over");
+    let first = status(&app, &earlier).await;
+    assert_eq!(first["state"], "running", "the cooldown is over");
+
+    // Finished or not, the round is the only one until its own cooldown ends.
+    connection(&earlier, "Another", "EUR").await?;
+    app.travel(29.minutes());
+    let still = status(&app, &earlier).await;
+    assert_eq!((&still["state"], &still["id"]), (&json!("finished"), &first["id"]));
+    app.travel(2.minutes());
+    assert_ne!(status(&app, &earlier).await["id"], first["id"]);
+    queued(&queue, 3).await;
 
     Ok(())
 }
@@ -234,7 +234,7 @@ async fn a_finished_round_tells_what_each_bank_brought(app: Application) -> lara
     })
     .await?;
 
-    round(&app, &user).await;
+    status(&app, &user).await;
     create!(Transaction::factory() { user_id: user.id, account_id: euro_account.id }).await?;
     let mut jobs = queued(&queue, 2).await;
     jobs.sort_by(|a, b| a.banking_connection.aspsp_name.cmp(&b.banking_connection.aspsp_name));
@@ -374,7 +374,7 @@ async fn every_outcome_ends_the_bank_in_the_round(app: Application) -> laravel::
         let (connection, account) = connection(&user, "Bank", "EUR").await?;
         with_balance(&account, 1_000).await?;
         let queue = queue::fake();
-        round(&app, &user).await;
+        status(&app, &user).await;
         let job = queued(&queue, 1).await.remove(0);
         let _bank = bank(&connection, balances, movements);
 
@@ -403,7 +403,7 @@ async fn a_bank_that_was_not_asked_or_wants_its_user_ends_too(app: Application) 
     let (busy, _) = connection(&user, "Busy", "EUR").await?;
     SyncBankingConnectionJob::queue_for(&busy, BankingSyncTrigger::Scheduled).await?;
 
-    let running = round(&app, &user).await;
+    let running = status(&app, &user).await;
     assert_eq!(running["banks"].as_array().map(Vec::len), Some(4));
     for job in queued(&queue, 4).await {
         if job.banking_connection.id == lapsed.id {
@@ -442,20 +442,13 @@ async fn a_round_does_not_wait_past_its_deadline(app: Application) -> laravel::R
     let _queue = queue::fake();
     let user = user().await?;
     connection(&user, "Bank", "EUR").await?;
-    assert_eq!(round(&app, &user).await["state"], "running");
+    assert_eq!(status(&app, &user).await["state"], "running");
 
     app.travel(121.seconds());
 
     let finished = status(&app, &user).await;
     assert_eq!(finished["state"], "finished");
     assert_eq!(finished["banks"][0]["state"], "no_answer");
-
-    // One that never got as far as knowing its banks.
-    let other = self::user().await?;
-    app_open_sync::claim(&other).await?.expect("a round");
-    assert_eq!(status(&app, &other).await["state"], "starting");
-    app.travel(121.seconds());
-    assert_eq!(status(&app, &other).await["state"], "none");
 
     Ok(())
 }
@@ -468,7 +461,7 @@ async fn banks_that_finish_at_once_do_not_overwrite_each_other(app: Application)
     for n in 0..8 {
         connections.push(connection(&user, &format!("Bank {n}"), "EUR").await?.0);
     }
-    round(&app, &user).await;
+    status(&app, &user).await;
 
     task::map(connections, 8, async |connection| {
         app_open_sync::record(&connection, &Answer::Served(Vec::new())).await;
@@ -491,7 +484,7 @@ async fn a_scheduled_sync_leaves_the_round_alone(app: Application) -> laravel::R
     let _queue = queue::fake();
     let user = user().await?;
     let (connection, _) = connection(&user, "Bank", "EUR").await?;
-    round(&app, &user).await;
+    status(&app, &user).await;
     let _bank = bank(&connection, balance("10", "EUR"), transactions(&[]));
 
     app.job(SyncBankingConnectionJob {
@@ -529,8 +522,8 @@ async fn a_round_is_only_its_users_even_in_a_shared_space(app: Application) -> l
         .await?;
     }
 
-    let of_owner = round(&app, &owner).await;
-    let of_partner = round(&app, &partner).await;
+    let of_owner = status(&app, &owner).await;
+    let of_partner = status(&app, &partner).await;
     app_open_sync::record(&mine, &Answer::Served(Vec::new())).await;
 
     let ids = |status: &Value| -> Vec<Uuid> {
@@ -555,7 +548,7 @@ async fn a_round_that_can_not_be_recorded_does_not_fail_the_sync(app: Applicatio
     let queue = queue::fake();
     let user = user().await?;
     let (connection, _) = connection(&user, "Bank", "EUR").await?;
-    round(&app, &user).await;
+    status(&app, &user).await;
     let job = queued(&queue, 1).await.remove(0);
     let _bank = bank(&connection, balance("10", "EUR"), transactions(&[]));
     support::fail_queries(|sql| sql.contains("AS latest ON"));

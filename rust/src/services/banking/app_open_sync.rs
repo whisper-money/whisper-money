@@ -1,10 +1,9 @@
 //! The round of online syncs a user's visit starts, kept in the cache while its cooldown lasts so
 //! that the app can show how it is going.
 //!
-//! The round is the cooldown: claiming its key both starts it and publishes it, so whoever reads the
-//! key never finds a round claimed but not yet announced. From then on nobody rewrites what someone
-//! else wrote: the claimant fills in the round before it queues anything, and each bank's result has a
-//! key of its own, however many workers finish at once.
+//! The round is the cooldown: claiming its key both starts it and publishes it with its banks, so
+//! nobody finds one claimed but not yet announced. From then on nobody rewrites it: each bank's result
+//! has a key of its own, however many workers finish at once.
 
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
@@ -41,12 +40,11 @@ const NEWEST_SHOWN: usize = 4;
 
 /// A user's round, as its cache key holds it.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Round {
+struct Round {
     id: Uuid,
     /// In whole seconds, as the `created_at` of the transactions it brings.
     started_at: Timestamp,
-    /// The banks it asks, or `None` until they are known.
-    banks: Option<Vec<AskedBank>>,
+    banks: Vec<AskedBank>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -104,7 +102,6 @@ struct BankResult {
 #[serde(rename_all = "snake_case")]
 enum RoundState {
     None,
-    Starting,
     Running,
     Finished,
 }
@@ -159,79 +156,66 @@ struct NewTransaction {
     transaction_date: Date,
 }
 
-/// Claims a round for the user, unless they had one within the cooldown or can't have any. The
-/// caller goes on to [`Round::queue`] it.
+/// Starts a round for the user and returns the connections it asks, for the caller to [`queue`]: none
+/// when they had a round within the cooldown, or have no bank worth asking.
 ///
 /// # Errors
 ///
-/// Fails when the config or the cache can't be read or written.
-pub async fn claim(user: &User) -> laravel::Result<Option<Round>> {
+/// Fails when the config, the cache or the user's connections can't be read.
+pub async fn claim(user: &User) -> laravel::Result<Vec<BankingConnection>> {
     if !Services::current().await?.open_banking_enabled
         || user.is_restricted_shared_account(&Accounts::current().await?)
+        || cache::has(&round_key(user.id)).await?
     {
-        return Ok(None);
+        return Ok(Vec::new());
+    }
+    let connections = due_connections(user).await?;
+    if connections.is_empty() {
+        return Ok(connections);
+    }
+
+    let mut banks = Vec::with_capacity(connections.len());
+    for connection in &connections {
+        let balances = balances_of(connection).await.unwrap_or_else(|error| {
+            tracing::warn!(%error, connection_id = %connection.id, "The balances before an app-open sync were not read");
+            Balances::new()
+        });
+        banks.push(AskedBank {
+            connection_id: connection.id,
+            balances,
+        });
     }
     let round = Round {
         id: laravel::str::uuid(),
-        started_at: Timestamp::from_second(laravel::now().timestamp().as_second())?,
-        banks: None,
+        started_at: this_second(),
+        banks,
     };
-
+    // Another tab may have got here first.
     let claimed = cache::add(&round_key(user.id), &round, COOLDOWN_MINUTES.minutes()).await?;
 
-    Ok(claimed.then_some(round))
+    Ok(if claimed { connections } else { Vec::new() })
+}
+
+/// Queues the online sync of each connection of a claimed round, with the headers its user sent.
+pub async fn queue(connections: &[BankingConnection], psu_headers: &PsuHeaders) {
+    for connection in connections {
+        let queued = SyncBankingConnectionJob::queue_online(connection, psu_headers.clone())
+            .await
+            .unwrap_or_else(|error| {
+                tracing::warn!(%error, connection_id = %connection.id, "An app-open sync was not queued");
+                false
+            });
+        if !queued {
+            record(connection, &Answer::NotAsked).await;
+        }
+    }
+}
+
+fn this_second() -> Timestamp {
+    Timestamp::from_second(laravel::now().timestamp().as_second()).expect("now is a time")
 }
 
 impl Round {
-    /// Queues the online sync of every connection of the user worth one, with the headers they sent.
-    ///
-    /// # Errors
-    ///
-    /// Fails when the user's connections can't be read.
-    pub async fn queue(mut self, user: &User, psu_headers: &PsuHeaders) -> laravel::Result<()> {
-        let connections = match due_connections(user).await {
-            Ok(connections) => connections,
-            Err(error) => {
-                self.announce(user.id, Vec::new()).await;
-                return Err(error);
-            }
-        };
-        let mut banks = Vec::with_capacity(connections.len());
-        for connection in &connections {
-            let balances = balances_of(connection).await.unwrap_or_else(|error| {
-                tracing::warn!(%error, connection_id = %connection.id, "The balances before an app-open sync were not read");
-                Balances::new()
-            });
-            banks.push(AskedBank {
-                connection_id: connection.id,
-                balances,
-            });
-        }
-        self.announce(user.id, banks).await;
-
-        for connection in &connections {
-            let queued = SyncBankingConnectionJob::queue_online(connection, psu_headers.clone())
-                .await
-                .unwrap_or_else(|error| {
-                    tracing::warn!(%error, connection_id = %connection.id, "An app-open sync was not queued");
-                    false
-                });
-            if !queued {
-                record(connection, &Answer::NotAsked).await;
-            }
-        }
-
-        Ok(())
-    }
-
-    /// Tells which banks the round asks. The syncs go on without it: the round then ends unseen.
-    async fn announce(&mut self, user_id: Uuid, banks: Vec<AskedBank>) {
-        self.banks = Some(banks);
-        if let Err(error) = cache::put(&round_key(user_id), &*self, COOLDOWN_MINUTES.minutes()).await {
-            tracing::warn!(%error, "An app-open sync round was not recorded");
-        }
-    }
-
     async fn of(user_id: Uuid) -> laravel::Result<Option<Self>> {
         // The key held a bare `true` before the rounds were recorded.
         let stored: Option<Value> = cache::get(&round_key(user_id)).await?;
@@ -295,8 +279,7 @@ async fn try_record(connection: &BankingConnection, answer: &Answer) -> laravel:
     let Some(round) = Round::of(connection.user_id).await? else {
         return Ok(());
     };
-    let mut asked = round.banks.iter().flatten();
-    if !asked.any(|bank| bank.connection_id == connection.id) {
+    if !round.banks.iter().any(|bank| bank.connection_id == connection.id) {
         return Ok(());
     }
 
@@ -321,7 +304,7 @@ impl BankResult {
     fn empty(state: BankState) -> Self {
         Self {
             state,
-            finished_at: laravel::now().timestamp(),
+            finished_at: this_second(),
             balances: Balances::new(),
             new_transactions: 0,
             newest: Vec::new(),
@@ -453,22 +436,7 @@ impl Status {
             return Ok(Self::none());
         };
         let is_overdue = laravel::now().timestamp() >= round.deadline();
-        let Some(asked) = &round.banks else {
-            return Ok(if is_overdue {
-                Self::none()
-            } else {
-                Self {
-                    state: RoundState::Starting,
-                    id: Some(round.id),
-                    started_at: Some(round.started_at),
-                    ..Self::none()
-                }
-            });
-        };
-        if asked.is_empty() {
-            return Ok(Self::none());
-        }
-
+        let asked = &round.banks;
         let results: Vec<Option<BankResult>> =
             cache::many(asked.iter().map(|bank| result_key(bank.connection_id))).await?;
         let (connections, accounts) = rows_of(user, asked).await?;
