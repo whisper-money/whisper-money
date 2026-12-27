@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.0.1](https://github.com/whisper-money/whisper-money/compare/v1.0.0...v1.0.1) (2026-12-27)
+
+### Highlights
+
+* **PHP removed:** Rust serves everything, and the Laravel 13 app, Composer and Pest are gone from the repository. Self-hosted installs keep using the same image and settings ([#1904](https://github.com/whisper-money/whisper-money/issues/1904))
+* **Browser tests on Playwright** against the Rust server, replacing the Pest browser suite ([#1904](https://github.com/whisper-money/whisper-money/issues/1904))
+* **Continuous deployment:** every push to `main` builds the image and deploys it ([#1904](https://github.com/whisper-money/whisper-money/issues/1904))
+* **Scheduler:** a scheduled task runs once even while a deploy has two workers up ([#1904](https://github.com/whisper-money/whisper-money/issues/1904))
+
+### Features
+
+* **sync:** let the app show what syncing the banks on open brought ([#1900](https://github.com/whisper-money/whisper-money/issues/1900)) ([95667a9](https://github.com/whisper-money/whisper-money/commit/95667a9ca0c31285879bc64b8370695452ecbdcb))
+* **sync:** show what syncing your banks on open is doing, and what it brought ([#1902](https://github.com/whisper-money/whisper-money/issues/1902)) ([dac62cf](https://github.com/whisper-money/whisper-money/commit/dac62cf4d8effadbbe12c38180dee046f34acfee))
+
 # [1.0.0](https://github.com/whisper-money/whisper-money/compare/v0.2.16...v1.0.0) (2026-12-27)
 
 ### ⚠ BREAKING CHANGES
