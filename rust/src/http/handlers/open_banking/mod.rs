@@ -2,6 +2,7 @@
 //! an API key, the connections page and choosing which of a connection's accounts sync.
 
 pub mod account_mapping;
+pub mod app_open_sync;
 pub mod authorization;
 pub mod binance;
 pub mod bitpanda;

@@ -1,0 +1,535 @@
+//! `GET /open-banking/app-open-sync/status`: what the app shows of the round of bank syncs opening it
+//! starts. The provider is faked.
+
+use app::enums::{AccountType, BankingSyncTrigger};
+use app::jobs::banking::SyncBankingConnectionJob;
+use app::models::{Account, AccountBalance, BankingConnection, Space, Transaction, User};
+use app::services::banking::app_open_sync::{self, Answer};
+use laravel::http::client as http;
+use laravel::model::{create, update};
+use laravel::queue::{self, QueueFake};
+use laravel::str::Uuid;
+use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
+use laravel::{cache, task};
+use serde_json::{Value, json};
+
+use crate::support;
+
+const STATUS: &str = "/open-banking/app-open-sync/status";
+
+fn with_enable_banking() -> Application {
+    support::with_enable_banking(app::testing::configure()).create()
+}
+
+async fn user() -> laravel::Result<User> {
+    User::factory().onboarded().create().await
+}
+
+/// A connection of `user` worth a sync, to a bank of that name, with one account in `currency`.
+async fn connection(user: &User, bank: &str, currency: &str) -> laravel::Result<(BankingConnection, Account)> {
+    let connection = create!(BankingConnection::factory() {
+        user_id: user.id,
+        aspsp_name: bank.to_owned(),
+        aspsp_logo: Some("https://example.com/logo.png".to_owned()),
+        last_synced_at: Some(laravel::now().timestamp() - 180.minutes()),
+    })
+    .await?;
+    let account = create!(Account::factory().connected() {
+        user_id: user.id,
+        name: format!("{bank} account"),
+        r#type: AccountType::Checking,
+        currency_code: currency.to_owned(),
+        banking_connection_id: Some(connection.id),
+        external_account_id: Some(format!("ext-{}", connection.id)),
+    })
+    .await?;
+
+    Ok((connection, account))
+}
+
+async fn with_balance(account: &Account, balance: i64) -> laravel::Result<()> {
+    create!(AccountBalance::factory() {
+        account_id: account.id,
+        balance_date: laravel::now().date().yesterday()?,
+        balance: balance,
+    })
+    .await?;
+
+    Ok(())
+}
+
+async fn status(app: &Application, user: &User) -> Value {
+    app.get(STATUS)
+        .acting_as(user)
+        .header("accept", "application/json")
+        .header("user-agent", "Firefox/130")
+        .await
+        .assert_ok()
+        .json()
+}
+
+/// The user's round once its syncs are queued, which happens behind the request that starts it.
+async fn round(app: &Application, user: &User) -> Value {
+    for _ in 0..200 {
+        let status = status(app, user).await;
+        if status["state"] != "starting" {
+            return status;
+        }
+        task::sleep(10.milliseconds()).await;
+    }
+    panic!("the round never left `starting`");
+}
+
+/// The syncs the rounds queued, once there are `count`.
+async fn queued(queue: &QueueFake, count: usize) -> Vec<SyncBankingConnectionJob> {
+    for _ in 0..200 {
+        if queue.pushed::<SyncBankingConnectionJob>().len() >= count {
+            break;
+        }
+        task::sleep(10.milliseconds()).await;
+    }
+    let pushed = queue.pushed::<SyncBankingConnectionJob>();
+    assert_eq!(pushed.len(), count);
+
+    pushed
+        .iter()
+        .map(|job| SyncBankingConnectionJob {
+            banking_connection: job.banking_connection.clone(),
+            full_sync: job.full_sync,
+            trigger: job.trigger,
+            psu_headers: job.psu_headers.clone(),
+        })
+        .collect()
+}
+
+fn movement(id: usize, day: &str, amount: &str, currency: &str) -> Value {
+    json!({
+        "transaction_id": format!("tx-{id}"),
+        "status": "BOOK",
+        "credit_debit_indicator": "DBIT",
+        "transaction_amount": { "amount": amount, "currency": currency },
+        "booking_date": day,
+        "remittance_information": [format!("Shop {id}")],
+    })
+}
+
+/// A provider that lists `connection`'s bank and answers for its accounts.
+fn bank(
+    connection: &BankingConnection,
+    balances: http::FakeResponse,
+    transactions: http::FakeResponse,
+) -> http::HttpFake {
+    http::fake()
+        .with(
+            "api.enablebanking.com/aspsps*",
+            json!({ "aspsps": [{
+                "name": connection.aspsp_name,
+                "country": connection.aspsp_country,
+                "required_psu_headers": [],
+            }] }),
+        )
+        .with("api.enablebanking.com/accounts/*/balances", balances)
+        .with("api.enablebanking.com/accounts/*/transactions*", transactions)
+}
+
+fn balance(amount: &str, currency: &str) -> http::FakeResponse {
+    http::response().json(json!({ "balances": [{
+        "balance_type": "CLBD",
+        "balance_amount": { "amount": amount, "currency": currency },
+    }] }))
+}
+
+fn transactions(rows: &[Value]) -> http::FakeResponse {
+    http::response().json(json!({ "transactions": rows, "continuation_key": null }))
+}
+
+fn refusal(status: u16) -> http::FakeResponse {
+    http::response()
+        .status(status)
+        .json(json!({ "error": "SOMETHING_NEW" }))
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn the_page_may_ask_before_or_after_its_own_load_starts_the_round(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let user = user().await?;
+    let (connection, account) = connection(&user, "Bank", "EUR").await?;
+
+    // The service worker drew the page from its cache: the request comes before the page load.
+    let first = status(&app, &user).await;
+    assert_ne!(first["state"], "none");
+    app.get("/privacy")
+        .acting_as(&user)
+        .header("accept", "text/html")
+        .await
+        .assert_ok();
+
+    let running = round(&app, &user).await;
+    assert_eq!(running["id"], first["id"], "both are the same round");
+    assert_eq!(running["state"], "running");
+    assert_eq!(running["finished_at"], Value::Null);
+    assert_eq!(
+        running["banks"],
+        json!([{
+            "id": connection.id,
+            "name": "Bank",
+            "logo": "https://example.com/logo.png",
+            "state": "waiting",
+            "new_transactions": 0,
+            "accounts": [{
+                "id": account.id, "name": "Bank account", "currency": "EUR",
+                "balance_before": null, "balance_after": null,
+            }],
+        }])
+    );
+    assert_eq!(
+        running["transactions"],
+        json!({ "count": 0, "newest": [], "url": null })
+    );
+    let jobs = queued(&queue, 1).await;
+    assert_eq!(jobs[0].trigger, BankingSyncTrigger::AppOpened);
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn there_is_no_round_without_a_bank_to_ask(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let none = json!({
+        "state": "none", "id": null, "started_at": null, "finished_at": null, "banks": [],
+        "transactions": { "count": 0, "newest": [], "url": null },
+    });
+
+    let visitor = user().await?;
+    assert_eq!(round(&app, &visitor).await, none, "no banks");
+
+    // Within the cooldown, a bank due since doesn't start another.
+    connection(&visitor, "Bank", "EUR").await?;
+    assert_eq!(round(&app, &visitor).await, none, "a round within the cooldown");
+
+    // What the cooldown's key held before the rounds were recorded.
+    let earlier = user().await?;
+    connection(&earlier, "Bank", "EUR").await?;
+    cache::put(&format!("banking:app-open-sync:{}", earlier.id), true, 30.minutes()).await?;
+    assert_eq!(round(&app, &earlier).await, none, "a cooldown from before the deploy");
+    queue.assert_nothing_pushed();
+
+    app.travel(31.minutes());
+    assert_eq!(round(&app, &earlier).await["state"], "running", "the cooldown is over");
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn a_finished_round_tells_what_each_bank_brought(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let user = user().await?;
+    let (euros, euro_account) = connection(&user, "Alpha", "EUR").await?;
+    let (yens, yen_account) = connection(&user, "Beta", "JPY").await?;
+    with_balance(&euro_account, 10_000).await?;
+    // Neither of these is the round's: one was there, the other the user typed.
+    create!(Transaction::factory() {
+        user_id: user.id, account_id: euro_account.id, created_at: Some(laravel::now().timestamp() - 1.hours()),
+    })
+    .await?;
+
+    round(&app, &user).await;
+    create!(Transaction::factory() { user_id: user.id, account_id: euro_account.id }).await?;
+    let mut jobs = queued(&queue, 2).await;
+    jobs.sort_by(|a, b| a.banking_connection.aspsp_name.cmp(&b.banking_connection.aspsp_name));
+    let yen_job = jobs.pop().expect("Beta's");
+    let euro_job = jobs.pop().expect("Alpha's");
+
+    let today = laravel::now().date();
+    let days: Vec<String> = (0..6).map(|days| (today - days.days()).to_string()).collect();
+    let rows: Vec<Value> = (0..5).map(|n| movement(n, &days[n + 1], "5.50", "EUR")).collect();
+    {
+        let _bank = bank(&euros, balance("72.50", "EUR"), transactions(&rows));
+        app.job(euro_job).await.assert_succeeded();
+    }
+    let halfway = status(&app, &user).await;
+    assert_eq!(halfway["state"], "running");
+    assert_eq!(halfway["banks"][0]["state"], "done");
+    assert_eq!(halfway["banks"][1]["state"], "waiting");
+
+    {
+        let _bank = bank(
+            &yens,
+            balance("1500", "JPY"),
+            transactions(&[movement(9, &days[0], "300", "JPY")]),
+        );
+        app.job(yen_job).await.assert_succeeded();
+    }
+    let finished = status(&app, &user).await;
+
+    assert_eq!(finished["state"], "finished");
+    assert!(finished["finished_at"].is_string());
+    let [alpha, beta] = finished["banks"].as_array().expect("banks").as_slice() else {
+        panic!("two banks");
+    };
+    assert_eq!(alpha["new_transactions"], 5);
+    assert_eq!(alpha["accounts"][0]["balance_before"], 10_000);
+    assert_eq!(alpha["accounts"][0]["balance_after"], 7_250);
+    assert_eq!(beta["accounts"][0]["balance_before"], Value::Null, "it had none");
+    assert_eq!(beta["accounts"][0]["balance_after"], 1500, "yens have no cents");
+
+    let new = &finished["transactions"];
+    assert_eq!(new["count"], 6);
+    let newest = new["newest"].as_array().expect("transactions");
+    let dates: Vec<_> = newest
+        .iter()
+        .map(|row| row["date"].as_str().unwrap_or_default())
+        .collect();
+    assert_eq!(dates, days[..4]);
+    let first = newest[0].as_object().expect("a transaction");
+    assert_eq!(
+        (
+            &first["account_id"],
+            &first["description"],
+            &first["amount"],
+            &first["currency"]
+        ),
+        (&json!(yen_account.id), &json!("Shop 9"), &json!(-300), &json!("JPY"))
+    );
+    let url = new["url"].as_str().expect("a link");
+    assert!(
+        url.contains(&format!("date_from={}&date_to={}", days[5], days[0])),
+        "{url}"
+    );
+    assert!(url.contains(&euro_account.id.to_string()) && url.contains(&yen_account.id.to_string()));
+    app.get(url).acting_as(&user).await.assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn every_outcome_ends_the_bank_in_the_round(app: Application) -> laravel::Result<()> {
+    let day = laravel::now().date().to_string();
+    let quiet = || transactions(&[]);
+    for (case, balances, movements, state, after) in [
+        ("nothing new", balance("10", "EUR"), quiet(), "done", json!(1_000)),
+        (
+            "an allowance spent",
+            balance("12", "EUR"),
+            refusal(429),
+            "no_answer",
+            Value::Null,
+        ),
+        (
+            "a failure",
+            balance("12", "EUR"),
+            refusal(400),
+            "no_answer",
+            Value::Null,
+        ),
+        ("an outage", refusal(503), refusal(503), "no_answer", Value::Null),
+        ("nothing served", refusal(400), quiet(), "no_answer", Value::Null),
+        (
+            "no balance served",
+            refusal(400),
+            transactions(&[movement(1, &day, "1", "EUR")]),
+            "done",
+            Value::Null,
+        ),
+    ] {
+        let user = user().await?;
+        let (connection, account) = connection(&user, "Bank", "EUR").await?;
+        with_balance(&account, 1_000).await?;
+        let queue = queue::fake();
+        round(&app, &user).await;
+        let job = queued(&queue, 1).await.remove(0);
+        let _bank = bank(&connection, balances, movements);
+
+        app.job(job).await.assert_succeeded();
+
+        let finished = status(&app, &user).await;
+        assert_eq!(finished["state"], "finished", "{case}");
+        assert_eq!(finished["banks"][0]["state"], state, "{case}");
+        assert_eq!(finished["banks"][0]["accounts"][0]["balance_after"], after, "{case}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn a_bank_that_was_not_asked_or_wants_its_user_ends_too(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let user = user().await?;
+    let (mut lapsed, _) = connection(&user, "Lapsed", "EUR").await?;
+    update!(lapsed {
+        valid_until: Some(laravel::now().timestamp() - 1.hours())
+    })
+    .await?;
+    let (killed, _) = connection(&user, "Killed", "EUR").await?;
+    let (mut removed, _) = connection(&user, "Removed", "EUR").await?;
+    let (busy, _) = connection(&user, "Busy", "EUR").await?;
+    SyncBankingConnectionJob::queue_for(&busy, BankingSyncTrigger::Scheduled).await?;
+
+    let running = round(&app, &user).await;
+    assert_eq!(running["banks"].as_array().map(Vec::len), Some(4));
+    for job in queued(&queue, 4).await {
+        if job.banking_connection.id == lapsed.id {
+            app.job(job).await.assert_succeeded();
+        } else if job.banking_connection.id == killed.id {
+            job.died(&laravel::Error::msg("the worker was killed"), 2).await?;
+        }
+    }
+    update!(removed {
+        deleted_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+
+    let finished = status(&app, &user).await;
+    assert_eq!(finished["state"], "finished");
+    let states: Vec<_> = finished["banks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|bank| (bank["name"].as_str(), bank["state"].as_str()))
+        .collect();
+    assert_eq!(
+        states,
+        [
+            (Some("Busy"), Some("no_answer")),
+            (Some("Killed"), Some("no_answer")),
+            (Some("Lapsed"), Some("needs_user")),
+        ]
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn a_round_does_not_wait_past_its_deadline(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let user = user().await?;
+    connection(&user, "Bank", "EUR").await?;
+    assert_eq!(round(&app, &user).await["state"], "running");
+
+    app.travel(121.seconds());
+
+    let finished = status(&app, &user).await;
+    assert_eq!(finished["state"], "finished");
+    assert_eq!(finished["banks"][0]["state"], "no_answer");
+
+    // One that never got as far as knowing its banks.
+    let other = self::user().await?;
+    app_open_sync::claim(&other).await?.expect("a round");
+    assert_eq!(status(&app, &other).await["state"], "starting");
+    app.travel(121.seconds());
+    assert_eq!(status(&app, &other).await["state"], "none");
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn banks_that_finish_at_once_do_not_overwrite_each_other(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let user = user().await?;
+    let mut connections = Vec::new();
+    for n in 0..8 {
+        connections.push(connection(&user, &format!("Bank {n}"), "EUR").await?.0);
+    }
+    round(&app, &user).await;
+
+    task::map(connections, 8, async |connection| {
+        app_open_sync::record(&connection, Answer::Everything).await;
+
+        Ok::<(), laravel::Error>(())
+    })
+    .await?;
+
+    let finished = status(&app, &user).await;
+    assert_eq!(finished["state"], "finished");
+    let banks = finished["banks"].as_array().expect("banks");
+    assert_eq!(banks.len(), 8);
+    assert!(banks.iter().all(|bank| bank["state"] == "done"));
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn a_scheduled_sync_leaves_the_round_alone(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let user = user().await?;
+    let (connection, _) = connection(&user, "Bank", "EUR").await?;
+    round(&app, &user).await;
+    let _bank = bank(&connection, balance("10", "EUR"), transactions(&[]));
+
+    app.job(SyncBankingConnectionJob {
+        banking_connection: connection,
+        full_sync: false,
+        trigger: BankingSyncTrigger::Scheduled,
+        psu_headers: None,
+    })
+    .await
+    .assert_succeeded();
+
+    assert_eq!(status(&app, &user).await["banks"][0]["state"], "waiting");
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn a_round_is_only_its_users_even_in_a_shared_space(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let (owner, partner) = (user().await?, user().await?);
+    let shared = Space::factory().create().await?;
+    for member in [&owner, &partner] {
+        shared.add_member(member, "member").await?;
+    }
+    let (mut mine, mut account) = connection(&owner, "Mine", "EUR").await?;
+    let (mut theirs, mut their_account) = connection(&partner, "Theirs", "EUR").await?;
+    for (connection, account) in [(&mut mine, &mut account), (&mut theirs, &mut their_account)] {
+        update!(connection {
+            space_id: Some(shared.id)
+        })
+        .await?;
+        update!(account {
+            space_id: Some(shared.id)
+        })
+        .await?;
+    }
+
+    let of_owner = round(&app, &owner).await;
+    let of_partner = round(&app, &partner).await;
+    app_open_sync::record(&mine, Answer::Everything).await;
+
+    let ids = |status: &Value| -> Vec<Uuid> {
+        let banks = status["banks"].as_array().into_iter().flatten();
+        banks.filter_map(|bank| bank["id"].as_str()?.parse().ok()).collect()
+    };
+    assert_eq!(ids(&of_owner), [mine.id]);
+    assert_eq!(ids(&of_partner), [theirs.id]);
+    assert_eq!(status(&app, &owner).await["state"], "finished");
+    assert_eq!(status(&app, &partner).await["state"], "running");
+    assert_eq!(status(&app, &user().await?).await["banks"], json!([]));
+    app.get(STATUS)
+        .header("accept", "application/json")
+        .await
+        .assert_status(401);
+
+    Ok(())
+}
+
+#[laravel::test(app = with_enable_banking)]
+async fn a_round_that_can_not_be_recorded_does_not_fail_the_sync(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let user = user().await?;
+    let (connection, _) = connection(&user, "Bank", "EUR").await?;
+    round(&app, &user).await;
+    let job = queued(&queue, 1).await.remove(0);
+    let _bank = bank(&connection, balance("10", "EUR"), transactions(&[]));
+    support::fail_queries(|sql| sql.contains("AS latest ON"));
+
+    app.job(job).await.assert_succeeded();
+
+    let connection = BankingConnection::query()
+        .filter(BankingConnection::id.eq(connection.id))
+        .first_or_fail()
+        .await?;
+    assert!(connection.last_synced_at > Some(laravel::now().timestamp() - 1.minutes()));
+
+    Ok(())
+}

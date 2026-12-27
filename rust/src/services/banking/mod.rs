@@ -2,6 +2,7 @@
 //! failures they classify (`App\Exceptions\Banking`).
 
 pub mod account_name;
+pub mod app_open_sync;
 pub mod balance_sync;
 pub mod bank_logo;
 pub mod binance;
