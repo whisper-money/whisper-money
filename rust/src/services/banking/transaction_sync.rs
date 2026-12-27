@@ -323,14 +323,17 @@ fn description(data: &Value) -> laravel::Result<String> {
 
 /// The booking date, else the transaction's, else its value date, else today: as the bank wrote it.
 fn booking_date(data: &Value) -> laravel::Result<String> {
-    let date = [&data["booking_date"], &data["transaction_date"], &data["value_date"]]
-        .into_iter()
-        .find(|value| !value.is_null());
-
-    match date {
+    match stated_date(data) {
         Some(date) => Ok(string(date)?),
         None => Ok(laravel::now().date().to_string()),
     }
+}
+
+/// The date the bank gave the transaction, if it gave one: the booking date before the others.
+pub fn stated_date(data: &Value) -> Option<&Value> {
+    [&data["booking_date"], &data["transaction_date"], &data["value_date"]]
+        .into_iter()
+        .find(|value| !value.is_null())
 }
 
 /// The day a date the bank wrote falls on, as Carbon parses it for the `date` cast.

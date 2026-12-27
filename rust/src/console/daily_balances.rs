@@ -18,7 +18,7 @@ use crate::enums::{BankingProvider, TransactionSource};
 use crate::models::AccountBalance;
 use crate::services::banking::closing_balance::{Movement, ProvenDay, proven_closings};
 use crate::services::banking::transaction_settlement::is_unsettled;
-use crate::services::banking::transaction_sync::movement;
+use crate::services::banking::transaction_sync::{movement, stated_date};
 use crate::support::money;
 
 /// Repair the daily balances the Enable Banking sync stored wrong, a dry run unless --apply is given
@@ -36,14 +36,15 @@ pub async fn repair_daily_balances(
     if accounts.is_empty() {
         php_output::warn(
             console,
-            "No account to check: it must come from Enable Banking, not be linked or deleted, and have transactions with a balance.",
+            "No account to check: it must be connected through Enable Banking, not linked, and have transactions with a balance.",
         );
         return Ok(u8::from(account.is_some()));
     }
 
     let today = laravel::now().date();
     let mut banks: IndexMap<(String, String), Tally> = IndexMap::new();
-    let (mut to_fix, mut fixed) = (0, 0);
+    let mut to_repair: Vec<(&SyncedAccount, Tally)> = Vec::new();
+    let mut fixes: Vec<Fix> = Vec::new();
     for synced in &accounts {
         let days = checked_days(synced, today).await?;
         if account.is_some() {
@@ -53,29 +54,43 @@ pub async fn repair_daily_balances(
             .entry((synced.bank.clone(), synced.currency_code.clone()))
             .or_default()
             .add(&days);
-        for day in &days {
-            if let Some((stored, closing)) = day.fix() {
-                to_fix += 1;
-                if apply && fix(stored, closing).await? {
-                    fixed += 1;
-                }
-            }
+        let fixes_before = fixes.len();
+        fixes.extend(days.iter().filter_map(CheckedDay::fix));
+        if fixes.len() > fixes_before {
+            let mut tally = Tally::default();
+            tally.add(&days);
+            to_repair.push((synced, tally));
         }
     }
 
     print_banks(console, &banks);
-    if apply {
-        php_output::info(console, &format!("Fixed {fixed} of {to_fix} day(s)."));
-        if fixed < to_fix {
-            php_output::warn(
-                console,
-                &format!("{} changed while this ran and were left as they are.", to_fix - fixed),
-            );
-        }
-    } else {
+    if account.is_none() && !to_repair.is_empty() {
+        print_accounts(console, &to_repair);
+    }
+    if !apply {
         php_output::info(
             console,
-            &format!("Dry run: nothing was written. {to_fix} day(s) to fix with --apply."),
+            &format!(
+                "Dry run: nothing was written. {} day(s) to fix with --apply.",
+                fixes.len()
+            ),
+        );
+        return Ok(0);
+    }
+
+    // Written after the report, so a run cut short still shows what it was about to change.
+    let mut fixed = 0;
+    for fix in &fixes {
+        fixed += usize::from(fix.write().await?);
+    }
+    php_output::info(console, &format!("Fixed {fixed} of {} day(s).", fixes.len()));
+    if fixed < fixes.len() {
+        php_output::warn(
+            console,
+            &format!(
+                "{} changed while this ran and were left as they are.",
+                fixes.len() - fixed
+            ),
         );
     }
 
@@ -87,26 +102,25 @@ pub async fn repair_daily_balances(
 struct SyncedAccount {
     id: Uuid,
     currency_code: String,
-    /// Whether the bank still syncs it. Once it doesn't, the user's own transactions move its
-    /// balances, the derived ones included.
-    connected: bool,
     bank: String,
 }
 
 /// The accounts to check, or only the one asked for: those with an Enable Banking transaction the
-/// bank gave a balance after, disconnected since or not. A linked account stores no daily balances.
+/// bank gave a balance after. A linked account stores no daily balances. A disconnected one is the
+/// user's: deleting its last transaction of a day moves the balance to the one before it, which
+/// looks just like the sync's mistake.
 async fn accounts(only: Option<Uuid>) -> laravel::Result<Vec<SyncedAccount>> {
     let (provider, source) = (BankingProvider::EnableBanking, TransactionSource::EnableBanking);
 
     db::query!(
-        "SELECT accounts.id, accounts.currency_code, accounts.banking_connection_id IS NOT NULL AS connected,
-                COALESCE(banks.name, banking_connections.aspsp_name, 'Unknown bank') AS bank
+        "SELECT accounts.id, accounts.currency_code,
+                COALESCE(banks.name, banking_connections.aspsp_name) AS bank
            FROM accounts
            LEFT JOIN banks ON banks.id = accounts.bank_id
-           LEFT JOIN banking_connections ON banking_connections.id = accounts.banking_connection_id
+           JOIN banking_connections ON banking_connections.id = accounts.banking_connection_id
           WHERE accounts.deleted_at IS NULL AND accounts.linked_at IS NULL
             AND ({only} IS NULL OR accounts.id = {only})
-            AND (banking_connections.id IS NULL OR banking_connections.provider = {provider})
+            AND banking_connections.provider = {provider}
             AND EXISTS (SELECT 1 FROM transactions
                          WHERE transactions.account_id = accounts.id AND transactions.source = {source}
                            AND JSON_TYPE(JSON_EXTRACT(raw_data, '$.balance_after_transaction.amount')) <> 'NULL')
@@ -132,14 +146,24 @@ enum Verdict {
 }
 
 impl Verdict {
+    /// Every verdict, in the order the report counts them.
+    const ALL: [Self; 6] = [
+        Self::Right,
+        Self::FixStated,
+        Self::FixDerived,
+        Self::LeftAlone,
+        Self::Missing,
+        Self::NotProvable,
+    ];
+
     const fn label(self) -> &'static str {
         match self {
-            Self::Right => "already right",
-            Self::FixStated => "to fix",
-            Self::FixDerived => "to fix (derived)",
-            Self::LeftAlone => "different, left alone",
-            Self::Missing => "no balance stored",
-            Self::NotProvable => "not provable",
+            Self::Right => "Already right",
+            Self::FixStated => "To fix",
+            Self::FixDerived => "To fix (derived)",
+            Self::LeftAlone => "Different, left alone",
+            Self::Missing => "No balance stored",
+            Self::NotProvable => "Not provable",
         }
     }
 }
@@ -152,15 +176,13 @@ struct CheckedDay {
 }
 
 impl CheckedDay {
-    fn new(proven: &ProvenDay, stored: Option<StoredBalance>, connected: bool) -> Self {
+    fn new(proven: &ProvenDay, stored: Option<StoredBalance>) -> Self {
         let verdict = match (proven.closing, &stored) {
             (None, _) => Verdict::NotProvable,
             (Some(_), None) => Verdict::Missing,
             (Some(closing), Some(stored)) if stored.balance == closing => Verdict::Right,
-            (Some(_), Some(stored)) if stored.derived && connected => Verdict::FixDerived,
-            (Some(_), Some(stored)) if !stored.derived && proven.balances_after.contains(&stored.balance) => {
-                Verdict::FixStated
-            }
+            (Some(_), Some(stored)) if stored.derived => Verdict::FixDerived,
+            (Some(_), Some(stored)) if proven.balances_after.contains(&stored.balance) => Verdict::FixStated,
             (Some(_), Some(_)) => Verdict::LeftAlone,
         };
 
@@ -172,11 +194,41 @@ impl CheckedDay {
         }
     }
 
-    /// The balance to replace and the closing balance to replace it with.
-    fn fix(&self) -> Option<(&StoredBalance, i64)> {
-        matches!(self.verdict, Verdict::FixStated | Verdict::FixDerived)
-            .then(|| self.stored.as_ref().zip(self.closing))
-            .flatten()
+    fn fix(&self) -> Option<Fix> {
+        if !matches!(self.verdict, Verdict::FixStated | Verdict::FixDerived) {
+            return None;
+        }
+
+        Some(Fix {
+            stored: self.stored?,
+            closing: self.closing?,
+        })
+    }
+}
+
+/// A balance to replace, as it was read, and the closing balance to replace it with.
+struct Fix {
+    stored: StoredBalance,
+    closing: i64,
+}
+
+impl Fix {
+    fn difference(&self) -> u64 {
+        self.stored.balance.abs_diff(self.closing)
+    }
+
+    /// Stores the closing balance as the bank's word, unless the row changed since it was read.
+    async fn write(&self) -> laravel::Result<bool> {
+        let unchanged = AccountBalance::id.eq(self.stored.id)
+            & AccountBalance::balance.eq(self.stored.balance)
+            & AccountBalance::derived.eq(self.stored.derived);
+        let updated = update!(AccountBalance::query().filter(unchanged) {
+            balance: self.closing,
+            derived: false,
+        })
+        .await?;
+
+        Ok(updated > 0)
     }
 }
 
@@ -188,7 +240,7 @@ async fn checked_days(account: &SyncedAccount, today: Date) -> laravel::Result<V
     Ok(proven
         .iter()
         .filter(|proven| proven.day < today && !proven.balances_after.is_empty())
-        .map(|proven| CheckedDay::new(proven, stored.remove(&proven.day), account.connected))
+        .map(|proven| CheckedDay::new(proven, stored.remove(&proven.day)))
         .collect())
 }
 
@@ -204,9 +256,7 @@ impl StoredPayload {
     /// The movement as the bank sent it. One whose payload doesn't tell all of it (no payload, no
     /// readable date, not settled yet) has no balance, so its day proves nothing.
     fn movement(&self, currency: &str) -> Movement {
-        let has_date = ["booking_date", "transaction_date", "value_date"]
-            .iter()
-            .any(|date| !self.payload[date].is_null());
+        let has_date = stated_date(&self.payload).is_some();
         match movement(&self.payload, currency) {
             Ok(movement) if has_date && !is_unsettled(&self.payload) => movement,
             Ok(movement) if has_date => Movement {
@@ -223,7 +273,8 @@ impl StoredPayload {
 }
 
 /// Every transaction the bank sent for the account, deleted ones too: its balance counted them. A
-/// split's parts carry no payload; the original, deleted by the split, does.
+/// split's parts carry no payload; the original, deleted by the split, does. Each payload is cut down to what
+/// [`movement`], [`stated_date`] and [`is_unsettled`] read.
 async fn movements(account: &SyncedAccount) -> laravel::Result<Vec<Movement>> {
     let (account_id, source) = (account.id, TransactionSource::EnableBanking);
     let payloads: Vec<StoredPayload> = db::query!(
@@ -249,7 +300,7 @@ async fn movements(account: &SyncedAccount) -> laravel::Result<Vec<Movement>> {
         .collect())
 }
 
-#[derive(FromRow)]
+#[derive(Clone, Copy, FromRow)]
 struct StoredBalance {
     id: Uuid,
     balance_date: Date,
@@ -270,21 +321,7 @@ async fn stored_balances(account_id: Uuid) -> laravel::Result<HashMap<Date, Stor
         .collect())
 }
 
-/// Stores the closing balance as the bank's word, unless the row changed since it was read.
-async fn fix(stored: &StoredBalance, closing: i64) -> laravel::Result<bool> {
-    let unchanged = AccountBalance::id.eq(stored.id)
-        & AccountBalance::balance.eq(stored.balance)
-        & AccountBalance::derived.eq(stored.derived);
-    let updated = update!(AccountBalance::query().filter(unchanged) {
-        balance: closing,
-        derived: false,
-    })
-    .await?;
-
-    Ok(updated > 0)
-}
-
-/// A bank's days in one currency, whose amounts can be added up.
+/// Checked days in one currency, whose amounts can be added up.
 #[derive(Default)]
 struct Tally {
     accounts: usize,
@@ -301,10 +338,9 @@ impl Tally {
         self.days += days.len();
         for day in days {
             *self.verdicts.entry(day.verdict).or_default() += 1;
-            if let Some((stored, closing)) = day.fix() {
-                let difference = stored.balance.abs_diff(closing);
-                self.total_difference += u128::from(difference);
-                self.largest_difference = self.largest_difference.max(difference);
+            if let Some(fix) = day.fix() {
+                self.total_difference += u128::from(fix.difference());
+                self.largest_difference = self.largest_difference.max(fix.difference());
             }
         }
     }
@@ -313,9 +349,13 @@ impl Tally {
         self.verdicts.get(&verdict).copied().unwrap_or_default()
     }
 
+    fn to_fix(&self) -> usize {
+        self.count(Verdict::FixStated) + self.count(Verdict::FixDerived)
+    }
+
     /// The average and the largest difference of the balances to fix, if there are any.
     fn differences(&self, currency: &str) -> [String; 2] {
-        let to_fix = self.count(Verdict::FixStated) + self.count(Verdict::FixDerived);
+        let to_fix = self.to_fix();
         if to_fix == 0 {
             return ["-".to_owned(), "-".to_owned()];
         }
@@ -336,38 +376,37 @@ fn print_banks(console: &mut Console, banks: &IndexMap<(String, String), Tally>)
                 tally.accounts.to_string(),
                 tally.days.to_string(),
             ];
-            row.extend(
-                [
-                    Verdict::Right,
-                    Verdict::FixStated,
-                    Verdict::FixDerived,
-                    Verdict::LeftAlone,
-                    Verdict::Missing,
-                    Verdict::NotProvable,
-                ]
-                .map(|verdict| tally.count(verdict).to_string()),
-            );
+            row.extend(Verdict::ALL.map(|verdict| tally.count(verdict).to_string()));
             row.extend(tally.differences(currency));
             row
         })
         .collect();
 
+    let mut headers = vec!["Bank", "Currency", "Accounts", "Days checked"];
+    headers.extend(Verdict::ALL.map(Verdict::label));
+    headers.extend(["Average difference", "Largest difference"]);
+
+    php_output::table(console, headers, &rows);
+}
+
+/// The accounts with days to fix, to look into one with `--account`.
+fn print_accounts(console: &mut Console, accounts: &[(&SyncedAccount, Tally)]) {
+    let rows: Vec<[String; 4]> = accounts
+        .iter()
+        .map(|(account, tally)| {
+            let [_, largest] = tally.differences(&account.currency_code);
+            [
+                account.id.to_string(),
+                account.bank.clone(),
+                tally.to_fix().to_string(),
+                largest,
+            ]
+        })
+        .collect();
+
     php_output::table(
         console,
-        [
-            "Bank",
-            "Currency",
-            "Accounts",
-            "Days checked",
-            "Already right",
-            "To fix",
-            "To fix (derived)",
-            "Different, left alone",
-            "No balance stored",
-            "Not provable",
-            "Average difference",
-            "Largest difference",
-        ],
+        ["Account to fix", "Bank", "Days to fix", "Largest difference"],
         &rows,
     );
 }
