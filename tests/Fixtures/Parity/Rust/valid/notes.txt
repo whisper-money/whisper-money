@@ -1,1 +1,0 @@
-// @parity route:GET /not-scanned

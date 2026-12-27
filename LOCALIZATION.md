@@ -1,5 +1,7 @@
 # Frontend Localization Guide
 
+> Written for the PHP app, which v1.0.1 removed: the paths and commands below are PHP's. The Rust backend in `rust/` ports the same pieces; check it before following a step literally.
+
 This document describes the localization system for the Whisper Money React frontend and the automated tools available.
 
 ## Overview

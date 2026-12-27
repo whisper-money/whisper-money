@@ -255,29 +255,6 @@ fn encode(message: &Value) -> String {
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_instructions_are_the_ones_php_gives() {
-        let php = include_str!("../../../app/Mcp/Servers/WhisperMoneyServer.php");
-        let heredoc = php
-            .split_once("#[Instructions(<<<'MARKDOWN'\n")
-            .and_then(|(_, rest)| rest.split_once("\nMARKDOWN"))
-            .map(|(heredoc, _)| heredoc);
-
-        assert_eq!(heredoc, Some(INSTRUCTIONS.trim_end()));
-    }
-
-    #[test]
-    fn each_tool_is_described_as_in_php() {
-        for tool in tools::ALL {
-            let class = tool.title().replace(' ', "");
-            let path = format!("{}/../app/Mcp/Tools/{class}.php", env!("CARGO_MANIFEST_DIR"));
-            let php = std::fs::read_to_string(&path).expect(&path);
-            let description = format!("#[Description('{}')]", tool.description.replace('\'', "\\'"));
-
-            assert!(php.contains(&description), "{}", tool.name);
-        }
-    }
-
     /// The two figures are constants in `welcome.tsx`: only this keeps them honest as tools change.
     /// A tool behind a feature flag is not public, so the page does not count it yet.
     #[test]

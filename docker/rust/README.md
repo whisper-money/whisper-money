@@ -12,7 +12,9 @@ docker build -f Dockerfile.rust -t whisper-money-rust .
 ```
 
 `--build-arg CARGO_BUILD_JOBS=6` compiles fewer crates at once on a machine short of memory. The
-Sentry arguments and the `sentry_auth_token` secret are the ones of `Dockerfile.production`.
+Sentry build arguments are `SENTRY_RELEASE` (the release the source maps are uploaded under) and
+`SENTRY_UPLOAD_REQUIRED=true` (fail when they can't be), with the `sentry_auth_token` secret
+(`--secret id=sentry_auth_token,env=SENTRY_AUTH_TOKEN`); without the secret no map is uploaded.
 
 Vite writes the frontend's settings into the bundle while the image builds, so they are build
 arguments, not the container's variables: `VITE_APP_NAME` (the tab title; `Whisper Money` unless

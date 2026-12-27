@@ -1,5 +1,7 @@
 # Adding a banking sync provider
 
+> Written for the PHP app, which v1.0.1 removed: the paths and commands below are PHP's. The Rust backend in `rust/` ports the same pieces; check it before following a step literally.
+
 This guide explains how to add a new banking/financial provider to the sync
 pipeline. Follow it top to bottom — each step is self-contained and the example
 (`Acme`) can be copy-pasted and renamed.

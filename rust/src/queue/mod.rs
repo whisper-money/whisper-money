@@ -5,7 +5,7 @@
 pub mod middleware;
 pub mod php_database;
 
-/// The queues of `docker/supervisor/supervisord.conf`, each read by its own worker. A job that
+/// The queues of `docker/rust/supervisord.conf`, each read by its own worker. A job that
 /// doesn't name one joins [`DEFAULT`].
 pub const DEFAULT: &str = "default";
 /// Budget backfills (`AssignHistoricalTransactionsToBudget::QUEUE`), read before [`DEFAULT`].

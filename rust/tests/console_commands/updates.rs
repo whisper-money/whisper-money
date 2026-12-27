@@ -163,7 +163,7 @@ async fn command_fails_when_view_does_not_exist(app: Application) -> laravel::Re
         .await
         .assert_failed()
         .assert_output_contains("View not found: mail.updates.non-existent-view")
-        .assert_output_contains("Please create the view at: resources/views/mail/updates/non-existent-view.blade.php");
+        .assert_output_contains("Please add the view `non-existent-view` to `VIEWS` in rust/src/mail/updates.rs.");
 
     queue.assert_nothing_pushed();
 

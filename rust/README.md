@@ -1,12 +1,8 @@
 # Whisper Money — Laravel for Rust
 
 The backend of Whisper Money since `v1.0.0`, built with [Laravel for Rust](https://laravel.com/rust/docs/0.x)
-(0.x, beta). It replaced the PHP app, which is still at the repository root until it's removed: same
-MySQL database, same React frontend.
-
-It implements everything the PHP app does but a few one-off and development commands; how production
-moved to it is in [Cutover](#cutover).
-What it implements is tracked with [parity markers](#parity-markers).
+(0.x, beta). It replaced the PHP app, on the same MySQL database and with the same React frontend;
+v1.0.1 removed the PHP app from the repository. How production moved to it is in [Cutover](#cutover).
 
 ## How it fits in the repository
 
@@ -15,17 +11,17 @@ What it implements is tracked with [parity markers](#parity-markers).
 | Cargo package (the workspace root) | `rust/` |
 | Rust toolchain (pinned) | `rust/rust-toolchain.toml` |
 | Inertia root view | `rust/resources/views/app.html` |
-| React pages, Vite config, `public/` | The PHP app's, at the repository root (`APP_BASE_PATH=..`) |
-| Database schema | `rust/database/schema/mysql-schema.sql`, Rust's own copy of the PHP app's dump ([The database schema](#the-database-schema)) |
+| React pages, Vite config, `public/` | At the repository root (`APP_BASE_PATH=..`) |
+| Database schema | `rust/database/schema/mysql-schema.sql` ([The database schema](#the-database-schema)) |
 
 ## Running it locally
 
-You need Rust (rustup installs the pinned toolchain on the first `cargo` command), the MySQL
-database the PHP app uses, and the PHP app's frontend dependencies (`bun install` at the root).
+You need Rust (rustup installs the pinned toolchain on the first `cargo` command), a MySQL
+database, and the frontend's dependencies (`bun install` at the root).
 
 ```sh
 cd rust
-cp .env.example .env     # set DB_PASSWORD and the other DB_* values the PHP app uses
+cp .env.example .env     # set DB_PASSWORD and the other DB_* values
 cargo run -- key:generate
 cargo run                # serves http://127.0.0.1:8000; SERVER_PORT=8765 cargo run for another port
 ```
@@ -36,35 +32,31 @@ Vite, run `bun run build` once and Rust serves `public/build`.
 
 Open <http://127.0.0.1:8000/privacy>.
 
-The database settings are the PHP app's variables: `DB_HOST`, `DB_PORT`, `DB_DATABASE`,
+The database settings are Laravel's variables: `DB_HOST`, `DB_PORT`, `DB_DATABASE`,
 `DB_USERNAME` and `DB_PASSWORD`, and `DB_CONNECTION`, which can only be `mysql` (or unset): Rust
-refuses to start on another, where PHP would switch to it. `DATABASE_URL` (such as `mysql://root:secret@127.0.0.1/whisper_money`)
+refuses to start on another. `DATABASE_URL` (such as `mysql://root:secret@127.0.0.1/whisper_money`)
 replaces them when set. `.env.example` keeps sessions in the `cookie` driver, the cache in memory
-and the queue `sync`; production runs the queue and cache on the PHP app's tables
+and the queue `sync`; production runs the queue and cache on the database
 (`QUEUE_CONNECTION=database`, `CACHE_STORE=database`: [Queue and scheduler](#queue-and-scheduler)).
 
-### Building the frontend without PHP
+### Building the frontend
 
-The pages import their URLs from `resources/js/{actions,routes,wayfinder}`, which Vite has
-`wayfinder:generate` write before each build. That is the PHP app's command unless
-`WAYFINDER_COMMAND` names Rust's, which needs no PHP and no database:
+The pages import their URLs from `resources/js/{actions,routes,wayfinder}`, which Vite has this
+app's `wayfinder:generate` write before each build, and again when the list of routes changes
+(`bun run wayfinder` at the root: it compiles and runs the app, with `APP_BASE_PATH=.` and
+`LOG_CHANNEL=stderr`, the latter for a root `.env` with another channel). It needs no database.
+`WAYFINDER_COMMAND` replaces that command, such as with a binary already built (CI does):
 
 ```sh
-cargo build    # in rust/
-cd ..
 export WAYFINDER_COMMAND="env APP_BASE_PATH=. LOG_CHANNEL=stderr rust/target/debug/whisper-money wayfinder:generate"
-bun run build
 ```
 
-`LOG_CHANNEL` is there for the PHP app's `.env`, which the command reads at the root when there is
-one: Rust refuses its `stack`.
-
-It writes the files PHP writes for the app's routes, byte for byte but for the `@see` comments. The
-pages know each route by the name and controller PHP gives it, which Rust's routes don't have, so
-`resources/wayfinder/routes.txt` lists them. After changing the PHP app's routes, the models bound to
-them or the Wayfinder package, run `php rust/scripts/wayfinder-routes.php`, which rewrites the list and
-the hashes `tests/wayfinder.rs` checks; the `parity-schema` job fails when they are out of date. The list
-is compiled in: rebuild after changing it.
+The files are the ones PHP's Wayfinder wrote, byte for byte but for the `@see` comments. The
+pages know each route by the name and controller PHP gave it, which Rust's routes don't have, so
+`resources/wayfinder/routes.txt` lists them: add a line for each new route a page links to (the
+header of `src/services/wayfinder/routes.rs` has the format), and rewrite the hashes
+`tests/wayfinder.rs` checks with `UPDATE_WAYFINDER_FIXTURE=1 cargo test --features test-hooks --test
+console wayfinder::`. The list is compiled in: rebuild after changing it.
 
 The command fails when Rust lacks a route of the list, unless `NOT_IN_THE_TABLE`
 (`src/services/wayfinder/routes.rs`) excuses it.
@@ -337,7 +329,7 @@ the other without a migration:
   such option, so a ported job declares `#[job(tries = …)]`, and a queued listener
   `#[listener(queued, tries = …)]`, with `queue::worker_tries` of its queue
   (`emails` 5, `cards` 1, the others 3): a job that declares none gets one attempt. The default
-  `timeout` (60 seconds) and backoff (none) are PHP's worker defaults too. `tests/queue.rs` checks both against `docker/supervisor/supervisord.conf`.
+  `timeout` (60 seconds) and backoff (none) are PHP's worker defaults too. `tests/queue.rs` checks that a worker of `docker/rust/supervisord.conf` reads each queue.
 - **Mail** (`src/mail/`, `src/config/mail.rs`). The default mailer is `guarded`: it drops suppressed
   recipients (`DropSuppressedRecipients`) and the names too long for SES
   (`DropOverlongRecipientNames`), waits for the `emails` limiter (10 a second) and hands the message to
@@ -348,8 +340,7 @@ the other without a migration:
 
 ### Running the workers and the scheduler
 
-The binary runs the same workers as `docker/supervisor/supervisord.conf` (`docker/rust/supervisord.conf`
-in the image, [The production image](../docker/rust/README.md)), with `QUEUE_CONNECTION=database` and `CACHE_STORE=database`:
+The binary runs the workers of `docker/rust/supervisord.conf` (in the image, [The production image](../docker/rust/README.md)), with `QUEUE_CONNECTION=database` and `CACHE_STORE=database`:
 
 ```sh
 whisper-money queue:work database --queue=emails --sleep=1 --max-time=3600
@@ -650,41 +641,6 @@ Users sign in again. OAuth tokens, two-factor and passwords go on working.
 Once the PHP containers are gone and rolling back is ruled out, let Rust own the schema
 ([The database schema](#the-database-schema)).
 
-## Parity markers
-
-`parity/inventory.json` (generated by `php artisan parity:inventory` at the repository root) lists
-everything the PHP app does that Rust must do too, one item per route, Inertia page, job, command…
-Its `rust_status` and `rust_ref` come from `// @parity` line comments in `rust/src`: every run
-recomputes them from the markers, so never edit them in the JSON.
-
-Put one marker per item directly above the code that implements it:
-
-```rust
-// @parity route:GET /accounts/{account}
-// @parity inertia:accounts/show partial
-pub async fn show(/* … */) -> Page {
-```
-
-- `// @parity <id>` claims the item is **done**; `// @parity <id> partial` that it is only in part.
-  Say what is missing in a comment above a `partial` marker. The status is lowercase.
-  (`///` and `//!` comments work too, but a plain `//` keeps the marker out of the docs.)
-- `<id>` is the item's `id` in `parity/inventory.json`, copied as is (`route:GET /up`,
-  `job:App\Jobs\SyncBankingConnectionJob`, `mcp:tool:list_labels`, `command:achievements:sweep`).
-- Only comments may separate a marker from its code (more markers, doc comments): a blank line or a
-  closing brace after a marker is an error. `rust_ref` is the file of that code, without a line, so
-  two branches that touch one file don't leave each other's inventory out of date: search the file for
-  the id. Markers only count in `rust/src`, never on test code.
-- Items with no marker are `missing`. When several markers claim one item, `done` wins over
-  `partial`, and an item marked `done` that has any other marker is reported as a warning: once
-  the work is done, remove the stale markers. Several `partial` markers are fine.
-- `parity:inventory` fails, writing nothing, when a marker is malformed or names an id the
-  inventory doesn't have (a typo, or a PHP item that was renamed), or when the markers' directory
-  (`rust/src`, or `--rust=<dir>`) doesn't exist. `--check` also fails while the committed
-  `parity/inventory.json` doesn't match the markers.
-
-After adding or changing markers, run `php artisan parity:inventory` and commit
-`parity/inventory.json`. It prints how much of each kind Rust implements (done counts 1, partial 0.5).
-
 ## Tests and checks
 
 ```sh
@@ -696,7 +652,7 @@ cargo test --features test-hooks
 ```
 
 The `redis` session driver's tests (`tests/redis_sessions.rs`) need a Redis at `REDIS_HOST` and
-`REDIS_PORT`, `127.0.0.1:6379` unless set (the repository's `compose.yaml` publishes one on 6380).
+`REDIS_PORT`, `127.0.0.1:6379` unless set.
 Tests read the database settings from `rust/.env.testing`, `rust/.env` or the environment. They
 never write to that database: each test borrows a copy of it (`whisper_money_1`, `whisper_money_2`,
 …) built from Rust's schema dump with the `mysql` client, so the database user needs permission
@@ -704,15 +660,15 @@ to create databases and the `mysql` client must be installed.
 
 The files of `tests/` are modules of a few test binaries, the suites of `tests/suites/`, because each
 binary links the whole app. A new file needs its `#[path]` and `mod` lines in one of them, or its tests
-never run: `tests/Unit/Parity/RustTestModulesTest.php` fails until it has them. Shared helpers are
+never run. Shared helpers are
 `crate::support`. Test data is seeded from a test's full name, so moving a file to another suite
 changes the random values its factories draw.
 
-CI runs the same commands, split over `.github/workflows/ci.yml`: when `rust/**` or the workflow
-changes, the `rust` job lints the app with and without the hooks and `rust-shipped-tests` tests it
-without them; `rust-build` compiles it with the hooks once, and `rust-tests` runs those tests from its
-binaries, in 3 shards. Compiled dependencies come from a cache
-that only `.github/workflows/rust-cache.yml` saves, on pushes to `v1.x`.
+CI runs the same commands, split over `.github/workflows/ci.yml`: `static-analysis` lints the app
+with and without the hooks and `rust-shipped-tests` tests it without them; `rust-build` compiles it
+with the hooks once, and `rust-tests` runs those tests from its binaries, in 3 shards. `tests` is
+green when both suites are. Compiled dependencies come from a cache that only
+`.github/workflows/rust-cache.yml` saves, on pushes to `main` and `v1.x`.
 
 ### Faster local builds
 
@@ -745,8 +701,8 @@ There is no need to set a linker: rustc already links with lld, and mold was no 
 
 ### Browser tests (Playwright)
 
-`e2e/` holds the browser tests: Playwright, headless Chromium, against the real server. They need no
-PHP. They need a MySQL that can create databases, the `mysql` client, the built frontend and, once,
+`e2e/` holds the browser tests: Playwright, headless Chromium, against the real server. They need a
+MySQL that can create databases, the `mysql` client, the built frontend and, once,
 `bunx playwright install --only-shell chromium`:
 
 ```sh
@@ -802,19 +758,11 @@ Measured on 2026-12-24 against production: PHP at whisper.money and the Rust bet
 
 Server and HTML ready are the fair columns. Compare "Fully loaded" with care: the beta is built without PostHog and Sentry in the browser, so it makes fewer third-party requests. PHP was also serving all the live traffic during the test, while the beta was idle.
 
-## Comparing its speed with PHP's
-
-`rust/scripts/compare-performance/run.sh` runs both production images on one MySQL with the same seeded
-account, and prints a Markdown report: queries per page, and p50 and p95 under a short load. Its header
-has the commands that build the images. It takes about three minutes, in a Docker network with no way
-out. Run it with nothing else compiling: the p95 is the first figure a busy machine spoils.
-
 ## The database schema
 
 Rust owns its schema the way a Laravel app does after `schema:dump`: a baseline dump,
 `database/schema/mysql-schema.sql` (embedded in the binary by `src/app.rs`), plus Rust migrations
-in `database/migrations` for what comes after it (none yet). It is a copy of the PHP app's dump,
-`../database/schema/mysql-schema.sql`, which stays the reference until the cutover.
+in `database/migrations` for what comes after it (none yet). It is the PHP app's last dump.
 
 **The `migrations` table.** The dump creates the tables, then inserts the PHP app's migration
 names into `migrations`, as the PHP dump does. Rust shares that table with PHP:
@@ -831,292 +779,13 @@ names into `migrations`, as the PHP dump does. Rust shares that table with PHP:
   first: never run `migrate:fresh` (nor `db:wipe`) against a database with data you want to keep.
   `tests/schema.rs` checks that `migrate` on a database the PHP migrations built changes nothing.
 
-**Keeping it in step with PHP.** Until the cutover, a schema change lands as a PHP migration
-first (also one merged from `main` into `v1.x`), the PHP dump is refreshed, and the Rust dump is
-copied from it:
-
-```sh
-cp database/schema/mysql-schema.sql rust/database/schema/mysql-schema.sql
-```
-
-`tests/Unit/Database/MysqlSchemaDumpTest.php` fails while the two files differ (and while the PHP
-dump misses a migration file, with the command that refreshes it), and `parity:schema` measures
-the schemas both apps build from scratch (`php artisan parity:schema`: PHP's dump and migrations
-against Rust's `migrate:fresh`), which the `parity` check holds at its floor.
-
-## Running Pest against Rust
-
-The PHP app's Pest suite is the reference for what the Rust app must do. With
-`PARITY_TARGET=rust` it runs against the Rust server: factories and database assertions still use
-the shared MySQL database, but every HTTP request a test makes (`get`, `post`, `json`, …) goes to
-the Rust server over the network, and its response comes back as the same `TestResponse`. Without
-the variable (`PARITY_TARGET=php`, the default) nothing changes.
-
-```sh
-composer test:rust                                        # Feature and Performance suites
-composer test:rust -- tests/Feature/PublicPagesTest.php   # one file
-composer test:rust -- --parallel                          # one Rust server per worker
-```
-
-Each test process builds the server once (`cargo build --features test-hooks`, here in `rust/`),
-starts `target/debug/whisper-money` on a free port against its own test database, waits for
-`/_test/health` and stops it when the process exits. To use a server you started yourself instead,
-set `PARITY_RUST_URL` (such as `PARITY_RUST_URL=http://127.0.0.1:8000`). That server must read the
-database the tests write, so run the tests with `TESTCONTAINERS=false` against the database in
-`.env`, without `--parallel` (the driver refuses both together), and give the server the PHP app's
-`APP_KEY`. A server the driver starts logs to `parity-rust-server-<port>.log` in the system's
-temporary directory, and stops when its test process exits or dies.
-
-What the driver (`tests/Support/Parity/`) does in rust mode:
-
-- **Which tests run.** Only tests `parity/tests.json` classifies as portable. The others are
-  skipped with the reason, so the run reports pass or fail for portable tests only. A portable
-  test's reasons say what it relies on: `needs-hook:*` is something the driver carries over to Rust
-  (below), `no-hook:*` something it can't (`Storage`, `Process`, `Exceptions` and `Sleep` fakes),
-  so such a test only passes when Rust never reaches it. Regenerate the classification with
-  `php artisan parity:classify` after adding tests.
-- **Database.** The Rust server is another process and can't see a test's transaction, so
-  `RefreshDatabase` gives way to `DatabaseTruncation`: before each test, the tables the previous
-  one filled are truncated.
-- **Requests.** Sent with the test's headers, cookies and body (JSON, form fields or multipart
-  uploads), plus `Sec-Fetch-Site: same-origin` in place of a CSRF token. Redirects aren't
-  followed unless the test asks for it, and the Rust server's URL is rewritten to the PHP app's
-  `APP_URL` in a redirect and in the body, so a URL built with `route()` compares like with like.
-- **Sessions.** Each test starts with an empty cookie jar and a reset server (`/_test/reset`).
-  `actingAs()` and `be()` call `/_test/login-as` and keep the session cookie it
-  sets; only the session guard is supported. `Passport::actingAs()` is too: the driver issues the
-  access token it stands for (its row and a signed JWT) and sends it as the bearer. The server runs with the PHP app's `APP_KEY`, so the
-  driver opens the session cookie after each response and copies it into the PHP session store:
-  `assertSessionHas()` and `assertSessionHasErrors()` read what Rust stored. What a test puts in
-  the PHP session itself (`withSession()`, `session([...])`, `session()->forget()`) goes to Rust's
-  before its next HTTP request (`/_test/session`; not before a browser's), and Rust's replaces it
-  after. `actingAs()` also logs in in process, so the test's own
-  `auth()->user()` keeps working, and after each response the PHP guard follows the user Rust's
-  session holds (`_auth.web`): `assertAuthenticated()` and `assertGuest()` see a login, a sign-up
-  or a logout Rust did.
-- **Inertia.** `assertInertia()` reads the page from the HTML of a full visit or from the JSON of
-  a visit sent with `X-Inertia: true`.
-- **Which passes count.** A test passing against Rust proves parity only when Rust's own code
-  answered it: a test expecting a `404` passes just the same when Rust lacks the route and its
-  fallback answers. So a server built with `test-hooks` names the route that answered each
-  response in an `x-parity-route` header (`GET /privacy`); the fallback, a request no route
-  matches and the `/_test/*` hooks get none. The health check (`/up`, which `/_test/reset` names)
-  answers before any middleware, so the driver counts a `GET` or `HEAD` of it instead. At the end
-  of each test, the driver appends `{"id": "<test ID>", "routes": [...]}` to its process's
-  sidecar, `build/parity/rust-exercised-<process>.jsonl` (`PARITY_RUST_EXERCISED_DIR` moves it),
-  browser tests included. `parity:score` reads the sidecars: a pass with no route there is
-  **vacuous**, reported apart and never counted as passing nor added to the baseline. A test with
-  a dataset writes a line per row and counts only when every row reached a route, as it passes
-  only when every row does. A browser request still in flight when the test ends isn't recorded.
-  Lines append, and a feature run's sidecars must survive the browser run that follows, so the
-  driver never clears them: delete `build/parity/rust-exercised-*.jsonl` before a new run, or old
-  lines vouch for tests that no longer reach Rust.
-
-Before each request, the driver carries over to Rust what the test changed since the previous one
-(`RustTestState`), however it changed it:
-
-- **Clock** (`needs-hook:clock`). `travelTo()`, `travel()`, `freezeTime()`, `Carbon::setTestNow()`:
-  while PHP's time is stopped, Rust's clock stops at the same instant (`/_test/clock`), and runs
-  again after `travelBack()`.
-- **Config** (`needs-hook:config`). The keys `config([...])` or `Config::set()` changed go to
-  `/_test/config`. Rust applies those its code reads (`parity::CONFIG_KEYS`) and ignores the
-  others; the driver keeps the ignored ones (`$this->rustTestState()->ignoredConfigKeys()`), and
-  the server logs them.
-- **Fakes** (`needs-hook:Mail::fake`, `Notification`, `Queue`, `Bus`, `Event`). After the facade's
-  `fake()`, Rust records what it would send instead of sending it (`/_test/fake`), and the facade's
-  assertions read Rust's records (`/_test/captured/*`) by PHP class name: `Mail::assertSent()`,
-  `assertSentTimes()`, `assertNotSent()`, `assertNothingSent()`, `assertQueued()`… for mail;
-  `assertSentTo()`, `assertSentToTimes()`, `assertNotSentTo()`, `assertNothingSent()`,
-  `assertCount()`… for notifications; `assertPushed()`, `assertPushedOn()`, `assertNotPushed()`,
-  `assertNothingPushed()`, `assertCount()` for the queue; `assertDispatched()`,
-  `assertDispatchedTimes()`, `assertNotDispatched()`, `assertNothingDispatched()` for the bus and
-  events. Their callbacks get a `CapturedRecord`, not the PHP object: the Rust type's fields as
-  properties (`$mail->number`), the record's (`to`, `subject`, `queue`) and `hasTo()`, `hasCc()`,
-  `hasBcc()`, `hasSubject()`. A callback with a typed parameter, or one that calls a method of the
-  PHP class, fails. The driver fails rather than risk a false pass in these cases too: an
-  assertion the remote fakes don't implement (chains, batches, `assertListening()`, on-demand
-  notifications) or a method reading the PHP fake's records (`Mail::sent()`, `Queue::pushed()`…);
-  a class Rust can't record (an interface or abstract class: Rust records the concrete class it
-  ports); a notifiable without a mail address, since a notifiable is recognised by it; and any
-  assertion while Rust recorded something of a type no PHP class maps to. Calling `fake()` again
-  starts Rust's records over, as in PHP. `Event::fake([...])` fakes every event in Rust, so no Rust
-  listener runs. Only the facade reaches the remote fake: a fake kept in a variable
-  (`$fake = Bus::fake()`) is still PHP's. PHP code that sends keeps sending to PHP's fake, which
-  the assertions don't read once the test made a request.
-- **Outbound HTTP** (`needs-hook:Http::fake`). The stubs `Http::fake([...])` registered, and
-  `Http::preventStrayRequests()`, program Rust's HTTP client (`/_test/http-stubs`). A status, a
-  body, an array, `Http::response()`, `Http::sequence()` and `Http::failedConnection()` translate;
-  a closure that builds the response from the request can't run in Rust and is left out
-  (`Http::getFacadeRoot()->unsupportedStubs()` lists them). PHP's own fake stays on, and
-  `Http::assertSent()`, `assertNotSent()`, `assertSentCount()`, `assertSentInOrder()` and
-  `assertNothingSent()` read the requests both sides sent (`/_test/http-requests`); Rust's have no
-  response to give a callback.
-
-For the Rust side of this: read a config key a PHP test may change with `parity::config()` and list
-it in `parity::CONFIG_KEYS`; give every mailable, notification, job and event that ports a PHP class
-`impl PortOf` with that class's name, and list it in `src/test_hooks/captured.rs`; send outbound
-HTTP through `laravel::http::client`, never an SDK's own client, so the stubs answer it.
-
-`tests/Feature/Parity/RustHooksTest.php` checks all of it end to end against the Rust server.
-
-### Browser tests
-
-The browser suite (`tests/Browser`, Pest's browser plugin driving a headless Chromium through
-Playwright) runs against Rust the same way:
-
-```sh
-composer test:rust:browser                                       # the whole Browser suite
-composer test:rust:browser -- tests/Browser/PublicPagesTest.php  # one file
-composer test:rust:browser -- --shard=2/5                        # one CI shard
-```
-
-Build the frontend first (`bun run build`): the Rust server serves the PHP app's Vite build from
-`public/build` (it runs with `APP_BASE_PATH=..`), so a stale or missing build shows as broken pages.
-
-In php mode the plugin serves the app from an HTTP server inside the test process. In rust mode
-`tests/Pest.php` swaps that server for `Tests\Support\Parity\Browser\RustHttpServer`
-(`pest()->browser()->httpServer(...)`), a proxy on a free port in the test process that forwards
-every browser request to the test's Rust server, started as for the other suites (or
-`PARITY_RUST_URL`). The browser still navigates the proxy's origin, so `visit('/…')`, `route()` and
-`url()` all lead to Rust:
-
-- **Which tests run.** The same `parity/tests.json` rule: in-process browser tests are skipped.
-- **Login.** `actingAs()` logs in through `/_test/login-as` as for HTTP tests, and the proxy adds
-  the session cookie it set to the browser's requests. Once the browser holds a session of its own
-  (Rust hands it a new cookie on each response) the browser's wins, unless `actingAs()` logged in
-  again since. Each `visit()` opens a fresh browser context, which starts from the test's session:
-  the one `actingAs()` started, or the last Rust handed a page (a login through the form), as in
-  process, where every context shares one session store and guard. A test that logs out in process
-  (`Auth::logout()`) takes the session from the open page too.
-- **URLs.** Redirects and text bodies (HTML, JSON, scripts, styles) that name the Rust server or
-  the PHP app's `APP_URL` are rewritten to the proxy's origin; `Origin` and `Referer` go the other
-  way. A signed URL keeps the proxy's host, which its signature covers.
-- **Test state.** Before each request the browser sends (files of `public/` excepted), Rust catches
-  up with what the test changed (clock, config, fakes…), as for HTTP tests. The proxy sets the
-  PHP side's `app.url` to its own origin, as the plugin's server does, so Rust gets it too.
-- **Errors.** A Rust error page is what the run measures: it shows in the browser and fails the
-  test's assertions. Only a Rust server that can't be reached (or takes over 14 s) is reported
-  with the failure.
-- **Limits.** Responses are buffered, so streaming (SSE) and WebSockets don't go through the
-  proxy.
-
-CI's `browser-tests-matrix` job runs a shard as `./vendor/bin/pest --testsuite=Browser --ci
---shard=N/5`; the same command with `PARITY_TARGET=rust` set (or
-`composer test:rust:browser -- --ci --shard=N/5`) runs that shard against Rust. Shards are balanced
-by the timings in `tests/.pest/shards.json`, measured in php mode: with in-process tests skipped,
-rust-mode shards are less even. `--parallel` starts one proxy and one Rust server per worker; it
-can't be combined with `PARITY_RUST_URL`, as for the other suites.
-
-`tests/Browser/Parity/RustBrowserSessionTest.php` checks the login against `/_test/health`; it is
-skipped in php mode.
-
-## The parity check in CI
-
-Every PR to `v1.x` runs the parity ratchet, the `parity` job of `.github/workflows/ci.yml`, which
-branch protection makes a required check on `v1.x`. PRs to `main`, and PRs stacked on another
-branch, don't run it: the ratchet checks a stacked PR once it targets `v1.x`.
-
-- The `tests-shard`, `performance-tests` and `browser-tests-matrix` jobs write a JUnit report of their
-  PHP run (`build/parity/php-junit*.xml`), the reference.
-- `rust-build` builds the server and the test binaries once (`--features test-hooks`) and hands
-  them on; `rust-tests` runs the tests in 3 shards, into `build/parity/cargo-test-{1..3}.txt`.
-- `parity-rust` runs the Feature and Performance suites (in 2 runs, split by test file), and the
-  five browser shards, against that server (`PARITY_TARGET=rust`, with `PARITY_RUST_BINARY` pointing at the binary so no worker
-  builds its own) into `build/parity/rust-junit-*.xml`. The sidecars of the tests that reached a Rust route
-  (`build/parity/rust-exercised-*.jsonl`) travel with each report. Tests failing against Rust are expected
-  and don't fail it; a run that leaves no report does.
-- `parity` gathers the reports and `parity-schema`'s `parity/schema-diff.json`, runs
-  `php artisan parity:score --check`, uploads `parity/SCORECARD.md` and `parity/scorecard.json`
-  as the `parity-scorecard` artifact, and writes the scorecard to the job summary, shown
-  on the run's page (Checks tab of the PR, then the CI run's Summary). It fails when a test of `parity/baseline.json` no longer passes
-  against Rust and has no waiver, when the schema % falls below the baseline's floor, when
-  `parity/inventory.json` is stale (`parity:score --check` runs `parity:inventory --check`:
-  regenerate it after adding `// @parity` markers), when `parity/tests.json` is stale
-  (`parity:classify --check`: run `php artisan parity:classify` after any change to tests, test
-  helpers or `parity/classification-overrides.json`, rebased on `v1.x`, since CI checks the merge
-  result; it also sorts the overrides by test ID, which the check requires), or when the PR removes a test from the baseline without waiving it. When a job before
-  it broke and left a report missing, it fails without scoring, and the summary says so.
-
-To reproduce it locally, produce the same reports and run the check (`--help` lists every input):
-
-```sh
-mkdir -p build/parity
-rm -f build/parity/rust-exercised-*.jsonl
-./vendor/bin/pest --parallel --exclude-testsuite=Browser --log-junit=build/parity/php-junit.xml
-composer test:rust -- --parallel --max-batch-size=1 --log-junit=build/parity/rust-junit.xml
-(cd rust && cargo test --features test-hooks --no-fail-fast) > build/parity/cargo-test.txt 2>&1
-php artisan parity:schema     # or download the `parity-schema-diff` artifact into parity/
-php artisan parity:score --check
-```
-
-The inventory check reads the routes as the app registers them: with `STRIPE_WEBHOOK_SECRET` empty,
-Cashier leaves its signature middleware off the webhook route and `parity/inventory.json` looks
-stale. Set it to any value, as CI does.
-
-`--max-batch-size=1` runs each test file in a fresh worker: Pest's JUnit logger stops recording
-tests once a `beforeEach` assertion has failed in its process, so without it a report misses
-tests, depending on which files a worker ran before them. CI's browser shards run a whole shard
-in one process and don't hit it yet; they would if a browser test's `beforeEach` started to fail.
-
-Browser runs add `--log-junit=build/parity/php-junit-browser.xml` and
-`build/parity/rust-junit-browser.xml`; leave them out and browser tests count as not passing on
-either side, which only matters for baseline tests from that suite.
-
-**Raising the baseline.** When a PR makes more tests pass against Rust, lock them in: produce the
-reports as above, run `php artisan parity:score --update-baseline`, and commit
-`parity/baseline.json`. It only adds tests that pass on both PHP and Rust, and raises the schema
-floor to the schema % now; it never removes a test. The scorecard in the job summary lists the newly passing
-tests CI saw, so a PR can also add exactly those by hand.
-
-**In-process tests.** A test `parity/tests.json` classes as in-process never runs against Rust: it
-counts once a `cargo test` port of it passes. Name the port in `parity/classification-overrides.json`,
-`{"<test ID>": {"class": "in-process", "reason": "ported to cargo test", "rust_port": "<Rust test>"}}`,
-with the Rust test's name as `cargo test` prints it (`locale::tests::it_detects_x` for a unit test,
-without the file's module for one in `rust/tests/`: `it_lists`, not `accounts::it_lists`), then run `php artisan parity:classify`.
-
-**Behaviour already proven by another test.** An in-process test needs no port of its own when a
-randomized PHP-vs-Rust cross-check, a Rust test or a portable PHP test already exercises the same
-behaviour. Name that test in `covered_by` instead of `rust_port`, and say in `reason` what in it
-covers the PHP test:
-`{"<test ID>": {"class": "in-process", "reason": "<the case it covers>", "covered_by": "<test>"}}`.
-The name is a Rust test's, as for `rust_port`, or a portable test's ID. It counts only while that
-test exists and passes in the run being scored, so deleting or breaking it fails the check for every
-baseline test it covers. The scorecard and the README count these apart from the ported ones. Use it
-only when every assertion of the PHP test would fail there if Rust got it wrong; when in doubt, port.
-A portable test can't have one: it has to pass against Rust itself. Names missing from the run or not
-passing in it are listed in the scorecard.
-
-**Out of scope.** `parity/out-of-scope.json` lists what Rust will never do, each entry with a reason
-reviewed in the PR that adds it: PHP dev tooling that goes away at the cutover (the `parity:*`
-commands and their tests, `crap`, the e2e fixture), the
-[one-off backfills](#4-one-off-backfills-to-run-in-php-before-the-cutover) to run in PHP before it,
-operator tools production doesn't depend on, and code nothing calls. Its `tests` are test files or single test IDs and its `inventory` item ids, always
-spelled out: there are no patterns, and an entry matching nothing is an error. They leave the
-denominators and show on a line of their own. A baseline test put there is a regression until it is
-waived. A new test file for the parity tooling needs its own entry; a product test never belongs
-there.
-
-**The progress in the README.** The root README had a "Rust migration progress" block until `v1.0.0`,
-which `php artisan parity:progress` wrote from the files above. Without its markers the command fails:
-pass `--readme` with a file that has them.
-
-**Fixing the measurement.** When the scoring itself changes so that tests already in the baseline
-turn out never to have passed for real (as when vacuous tests started being told apart),
-`php artisan parity:score --update-baseline --prune-vacuous` also removes from the baseline the
-tests vacuous in the run, and waives each with `vacuous: never exercised Rust`, which the CI check on
-baseline removals needs. Use it for such fixes only, never to drop a test that stopped passing.
-Those waivers then show as no longer needed: delete them in a later PR.
-
-**Waivers.** A baseline test that stops passing on purpose (a test renamed or deleted, a behaviour
-the Rust side deliberately drops, a test that can't pass in CI's environment) needs an entry in
-`parity/waivers.json`, `{"<test ID>": "<reason>"}`, reviewed with the PR. A waived test doesn't fail
-the check and shows as waived in the scorecard. Delete the waiver once the test passes again, or
-replace the baseline entry of a renamed test with its new ID.
+**Changing it.** A schema change is a Rust migration in `database/migrations`, named like PHP's
+were (a UTC timestamp first). The dump stays as it is: it is the baseline every migration runs on.
 
 ## Test hooks
 
-The `test-hooks` Cargo feature mounts `/_test/*` routes so the PHP test suite (the Pest remote driver)
-and the browser tests in `e2e/` can drive the Rust server over HTTP. They let anyone log in as any user, so they are fenced
+The `test-hooks` Cargo feature mounts `/_test/*` routes so the browser tests in `e2e/` (and some
+Rust tests) can drive the server over HTTP. They let anyone log in as any user, so they are fenced
 three ways: the feature is off by default, a release build with it fails to compile, and the
 server refuses to start with it unless `APP_ENV` is `local` or `testing`. Keep such a server on
 loopback (the default `SERVER_HOST`).

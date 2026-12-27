@@ -70,7 +70,7 @@ export function CommandOutput({ result }: { result: CommandResult }) {
         <div className="mt-4 overflow-hidden rounded-md border">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted px-3 py-2">
                 <code className="w-full font-mono text-xs break-all text-muted-foreground sm:w-auto">
-                    php artisan {result.command}
+                    whisper-money {result.command}
                 </code>
                 <Badge
                     variant={result.exit_code === 0 ? 'success' : 'destructive'}
