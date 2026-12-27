@@ -53,120 +53,125 @@ pub const MADRID: &str = "Europe/Madrid";
 
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule) {
-    // Overlap locks need a store every `schedule:run` shares: PHP's `cache_locks` table.
+    // The locks need a store every `schedule:run` shares: PHP's `cache_locks` table.
     schedule.use_cache("database");
 
     // @parity schedule:budgets:generate-periods
-    schedule
-        .command("budgets:generate-periods")
+    command(schedule, "budgets:generate-periods")
         .hourly()
         .without_overlapping_for(60.minutes());
 
     // @parity schedule:savings-goals:generate-periods
-    schedule
-        .command("savings-goals:generate-periods")
+    command(schedule, "savings-goals:generate-periods")
         .hourly()
         .without_overlapping_for(60.minutes());
 
     // @parity schedule:forecast:refresh
-    schedule
-        .command("forecast:refresh")
+    command(schedule, "forecast:refresh")
         .hourly()
         .without_overlapping_for(60.minutes());
 
     // @parity schedule:email:inactive-no-bank
-    in_timezone(schedule.command("email:inactive-no-bank"), "45 9 * * *", MADRID);
+    in_timezone(command(schedule, "email:inactive-no-bank"), "45 9 * * *", MADRID);
 
     // @parity schedule:email:inactive-banked
-    in_timezone(schedule.command("email:inactive-banked"), "47 9 * * *", MADRID);
+    in_timezone(command(schedule, "email:inactive-banked"), "47 9 * * *", MADRID);
 
     // @parity schedule:banking:health --email
-    in_timezone(schedule.command("banking:health --email"), "30 9 * * *", MADRID);
+    in_timezone(command(schedule, "banking:health --email"), "30 9 * * *", MADRID);
 
     // @parity schedule:email:connection-expiring
-    in_timezone(schedule.command("email:connection-expiring"), "50 9 * * *", MADRID);
+    in_timezone(command(schedule, "email:connection-expiring"), "50 9 * * *", MADRID);
 
     // @parity schedule:email:bank-reconnect
-    in_timezone(schedule.command("email:bank-reconnect"), "52 9 * * *", MADRID);
+    in_timezone(command(schedule, "email:bank-reconnect"), "52 9 * * *", MADRID);
 
     // @parity schedule:email:subscription-resuming
-    in_timezone(schedule.command("email:subscription-resuming"), "55 9 * * *", MADRID);
+    in_timezone(command(schedule, "email:subscription-resuming"), "55 9 * * *", MADRID);
 
     // @parity schedule:email:paywall-follow-up
-    in_timezone(schedule.command("email:paywall-follow-up"), "0 10 * * *", MADRID);
+    in_timezone(command(schedule, "email:paywall-follow-up"), "0 10 * * *", MADRID);
 
     // @parity schedule:email:payment-failed-reminders
-    in_timezone(schedule.command("email:payment-failed-reminders"), "5 10 * * *", MADRID);
+    in_timezone(
+        command(schedule, "email:payment-failed-reminders"),
+        "5 10 * * *",
+        MADRID,
+    );
 
     // @parity schedule:email:ai-consent-follow-up
-    in_timezone(schedule.command("email:ai-consent-follow-up"), "15 10 * * *", MADRID);
+    in_timezone(command(schedule, "email:ai-consent-follow-up"), "15 10 * * *", MADRID);
 
     // @parity schedule:stats:daily-report
-    in_timezone(schedule.command("stats:daily-report"), "0 9 * * *", MADRID);
+    in_timezone(command(schedule, "stats:daily-report"), "0 9 * * *", MADRID);
 
     // @parity schedule:stats:ai-cohort-report
-    in_timezone(schedule.command("stats:ai-cohort-report"), "0 9 1 * *", MADRID);
+    in_timezone(command(schedule, "stats:ai-cohort-report"), "0 9 1 * *", MADRID);
 
     // @parity schedule:email:user-emails-report
-    in_timezone(schedule.command("email:user-emails-report"), "5 9 1 * *", MADRID);
+    in_timezone(command(schedule, "email:user-emails-report"), "5 9 1 * *", MADRID);
 
     // The press account keeps itself alive: every reset re-derives its year of data from today,
     // and provisions it on the first run, once its password is set.
     // @parity schedule:demo:reset --press
-    in_timezone(schedule.command("demo:reset --press"), "0 4 * * *", MADRID).when(demo::press_account_configured);
+    in_timezone(command(schedule, "demo:reset --press"), "0 4 * * *", MADRID).when(demo::press_account_configured);
 
     // The reviewer account needs the same refresh, once its password is set.
     // @parity schedule:demo:reset --review
-    in_timezone(schedule.command("demo:reset --review"), "10 4 * * *", MADRID).when(demo::review_account_configured);
+    in_timezone(command(schedule, "demo:reset --review"), "10 4 * * *", MADRID).when(demo::review_account_configured);
 
     // @parity schedule:achievements:sweep
-    in_timezone(schedule.command("achievements:sweep"), "30 4 * * *", MADRID);
+    in_timezone(command(schedule, "achievements:sweep"), "30 4 * * *", MADRID);
 
     // @parity schedule:banking:sync
-    schedule.command("banking:sync").every_six_hours();
+    command(schedule, "banking:sync").every_six_hours();
 
     // @parity schedule:banks:check-logos
-    schedule.command("banks:check-logos").weekly();
+    command(schedule, "banks:check-logos").weekly();
 
     // @parity schedule:banking:cancel-free-enablebanking
-    schedule
-        .command("banking:cancel-free-enablebanking")
-        .last_day_of_month("18:00");
+    command(schedule, "banking:cancel-free-enablebanking").last_day_of_month("18:00");
 
     // Hourly, because the send hour is each reader's own: a pass picks whoever it is now 9am for.
     // @parity schedule:email:monthly-summary
-    schedule.command("email:monthly-summary").hourly();
+    command(schedule, "email:monthly-summary").hourly();
 
     // @parity schedule:newsletters:send-scheduled
-    schedule
-        .command("newsletters:send-scheduled")
+    command(schedule, "newsletters:send-scheduled")
         .every_minute()
         .without_overlapping();
 
     // @parity schedule:real-estate:apply-revaluation
-    schedule.command("real-estate:apply-revaluation").monthly_on(1, "00:00");
+    command(schedule, "real-estate:apply-revaluation").monthly_on(1, "00:00");
 
     // @parity schedule:loans:generate-balances
-    schedule.command("loans:generate-balances").monthly_on(1, "00:00");
+    command(schedule, "loans:generate-balances").monthly_on(1, "00:00");
 
     // @parity schedule:model:prune --model='App\Models\Import'
     in_timezone(
-        schedule.command(r"model:prune --model='App\Models\Import'"),
+        command(schedule, r"model:prune --model='App\Models\Import'"),
         "45 4 * * *",
         MADRID,
     );
 
     // @parity schedule:model:prune --model='App\Models\ApiRequest'
     in_timezone(
-        schedule.command(r"model:prune --model='App\Models\ApiRequest'"),
+        command(schedule, r"model:prune --model='App\Models\ApiRequest'"),
         "50 4 * * *",
         MADRID,
     );
 
-    for (command, expression) in BLACK_FRIDAY_SENDS {
-        in_timezone(schedule.command(command), expression, MADRID)
+    for (line, expression) in BLACK_FRIDAY_SENDS {
+        in_timezone(command(schedule, line), expression, MADRID)
             .when(|| async { in_black_friday_year(laravel::now().timestamp()) });
     }
+}
+
+/// Schedules a command line, as `schedule.command` does, to run once each time it's due even with two
+/// schedulers up: a deploy keeps the old worker running until the new one is healthy. Whichever gets
+/// there first claims the minute, and keeps it after it ends. Every entry goes through here.
+fn command<'a>(schedule: &'a mut Schedule, line: &str) -> &'a mut Task {
+    schedule.command(line).on_one_runner()
 }
 
 /// The Black Friday campaign: the offer the morning it opens, and a reminder on its last day, each

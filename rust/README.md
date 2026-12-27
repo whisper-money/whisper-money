@@ -406,7 +406,13 @@ without overlapping) and the two Black Friday `email:update` sends (27 November 
 
 PHP's `lastDayOfMonth('18:00')` writes the current month's last day into the expression each time
 `schedule:run` reads the schedule (`0 18 31 * *` in December); Rust's `last_day_of_month("18:00")`
-is due on the same days. `onOneServer` isn't used: one container runs the scheduler.
+is due on the same days.
+
+Every entry has `on_one_runner` (Laravel's `onOneServer`), which PHP's don't: a deploy keeps the old
+worker running until the new one is healthy, so for a moment there are two schedulers. The first to reach
+a due task claims that minute in `cache_locks`, and the other skips it. It holds for two workers with the
+same `CACHE_PREFIX` and the same command line and time for the task: a deploy that changes either can
+still run it twice. A task cut off by the deploy isn't run again by the other.
 
 ## Sentry and logs
 
