@@ -40,6 +40,7 @@ const COMMANDS: &[(&str, &[(&str, bool)])] = &[
             // that account's real data first.
             ("demo:reset", false),
             ("email:monthly-summary-preview", true),
+            ("banking:repair-daily-balances", true),
         ],
     ),
     ("Feature flags", &[("feature:enable", true), ("feature:disable", true)]),

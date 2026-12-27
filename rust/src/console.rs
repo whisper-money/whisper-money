@@ -15,6 +15,7 @@ pub mod banking;
 pub mod banks;
 pub mod budgets;
 pub mod categories;
+pub mod daily_balances;
 pub mod demo;
 pub mod drip;
 pub mod failed_jobs;
