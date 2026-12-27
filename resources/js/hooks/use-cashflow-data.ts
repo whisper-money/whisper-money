@@ -4,11 +4,10 @@ import {
     summary as cashflowSummary,
     trend as cashflowTrend,
 } from '@/actions/App/Http/Controllers/Api/CashflowAnalyticsController';
-import { type CashflowPeriodType } from '@/lib/cashflow-view';
-import { fetchJson } from '@/lib/fetch-json';
+import { useJsonResources } from '@/hooks/use-json-resources';
+import { type CashflowPeriodType, rangeQuery } from '@/lib/cashflow-view';
 import { Category } from '@/types/category';
-import { endOfMonth, format, startOfMonth } from 'date-fns';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { endOfMonth, startOfMonth } from 'date-fns';
 
 export type { CashflowPeriodType };
 
@@ -125,109 +124,69 @@ const emptySummary: CashflowSummary = {
     investments: 0,
 };
 
+const emptyData: Omit<CashflowData, 'isLoading' | 'hasError'> = {
+    summary: { current: emptySummary, previous: emptySummary },
+    sankey: {
+        income_categories: [],
+        expense_categories: [],
+        total_income: 0,
+        total_expense: 0,
+    },
+    trend: [],
+    incomeBreakdown: emptyBreakdown,
+    expenseBreakdown: emptyBreakdown,
+};
+
+type CashflowAnswers = [
+    summary: CashflowData['summary'],
+    sankey: CashflowData['sankey'],
+    trend: { data: CashflowData['trend'] },
+    incomeBreakdown: CashflowData['incomeBreakdown'],
+    expenseBreakdown: CashflowData['expenseBreakdown'],
+];
+
 export function useCashflowData({
     from,
     to,
     periodType,
     categoryId = null,
 }: UseCashflowDataOptions): CashflowData & { refetch: () => void } {
-    const [data, setData] = useState<
-        Omit<CashflowData, 'isLoading' | 'hasError'>
-    >({
-        summary: { current: emptySummary, previous: emptySummary },
-        sankey: {
-            income_categories: [],
-            expense_categories: [],
-            total_income: 0,
-            total_expense: 0,
-        },
-        trend: [],
-        incomeBreakdown: emptyBreakdown,
-        expenseBreakdown: emptyBreakdown,
-    });
-    const [isLoading, setIsLoading] = useState(true);
-    const [hasError, setHasError] = useState(false);
+    const periodQuery = rangeQuery({ from, to });
+    const isolation = categoryId ? { category_id: categoryId } : {};
+    const trendQuery =
+        periodType === 'month'
+            ? { months: 12, to: periodQuery.to, ...isolation }
+            : { ...periodQuery, ...isolation };
 
-    // Which load is the current one. Period navigation refetches on every change,
-    // and without this an older request settling late would either paint the wrong
-    // period's figures or report a failure the user has already navigated past.
-    const latestRequest = useRef(0);
+    const { data, isLoading, hasError, refetch } =
+        useJsonResources<CashflowAnswers>([
+            cashflowSummary.url({ query: periodQuery }),
+            cashflowSankey.url({ query: { ...periodQuery, ...isolation } }),
+            cashflowTrend.url({ query: trendQuery }),
+            cashflowBreakdown.url({
+                query: { ...periodQuery, type: 'income' },
+            }),
+            cashflowBreakdown.url({
+                query: { ...periodQuery, type: 'expense' },
+            }),
+        ]);
 
-    const fetchData = useCallback(async () => {
-        const request = ++latestRequest.current;
+    if (data === null) {
+        return { ...emptyData, isLoading, hasError, refetch };
+    }
 
-        setIsLoading(true);
-        try {
-            const fromStr = format(from, 'yyyy-MM-dd');
-            const toStr = format(to, 'yyyy-MM-dd');
+    const [summary, sankey, trend, incomeBreakdown, expenseBreakdown] = data;
 
-            const periodQuery = { from: fromStr, to: toStr };
-            const isolation = categoryId ? { category_id: categoryId } : {};
-            const trendQuery =
-                periodType === 'month'
-                    ? { months: 12, to: toStr, ...isolation }
-                    : { ...periodQuery, ...isolation };
-
-            const [summary, sankey, trend, incomeBreakdown, expenseBreakdown] =
-                await Promise.all([
-                    fetchJson<CashflowData['summary']>(
-                        cashflowSummary.url({ query: periodQuery }),
-                    ),
-                    fetchJson<CashflowData['sankey']>(
-                        cashflowSankey.url({
-                            query: { ...periodQuery, ...isolation },
-                        }),
-                    ),
-                    fetchJson<{ data: CashflowData['trend'] }>(
-                        cashflowTrend.url({ query: trendQuery }),
-                    ),
-                    fetchJson<CashflowData['incomeBreakdown']>(
-                        cashflowBreakdown.url({
-                            query: { ...periodQuery, type: 'income' },
-                        }),
-                    ),
-                    fetchJson<CashflowData['expenseBreakdown']>(
-                        cashflowBreakdown.url({
-                            query: { ...periodQuery, type: 'expense' },
-                        }),
-                    ),
-                ]);
-
-            if (request !== latestRequest.current) {
-                return;
-            }
-
-            setData({
-                summary,
-                sankey,
-                trend: trend.data,
-                incomeBreakdown,
-                expenseBreakdown,
-            });
-            setHasError(false);
-        } catch (error) {
-            if (request !== latestRequest.current) {
-                return;
-            }
-
-            console.error('Failed to fetch cashflow data:', error);
-
-            // The figures in state are now either a row of zeros or the period the
-            // user just navigated away from. Neither is an answer about this
-            // period, so the page is told, and shows that instead of them.
-            setHasError(true);
-        } finally {
-            if (request === latestRequest.current) {
-                setIsLoading(false);
-            }
-        }
-    }, [categoryId, from, periodType, to]);
-
-    useEffect(() => {
-        fetchData();
-    }, [fetchData]);
-
-    return { ...data, isLoading, hasError, refetch: fetchData };
+    return {
+        summary,
+        sankey,
+        trend: trend.data,
+        incomeBreakdown,
+        expenseBreakdown,
+        isLoading,
+        hasError,
+        refetch,
+    };
 }
 
 export function getDefaultPeriod(): { from: Date; to: Date } {

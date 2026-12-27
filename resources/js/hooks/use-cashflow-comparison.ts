@@ -3,9 +3,12 @@ import {
     category as cashflowCategory,
 } from '@/actions/App/Http/Controllers/Api/CashflowAnalyticsController';
 import { type BreakdownData } from '@/hooks/use-cashflow-data';
+import {
+    type JsonResource,
+    useJsonResources,
+} from '@/hooks/use-json-resources';
 import { type DateRange, rangeQuery } from '@/lib/cashflow-view';
 import { fetchJson } from '@/lib/fetch-json';
-import { useEffect, useState } from 'react';
 
 /** A `YYYY-MM-DD` range as the server sends it. */
 export interface DateStringRange {
@@ -31,53 +34,13 @@ export interface IsolatedCategoryComparison {
     previous_period: DateStringRange;
 }
 
-interface JsonResource<T> {
-    data: T | null;
-    isLoading: boolean;
-    hasError: boolean;
-}
-
-/**
- * The JSON at `url`, refetched whenever it changes; nothing while it is null.
- * A response that settles after the URL moved on is dropped, so a quick
- * series of period changes cannot paint an older one last.
- */
+/** {@link useJsonResources} for a single URL, or none. */
 function useJsonResource<T>(url: string | null): JsonResource<T> {
-    const [state, setState] = useState<JsonResource<T>>({
-        data: null,
-        isLoading: url !== null,
-        hasError: false,
-    });
+    const { data, isLoading, hasError } = useJsonResources<[T]>(
+        url === null ? [] : [url],
+    );
 
-    useEffect(() => {
-        if (url === null) {
-            setState({ data: null, isLoading: false, hasError: false });
-
-            return;
-        }
-
-        let cancelled = false;
-        setState((current) => ({ ...current, isLoading: true }));
-
-        fetchJson<T>(url)
-            .then((data) => {
-                if (!cancelled) {
-                    setState({ data, isLoading: false, hasError: false });
-                }
-            })
-            .catch((error) => {
-                if (!cancelled) {
-                    console.error('Failed to fetch the comparison:', error);
-                    setState({ data: null, isLoading: false, hasError: true });
-                }
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [url]);
-
-    return state;
+    return { data: data?.[0] ?? null, isLoading, hasError };
 }
 
 /** Each expense category in `range` next to the period before. */
