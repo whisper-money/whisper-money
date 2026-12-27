@@ -24,17 +24,26 @@ const CACHED_COMPONENTS = new Set([
 const OFFLINE_ONLY_COMPONENTS = new Set(['transactions/index']);
 
 /**
- * Views that draw everything from their props. The others copy some into state
- * at mount (cashflow its period, forecast its month, transactions its rows), so
- * fresh props only reach them through a remount. Check a view for that before
- * adding it here; if it also draws without a request of its own, add its path
- * to FILLED_VIEW_PATHS in public/sw.js.
+ * Views the stored copy may complete before they mount, and that stay mounted
+ * when the fresh response lands: they draw everything from their props, or from
+ * JSON kept with {@link JSON_COMPONENT}. The others copy some props into state
+ * at mount (forecast its month, transactions its rows), so fresh props only
+ * reach them through a remount; cashflow only copies what its URL says. Check a
+ * view for that before adding it here; if everything it draws is stored, add
+ * its path to FILLED_VIEW_PATHS in public/sw.js.
  */
-const PROP_DRIVEN_COMPONENTS = new Set([
+const FILLABLE_COMPONENTS = new Set([
     'dashboard',
+    'cashflow/index',
     'Accounts/Index',
     'Accounts/Show',
 ]);
+
+/**
+ * The `component` of the entries that are no page but the JSON a page asked for
+ * after mounting, under the URL it came from.
+ */
+export const JSON_COMPONENT = 'json';
 
 const DISMISSIBLE_PROPS = new Set([
     'setupChecklist',
@@ -47,6 +56,12 @@ const DISMISSIBLE_PROPS = new Set([
  * stays, so a run of filtered URLs cannot push the dashboard out.
  */
 export const PAGE_CACHE_LIMIT = 30;
+
+/**
+ * How many JSON answers one user keeps, apart from the pages so neither pushes
+ * the other out. One month of cashflow is six.
+ */
+export const JSON_CACHE_LIMIT = 100;
 
 /**
  * Shared props about the session rather than the page's data: never stored,
@@ -274,7 +289,7 @@ export function storedPage(
  * fresh response then update it in place.
  */
 export function canFillBeforeMount(component: string): boolean {
-    return PROP_DRIVEN_COMPONENTS.has(component);
+    return FILLABLE_COMPONENTS.has(component);
 }
 
 /**
@@ -387,7 +402,7 @@ export interface PageCacheBackend {
 }
 
 /** The keys over the limit: oldest first, never the newest of a component. */
-function keysToEvict(entries: CachedPage[]): string[] {
+function keysToEvict(entries: CachedPage[], limit: number): string[] {
     const newestFirst = [...entries].sort((a, b) => b.cached_at - a.cached_at);
     const components = new Set<string>();
     const kept = new Set<string>();
@@ -400,7 +415,7 @@ function keysToEvict(entries: CachedPage[]): string[] {
     });
 
     newestFirst.forEach((entry) => {
-        if (kept.size < PAGE_CACHE_LIMIT) {
+        if (kept.size < limit) {
             kept.add(entry.key);
         }
     });
@@ -488,7 +503,13 @@ export class PageCache {
 
         this.entries.set(entry.key, entry);
 
-        const evicted = keysToEvict([...this.entries.values()]);
+        const isJson = entry.component === JSON_COMPONENT;
+        const evicted = keysToEvict(
+            [...this.entries.values()].filter(
+                ({ component }) => (component === JSON_COMPONENT) === isJson,
+            ),
+            isJson ? JSON_CACHE_LIMIT : PAGE_CACHE_LIMIT,
+        );
 
         evicted.forEach((key) => this.entries.delete(key));
 

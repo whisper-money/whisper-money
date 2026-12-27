@@ -93,8 +93,8 @@ export function trackUnattendedRequests(): void {
  * hence the cast. If a future version stops setting it, polls simply stop being
  * recognised and their noise comes back, which is the safe direction to be wrong in.
  */
-function isPoll(visit: { poll?: boolean }): boolean {
-    return visit.poll === true;
+function isPoll(visit: object): boolean {
+    return (visit as { poll?: boolean }).poll === true;
 }
 
 /**

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     cachedPageForVisit,
     fillDeferredPropsFromShownPage,
+    JSON_CACHE_LIMIT,
+    JSON_COMPONENT,
     PAGE_CACHE_LIMIT,
     PageCache,
     pageCacheKey,
@@ -256,6 +258,27 @@ describe('PageCache', () => {
 
         expect(backend.rows.size).toBe(PAGE_CACHE_LIMIT);
         expect(cache.entryFor(makePage(), '/accounts/0')).toBeUndefined();
+    });
+
+    it('caps the JSON answers apart from the pages', async () => {
+        await cache.activate(ALICE);
+        await cache.put(entryFor(makePage(), 0));
+
+        for (let index = 0; index <= JSON_CACHE_LIMIT; index++) {
+            await cache.put(
+                entryFor(
+                    makePage({
+                        component: JSON_COMPONENT,
+                        url: `/api/${index}`,
+                    }),
+                    index,
+                ),
+            );
+        }
+
+        expect(cache.entryFor(makePage(), '/dashboard')).toBeDefined();
+        expect(cache.entryFor(makePage(), '/api/0')).toBeUndefined();
+        expect(backend.rows.size).toBe(JSON_CACHE_LIMIT + 1);
     });
 
     it('never evicts the newest page of a main view', async () => {

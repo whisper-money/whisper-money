@@ -10,11 +10,29 @@
  * console to say so.
  */
 export async function fetchJson<T>(url: string): Promise<T> {
+    return (await fetchDatedJson<T>(url)).answer;
+}
+
+/** Set by the service worker (public/sw.js) on an old copy it answers with. */
+const CACHED_AT_HEADER = 'x-wm-cached-at';
+
+/**
+ * {@link fetchJson}, telling the server's answer (`cachedAt` null) from the copy
+ * the service worker gives when it cannot reach the server.
+ */
+export async function fetchDatedJson<T>(
+    url: string,
+): Promise<{ answer: T; cachedAt: number | null }> {
     const response = await fetch(url);
 
     if (!response.ok) {
         throw new Error(`GET ${url} answered ${response.status}`);
     }
 
-    return (await response.json()) as T;
+    const cachedAt = Number(response.headers?.get(CACHED_AT_HEADER));
+
+    return {
+        answer: (await response.json()) as T,
+        cachedAt: cachedAt > 0 ? cachedAt : null,
+    };
 }
