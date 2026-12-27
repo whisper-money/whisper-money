@@ -769,6 +769,7 @@ the machine: outbound HTTP only ever gets stubs, and mail goes to the server's l
 | `E2E_DB_HOST`, `E2E_DB_PORT`, `E2E_DB_USERNAME`, `E2E_DB_PASSWORD` | `127.0.0.1`, `3306`, `root`, empty | Where the databases are created. |
 | `E2E_WORKERS` | 4 (2 in CI) | Servers and browsers at once. |
 | `E2E_SERVER_BINARY` | none | A server already built with the `test-hooks` feature, from the repository root, instead of building one. |
+| `E2E_SCREENSHOTS` | none | `1` saves the screens the specs capture to `e2e/screenshots/`. |
 
 A spec signs in, seeds and fakes through `e2e/support/`: `createUser()` and the other factories write
 rows through [`POST /_test/sql`](#post-_testsql), `loginAs()`, `config()`, `travelTo()` and
