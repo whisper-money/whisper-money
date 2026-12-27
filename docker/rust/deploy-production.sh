@@ -40,6 +40,10 @@ deploy() {
     # Without it Coolify takes any container that starts for a good one, and stops the old one.
     jq -e '.health_check_enabled == true' "$response" > /dev/null \
         || fail "$name: its health check is off in Coolify, so a broken image would replace the running one. Turn it on (/up, port 80)."
+    # With any of these Coolify stops the old container first, and doesn't wait for the health check.
+    jq -e '(.ports_mappings // "") == "" and ((.custom_docker_run_options // "") | contains("--ip") | not)
+            and .settings.is_consistent_container_name_enabled != true' "$response" > /dev/null \
+        || fail "$name: Coolify can't do a rolling update of it. Remove its port mappings, consistent container name or --ip option."
 
     api PATCH "/applications/$uuid" --json "{\"docker_registry_image_tag\": \"$tag\"}" \
         || fail "$name: Coolify didn't take the tag $tag (curl exit $?). $(message)"

@@ -97,12 +97,14 @@ It needs, once:
   `write` and `deploy`). Without them the job deploys nothing, says so in a notice and stays green.
 - The health check of both apps turned on in Coolify (`/up`, port 80). Coolify keeps the old container
   when the new one doesn't get healthy; with the check off it takes any container for a good one, so the
-  job refuses to deploy.
+  job refuses to deploy. It also refuses with port mappings, a consistent container name or `--ip` in
+  the Docker options, as Coolify then stops the old container first. Don't set a custom internal name
+  either.
 - `RUN_MIGRATIONS=true` on `wm-rust-worker`, and `false` on `wm-web`.
 
 **Migrations.** The worker's new container runs `migrate` before anything else, and the web follows once
-it's healthy. So they run once: `migrate` takes no lock, and that is the only container that runs it, one
-deploy at a time. It records them in the `migrations` table, which has PHP's too, and does nothing when
+it's healthy. So each one is applied once: `migrate` takes no lock, but that is the only container that
+runs it, one deploy at a time. It records them in the `migrations` table, which has PHP's too, and does nothing when
 none is pending. With `RUN_MIGRATIONS=false` on the worker, a deploy with a new migration fails there
 and changes nothing. When writing one:
 
@@ -110,12 +112,19 @@ and changes nothing. When writing one:
   code uses in a later deploy.
 - It has to end within the time the worker's health check allows (start period, plus retries times
   interval), or Coolify stops the container halfway, and MySQL doesn't undo what a migration already did.
-  Raise the start period before a slow one.
+  Raise the start period before a slow one, and `DEPLOY_TIMEOUT` (600 seconds) in the job with it.
+- One that fails isn't recorded, and runs again each time Docker restarts the container and on the next
+  deploy. So make each a single schema change, or safe to repeat, and never mix data changes in it.
 - Rust adds none while going back to PHP is possible ([Rolling back](../../rust/README.md#rolling-back)).
 
+**The schedule.** During a deploy the old and the new worker run side by side until the new one is
+healthy, both with the scheduler: a task due in that moment can run twice. Until the scheduler guards
+against it, don't merge to `main` near the times in the table of [Scheduler](#scheduler).
+
 **Rolling back.** In Coolify, set the previous `rust-<commit>` as the tag of `wm-web` and
-`wm-rust-worker` and deploy both, or use each app's Rollback. Re-running the `deploy` job of that
-commit's run in GitHub Actions does the same. The database stays as it is: an image starts on a schema
+`wm-rust-worker` and deploy both. Don't use Coolify's Rollback button: 4.0.0 deploys the configured tag
+again, and newer versions don't keep the one you chose for the next deploy. Re-running the `deploy` job
+of that commit's run in GitHub Actions also works, for 30 days and if that run has the job. The database stays as it is: an image starts on a schema
 newer than its own. The next push to `main` deploys again, so revert the commit there too.
 
 ## Rehearsing on a copy of a database
