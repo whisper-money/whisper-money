@@ -27,7 +27,7 @@ use crate::support::php_serialize::{
 /// The latest expiry PHP's signed `int` column holds (2038), where a longer lifetime is cut.
 const MAX_EXPIRATION: i64 = i32::MAX as i64;
 
-/// How many times `add` and `increment` try their write when MySQL cancels it for a deadlock.
+/// How many times `add`, `increment` and `acquire_lock` try their write when MySQL cancels it for a deadlock.
 const ATTEMPTS: u32 = 3;
 
 /// Where the store keeps values and locks, as `config/cache.php` reads it.
@@ -391,14 +391,19 @@ impl Store for PhpDatabaseCache {
 
     /// `DatabaseLock::acquire`: insert the lock, or take it over once it has expired. As in PHP, an
     /// insert that fails has not acquired it: MySQL ends all but one of the inserts that meet over a
-    /// lock being released in a deadlock, and the request they come from has to go on.
+    /// lock being released in a deadlock, and the request they come from has to go on. Unlike PHP, it
+    /// tries again first: to the scheduler, a lock not acquired is a task another worker runs.
     async fn acquire_lock(&self, name: &str, owner: &str, ttl: Duration) -> laravel::Result<bool> {
         let locks = self.locks()?;
         let expiration = expiration(ttl);
-        let inserted = locks
-            .insert_or_ignore(values! { key: name, owner: owner, expiration: expiration })
-            .await
-            .unwrap_or(0);
+        let mut inserted = 0;
+        for _ in 0..ATTEMPTS {
+            let row = values! { key: name, owner: owner, expiration: expiration };
+            if let Ok(rows) = locks.insert_or_ignore(row).await {
+                inserted = rows;
+                break;
+            }
+        }
 
         Ok(inserted > 0
             || locks
