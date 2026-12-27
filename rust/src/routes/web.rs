@@ -644,6 +644,9 @@ pub fn routes(route: &mut Router) {
             route.post("/notifications/read-all", notifications::read_all);
             route.get("/notifications/{notification}", notifications::show);
 
+            // The header's news of the banks synced on opening the app, drawn by the shell too.
+            route.get("/open-banking/app-open-sync/status", open_banking::app_open_sync::show);
+
             // The second Pro offer, a row on the transactions list seen once after the first import.
             route.get("/subscribe/second-offer/backlog", subscribe::second_offer::show);
             route.post("/subscribe/second-offer/shown", subscribe::second_offer::store);

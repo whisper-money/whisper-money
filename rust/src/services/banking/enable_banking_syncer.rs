@@ -3,6 +3,7 @@
 
 use laravel::db::{self, FromRow};
 use laravel::model::update;
+use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::{Map, Value, json};
@@ -39,6 +40,14 @@ fn default_page_budgets() -> Value {
     json!({ "default": null, "Trade Republic": 10 })
 }
 
+/// What a run that ended well leaves.
+pub struct Synced {
+    /// The run's facts for the sync log.
+    pub metadata: Value,
+    /// The accounts whose balance the bank gave, or `None` when it told nothing of any account.
+    pub balances_given: Option<Vec<Uuid>>,
+}
+
 /// Syncs every account of `connection`, balances first, and returns the run's metadata for the
 /// sync log. `balance_rate_limit` is the one key the job acts on: what the provider's 429 on a
 /// balance call said, when the run is still worth keeping.
@@ -51,7 +60,7 @@ pub async fn sync(
     provider: &EnableBankingProvider,
     connection: &BankingConnection,
     is_first_sync: bool,
-) -> laravel::Result<Value> {
+) -> laravel::Result<Synced> {
     let mut accounts = connection.accounts().order_by(Account::id).get().await?;
     let page_budget = page_budget(connection).await?;
     let mut run = Run::default();
@@ -80,13 +89,18 @@ pub async fn sync(
 
     notify_run_completed(connection, &accounts, is_first_sync).await?;
 
-    Ok(json!({
+    let metadata = json!({
         "transactions_synced": run.transactions_synced(),
         "transactions_per_bank": php_value::as_php_array(&Value::Object(run.transactions_per_bank)),
         "balance_failed": run.balance_failed,
         "balance_rate_limit": run.balance_rate_limit.as_ref().map(rate_limit_facts),
         "served_nothing": served_nothing,
-    }))
+    });
+
+    Ok(Synced {
+        metadata,
+        balances_given: run.was_answered.then_some(run.balances_given),
+    })
 }
 
 #[derive(Default)]
@@ -96,6 +110,9 @@ struct Run {
     balance_rate_limit: Option<laravel::http::client::Response>,
     transaction_failure: Option<TransientFailure>,
     accounts_attempted: usize,
+    balances_given: Vec<Uuid>,
+    /// Whether the bank served an account: its transactions, with its balance or something new.
+    was_answered: bool,
 }
 
 impl Run {
@@ -166,6 +183,7 @@ impl Run {
             },
         };
 
+        self.was_answered |= account.external_account_id.is_some() && (balance_synced || created > 0);
         if created > 0 {
             self.tally(account, created).await?;
         }
@@ -198,8 +216,12 @@ impl Run {
         if self.balance_rate_limit.is_some() {
             return Ok(false);
         }
-        let Err(error) = balance_sync::sync(provider, account).await else {
-            return Ok(true);
+        let error = match balance_sync::sync(provider, account).await {
+            Ok(was_given) => {
+                self.balances_given.extend(was_given.then_some(account.id));
+                return Ok(true);
+            }
+            Err(error) => error,
         };
         let failure = error.downcast_ref::<BankingError>();
         if matches!(failure, Some(BankingError::ExpiredSession(_))) {

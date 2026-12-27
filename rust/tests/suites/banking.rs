@@ -21,6 +21,8 @@ mod accounts_page;
 mod api_key_clients;
 #[path = "../api_key_connect_parity.rs"]
 mod api_key_connect_parity;
+#[path = "../app_open_sync_status.rs"]
+mod app_open_sync_status;
 #[path = "../balance_lookup.rs"]
 mod balance_lookup;
 #[path = "../bank_logo.rs"]

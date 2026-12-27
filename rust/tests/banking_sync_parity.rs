@@ -153,7 +153,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
                 )
                 .await
                 .map(|created| json!(created)),
-                "balances" => balance_sync::sync(&provider, &account).await.map(|()| Value::Null),
+                "balances" => balance_sync::sync(&provider, &account).await.map(|_| Value::Null),
                 _ => balance_sync::calculate_historical_balances(&account)
                     .await
                     .map(|()| Value::Null),

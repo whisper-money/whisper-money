@@ -24,27 +24,28 @@ const PREFERRED_BALANCE_TYPES: [&str; 5] = ["CLBD", "ITAV", "ITBD", "OPBD", "XPC
 pub const WALKED_SOURCES: [TransactionSource; 2] = [TransactionSource::EnableBanking, TransactionSource::Imported];
 
 /// Stores the balance the bank reports for `account` as the balance of its reference day, the bank's
-/// word on it (`derived` false). An account the sync doesn't key reads nothing.
+/// word on it (`derived` false), and returns whether it gave one. An account the sync doesn't key
+/// reads nothing.
 ///
 /// # Errors
 ///
 /// The provider's failure (a [`super::BankingError`]), a reply PHP can't read (no `balances`, a
 /// balance without an amount, or, once the balance is stored, without a type), or a failed query.
-pub async fn sync(provider: &EnableBankingProvider, account: &Account) -> laravel::Result<()> {
+pub async fn sync(provider: &EnableBankingProvider, account: &Account) -> laravel::Result<bool> {
     let Some(external_id) = account
         .external_account_id
         .as_deref()
         .filter(|id| !id.is_empty() && *id != "0")
     else {
-        return Ok(());
+        return Ok(false);
     };
     let reply = provider.balances(external_id).await?;
     let balances = key(&reply, "balances")?;
     if !php_value::bool(balances) {
-        return Ok(());
+        return Ok(false);
     }
     let Some(balance) = preferred_balance(balances)?.filter(|balance| php_value::bool(balance)) else {
-        return Ok(());
+        return Ok(false);
     };
 
     let amount = money::to_minor(
@@ -71,7 +72,7 @@ pub async fn sync(provider: &EnableBankingProvider, account: &Account) -> larave
     let balance_type = key(balance, "balance_type")?;
     tracing::info!(account_id = %account.id, balance = amount, date = %date, r#type = %balance_type, "Synced balance");
 
-    Ok(())
+    Ok(true)
 }
 
 /// One day's movements, on the day the bank gave them.

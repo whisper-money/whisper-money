@@ -26,6 +26,7 @@ use crate::models::{Account, BankingConnection, BankingSyncLog, MAX_SCHEDULED_RE
 use crate::parity::PortOf;
 use crate::queue::EMAILS;
 use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique, dispatch_unique_pending, release_unique_lock};
+use crate::services::banking::app_open_sync::{self, Answer};
 use crate::services::banking::enable_banking::EnableBankingProvider;
 use crate::services::banking::psu_headers::{self, PsuHeaders};
 use crate::services::banking::{
@@ -107,11 +108,16 @@ impl SyncBankingConnectionJob {
             psu_headers: self.psu_headers,
             attempt: attempt.number(),
             started: Instant::now(),
+            answer: Answer::Nothing,
         };
         run.user = run.owner().await?;
         run.describe_to_sentry();
 
-        run.sync(self.full_sync, attempt).await
+        let synced = run.sync(self.full_sync, attempt).await;
+        // Even with a retry still to come: the user isn't kept waiting for it.
+        run.tell_app_open_round().await;
+
+        synced
     }
 
     async fn failed(self, error: &laravel::Error, attempt: &Attempt) -> laravel::Result<()> {
@@ -140,16 +146,18 @@ impl SyncBankingConnectionJob {
             return Ok(());
         };
 
-        SyncRun {
+        let run = SyncRun {
             connection,
             user: None,
             trigger: self.trigger,
             psu_headers: self.psu_headers,
             attempt,
             started: Instant::now(),
-        }
-        .record_death(error)
-        .await
+            answer: Answer::Nothing,
+        };
+        run.tell_app_open_round().await;
+
+        run.record_death(error).await
     }
 
     /// Queues a sync of the connection unless one is already queued or running.
@@ -178,15 +186,18 @@ impl SyncBankingConnectionJob {
             psu_headers: None,
         }
         .queue()
-        .await
+        .await?;
+
+        Ok(())
     }
 
-    /// Queues the online sync of a user who just opened the app, with the headers they sent.
+    /// Queues the online sync of a user who just opened the app, with the headers they sent, and
+    /// returns whether it did: not when a sync of the connection is already queued or running.
     ///
     /// # Errors
     ///
     /// Fails when the lock or the queue can't be reached.
-    pub async fn queue_online(connection: &BankingConnection, psu_headers: PsuHeaders) -> laravel::Result<()> {
+    pub async fn queue_online(connection: &BankingConnection, psu_headers: PsuHeaders) -> laravel::Result<bool> {
         Self {
             banking_connection: connection.clone(),
             full_sync: false,
@@ -197,11 +208,10 @@ impl SyncBankingConnectionJob {
         .await
     }
 
-    async fn queue(self) -> laravel::Result<()> {
+    async fn queue(self) -> laravel::Result<bool> {
         let id = self.banking_connection.id;
-        dispatch_unique(self, id, UNIQUE_FOR).await?;
 
-        Ok(())
+        Ok(dispatch_unique(self, id, UNIQUE_FOR).await?.is_some())
     }
 }
 
@@ -218,6 +228,8 @@ struct SyncRun {
     psu_headers: Option<PsuHeaders>,
     attempt: u32,
     started: Instant,
+    /// What the bank gave, for the round of an online run.
+    answer: Answer,
 }
 
 impl SyncRun {
@@ -284,7 +296,12 @@ impl SyncRun {
                 let provider = EnableBankingProvider::configured()
                     .await?
                     .with_psu_headers(self.psu_headers.clone());
-                enable_banking_syncer::sync(&provider, &self.connection, is_first_sync).await
+                enable_banking_syncer::sync(&provider, &self.connection, is_first_sync)
+                    .await
+                    .map(|synced| {
+                        self.answer = synced.balances_given.map_or(Answer::Nothing, Answer::Served);
+                        synced.metadata
+                    })
             }
         };
         match synced {
@@ -430,6 +447,13 @@ impl SyncRun {
     /// Whether the user started this run by opening the app.
     fn is_online(&self) -> bool {
         self.psu_headers.is_some()
+    }
+
+    /// Ends the connection's part in the round of its user's visit, when that is what started this run.
+    async fn tell_app_open_round(&self) {
+        if self.is_online() {
+            app_open_sync::record(&self.connection, &self.answer).await;
+        }
     }
 
     /// Classifies a failed run, records it, and leaves the connection as the classification says.
