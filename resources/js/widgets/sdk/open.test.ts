@@ -97,8 +97,7 @@ describe('wm.open', () => {
     });
 
     it('builds the query the page test opens /transactions with', () => {
-        // tests/Feature/TransactionFilterTest.php visits this exact URL and
-        // checks each filter lands among the page's applied filters.
+        // The page reads each of these names from the URL as an applied filter.
         expect(
             urlOf({
                 transactions: {

@@ -1,12 +1,12 @@
 /**
- * Entry of the widget preview MCP App (App\Mcp\Resources\WidgetPreview),
+ * Entry of the widget preview MCP App (rust/src/services/widgets/preview.rs),
  * built into one self-contained file by vite.widget-preview.config.ts and
  * inlined into the resource's HTML: the chat client's iframe has no session
  * with the app and may load nothing but what the HTML carries.
  *
  * It waits for the result of create_widget, update_widget or get_widget and
  * draws the widget from the payload in its `_meta`
- * (App\Services\Widgets\WidgetPreviewPayload::MetaKey). Opened by
+ * (`META_KEY` in the same file). Opened by
  * render_widget's headless browser instead, it finds the payload already on
  * `window` and draws the bare cell (render-mode.tsx).
  */

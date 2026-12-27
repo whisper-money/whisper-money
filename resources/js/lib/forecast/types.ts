@@ -1,6 +1,6 @@
 /**
  * Input and output of the client-side forecast engine. Same shapes, in the
- * same camelCase, as the PHP engine in app/Services/Forecast, so the server's
+ * same camelCase, as the engine in rust/src/services/forecast, so the server's
  * projection input can be fed straight in. Dates are `YYYY-MM-DD` strings,
  * months `YYYY-MM`, money signed integer minor units.
  */

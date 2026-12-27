@@ -23,8 +23,8 @@ interface FixtureWidget {
 }
 
 /**
- * A page that only the browser tests route to (tests/Browser/UserWidgetsTest
- * registers it): compiled widgets from tests/Fixtures/widgets on the
+ * A page that only the browser tests route to (e2e/specs/user-widgets.spec.ts
+ * mounts it): compiled widgets from tests/Fixtures/widgets on the
  * dashboard's 12-column grid, with the runtime, the error boundary and safe
  * mode as a dashboard will use them once widget definitions are stored.
  */

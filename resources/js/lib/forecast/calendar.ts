@@ -1,6 +1,6 @@
 /**
  * Calendar arithmetic on `YYYY-MM-DD` strings, kept to plain integers so it
- * matches app/Services/Forecast/ForecastCalendar.php to the day, with no time
+ * matches rust/src/services/forecast/calendar.rs to the day, with no time
  * zone in the way.
  */
 

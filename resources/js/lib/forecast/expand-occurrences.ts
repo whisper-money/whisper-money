@@ -8,7 +8,7 @@ import type {
 } from './types';
 
 /**
- * Port of app/Services/Forecast/OccurrenceExpander.php: turns forecast lines
+ * Port of rust/src/services/forecast/occurrences.rs: turns forecast lines
  * into the dated occurrences that land between `from` and `to`, both
  * inclusive. tests/Fixtures/forecast-parity.json keeps the two in step.
  */

@@ -127,7 +127,7 @@ export function httpRequests(): Promise<RecordedRequest[]> {
     return hook('http-requests', undefined, 'GET');
 }
 
-/** The currencies the app offers: `config/currencies.php`, `rust/src/currencies.rs`. */
+/** The currencies the app offers: `rust/src/currencies.rs`. */
 const CURRENCIES =
     'usd eur gbp jpy chf czk cad aud nzd cny inr pkr mxn ars bob clp pyg pen uyu ves brl cop dop sar kwd btc rsd ngn ghs sek gtq hnl hkd thb dkk sgd'.split(
         ' ',

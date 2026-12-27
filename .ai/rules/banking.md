@@ -1,19 +1,18 @@
 ---
 paths:
   - 'rust/src/services/banking/**'
+  - 'rust/src/jobs/banking.rs'
 ---
 
 # Banking
 
-> Written for the PHP app, which v1.0.1 removed: the class, file and test names below are PHP's. The Rust port is under `rust/src/services/banking/` (the transport translation is `transport.rs`); check it before following a step literally.
+## Route a banking client's HTTP calls through transport.rs
+A banking client must not let a transport failure escape raw. `SyncBankingConnectionJob` (`record_temporary_error()` in `rust/src/jobs/banking.rs`) charges `consecutive_sync_failures` for anything that is not a `BankingError::Transient` (or our own app's credentials failing), and running that budget out drops the connection out of every future scheduled sync, with no way back but the user reconnecting. A raw connection error therefore turns a provider blip into a dead connection, and gets the user "an unexpected error occurred" instead of "temporarily unavailable".
 
-## Route a banking client's HTTP calls through TranslatesTransportFailures
-A banking client must not let a transport failure escape raw. `SyncBankingConnectionJob::handleTemporaryError()` charges `consecutive_sync_failures` for anything that is not a `TransientBankingProviderException`, and running that budget out drops the connection out of every future scheduled sync silently, with no way back but reconnecting. A raw `ConnectionException` therefore turns a provider blip into a dead connection, and gets the user "an unexpected error occurred" instead of "temporarily unavailable".
-
-Use `app/Services/Banking/Concerns/TranslatesTransportFailures.php`: implement `provider()`, build the request with `transportClient()` (it sets the read and connect timeouts), and wrap the call in `translateTransportFailures()`. A timeout and a 5xx become transient; 401/403/429 stay `RequestException` because the job acts on those.
+Use `rust/src/services/banking/transport.rs`: build the request with `transport::client()` (it sets the timeout) and send it with `transport::send()`. A timeout and a 5xx become `Transient`; 401, 403 and 429 stay `BankingError::Http` because the job acts on those. A client that can't go through `send()` translates with `transport::translated()` and `transport::failed()`, as `indexa_capital.rs` does.
 
 Two traps:
-- Put the translation **outside** any `retry(..., when: 429)`, never inside the callback — the `when` closure would receive the translated exception and the 429 retry would stop working.
-- Cover every path. `BinanceClient::getTickerPrices()` used a separate public client and bypassed the signed-request helper.
+- Retry a 429 **around** `transport::send()`, on the error it returns (`BitpandaClient::get()`), so each attempt is translated and a rate limit is still recognisable as one.
+- Cover every path, public endpoints included: Binance's ticker prices need no signature and once bypassed the shared helper.
 
-`WiseClient` and `InteractiveBrokersClient` still carry their own inline copies of this logic (written before the trait existed, in #968/#970). Folding them in is an open follow-up — do not add a third hand-rolled copy.
+`wise.rs` and `enable_banking.rs` classify failures on their own. Do not add a third hand-rolled copy.

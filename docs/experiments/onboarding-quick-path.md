@@ -143,8 +143,8 @@ Baseline **11%**. Target **≥ 20%**.
   guardrail as "no clear drop", not as a precise delta.
 - **Estimates followed by real movements.** Share of estimate-only users who
   import real movements within 30 days: any transaction that does not carry the
-  estimate label. The label is the one `App\Services\Transactions\EstimateTransactions`
-  creates, told apart by `labels.source = 'estimate'` (`App\Enums\LabelSource::Estimate`),
+  estimate label. The label is the one `rust/src/services/estimate_transactions.rs`
+  creates, told apart by `labels.source = 'estimate'` (`LabelSource::Estimate`),
   never by its name.
 
 ---
@@ -347,7 +347,7 @@ ORDER BY period DESC, opened DESC
 
 ### Guardrails in the production database
 
-Run them with `php artisan agent:db --prod` (see the `querying-the-database`
+Run them with `cargo run -q -- agent:db --prod` in `rust/` (see the `querying-the-database`
 skill). The database has no onboarding events, so these cohorts are every
 signup by `created_at`, not starters: they include people who never reached
 `promise` (the baseline had 1023 signups for 830 starters). Compare the rows by

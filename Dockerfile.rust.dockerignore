@@ -1,4 +1,4 @@
-# Only what Dockerfile.rust copies; the PHP app stays out of the image.
+# Only what Dockerfile.rust copies.
 *
 
 !lang

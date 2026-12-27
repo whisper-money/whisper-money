@@ -4,9 +4,9 @@ import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
 /**
- * The widget preview MCP App (app/Mcp/Resources/WidgetPreview.php) as one
- * self-contained script and one stylesheet, which the resource inlines into
- * its HTML. The chat client draws it in a sandboxed iframe with no session
+ * The widget preview MCP App as one self-contained script and one
+ * stylesheet, which rust/src/services/widgets/preview.rs inlines into its
+ * HTML. The chat client draws it in a sandboxed iframe with no session
  * and a CSP that allows inline code only, so nothing may be split into
  * chunks or loaded from the app. Runs after the main build (`bun run build`),
  * which empties public/build first.

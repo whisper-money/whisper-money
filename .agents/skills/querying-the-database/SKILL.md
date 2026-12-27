@@ -16,8 +16,7 @@ question — especially anything about **production** data.
 
 Runs a query (`SELECT`, `SHOW`, `DESCRIBE`, `DELETE`, etc.) and prints the result. It is a
 command of the Rust backend: run it from `rust/`, where `cargo run` reads `rust/.env` (the local
-`DB_*` values and `PROD_DB_URL`; a checkout set up for the PHP app has `PROD_DB_URL` in the root `.env`
-instead: copy the line over). The first run compiles the app; later ones only what changed.
+`DB_*` values and `PROD_DB_URL`). The first run compiles the app; later ones only what changed.
 
 ```bash
 cd rust

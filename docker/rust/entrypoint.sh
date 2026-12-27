@@ -11,7 +11,7 @@ fail() {
     exit 1
 }
 
-# Values the PHP app runs with and Rust doesn't (docker/rust/README.md). Some would only show as
+# Values the PHP image ran with and this one can't (docker/rust/README.md). Some would only show as
 # failed requests or lost jobs, so the container doesn't start with them.
 case "${LOG_CHANNEL:-}" in
     *stack* | *single*) fail "LOG_CHANNEL=$LOG_CHANNEL is PHP's. Use stderr (or daily)." ;;

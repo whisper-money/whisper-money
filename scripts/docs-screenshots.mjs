@@ -1,15 +1,15 @@
 // The screenshots the public documentation embeds.
 //
 // Every shot is taken twice, light and dark, because a documentation page shows
-// the copy that matches the reader's theme (see DocumentationMarkdown). They are
-// always taken in English, whatever language the page embedding them is written
-// in, and they are cropped to the component rather than the whole screen.
+// the copy that matches the reader's theme (see
+// rust/src/services/documentation/markdown.rs). They are always taken in
+// English, whatever language the page embedding them is written in, and they
+// are cropped to the component rather than the whole screen.
 //
 // The data comes from `demo:reset`, so the figures are plausible and the same
 // every time instead of whatever happens to be in the local database.
 //
-// Prerequisites:
-//   - `composer run dev` running.
+// Prerequisites: "Documentation screenshots and videos" in rust/README.md.
 //
 // Usage:
 //   node scripts/docs-screenshots.mjs                  # all of them
@@ -22,15 +22,27 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import {
-    artisan,
-    artisanJson,
-    detectBaseUrl,
-    EMAIL,
+    command,
+    dayOfMonth,
+    daysAgo,
+    deleteGoals,
+    docsUser,
+    execute,
+    first,
+    insert,
+    insertGoal,
+    insertTransaction,
     launchBrowser,
     log,
     login,
+    monthsAgo,
     OUT_DIR,
+    owned,
+    requestAs,
     seedAccount,
+    select,
+    startDocsServer,
+    stopDocsServer,
     themeCookie,
 } from './docs-media.mjs';
 
@@ -42,7 +54,7 @@ const CONTRIBUTION = 'Transfer to savings';
 const VIEWPORT = { width: 900, height: 1000 };
 const SCALE = 2;
 
-const BASE_URL = detectBaseUrl();
+const BASE_URL = await startDocsServer();
 
 /**
  * A screenshot of the preview step is only worth taking if there is a duplicate
@@ -50,113 +62,101 @@ const BASE_URL = detectBaseUrl();
  * already holds: the duplicate check matches on account, date, amount and
  * description.
  */
-function seededTransaction() {
-    return artisanJson([
-        'tinker',
-        '--execute',
-        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         $transaction = App\\Models\\Transaction::query()
-             ->whereBelongsTo($user)
-             ->whereHas('account', fn ($account) => $account->where('name', '${ACCOUNT}'))
-             ->orderByDesc('transaction_date')
-             ->firstOrFail();
-         echo json_encode([
-             'date' => $transaction->transaction_date->format('Y-m-d'),
-             'description' => $transaction->description,
-             'amount' => number_format($transaction->amount / 100, 2, '.', ''),
-         ]);`,
-    ]);
+async function seededTransaction() {
+    const { transaction_date, description, amount } = await first(
+        `SELECT t.* FROM transactions t JOIN accounts a ON a.id = t.account_id
+         WHERE t.user_id = ? AND a.name = ? AND t.deleted_at IS NULL
+         ORDER BY t.transaction_date DESC, t.id DESC LIMIT 1`,
+        (await docsUser()).id,
+        ACCOUNT,
+    );
+
+    return {
+        date: transaction_date.slice(0, 10),
+        description,
+        amount: (amount / 100).toFixed(2),
+    };
+}
+
+/** One of the account's own rows, by name. */
+async function named(table, user, name) {
+    return first(
+        `SELECT * FROM ${table} WHERE user_id = ? AND name = ? AND deleted_at IS NULL`,
+        user.id,
+        name,
+    );
+}
+
+async function categoryOfType(user, type) {
+    return first(
+        `SELECT * FROM categories WHERE user_id = ? AND type = ? AND deleted_at IS NULL
+         ORDER BY name LIMIT 1`,
+        user.id,
+        type,
+    );
 }
 
 /**
- * Splits, savings goals and broker imports are all still behind a feature flag
- * that resolves false, so their screens would be a 404, a missing page and a
- * drawer with no broker step. `demo:reset` seeds no split and no goal either.
- * They are seeded here rather than in app/Services/Demo, which is the public
- * demo account and is governed by its own rules.
+ * `demo:reset` seeds no split and no goal. They are seeded here rather than in
+ * rust/src/services/demo, which is the public demo account and is governed by
+ * its own rules.
  *
  * The goal's contributions are written rather than borrowed from the seeded
  * transactions: six even monthly transfers draw a saving pace, which is the
  * thing the progress screenshot exists to show, and a handful of random
  * expenses would draw a zigzag that teaches nothing.
  */
-function seedFeatures() {
-    return artisan([
-        'tinker',
-        '--execute',
-        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         Laravel\\Pennant\\Feature::for($user)->activate(App\\Features\\SplitTransactions::class);
-         Laravel\\Pennant\\Feature::for($user)->activate(App\\Features\\SavingsGoals::class);
+async function seedFeatures() {
+    const user = await docsUser();
+    const account = await named('accounts', user, ACCOUNT);
+    const savings = await categoryOfType(user, 'savings');
 
-         // demo:reset clears labels but not goals, so a re-run would otherwise
-         // pile up goals whose label no longer exists.
-         App\\Models\\SavingsGoal::query()->where('user_id', $user->id)->forceDelete();
+    await deleteGoals(user, GOAL_NAME);
+    const goal = await insertGoal(user, 'emerald', {
+        name: GOAL_NAME,
+        target_amount: 600000,
+        initial_amount: 120000,
+        target_date: monthsAgo(-6),
+        // Half a year of saving already behind it, so the chart has a line to
+        // draw and the projection has a pace to extend.
+        created_at: monthsAgo(6),
+    });
 
-         $label = $user->labels()->create([
-             'name' => '${GOAL_NAME}',
-             'color' => App\\Enums\\LabelColor::Emerald->value,
-             'source' => App\\Enums\\LabelSource::SavingsGoal,
-         ]);
-         $goal = $user->savingsGoals()->create([
-             'label_id' => $label->id,
-             'name' => '${GOAL_NAME}',
-             'target_amount' => 600000,
-             'initial_amount' => 120000,
-             'target_date' => now()->addMonths(6)->toDateString(),
-         ]);
-         // Half a year of saving already behind it, so the chart has a line to
-         // draw and the projection has a pace to extend.
-         $goal->forceFill(['created_at' => now()->subMonths(6)])->save();
+    for (const month of [5, 4, 3, 2, 1, 0]) {
+        await insertTransaction(
+            user,
+            account,
+            {
+                category_id: savings.id,
+                description: CONTRIBUTION,
+                transaction_date: monthsAgo(month),
+                amount: -40000,
+            },
+            goal.label_id,
+        );
+    }
 
-         $account = $user->accounts()->where('name', '${ACCOUNT}')->firstOrFail();
-         $savings = $user->categories()->where('type', 'savings')->first();
-
-         // Created through the model, events and all: no seeded automation rule
-         // matches "transfer", and the category is set here, so nothing re-files
-         // these. A rule provider that grows one would break that.
-         foreach (range(5, 0) as $month) {
-             $account->transactions()->create([
-                 'user_id' => $user->id,
-                 'category_id' => $savings?->id,
-                 'description' => '${CONTRIBUTION}',
-                 'description_iv' => null,
-                 'transaction_date' => now()->subMonthsNoOverflow($month)->startOfDay(),
-                 'amount' => -40000,
-                 'currency_code' => $user->currency_code ?? 'USD',
-             ])->labels()->attach($label->id);
-         }
-
-         // A grocery run, so that splitting it between groceries and a present
-         // reads as something somebody would actually do. Split through the
-         // service, so the seeded split obeys the invariants a real one does.
-         $original = App\\Models\\Transaction::query()
-             ->whereBelongsTo($user)
-             ->whereBelongsTo($account)
-             ->whereNull('split_parent_id')
-             ->whereHas('category', fn ($category) => $category->where('name', 'Groceries'))
-             ->where('amount', '<', -3000)
-             ->orderByDesc('transaction_date')
-             ->firstOrFail();
-         $share = (int) round($original->amount * 0.7);
-         $parts = app(App\\Services\\TransactionSplitter::class)->split($original, [
-             ['amount' => $share],
-             ['amount' => $original->amount - $share],
-         ]);
-
-         // The categories go straight onto the rows afterwards, through the
-         // query builder so no model events fire. A demo automation rule
-         // matches this merchant and files every new transaction it sees under
-         // one category — which is the one thing this screenshot must not show,
-         // since the whole point is that each part gets its own.
-         $categories = $user->categories()->whereIn('name', ['Groceries', 'Gifts'])->pluck('id', 'name');
-         foreach (['Groceries', 'Gifts'] as $index => $name) {
-             App\\Models\\Transaction::whereKey($parts[$index]->id)->update([
-                 'category_id' => $categories[$name] ?? null,
-                 'category_source' => App\\Enums\\CategorySource::Manual->value,
-                 'categorized_by_rule_id' => null,
-             ]);
-         }`,
-    ]);
+    // A grocery run, so that splitting it between groceries and a present
+    // reads as something somebody would actually do. Split through the app, so
+    // the seeded split obeys the invariants a real one does.
+    const groceries = await named('categories', user, 'Groceries');
+    const gifts = await named('categories', user, 'Gifts');
+    const original = await first(
+        `SELECT * FROM transactions
+         WHERE user_id = ? AND account_id = ? AND category_id = ? AND amount < -3000
+           AND split_parent_id IS NULL AND deleted_at IS NULL
+         ORDER BY transaction_date DESC, id DESC LIMIT 1`,
+        user.id,
+        account.id,
+        groceries.id,
+    );
+    const share = Math.round(original.amount * 0.7);
+    await requestAs(user, 'POST', `/transactions/${original.id}/split`, {
+        splits: [
+            { amount: share, category_id: groceries.id },
+            { amount: original.amount - share, category_id: gifts.id },
+        ],
+    });
 }
 
 /**
@@ -164,21 +164,26 @@ function seedFeatures() {
  * rather than returned by the seed so that SKIP_SEED=1 can reuse what the last
  * run left behind.
  */
-function seededFeatures() {
-    return artisanJson([
-        'tinker',
-        '--execute',
-        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         echo json_encode([
-             'goal' => App\\Models\\SavingsGoal::query()->where('user_id', $user->id)->where('kind', 'one_off')->value('id'),
-             'monthlyGoal' => App\\Models\\SavingsGoal::query()->where('user_id', $user->id)->where('kind', 'monthly')->value('id'),
-             'sharedAccount' => $user->accounts()->where('name', '${SHARED_ACCOUNT}')->value('id'),
-             'split' => App\\Models\\Transaction::query()
-                 ->whereBelongsTo($user)
-                 ->whereNotNull('split_parent_id')
-                 ->value('description'),
-         ]);`,
-    ]);
+async function seededFeatures() {
+    const user = await docsUser();
+    const goalOf = (kind) =>
+        first(
+            'SELECT id FROM savings_goals WHERE user_id = ? AND kind = ?',
+            user.id,
+            kind,
+        );
+    const split = await first(
+        `SELECT description FROM transactions
+         WHERE user_id = ? AND split_parent_id IS NOT NULL AND deleted_at IS NULL LIMIT 1`,
+        user.id,
+    );
+
+    return {
+        goal: (await goalOf('one_off')).id,
+        monthlyGoal: (await goalOf('monthly')).id,
+        sharedAccount: (await named('accounts', user, SHARED_ACCOUNT)).id,
+        split: split.description,
+    };
 }
 
 const SHARED_ACCOUNT = 'Joint Checking';
@@ -190,39 +195,43 @@ const SHARED_ACCOUNT = 'Joint Checking';
  *
  * Seeded by the two shots that need it and undone after each by
  * clearTransactionShare(): a 50% account changes the dashboard, cashflow and
- * budget figures every other shot shows. Written through the query builder, so
- * no model event re-weighs budgets on the way in or out.
+ * budget figures every other shot shows. Written straight to the database, so
+ * nothing re-weighs budgets on the way in or out.
  */
-function seedTransactionShare() {
-    return artisan([
-        'tinker',
-        '--execute',
-        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         $account = $user->accounts()->where('name', '${SHARED_ACCOUNT}')->firstOrFail();
-         App\\Models\\Account::whereKey($account->id)->update(['ownership_percentage' => 50]);
-         App\\Models\\Transaction::query()->whereBelongsTo($account)->update(['ownership_percentage' => null]);
+async function seedTransactionShare() {
+    const account = await shareJointAccount(50);
 
-         // The second row in the list's own order, so the one above it still
-         // shows the account's share and the two marks sit side by side.
-         $rowWithOwnShare = App\\Models\\Transaction::query()
-             ->whereBelongsTo($account)
-             ->sortedForList()
-             ->skip(1)
-             ->firstOrFail();
-         App\\Models\\Transaction::whereKey($rowWithOwnShare->id)->update(['ownership_percentage' => 25]);`,
-    ]);
+    // The second row in the list's own order, so the one above it still
+    // shows the account's share and the two marks sit side by side.
+    const [, rowWithOwnShare] = await select(
+        `SELECT id FROM transactions WHERE account_id = ? AND deleted_at IS NULL
+         ORDER BY transaction_date DESC, id DESC LIMIT 2`,
+        account.id,
+    );
+    await execute(
+        'UPDATE transactions SET ownership_percentage = 25 WHERE id = ?',
+        rowWithOwnShare.id,
+    );
 }
 
 /** Hands the joint account back whole, as demo:reset left it. */
-function clearTransactionShare() {
-    return artisan([
-        'tinker',
-        '--execute',
-        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         $account = $user->accounts()->where('name', '${SHARED_ACCOUNT}')->firstOrFail();
-         App\\Models\\Account::whereKey($account->id)->update(['ownership_percentage' => 100]);
-         App\\Models\\Transaction::query()->whereBelongsTo($account)->update(['ownership_percentage' => null]);`,
-    ]);
+async function clearTransactionShare() {
+    await shareJointAccount(100);
+}
+
+async function shareJointAccount(percentage) {
+    const account = await named('accounts', await docsUser(), SHARED_ACCOUNT);
+    await execute(
+        'UPDATE accounts SET ownership_percentage = ? WHERE id = ?',
+        percentage,
+        account.id,
+    );
+    await execute(
+        'UPDATE transactions SET ownership_percentage = NULL WHERE account_id = ?',
+        account.id,
+    );
+
+    return account;
 }
 
 const MONTHLY_GOAL_NAME = 'Rainy day fund';
@@ -232,47 +241,39 @@ const MONTHLY_GOAL_NAME = 'Rainy day fund';
  * missed, a streak and a month in progress to show. Created in the second day
  * of its first month, so that month is judged rather than partial, and run
  * through the daily command so its months are opened and closed the way they
- * are in production. It clears its own goal first, so a re-run does not pile
- * them up whatever order the seeds run in.
+ * are in production.
  */
-function seedMonthlyGoal() {
-    return artisan([
-        'tinker',
-        '--execute',
-        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         App\\Models\\SavingsGoal::query()->where('user_id', $user->id)->where('name', '${MONTHLY_GOAL_NAME}')->forceDelete();
-         $label = $user->labels()->create([
-             'name' => '${MONTHLY_GOAL_NAME}',
-             'color' => App\\Enums\\LabelColor::Blue->value,
-             'source' => App\\Enums\\LabelSource::SavingsGoal,
-         ]);
-         $goal = $user->savingsGoals()->create([
-             'label_id' => $label->id,
-             'name' => '${MONTHLY_GOAL_NAME}',
-             'kind' => App\\Enums\\SavingsGoalKind::Monthly,
-             'monthly_target_type' => App\\Enums\\MonthlyTargetType::Amount,
-             'monthly_target_amount' => 30000,
-             'target_amount' => 0,
-             'initial_amount' => 0,
-         ]);
-         $goal->forceFill(['created_at' => now()->subMonthsNoOverflow(5)->startOfMonth()->addDay()])->save();
+async function seedMonthlyGoal() {
+    const user = await docsUser();
+    const account = await named('accounts', user, ACCOUNT);
+    const savings = await categoryOfType(user, 'savings');
+    const goal = await insertGoal(user, 'blue', {
+        name: MONTHLY_GOAL_NAME,
+        kind: 'monthly',
+        monthly_target_type: 'amount',
+        monthly_target_amount: 30000,
+        target_amount: 0,
+        created_at: dayOfMonth(5, 2),
+    });
 
-         $account = $user->accounts()->where('name', '${ACCOUNT}')->firstOrFail();
-         $savings = $user->categories()->where('type', 'savings')->first();
+    // Oldest first: met, met, missed, met, met, and this month on its way.
+    for (const [index, amount] of [
+        32000, 30000, 21000, 38000, 36000, 15000,
+    ].entries()) {
+        await insertTransaction(
+            user,
+            account,
+            {
+                category_id: savings.id,
+                description: 'Monthly transfer to savings',
+                transaction_date: dayOfMonth(5 - index, 3),
+                amount: -amount,
+            },
+            goal.label_id,
+        );
+    }
 
-         // Oldest first: met, met, missed, met, met, and this month on its way.
-         foreach ([5 => 32000, 4 => 30000, 3 => 21000, 2 => 38000, 1 => 36000, 0 => 15000] as $month => $amount) {
-             $account->transactions()->create([
-                 'user_id' => $user->id,
-                 'category_id' => $savings?->id,
-                 'description' => 'Monthly transfer to savings',
-                 'description_iv' => null,
-                 'transaction_date' => now()->subMonthsNoOverflow($month)->startOfMonth()->addDays(2),
-                 'amount' => -$amount,
-                 'currency_code' => $user->currency_code ?? 'USD',
-             ])->labels()->attach($label->id);
-         }`,
-    ]);
+    await command('savings-goals:generate-periods');
 }
 
 // Import files are written fresh rather than committed, so a screenshot of the
@@ -381,6 +382,16 @@ async function openTransactions(page) {
     await page.waitForTimeout(1200);
 }
 
+/** The menu of filters to add, which then holds the editor of the one picked. */
+async function openAddFilter(page) {
+    await page.getByTestId('add-filter-button').click();
+    const panel = page.getByTestId('add-filter-popover');
+    await panel.waitFor();
+    await page.waitForTimeout(500);
+
+    return panel;
+}
+
 /**
  * The transaction importer opens on the account it will import into, so every
  * shot of a later step walks through that first.
@@ -451,13 +462,12 @@ async function openAccount(page) {
  * Onboarded a few days ago, so the full import is open to the account and
  * Settings shows the days it has left rather than nothing.
  */
-function seedFullImportWindow() {
-    artisan([
-        'tinker',
-        '--execute',
-        `App\\Models\\User::where('email', '${EMAIL}')->firstOrFail()
-             ->forceFill(['onboarded_at' => now()->subDays(3)])->save();`,
-    ]);
+async function seedFullImportWindow() {
+    await execute(
+        'UPDATE users SET onboarded_at = ? WHERE id = ?',
+        daysAgo(3),
+        (await docsUser()).id,
+    );
 }
 
 /**
@@ -468,21 +478,22 @@ function seedFullImportWindow() {
 const BANKTRACK_EXPORT = 'resources/js/lib/__fixtures__/banktrack-sample.csv';
 
 /**
- * Take back every full import of the account, the way Settings' Undo does but
- * without waiting for the queue. A second import of the same file goes into the
+ * Take back every full import of the account, with Settings' own Undo. A second import of the same file goes into the
  * accounts and categories the first one created, so without this the dark shots
  * would show a re-import where the light ones showed a first import.
  */
-function undoFullImports() {
-    artisan([
-        'tinker',
-        '--execute',
-        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         foreach (App\\Models\\Import::query()->whereBelongsTo($user)->get() as $import) {
-             app(App\\Services\\Imports\\ImportUndoer::class)->undo($import);
-             $import->delete();
-         }`,
-    ]);
+async function undoFullImports() {
+    const user = await docsUser();
+    const imports = await select(
+        'SELECT id FROM imports WHERE user_id = ? AND undone_at IS NULL',
+        user.id,
+    );
+
+    for (const { id } of imports) {
+        await requestAs(user, 'DELETE', `/settings/import/${id}`);
+    }
+
+    await execute('DELETE FROM imports WHERE user_id = ?', user.id);
 }
 
 /**
@@ -494,7 +505,7 @@ async function openFullImport(
     stepTitle = null,
     { files = BANKTRACK_EXPORT, source = 'Banktrack' } = {},
 ) {
-    undoFullImports();
+    await undoFullImports();
     await page.goto(`${BASE_URL}/settings/import/new`, {
         waitUntil: 'domcontentloaded',
     });
@@ -539,7 +550,7 @@ function cardAround(locator) {
  * server has no key for it, and a screenshot should not depend on an outside
  * service. The answer is the one the real endpoint would give for these
  * headers, so the step lands in the same "Suggested by AI" state. The gate
- * still has to be open, which takes any TYPESAFE_API_KEY in the local `.env`.
+ * still has to be open, which startDocsServer() sees to.
  */
 const AI_SUGGESTED_FIELDS = {
     transaction: {
@@ -699,7 +710,7 @@ function moneyProExport() {
  * that are transactions, not the date headings between them.
  */
 async function openSharedAccount(page, features) {
-    seedTransactionShare();
+    await seedTransactionShare();
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(
         `${BASE_URL}/transactions?account_ids[]=${features.sharedAccount}`,
@@ -729,30 +740,22 @@ const AFTER_SHOT = {
 const SHOTS = {
     'transaction-filters': async (page) => {
         await openTransactions(page);
-        await page
-            .getByRole('button', { name: 'Filters', exact: true })
-            .click();
-        await page.locator('[data-test="transaction-filters-panel"]').waitFor();
-        await page.waitForTimeout(500);
+        const panel = await openAddFilter(page);
 
-        return [
-            page.locator('[data-test="transaction-filters"]'),
-            page.locator('[data-test="transaction-filters-panel"]'),
-        ];
+        return [page.getByTestId('add-filter-button'), panel];
     },
 
     'saved-filters': async (page) => {
         await openTransactions(page);
-        // The trigger is addressed by attribute rather than by role: an open
-        // Radix menu marks the rest of the page aria-hidden, which takes the
-        // button it was opened from out of the accessibility tree.
-        const trigger = page.locator('[aria-label="Saved filters"]');
-
-        await trigger.click();
-        await page.getByRole('menu').waitFor();
+        await page.getByRole('button', { name: 'Saved views' }).click();
+        const menu = page.getByRole('menu');
+        await menu.waitFor();
         await page.waitForTimeout(400);
 
-        return [trigger, page.getByRole('menu')];
+        // Addressed by its text rather than by role: an open Radix menu marks
+        // the rest of the page aria-hidden, which takes the button it was
+        // opened from out of the accessibility tree.
+        return [page.locator('button', { hasText: 'Saved views' }), menu];
     },
 
     'bulk-actions-bar': async (page) => {
@@ -892,7 +895,8 @@ const SHOTS = {
     'import-balances-mapping': async (page, fixtures) => {
         await answerColumnSuggestions(page);
         await openAccount(page);
-        await page.getByRole('button', { name: 'Import balances' }).click();
+        await page.getByRole('button', { name: 'More options' }).click();
+        await page.getByRole('menuitem', { name: 'Import balances' }).click();
         await dialog(page).waitFor();
         await page.waitForTimeout(800);
         await page
@@ -1070,15 +1074,11 @@ const SHOTS = {
         // The bars grow in; caught before they settle they read as short.
         await page.waitForTimeout(2500);
 
-        // From the header row (name, rule, Edit and Archive) down to the
-        // chart, so the summary cards between them come along.
-        const header = page
-            .getByRole('heading', { name: MONTHLY_GOAL_NAME })
-            .locator(
-                'xpath=ancestor::div[contains(@class, "justify-between")][1]',
-            );
+        // From the header row (name, Edit and Archive) down to the chart, so
+        // the summary cards between them come along.
+        const name = page.getByRole('heading', { name: MONTHLY_GOAL_NAME });
 
-        return [header, cardAround(chart)];
+        return [name.first(), cardAround(chart)];
     },
 
     'labels-settings': async (page) => {
@@ -1180,16 +1180,14 @@ const SHOTS = {
         await page
             .getByRole('button', { name: /^Import \d+ transactions$/ })
             .click();
-        // The import runs on the queue, behind whatever `demo:reset` left
-        // there, so this can take a few minutes on a freshly seeded account.
         const failed = page.getByText('The import stopped before it finished');
         await page
             .getByText('Transactions imported')
             .or(failed)
-            .waitFor({ timeout: 600000 });
+            .waitFor({ timeout: 60000 });
 
         if (await failed.isVisible()) {
-            throw new Error('the import failed; see the queue log');
+            throw new Error('the import failed; see e2e/.runtime');
         }
 
         await page.waitForTimeout(1500);
@@ -1227,64 +1225,65 @@ const CREDIT_CARD = 'Visa Card';
  * and a payment on that statement. That gives the usage chart a line to draw,
  * a limit to draw it against and a payment dot.
  */
-function seedCreditCard() {
-    return artisan([
-        'tinker',
-        '--execute',
-        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         $user->accounts()->where('name', '${CREDIT_CARD}')->get()->each->forceDelete();
+async function seedCreditCard() {
+    const user = await docsUser();
+    const categories = new Map(
+        (
+            await select(
+                'SELECT id, name FROM categories WHERE user_id = ? AND deleted_at IS NULL',
+                user.id,
+            )
+        ).map(({ id, name }) => [name, id]),
+    );
+    const fallback = await categoryOfType(user, 'expense');
+    const transfer = await categoryOfType(user, 'transfer');
 
-         $card = $user->accounts()->create([
-             'name' => '${CREDIT_CARD}',
-             'currency_code' => $user->currency_code ?? 'USD',
-             'type' => App\\Enums\\AccountType::CreditCard,
-         ]);
-         $closing = now()->subDays(12)->startOfDay();
-         $card->creditCardDetail()->create([
-             'credit_limit' => 300000,
-             'statement_closing_date' => $closing->toDateString(),
-             'payment_due_date' => $closing->copy()->addDays(20)->toDateString(),
-         ]);
+    await execute(
+        'DELETE FROM accounts WHERE user_id = ? AND name = ?',
+        user.id,
+        CREDIT_CARD,
+    );
+    const card = await insert('accounts', {
+        ...owned(user),
+        name: CREDIT_CARD,
+        currency_code: user.currency_code,
+        type: 'credit_card',
+    });
+    await insert('credit_card_details', {
+        account_id: card.id,
+        credit_limit: 300000,
+        statement_closing_date: daysAgo(12),
+        payment_due_date: daysAgo(-8),
+    });
 
-         $categories = $user->categories()->get()->keyBy('name');
-         $fallback = $user->categories()->where('type', 'expense')->orderBy('name')->first();
-         $transfer = $user->categories()->where('type', 'transfer')->orderBy('name')->first();
-         $purchases = [
-             [38, 'Whole Foods Market', -11240, 'Groceries'],
-             [33, 'Shell Gas Station', -6480, 'Fuel'],
-             [29, 'Amazon.com', -18999, null],
-             [24, 'Trader Joe\\'s', -7315, 'Groceries'],
-             [19, 'Downtown Parking', -2400, 'Parking'],
-             [15, 'Best Buy', -32999, null],
-             [10, 'Safeway Supermarket', -9420, 'Groceries'],
-             [6, 'Shell Gas Station', -5860, 'Fuel'],
-             [3, 'Amazon.com', -4599, null],
-             [1, 'Costco Wholesale', -15230, 'Groceries'],
-         ];
-         foreach ($purchases as [$daysAgo, $description, $amount, $category]) {
-             $card->transactions()->create([
-                 'user_id' => $user->id,
-                 'category_id' => ($categories[$category] ?? $fallback)?->id,
-                 'description' => $description,
-                 'description_iv' => null,
-                 'transaction_date' => now()->subDays($daysAgo)->startOfDay(),
-                 'amount' => $amount,
-                 'currency_code' => $card->currency_code,
-             ]);
-         }
+    for (const [days, description, amount, category] of [
+        [38, 'Whole Foods Market', -11240, 'Groceries'],
+        [33, 'Shell Gas Station', -6480, 'Fuel'],
+        [29, 'Amazon.com', -18999],
+        [24, "Trader Joe's", -7315, 'Groceries'],
+        [19, 'Downtown Parking', -2400, 'Parking'],
+        [15, 'Best Buy', -32999],
+        [10, 'Safeway Supermarket', -9420, 'Groceries'],
+        [6, 'Shell Gas Station', -5860, 'Fuel'],
+        [3, 'Amazon.com', -4599],
+        [1, 'Costco Wholesale', -15230, 'Groceries'],
+    ]) {
+        await insertTransaction(user, card, {
+            category_id: categories.get(category) ?? fallback.id,
+            description,
+            transaction_date: daysAgo(days),
+            amount,
+        });
+    }
 
-         // Booked after the closing, so it pays the statement still waiting
-         // for its charge and lowers what is used.
-         $card->transactions()->create([
-             'user_id' => $user->id,
-             'category_id' => $transfer?->id,
-             'description' => 'Card payment',
-             'description_iv' => null,
-             'transaction_date' => $closing->copy()->addDays(5),
-             'amount' => 30000,
-             'currency_code' => $card->currency_code,
-         ]);`,
-    ]);
+    // Booked after the closing, so it pays the statement still waiting for
+    // its charge and lowers what is used.
+    await insertTransaction(user, card, {
+        category_id: transfer.id,
+        description: 'Card payment',
+        transaction_date: daysAgo(7),
+        amount: 30000,
+    });
 }
 
 async function openCreditCard(page) {
@@ -1331,17 +1330,12 @@ SHOTS['transaction-quick-add'] = async (page) => {
 
 SHOTS['transaction-amount-filter'] = async (page) => {
     await openTransactions(page);
-    await page.getByRole('button', { name: 'Filters', exact: true }).click();
-
-    const panel = page.locator('[data-test="transaction-filters-panel"]');
-    await panel.waitFor();
+    const panel = await openAddFilter(page);
+    await panel.getByRole('menuitem', { name: 'Amount' }).click();
     await panel.getByTestId('filter-amount-max').fill('30');
     await page.waitForTimeout(800);
 
-    return [
-        panel.getByText('Amount', { exact: true }),
-        panel.getByTestId('filter-amount-max'),
-    ];
+    return [page.getByTestId('add-filter-button'), panel];
 };
 
 /**
@@ -1367,13 +1361,13 @@ const PICKER_BANKS = [
 }));
 
 async function openBankPicker(page) {
-    await page.route('**/open-banking/institutions?*', (route) =>
+    await page.route(/\/open-banking\/institutions\?/, (route) =>
         route.fulfill({ json: PICKER_BANKS }),
     );
     await page.goto(`${BASE_URL}/settings/connections`, {
         waitUntil: 'domcontentloaded',
     });
-    await page.getByRole('button', { name: 'Connect Bank' }).click();
+    await page.getByRole('button', { name: 'Connect Bank' }).first().click();
     await dialog(page).getByRole('combobox').click();
     await page.getByRole('option', { name: 'Spain' }).click();
     await dialog(page).getByRole('button', { name: 'Continue' }).click();
@@ -1437,7 +1431,7 @@ async function openDashboard(page, { privacyMode = false } = {}) {
     await setPrivacyMode(page, privacyMode);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('[data-testid="net-worth-chart"]').waitFor();
-    await page.getByText('Top spending categories').waitFor();
+    await page.getByText('Spending this month').waitFor();
     await page.mouse.move(0, 0);
     await page.waitForTimeout(1500);
 }
@@ -1489,61 +1483,50 @@ const RULE_TITLE = 'Taxi rides';
  */
 let taxiRuleSeeded = false;
 
-function seedTaxiRule() {
+async function seedTaxiRule() {
     if (taxiRuleSeeded || process.env.SKIP_SEED === '1') {
         return;
     }
 
     taxiRuleSeeded = true;
-    artisan([
-        'tinker',
-        '--execute',
-        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         $user->automationRules()->where('title', '${RULE_TITLE}')->delete();
-         $category = $user->categories()->where('name', 'like', 'Transport%')->first()
-             ?? $user->categories()->where('type', 'expense')->orderBy('name')->first();
-         $user->automationRules()->create([
-             'title' => '${RULE_TITLE}',
-             'priority' => 5,
-             'rules_json' => ['and' => [
-                 ['or' => [
-                     ['in' => ['Uber', ['var' => 'description']]],
-                     ['in' => ['Cabify', ['var' => 'description']]],
-                 ]],
-                 ['and' => [
-                     ['<' => [['var' => 'amount'], -5]],
-                     ['!=' => [['var' => 'account_name'], '${CREDIT_CARD}']],
-                 ]],
-             ]],
-             'action_category_id' => $category?->id,
-             'origin' => App\\Enums\\RuleOrigin::User,
-         ]);`,
-    ]);
-}
+    const user = await docsUser();
+    const category = await first(
+        `SELECT id FROM categories WHERE user_id = ? AND type = 'expense' AND deleted_at IS NULL
+         ORDER BY name LIKE 'Transport%' DESC, name LIMIT 1`,
+        user.id,
+    );
 
-/**
- * The cashflow page documents its Available reading as launched, while the
- * flag behind it is still off by default; switching it on draws Money Flow with
- * the centre node the page describes.
- */
-let cashflowAvailableEnabled = false;
-
-function enableCashflowAvailable() {
-    if (cashflowAvailableEnabled || process.env.SKIP_SEED === '1') {
-        return;
-    }
-
-    cashflowAvailableEnabled = true;
-    artisan([
-        'tinker',
-        '--execute',
-        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         Laravel\\Pennant\\Feature::for($user)->activate(App\\Features\\CashflowAvailableFree::class);`,
-    ]);
+    await execute(
+        'DELETE FROM automation_rules WHERE user_id = ? AND title = ?',
+        user.id,
+        RULE_TITLE,
+    );
+    await insert('automation_rules', {
+        ...owned(user),
+        title: RULE_TITLE,
+        priority: 5,
+        rules_json: {
+            and: [
+                {
+                    or: [
+                        { in: ['Uber', { var: 'description' }] },
+                        { in: ['Cabify', { var: 'description' }] },
+                    ],
+                },
+                {
+                    and: [
+                        { '<': [{ var: 'amount' }, -5] },
+                        { '!=': [{ var: 'account_name' }, CREDIT_CARD] },
+                    ],
+                },
+            ],
+        },
+        action_category_id: category.id,
+    });
 }
 
 SHOTS['automation-rule-builder'] = async (page) => {
-    seedTaxiRule();
+    await seedTaxiRule();
     await page.setViewportSize({ width: 900, height: 1300 });
     await page.goto(`${BASE_URL}/settings/automation-rules`, {
         waitUntil: 'domcontentloaded',
@@ -1589,7 +1572,6 @@ SHOTS['category-create-subcategory'] = async (page) => {
 const SANKEY_CROP = { left: 0.55, top: 0.15 };
 
 SHOTS['cashflow-sankey-other'] = async (page) => {
-    enableCashflowAvailable();
     await page.setViewportSize({ width: 1280, height: 1000 });
     // Last month rather than this one: a month in progress has its bills in
     // and its salary still to come, which draws a negative Available.
@@ -1622,6 +1604,23 @@ SHOTS['cashflow-sankey-other'] = async (page) => {
     };
 };
 
+async function seedSavedFilters() {
+    const user = await docsUser();
+    await execute('DELETE FROM saved_filters WHERE user_id = ?', user.id);
+
+    for (const [name, search] of [
+        ['Coffee shops', 'coffee'],
+        ['Groceries', 'market'],
+        ['Subscriptions', 'spotify'],
+    ]) {
+        await insert('saved_filters', {
+            ...owned(user),
+            name,
+            filters: { search },
+        });
+    }
+}
+
 async function main() {
     const wanted = process.argv.slice(2);
     const names = wanted.length > 0 ? wanted : Object.keys(SHOTS);
@@ -1635,45 +1634,26 @@ async function main() {
     }
 
     if (process.env.SKIP_SEED !== '1') {
-        seedAccount();
-        artisan([
-            'tinker',
-            '--execute',
-            `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-             App\\Models\\SavedFilter::query()->where('user_id', $user->id)->delete();
-             foreach ([
-                 'Coffee shops' => ['search' => 'coffee'],
-                 'Groceries' => ['search' => 'market'],
-                 'Subscriptions' => ['search' => 'spotify'],
-             ] as $name => $filters) {
-                 App\\Models\\SavedFilter::query()->create([
-                     'user_id' => $user->id,
-                     'name' => $name,
-                     'filters' => $filters,
-                 ]);
-             }`,
-        ]);
+        await seedAccount();
+        await seedSavedFilters();
 
         log('seeding a savings goal and a split');
-        seedFeatures();
+        await seedFeatures();
 
         log('seeding a monthly savings goal');
-        seedMonthlyGoal();
-        // Opens and closes the goal's months. It runs for every user in the
-        // local database and may queue their month-end notices too.
-        artisan(['savings-goals:generate-periods']);
+        await seedMonthlyGoal();
 
         log('opening the full import window');
-        seedFullImportWindow();
+        await seedFullImportWindow();
 
         log('seeding a credit card');
-        seedCreditCard();
+        await seedCreditCard();
     }
 
     mkdirSync(OUT_DIR, { recursive: true });
 
-    const fixtures = writeFixtures(seededTransaction());
-    const features = seededFeatures();
+    const fixtures = writeFixtures(await seededTransaction());
+    const features = await seededFeatures();
     const browser = await launchBrowser();
     const failures = [];
 
@@ -1684,9 +1664,12 @@ async function main() {
             colorScheme: theme,
             locale: 'en-US',
             storageState: themeCookie(theme),
+            // Its requests skip the answers the shots fake with page.route().
+            serviceWorkers: 'block',
         });
 
         const page = await context.newPage();
+        page.setDefaultTimeout(15000);
         await login(page, BASE_URL);
 
         for (const name of names) {
@@ -1708,7 +1691,7 @@ async function main() {
                 failures.push(`${name} (${theme}): ${error.message}`);
                 log(`${theme.padEnd(5)} FAILED ${name}: ${error.message}`);
             } finally {
-                AFTER_SHOT[name]?.();
+                await AFTER_SHOT[name]?.();
             }
         }
 
@@ -1724,4 +1707,8 @@ async function main() {
     }
 }
 
-await main();
+try {
+    await main();
+} finally {
+    await stopDocsServer();
+}
