@@ -17,7 +17,7 @@ function newTransactionsLabel(count: number): string {
         : __(':count new (transactions)', { count });
 }
 
-function panelTitle({ state, banks, transactions }: SyncRound): string {
+export function panelTitle({ state, banks, transactions }: SyncRound): string {
     const { count } = transactions;
 
     if (state === 'running') {
@@ -149,6 +149,7 @@ function BankDetail({
     if (bank.state === 'needs_user') {
         return (
             <>
+                {news && `${news} · `}
                 {__('It needs to be reconnected.')}{' '}
                 <Link
                     href={connectionsIndex.url()}

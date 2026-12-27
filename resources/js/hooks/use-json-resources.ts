@@ -142,7 +142,14 @@ export function useJsonResources<T extends unknown[]>(
                 }
 
                 console.error('Failed to fetch the figures:', error);
-                setSettled({ key, data: null, cachedAt: null });
+                // Asked for again and failed: the figures on screen still hold.
+                setSettled((shown) =>
+                    shown?.key === key &&
+                    shown.data !== null &&
+                    shown.cachedAt === null
+                        ? shown
+                        : { key, data: null, cachedAt: null },
+                );
             });
 
         return () => {

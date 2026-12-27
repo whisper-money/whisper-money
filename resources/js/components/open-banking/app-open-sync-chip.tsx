@@ -15,7 +15,7 @@ import { __ } from '@/utils/i18n';
 import { usePage } from '@inertiajs/react';
 import { CircleCheckIcon, CircleMinusIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { AppOpenSyncPanel } from './app-open-sync-panel';
+import { AppOpenSyncPanel, panelTitle } from './app-open-sync-panel';
 
 const MINUTE_MS = 60_000;
 
@@ -210,7 +210,7 @@ function RoundChip({ round }: { round: SyncRound }) {
             <AdaptivePopover
                 open={open}
                 onOpenChange={setOpen}
-                title={__('Updating your banks')}
+                title={panelTitle(round)}
                 trigger={
                     <button
                         type="button"

@@ -281,7 +281,7 @@ describe('useServerTransactionSource', () => {
         expect(visit).not.toHaveBeenCalled();
     });
 
-    it('takes the rows of a page refreshed under it, unless more were loaded', async () => {
+    it('takes the rows of a page refreshed under it, keeping the older ones loaded', async () => {
         const refreshed = {
             transactions: page([row('new'), row('a')], 'cursor-2'),
             dayTotals: { '2026-10-01': { count: 5, total: -500 } },
@@ -303,9 +303,15 @@ describe('useServerTransactionSource', () => {
             }),
         );
         await act(async () => result.current.pagination.loadMore());
-        act(() => announcePageRefreshed(refreshed));
+        act(() =>
+            announcePageRefreshed({
+                ...refreshed,
+                transactions: page([row('newer'), row('new')], 'cursor-3'),
+            } as unknown as PageProps),
+        );
 
         expect(result.current.rows.map(({ id }) => id)).toEqual([
+            'newer',
             'new',
             'a',
             'b',
