@@ -433,7 +433,7 @@ impl Listed {
 }
 
 /// Stores each day's closing balance as the bank's word on it (`derived` false), so the backwards
-/// walk never rewrites it, except on the day this run stored the bank's own balance on.
+/// walk never rewrites it. The day this run stored the bank's own balance on is left as it is.
 async fn save_balances(
     account: &Account,
     balances: Vec<(Date, i64)>,
