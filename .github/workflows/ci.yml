@@ -127,7 +127,8 @@ jobs:
       contents: read
       pull-requests: read
     env:
-      WAYFINDER_COMMAND: env APP_BASE_PATH=. LOG_CHANNEL=stderr build/rust/whisper-money wayfinder:generate
+      # APP_ENV: the binary has the test hooks, which refuse to run in production.
+      WAYFINDER_COMMAND: env APP_ENV=testing APP_BASE_PATH=. LOG_CHANNEL=stderr build/rust/whisper-money wayfinder:generate
     steps:
       - uses: actions/checkout@v4
 
