@@ -1,11 +1,12 @@
 name: Rust Cache
 
-# Compiles the Rust app's dependencies on v1.x and caches them for its PRs
-# (.github/actions/setup-rust restores them). Does nothing while the cache of
+# Compiles the Rust app's dependencies on main and v1.x and caches them for
+# their PRs (.github/actions/setup-rust restores them). Does nothing while the cache of
 # the current rust/Cargo.lock exists, so it also brings back an evicted one.
 on:
   push:
     branches:
+      - main
       - v1.x
   workflow_dispatch:
 

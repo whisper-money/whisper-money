@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { METALS } from './medal';
 
 /*
- * The medal is drawn twice: here for the screen, and in Blade for the shareable
- * card, which cannot import a TypeScript constant. Two copies of the same
+ * The medal is drawn twice: here for the screen, and by the Rust backend for
+ * the shareable card, which cannot import a TypeScript constant. Two copies of the same
  * thirty-odd colours is the price of the language boundary — this is the thing
  * that makes them fail loudly instead of drifting apart, so a card and the
  * medal beside it on the page stay the same object.
@@ -13,7 +13,7 @@ import { METALS } from './medal';
  * wrong; do not relax the test.
  */
 
-const PHP = 'app/Enums/AchievementRarity.php';
+const RUST = 'rust/src/services/achievements/medal.rs';
 
 const TIERS = {
     common: 'Common',
@@ -22,25 +22,26 @@ const TIERS = {
     epic: 'Epic',
 } as const;
 
-/** The `metal()` arms, read out of the enum as text. */
-function phpMetals(): Record<string, Record<string, string>> {
-    const source = readFileSync(PHP, 'utf8');
-    const from = source.indexOf('public function metal(): array');
-    const to = source.indexOf('public function medalShape(): array');
+/** The `metal()` arms, read out of the Rust source as text. */
+function rustMetals(): Record<string, Record<string, string>> {
+    const source = readFileSync(RUST, 'utf8');
+    const from = source.indexOf('pub fn metal(self) -> Metal');
+    const to = source.indexOf('pub fn shape(self) -> Shape');
 
-    expect(from, `${PHP} has no metal() to read`).toBeGreaterThan(-1);
+    expect(from, `${RUST} has no metal() to read`).toBeGreaterThan(-1);
     expect(to).toBeGreaterThan(from);
 
     const block = source.slice(from, to);
     const arms: Record<string, Record<string, string>> = {};
 
     for (const [, tier, body] of block.matchAll(
-        /self::(Common|Uncommon|Rare|Epic) => \[(.*?)\n {12}\]/gs,
+        /Self::(Common|Uncommon|Rare|Epic) => Metal \{(.*?)\n {12}\}/gs,
     )) {
         arms[tier] = Object.fromEntries(
-            [...body.matchAll(/'(\w+)' => '([^']+)'/g)].map(
-                ([, key, value]) => [key, value],
-            ),
+            [...body.matchAll(/(\w+): "([^"]+)"/g)].map(([, key, value]) => [
+                key,
+                value,
+            ]),
         );
     }
 
@@ -48,7 +49,7 @@ function phpMetals(): Record<string, Record<string, string>> {
 }
 
 describe('the medal palette', () => {
-    const arms = phpMetals();
+    const arms = rustMetals();
 
     it('reads all four tiers off the enum', () => {
         expect(Object.keys(arms).sort()).toEqual([
@@ -61,9 +62,9 @@ describe('the medal palette', () => {
 
     it.each(Object.entries(TIERS))(
         'strikes %s in the same metal on the card as on the screen',
-        (tier, phpCase) => {
+        (tier, rustCase) => {
             const screen = METALS[tier as keyof typeof TIERS];
-            const card = arms[phpCase];
+            const card = arms[rustCase];
 
             for (const stop of [
                 'hi',
@@ -74,7 +75,7 @@ describe('the medal palette', () => {
                 'rim',
                 'ink',
             ] as const) {
-                expect(card[stop], `${phpCase}.${stop}`).toBe(screen[stop]);
+                expect(card[stop], `${rustCase}.${stop}`).toBe(screen[stop]);
             }
         },
     );
@@ -84,7 +85,7 @@ describe('the medal palette', () => {
         // The enum says the same thing by naming the tier it borrows.
         expect(arms.Epic.bezel).toBeUndefined();
         expect(
-            readFileSync(PHP, 'utf8').includes("'bezel' => self::Rare"),
+            readFileSync(RUST, 'utf8').includes('bezel: Some(Self::Rare)'),
         ).toBe(true);
     });
 });

@@ -60,7 +60,7 @@ pub async fn send_update_email(
         php_output::error(console, &format!("View not found: mail.updates.{view}"));
         php_output::info(
             console,
-            &format!("Please create the view at: resources/views/mail/updates/{view}.blade.php"),
+            &format!("Please add the view `{view}` to `VIEWS` in rust/src/mail/updates.rs."),
         );
         return Ok(1);
     }

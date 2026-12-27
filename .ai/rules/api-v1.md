@@ -1,12 +1,13 @@
 ---
 paths:
-  - 'app/Http/Controllers/Api/V1/**'
-  - 'app/Http/Resources/V1/**'
-  - 'app/Http/Requests/Api/V1/**'
-  - 'app/Services/SpaceResolver.php'
+  - 'rust/src/http/api_v1.rs'
+  - 'rust/src/http/handlers/api_v1/**'
+  - 'rust/src/space_resolver.rs'
 ---
 
 # Public API v1
+
+> Written for the PHP app, which v1.0.1 removed: the class, file and test names below are PHP's. The Rust port is under `rust/src/http/api_v1.rs` and `rust/src/http/handlers/api_v1/`; check it before following a step literally.
 
 ## The spec documents itself from the code: write for it
 Scramble (`dedoc/scramble`) builds the OpenAPI spec of every route in the `api-v1` middleware group, and `php artisan api:docs` turns that spec into the reference pages under `resources/docs/documentation/60-integrations/20-api/80-reference*`. A test (`tests/Feature/Api/V1/ApiReferenceTest.php`) fails when the committed pages differ from what the code generates, so **run `php artisan api:docs` and commit its output after touching any v1 controller or resource**. Never edit those pages by hand.

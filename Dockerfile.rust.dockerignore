@@ -17,7 +17,6 @@
 public/.htaccess
 public/build
 public/hot
-public/index.php
 public/storage
 rust/target
 rust/tests

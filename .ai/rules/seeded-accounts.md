@@ -1,10 +1,12 @@
 ---
 paths:
-  - 'app/Services/Demo/**'
-  - 'app/Console/Commands/ResetDemoAccountCommand.php'
+  - 'rust/src/services/demo/**'
+  - 'rust/src/console/demo.rs'
 ---
 
 # Seeded accounts (demo, press, app-store reviewers)
+
+> Written for the PHP app, which v1.0.1 removed: the class, file and test names below are PHP's. The Rust port is under `rust/src/services/demo/` and `rust/src/console/demo.rs`; check it before following a step literally.
 
 `demo:reset` seeds every shared/named account from one dataset shape: `name`,
 `locale`, `currency`, `subscription_prefix`, `accounts`, `labels`, `rules`,

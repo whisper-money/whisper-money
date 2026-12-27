@@ -1,8 +1,0 @@
-{
-    "schema_floor": 20,
-    "tests": [
-        "tests/Feature/AFeatureTest.php::it passes against Rust",
-        "tests/Feature/GoneTest.php::it was renamed",
-        "tests/Unit/AUnitTest.php::it is ported"
-    ]
-}

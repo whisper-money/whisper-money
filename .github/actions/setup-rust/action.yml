@@ -1,7 +1,7 @@
 name: Setup Rust
 description: |
   Installs the toolchain rust/rust-toolchain.toml pins and restores the compiled
-  dependencies. Only the `Rust Cache` workflow saves that cache, on v1.x: a PR
+  dependencies. Only the `Rust Cache` workflow saves that cache, on main and v1.x: a PR
   can read its base branch's caches but not another PR's, and saving one per PR
   took minutes and pushed the useful ones out of the repository's 10 GB.
 

@@ -1,4 +1,3 @@
 resources/js/components/ui/*
-resources/views/mail/*
-# Written by `php artisan api:docs`; a test compares them byte for byte
+# Written by the Rust `api:docs` command; a test compares them byte for byte
 resources/docs/documentation/60-integrations/20-api/80-reference*

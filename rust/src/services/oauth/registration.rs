@@ -115,23 +115,3 @@ fn is_loopback(parts: &PhpUrl<'_>) -> bool {
             .host
             .is_some_and(|host| LOOPBACK_HOSTS.contains(&host.to_ascii_lowercase().as_str()))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_allowlist_is_the_one_php_reads() {
-        let config = include_str!("../../../../config/mcp.php");
-        let (_, list) = config.split_once("'redirect_domains' => [").expect("the list");
-        let (list, _) = list.split_once("],").expect("its end");
-        let domains: Vec<&str> = list
-            .lines()
-            .filter_map(|line| line.trim().strip_prefix('\'')?.strip_suffix("',"))
-            .collect();
-
-        let mut rust = REDIRECT_HOSTS.map(|host| format!("https://{host}")).to_vec();
-        rust.push("http://localhost".to_owned());
-        assert_eq!(domains, rust);
-    }
-}
