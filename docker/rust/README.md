@@ -118,8 +118,8 @@ and changes nothing. When writing one:
 - Rust adds none while going back to PHP is possible ([Rolling back](../../rust/README.md#rolling-back)).
 
 **The schedule.** During a deploy the old and the new worker run side by side until the new one is
-healthy, both with the scheduler: a task due in that moment can run twice. Until the scheduler guards
-against it, don't merge to `main` near the times in the table of [Scheduler](#scheduler).
+healthy, both with the scheduler. Each task still runs once: the first to reach it claims it
+([The schedule](../../rust/README.md#the-schedule)). One the deploy cuts off isn't run again.
 
 **Rolling back.** In Coolify, set the previous `rust-<commit>` as the tag of `wm-web` and
 `wm-rust-worker` and deploy both. Don't use Coolify's Rollback button: 4.0.0 deploys the configured tag
