@@ -18,5 +18,8 @@
     "Recurring (charges)": "Recurring",
     "Subscription (charge)": "Subscription",
     "Fixed (charge)": "Fixed",
-    "Unclassified (charge)": "Unclassified"
+    "Unclassified (charge)": "Unclassified",
+    "Updating (banks)": "Updating",
+    "1 new (transactions)": "1 new",
+    ":count new (transactions)": ":count new"
 }

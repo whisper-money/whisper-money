@@ -51,6 +51,7 @@ async function install() {
         replace: vi.fn(),
         visit: vi.fn(),
         flush: vi.fn(),
+        flushAll: vi.fn(),
     };
     const table = {
         where: () => ({
@@ -78,8 +79,13 @@ async function install() {
         withDb: (operation: () => Promise<unknown>) => operation(),
     }));
 
-    const { installOfflinePageCache, fillInitialPage, cachedJson, storeJson } =
-        await import('./install-offline-page-cache');
+    const {
+        installOfflinePageCache,
+        fillInitialPage,
+        cachedJson,
+        storeJson,
+        refreshShownPage,
+    } = await import('./install-offline-page-cache');
     const status = await import('./offline-status');
 
     installOfflinePageCache();
@@ -102,6 +108,7 @@ async function install() {
         fill,
         cachedJson,
         storeJson,
+        refreshShownPage,
     };
 }
 
@@ -883,5 +890,110 @@ describe('installOfflinePageCache', () => {
 
             expect(initial.props).not.toHaveProperty('netWorth');
         });
+    });
+});
+
+describe('refreshing the page on screen for news of its banks', () => {
+    const show = async (component: string, url: string) => {
+        const app = await install();
+        app.emit('navigate', {
+            page: page(component, url, { netWorth: [1] }),
+            type: 'initial',
+        });
+
+        return app;
+    };
+
+    it('asks for it in place, keeping its deferred figures on screen', async () => {
+        const app = await show('dashboard', '/dashboard');
+
+        app.refreshShownPage();
+
+        expect(app.router.flushAll).toHaveBeenCalledOnce();
+        expect(app.router.visit).toHaveBeenCalledOnce();
+        expect(app.router.visit.mock.calls[0][1]).toMatchObject({
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+
+        const fresh = page('dashboard', '/dashboard', {}, DEFERRED);
+        app.emit('beforeUpdate', { page: fresh });
+        expect(fresh.props).toMatchObject({ netWorth: [1] });
+    });
+
+    it('waits for an open dialog to close', async () => {
+        const app = await show('dashboard', '/dashboard');
+        const dialog = document.createElement('div');
+        dialog.setAttribute('role', 'dialog');
+        dialog.dataset.state = 'open';
+        document.body.append(dialog);
+
+        app.refreshShownPage();
+        expect(app.router.visit).not.toHaveBeenCalled();
+        expect(app.status.getOfflineStatus().cachedAt).toBeNull();
+
+        dialog.remove();
+        await vi.waitFor(() => expect(app.router.visit).toHaveBeenCalledOnce());
+    });
+
+    it('says nothing of a refresh that failed: the page is as fresh as it was', async () => {
+        const app = await show('dashboard', '/dashboard');
+
+        app.refreshShownPage();
+        const options = app.router.visit.mock.calls[0][1];
+        options.onCancelToken({ cancel: vi.fn() });
+        expect(app.status.getOfflineStatus().cachedAt).not.toBeNull();
+        expect(app.emit('httpException', {})).toBe(false);
+        options.onFinish({ cancelled: false, interrupted: false });
+
+        expect(app.status.getOfflineStatus().cachedAt).toBeNull();
+        expect(app.emit('httpException', {})).toBeUndefined();
+    });
+
+    it('catches up a page that history brings back from before the news', async () => {
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
+        const app = await show('dashboard', '/dashboard');
+        const goTo = (component: string, url: string, type: string) =>
+            app.emit('navigate', { page: page(component, url), type });
+
+        goTo('settings/profile', '/settings/profile', 'push');
+        now.mockReturnValue(2_000);
+        app.refreshShownPage();
+        expect(app.router.visit).not.toHaveBeenCalled();
+
+        goTo('dashboard', '/dashboard', 'history');
+        expect(app.router.visit).toHaveBeenCalledOnce();
+
+        now.mockReturnValue(3_000);
+        goTo('transactions/index', '/transactions', 'push');
+        goTo('settings/profile', '/settings/profile', 'push');
+        goTo('transactions/index', '/transactions', 'history');
+        expect(app.router.visit).toHaveBeenCalledOnce();
+        now.mockRestore();
+    });
+
+    it('catches up a page that was on its way when the news came', async () => {
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
+        const app = await show('dashboard', '/dashboard');
+        const next = page('transactions/index', '/transactions');
+
+        app.emit('before', { visit: visit('next', '/transactions') });
+        now.mockReturnValue(2_000);
+        app.refreshShownPage();
+        expect(app.router.visit).not.toHaveBeenCalled();
+
+        app.emit('navigate', { page: next, type: 'push', visitId: 'next' });
+        app.emit('success', { page: next, visitId: 'next' });
+        expect(app.router.visit).toHaveBeenCalledOnce();
+        now.mockRestore();
+    });
+
+    it('leaves a page that is not about their money alone', async () => {
+        const app = await show('settings/profile', '/settings/profile');
+
+        app.refreshShownPage();
+
+        expect(app.router.visit).not.toHaveBeenCalled();
     });
 });

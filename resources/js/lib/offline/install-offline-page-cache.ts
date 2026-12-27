@@ -4,6 +4,7 @@ import { router } from '@inertiajs/react';
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { db, withDb } from '../dexie-db';
 import { isLeavingPage } from '../leave-page';
+import { announcePageRefreshed } from '../page-refresh';
 import { wasUnattended } from '../unattended-requests';
 import {
     pathAndQuery,
@@ -48,6 +49,22 @@ const FIRST_RENDER_WAIT_MS = 150;
 
 /** Marks the page's own (non-deferred) props as stale in {@link staleProps}. */
 const BASE_PROPS = '*';
+
+/**
+ * Pages that draw the user's money and may be refreshed under them. Not the
+ * rest: some hold a form or a step half done, and some act on being asked for.
+ */
+const REFRESHABLE_COMPONENTS = new Set([
+    'dashboard',
+    'cashflow/index',
+    'forecast/index',
+    'transactions/index',
+    'Accounts/Index',
+    'Accounts/Show',
+    'budgets/index',
+    'budgets/show',
+    'savings-goals/show',
+]);
 
 const dexieBackend: PageCacheBackend = {
     loadForUser: (userId) =>
@@ -116,6 +133,8 @@ interface TrackedVisit {
     /** Inertia's own request for a group of deferred props. */
     deferred: boolean;
     only: string[];
+    /** Epoch ms: what the server learned later may not be in the response. */
+    startedAt: number;
 }
 
 /** The page Inertia has on screen, as its events report it. */
@@ -143,6 +162,15 @@ const cachedOnScreen = new Map<string, number>();
  */
 let staleProps = new Set<string>();
 
+/** When the page on screen was asked for to the server, epoch ms. */
+let requestedAt = Date.now();
+
+/** The same for each page seen in this tab, by path and query. */
+const requestedAtByUrl = new Map<string, number>();
+
+/** When {@link refreshShownPage} last heard that the server has news. */
+let newsAt = 0;
+
 let isFirstNavigate = true;
 
 /**
@@ -153,6 +181,8 @@ let initialFill: { cachedAt: number; props: string[] } | null = null;
 
 interface Refresh {
     preserveState: boolean;
+    /** Asked for by {@link refreshShownPage}: the user did nothing, so it may not show. */
+    isNews: boolean;
     /** Cancels its request while one is in flight. */
     cancel: (() => void) | null;
     stopWatching: () => void;
@@ -279,6 +309,7 @@ function markShownFromCache(
 
 function markFresh(page: Page): void {
     staleProps = new Set();
+    requestedAtByUrl.set(pathAndQuery(page.url), requestedAt);
     cachedOnScreen.delete(pathAndQuery(page.url));
 
     if (loadedUrl !== null) {
@@ -298,14 +329,55 @@ function markFresh(page: Page): void {
  * Never under something the user is typing: it waits until they are done, and
  * a request already in flight when they start is dropped and sent again then.
  */
-function revalidate({ preserveState = false } = {}): void {
+function revalidate({ preserveState = false, isNews = false } = {}): void {
     dropRefresh();
     refresh = {
         preserveState,
+        isNews,
         cancel: null,
         stopWatching: watchUserEditing(advanceRefresh),
     };
     advanceRefresh();
+}
+
+/**
+ * The server has news for the page on screen (its banks were synced): asks for
+ * it again without remounting, so filters, scroll and whatever is half done
+ * stay. What the page does not draw from its props hears of it through
+ * `usePageRefreshed()`.
+ *
+ * Until the answer lands the page counts as cached, which keeps its deferred
+ * figures on screen instead of their skeletons, and a failure quiet.
+ *
+ * Pages on their way, or in history, catch up with the news when shown.
+ */
+export function refreshShownPage(): void {
+    newsAt = Date.now();
+    // Prefetched a moment ago, without the news.
+    router.flushAll();
+    refreshWithNews();
+}
+
+/** Refreshes the page on screen if it was asked for before the last news. */
+function catchUpWithNews(): void {
+    if (requestedAt < newsAt) {
+        refreshWithNews();
+    }
+}
+
+function refreshWithNews(): void {
+    if (
+        currentPage === null ||
+        !REFRESHABLE_COMPONENTS.has(currentPage.component)
+    ) {
+        return;
+    }
+
+    // One already waiting to remount the page has its own reasons to.
+    revalidate({
+        preserveState: refresh?.preserveState ?? true,
+        isNews: true,
+    });
 }
 
 function dropRefresh(): void {
@@ -342,6 +414,14 @@ function advanceRefresh(): void {
         return;
     }
 
+    const page = currentPage;
+    const wasFresh = staleProps.size === 0 && page !== null;
+    let succeeded = false;
+
+    if (wasFresh) {
+        markShownFromCache(page, requestedAt);
+    }
+
     router.visit(window.location.href, {
         preserveScroll: true,
         preserveState: current.preserveState,
@@ -349,8 +429,23 @@ function advanceRefresh(): void {
         onCancelToken: ({ cancel }) => {
             current.cancel = cancel;
         },
+        onSuccess: ({ props }) => {
+            succeeded = true;
+
+            if (current.isNews && current.preserveState) {
+                announcePageRefreshed(props);
+            }
+        },
         onFinish: ({ cancelled, interrupted }) => {
             current.cancel = null;
+
+            // It is as fresh as it was: nothing to warn about, nor to remount
+            // the page for once the connection is back.
+            if (wasFresh && !succeeded) {
+                staleProps = new Set();
+                cachedOnScreen.delete(pathAndQuery(page.url));
+                showingFreshPage();
+            }
 
             if (!cancelled && !interrupted && refresh === current) {
                 dropRefresh();
@@ -564,6 +659,8 @@ export function installOfflinePageCache(): void {
         if (staleProps.size > 0) {
             forgetPageVisits();
             revalidate();
+        } else {
+            catchUpWithNews();
         }
     });
 
@@ -587,6 +684,7 @@ export function installOfflinePageCache(): void {
                 (visit as PendingVisit & { deferredProps?: boolean })
                     .deferredProps === true,
             only: visit.only,
+            startedAt: Date.now(),
         });
 
         const entry = cachedPageForVisit(
@@ -657,7 +755,16 @@ export function installOfflinePageCache(): void {
             return;
         }
 
+        requestedAt =
+            type === 'history'
+                ? (requestedAtByUrl.get(pathAndQuery(page.url)) ??
+                  performance.timeOrigin)
+                : Date.now();
         markFresh(page);
+
+        if (type === 'history') {
+            catchUpWithNews();
+        }
 
         // A page restored from history may hold figures filled from the cache:
         // storing it would stamp them as new.
@@ -714,6 +821,7 @@ export function installOfflinePageCache(): void {
         if (visit.full) {
             staleProps.delete(BASE_PROPS);
             loadedUrl = page.url;
+            requestedAt = visit.startedAt;
         }
 
         const wasStale = staleProps.size > 0;
@@ -733,11 +841,19 @@ export function installOfflinePageCache(): void {
 
         markFresh(page);
         store(page);
+        catchUpWithNews();
     });
 
     // A response, even an error one, means the server is reachable.
     router.on('error', () => setRequestFailed(false));
-    router.on('httpException', () => setRequestFailed(false));
+    router.on('httpException', () => {
+        setRequestFailed(false);
+
+        // Inertia's error dialog, over a page the user did not ask to refresh.
+        if (refresh?.isNews && refresh.cancel !== null) {
+            return false;
+        }
+    });
 
     router.on('networkError', (event) => {
         const failedUrl = (event.detail.error as { url?: string }).url;

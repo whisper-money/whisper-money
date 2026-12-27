@@ -10,6 +10,7 @@ import {
     showingCachedJson,
     subscribeToOfflineStatus,
 } from '@/lib/offline/offline-status';
+import { usePageRefreshed } from '@/lib/page-refresh';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface JsonResource<T> {
@@ -41,6 +42,7 @@ export function useJsonResources<T extends unknown[]>(
     } | null>(null);
     const [attempt, setAttempt] = useState(0);
     const refetch = useCallback(() => setAttempt((count) => count + 1), []);
+    usePageRefreshed(refetch);
     const cached = useMemo(() => {
         const entries = splitKey(key).map(cachedJson);
 
@@ -140,7 +142,14 @@ export function useJsonResources<T extends unknown[]>(
                 }
 
                 console.error('Failed to fetch the figures:', error);
-                setSettled({ key, data: null, cachedAt: null });
+                // Asked for again and failed: the figures on screen still hold.
+                setSettled((shown) =>
+                    shown?.key === key &&
+                    shown.data !== null &&
+                    shown.cachedAt === null
+                        ? shown
+                        : { key, data: null, cachedAt: null },
+                );
             });
 
         return () => {

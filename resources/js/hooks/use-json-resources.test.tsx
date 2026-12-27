@@ -3,6 +3,7 @@ import {
     setRequestFailed,
     subscribeToOfflineStatus,
 } from '@/lib/offline/offline-status';
+import { announcePageRefreshed } from '@/lib/page-refresh';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useJsonResources } from './use-json-resources';
@@ -142,5 +143,17 @@ describe('useJsonResources', () => {
 
         await waitFor(() => expect(result.current.hasError).toBe(true));
         expect(result.current.data).toBeNull();
+    });
+
+    it('keeps the figures on screen when a refresh of them fails', async () => {
+        fetchMock.mockResolvedValueOnce(answer(1));
+        const { result } = renderHook(() => useJsonResources(['/november']));
+        await waitFor(() => expect(result.current.data).toEqual([1]));
+
+        fetchMock.mockResolvedValue(answer({ message: 'Server Error' }, 500));
+        act(() => announcePageRefreshed({} as never));
+
+        await waitFor(() => expect(console.error).toHaveBeenCalled());
+        expect(result.current).toMatchObject({ data: [1], hasError: false });
     });
 });

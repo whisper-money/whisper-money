@@ -1,0 +1,252 @@
+import type { SharedData } from '@/types';
+import { router } from '@inertiajs/react';
+import axios from 'axios';
+import { useSyncExternalStore } from 'react';
+import { refreshShownPage } from './offline/install-offline-page-cache';
+import { readOwnedValue, writeOwnedValue } from './safe-storage';
+
+/**
+ * By hand: the route is only in the Rust app, and the generated ones are still
+ * checked against PHP's.
+ */
+const STATUS_URL = '/open-banking/app-open-sync/status';
+
+const POLL_INTERVAL_MS = 2_000;
+
+const REQUEST_TIMEOUT_MS = 10_000;
+
+/** The server ends every round at two minutes. */
+const GIVE_UP_AFTER_MS = 150_000;
+
+/**
+ * A tab that slept may wake up past the deadline: it still asks how the round
+ * ended, but not so late that asking could start another one (the server's
+ * cooldown is 30 minutes).
+ */
+const LAST_SAFE_ASK_MS = 20 * 60_000;
+
+/** The last round whose result the user has seen, on this device. */
+const VIEWED_KEY = 'app-open-sync-viewed';
+
+export interface SyncedAccount {
+    id: string;
+    name: string;
+    currency: string;
+    balance_before: number | null;
+    balance_after: number | null;
+}
+
+export interface SyncedBank {
+    id: string;
+    name: string;
+    logo: string | null;
+    state: 'waiting' | 'done' | 'no_answer' | 'needs_user';
+    new_transactions: number;
+    accounts: SyncedAccount[];
+}
+
+export interface SyncedTransaction {
+    id: string;
+    account_id: string;
+    description: string;
+    amount: number;
+    currency: string;
+    date: string;
+}
+
+export interface SyncRound {
+    state: 'running' | 'finished';
+    id: string;
+    started_at: string;
+    finished_at: string | null;
+    banks: SyncedBank[];
+    transactions: {
+        count: number;
+        newest: SyncedTransaction[];
+        url: string | null;
+    };
+}
+
+interface AppOpenSync {
+    /** Null while there is no round to show. */
+    round: SyncRound | null;
+    /** The user has already seen how this round ended. */
+    isViewed: boolean;
+}
+
+const NOTHING: AppOpenSync = { round: null, isViewed: false };
+
+/**
+ * Outside React: the header remounts on every visit, and asking again could
+ * start another round.
+ */
+let snapshot = NOTHING;
+
+/** Whose rounds this document asks about, once per document. */
+let asking: { userId: string; since: number } | null = null;
+
+let hasUnannouncedResult = false;
+
+let isWatchingUser = false;
+
+const listeners = new Set<() => void>();
+
+function show(round: SyncRound | null): void {
+    snapshot =
+        round === null || round.banks.length === 0 || asking === null
+            ? NOTHING
+            : {
+                  round,
+                  isViewed:
+                      readOwnedValue(VIEWED_KEY, asking.userId) === round.id,
+              };
+    listeners.forEach((listener) => listener());
+}
+
+/**
+ * Asks how syncing the user's banks on open is going, and keeps asking while it
+ * runs. Only the first call in a document does anything.
+ */
+export function followAppOpenSync(userId: string): void {
+    if (asking?.userId === userId) {
+        return;
+    }
+
+    if (!isWatchingUser) {
+        isWatchingUser = true;
+        router.on('navigate', (event) => {
+            const { auth } = event.detail.page.props as Partial<SharedData>;
+
+            // Signed out, or someone else signed in: not theirs to see.
+            if (asking !== null && auth?.user?.id !== asking.userId) {
+                asking = null;
+                hasUnannouncedResult = false;
+                show(null);
+            }
+        });
+    }
+
+    asking = { userId, since: Date.now() };
+    show(null);
+    void ask(asking);
+}
+
+async function ask(current: NonNullable<typeof asking>): Promise<void> {
+    const wasRunning = () => snapshot.round?.state === 'running';
+
+    if (Date.now() - current.since > LAST_SAFE_ASK_MS) {
+        show(null);
+
+        return;
+    }
+
+    try {
+        const { data, headers } = await axios.get(STATUS_URL, {
+            timeout: REQUEST_TIMEOUT_MS,
+        });
+
+        if (asking !== current) {
+            return;
+        }
+
+        if (data?.state === 'finished') {
+            const isNews =
+                wasRunning() || endedAfterPageLoad(data, headers.date);
+
+            hasUnannouncedResult = isNews;
+            show(data);
+
+            if (isNews) {
+                refreshShownPage();
+            }
+
+            return;
+        }
+
+        if (data?.state !== 'running') {
+            show(null);
+
+            return;
+        }
+
+        show(data);
+    } catch (error) {
+        if (asking !== current) {
+            return;
+        }
+
+        // Refused, not out of reach: asking again would not help.
+        if (
+            axios.isAxiosError(error) &&
+            error.response !== undefined &&
+            error.response.status < 500
+        ) {
+            show(null);
+
+            return;
+        }
+    }
+
+    if (Date.now() - current.since > GIVE_UP_AFTER_MS) {
+        show(null);
+
+        return;
+    }
+
+    window.setTimeout(() => {
+        if (asking === current) {
+            void ask(current);
+        }
+    }, POLL_INTERVAL_MS);
+}
+
+/**
+ * Whether a round already over at the first answer ended while this document
+ * was loading, so its page was drawn without what the round brought. Both times
+ * are the server's: the user's clock may be wrong.
+ */
+function endedAfterPageLoad(round: SyncRound, answeredAt: unknown): boolean {
+    const sinceEnd =
+        Date.parse(String(answeredAt)) - Date.parse(round.finished_at ?? '');
+
+    // Whole seconds on the server's side.
+    return sinceEnd <= performance.now() + 1_000;
+}
+
+/** The user has the result in front of them. */
+export function markSyncViewed(): void {
+    const { round, isViewed } = snapshot;
+
+    if (round?.state !== 'finished' || isViewed || asking === null) {
+        return;
+    }
+
+    writeOwnedValue(VIEWED_KEY, asking.userId, round.id);
+    snapshot = { round, isViewed: true };
+    listeners.forEach((listener) => listener());
+}
+
+/** Whether there is a result to read out: true once per round. */
+export function takeSyncAnnouncement(): boolean {
+    const hadResult = hasUnannouncedResult;
+
+    hasUnannouncedResult = false;
+
+    return hadResult;
+}
+
+function subscribe(listener: () => void): () => void {
+    listeners.add(listener);
+
+    return () => {
+        listeners.delete(listener);
+    };
+}
+
+export function useAppOpenSync(): AppOpenSync {
+    return useSyncExternalStore(
+        subscribe,
+        () => snapshot,
+        () => NOTHING,
+    );
+}

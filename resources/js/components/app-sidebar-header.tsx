@@ -1,6 +1,7 @@
 import { StreakChip } from '@/components/achievements/streak-chip';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { NotificationBell } from '@/components/notifications/notification-bell';
+import { AppOpenSyncChip } from '@/components/open-banking/app-open-sync-chip';
 import { HeaderAddTransactionButton } from '@/components/transactions/header-add-transaction-button';
 import { ImportTransactionsButton } from '@/components/transactions/import-transactions-button';
 import { Separator } from '@/components/ui/separator';
@@ -31,7 +32,9 @@ export function AppSidebarHeader({
                     <SidebarTrigger className="-ml-1" />
                     <Breadcrumbs breadcrumbs={breadcrumbs} />
                 </div>
-                <div className="flex items-center gap-2">
+                {/* On the phone it spans the space left, which the chip fits in */}
+                <div className="flex items-center gap-2 max-md:min-w-0 max-md:flex-1 max-md:justify-end">
+                    <AppOpenSyncChip />
                     <StreakChip />
                     <HeaderAddTransactionButton />
                     <ImportTransactionsButton />
@@ -47,7 +50,7 @@ export function AppSidebarHeader({
                         className="data-[orientation=vertical]:h-6 md:hidden"
                     />
                     <NotificationBell className="md:hidden" />
-                    <NavUser className="md:hidden" />
+                    <NavUser className="w-auto shrink-0 md:hidden" />
                 </div>
             </div>
         </header>

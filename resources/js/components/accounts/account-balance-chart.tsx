@@ -37,6 +37,7 @@ import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { chartRoleColors } from '@/lib/chart-colors';
+import { usePageRefreshed } from '@/lib/page-refresh';
 import {
     Account,
     isRealEstateAccount,
@@ -391,6 +392,15 @@ function normalizeDailyData(data: DailyBalanceDataPoint[]): BalanceDataPoint[] {
     }));
 }
 
+/** An error's body is not a balance: what is on screen stays. */
+async function answerOf<T>(response: Response): Promise<T> {
+    if (!response.ok) {
+        throw new Error(`The balance answered ${response.status}`);
+    }
+
+    return response.json();
+}
+
 export function AccountBalanceChart({
     account,
     loading: initialLoading,
@@ -409,10 +419,20 @@ export function AccountBalanceChart({
         null,
     );
     const [isLoading, setIsLoading] = useState(true);
+    const latestRequest = useRef(0);
 
     const fetchBalanceData = useCallback(
-        async (currentGranularity: ChartGranularity) => {
-            setIsLoading(true);
+        async (
+            currentGranularity: ChartGranularity,
+            { keepShown = false } = {},
+        ) => {
+            const request = ++latestRequest.current;
+            const isLatest = () => request === latestRequest.current;
+
+            if (!keepShown) {
+                setIsLoading(true);
+            }
+
             try {
                 const now = new Date();
                 const to = format(now, 'yyyy-MM-dd');
@@ -425,7 +445,13 @@ export function AccountBalanceChart({
                             query: { from, to },
                         }),
                     );
-                    const data: AccountDailyBalanceData = await response.json();
+                    const data: AccountDailyBalanceData =
+                        await answerOf(response);
+
+                    if (!isLatest()) {
+                        return;
+                    }
+
                     // Normalize daily data so the rest of the component works uniformly
                     setBalanceData({
                         data: normalizeDailyData(data.data),
@@ -439,13 +465,18 @@ export function AccountBalanceChart({
                             query: { from, to },
                         }),
                     );
-                    const data = await response.json();
-                    setBalanceData(data);
+                    const data: AccountBalanceData = await answerOf(response);
+
+                    if (isLatest()) {
+                        setBalanceData(data);
+                    }
                 }
             } catch (error) {
                 console.error('Failed to fetch balance data:', error);
             } finally {
-                setIsLoading(false);
+                if (isLatest()) {
+                    setIsLoading(false);
+                }
             }
         },
         [account.id],
@@ -454,6 +485,10 @@ export function AccountBalanceChart({
     useEffect(() => {
         fetchBalanceData(granularity);
     }, [fetchBalanceData, granularity, refreshKey]);
+
+    usePageRefreshed(() => {
+        void fetchBalanceData(granularity, { keepShown: true });
+    });
 
     const showInvestmentBenefits = supportsInvestedAmount(account);
 

@@ -1,4 +1,5 @@
 import { TransactionListSkeleton } from '@/components/transactions/transaction-list-skeleton';
+import { usePageRefreshed } from '@/lib/page-refresh';
 import { type DashboardProps, type SelectedDashboard } from '@/types/dashboard';
 import {
     useUserWidgetsGate,
@@ -80,6 +81,7 @@ export function useUserWidgetSlots({
         () => setRefreshToken((count) => count + 1),
         [],
     );
+    usePageRefreshed(refresh);
     // One bulk actions bar on the page: ticking rows in one widget unticks
     // those of another.
     const [selectionOwner, setSelectionOwner] = useState<string | null>(null);

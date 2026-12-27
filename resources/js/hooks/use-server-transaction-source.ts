@@ -10,6 +10,7 @@ import {
     type CursorPaginatedResponse,
 } from '@/lib/cursor-pagination';
 import { normalizeTransaction } from '@/lib/normalize-transaction';
+import { usePageRefreshed } from '@/lib/page-refresh';
 import { type ServerDayTotal } from '@/lib/transaction-day-groups';
 import { serializeFilters } from '@/lib/transaction-filter-serialization';
 import { type CategoryType } from '@/types/category';
@@ -174,6 +175,48 @@ export function useServerTransactionSource({
                 (props.dayTotals as Record<string, ServerDayTotal>) ?? {},
         });
     }, []);
+
+    // The fresh first page goes over the rows it covers; the older ones loaded
+    // after it stay, as does the cursor that follows them.
+    usePageRefreshed((props) => {
+        const txns = props.transactions;
+
+        if (!isCursorPaginatedResponse<ServerTransaction>(txns)) {
+            return;
+        }
+
+        const fresh = txns.data.map(normalizeTransaction);
+        const lastCovered = allTransactions.findIndex(
+            ({ id }) => id === fresh.at(-1)?.id,
+        );
+
+        // More news than a page holds: there would be a gap after it.
+        if (lastCovered === -1) {
+            replaceLoadedRows(props);
+
+            return;
+        }
+
+        const older = allTransactions.slice(lastCovered + 1);
+        const olderIds = new Set(older.map(({ id }) => id));
+        const dayTotals =
+            (props.dayTotals as Record<string, ServerDayTotal>) ?? {};
+
+        setAllTransactions([...fresh, ...older]);
+        setServed((previous) => ({
+            // A fresh total already counts the edits made to that day's rows.
+            transactions: [
+                ...fresh,
+                ...older.filter((row) => row.transaction_date in dayTotals),
+                ...previous.transactions.filter(
+                    (row) =>
+                        olderIds.has(row.id) &&
+                        !(row.transaction_date in dayTotals),
+                ),
+            ],
+            dayTotals: { ...previous.dayTotals, ...dayTotals },
+        }));
+    });
 
     // Reset is handled explicitly via onSuccess in navigateWithFilters,
     // and append is handled via onSuccess in loadMore.
