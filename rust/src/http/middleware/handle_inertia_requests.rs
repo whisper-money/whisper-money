@@ -10,6 +10,7 @@ use crate::config::accounts::Accounts;
 use crate::config::assets::Assets;
 use crate::config::services::Services;
 use crate::config::subscriptions::Subscriptions;
+use crate::config::telemetry::Telemetry;
 use crate::http::current_user;
 use crate::http::middleware::appearance::{DEFAULT_CHART_COLOR_SCHEME, appearance, chart_color_scheme};
 use crate::http::middleware::language::current_language;
@@ -54,6 +55,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         data.insert("language", current_language());
         data.insert("appearance", appearance());
         data.insert("chart_color_scheme", chart_color_scheme());
+        data.insert("telemetry_enabled", laravel::config().section::<Telemetry>().enabled);
 
         view("rust::app", data)
             .with_html("inertia", page.body())

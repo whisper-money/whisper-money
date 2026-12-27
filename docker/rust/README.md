@@ -22,7 +22,8 @@ set), `VITE_POSTHOG_ENABLED`, `VITE_POSTHOG_API_KEY`, `VITE_POSTHOG_HOST`, `VITE
 repository variables (Settings → Secrets and variables → Actions → Variables) of the same names;
 they ship in every browser, so none of them is a secret. Without them the browser sends nothing to
 PostHog or Sentry. With them, so does every copy of the published image, self-hosted ones
-included, since the values can't be changed without building it again. Leave
+included, each event tagged with its domain (`instance_host`, `is_official_instance`), unless the
+container has `TELEMETRY_ENABLED=false`. Leave
 `VITE_POSTHOG_SESSION_RECORDING_ENABLED` unset: the privacy page promises no recording outside
 onboarding.
 

@@ -8,6 +8,7 @@ services:
     environment:
       - DB_HOST=mysql
       - DB_PORT=3306
+      - TELEMETRY_ENABLED=${TELEMETRY_ENABLED:-true}
     volumes:
       - whisper-storage:/app/storage
     depends_on:
