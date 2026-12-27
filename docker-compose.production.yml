@@ -31,6 +31,12 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Optional, for SESSION_DRIVER=redis: docker compose --profile redis up -d
+  redis:
+    image: redis:8-alpine
+    profiles: [redis]
+    restart: unless-stopped
+
 volumes:
   whisper-storage:
   whisper-mysql:

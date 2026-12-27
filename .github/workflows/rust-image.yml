@@ -1,14 +1,17 @@
 name: Rust Image
 
-# Builds Dockerfile.rust and publishes it next to PHP's image, only under tags that start with
-# `rust`: `latest`, `production` and the bare commit are PHP's (`build-image` in ci.yml).
+# Builds Dockerfile.rust, the image production and self-hosters run, and publishes it:
 #
-# - A push to v1.x: `rust-<commit>` (its first 7 characters) and `rust`, the newest.
-# - A version tag on a commit that has this file (so not main's releases): `rust-v1.0.0`.
+# - A push to main: `rust-<commit>` (its first 7 characters, what production pins), `latest` and
+#   `production`.
+# - A version tag, such as v1.0.0: `1.0.0`, `1.0`, `1`, `v1.0.0` and `latest`. A pre-release
+#   (v1.1.0-rc.1) gets only `1.1.0-rc.1` and `v1.1.0-rc.1`.
+# - A push to v1.x: `rust-<commit>` and `rust`, the newest. amd64 only, as production is.
 # - A PR that changes how the image is built: builds it and publishes nothing.
 on:
   push:
     branches:
+      - main
       - v1.x
     tags:
       - 'v*'
@@ -19,10 +22,14 @@ on:
       - 'Dockerfile.rust.dockerignore'
       - 'docker/rust/**'
 
-# Only the newest commit of v1.x is worth finishing. A tag's build is always finished.
+# Only the newest commit of a branch is worth finishing. A tag's build is always finished.
 concurrency:
   group: rust-image-${{ github.ref }}
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  # Only main, v1.x and version tags publish an image and upload source maps.
+  PUBLISH: ${{ github.event_name == 'push' }}
 
 jobs:
   image:
@@ -33,12 +40,12 @@ jobs:
       packages: write
       # Deletes the cargo cache this run replaces.
       actions: write
+    outputs:
+      tags: ${{ steps.meta.outputs.tags }}
+      digest: ${{ steps.build.outputs.digest }}
     env:
-      # Only v1.x and version tags publish an image and upload source maps.
-      PUBLISH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/v1.x' || github.ref_type == 'tag') }}
-      # Only v1.x keeps the cargo cache: its PRs can read it, a tag can't (GitHub lets it read its own
-      # and main's), so a tag's build compiles the dependencies from scratch.
-      SAVE_CARGO_CACHE: ${{ github.ref == 'refs/heads/v1.x' }}
+      # main and v1.x keep the cargo cache, one each: their PRs can read it, and tags read main's.
+      SAVE_CARGO_CACHE: ${{ github.event_name == 'push' && github.ref_type == 'branch' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,7 +53,7 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # What the last build of v1.x left in cargo's target directory, put
+      # What the last build of the branch left in cargo's target directory, put
       # in BuildKit's cache mount of Dockerfile.rust: without it, every run compiled all ~400
       # dependencies, and the whole app, from scratch. Only from the same toolchain, manifest and
       # lockfile, so the directory never piles up what an older build left.
@@ -83,14 +90,19 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
-          # By default a version tag also moves `latest`, the image PHP's production runs.
-          flavor: latest=false
+          # A version tag also moves `latest`, unless it's a pre-release: the action's default.
           tags: |
             type=sha,prefix=rust-,enable=${{ github.ref_type == 'branch' }}
             type=raw,value=rust,enable=${{ github.ref == 'refs/heads/v1.x' }}
-            type=ref,event=tag,prefix=rust-
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=production,enable=${{ github.ref == 'refs/heads/main' }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=semver,pattern={{raw}}
 
       - name: Build and push image
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -101,7 +113,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           # The frontend's public settings (docker/rust/README.md). An unset variable passes an empty
           # value, which would override the Dockerfile's default title: hence the `||`.
-          build-args: |
+          build-args: &build-args |
             SENTRY_RELEASE=whisper-money@${{ github.sha }}
             SENTRY_UPLOAD_REQUIRED=${{ env.PUBLISH }}
             VITE_APP_NAME=${{ vars.VITE_APP_NAME || 'Whisper Money' }}
@@ -112,12 +124,12 @@ jobs:
             VITE_POSTHOG_SESSION_RECORDING_ENABLED=${{ vars.VITE_POSTHOG_SESSION_RECORDING_ENABLED }}
             VITE_POSTHOG_ONBOARDING_RECORDING_ENABLED=${{ vars.VITE_POSTHOG_ONBOARDING_RECORDING_ENABLED }}
             SENTRY_LARAVEL_DSN=${{ vars.SENTRY_LARAVEL_DSN }}
-          # A BuildKit secret, as in PHP's build: it never lands in a layer.
-          secrets: ${{ env.PUBLISH == 'true' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
+          # A BuildKit secret, not a build argument: it never lands in a layer.
+          secrets: &build-secrets ${{ env.PUBLISH == 'true' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
           # Only the final image's layers (Chromium, system packages), not `mode=max`: the
           # repository's 10 GB of cache are full. Cargo's cache mounts are kept by the steps around.
           cache-from: type=gha,scope=rust
-          cache-to: ${{ github.ref == 'refs/heads/v1.x' && 'type=gha,scope=rust' || '' }}
+          cache-to: ${{ env.SAVE_CARGO_CACHE == 'true' && 'type=gha,scope=rust' || '' }}
 
       # The target directory only: the registry downloads faster than it restores. Without the app's
       # own artifacts (its rlib and binary, about 40% of it), which every build makes again; the
@@ -161,3 +173,89 @@ jobs:
           fi
           jq -r --arg kept "$KEPT" '.[] | select(.key != $kept) | .id' <<< "$entries" |
             xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY"
+
+  # Adds linux/arm64 to the tags `image` published, for self-hosters: each tag is amd64 only until
+  # this ends. Without a cargo cache, which the repository has no room for, so it takes longer.
+  arm64:
+    needs: image
+    if: github.ref != 'refs/heads/v1.x'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image by digest
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.rust
+          platforms: linux/arm64
+          outputs: type=image,name=ghcr.io/${{ github.repository }},push-by-digest=true,name-canonical=true,push=${{ env.PUBLISH }}
+          build-args: *build-args
+          secrets: *build-secrets
+
+      - name: Publish multi-platform manifests
+        if: env.PUBLISH == 'true'
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          AMD64_DIGEST: ${{ needs.image.outputs.digest }}
+          ARM64_DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ needs.image.outputs.tags }}
+        run: |
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            docker buildx imagetools create --tag "$tag" "$IMAGE@$AMD64_DIGEST" "$IMAGE@$ARM64_DIGEST"
+          done <<< "$TAGS"
+
+  # The release the image reports its errors under (SENTRY_RELEASE), with its commits.
+  sentry-release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      SENTRY_RELEASE: whisper-money@${{ github.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Sentry CLI
+        env:
+          SENTRY_VERSION: 4.6.0
+        run: |
+          curl -fsS https://cli.sentry.dev/install | SENTRY_INSTALL_DIR="$HOME/.local/bin" bash -s -- --no-modify-path --no-completions --no-agent-skills
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Create Sentry release
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+        run: |
+          release="$SENTRY_ORG/$SENTRY_RELEASE"
+
+          if ! sentry release view "$release" >/dev/null 2>&1; then
+            sentry release create "$release" --project "$SENTRY_PROJECT"
+          fi
+
+          sentry release set-commits "$release" --auto
+          sentry release finalize "$release"

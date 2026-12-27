@@ -22,72 +22,11 @@ Whisper Money is a privacy-first personal finance application that helps you tra
 
 > 💬 **Join our Community:** Whether you're a user looking for help or a developer wanting to contribute, we'd love to have you in our [Discord server](https://discord.gg/m8hUhx6D9D)! Share feedback, ask questions, discuss new features, or just hang out with fellow privacy enthusiasts.
 
-## Rust migration progress (v1.x)
+## Now in Rust
 
-The `v1.x` branch is moving the backend from Laravel (PHP) to [Laravel Rust](https://laravel.com/rust/docs/0.x), in `rust/`, as a 1:1 replacement: see [`rust/README.md`](rust/README.md). The figures below are refreshed now and then, so they can lag behind the branch.
+Since v1.0.0 the backend runs on [Laravel Rust](https://laravel.com/rust/docs/0.x), a 1:1 replacement of the Laravel (PHP) app it started as. Measured in production on the same server, database and account, the main pages answer 31 % faster and finish loading 32 % sooner: [the figures, page by page](rust/README.md#performance-php-vs-rust).
 
-<!-- parity-progress:start -->
-<!-- Written by `php artisan parity:progress` from parity/tests.json, parity/inventory.json, parity/baseline.json and parity/out-of-scope.json: don't edit it by hand. -->
-
-**`▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % complete**: the weighted average of behaviour parity (50 %), inventory (40 %) and schema (10 %).
-
-| Measure | Progress | What it counts |
-| --- | --- | --- |
-| Behaviour parity | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | 5,753 of the 5,753 tests in scope (`parity/tests.json`) are in the baseline: 2,804 pass against Rust, 2,042 are ported to `cargo test`, 907 are covered by a cross-check or another test |
-| Inventory | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | 1,172 done, 0 partial and 0 missing of the 1,172 items in scope (`parity/inventory.json`; partial counts half) |
-| Schema | `▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓` 100.0 % | tables identical to PHP's, the floor in `parity/baseline.json` |
-| Out of scope | not counted | 376 tests and 20 inventory items that go away with PHP or run once before the cutover, listed with a reason in `parity/out-of-scope.json` |
-
-<details><summary>Inventory by kind</summary>
-
-| Kind | Items | Done | Partial | Missing | % |
-| --- | --- | --- | --- | --- | --- |
-| api-resource | 27 | 27 | 0 | 0 | 100.0 % |
-| command | 65 | 65 | 0 | 0 | 100.0 % |
-| config | 138 | 138 | 0 | 0 | 100.0 % |
-| enum | 85 | 85 | 0 | 0 | 100.0 % |
-| event | 3 | 3 | 0 | 0 | 100.0 % |
-| feature | 3 | 3 | 0 | 0 | 100.0 % |
-| form-request | 150 | 150 | 0 | 0 | 100.0 % |
-| inertia | 59 | 59 | 0 | 0 | 100.0 % |
-| job | 46 | 46 | 0 | 0 | 100.0 % |
-| listener | 26 | 26 | 0 | 0 | 100.0 % |
-| mailable | 38 | 38 | 0 | 0 | 100.0 % |
-| mcp | 53 | 53 | 0 | 0 | 100.0 % |
-| middleware | 17 | 17 | 0 | 0 | 100.0 % |
-| notification | 6 | 6 | 0 | 0 | 100.0 % |
-| observer | 9 | 9 | 0 | 0 | 100.0 % |
-| policy | 21 | 21 | 0 | 0 | 100.0 % |
-| route | 397 | 397 | 0 | 0 | 100.0 % |
-| schedule | 29 | 29 | 0 | 0 | 100.0 % |
-
-</details>
-<!-- parity-progress:end -->
-
-## Performance: PHP vs Rust
-
-| Page | Server PHP | Server Rust | Δ | HTML ready PHP | HTML ready Rust | Δ | Fully loaded PHP | Fully loaded Rust | Δ |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `/dashboard` | 193 ms | 130 ms | -33 % | 347 ms | 260 ms | -25 % | 792 ms | 656 ms | -17 % |
-| `/cashflow` | 189 ms | 144 ms | -24 % | 357 ms | 281 ms | -21 % | 748 ms | 515 ms | -31 % |
-| `/forecast` | 447 ms | 363 ms | -19 % | 600 ms | 521 ms | -13 % | 1149 ms | 940 ms | -18 % |
-| `/transactions` | 210 ms | 143 ms | -32 % | 363 ms | 290 ms | -20 % | 734 ms | 602 ms | -18 % |
-| `/accounts` | 164 ms | 122 ms | -26 % | 287 ms | 256 ms | -11 % | 586 ms | 519 ms | -11 % |
-| `/accounts/{account}` | 211 ms | 117 ms | -45 % | 365 ms | 253 ms | -31 % | 862 ms | 498 ms | -42 % |
-| `/budgets` | 212 ms | 145 ms | -32 % | 361 ms | 240 ms | -34 % | 534 ms | 229 ms | -57 % |
-| `/budgets/{budget}` | 298 ms | 145 ms | -51 % | 464 ms | 256 ms | -45 % | 729 ms | 238 ms | -67 % |
-| `/settings/connections` | 173 ms | 124 ms | -28 % | 286 ms | 216 ms | -24 % | 415 ms | 209 ms | -50 % |
-| `/settings/account` | 158 ms | 124 ms | -22 % | 273 ms | 216 ms | -21 % | 479 ms | 397 ms | -17 % |
-
-Totals: server 2255 → 1557 ms (-31 %), fully loaded 7028 → 4803 ms (-32 %).
-
-Measured on 2026-12-24 against production: PHP at whisper.money and the Rust beta at beta.whisper.money, on the same server and production database, logged in as the same real user. Headless Chromium loaded each page 5 times per backend after one warm-up load, alternating the backends; the table shows the median.
-
-- **Server**: from sending the request to the first byte of the HTML (`responseStart - requestStart` in the navigation timing).
-- **HTML ready**: `DOMContentLoaded`.
-- **Fully loaded**: until the network is idle, including Inertia's deferred props.
-
-Server and HTML ready are the fair columns. Compare "Fully loaded" with care: the beta is built without PostHog and Sentry in the browser, so it makes fewer third-party requests. PHP was also serving all the live traffic during the test, while the beta was idle.
+Already self-hosting a 0.x version? See [Upgrading from 0.x](#upgrading-from-0x) before you pull the new image.
 
 ## Features
 
@@ -99,12 +38,12 @@ Server and HTML ready are the fair columns. Compare "Fully loaded" with care: th
 
 ## Tech Stack
 
-- **Backend:** Laravel 13, PHP 8.5
+- **Backend:** [Laravel Rust](https://laravel.com/rust/docs/0.x) (Axum and Tokio), in [`rust/`](rust/README.md)
 - **Frontend:** React 19, Inertia.js v3, TypeScript
 - **Styling:** Tailwind CSS v4
-- **Database:** MySQL
-- **Cache/Queue:** Redis
-- **Testing:** Pest v4
+- **Database:** MySQL 8, which also holds the queue, the cache and, by default, the sessions
+- **Redis:** optional, for the sessions
+- **Testing:** `cargo test`, Vitest and Pest
 
 ## Design system
 
@@ -115,73 +54,40 @@ The interface follows a small design system built on shadcn/ui and Tailwind toke
 
 ## Running Locally
 
-### Quick Start (Recommended)
+To try the app, [run the Docker image](#running-with-docker-production-image). To work on it you need [Rust](https://rustup.rs) (rustup installs the pinned toolchain), [Bun](https://bun.sh), Node.js with npm (an install script calls it), Docker for the database, and the `mysql` client, which loads the schema.
 
-The easiest way to get started is using our automated setup script:
-
-```bash
-bash <(curl -fsSL https://whisper.money/setup.sh)
-```
-
-After installation, just visit **<https://whisper.money.localhost>** in your browser.
-
-### Manual Setup
-
-If you prefer to set up manually:
-
-1. **Clone the repository:**
+1. **Clone the repository and start MySQL:**
 
 ```bash
 git clone https://github.com/whisper-money/whisper-money.git
 cd whisper-money
+docker run -d --name whisper-money-mysql -p 127.0.0.1:3306:3306 \
+  -e MYSQL_ROOT_PASSWORD=secret -e MYSQL_DATABASE=whisper_money mysql:8.0
 ```
 
-1. **Run the setup script:**
+2. **Start the backend:**
 
 ```bash
-whispermoney install
+cd rust
+cp .env.example .env          # then set DB_PASSWORD=secret
+cargo run -- key:generate
+cargo run -- migrate
+cargo run                     # http://localhost:8000
 ```
 
-### Available Commands
-
-> **Important:** You must run `whispermoney install` before using any other command. If you skip the install step, commands like `start` will not work.
-
-Once installed, you can use the `whispermoney` command for common tasks:
+3. **Start Vite**, in another terminal at the root of the repository, for the frontend with hot reloading:
 
 ```bash
-# Start all services
-whispermoney start
-
-# Stop all services
-whispermoney stop
-
-# Upgrade to latest version
-whispermoney upgrade
-
-# Interactive menu
-whispermoney
+bun install
+export WAYFINDER_COMMAND="env APP_BASE_PATH=. LOG_CHANNEL=stderr rust/target/debug/whisper-money wayfinder:generate"
+bun run dev
 ```
 
-### Development Server
-
-For active development with hot reloading:
-
-```bash
-composer run dev
-```
-
-This will concurrently start:
-
-- PHP development server (via [Portless](https://portless.sh) HTTPS proxy)
-- Queue worker
-- Log viewer (Pail)
-- Vite dev server
-
-The application will be available at **<https://dev.whisper.money.localhost>**. In git worktrees, the branch name is automatically prepended (e.g. `https://fix-ui.dev.whisper.money.localhost`).
+The app is at **<http://localhost:8000>**. Mails, such as the one that verifies a new account, are written to the backend's output. [`rust/README.md`](rust/README.md) has the rest: tests, workers and scheduler, and the database schema.
 
 ## Running with Docker (Production Image)
 
-For testing the production Docker image locally:
+`ghcr.io/whisper-money/whisper-money` has everything in one container: the web server, the queue workers and the scheduler. `latest` is the newest build; to stay on a version, use its tag (`1.0.0`, `1.0` or `1`).
 
 1. **Copy the production environment file:**
 
@@ -189,18 +95,36 @@ For testing the production Docker image locally:
 cp .env.production.example .env
 ```
 
-1. **Start the services:**
+2. **Generate the encryption key** and set it as `APP_KEY` in `.env`. Keep it: bank credentials and two-factor secrets can't be read without it.
+
+```bash
+docker run --rm ghcr.io/whisper-money/whisper-money:latest whisper-money key:generate --show
+```
+
+3. **Set `DB_PASSWORD`** in `.env`, and `APP_URL` to the address you will open the app at. Any other host gets a `400`.
+
+4. **Start the services:**
 
 ```bash
 docker compose -f docker-compose.production.yml up -d
 ```
 
-The application will be available at `http://localhost:8080`.
+The application will be available at `http://localhost:8080`. Until you configure a mail provider, mails go to the container's log. That includes the link that verifies a new account:
 
-To use a different port, set `APP_PORT`:
+```bash
+docker compose -f docker-compose.production.yml logs app | grep verify-email
+```
+
+To use a different port, set `APP_PORT`, and the same port in `APP_URL`:
 
 ```bash
 APP_PORT=3000 docker compose -f docker-compose.production.yml up -d
+```
+
+To keep the sessions in Redis instead of MySQL, set `SESSION_DRIVER=redis` and `REDIS_HOST=redis` in `.env`, and start the optional service too:
+
+```bash
+docker compose -f docker-compose.production.yml --profile redis up -d
 ```
 
 ## Deploying to Coolify
@@ -213,7 +137,7 @@ Whisper Money can be easily deployed to [Coolify](https://coolify.io) using our 
 2. Choose **Empty Compose File** as the source
 3. Paste the contents from our template:
    👉 **[whisper-money.yaml](https://raw.githubusercontent.com/whisper-money/whisper-money/main/templates/coolify/whisper-money.yaml)**
-4. Deploy!
+4. Set `APP_KEY` (below) and deploy!
 
 The template includes:
 
@@ -222,13 +146,20 @@ The template includes:
 - Persistent volumes for data and storage
 - Auto-generated database credentials
 
+## Configuration
+
 ### Required Environment Variables
 
-| Variable         | Description                                                |
-| ---------------- | ---------------------------------------------------------- |
-| `RESEND_API_KEY` | Email service API key (for password resets, notifications) |
+The Coolify template and `.env.production.example` already set the ones marked with ✓.
 
-> **Note**: `APP_KEY` and `APP_URL` are auto-configured. The container generates an `APP_KEY` on first startup if not provided.
+| Variable           | Value | |
+| ------------------ | ----- | - |
+| `APP_KEY`          | The output of `whisper-money key:generate --show` (above). Left empty, every start makes a new one, and what the last one encrypted is lost | |
+| `APP_URL`          | The address the app is served at. Other hosts get a `400`, its subdomains aside | ✓ |
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | The MySQL database | ✓ |
+| `CACHE_STORE`      | `database`: the container doesn't start with another | ✓ |
+| `QUEUE_CONNECTION` | `database`: the container doesn't start with another | ✓ |
+| `MAIL_MAILER`      | `resend` (with `RESEND_API_KEY`), `smtp` (with `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME` and `MAIL_PASSWORD`), `ses`, or `log`, which sends nothing | ✓ |
 
 ### Optional Environment Variables
 
@@ -240,10 +171,40 @@ The template includes:
 | `STRIPE_KEY`            | -       | Stripe publishable key                             |
 | `STRIPE_SECRET`         | -       | Stripe secret key                                  |
 | `STRIPE_WEBHOOK_SECRET` | -       | Stripe webhook signing secret                      |
-| `AI_PROVIDER`           | `gemini`| AI provider for every AI feature (`gemini`, `ollama`, `openai`, ...) |
+| `AI_PROVIDER`           | `gemini`| AI provider for every AI feature (`gemini`, `ollama` or `openai-compatible`) |
 | `ENABLEBANKING_APP_ID`  | -       | Enables [bank connections](#bank-connections-open-banking); blank leaves them off |
-| `RUN_SCHEDULER`         | `true`  | Set to `false` to keep the scheduler stopped in this container (the queue workers still run). `true` or `false` only |
-| `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY` | - | OAuth signing keys. Blank: the container keeps a generated pair in `storage/keys/oauth-*.key` and reuses it on every deploy. To rotate it, delete `storage/keys/oauth-*.key` and `storage/oauth-*.key`, then restart |
+| `EMAIL_VERIFICATION_ENABLED` | `true` | Set to `false` to let new users in without verifying their email |
+| `SESSION_DRIVER`        | `database` | Where the sessions are: `database`, `redis`, `file` or `cookie` |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD`, `REDIS_DB` | `127.0.0.1`, `6379`, -, -, `0` | The Redis of `SESSION_DRIVER=redis`; the image runs none. `REDIS_URL` replaces them all |
+| `LOG_CHANNEL`           | `stderr` | `stderr` (`docker logs`) or `daily` (files in `storage/logs`) |
+| `TRUSTED_PROXIES`       | all     | Comma-separated IPs or CIDRs of the proxies whose `X-Forwarded-*` headers are trusted. Set it on a public server |
+| `RUN_MIGRATIONS`        | `true`  | Set to `false` to only check the schema at start, without migrating |
+| `RUN_WORKERS`           | `true`  | Set to `false` to run no queue workers in this container |
+| `RUN_SCHEDULER`         | `true`  | Set to `false` to run no scheduler in this container. Only one container may run it |
+| `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY` | - | OAuth signing keys. Blank: the container uses the pair in `storage/keys/oauth-*.key`, or else generates one in `storage/oauth-*.key`, and reuses it on every deploy. To rotate it, delete both, then restart |
+
+[`docker/rust/README.md`](docker/rust/README.md) explains the image in more depth.
+
+### Upgrading from 0.x
+
+The database, the storage volume and `APP_KEY` carry over: keep all three. The 0.x image ran PHP with a Redis inside, and the new one refuses to start with some of its settings:
+
+1. Back up the database.
+2. Wait until the `jobs` table is empty, or as empty as it gets: the new image can't run what 0.x queued, and moves it to `failed_jobs`.
+3. Change these variables in your `.env`. On Coolify, paste the template again, or edit these lines in your compose file:
+
+| Variable                   | 0.x             | Now                                          |
+| -------------------------- | --------------- | -------------------------------------------- |
+| `LOG_CHANNEL`              | `stack`         | `stderr`, or remove it                       |
+| `CACHE_STORE`              | `redis`         | `database`                                   |
+| `SESSION_DRIVER`           | `redis`         | `database`, or `redis` with a Redis of yours |
+| `REDIS_HOST`, `REDIS_PORT` | `127.0.0.1`     | Remove them, unless you run a Redis          |
+| `APP_KEY`                  | Could be empty  | Required. If it was empty, 0.x printed the one in use in its log at start |
+| `AI_PROVIDER`              | Any `laravel/ai` provider | `gemini`, `ollama` or `openai-compatible` ([AI Provider](#ai-provider)) |
+
+4. Pull the image and start it. Users who didn't tick "remember me" sign in again once.
+
+To stay on PHP, pin the last 0.x image: `ghcr.io/whisper-money/whisper-money:v0.2.16-production`.
 
 ## Bank Connections (Open Banking)
 
@@ -267,7 +228,7 @@ application id as `kid`). The application's redirect URL has to be
 | Variable                         | Default | Description                                                                                          |
 | -------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
 | `ENABLEBANKING_APP_ID`           | -       | The application id                                                                                   |
-| `ENABLEBANKING_PRIVATE_KEY_PATH` | -       | Path to the RSA private key, relative to the project root (e.g. `storage/keys/enablebanking.pem`)    |
+| `ENABLEBANKING_PRIVATE_KEY_PATH` | -       | Path to the RSA private key, relative to `/app` in the container (e.g. `storage/keys/enablebanking.pem`)    |
 | `ENABLEBANKING_REDIRECT_URL`     | -       | `${APP_URL}/open-banking/callback`                                                                   |
 
 All three are required together. With any of them missing, open banking stays
@@ -275,19 +236,16 @@ off and nothing else is affected.
 
 ## AI Provider
 
-Whisper Money's AI features (transaction categorization and automation-rule
-suggestions) run on [`laravel/ai`](https://github.com/laravel/ai) and default to
-Google **Gemini**. The provider is configurable independently of the model, so
-you can point the app at **any text provider `laravel/ai` supports** — `gemini`,
-`openai`, `anthropic`, `azure`, `groq`, `xai`, `deepseek`, `mistral`, a
-self-hosted **[Ollama](https://ollama.com)** server, or `openai-compatible` for
-any endpoint speaking the OpenAI API. Ollama is the headline case because it
-keeps AI processing fully local and private — data never leaves your
-infrastructure — but the switch is generic.
+Whisper Money's AI features (transaction categorization, automation-rule
+suggestions and summaries) default to Google **Gemini**. The provider is configurable
+independently of the model:
 
-Each provider needs its own credentials configured for `laravel/ai` (e.g.
-`GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `OLLAMA_URL`). An
-unknown or non-text provider fails fast when the AI feature runs.
+- `gemini`, the default;
+- `ollama`, a self-hosted **[Ollama](https://ollama.com)** server, which keeps AI processing fully
+  local and private: data never leaves your infrastructure;
+- `openai-compatible`, for [any endpoint speaking the OpenAI API](#any-openai-compatible-endpoint).
+
+Any other name fails when the AI feature runs.
 
 | Variable                     | Default              | Description                                                            |
 | ---------------------------- | -------------------- | --------------------------------------------------------------------- |
@@ -295,9 +253,11 @@ unknown or non-text provider fails fast when the AI feature runs.
 | `AI_SUGGESTIONS_PROVIDER`    | `AI_PROVIDER`        | Override the provider for rule suggestions only.                      |
 | `AI_CATEGORIZATION_PROVIDER` | `AI_PROVIDER`        | Override the provider for transaction categorization only.            |
 | `AI_REPORTS_PROVIDER`        | `AI_PROVIDER`        | Override the provider for the stats-report summaries only.            |
+| `AI_MONTHLY_SUMMARY_PROVIDER`| `AI_PROVIDER`        | Override the provider for the monthly summary only.                   |
 | `AI_SUGGESTIONS_MODEL`       | `gemini-flash-latest`| Model used for rule suggestions.                                      |
 | `AI_CATEGORIZATION_MODEL`    | `gemini-flash-latest`| Model used for transaction categorization.                            |
 | `AI_REPORTS_MODEL`           | `gemini-flash-latest`| Model used for the stats-report summaries.                            |
+| `AI_MONTHLY_SUMMARY_MODEL`   | `gemini-flash-latest`| Model used for the monthly summary.                                   |
 | `AI_REPORTS_TIMEOUT`         | `30`                 | Seconds before a report is posted without its AI summary.             |
 | `GEMINI_API_KEY`             | -                    | Required when the provider is `gemini`.                               |
 | `OLLAMA_URL`                 | `http://localhost:11434` | Ollama server URL (used when the provider is `ollama`).           |
@@ -312,12 +272,12 @@ AI_PROVIDER=ollama
 OLLAMA_URL=http://ollama.example.local:11434
 AI_SUGGESTIONS_MODEL=gemma3:12b
 AI_CATEGORIZATION_MODEL=gemma3:12b
+AI_REPORTS_MODEL=gemma3:12b
+AI_MONTHLY_SUMMARY_MODEL=gemma3:12b
 ```
 
 Make sure the model is pulled on the Ollama server first (`ollama pull gemma3:12b`).
-Any other provider follows the same pattern: set `AI_PROVIDER`, that provider's
-credentials, and the `*_MODEL` vars to one of its models. Gemini remains the
-default, so existing deployments are unaffected.
+Set every `*_MODEL` variable to a model that server has.
 
 ### Any OpenAI-compatible endpoint
 
@@ -348,6 +308,7 @@ OPENAI_COMPATIBLE_API_KEY=sk-orca-...
 AI_SUGGESTIONS_MODEL=orcarouter/auto
 AI_CATEGORIZATION_MODEL=orcarouter/auto
 AI_REPORTS_MODEL=orcarouter/auto
+AI_MONTHLY_SUMMARY_MODEL=orcarouter/auto
 ```
 
 `orcarouter/auto` lets OrcaRouter pick the model; naming one directly

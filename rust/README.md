@@ -1,12 +1,11 @@
 # Whisper Money — Laravel for Rust
 
-The future backend of Whisper Money, built with [Laravel for Rust](https://laravel.com/rust/docs/0.x)
-(0.x, beta). It lives next to the PHP app on the long-lived `v1.x` branch and replaces it at
-`v1.0.0`, once the parity scorecard says it does everything the PHP app does. Until then the PHP
-app is the reference: same MySQL database, same React frontend.
+The backend of Whisper Money since `v1.0.0`, built with [Laravel for Rust](https://laravel.com/rust/docs/0.x)
+(0.x, beta). It replaced the PHP app, which is still at the repository root until it's removed: same
+MySQL database, same React frontend.
 
 It implements everything the PHP app does but a few one-off and development commands; how production
-moves to it is in [Cutover](#cutover).
+moved to it is in [Cutover](#cutover).
 What it implements is tracked with [parity markers](#parity-markers).
 
 ## How it fits in the repository
@@ -441,7 +440,7 @@ spawned without its span; memory one task allocates and another frees counts whe
 
 ## Cutover
 
-How production goes from the PHP image to the Rust one (F4). The steps go in order, and each one can
+How production went from the PHP image to the Rust one (F4), on 2026-12-27. The steps go in order, and each one can
 be undone. The commands say `<php>` and `<rust>` for the containers; what the image needs is in
 [The production image](../docker/rust/README.md).
 
@@ -477,7 +476,8 @@ schedule, the migrations and Stripe's webhooks.
 1. `git log origin/v1.x..origin/main` is empty: everything PHP has in production is in `v1.x`.
 2. Take the image CI published for that commit (`.github/workflows/rust-image.yml`):
    `ghcr.io/whisper-money/whisper-money:rust-<first 7 characters of the commit>`, for `linux/amd64`.
-   Pin that tag: `rust` moves with every push to `v1.x`, and `latest` and `production` are PHP's.
+   Pin that tag: `rust` moves with every push to `v1.x`, and `latest` and `production` with every
+   push to `main`.
    A commit pushed over before its build ended has none: use the newer one.
 3. Start it with PHP's storage volume at `/app/storage` and PHP's variables, `APP_KEY` and
    `PASSPORT_*` included, except:
@@ -638,9 +638,7 @@ Users sign in again. OAuth tokens, two-factor and passwords go on working.
 
 ### After it
 
-Once the PHP containers are gone and rolling back is ruled out: publish the Rust image as `latest`
-and for `linux/arm64` too, as PHP's is, edit `templates/coolify/whisper-money.yaml`
-([Settings](../docker/rust/README.md#settings)), and let Rust own the schema
+Once the PHP containers are gone and rolling back is ruled out, let Rust own the schema
 ([The database schema](#the-database-schema)).
 
 ## Parity markers
@@ -735,6 +733,31 @@ SCCACHE_CACHE_SIZE = "10G"  # in ~/.cache/sccache
 ```
 
 There is no need to set a linker: rustc already links with lld, and mold was no faster.
+
+## Performance: PHP vs Rust
+
+| Page | Server PHP | Server Rust | Δ | HTML ready PHP | HTML ready Rust | Δ | Fully loaded PHP | Fully loaded Rust | Δ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `/dashboard` | 193 ms | 130 ms | -33 % | 347 ms | 260 ms | -25 % | 792 ms | 656 ms | -17 % |
+| `/cashflow` | 189 ms | 144 ms | -24 % | 357 ms | 281 ms | -21 % | 748 ms | 515 ms | -31 % |
+| `/forecast` | 447 ms | 363 ms | -19 % | 600 ms | 521 ms | -13 % | 1149 ms | 940 ms | -18 % |
+| `/transactions` | 210 ms | 143 ms | -32 % | 363 ms | 290 ms | -20 % | 734 ms | 602 ms | -18 % |
+| `/accounts` | 164 ms | 122 ms | -26 % | 287 ms | 256 ms | -11 % | 586 ms | 519 ms | -11 % |
+| `/accounts/{account}` | 211 ms | 117 ms | -45 % | 365 ms | 253 ms | -31 % | 862 ms | 498 ms | -42 % |
+| `/budgets` | 212 ms | 145 ms | -32 % | 361 ms | 240 ms | -34 % | 534 ms | 229 ms | -57 % |
+| `/budgets/{budget}` | 298 ms | 145 ms | -51 % | 464 ms | 256 ms | -45 % | 729 ms | 238 ms | -67 % |
+| `/settings/connections` | 173 ms | 124 ms | -28 % | 286 ms | 216 ms | -24 % | 415 ms | 209 ms | -50 % |
+| `/settings/account` | 158 ms | 124 ms | -22 % | 273 ms | 216 ms | -21 % | 479 ms | 397 ms | -17 % |
+
+Totals: server 2255 → 1557 ms (-31 %), fully loaded 7028 → 4803 ms (-32 %).
+
+Measured on 2026-12-24 against production: PHP at whisper.money and the Rust beta at beta.whisper.money, on the same server and production database, logged in as the same real user. Headless Chromium loaded each page 5 times per backend after one warm-up load, alternating the backends; the table shows the median.
+
+- **Server**: from sending the request to the first byte of the HTML (`responseStart - requestStart` in the navigation timing).
+- **HTML ready**: `DOMContentLoaded`.
+- **Fully loaded**: until the network is idle, including Inertia's deferred props.
+
+Server and HTML ready are the fair columns. Compare "Fully loaded" with care: the beta is built without PostHog and Sentry in the browser, so it makes fewer third-party requests. PHP was also serving all the live traffic during the test, while the beta was idle.
 
 ## Comparing its speed with PHP's
 
@@ -1030,9 +1053,9 @@ denominators and show on a line of their own. A baseline test put there is a reg
 waived. A new test file for the parity tooling needs its own entry; a product test never belongs
 there.
 
-**The progress in the README.** `php artisan parity:progress` writes the root README's "Rust migration
-progress" block from the files above. Run it on demand (when syncing `main`, for instance), not in
-every PR: nothing checks it, since a block each PR rewrote would conflict on every merge.
+**The progress in the README.** The root README had a "Rust migration progress" block until `v1.0.0`,
+which `php artisan parity:progress` wrote from the files above. Without its markers the command fails:
+pass `--readme` with a file that has them.
 
 **Fixing the measurement.** When the scoring itself changes so that tests already in the baseline
 turn out never to have passed for real (as when vacuous tests started being told apart),
