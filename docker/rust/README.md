@@ -82,6 +82,42 @@ the prefix, PHP's workers take the web's jobs and fail them.
 
 After deploying PHP migrations, the container goes on with the schema it checked when it started.
 
+## Deploying production
+
+Every push to `main` deploys itself. Once `rust-image.yml` has pushed `rust-<commit>`, its `deploy` job
+runs `deploy-production.sh`, which for `wm-rust-worker` and then `wm-web` sets the tag in Coolify, deploys
+it and waits until Coolify says it finished. Last, it checks `https://whisper.money/up`. If the worker's
+deploy fails, the web isn't touched. (`wm-web` is the Rust app `5nzgl3brejk3ncko2xspc3yp`, which
+["Where background work runs"](#where-background-work-runs) calls `wm-beta`; PHP's is now `wm-php`.)
+
+It needs, once:
+
+- The repository secrets `COOLIFY_API_URL` (`http://<host>:8000`, without `/api/v1`; `https` if the
+  panel has it, as the token travels with each request) and `COOLIFY_API_TOKEN` (permissions `read`,
+  `write` and `deploy`). Without them the job deploys nothing, says so in a notice and stays green.
+- The health check of both apps turned on in Coolify (`/up`, port 80). Coolify keeps the old container
+  when the new one doesn't get healthy; with the check off it takes any container for a good one, so the
+  job refuses to deploy.
+- `RUN_MIGRATIONS=true` on `wm-rust-worker`, and `false` on `wm-web`.
+
+**Migrations.** The worker's new container runs `migrate` before anything else, and the web follows once
+it's healthy. So they run once: `migrate` takes no lock, and that is the only container that runs it, one
+deploy at a time. It records them in the `migrations` table, which has PHP's too, and does nothing when
+none is pending. With `RUN_MIGRATIONS=false` on the worker, a deploy with a new migration fails there
+and changes nothing. When writing one:
+
+- The old web, and for a moment the old worker, run on the new schema: add first, and drop what no
+  code uses in a later deploy.
+- It has to end within the time the worker's health check allows (start period, plus retries times
+  interval), or Coolify stops the container halfway, and MySQL doesn't undo what a migration already did.
+  Raise the start period before a slow one.
+- Rust adds none while going back to PHP is possible ([Rolling back](../../rust/README.md#rolling-back)).
+
+**Rolling back.** In Coolify, set the previous `rust-<commit>` as the tag of `wm-web` and
+`wm-rust-worker` and deploy both, or use each app's Rollback. Re-running the `deploy` job of that
+commit's run in GitHub Actions does the same. The database stays as it is: an image starts on a schema
+newer than its own. The next push to `main` deploys again, so revert the commit there too.
+
 ## Rehearsing on a copy of a database
 
 `rust/scripts/f4-local-rehearsal.sh up <dump.gz> [env-file]` loads a gzipped mysqldump of one
