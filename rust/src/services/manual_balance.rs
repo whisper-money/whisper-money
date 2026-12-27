@@ -1,6 +1,7 @@
 //! `App\Services\ManualBalanceAdjuster`: moving a manual account's balance snapshots with the
 //! transactions written on it, when the user asks for it.
 
+use laravel::db;
 use laravel::model::create;
 use laravel::time::civil::Date;
 
@@ -132,14 +133,19 @@ async fn owned_amount(transaction: &BalanceContribution) -> laravel::Result<Opti
     Ok(Some((account, amount)))
 }
 
+/// In a transaction because the framework runs a lone write again when the connection drops, which
+/// would shift the balances twice if the first had been committed.
 async fn shift_balances_from(account: &Account, day: Date, delta: i64) -> laravel::Result<()> {
-    account
-        .balances()
-        .filter(AccountBalance::balance_date.ge(day))
-        .increment(AccountBalance::balance, delta)
-        .await?;
+    db::transaction(async |_| {
+        account
+            .balances()
+            .filter(AccountBalance::balance_date.ge(day))
+            .increment(AccountBalance::balance, delta)
+            .await?;
 
-    Ok(())
+        Ok(())
+    })
+    .await
 }
 
 /// The latest balance strictly before `day`, or 0.

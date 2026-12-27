@@ -235,11 +235,16 @@ impl Driver for PhpDatabaseQueue {
     type Job = ReservedRow;
 
     async fn push(&self, queue: &str, payload: String, delay: Duration) -> laravel::Result<()> {
-        self.jobs()
-            .insert(row(&self.stored_name(queue), without_scope(payload), delay))
-            .await?;
+        // In a transaction because the framework runs a lone write again when the connection drops,
+        // which would queue the job twice if the first had been committed.
+        db::transaction(async |_| {
+            self.jobs()
+                .insert(row(&self.stored_name(queue), without_scope(payload), delay))
+                .await?;
 
-        Ok(())
+            Ok(())
+        })
+        .await
     }
 
     async fn reserve(&self, queues: &[String]) -> laravel::Result<Option<ReservedRow>> {

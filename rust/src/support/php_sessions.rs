@@ -57,7 +57,6 @@ impl SessionStore for PhpDatabaseSessions {
             .filter(col("id").eq(id) & col("last_activity").ge(idle_since(lifetime)))
             .use_write_connection()
             .into_query()
-            .retry_on_lost_connection()
             .scalar()
             .await?;
 

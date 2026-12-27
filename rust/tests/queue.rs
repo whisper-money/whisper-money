@@ -181,7 +181,7 @@ async fn a_failing_job_is_retried_after_its_backoff_then_recorded_in_failed_jobs
     app: Application,
 ) -> laravel::Result<()> {
     app.freeze_second();
-    let id = AlwaysFails.dispatch().await?;
+    let id = AlwaysFails.dispatch().await?.unwrap();
 
     work(&app).await;
     let (_, _, _, attempts, reserved_at, available_at, _) = job_rows().await?.remove(0);
@@ -242,7 +242,7 @@ async fn a_job_php_queued_fails_with_the_cutover_message_instead_of_vanishing(ap
 #[laravel::test(app = production_queue)]
 async fn a_retried_job_starts_over(app: Application) -> laravel::Result<()> {
     app.freeze_second();
-    let id = AlwaysFails.dispatch().await?.to_string();
+    let id = AlwaysFails.dispatch().await?.unwrap().to_string();
     for wait in [10, 30, 0] {
         work(&app).await;
         app.travel(wait.seconds());

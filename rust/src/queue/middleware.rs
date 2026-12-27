@@ -177,11 +177,11 @@ pub async fn dispatch_unique_pending<J: Job + PortOf>(
     }
 
     match dispatch.await {
-        Ok(id) => Ok(Some(id)),
         Err(error) => {
             lock.force_release().await?;
             Err(error)
         }
+        dispatched => dispatched,
     }
 }
 
