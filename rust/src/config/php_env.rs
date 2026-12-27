@@ -16,6 +16,7 @@ use std::sync::OnceLock;
 use laravel::config::{Config, Env};
 use laravel::cookie::SameSite;
 
+use crate::locale::DEFAULT_LANGUAGE;
 use crate::rules::{php_float_cast, php_int_cast};
 
 /// What `env()` returns for a variable that is set.
@@ -372,6 +373,9 @@ pub fn apply(config: &mut Config, env: &Env) {
 }
 
 /// `app.name` and `app.url`, the address without its trailing slash as the framework keeps it.
+///
+/// The framework's own messages stay in English whatever `APP_LOCALE` says: the app translates them
+/// itself, recognizing each by its English text (`http::validation_errors`).
 pub fn apply_app(app: &mut laravel::config::app::App, env: &PhpEnv) {
     app.name = env.value("APP_NAME", "Laravel").to_text();
     app.url = env
@@ -379,6 +383,8 @@ pub fn apply_app(app: &mut laravel::config::app::App, env: &PhpEnv) {
         .to_text()
         .trim_end_matches('/')
         .to_owned();
+    DEFAULT_LANGUAGE.clone_into(&mut app.locale);
+    DEFAULT_LANGUAGE.clone_into(&mut app.fallback_locale);
 }
 
 /// `session.domain`, `session.secure` and `session.same_site`, as Symfony's `Cookie` takes them:
@@ -428,6 +434,15 @@ mod tests {
         ] {
             assert_eq!(Value::read(raw), expected, "{raw:?}");
         }
+    }
+
+    #[test]
+    fn keeps_the_frameworks_messages_in_english() {
+        let env = Env::from_iter([("APP_LOCALE", "es"), ("APP_FALLBACK_LOCALE", "es")]);
+        let mut app = laravel::config::app::App::from_env(&env);
+        apply_app(&mut app, &PhpEnv::from_pairs(&[]));
+
+        assert_eq!((app.locale.as_str(), app.fallback_locale.as_str()), ("en", "en"));
     }
 
     #[test]

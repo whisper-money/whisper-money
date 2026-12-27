@@ -343,7 +343,7 @@ impl CategorizeOnboardingTransactionsJob {
     /// # Errors
     ///
     /// Fails when the job can't be queued.
-    pub async fn dispatch_for(user: User) -> laravel::Result<JobId> {
+    pub async fn dispatch_for(user: User) -> laravel::Result<Option<JobId>> {
         let queue = AiCategorization::queue().await?;
 
         Self { user }.dispatch().on_queue(queue).await
@@ -433,7 +433,7 @@ impl CategorizeTransactionWithAi {
     /// # Errors
     ///
     /// Fails when the job can't be queued.
-    pub async fn dispatch_for(transaction_id: Uuid) -> laravel::Result<JobId> {
+    pub async fn dispatch_for(transaction_id: Uuid) -> laravel::Result<Option<JobId>> {
         let queue = AiCategorization::queue().await?;
 
         Self { transaction_id }.dispatch().on_queue(queue).await
