@@ -6,7 +6,7 @@ allowed-tools: Bash(git *), Bash(gh *), Bash(bun run release*), Bash(awk *), Rea
 
 Cut a new release. Bump type: `$1` — if empty, use **patch**.
 
-`main` is protected (PR required + 5 status checks), so `bun run release` on its own
+`main` is protected (PR required + status checks), so `bun run release` on its own
 always fails at the push step. Do it via a release branch and a PR instead.
 
 ## Steps

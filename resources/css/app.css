@@ -6,6 +6,8 @@
 
 @import './theme.css';
 
+/* The Rust backend's own pages (the root view, the OAuth consent screen). */
+@source '../../rust/resources/views';
 
 /* `[data-chart-color='neutral']` lets one block show the neutral chart palette
    while the page uses another (the /design-system palettes, side by side). The

@@ -43,7 +43,7 @@ Already self-hosting a 0.x version? See [Upgrading from 0.x](#upgrading-from-0x)
 - **Styling:** Tailwind CSS v4
 - **Database:** MySQL 8, which also holds the queue, the cache and, by default, the sessions
 - **Redis:** optional, for the sessions
-- **Testing:** `cargo test`, Vitest and Pest
+- **Testing:** `cargo test` and Vitest
 
 ## Design system
 
@@ -195,7 +195,11 @@ TELEMETRY_ENABLED=false
 
 ### Upgrading from 0.x
 
-These steps are for the Docker image and Coolify. An install made with the old `setup.sh` ran the PHP code of the repository, which 1.0.1 removed along with the script: it has no upgrade path yet. Keep it on its last 0.x commit, or move its database, storage and `APP_KEY` to the Docker image with the steps below.
+These steps are for the Docker image and Coolify. An install made with `setup.sh` runs the PHP code of the repository, which 1.0.1 removed along with the script, and has no upgrade path yet: don't run `whispermoney upgrade` on it, which would pull the removal and stop half way. Pin it to the last 0.x release instead, which also stops it asking to upgrade (if you already pulled, the same command brings the code back; the database volume is untouched):
+
+```bash
+git checkout v0.2.16
+```
 
 The database, the storage volume and `APP_KEY` carry over: keep all three. New in this image: [telemetry](#telemetry), on unless you turn it off. The 0.x image ran PHP with a Redis inside, and the new one refuses to start with some of its settings:
 

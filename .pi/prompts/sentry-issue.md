@@ -17,9 +17,9 @@ Rules:
 - Never expose secrets. Do not print tokens, `.env`, Sentry auth, DB URLs, or PII.
 - Use the Sentry CLI (`sentry`) first. Prefer stored OAuth login over env build tokens; if `SENTRY_AUTH_TOKEN` is invalid or too narrow, run CLI commands as `env -u SENTRY_AUTH_TOKEN sentry ...` unless `SENTRY_FORCE_ENV_TOKEN=1` is intentionally set.
 - Never print raw Sentry JSON that may contain PII. Redact emails, user IDs when summarizing. Keep secrets out of output.
-- For Laravel ecosystem changes, use `application-info` and `search-docs` before code changes.
-- Activate/read relevant project skills when touched: Pest tests, Inertia React, Wayfinder, Tailwind, Fortify, Pennant.
-- Every code change needs programmatic verification. Add or update a focused Pest/test when feasible. Run minimum affected tests. Run `vendor/bin/pint --dirty --format agent` after PHP edits.
+- For backend changes, read `rust/AGENTS.md` and the Laravel for Rust skills in `rust/.agents/skills/` before code changes.
+- Activate/read relevant project skills when touched: Inertia React, Wayfinder, Tailwind.
+- Every code change needs programmatic verification. Add or update a focused Rust test (`#[laravel::test]`) or Vitest test when feasible. Run minimum affected tests. Run `cargo fmt` after Rust edits.
 - Prefer small surgical fix. No dependency changes without approval.
 
 Workflow:

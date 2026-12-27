@@ -38,6 +38,7 @@ async fn the_files_are_the_ones_php_generates(app: Application) -> laravel::Resu
         ours.serialize(&mut serde_json::Serializer::with_formatter(&mut json, formatter))?;
         json.push(b'\n');
         fs::write(FIXTURE, json)?;
+        return Ok(());
     }
 
     let differ = by_php

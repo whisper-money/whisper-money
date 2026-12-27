@@ -758,13 +758,6 @@ Measured on 2026-12-24 against production: PHP at whisper.money and the Rust bet
 
 Server and HTML ready are the fair columns. Compare "Fully loaded" with care: the beta is built without PostHog and Sentry in the browser, so it makes fewer third-party requests. PHP was also serving all the live traffic during the test, while the beta was idle.
 
-## Comparing its speed with PHP's
-
-`rust/scripts/compare-performance/run.sh` runs both production images on one MySQL with the same seeded
-account, and prints a Markdown report: queries per page, and p50 and p95 under a short load. Its header
-has the commands that build the images. It takes about three minutes, in a Docker network with no way
-out. Run it with nothing else compiling: the p95 is the first figure a busy machine spoils.
-
 ## The database schema
 
 Rust owns its schema the way a Laravel app does after `schema:dump`: a baseline dump,

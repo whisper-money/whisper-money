@@ -77,6 +77,8 @@ COPY scripts scripts
 COPY lang lang
 COPY public public
 COPY resources resources
+# Tailwind reads the classes of the server's own pages (resources/css/app.css).
+COPY rust/resources/views rust/resources/views
 COPY --from=routes /app/resources/js resources/js
 COPY tsconfig.json vite.config.ts vite.widget-preview.config.ts ./
 
