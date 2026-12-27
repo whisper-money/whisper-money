@@ -114,7 +114,7 @@ impl SyncBankingConnectionJob {
         run.describe_to_sentry();
 
         let synced = run.sync(self.full_sync, attempt).await;
-        // Whatever the outcome, a retry still to come included: the user isn't kept waiting for it.
+        // Even with a retry still to come: the user isn't kept waiting for it.
         run.tell_app_open_round().await;
 
         synced
@@ -296,7 +296,12 @@ impl SyncRun {
                 let provider = EnableBankingProvider::configured()
                     .await?
                     .with_psu_headers(self.psu_headers.clone());
-                enable_banking_syncer::sync(&provider, &self.connection, is_first_sync).await
+                enable_banking_syncer::sync(&provider, &self.connection, is_first_sync)
+                    .await
+                    .map(|synced| {
+                        self.answer = synced.balances_given.map_or(Answer::Nothing, Answer::Served);
+                        synced.metadata
+                    })
             }
         };
         match synced {
@@ -367,11 +372,6 @@ impl SyncRun {
         if self.is_online() && metadata["served_nothing"] == true {
             return self.log(BankingSyncLogStatus::Success, metadata).await;
         }
-        self.answer = if metadata["balance_failed"].as_u64().is_some_and(|failed| failed > 0) {
-            Answer::WithoutSomeBalances
-        } else {
-            Answer::Everything
-        };
 
         let rate_limited_until = if self.is_online() {
             self.connection.rate_limited_until
@@ -452,7 +452,7 @@ impl SyncRun {
     /// Ends the connection's part in the round of its user's visit, when that is what started this run.
     async fn tell_app_open_round(&self) {
         if self.is_online() {
-            app_open_sync::record(&self.connection, self.answer).await;
+            app_open_sync::record(&self.connection, &self.answer).await;
         }
     }
 

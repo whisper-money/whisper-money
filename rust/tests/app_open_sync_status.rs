@@ -305,6 +305,9 @@ async fn a_finished_round_tells_what_each_bank_brought(app: Application) -> lara
 
 #[laravel::test(app = with_enable_banking)]
 async fn every_outcome_ends_the_bank_in_the_round(app: Application) -> laravel::Result<()> {
+    // Late enough in UTC to be the next day already in Madrid.
+    app.travel_to("2026-07-14T22:30:00Z".parse::<laravel::time::Timestamp>()?);
+    let tomorrow = "2026-07-15";
     let day = laravel::now().date().to_string();
     let quiet = || transactions(&[]);
     for (case, balances, movements, state, after) in [
@@ -325,6 +328,40 @@ async fn every_outcome_ends_the_bank_in_the_round(app: Application) -> laravel::
         ),
         ("an outage", refusal(503), refusal(503), "no_answer", Value::Null),
         ("nothing served", refusal(400), quiet(), "no_answer", Value::Null),
+        (
+            "a balance allowance spent",
+            refusal(429),
+            quiet(),
+            "no_answer",
+            Value::Null,
+        ),
+        (
+            "transactions out of reach",
+            balance("12", "EUR"),
+            http::response()
+                .status(400)
+                .json(json!({ "error": "ACCOUNT_DOES_NOT_EXIST" })),
+            "no_answer",
+            Value::Null,
+        ),
+        (
+            "an empty balance list",
+            http::response().json(json!({ "balances": [] })),
+            quiet(),
+            "done",
+            Value::Null,
+        ),
+        (
+            "a balance the bank dates tomorrow",
+            http::response().json(json!({ "balances": [{
+                "balance_type": "CLBD",
+                "reference_date": tomorrow,
+                "balance_amount": { "amount": "12", "currency": "EUR" },
+            }] })),
+            quiet(),
+            "done",
+            json!(1_200),
+        ),
         (
             "no balance served",
             refusal(400),
@@ -434,7 +471,7 @@ async fn banks_that_finish_at_once_do_not_overwrite_each_other(app: Application)
     round(&app, &user).await;
 
     task::map(connections, 8, async |connection| {
-        app_open_sync::record(&connection, Answer::Everything).await;
+        app_open_sync::record(&connection, &Answer::Served(Vec::new())).await;
 
         Ok::<(), laravel::Error>(())
     })
@@ -494,7 +531,7 @@ async fn a_round_is_only_its_users_even_in_a_shared_space(app: Application) -> l
 
     let of_owner = round(&app, &owner).await;
     let of_partner = round(&app, &partner).await;
-    app_open_sync::record(&mine, Answer::Everything).await;
+    app_open_sync::record(&mine, &Answer::Served(Vec::new())).await;
 
     let ids = |status: &Value| -> Vec<Uuid> {
         let banks = status["banks"].as_array().into_iter().flatten();
@@ -525,6 +562,9 @@ async fn a_round_that_can_not_be_recorded_does_not_fail_the_sync(app: Applicatio
 
     app.job(job).await.assert_succeeded();
 
+    let finished = status(&app, &user).await;
+    assert_eq!(finished["state"], "finished");
+    assert_eq!(finished["banks"][0]["state"], "no_answer");
     let connection = BankingConnection::query()
         .filter(BankingConnection::id.eq(connection.id))
         .first_or_fail()

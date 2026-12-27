@@ -31,8 +31,9 @@ const COOLDOWN_MINUTES: i64 = 30;
 /// A connection synced more recently than this has nothing new enough to ask the bank for.
 const RECENTLY_SYNCED_MINUTES: i64 = 15;
 
-/// How long a round waits for its banks, the time a sync's attempt has: one that says nothing by then
-/// (a worker that died, a queue that is behind) is given up for this visit.
+/// How long a round waits for its banks, the time a sync's attempt has. One that says nothing by then
+/// (a worker that died, a queue that is behind) counts as no answer; should it answer later, the round
+/// stays finished and shows what it brought.
 const DEADLINE_SECONDS: i64 = 120;
 
 /// How many of its newest transactions a round shows.
@@ -76,14 +77,13 @@ pub enum BankState {
 }
 
 /// What a sync got out of its bank.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Answer {
     /// Another sync of the connection had its place, and what that one brings isn't the round's.
     NotAsked,
     Nothing,
-    /// The transactions, but not every account's balance.
-    WithoutSomeBalances,
-    Everything,
+    /// The transactions, and the balances of these accounts.
+    Served(Vec<Uuid>),
 }
 
 /// What a bank's sync left, in a cache key of its own.
@@ -217,7 +217,7 @@ impl Round {
                     false
                 });
             if !queued {
-                record(connection, Answer::NotAsked).await;
+                record(connection, &Answer::NotAsked).await;
             }
         }
 
@@ -243,13 +243,22 @@ impl Round {
         self.started_at + DEADLINE_SECONDS.seconds()
     }
 
-    fn result_key(&self, connection_id: Uuid) -> String {
-        format!("banking:app-open-sync:{}:{connection_id}", self.id)
+    /// What is left of the cooldown. The results go no further, so the next round finds none.
+    fn seconds_left(&self) -> i64 {
+        let ends = self.started_at + COOLDOWN_MINUTES.minutes();
+
+        (ends.as_second() - laravel::now().timestamp().as_second()).max(1)
     }
 }
 
 fn round_key(user_id: Uuid) -> String {
     format!("banking:app-open-sync:{user_id}")
+}
+
+/// One key per connection, not per round: the cache table keeps its expired rows until their key is
+/// written again.
+fn result_key(connection_id: Uuid) -> String {
+    format!("banking:app-open-sync:result:{connection_id}")
 }
 
 async fn due_connections(user: &User) -> laravel::Result<Vec<BankingConnection>> {
@@ -276,68 +285,81 @@ async fn due_connections(user: &User) -> laravel::Result<Vec<BankingConnection>>
 
 /// Ends `connection`'s part in its owner's round, if it has one. It never fails: a sync is worth more
 /// than the news of it.
-pub async fn record(connection: &BankingConnection, answer: Answer) {
+pub async fn record(connection: &BankingConnection, answer: &Answer) {
     if let Err(error) = try_record(connection, answer).await {
         tracing::warn!(%error, connection_id = %connection.id, "The result of an app-open sync was not recorded");
     }
 }
 
-async fn try_record(connection: &BankingConnection, answer: Answer) -> laravel::Result<()> {
+async fn try_record(connection: &BankingConnection, answer: &Answer) -> laravel::Result<()> {
     let Some(round) = Round::of(connection.user_id).await? else {
         return Ok(());
     };
-    let Some(asked) = round
-        .banks
-        .iter()
-        .flatten()
-        .find(|bank| bank.connection_id == connection.id)
-    else {
+    let mut asked = round.banks.iter().flatten();
+    if !asked.any(|bank| bank.connection_id == connection.id) {
         return Ok(());
-    };
-
-    let state = if matches!(answer, Answer::WithoutSomeBalances | Answer::Everything) {
-        BankState::Done
-    } else if connection.requires_user_action() {
-        BankState::NeedsUser
-    } else {
-        BankState::NoAnswer
-    };
-    let mut balances = Balances::new();
-    if state == BankState::Done {
-        balances = balances_of(connection).await?;
-        if answer == Answer::WithoutSomeBalances {
-            // Nothing tells a balance that didn't move from one the bank refused.
-            balances.retain(|account_id, balance| asked.balances.get(account_id) != Some(balance));
-        }
     }
-    let new = if answer == Answer::NotAsked {
-        Vec::new()
-    } else {
-        new_transactions(connection, round.started_at).await?
-    };
-    let days = new.iter().map(|row| row.transaction_date);
-    let mut accounts: Vec<Uuid> = new.iter().map(|row| row.account_id).collect();
-    accounts.sort_unstable();
-    accounts.dedup();
-    let result = BankResult {
-        state,
-        finished_at: laravel::now().timestamp(),
-        balances,
-        new_transactions: new.len(),
-        newest: new.iter().take(NEWEST_SHOWN).map(|row| row.id).collect(),
-        accounts,
-        days: days.clone().min().zip(days.max()),
-    };
 
-    let key = round.result_key(connection.id);
-    if state == BankState::NoAnswer {
+    let result = BankResult::of(connection, answer, round.started_at)
+        .await
+        .unwrap_or_else(|error| {
+            tracing::warn!(%error, connection_id = %connection.id, "What an app-open sync brought was not read");
+            BankResult::empty(BankState::NoAnswer)
+        });
+    let (key, ttl) = (result_key(connection.id), round.seconds_left().seconds());
+    if result.state == BankState::NoAnswer {
         // The job's `failed` hook also comes here, after the run it follows said what happened.
-        cache::add(&key, &result, COOLDOWN_MINUTES.minutes()).await?;
+        cache::add(&key, &result, ttl).await?;
     } else {
-        cache::put(&key, &result, COOLDOWN_MINUTES.minutes()).await?;
+        cache::put(&key, &result, ttl).await?;
     }
 
     Ok(())
+}
+
+impl BankResult {
+    fn empty(state: BankState) -> Self {
+        Self {
+            state,
+            finished_at: laravel::now().timestamp(),
+            balances: Balances::new(),
+            new_transactions: 0,
+            newest: Vec::new(),
+            accounts: Vec::new(),
+            days: None,
+        }
+    }
+
+    async fn of(connection: &BankingConnection, answer: &Answer, started_at: Timestamp) -> laravel::Result<Self> {
+        let state = if matches!(answer, Answer::Served(_)) {
+            BankState::Done
+        } else if connection.requires_user_action() {
+            BankState::NeedsUser
+        } else {
+            BankState::NoAnswer
+        };
+        let mut result = Self::empty(state);
+        if *answer == Answer::NotAsked {
+            return Ok(result);
+        }
+        if let Answer::Served(balances_given) = answer {
+            result.balances = balances_of(connection).await?;
+            result
+                .balances
+                .retain(|account_id, _| balances_given.contains(account_id));
+        }
+
+        let new = new_transactions(connection, started_at).await?;
+        let days = new.iter().map(|row| row.transaction_date);
+        result.new_transactions = new.len();
+        result.newest = new.iter().take(NEWEST_SHOWN).map(|row| row.id).collect();
+        result.accounts = new.iter().map(|row| row.account_id).collect();
+        result.accounts.sort_unstable();
+        result.accounts.dedup();
+        result.days = days.clone().min().zip(days.max());
+
+        Ok(result)
+    }
 }
 
 #[derive(FromRow)]
@@ -347,9 +369,11 @@ struct BalanceRow {
     currency: String,
 }
 
-/// The latest balance of each of the connection's accounts that has one.
+/// The latest balance of each of the connection's accounts that has one. The bank dates it in its own
+/// day, which may be tomorrow in UTC or behind the user's: up to the latest day it is anywhere.
 async fn balances_of(connection: &BankingConnection) -> laravel::Result<Balances> {
-    let (connection_id, user_id, today) = (connection.id, connection.user_id, laravel::now().date());
+    let (connection_id, user_id) = (connection.id, connection.user_id);
+    let today = (laravel::now() + 14.hours()).date();
     let rows: Vec<BalanceRow> = db::query!(
         "SELECT accounts.id AS account_id, latest.balance AS amount, accounts.currency_code AS currency
          FROM accounts JOIN account_balances AS latest ON latest.account_id = accounts.id
@@ -446,7 +470,7 @@ impl Status {
         }
 
         let results: Vec<Option<BankResult>> =
-            cache::many(asked.iter().map(|bank| round.result_key(bank.connection_id))).await?;
+            cache::many(asked.iter().map(|bank| result_key(bank.connection_id))).await?;
         let (connections, accounts) = rows_of(user, asked).await?;
         // By name, and without those the user deleted meanwhile.
         let banks: Vec<(&ConnectionRow, &AskedBank, Option<&BankResult>)> = connections
