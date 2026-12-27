@@ -17,8 +17,8 @@ case "${LOG_CHANNEL:-}" in
     *stack* | *single*) fail "LOG_CHANNEL=$LOG_CHANNEL is PHP's. Use stderr (or daily)." ;;
 esac
 case "${SESSION_DRIVER:-}" in
-    database | file | cookie) ;;
-    *) fail "SESSION_DRIVER=${SESSION_DRIVER:-} doesn't work on Rust. Use database (or file, or cookie)." ;;
+    database | redis | file | cookie) ;;
+    *) fail "SESSION_DRIVER=${SESSION_DRIVER:-} doesn't work on Rust. Use database or redis (or file, or cookie)." ;;
 esac
 [ "${CACHE_STORE:-}" = database ] || fail "CACHE_STORE must be database: the server, the workers and the scheduler share their locks there."
 [ "${QUEUE_CONNECTION:-}" = database ] || fail "QUEUE_CONNECTION must be database: it's the queue the workers read."
@@ -72,6 +72,11 @@ for attempt in $(seq 30); do
     [ "$attempt" -lt 30 ] || fail "The database didn't answer: $status"
     sleep 2
 done
+
+if [ "$SESSION_DRIVER" = redis ]; then
+    echo "Checking the sessions' Redis..."
+    status=$(app session:check 2>&1) || fail "SESSION_DRIVER=redis, but $status Set REDIS_HOST (or REDIS_URL) to a Redis this container reaches: the image runs none."
+fi
 
 if [ "$RUN_MIGRATIONS" = true ]; then
     echo "Running migrations..."

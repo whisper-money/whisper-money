@@ -95,8 +95,8 @@ PHP's values:
 | Variable | PHP | Rust | With PHP's value |
 | --- | --- | --- | --- |
 | `LOG_CHANNEL` | `stack` | `stderr` (or `daily`) | The framework refuses to start. `LOG_STACK` isn't read. |
-| `SESSION_DRIVER` | `database`, `redis` | `database` | `database` is fine ([Signing in](../../rust/README.md#signing-in)). The `redis` driver isn't compiled in. |
-| `CACHE_STORE` | `redis` | `database` | No Redis support is compiled in, and the processes share their locks in the cache. |
+| `SESSION_DRIVER` | `database`, `redis` | `database` or `redis` | Both work ([Signing in](../../rust/README.md#signing-in)). `redis` keeps the sessions out of MySQL, so a backup that locks the tables doesn't hold up every request. |
+| `CACHE_STORE` | `redis` | `database` | The server, the workers and the scheduler share their locks in PHP's `cache_locks` table. |
 | `QUEUE_CONNECTION` | `database` | `database` | |
 
 The image sets Rust's values, so removing the variables works too. `templates/coolify/whisper-money.yaml`
@@ -104,7 +104,12 @@ has Redis's in the compose file itself: with it, edit the file. The image also
 sets `SERVER_PORT=80`, `SERVER_HOST=0.0.0.0` and `INERTIA_SSR=true`.
 
 - In production, Rust answers `400` to hosts that aren't `APP_URL`'s or its subdomains (`/up` aside).
-- `REDIS_HOST` and `REDIS_PORT` aren't read, nor are nginx's and php-fpm's settings.
+- With `SESSION_DRIVER=redis`, Redis is reached from PHP's variables: `REDIS_HOST` (a `tls://` host
+  connects over TLS), `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD` and `REDIS_DB`, or
+  `REDIS_URL` instead of them all, which has to be a `redis://` or `rediss://` URL with its own
+  credentials. The image runs no Redis of its own, so `REDIS_HOST=127.0.0.1` from PHP's compose file
+  reaches nothing: the container refuses to start when `session:check` can't store a session.
+  Nginx's and php-fpm's settings aren't read.
 - A request may take 60 seconds and a JSON or form body 8 MB, as on PHP; an upload, 16 MB. A command run
   from `/admin/commands` isn't cut off: like PHP's, it may use 60 seconds of processor time. Nor are
   Stripe's and SES's webhooks, which wait out a backup that locks the tables. Each one holds a database
@@ -129,9 +134,9 @@ and of `queue:work` keep the plain names. Without the variable, the names are PH
 - The cache needs a prefix too, `CACHE_PREFIX=rust-cache-`. With PHP's `CACHE_STORE` on `database`, both
   write the `cache` table under the same keys, each in a format the other can't read: PHP answers
   `500`. The locks are then each app's own.
-- Sessions need nothing: both apps keep theirs in the `sessions` table, under different ids
-  ([Signing in](../../rust/README.md#signing-in)). Give both the same `SESSION_LIFETIME`, and no
-  `SESSION_COOKIE`.
+- Sessions need no prefix: in the `sessions` table both apps keep theirs under different ids, and
+  in Redis Rust keeps them under keys of its own ([Signing in](../../rust/README.md#signing-in)).
+  Give both the same `SESSION_LIFETIME`, and no `SESSION_COOKIE`.
 - The prefixes cover nothing else. The container also runs the scheduler and migrates the database
   when it starts: beside PHP, the scheduler has to be off, or every scheduled task runs twice.
 

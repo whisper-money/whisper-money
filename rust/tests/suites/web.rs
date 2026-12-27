@@ -105,6 +105,8 @@ mod public_files;
 mod public_pages_parity;
 #[path = "../query_ceilings.rs"]
 mod query_ceilings;
+#[path = "../redis_sessions.rs"]
+mod redis_sessions;
 #[path = "../request_settings_parity.rs"]
 mod request_settings_parity;
 #[path = "../schema.rs"]

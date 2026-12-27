@@ -11,6 +11,7 @@ use laravel::view::minijinja::value::Rest;
 use laravel::{Application, inertia};
 
 use crate::config::proxies::Proxies;
+use crate::config::redis::RedisKeys;
 use crate::config::sentry::Sentry;
 use crate::features::PennantStore;
 use crate::http::middleware::{
@@ -26,6 +27,7 @@ use crate::queue::php_database::PhpDatabaseQueue;
 use crate::services::error_tracking::ErrorTracker;
 use crate::support::php_cache::{self, PhpDatabaseCache};
 use crate::support::php_sessions::PhpDatabaseSessions;
+use crate::support::redis_sessions::RedisSessions;
 use crate::support::vite;
 use crate::{config, queue, routes};
 
@@ -86,6 +88,11 @@ pub fn configure() -> ApplicationBuilder {
             // In the place of the framework's driver, which can't write PHP's table.
             app.sessions().extend("database", |app| async move {
                 Ok(PhpDatabaseSessions::new(&app.config().session))
+            });
+            // Under keys of Rust's own, beside PHP's (`src/support/redis_sessions.rs`).
+            app.sessions().extend("redis", |app| async move {
+                let config = app.config();
+                Ok(RedisSessions::new(&config.session, config.section::<RedisKeys>()))
             });
             // `config/mail.php`'s mailers the framework lacks, and the checks every send passes.
             app.mail()

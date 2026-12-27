@@ -16,6 +16,7 @@ pub mod passwords;
 pub mod php_env;
 pub mod proxies;
 pub mod queue;
+pub mod redis;
 pub mod registration;
 pub mod sentry;
 pub mod services;
