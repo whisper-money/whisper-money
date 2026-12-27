@@ -364,6 +364,7 @@ pub fn apply(config: &mut Config, env: &Env) {
         .set(super::services::Services::from_php_env(&env))
         .set(super::services::EnableBanking::from_php_env(&env))
         .set(super::services::Resend::from_php_env(&env))
+        .set(super::telemetry::Telemetry::from_php_env(&env))
         .set(super::widgets::Widgets::from_php_env(&env));
 
     apply_app(&mut config.app, &env);

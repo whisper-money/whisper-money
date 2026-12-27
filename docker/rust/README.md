@@ -1,10 +1,11 @@
 # The production image of the Rust backend
 
-`Dockerfile.rust` builds the image that replaces `Dockerfile.production` at the cutover: the
+`Dockerfile.rust` builds the image production and self-hosters run: the
 `whisper-money` binary, Vite's build, and what the app runs or reads while it works (Bun for the
 SSR server and the widget compiler, Chromium for the summary cards). It has no PHP, nginx or Redis.
-CI publishes it from `v1.x` as
-`ghcr.io/whisper-money/whisper-money:rust` (`.github/workflows/rust-image.yml`). To build it yourself:
+CI publishes it as `ghcr.io/whisper-money/whisper-money`
+(`.github/workflows/rust-image.yml`, whose header lists the tags): `latest` and the versions for
+self-hosters, and `rust-<commit>`, which production pins. To build it yourself:
 
 ```sh
 docker build -f Dockerfile.rust -t whisper-money-rust .
@@ -21,9 +22,14 @@ set), `VITE_POSTHOG_ENABLED`, `VITE_POSTHOG_API_KEY`, `VITE_POSTHOG_HOST`, `VITE
 repository variables (Settings → Secrets and variables → Actions → Variables) of the same names;
 they ship in every browser, so none of them is a secret. Without them the browser sends nothing to
 PostHog or Sentry. With them, so does every copy of the published image, self-hosted ones
-included, since the values can't be changed without building it again. Leave
+included, each event tagged with its domain (`instance_host`, `is_official_instance`), unless the
+container has `TELEMETRY_ENABLED=false`. Leave
 `VITE_POSTHOG_SESSION_RECORDING_ENABLED` unset: the privacy page promises no recording outside
 onboarding.
+
+**Where things stand.** `whisper.money` has run on this image since 2026-12-27 (10:56 UTC): the web,
+the scheduler, the queues and the webhooks. What follows about running beside PHP, or moving work
+between the two, is for rolling back while the PHP app is still around.
 
 ## What runs
 
@@ -48,7 +54,8 @@ PHP's, and may be mounted read-only: it doesn't change the owner of its files ei
 Enable Banking key too) must be readable by `www-data` (uid 33, as in PHP's image). Without that pair it
 keeps the one in `/app/storage`, or makes one. It copies at start only: after PHP first writes the
 pair, or a new one, redeploy the Rust apps. Once PHP is gone, put a new pair in `/app/storage/keys` by
-hand and redeploy: one made in the container's `/app/storage` is lost on the next deploy.
+hand and redeploy: one made in the container's `/app/storage` is lost on the next deploy, unless all of `/app/storage` is a
+volume, as in `docker-compose.production.yml` and the Coolify template.
 
 ## Running a part of it
 
@@ -100,7 +107,7 @@ PHP's values:
 | `QUEUE_CONNECTION` | `database` | `database` | |
 
 The image sets Rust's values, so removing the variables works too. `templates/coolify/whisper-money.yaml`
-has Redis's in the compose file itself: with it, edit the file. The image also
+had PHP's in the compose file itself up to v0.2.16: on an install made from it, edit the file. The image also
 sets `SERVER_PORT=80`, `SERVER_HOST=0.0.0.0` and `INERTIA_SSR=true`.
 
 - In production, Rust answers `400` to hosts that aren't `APP_URL`'s or its subdomains (`/up` aside).
@@ -142,8 +149,9 @@ and of `queue:work` keep the plain names. Without the variable, the names are PH
 
 ## Where background work runs
 
-While PHP serves `whisper.money`, two things can run on either backend, and move one at a time, in
-both directions: the **scheduler** and the **webhooks**. Production has three apps on one database
+This is how production ran until the switch, while PHP served `whisper.money`. Two things could run
+on either backend, and move one at a time, in both directions: the **scheduler** and the **webhooks**.
+Production had three apps on one database
 and the same two host directories (`/app/storage/keys`, `/app/storage/app/public`):
 
 | App (Coolify) | What | Queue prefix |
@@ -307,8 +315,8 @@ PHP and Rust share no cache (`CACHE_PREFIX`), so no lock and no "already done" m
 - A Stripe event one side handled and Stripe retried on the other can send its mail or Discord post
   twice.
 
-## At the cutover
+## The cutover
 
-The steps, from the beta to the rollback, are in [`rust/README.md`](../../rust/README.md#cutover).
+The steps it followed, from the beta to the rollback, are in [`rust/README.md`](../../rust/README.md#cutover).
 Keep `APP_KEY` and the OAuth keys: with another `APP_KEY`, the bank credentials and two-factor secrets
 can't be read; without the keys, the container makes new ones and every token is refused.

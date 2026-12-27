@@ -147,6 +147,8 @@ mod subscribe_parity;
 mod subscriptions;
 #[path = "../system_widgets.rs"]
 mod system_widgets;
+#[path = "../telemetry.rs"]
+mod telemetry;
 #[path = "../test_hooks.rs"]
 mod test_hooks;
 #[path = "../trial.rs"]

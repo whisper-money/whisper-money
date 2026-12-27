@@ -16,6 +16,10 @@
         <meta name="theme-color" content="{{ dark_background if appearance == 'dark' else light_background }}">
         {%- endif %}
         <meta name="google" content="notranslate">
+        {%- if not telemetry_enabled %}
+        {#- Before any script: `lib/posthog.ts` reads it when the bundle loads. #}
+        <meta name="telemetry" content="off">
+        {%- endif %}
 
         <script>
             (function() {

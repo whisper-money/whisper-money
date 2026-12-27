@@ -21,4 +21,5 @@ pub mod registration;
 pub mod sentry;
 pub mod services;
 pub mod subscriptions;
+pub mod telemetry;
 pub mod widgets;

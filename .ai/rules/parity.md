@@ -22,9 +22,6 @@ ports something to Rust:
   adding some don't all conflict at its end. The `parity` job runs `parity:classify --check`.
 - raises the baseline: `php artisan parity:score --update-baseline`, commit `parity/baseline.json`.
   It only adds tests; the scorecard (the `parity` job's summary) lists the newly passing ones.
-- leaves the README's "Rust migration progress" block alone: refresh it only on demand, with
-  `php artisan parity:progress` (when syncing `main`, for instance). Every PR rewriting it made each
-  merge conflict with all the open ones. On a conflict there, take `v1.x`'s version.
 
 ## Never drop a baseline test without a waiver
 Removing an ID from `parity/baseline.json` needs a `parity/waivers.json` entry

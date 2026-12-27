@@ -3,7 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { identifyUser, resetPostHog } from './posthog';
 
 vi.mock('posthog-js', () => ({
-    default: { get_property: vi.fn(), identify: vi.fn(), reset: vi.fn() },
+    default: {
+        get_property: vi.fn(),
+        identify: vi.fn(),
+        register: vi.fn(),
+        reset: vi.fn(),
+    },
 }));
 
 function visitorIs(state: 'anonymous' | 'identified' | undefined): void {
@@ -40,7 +45,10 @@ describe('resetPostHog', () => {
         identifyUser('user-1');
 
         expect(posthog.reset).not.toHaveBeenCalled();
-        expect(posthog.identify).toHaveBeenCalledWith('user-1', undefined);
+        expect(posthog.identify).toHaveBeenCalledWith(
+            'user-1',
+            expect.any(Object),
+        );
     });
 
     it('keeps a visitor the SDK has not stored yet', () => {

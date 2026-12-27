@@ -10,6 +10,7 @@ use crate::config::accounts::Accounts;
 use crate::config::assets::Assets;
 use crate::config::services::Services;
 use crate::config::subscriptions::Subscriptions;
+use crate::config::telemetry::Telemetry;
 use crate::http::current_user;
 use crate::http::middleware::appearance::{DEFAULT_CHART_COLOR_SCHEME, appearance, chart_color_scheme};
 use crate::http::middleware::language::current_language;
@@ -40,7 +41,14 @@ const FLASH_KEYS: &[&str] = &[
 
 impl inertia::Middleware for HandleInertiaRequests {
     fn version(&self) -> Option<String> {
-        Some(asset_version())
+        let version = asset_version();
+        if laravel::config().section::<Telemetry>().enabled {
+            return Some(version);
+        }
+
+        // Another version than with telemetry on: open tabs, and the pages the service worker
+        // stored, still have it running, and a new version makes the frontend drop them and reload.
+        Some(format!("{version}-telemetry-off"))
     }
 
     /// The root view lives in `rust/resources/views`: the PHP app keeps `resources/views` for Blade.
@@ -54,6 +62,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         data.insert("language", current_language());
         data.insert("appearance", appearance());
         data.insert("chart_color_scheme", chart_color_scheme());
+        data.insert("telemetry_enabled", laravel::config().section::<Telemetry>().enabled);
 
         view("rust::app", data)
             .with_html("inertia", page.body())

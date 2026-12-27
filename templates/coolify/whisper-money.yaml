@@ -1,6 +1,6 @@
 # documentation: https://github.com/whisper-money/whisper-money
 # slogan: Privacy-first personal finance—your data, your ownership
-# tags: finance, personal-finance, budgeting, privacy, encryption, laravel, react
+# tags: finance, personal-finance, budgeting, privacy, encryption, laravel, rust, react
 # logo: svgs/whisper-money.svg
 # port: 80
 
@@ -13,18 +13,20 @@ services:
             - APP_ENV=production
             - APP_DEBUG=false
             - APP_URL=${SERVICE_FQDN_WHISPERMONEY_80}
-            # APP_KEY is auto-generated on first startup if not provided
+            # Set APP_KEY in Coolify's Environment Variables before the first deploy (README, "Quick
+            # Deploy"). Left empty, every start makes a new one and what the last one encrypted is lost.
+            - APP_KEY=${APP_KEY:-}
             - DB_CONNECTION=mysql
             - DB_HOST=mysql
             - DB_PORT=3306
             - DB_DATABASE=${MYSQL_DATABASE:-whisper_money}
             - DB_USERNAME=${SERVICE_USER_MYSQL}
             - DB_PASSWORD=${SERVICE_PASSWORD_MYSQL}
-            - CACHE_STORE=redis
-            - SESSION_DRIVER=redis
+            - CACHE_STORE=database
+            - SESSION_DRIVER=database
             - QUEUE_CONNECTION=database
-            - REDIS_HOST=127.0.0.1
-            - HIDE_AUTH_BUTTONS=${HIDE_AUTH_BUTTONS:-false}
+            # Usage events sent to Whisper Money's PostHog (README, "Telemetry"): false turns it off.
+            - TELEMETRY_ENABLED=${TELEMETRY_ENABLED:-true}
             - MAIL_MAILER=${MAIL_MAILER:-log}
             - MAIL_HOST=${MAIL_HOST:-}
             - MAIL_PORT=${MAIL_PORT:-587}
