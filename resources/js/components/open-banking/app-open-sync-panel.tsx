@@ -230,7 +230,7 @@ export function AppOpenSyncPanel({
     round: SyncRound;
     onNavigate: () => void;
 }) {
-    const { newest, url } = round.transactions;
+    const { count, newest, url } = round.transactions;
 
     return (
         // The drawer scrolls by itself; the popover is as tall as the window lets it.
@@ -255,7 +255,9 @@ export function AppOpenSyncPanel({
             {newest.length > 0 && (
                 <div className="flex flex-col gap-0.5 border-t px-4 pt-3 pb-1.5">
                     <span className="text-xs leading-4 text-muted-foreground">
-                        {__('New transactions')}
+                        {count > newest.length
+                            ? __('The latest :count', { count: newest.length })
+                            : __('New transactions')}
                     </span>
                     <ul>
                         {newest.map((transaction) => (

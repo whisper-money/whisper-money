@@ -214,6 +214,21 @@ it('says how long ago it was, and never claims an update no bank gave', () => {
     expect(chip().textContent).toBe('Nothing new');
 });
 
+it('never passes a partial round off as a complete one once viewed', () => {
+    const icon = () => chip().querySelector('svg')!.outerHTML;
+    device.isMobile = true;
+    show([bank()], 0, { isViewed: true });
+    const complete = icon();
+    cleanup();
+
+    show([bank(), BROKEN], 0, { isViewed: true });
+    expect(icon()).not.toBe(complete);
+    expect(chip()).toHaveAttribute(
+        'aria-label',
+        'Updated · Updated just now · 1 to reconnect. See details',
+    );
+});
+
 it('reads the result out, not the steps', () => {
     const { unmount } = show([WAITING], 0, { state: 'running' });
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
@@ -255,7 +270,7 @@ it('lists what each bank brought, with a change only when both balances are know
     expect(panel).toHaveTextContent('€872.40-€127.60');
     expect(panel).toHaveTextContent('First€1,000.00Second€50.00');
     expect(panel).toHaveTextContent('No answer. We will try again later.');
-    expect(panel).toHaveTextContent('Groceries-€64.20');
+    expect(panel).toHaveTextContent('The latest 1Groceries-€64.20');
     expect(
         screen.getByRole('link', { name: 'View transactions' }),
     ).toHaveAttribute('href', '/transactions?account_ids=a1');

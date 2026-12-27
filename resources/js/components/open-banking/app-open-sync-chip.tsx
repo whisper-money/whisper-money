@@ -171,15 +171,24 @@ function RoundChip({ round }: { round: SyncRound }) {
     const hasNews = !isRunning && !isQuiet && round.transactions.count > 0;
     const compact = compactText(round, full, isQuiet);
     const tight = tightText(round, hasNews);
-    // What is read out starts with what is seen.
-    const label = isMobile && isQuiet ? `${compact} · ${sentence}` : sentence;
+    const leftOut = isRunning ? undefined : notUpdatedNote(round);
+    // What is read out starts with what is seen, and never leaves a bank out.
+    const label = [
+        isMobile && isQuiet && compact,
+        sentence,
+        full.note === undefined && leftOut,
+    ]
+        .filter(Boolean)
+        .join(' · ');
     // The phone's header has room for the words or not depending on what else
     // is in it, so the chip goes by the space it is left.
     const [whereCompactFits, whereTightGoes] =
         compact.length <= 8
             ? ['@min-[104px]:inline', '@min-[104px]:hidden']
             : ['@min-[150px]:inline', '@min-[150px]:hidden'];
-    const Icon = isUpdated(round) ? CircleCheckIcon : CircleMinusIcon;
+    // On the phone it may be all there is to see: no check for a partial round.
+    const Icon =
+        hasNews || leftOut === undefined ? CircleCheckIcon : CircleMinusIcon;
 
     useMinuteTick(isQuiet);
 
@@ -220,6 +229,8 @@ function RoundChip({ round }: { round: SyncRound }) {
                             // streak pill beside it.
                             'relative inline-flex h-[30px] min-w-[30px] shrink-0 cursor-pointer items-center justify-center gap-[7px] rounded-full border px-1.5 text-[13px] leading-none font-medium whitespace-nowrap tabular-nums transition-colors hover:bg-accent md:h-8 md:pr-3 md:pl-[9px] @min-[60px]:pr-3 @min-[60px]:pl-[9px]',
                             'after:absolute after:-inset-x-1 after:-inset-y-2 md:after:hidden',
+                            // Narrower than itself, it would cover the logo.
+                            '@max-[29px]:hidden',
                             isQuiet && 'border-transparent',
                             !isRunning && !hasNews && 'text-muted-foreground',
                         )}

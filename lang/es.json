@@ -5048,5 +5048,6 @@
     "Asking for transactions and balance...": "Pidiendo movimientos y saldo...",
     "No answer. We will try again later.": "No ha respondido. Lo reintentaremos más tarde.",
     "It needs to be reconnected.": "Hay que volver a conectarlo.",
+    "The latest :count": "Los :count más recientes",
     "New transactions": "Movimientos nuevos"
 }

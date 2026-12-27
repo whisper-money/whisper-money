@@ -3766,6 +3766,7 @@
     "Asking for transactions and balance...": "Récupération des transactions et du solde...",
     "No answer. We will try again later.": "Pas de réponse. Nous réessaierons plus tard.",
     "It needs to be reconnected.": "Elle doit être reconnectée.",
+    "The latest :count": "Les :count plus récentes",
     "New transactions": "Nouvelles transactions",
     "View transactions": "Voir les transactions"
 }
