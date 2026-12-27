@@ -73,6 +73,11 @@ for attempt in $(seq 30); do
     sleep 2
 done
 
+if [ "$SESSION_DRIVER" = redis ]; then
+    echo "Checking the sessions' Redis..."
+    status=$(app session:check 2>&1) || fail "SESSION_DRIVER=redis, but $status Set REDIS_HOST (or REDIS_URL) to a Redis this container reaches: the image runs none."
+fi
+
 if [ "$RUN_MIGRATIONS" = true ]; then
     echo "Running migrations..."
     app migrate --force

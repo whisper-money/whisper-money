@@ -95,8 +95,11 @@ What carries over from PHP and what doesn't, for the cutover:
     `<REDIS_PREFIX><CACHE_PREFIX><id>`, in the connection `SESSION_CONNECTION` names (the default one,
     database `REDIS_DB`), and Redis expires it after `SESSION_LIFETIME` idle minutes
     (`src/support/redis_sessions.rs`). It reads PHP's `REDIS_*` variables (`src/config/redis.rs`).
-    Production runs it, as PHP does: the nightly `mysqldump` locks the tables for minutes, which would hold up
-    every request that reads the session from MySQL.
+    Production runs it, as PHP does: the nightly `mysqldump` locks the tables for minutes, and every
+    request saves its session at the end. It needs a Redis the Rust container reaches: the PHP
+    image runs its own on `127.0.0.1`, which isn't Rust's. The image checks it before serving
+    (`session:check`). Other requests still write MySQL (rate limits in the `cache` table, `users`),
+    so back up with `mysqldump --single-transaction` too.
 
   Either way, leave `SESSION_COOKIE` unset, which would give both cookies one name.
 - **Remember-me cookies** carry over. PHP's is `remember_web_<sha1>` holding `id|token|password hash`;
@@ -483,7 +486,7 @@ schedule, the migrations and Stripe's webhooks.
    | --- | --- | --- |
    | `DB_QUEUE_PREFIX`, `CACHE_PREFIX` | As above | |
    | `LOG_CHANNEL`, `CACHE_STORE` | Unset, or [Rust's](../docker/rust/README.md#settings) | It doesn't start with PHP's. |
-   | `SESSION_DRIVER` | `database` | PHP's table, which both use at once ([Signing in](#signing-in)). `SESSION_LIFETIME` stays PHP's. |
+   | `SESSION_DRIVER` | `redis` | Out of MySQL, where a backup's locks would hold up every request ([Signing in](#signing-in)). Needs `REDIS_HOST` (or `REDIS_URL`) and `REDIS_PASSWORD` of a Redis this container reaches, not the PHP image's own. `database`, PHP's table, works too. `SESSION_LIFETIME` stays PHP's. |
    | `RUN_MIGRATIONS`, `RUN_SCHEDULER` | `false` | They're PHP's until the switch. |
    | `APP_URL` | `https://<beta host>` | Any host but this one and its subdomains gets a `400`. The links in mails sent from the beta go to the beta. |
    | `SESSION_DOMAIN` | Unset | With a domain both hosts share, each app overwrites the other's `XSRF-TOKEN` cookie. If PHP's covers the beta host, use another domain. |
@@ -685,6 +688,8 @@ cargo test
 cargo test --features test-hooks
 ```
 
+The `redis` session driver's tests (`tests/redis_sessions.rs`) need a Redis at `REDIS_HOST` and
+`REDIS_PORT`, `127.0.0.1:6379` unless set (the repository's `compose.yaml` publishes one on 6380).
 Tests read the database settings from `rust/.env.testing`, `rust/.env` or the environment. They
 never write to that database: each test borrows a copy of it (`whisper_money_1`, `whisper_money_2`,
 …) built from Rust's schema dump with the `mysql` client, so the database user needs permission

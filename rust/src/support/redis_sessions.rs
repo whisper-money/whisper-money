@@ -4,6 +4,9 @@
 //! `<REDIS_PREFIX>rust-session:<id>`, so neither app ever reads or writes over the other's. As in
 //! PHP, the session lives in the connection `SESSION_CONNECTION` names (the default one unless
 //! set), and Redis expires it after `SESSION_LIFETIME` idle minutes.
+//!
+//! In the place of the framework's `redis` driver, which keys a session by `CACHE_PREFIX` alone: no
+//! `REDIS_PREFIX`, and nothing that says it is Rust's.
 
 use std::time::Duration;
 
@@ -46,6 +49,13 @@ impl RedisSessions {
     }
 }
 
+/// A lifetime as Redis takes it, which refuses `PX 0` and anything past `i64::MAX`.
+fn milliseconds(lifetime: Duration) -> u64 {
+    u64::try_from(lifetime.as_millis())
+        .unwrap_or(u64::MAX)
+        .clamp(1, i64::MAX.cast_unsigned() / 2)
+}
+
 // `destroy_others` keeps its default, which does nothing: in PHP a password change leaves the other
 // sessions signed in (`src/http/session_users.rs`). `collect_garbage` too: Redis expires the keys.
 impl SessionStore for RedisSessions {
@@ -61,8 +71,7 @@ impl SessionStore for RedisSessions {
         _identity: &Identity,
         write: Write,
     ) -> laravel::Result<()> {
-        let mut options = SetOptions::default()
-            .with_expiration(SetExpiry::PX(u64::try_from(lifetime.as_millis()).unwrap_or(u64::MAX)));
+        let mut options = SetOptions::default().with_expiration(SetExpiry::PX(milliseconds(lifetime)));
         // Only rewrite a session that's still stored: a logout that ran meanwhile stays logged out.
         if write == Write::Existing {
             options = options.conditional_set(ExistenceCheck::XX);

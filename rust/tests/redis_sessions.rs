@@ -115,3 +115,26 @@ async fn a_destroyed_session_isnt_written_back_and_others_are_kept(_app: Applica
 
     Ok(())
 }
+
+#[laravel::test(app = redis_sessions)]
+async fn the_image_checks_that_redis_stores_the_sessions(app: Application) -> laravel::Result<()> {
+    app.command("session:check").await.assert_successful();
+    assert!(session_keys().await?.is_empty());
+
+    Ok(())
+}
+
+fn unreachable_redis() -> Application {
+    app::testing::configure()
+        .with_env("SESSION_DRIVER", "redis")
+        .with_env("REDIS_HOST", "127.0.0.1")
+        .with_env("REDIS_PORT", "1")
+        .create()
+}
+
+#[laravel::test(app = unreachable_redis)]
+async fn the_check_fails_without_a_redis(app: Application) -> laravel::Result<()> {
+    app.command("session:check").await.assert_failed();
+
+    Ok(())
+}

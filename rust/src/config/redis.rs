@@ -2,45 +2,76 @@ use laravel::config::Section;
 use laravel::config::redis::{ConnectionConfig, Redis};
 use laravel::config::{self, Env};
 
-use crate::config::cache::slug;
 use crate::config::php_env::PhpEnv;
+use crate::support::php_str::slug;
 
 /// `config/database.php`'s `redis` connections, from the same variables as PHP: `REDIS_URL` as the
 /// framework reads it, or else `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME` and `REDIS_PASSWORD`,
-/// with `REDIS_DB` for `default` and `REDIS_CACHE_DB` for `cache`.
+/// with `REDIS_DB` for `default` and `REDIS_CACHE_DB` for `cache`. As in PHP, `null` and an empty
+/// value are unset: `REDIS_PASSWORD=null` connects without a password.
 #[config::section]
 fn redis(env: &Env) -> Redis {
-    if env.get::<String>("REDIS_URL").is_some_and(|url| !url.is_empty()) {
+    let php = PhpEnv::new(env);
+    let filled = |name: &str| {
+        php.get(name)
+            .and_then(|value| value.to_optional_text())
+            .filter(|value| !value.is_empty())
+    };
+    if filled("REDIS_URL").is_some() {
         return Redis::from_env(env);
     }
 
-    let host = env
-        .get::<String>("REDIS_HOST")
-        .unwrap_or_else(|| "127.0.0.1".to_owned());
-    let port: u16 = env.get("REDIS_PORT").unwrap_or(6379);
-    let mut server = url::Url::parse(&format!("redis://{host}:{port}"))
-        .unwrap_or_else(|_| url::Url::parse("redis://127.0.0.1:6379").expect("a URL"));
-    let filled = |name: &str| env.get::<String>(name).filter(|value| !value.is_empty());
-    if let Some(username) = filled("REDIS_USERNAME") {
-        let _ = server.set_username(&username);
-    }
-    if let Some(password) = filled("REDIS_PASSWORD") {
-        let _ = server.set_password(Some(&password));
-    }
-    let server = server.as_str().trim_end_matches('/').to_owned();
+    let server = server_url(
+        &filled("REDIS_HOST").unwrap_or_else(|| "127.0.0.1".to_owned()),
+        &filled("REDIS_PORT").unwrap_or_else(|| "6379".to_owned()),
+        filled("REDIS_USERNAME").as_deref(),
+        filled("REDIS_PASSWORD").as_deref(),
+    );
+    let database = |name: &str, unset: &str| php.value(name, unset).to_int_as(0, u32::MAX);
 
     let mut redis = Redis::default();
     redis
         .add_connection(
             "default",
-            ConnectionConfig::new(&server).database(env.get("REDIS_DB").unwrap_or(0)),
+            ConnectionConfig::new(&server).database(database("REDIS_DB", "0")),
         )
         .add_connection(
             "cache",
-            ConnectionConfig::new(&server).database(env.get("REDIS_CACHE_DB").unwrap_or(1)),
+            ConnectionConfig::new(&server).database(database("REDIS_CACHE_DB", "1")),
         );
 
     redis
+}
+
+/// The URL of phpredis's host, port and credentials. A `tls://` host connects over TLS, as phpredis
+/// does, and an IPv6 address is bracketed. The credentials are taken as they are: `%` is no escape.
+///
+/// # Panics
+///
+/// When they make no URL: the app would connect somewhere else, or sign everybody out.
+fn server_url(host: &str, port: &str, username: Option<&str>, password: Option<&str>) -> String {
+    let (scheme, host) = match host.strip_prefix("tls://") {
+        Some(host) => ("rediss", host),
+        None => ("redis", host.strip_prefix("tcp://").unwrap_or(host)),
+    };
+    let host = if host.contains(':') && !host.starts_with('[') {
+        format!("[{host}]")
+    } else {
+        host.to_owned()
+    };
+    let unusable =
+        || -> ! { panic!("`REDIS_HOST`, `REDIS_PORT` and the credentials make no Redis URL: `{host}:{port}`") };
+    let mut url = url::Url::parse(&format!("{scheme}://{host}:{port}")).unwrap_or_else(|_| unusable());
+    if let Some(username) = username {
+        url.set_username(&username.replace('%', "%25"))
+            .unwrap_or_else(|()| unusable());
+    }
+    if let Some(password) = password {
+        url.set_password(Some(&password.replace('%', "%25")))
+            .unwrap_or_else(|()| unusable());
+    }
+
+    url.as_str().trim_end_matches('/').to_owned()
 }
 
 /// `database.redis.options.prefix`: what phpredis puts before every key of PHP's,
@@ -68,7 +99,7 @@ mod tests {
     use laravel::config::Env;
     use laravel::config::redis::{Redis, Source};
 
-    use super::{RedisKeys, redis};
+    use super::{RedisKeys, redis, server_url};
     use crate::config::php_env::PhpEnv;
 
     fn connections(vars: &[(&str, &str)]) -> Vec<(String, String, Option<u32>)> {
@@ -90,6 +121,7 @@ mod tests {
             ("REDIS_HOST", "redis.internal"),
             ("REDIS_PORT", "6380"),
             ("REDIS_PASSWORD", "p@ss word"),
+            ("REDIS_USERNAME", "null"),
             ("REDIS_DB", "2"),
             ("REDIS_CACHE_DB", "3"),
         ]);
@@ -122,6 +154,16 @@ mod tests {
             ("REDIS_HOST", "ignored"),
         ]);
         assert_eq!(url[1].1, "rediss://app:secret@cloud:6379");
+    }
+
+    #[test]
+    fn phpredis_hosts_and_raw_credentials_make_the_url() {
+        assert_eq!(server_url("tls://cloud", "6380", None, None), "rediss://cloud:6380");
+        assert_eq!(server_url("::1", "6379", None, None), "redis://[::1]:6379");
+        let url = server_url("redis", "6379", Some("app"), Some("a%41b"));
+        let info = laravel::redis::client::IntoConnectionInfo::into_connection_info(url.as_str()).expect("a URL");
+        assert_eq!(info.redis_settings().password(), Some("a%41b"));
+        assert_eq!(info.redis_settings().username(), Some("app"));
     }
 
     #[test]

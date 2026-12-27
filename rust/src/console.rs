@@ -30,6 +30,7 @@ pub mod prune;
 pub mod resend;
 pub mod savings_goals;
 pub mod schema;
+pub mod sessions;
 pub mod stats;
 pub mod stripe;
 pub mod subscription_funnel;
