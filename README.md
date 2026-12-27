@@ -187,7 +187,7 @@ The Coolify template and `.env.production.example` already set the ones marked w
 
 ### Telemetry
 
-Telemetry is on by default. The published image sends usage events (page views, clicks and what is done in the app), tagged with your domain, to Whisper Money's PostHog, and links them to the email and name of whoever is signed in. To turn it off, set this and run `up -d` again (on Coolify, redeploy). PostHog is then never started and nothing is sent to it:
+Telemetry is on by default. The published image sends usage events (page views, clicks without the text clicked, and what is done in the app), tagged with your domain, to Whisper Money's PostHog, and links them to the email and name of whoever is signed in. To turn it off, set this and run `up -d` again (on Coolify, redeploy). PostHog is then never started. A browser that used the app before may open a stored page once more with it on, until its next request to the server:
 
 ```dotenv
 TELEMETRY_ENABLED=false

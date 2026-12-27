@@ -51,6 +51,13 @@ describe('the instance events come from', () => {
         initializePostHog();
         identifyUser('user-1', { name: 'Reader' });
 
+        expect(posthog.init).toHaveBeenCalledWith(
+            'phc_test',
+            expect.objectContaining({
+                mask_all_text: !isOfficial,
+                mask_all_element_attributes: !isOfficial,
+            }),
+        );
         expect(posthog.register).toHaveBeenCalledWith(instance);
         expect(posthog.identify).toHaveBeenCalledWith('user-1', {
             name: 'Reader',

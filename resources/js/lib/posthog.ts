@@ -318,13 +318,16 @@ function withPostHog(call: () => void): void {
  * whisper.money's key, so self-hosted installs report to the same project.
  */
 function instanceProperties(): Record<string, unknown> {
-    const { host, hostname } = window.location;
-
     return {
-        instance_host: host,
-        is_official_instance:
-            hostname === 'whisper.money' || hostname.endsWith('.whisper.money'),
+        instance_host: window.location.host,
+        is_official_instance: isOfficialInstance(),
     };
+}
+
+function isOfficialInstance(): boolean {
+    const { hostname } = window.location;
+
+    return hostname === 'whisper.money' || hostname.endsWith('.whisper.money');
 }
 
 export function initializePostHog(): void {
@@ -344,6 +347,10 @@ export function initializePostHog(): void {
             ui_host: getPostHogUiHost(),
             person_profiles: 'always',
             persistence: persistence(),
+            // A click's text can be a transaction's description: from a
+            // self-hosted install, only the click itself is sent.
+            mask_all_text: !isOfficialInstance(),
+            mask_all_element_attributes: !isOfficialInstance(),
             ...sessionRecordingConfig(),
             loaded: () => {
                 if (import.meta.env.DEV) {
