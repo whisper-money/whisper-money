@@ -1,0 +1,123 @@
+name: Parity Coverage
+
+# Regenerates parity/coverage.json and parity/gaps.json (`php artisan
+# parity:coverage`): which tests cover each inventory item, and the items none
+# covers. It runs the whole PHP suite with per-test coverage, too slow and
+# memory-hungry for every PR and for a shared dev machine, so it is a manual
+# workflow, kept out of ci.yml.
+#
+# The result is uploaded as the `parity-coverage` artifact and committed on top
+# of the dispatched branch to `parity/coverage-refresh` (force-pushed). Open a PR
+# from that branch yourself: a push or PR made with GITHUB_TOKEN triggers no CI,
+# and the required checks must run on it. .ai/rules/parity.md has the steps.
+#
+# Two ways to start it, as GitHub only dispatches a workflow that is on the
+# default branch (main), and the parity commands live on v1.x:
+#   - push the commit to measure to `parity/coverage-run`:
+#       git push --force origin origin/v1.x:refs/heads/parity/coverage-run
+#   - once this file is on main: gh workflow run parity-coverage.yml --ref v1.x
+# No schedule: it would run main's copy, which has no parity commands.
+on:
+  push:
+    branches:
+      - parity/coverage-run
+  workflow_dispatch:
+
+concurrency:
+  group: parity-coverage
+  cancel-in-progress: false
+
+jobs:
+  coverage:
+    # Pinned like ci.yml's jobs (see the note there).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: testing
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP & Composer Deps
+        uses: ./.github/actions/setup-php-deps
+        with:
+          # pcov's scope is set per worker by --passthru-php below.
+          coverage: pcov
+
+      # WidgetCompilerTest runs the real widget compiler, a Bun script.
+      - name: Setup Bun & Node Deps
+        uses: ./.github/actions/setup-bun-deps
+
+      - name: Copy Environment File
+        run: cp .env.example .env
+
+      - name: Generate Application Key
+        run: php artisan key:generate
+
+      - name: Generate Passport Keys
+        run: php artisan passport:keys --force
+
+      # A test missing from parity/tests.json is silently left out of the
+      # coverage: fail in a minute instead of after the whole run.
+      - name: Test Classification
+        run: php artisan parity:classify --check
+
+      - name: Per-test Coverage
+        # The command `php artisan parity:coverage --help` prints, with the
+        # runner's 4 cores. Without a memory limit: the parent process merges
+        # every worker's per-test coverage.
+        run: |
+          php -d memory_limit=-1 ./vendor/bin/pest --parallel --processes=4 --exclude-testsuite=Browser \
+            --passthru-php="-d pcov.enabled=1 -d pcov.directory=$PWD -d 'pcov.exclude=~/vendor/(?!laravel/(fortify|passport|mcp|cashier|sanctum)/)~'" \
+            --coverage-filter=routes --coverage-filter=vendor/laravel/fortify/src \
+            --coverage-filter=vendor/laravel/passport/src --coverage-filter=vendor/laravel/mcp/src \
+            --coverage-filter=vendor/laravel/cashier/src --coverage-filter=vendor/laravel/sanctum/src \
+            --coverage-php=build/parity-coverage.php
+        env:
+          TESTCONTAINERS: false
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: testing
+          DB_USERNAME: root
+          DB_PASSWORD: password
+
+      - name: Parity Coverage
+        run: php -d memory_limit=-1 artisan parity:coverage -v
+        env:
+          # As in ci.yml's `parity` job: Cashier's webhook middleware is part of
+          # the inventory only when a secret is set. Not a real secret.
+          STRIPE_WEBHOOK_SECRET: whsec_parity_inventory
+
+      - name: Upload Coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-coverage
+          path: |
+            parity/coverage.json
+            parity/gaps.json
+          retention-days: 14
+
+      - name: Push parity/coverage-refresh
+        run: |
+          if [ -z "$(git status --porcelain -- parity/coverage.json parity/gaps.json)" ]; then
+            echo "::notice::parity/coverage.json and parity/gaps.json are already current at $GITHUB_SHA."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c parity/coverage-refresh
+          git add parity/coverage.json parity/gaps.json
+          git commit -m "chore(parity): regenerate coverage.json and gaps.json" \
+            -m "From run ${GITHUB_RUN_ID} of the Parity Coverage workflow, measured at ${GITHUB_SHA}."
+          git push --force origin parity/coverage-refresh
+          echo "::notice::Pushed parity/coverage-refresh. Open a PR from it against the branch it measured (v1.x)."

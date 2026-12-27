@@ -1,0 +1,7 @@
+include = [{ path = "config.local.toml", optional = true }]
+
+# Unoptimized, Laravel for Rust 0.4's request futures need about 2.5 MB of stack on a route with the
+# app's dozen middleware, more than the 2 MB a thread gets by default. Whatever starts a debug
+# binary without cargo sets this too.
+[env]
+RUST_MIN_STACK = "8388608"

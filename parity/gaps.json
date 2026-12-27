@@ -1,0 +1,7 @@
+{
+    "gaps": {
+        "route": [
+            "route:POST /oauth/authorize"
+        ]
+    }
+}

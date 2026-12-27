@@ -1,0 +1,18 @@
+{
+  "key": "base64:d2hpc3Blci1tb25leS1wYXJpdHktdGVzdC1rZXktMzI=",
+  "string": {
+    "plaintext": "sk_live_Ñandú/secret+token",
+    "payload": "eyJpdiI6IkFsZU9ZcEdMTnZjN0xHVG1oTDVoSGc9PSIsInZhbHVlIjoidU1PYks4RHZRUklzeVR2aitVR2VaeTVqVFZYYkwvd1JmWklIdWpsb0hvRT0iLCJtYWMiOiJkOTJjNGMzZTdjYzY0YTgyYTczYjlhOGMzMWNhZTQxY2I3YTlkNDNjOWNkMDM4YTZiODY3MWQ3MDU1ZWM2MmEwIiwidGFnIjoiIn0="
+  },
+  "serialized": {
+    "plaintext": "JBSWY3DPEHPK3PXP",
+    "payload": "eyJpdiI6IlFka0RXUDhpcmNyVnVzYmVFb3ljVVE9PSIsInZhbHVlIjoiZEpjdE4rSW83TmJBakg2T2RWclMyRkdNbkNpb0EwRUhDcEhubzRlYXk0VT0iLCJtYWMiOiI1M2ZlZjcwMGJmZWE5ODM2NzE2YjIxMGMyNzM4NDM0YzQ1ZmQ0YWE5NjEwNjhkYjUwYjYzZGQ3MTNjMjYwNGVlIiwidGFnIjoiIn0="
+  },
+  "array": {
+    "plaintext": [
+      "a1b2-c3d4",
+      "e5f6-g7h8"
+    ],
+    "payload": "eyJpdiI6IldyWGEwWnZwbU1XSWxTbjNlSlNHL3c9PSIsInZhbHVlIjoibTdpWCtxKytEYnFlRG1WUGZaVlh6RlU5S0RndGoxN1lnaGpPQlRaVjAwOD0iLCJtYWMiOiI0NmY3YmZlYWYxZDY1OTBmMjM3M2QyNzc1ZGE3N2NhZWE4NDE2MzliNWVhZDFlYjk5Yjg5M2Y2NTdlYmQyOGIxIiwidGFnIjoiIn0="
+  }
+}

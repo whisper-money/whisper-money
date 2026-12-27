@@ -22,9 +22,15 @@ Whisper Money is a privacy-first personal finance application that helps you tra
 
 > 💬 **Join our Community:** Whether you're a user looking for help or a developer wanting to contribute, we'd love to have you in our [Discord server](https://discord.gg/m8hUhx6D9D)! Share feedback, ask questions, discuss new features, or just hang out with fellow privacy enthusiasts.
 
+## Now in Rust
+
+Since v1.0.0 the backend runs on [Laravel Rust](https://laravel.com/rust/docs/0.x), a 1:1 replacement of the Laravel (PHP) app it started as. Measured in production on the same server, database and account, the main pages answer 31 % faster and finish loading 32 % sooner: [the figures, page by page](rust/README.md#performance-php-vs-rust).
+
+Already self-hosting a 0.x version? See [Upgrading from 0.x](#upgrading-from-0x) before you pull the new image.
+
 ## Features
 
-- 🔐 **Privacy-first** — You own your data and we never sell it. Self-host it and point the AI at a [local model](#ai-provider) to keep it entirely on your own infrastructure
+- 🔐 **Privacy-first** — You own your data and we never sell it. Self-host it, point the AI at a [local model](#ai-provider) and [turn telemetry off](#telemetry) to keep it entirely on your own infrastructure
 - 🏦 **Bank account management** — Track multiple accounts in one place, by hand, from an import, or synced straight from your bank with [open banking](#bank-connections-open-banking)
 - 📊 **Transaction categorization** — Automatic and manual categorization
 - 🤖 **Automation rules** — Set up rules to auto-categorize transactions
@@ -32,12 +38,12 @@ Whisper Money is a privacy-first personal finance application that helps you tra
 
 ## Tech Stack
 
-- **Backend:** Laravel 13, PHP 8.5
+- **Backend:** [Laravel Rust](https://laravel.com/rust/docs/0.x) (Axum and Tokio), in [`rust/`](rust/README.md)
 - **Frontend:** React 19, Inertia.js v3, TypeScript
 - **Styling:** Tailwind CSS v4
-- **Database:** MySQL
-- **Cache/Queue:** Redis
-- **Testing:** Pest v4
+- **Database:** MySQL 8, which also holds the queue, the cache and, by default, the sessions
+- **Redis:** optional, for the sessions
+- **Testing:** `cargo test`, Vitest and Pest
 
 ## Design system
 
@@ -48,92 +54,75 @@ The interface follows a small design system built on shadcn/ui and Tailwind toke
 
 ## Running Locally
 
-### Quick Start (Recommended)
+To try the app, [run the Docker image](#running-with-docker-production-image). To work on it you need [Rust](https://rustup.rs) (rustup installs the pinned toolchain), [Bun](https://bun.sh), Node.js with npm (an install script calls it), Docker for the database, and the `mysql` client, which loads the schema.
 
-The easiest way to get started is using our automated setup script:
-
-```bash
-bash <(curl -fsSL https://whisper.money/setup.sh)
-```
-
-After installation, just visit **<https://whisper.money.localhost>** in your browser.
-
-### Manual Setup
-
-If you prefer to set up manually:
-
-1. **Clone the repository:**
+1. **Clone the repository and start MySQL:**
 
 ```bash
 git clone https://github.com/whisper-money/whisper-money.git
 cd whisper-money
+docker run -d --name whisper-money-mysql -p 127.0.0.1:3306:3306 \
+  -e MYSQL_ROOT_PASSWORD=secret -e MYSQL_DATABASE=whisper_money mysql:8.0
 ```
 
-1. **Run the setup script:**
+2. **Start the backend:**
 
 ```bash
-whispermoney install
+cd rust
+cp .env.example .env          # then set DB_PASSWORD=secret
+cargo run -- key:generate
+cargo run -- migrate
+cargo run                     # http://localhost:8000
 ```
 
-### Available Commands
-
-> **Important:** You must run `whispermoney install` before using any other command. If you skip the install step, commands like `start` will not work.
-
-Once installed, you can use the `whispermoney` command for common tasks:
+3. **Start Vite**, in another terminal at the root of the repository, for the frontend with hot reloading:
 
 ```bash
-# Start all services
-whispermoney start
-
-# Stop all services
-whispermoney stop
-
-# Upgrade to latest version
-whispermoney upgrade
-
-# Interactive menu
-whispermoney
+bun install
+export WAYFINDER_COMMAND="env APP_BASE_PATH=. LOG_CHANNEL=stderr rust/target/debug/whisper-money wayfinder:generate"
+bun run dev
 ```
 
-### Development Server
-
-For active development with hot reloading:
-
-```bash
-composer run dev
-```
-
-This will concurrently start:
-
-- PHP development server (via [Portless](https://portless.sh) HTTPS proxy)
-- Queue worker
-- Log viewer (Pail)
-- Vite dev server
-
-The application will be available at **<https://dev.whisper.money.localhost>**. In git worktrees, the branch name is automatically prepended (e.g. `https://fix-ui.dev.whisper.money.localhost`).
+The app is at **<http://localhost:8000>**. Mails, such as the one that verifies a new account, are written to the backend's output. [`rust/README.md`](rust/README.md) has the rest: tests, workers and scheduler, and the database schema.
 
 ## Running with Docker (Production Image)
 
-For testing the production Docker image locally:
+`ghcr.io/whisper-money/whisper-money` has everything in one container: the web server, the queue workers and the scheduler. `latest` is the newest build; to stay on a version, use its tag (`1.0.0`, `1.0` or `1`).
 
-1. **Copy the production environment file:**
+1. **Get the repository**, for its Compose file, and copy the production environment file:
 
 ```bash
+git clone https://github.com/whisper-money/whisper-money.git
+cd whisper-money
 cp .env.production.example .env
 ```
 
-1. **Start the services:**
+2. **Generate the encryption key** and set it as `APP_KEY` in `.env`. Keep it: bank credentials and two-factor secrets can't be read without it.
+
+```bash
+docker run --rm ghcr.io/whisper-money/whisper-money:latest whisper-money key:generate --show
+```
+
+3. **Set `DB_PASSWORD`** in `.env`, and `APP_URL` to the address you will open the app at. Any other, even `127.0.0.1` instead of `localhost`, shows a `400 Bad request`.
+
+4. **Start the services:**
 
 ```bash
 docker compose -f docker-compose.production.yml up -d
 ```
 
-The application will be available at `http://localhost:8080`.
-
-To use a different port, set `APP_PORT`:
+The application will be available at `http://localhost:8080`. Until you configure a mail provider, mails go to the container's log. That includes the link that verifies a new account:
 
 ```bash
-APP_PORT=3000 docker compose -f docker-compose.production.yml up -d
+docker compose -f docker-compose.production.yml logs app | grep verify-email
+```
+
+To use a different port, set it in `.env` as `APP_PORT` (`APP_PORT=3000`) and in `APP_URL`, and run `up -d` again.
+
+To keep the sessions in Redis instead of MySQL, set `SESSION_DRIVER=redis` and `REDIS_HOST=redis` in `.env`, and start the optional service too:
+
+```bash
+docker compose -f docker-compose.production.yml --profile redis up -d
 ```
 
 ## Deploying to Coolify
@@ -146,7 +135,8 @@ Whisper Money can be easily deployed to [Coolify](https://coolify.io) using our 
 2. Choose **Empty Compose File** as the source
 3. Paste the contents from our template:
    👉 **[whisper-money.yaml](https://raw.githubusercontent.com/whisper-money/whisper-money/main/templates/coolify/whisper-money.yaml)**
-4. Deploy!
+4. Run `docker run --rm ghcr.io/whisper-money/whisper-money:latest whisper-money key:generate --show` on any machine with Docker, save what it prints as `APP_KEY` in Coolify's **Environment Variables**, and deploy!
+5. Open the app and register. Until you set `MAIL_MAILER` and its credentials, no mail is sent: the link that verifies your account is in the logs of the `whisper-money` container (search for `verify-email`)
 
 The template includes:
 
@@ -155,13 +145,20 @@ The template includes:
 - Persistent volumes for data and storage
 - Auto-generated database credentials
 
+## Configuration
+
 ### Required Environment Variables
 
-| Variable         | Description                                                |
-| ---------------- | ---------------------------------------------------------- |
-| `RESEND_API_KEY` | Email service API key (for password resets, notifications) |
+The Coolify template and `.env.production.example` already set the ones marked with ✓.
 
-> **Note**: `APP_KEY` and `APP_URL` are auto-configured. The container generates an `APP_KEY` on first startup if not provided.
+| Variable           | Value | |
+| ------------------ | ----- | - |
+| `APP_KEY`          | What `whisper-money key:generate --show` prints, run as in the steps above. Left empty, every start makes a new one, and what the last one encrypted is lost | |
+| `APP_URL`          | The address the app is served at. Other hosts get a `400`, its subdomains aside | ✓ |
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | The MySQL database | ✓ |
+| `CACHE_STORE`      | `database`: the container doesn't start with another | ✓ |
+| `QUEUE_CONNECTION` | `database`: the container doesn't start with another | ✓ |
+| `MAIL_MAILER`      | `resend` (with `RESEND_API_KEY`), `smtp` (with `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME` and `MAIL_PASSWORD`), `ses`, or `log`, which only writes them to the container's log | ✓ |
 
 ### Optional Environment Variables
 
@@ -173,10 +170,61 @@ The template includes:
 | `STRIPE_KEY`            | -       | Stripe publishable key                             |
 | `STRIPE_SECRET`         | -       | Stripe secret key                                  |
 | `STRIPE_WEBHOOK_SECRET` | -       | Stripe webhook signing secret                      |
-| `AI_PROVIDER`           | `gemini`| AI provider for every AI feature (`gemini`, `ollama`, `openai`, ...) |
+| `AI_PROVIDER`           | `gemini`| AI provider for every AI feature (`gemini`, `ollama` or `openai-compatible`) |
 | `ENABLEBANKING_APP_ID`  | -       | Enables [bank connections](#bank-connections-open-banking); blank leaves them off |
-| `RUN_SCHEDULER`         | `true`  | Set to `false` to keep the scheduler stopped in this container (the queue workers still run). `true` or `false` only |
-| `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY` | - | OAuth signing keys. Blank: the container keeps a generated pair in `storage/keys/oauth-*.key` and reuses it on every deploy. To rotate it, delete `storage/keys/oauth-*.key` and `storage/oauth-*.key`, then restart |
+| `TELEMETRY_ENABLED`     | `true`  | Set to `false` to send no usage events to Whisper Money ([Telemetry](#telemetry)) |
+| `EMAIL_VERIFICATION_ENABLED` | `true` | Set to `false` to let new users in without verifying their email |
+| `SESSION_DRIVER`        | `database` | Where the sessions are: `database`, `redis`, `file` or `cookie` |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD`, `REDIS_DB` | `127.0.0.1`, `6379`, -, -, `0` | The Redis of `SESSION_DRIVER=redis`; the image runs none. `REDIS_URL` replaces them all |
+| `LOG_CHANNEL`           | `stderr` | `stderr` (`docker logs`) or `daily` (files in `storage/logs`) |
+| `TRUSTED_PROXIES`       | all     | Comma-separated IPs or CIDRs of the proxies whose `X-Forwarded-*` headers are trusted. Set it on a public server |
+| `RUN_MIGRATIONS`        | `true`  | Set to `false` to only check the schema at start, without migrating |
+| `RUN_WORKERS`           | `true`  | Set to `false` to run no queue workers in this container |
+| `RUN_SCHEDULER`         | `true`  | Set to `false` to run no scheduler in this container. Only one container may run it |
+| `PASSPORT_PRIVATE_KEY` / `PASSPORT_PUBLIC_KEY` | - | OAuth signing keys. Blank: the container uses the pair in `storage/keys/oauth-*.key`, or else generates one in `storage/oauth-*.key`, and reuses it on every deploy. To rotate it, delete both, then restart |
+
+[`docker/rust/README.md`](docker/rust/README.md) explains the image in more depth.
+
+### Telemetry
+
+Telemetry is on by default. The published image sends usage events (page views, clicks without the text clicked, and what is done in the app), tagged with your domain, to Whisper Money's PostHog, and links them to the email and name of whoever is signed in. To turn it off, set this and run `up -d` again (on Coolify, redeploy). PostHog is then never started. A browser that used the app before may open a stored page once more with it on, until its next request to the server:
+
+```dotenv
+TELEMETRY_ENABLED=false
+```
+
+### Upgrading from 0.x
+
+These steps are for the Docker image and Coolify. An install made with `setup.sh` runs the PHP code of the repository and has no upgrade path yet: don't run `whispermoney upgrade` on it.
+
+The database, the storage volume and `APP_KEY` carry over: keep all three. New in this image: [telemetry](#telemetry), on unless you turn it off. The 0.x image ran PHP with a Redis inside, and the new one refuses to start with some of its settings:
+
+1. Save your `APP_KEY`. If you never set one, 0.x printed the one in use in its log at start: copy it before you recreate the container, then set it.
+2. Back up the database.
+3. Start the last 0.x image, `ghcr.io/whisper-money/whisper-money:v0.2.16-production`, once, even if you already run 0.2.16: with Compose, set `WHISPER_IMAGE` to it in `.env` and run `up -d`; on Coolify, change the `image:` line and redeploy. It applies the last PHP migrations, which the new image can't: it refuses to start without them.
+4. Leave it running until this count stops going down. The new image can't run what 0.x queued: it moves it to `failed_jobs`.
+
+```bash
+docker compose -f docker-compose.production.yml exec mysql \
+  sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SELECT COUNT(*) FROM jobs"'
+```
+
+5. Change these variables in your `.env`. On Coolify, paste the template again, or edit these lines in your compose file:
+
+| Variable                   | 0.x             | Now                                          |
+| -------------------------- | --------------- | -------------------------------------------- |
+| `LOG_CHANNEL`              | `stack`         | `stderr`, or remove it                       |
+| `LOG_LEVEL`                | `error`         | `info`, if `MAIL_MAILER=log`, or the mails don't show |
+| `CACHE_STORE`              | `redis`         | `database`                                   |
+| `SESSION_DRIVER`           | `redis`         | `database`, or `redis` with a Redis of yours |
+| `REDIS_HOST`, `REDIS_PORT` | `127.0.0.1`     | Remove them, unless you run a Redis          |
+| `APP_URL`                  | Any value worked | The address you open the app at. Any other host gets a `400` |
+| `APP_KEY`                  | Could be empty  | The one you saved                            |
+| `AI_PROVIDER`              | Any `laravel/ai` provider | `gemini`, `ollama` or `openai-compatible` ([AI Provider](#ai-provider)) |
+
+6. Set the image back to `ghcr.io/whisper-money/whisper-money:latest` (with Compose, remove `WHISPER_IMAGE`), pull it and start it. Users who didn't tick "remember me" sign in again once.
+
+To stay on PHP, pin the last 0.x image: `ghcr.io/whisper-money/whisper-money:v0.2.16-production`.
 
 ## Bank Connections (Open Banking)
 
@@ -200,27 +248,32 @@ application id as `kid`). The application's redirect URL has to be
 | Variable                         | Default | Description                                                                                          |
 | -------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
 | `ENABLEBANKING_APP_ID`           | -       | The application id                                                                                   |
-| `ENABLEBANKING_PRIVATE_KEY_PATH` | -       | Path to the RSA private key, relative to the project root (e.g. `storage/keys/enablebanking.pem`)    |
+| `ENABLEBANKING_PRIVATE_KEY_PATH` | -       | Path to the RSA private key, relative to `/app` in the container (e.g. `storage/keys/enablebanking.pem`)    |
 | `ENABLEBANKING_REDIRECT_URL`     | -       | `${APP_URL}/open-banking/callback`                                                                   |
+
+Put the key in the storage volume, where the app's user can read it:
+
+```bash
+docker compose -f docker-compose.production.yml exec app mkdir -p storage/keys
+docker compose -f docker-compose.production.yml cp enablebanking.pem app:/app/storage/keys/
+docker compose -f docker-compose.production.yml exec app chown www-data storage/keys/enablebanking.pem
+```
 
 All three are required together. With any of them missing, open banking stays
 off and nothing else is affected.
 
 ## AI Provider
 
-Whisper Money's AI features (transaction categorization and automation-rule
-suggestions) run on [`laravel/ai`](https://github.com/laravel/ai) and default to
-Google **Gemini**. The provider is configurable independently of the model, so
-you can point the app at **any text provider `laravel/ai` supports** — `gemini`,
-`openai`, `anthropic`, `azure`, `groq`, `xai`, `deepseek`, `mistral`, a
-self-hosted **[Ollama](https://ollama.com)** server, or `openai-compatible` for
-any endpoint speaking the OpenAI API. Ollama is the headline case because it
-keeps AI processing fully local and private — data never leaves your
-infrastructure — but the switch is generic.
+Whisper Money's AI features (transaction categorization, automation-rule
+suggestions and summaries) default to Google **Gemini**. The provider is configurable
+independently of the model:
 
-Each provider needs its own credentials configured for `laravel/ai` (e.g.
-`GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `OLLAMA_URL`). An
-unknown or non-text provider fails fast when the AI feature runs.
+- `gemini`, the default;
+- `ollama`, a self-hosted **[Ollama](https://ollama.com)** server, which keeps AI processing fully
+  local and private: data never leaves your infrastructure;
+- `openai-compatible`, for [any endpoint speaking the OpenAI API](#any-openai-compatible-endpoint).
+
+Any other name fails when the AI feature runs.
 
 | Variable                     | Default              | Description                                                            |
 | ---------------------------- | -------------------- | --------------------------------------------------------------------- |
@@ -228,9 +281,11 @@ unknown or non-text provider fails fast when the AI feature runs.
 | `AI_SUGGESTIONS_PROVIDER`    | `AI_PROVIDER`        | Override the provider for rule suggestions only.                      |
 | `AI_CATEGORIZATION_PROVIDER` | `AI_PROVIDER`        | Override the provider for transaction categorization only.            |
 | `AI_REPORTS_PROVIDER`        | `AI_PROVIDER`        | Override the provider for the stats-report summaries only.            |
+| `AI_MONTHLY_SUMMARY_PROVIDER`| `AI_PROVIDER`        | Override the provider for the monthly summary only.                   |
 | `AI_SUGGESTIONS_MODEL`       | `gemini-flash-latest`| Model used for rule suggestions.                                      |
 | `AI_CATEGORIZATION_MODEL`    | `gemini-flash-latest`| Model used for transaction categorization.                            |
 | `AI_REPORTS_MODEL`           | `gemini-flash-latest`| Model used for the stats-report summaries.                            |
+| `AI_MONTHLY_SUMMARY_MODEL`   | `gemini-flash-latest`| Model used for the monthly summary.                                   |
 | `AI_REPORTS_TIMEOUT`         | `30`                 | Seconds before a report is posted without its AI summary.             |
 | `GEMINI_API_KEY`             | -                    | Required when the provider is `gemini`.                               |
 | `OLLAMA_URL`                 | `http://localhost:11434` | Ollama server URL (used when the provider is `ollama`).           |
@@ -245,12 +300,12 @@ AI_PROVIDER=ollama
 OLLAMA_URL=http://ollama.example.local:11434
 AI_SUGGESTIONS_MODEL=gemma3:12b
 AI_CATEGORIZATION_MODEL=gemma3:12b
+AI_REPORTS_MODEL=gemma3:12b
+AI_MONTHLY_SUMMARY_MODEL=gemma3:12b
 ```
 
 Make sure the model is pulled on the Ollama server first (`ollama pull gemma3:12b`).
-Any other provider follows the same pattern: set `AI_PROVIDER`, that provider's
-credentials, and the `*_MODEL` vars to one of its models. Gemini remains the
-default, so existing deployments are unaffected.
+Set every `*_MODEL` variable to a model that server has.
 
 ### Any OpenAI-compatible endpoint
 
@@ -281,6 +336,7 @@ OPENAI_COMPATIBLE_API_KEY=sk-orca-...
 AI_SUGGESTIONS_MODEL=orcarouter/auto
 AI_CATEGORIZATION_MODEL=orcarouter/auto
 AI_REPORTS_MODEL=orcarouter/auto
+AI_MONTHLY_SUMMARY_MODEL=orcarouter/auto
 ```
 
 `orcarouter/auto` lets OrcaRouter pick the model; naming one directly

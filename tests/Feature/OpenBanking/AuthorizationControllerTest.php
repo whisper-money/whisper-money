@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Tests\Support\FakeEnableBanking;
 
 beforeEach(function () {
     config([
@@ -914,28 +915,25 @@ test('callback matches the pending reconnect by institution when multiple reconn
         'iban' => 'ES0000000000000000001111',
     ]);
 
-    $mockProvider = Mockery::mock(BankingProviderInterface::class);
-    $mockProvider->shouldReceive('createSession')
-        ->once()
-        ->andReturn([
-            'session_id' => 'new-bbva-session',
-            'accounts' => [
-                [
-                    'uid' => 'new-bbva-uid',
-                    'currency' => 'EUR',
-                    'name' => 'BBVA Account',
-                    'account_id' => ['iban' => 'ES0000000000000000008058'],
-                ],
+    FakeEnableBanking::configure();
+    Http::fake(['api.enablebanking.com/sessions' => Http::response([
+        'session_id' => 'new-bbva-session',
+        'accounts' => [
+            [
+                'uid' => 'new-bbva-uid',
+                'currency' => 'EUR',
+                'name' => 'BBVA Account',
+                'account_id' => ['iban' => 'ES0000000000000000008058'],
             ],
-            'aspsp' => ['name' => 'BBVA', 'country' => 'ES'],
-            'access' => ['valid_until' => now()->addDays(90)->toIso8601String()],
-        ]);
-
-    $this->app->instance(BankingProviderInterface::class, $mockProvider);
+        ],
+        'aspsp' => ['name' => 'BBVA', 'country' => 'ES'],
+        'access' => ['valid_until' => now()->addDays(90)->toIso8601String()],
+    ])]);
 
     $response = $this->actingAs($user)->get('/open-banking/callback?code=test-code');
 
     $response->assertRedirect(route('settings.connections.index'));
+    Http::assertSentCount(1);
 
     expect($bbvaConnection->refresh()->status)->toBe(BankingConnectionStatus::Active);
     expect($bbvaConnection->session_id)->toBe('new-bbva-session');
@@ -944,7 +942,7 @@ test('callback matches the pending reconnect by institution when multiple reconn
     expect($ingConnection->session_id)->toBeNull();
     expect($ingAccount->refresh()->external_account_id)->toBe('old-ing-uid');
 
-    Queue::assertPushed(SyncBankingConnectionJob::class, fn (SyncBankingConnectionJob $job): bool => $job->bankingConnection->id === $bbvaConnection->id);
+    Queue::assertPushed(SyncBankingConnectionJob::class, syncFor($bbvaConnection));
 });
 
 // refreshAccountIds tests
@@ -1576,26 +1574,35 @@ test('reconnect hands back the full scheduled retry budget', function () {
 // Sibling connections to a bank that keeps one session per user
 
 /**
+ * Whether a queued sync is for this connection, and asked for by this trigger: the PHP job, or the
+ * record Rust leaves of its own.
+ */
+function syncFor(BankingConnection $connection, ?BankingSyncTrigger $trigger = null): Closure
+{
+    return function ($job) use ($connection, $trigger): bool {
+        $askedBy = $job->trigger instanceof BankingSyncTrigger ? $job->trigger : BankingSyncTrigger::from($job->trigger);
+
+        return data_get($job, 'bankingConnection.id') === $connection->id && ($trigger === null || $askedBy === $trigger);
+    };
+}
+
+/**
  * @param  array<int, array{uid: string, iban: string}>  $accounts
  */
-function mockSharedSession(array $accounts, string $sessionId = 'shared-session'): void
+function fakeSharedSession(array $accounts, string $sessionId = 'shared-session'): void
 {
-    $mockProvider = Mockery::mock(BankingProviderInterface::class);
-    $mockProvider->shouldReceive('createSession')
-        ->once()
-        ->andReturn([
-            'session_id' => $sessionId,
-            'accounts' => array_map(fn (array $account): array => [
-                'uid' => $account['uid'],
-                'currency' => 'EUR',
-                'name' => 'Account',
-                'account_id' => ['iban' => $account['iban']],
-            ], $accounts),
-            'aspsp' => ['name' => 'Joint Bank', 'country' => 'ES'],
-            'access' => ['valid_until' => now()->addDays(90)->toIso8601String()],
-        ]);
-
-    app()->instance(BankingProviderInterface::class, $mockProvider);
+    FakeEnableBanking::configure();
+    Http::fake(['api.enablebanking.com/sessions' => Http::response([
+        'session_id' => $sessionId,
+        'accounts' => array_map(fn (array $account): array => [
+            'uid' => $account['uid'],
+            'currency' => 'EUR',
+            'name' => 'Account',
+            'account_id' => ['iban' => $account['iban']],
+        ], $accounts),
+        'aspsp' => ['name' => 'Joint Bank', 'country' => 'ES'],
+        'access' => ['valid_until' => now()->addDays(90)->toIso8601String()],
+    ])]);
 }
 
 /**
@@ -1634,7 +1641,7 @@ test('reconnecting a connection also repoints a same-bank sibling the new sessio
         'valid_until' => now()->subDay(),
     ]);
 
-    mockSharedSession([
+    fakeSharedSession([
         ['uid' => 'new-uid-1', 'iban' => 'ES0000000000000000000001'],
         ['uid' => 'new-uid-2', 'iban' => 'ES0000000000000000000002'],
     ]);
@@ -1651,9 +1658,8 @@ test('reconnecting a connection also repoints a same-bank sibling the new sessio
     expect($siblingAccount->refresh()->external_account_id)->toBe('new-uid-2');
     expect($connection->refresh()->session_id)->toBe('shared-session');
 
-    Queue::assertPushed(SyncBankingConnectionJob::class, fn (SyncBankingConnectionJob $job): bool => $job->bankingConnection->is($sibling)
-        && $job->trigger === BankingSyncTrigger::Reconnect);
-    Queue::assertPushed(SyncBankingConnectionJob::class, fn (SyncBankingConnectionJob $job): bool => $job->bankingConnection->is($connection));
+    Queue::assertPushed(SyncBankingConnectionJob::class, syncFor($sibling, BankingSyncTrigger::Reconnect));
+    Queue::assertPushed(SyncBankingConnectionJob::class, syncFor($connection));
 });
 
 test('a same-bank sibling the new session does not cover is left untouched', function () {
@@ -1663,13 +1669,17 @@ test('a same-bank sibling the new session does not cover is left untouched', fun
     connectionWithAccount($user, 'ES0000000000000000000001', ['status' => BankingConnectionStatus::Pending]);
     [$sibling, $siblingAccount] = connectionWithAccount($user, 'ES0000000000000000000002', ['session_id' => 'other-session']);
 
-    mockSharedSession([['uid' => 'new-uid-1', 'iban' => 'ES0000000000000000000001']]);
+    fakeSharedSession([['uid' => 'new-uid-1', 'iban' => 'ES0000000000000000000001']]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    // An authorization code is spent by its first exchange.
+    Http::assertSentCount(1);
 
     expect($sibling->refresh()->session_id)->toBe('other-session');
     expect($siblingAccount->refresh()->external_account_id)->toBe('old-uid-'.$sibling->id);
-    Queue::assertNotPushed(SyncBankingConnectionJob::class, fn (SyncBankingConnectionJob $job): bool => $job->bankingConnection->is($sibling));
+    Queue::assertNotPushed(SyncBankingConnectionJob::class, syncFor($sibling));
 });
 
 test('a sibling only partly covered by the new session is left untouched', function () {
@@ -1684,12 +1694,15 @@ test('a sibling only partly covered by the new session is left untouched', funct
         'iban' => 'ES0000000000000000000003',
     ]);
 
-    mockSharedSession([
+    fakeSharedSession([
         ['uid' => 'new-uid-1', 'iban' => 'ES0000000000000000000001'],
         ['uid' => 'new-uid-2', 'iban' => 'ES0000000000000000000002'],
     ]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    Http::assertSentCount(1);
 
     expect($sibling->refresh()->session_id)->toBe('other-session');
     expect($coveredAccount->refresh()->external_account_id)->toBe('old-uid-'.$sibling->id);
@@ -1709,12 +1722,15 @@ test('a connection to a different bank is never repointed even when an iban matc
         'session_id' => 'other-country-session',
     ]);
 
-    mockSharedSession([
+    fakeSharedSession([
         ['uid' => 'new-uid-1', 'iban' => 'ES0000000000000000000001'],
         ['uid' => 'new-uid-2', 'iban' => 'ES0000000000000000000002'],
     ]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    Http::assertSentCount(1);
 
     expect($otherBank->refresh()->session_id)->toBe('other-session');
     expect($otherAccount->refresh()->external_account_id)->toBe('old-uid-'.$otherBank->id);
@@ -1728,12 +1744,15 @@ test('another user\'s connection to the same bank is never repointed', function 
     connectionWithAccount($user, 'ES0000000000000000000001', ['status' => BankingConnectionStatus::Pending]);
     [$strangerConnection] = connectionWithAccount(User::factory()->create(), 'ES0000000000000000000002', ['session_id' => 'stranger-session']);
 
-    mockSharedSession([
+    fakeSharedSession([
         ['uid' => 'new-uid-1', 'iban' => 'ES0000000000000000000001'],
         ['uid' => 'new-uid-2', 'iban' => 'ES0000000000000000000002'],
     ]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    Http::assertSentCount(1);
 
     expect($strangerConnection->refresh()->session_id)->toBe('stranger-session');
 });
@@ -1748,12 +1767,15 @@ test('a sibling without stored ibans is never repointed by position', function (
         'session_id' => 'revoked-session',
     ]);
 
-    mockSharedSession([
+    fakeSharedSession([
         ['uid' => 'new-uid-1', 'iban' => 'ES0000000000000000000001'],
         ['uid' => 'new-uid-2', 'iban' => 'ES0000000000000000000002'],
     ]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    Http::assertSentCount(1);
 
     $sibling->refresh();
     expect($sibling->session_id)->toBe('revoked-session');
@@ -1773,7 +1795,7 @@ test('the first connection callback also repoints an existing same-bank sibling'
         'aspsp_country' => 'ES',
     ]);
 
-    mockSharedSession([
+    fakeSharedSession([
         ['uid' => 'new-uid-1', 'iban' => 'ES0000000000000000000001'],
         ['uid' => 'new-uid-2', 'iban' => 'ES0000000000000000000002'],
     ]);
@@ -1786,8 +1808,7 @@ test('the first connection callback also repoints an existing same-bank sibling'
     expect($sibling->status)->toBe(BankingConnectionStatus::Active);
     expect($siblingAccount->refresh()->external_account_id)->toBe('new-uid-1');
 
-    Queue::assertPushed(SyncBankingConnectionJob::class, fn (SyncBankingConnectionJob $job): bool => $job->bankingConnection->is($sibling)
-        && $job->trigger === BankingSyncTrigger::Reconnect);
+    Queue::assertPushed(SyncBankingConnectionJob::class, syncFor($sibling, BankingSyncTrigger::Reconnect));
 });
 
 test('the reconnecting connection never takes a sibling\'s uid by position', function () {
@@ -1798,12 +1819,15 @@ test('the reconnecting connection never takes a sibling\'s uid by position', fun
     [$sibling, $siblingAccount] = connectionWithAccount($user, 'ES0000000000000000000002', ['status' => BankingConnectionStatus::Expired]);
 
     // The sibling's account comes first, where the positional fallback would look.
-    mockSharedSession([
+    fakeSharedSession([
         ['uid' => 'sibling-uid', 'iban' => 'ES0000000000000000000002'],
         ['uid' => 'own-uid', 'iban' => 'ES0000000000000000000001'],
     ]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    Http::assertSentCount(1);
 
     expect($siblingAccount->refresh()->external_account_id)->toBe('sibling-uid');
     expect($legacyAccount->refresh()->external_account_id)->toBe('own-uid');
@@ -1817,21 +1841,24 @@ test('an iban the session lists twice is no evidence for repointing a sibling', 
     connectionWithAccount($user, 'ES0000000000000000000001', ['status' => BankingConnectionStatus::Pending]);
     [$sibling, $siblingAccount] = connectionWithAccount($user, 'ES0000000000000000000002', ['session_id' => 'other-session']);
 
-    mockSharedSession([
+    fakeSharedSession([
         ['uid' => 'new-uid-1', 'iban' => 'ES0000000000000000000001'],
         ['uid' => 'new-uid-eur', 'iban' => 'ES0000000000000000000002'],
         ['uid' => 'new-uid-usd', 'iban' => 'ES0000000000000000000002'],
     ]);
 
-    $this->actingAs($user)->get('/open-banking/callback?code=test-code');
+    $this->actingAs($user)->get('/open-banking/callback?code=test-code')
+        ->assertRedirect(route('settings.connections.index'))
+        ->assertSessionHas('success');
+    Http::assertSentCount(1);
 
     expect($sibling->refresh()->session_id)->toBe('other-session');
     expect($siblingAccount->refresh()->external_account_id)->toBe('old-uid-'.$sibling->id);
 });
 
 dataset('enable banking outages', [
-    'a timeout' => [fn () => fn () => Http::failedConnection()],
-    'a 5xx' => [fn () => fn () => Http::response(['message' => 'Internal error'], 503)],
+    'a timeout' => [fn () => Http::failedConnection()],
+    'a 5xx' => [fn () => Http::response(['message' => 'Internal error'], 503)],
 ]);
 
 test('a provider outage answers bank authorization with a 503 and creates no connection', function (Closure $outage) {
@@ -1854,7 +1881,7 @@ test('a provider outage answers bank authorization with a 503 and creates no con
 test('a provider outage answers reauthorize with a 503 and leaves the connection untouched', function (Closure $outage) {
     Exceptions::fake();
     Http::fake(['api.enablebanking.com/auth' => $outage()]);
-    $this->app->instance(BankingProviderInterface::class, enableBankingProviderForTest());
+    FakeEnableBanking::configure();
     $user = User::factory()->onboarded()->create();
     $connection = BankingConnection::factory()->expired()->create([
         'user_id' => $user->id,

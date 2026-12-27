@@ -1,0 +1,6 @@
+[
+    {"id": "tests/Feature/AFeatureTest.php::it passes against Rust", "file": "tests/Feature/AFeatureTest.php", "suite": "Feature", "class": "portable", "reasons": [], "rust_port": null},
+    {"id": "tests/Feature/AFeatureTest.php::it does not yet", "file": "tests/Feature/AFeatureTest.php", "suite": "Feature", "class": "portable", "reasons": [], "rust_port": null},
+    {"id": "tests/Unit/AUnitTest.php::it is ported", "file": "tests/Unit/AUnitTest.php", "suite": "Unit", "class": "in-process", "reasons": [], "rust_port": "tests::it_is_ported"},
+    {"id": "tests/Unit/AUnitTest.php::it is not ported", "file": "tests/Unit/AUnitTest.php", "suite": "Unit", "class": "in-process", "reasons": [], "rust_port": null}
+]

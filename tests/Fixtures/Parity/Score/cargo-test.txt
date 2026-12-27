@@ -1,0 +1,15 @@
+   Compiling whisper-money v0.1.0 (/repo/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.02s
+     Running unittests src/main.rs (target/debug/deps/whisper_money-0123456789abcdef)
+
+running 3 tests
+test money::tests::it_formats ... ok
+test money::tests::it_rounds ... FAILED
+test money::tests::it_is_slow ... ignored
+
+failures:
+
+---- money::tests::it_rounds stdout ----
+thread 'money::tests::it_rounds' panicked at src/money.rs:42:9
+
+test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s

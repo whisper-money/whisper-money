@@ -3,7 +3,16 @@ import { router } from '@inertiajs/react';
 import posthog, { type PostHogConfig } from 'posthog-js';
 import { getStorage } from './safe-storage';
 
+/** The server's `TELEMETRY_ENABLED=false`, which the root view turns into this tag. */
+const isTelemetryOff = (): boolean =>
+    typeof document !== 'undefined' &&
+    document.querySelector('meta[name="telemetry"][content="off"]') !== null;
+
 const isPostHogEnabled = (): boolean => {
+    if (isTelemetryOff()) {
+        return false;
+    }
+
     const enabled = import.meta.env.VITE_POSTHOG_ENABLED;
     if (enabled === undefined || enabled === '') {
         return true;
@@ -304,6 +313,23 @@ function withPostHog(call: () => void): void {
     }
 }
 
+/**
+ * Which install an event or a person comes from. The published image carries
+ * whisper.money's key, so self-hosted installs report to the same project.
+ */
+function instanceProperties(): Record<string, unknown> {
+    return {
+        instance_host: window.location.host,
+        is_official_instance: isOfficialInstance(),
+    };
+}
+
+function isOfficialInstance(): boolean {
+    const { hostname } = window.location;
+
+    return hostname === 'whisper.money' || hostname.endsWith('.whisper.money');
+}
+
 export function initializePostHog(): void {
     withPostHog(() => {
         const apiKey = getPostHogApiKey();
@@ -321,6 +347,10 @@ export function initializePostHog(): void {
             ui_host: getPostHogUiHost(),
             person_profiles: 'always',
             persistence: persistence(),
+            // A click's text can be a transaction's description: from a
+            // self-hosted install, only the click itself is sent.
+            mask_all_text: !isOfficialInstance(),
+            mask_all_element_attributes: !isOfficialInstance(),
             ...sessionRecordingConfig(),
             loaded: () => {
                 if (import.meta.env.DEV) {
@@ -328,6 +358,8 @@ export function initializePostHog(): void {
                 }
             },
         });
+        // The first `$pageview` goes out on the next tick, so it has them too.
+        posthog.register(instanceProperties());
     });
 }
 
@@ -335,7 +367,9 @@ export function identifyUser(
     userId: string,
     properties?: Record<string, unknown>,
 ): void {
-    withPostHog(() => posthog.identify(userId, properties));
+    withPostHog(() =>
+        posthog.identify(userId, { ...properties, ...instanceProperties() }),
+    );
 }
 
 /**
@@ -353,6 +387,8 @@ export function resetPostHog(): void {
     withPostHog(() => {
         if (posthog.get_property('$user_state') === 'identified') {
             posthog.reset();
+            // `reset` drops every registered property.
+            posthog.register(instanceProperties());
         }
     });
 }

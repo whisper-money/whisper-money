@@ -4,6 +4,7 @@ use App\Contracts\BankingProviderInterface;
 use App\Models\User;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\FakeEnableBanking;
 
 test('authenticated users can list institutions', function () {
     $user = User::factory()->onboarded()->create();
@@ -47,10 +48,9 @@ test('guests cannot access institutions endpoint', function () {
 });
 
 test('a provider outage answers the bank picker with a 503 and a message instead of a 500', function (Closure $outage) {
-    config(['services.enablebanking.enabled' => true]);
+    FakeEnableBanking::configure();
     Exceptions::fake();
     Http::fake(['api.enablebanking.com/aspsps*' => $outage()]);
-    $this->app->instance(BankingProviderInterface::class, enableBankingProviderForTest());
 
     $response = $this->actingAs(User::factory()->onboarded()->create())
         ->getJson('/open-banking/institutions?country=ES');
@@ -59,6 +59,6 @@ test('a provider outage answers the bank picker with a 503 and a message instead
         ->assertExactJson(['message' => "The bank connection service isn't responding right now. Please try again in a moment."]);
     Exceptions::assertNothingReported();
 })->with([
-    'a timeout' => [fn () => fn () => Http::failedConnection()],
-    'a 5xx' => [fn () => fn () => Http::response(['message' => 'Internal error'], 502)],
+    'a timeout' => [fn () => Http::failedConnection()],
+    'a 5xx' => [fn () => Http::response(['message' => 'Internal error'], 502)],
 ]);

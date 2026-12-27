@@ -455,6 +455,7 @@ describe('useUserWidgetsGate', () => {
             ),
         );
         expect(write).not.toHaveBeenCalled();
+        vi.unstubAllGlobals();
     });
 
     it.each([

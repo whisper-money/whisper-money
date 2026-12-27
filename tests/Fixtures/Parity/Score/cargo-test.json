@@ -1,0 +1,6 @@
+{ "type": "suite", "event": "started", "test_count": 3 }
+{ "type": "test", "event": "started", "name": "money::tests::it_formats" }
+{ "type": "test", "name": "money::tests::it_formats", "event": "ok" }
+{ "type": "test", "name": "money::tests::it_rounds", "event": "failed", "stdout": "thread panicked" }
+{ "type": "test", "name": "money::tests::it_is_slow", "event": "ignored" }
+{ "type": "suite", "event": "failed", "passed": 1, "failed": 1, "ignored": 1 }

@@ -1,0 +1,4 @@
+{
+    "summary": {"tables": 4, "identical": 1, "different": 1, "missing_in_rust": 2, "extra_in_rust": 0, "identical_percent": 25.0},
+    "tables": {}
+}

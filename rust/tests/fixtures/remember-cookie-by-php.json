@@ -1,0 +1,116 @@
+{
+    "key": "base64:a2tra2tra2tra2tra2tra2tra2tra2tra2tra2tra2s=",
+    "name": "remember_web_59ba36addc2b2f9401580f014c7f58ea4e30989d",
+    "inserts": [
+        "INSERT INTO `users` (`id`, `name`, `email`, `currency_code`, `locale`, `format_locale`, `achievements_count`, `price_arm`, `signup_plan`, `timezone`, `email_verified_at`, `password`, `two_factor_secret`, `two_factor_recovery_codes`, `two_factor_confirmed_at`, `remember_token`, `onboarded_at`, `onboarding_answers`, `last_logged_in_at`, `last_active_at`, `visit_streak`, `longest_visit_streak`, `visit_week_streak`, `longest_visit_week_streak`, `transactions_last_visited_at`, `paywall_seen_at`, `second_offer_shown_at`, `trial_banner_dismissed_for`, `retention_coupon_redeemed_at`, `trial_extended_at`, `ai_consent_prompt_dismissed_at`, `uncategorized_prompt_snoozed_until`, `dashboard_setup_dismissed_at`, `ai_connector_notice_dismissed_at`, `created_at`, `updated_at`, `stripe_id`, `pm_type`, `pm_last_four`, `trial_ends_at`, `deleted_at`, `current_space_id`, `default_dashboard_id`) VALUES ('01a2b3a0-9e2b-785e-998a-da6db132595a', 'Skyla Fisher', 'remembered@example.test', 'USD', NULL, NULL, '0', NULL, NULL, NULL, '2026-12-26 18:32:57', '$2y$12$4tggJNMtaieyBSjmObi7tOdRfUCyMaYLCW6lQuP0mh5S.Kbqskjwu', 'CoT6bQTz4a', 'mhnzbhaISn', '2026-12-26 18:32:57', '2rmmIMuoVkOUvar5eaDAvAU1XbMdIxIgTCkZB7jwyqFe0Rv2U6NCjmFhdxgs', NULL, NULL, '2026-12-26 18:32:57', NULL, '0', '0', '0', '0', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-26 18:32:57', '2026-12-26 18:32:57', NULL, NULL, NULL, NULL, NULL, '01a2b3a0-9e30-7693-8171-77460082918a', NULL)"
+    ],
+    "cookies": [
+        {
+            "made": "as it is",
+            "cookie": "eyJpdiI6ImxmLzYwalpwSTZRN1IzaWF5Y1p3U0E9PSIsInZhbHVlIjoiZlJmQ3p5NjRQMzdyMCsvU2d0dGhJWEJUY0piSFI4TTlZNlZBMFFnQ3VTU1p5M1d4YVJ2V2Q2eUM1YU1Ub01yU1cvWWdBQmRUU2xlN1phVmcvRFVid3Nqd0dUVlhsUzA3a1B2ZDcwcUFscEY4cW1Tc0Q3TEFpWVdZMTdHZSs0d1d3ZlplWktqbXRFdDJ6WUJkWEFPNkNIYzUxckFNTmRjV2F5TjZyaktmZUs0ME1wOWZWMUVVUERDWWl0OW5wY1o4dHFmbHRZQnhLbEFNOURWYzdsZXcrM3ZUK3JGSjdLVFZwUHFlcjI4bzBaenIyNk5JMVNybVdiSUFtSXVLank1WldRa3lLVFdUT1htYWdOR3NscVQwM2c9PSIsIm1hYyI6ImU2ZTg3ZmUzYzViMDgzMTRmOGIxMmJlYTc2ZDAxY2FiMWMwYTYyN2VjMTRiODE1ODFiNWY2YzJiYjZkYmZjYjkiLCJ0YWciOiIifQ==",
+            "signs_in": true
+        },
+        {
+            "made": "the bare password hash",
+            "cookie": "eyJpdiI6IjBXaEhjYUlSMVNyME4rb3BzazBTRUE9PSIsInZhbHVlIjoiRHlmLzlOcWdsSzJ3bkVJZlJGUDh0Q3JVb05aR0hsNEl4cndXTmRMcVlnbTh0bk51M0FTRGVwM241cklwQUkzSTFLUms2V01uZlY4dHhOUVZabHVHUjlvS0VuNEdpeitzeDhlSktLdWs4a0wzYmJIU3ZBK0UzcUNVeHhveHFuUEwwa0wzL2RibjE2U1NGNTh1cUY5ZUVJME1RTmVHcTM3WkNNZmUzQUlkYmNTYmdaSzdXcVQvZG5BbjRNQ3hYdHEyY2dWY2gwWFJrRGVhQWhVYWM4d2ZWYTNrV2x2MFp5NUozWFhEMHBCQUFTYVlYOHE3a2dZYmdtTnJ1Sm5ONnlLaThvL2JpZ0IrVUVnWVBCK0o1dXBoK3c9PSIsIm1hYyI6IjZjZmY3YjEyNzI5YmJjY2U3ZGJhOTNhMDI3MTU5Y2NlOGVmMTM0ZjNjNWI2NWU1NTk2ZGZiNzdiNDE5MDE3ZDgiLCJ0YWciOiIifQ==",
+            "signs_in": true
+        },
+        {
+            "made": "a fourth segment",
+            "cookie": "eyJpdiI6IlprTFdXWWhWNVpYRVdvOVN3ZzZTYXc9PSIsInZhbHVlIjoiLzdSRDYyZnhNbGRhLzFJWnlnMjF3VnAwVGpHZGxhTVRwUlhSUEU0cEpRWnBQNnp1YXhxUmtJVGlyR3ZlM2hVMHozTGhYTXJpN3QvMU5WcExNM0FGbVQ0VExHWHhDVHlyVTQrVDFpMldnRzNCbG9xOUhCWHVZb2lGNStkaHNvd0ZhU0lRZzBPSzFHbmhST0RwVFpULzQvdkZiWnlYSkhKMVFCN2dwMFF6SENzcm8zK0F2c1Mva3FnSm1aamRhZ0ZOY2tPOXZqbFNSNXVldHlBejBjTXBiSGpBekFNcS94WEx3Mkc3TVVRc1VGdWR2QXEvSDVQSUM1ZWRlYksxTlhGWUN5Wit2OUVTRGZ4SzJ2MkN4US8wa1VneStobmhZM0NXbmppOUs2NGkrdjA9IiwibWFjIjoiNTYyYWRiYjA2ZGFmOWE3NTcyODdiYmNmZTk3YmRlNjY0ZWEyNDQ1OGYzZGU3NzRkYWVmYzcwOGFhMDRjMTJmOCIsInRhZyI6IiJ9",
+            "signs_in": true
+        },
+        {
+            "made": "another token",
+            "cookie": "eyJpdiI6IjZLUXJIWkI5cGY3b25BZnBaZ0NFR2c9PSIsInZhbHVlIjoidlVKZXNwVytlM3c0cm9VOFVmMlZob3F0ZFhlUDhMaVFBaHU0M20rSkdsWlR1cVg3cEM3RzRHSnQ4OUFBT3JPYTBud0RsNFp3TnFyU2pTMnFGWFYzMVBiRDNLbUFUeFNYTDAxZE5KczVBUVIySGQyVDRyU3FuQUJFbmhWTDJ1Y1hCbDRwa2k2YmtsQ0lzVkJQL0JyQm8xY2ZOMEFBaHozSWs2akp4MEhha3ZhRTJjUFppTW9pYi9xWWphQkRmZnlNdDNtOEVKU09DWlR6djhJRkh0SHpadzN2WkhpNTd2aFJSTk9BS2RFd3RGTW5IWWJpcHV3Qm9QNVFEeGNhajFsYnlRMnJwR0ZNTkQ0OGpONWxuTHdCSlE9PSIsIm1hYyI6Ijc1YWJkZDA5OTFjODk0ZThkMWJmZjVlNDZhNTE3YTNkYzBjMGI2MjhhNmFhMDQ0NTdmYmEyMjcxNDBiYjM4NWMiLCJ0YWciOiIifQ==",
+            "signs_in": false
+        },
+        {
+            "made": "no token",
+            "cookie": "eyJpdiI6IkV3OXhBSjY3dlhSSFNOaW1mUDBUVHc9PSIsInZhbHVlIjoibml1STI3SVR1N3dka3pSenI5SzJLc0ZTWFJNS3BWL05EUXpLRVlNb2UyRUlrNU9BdFpMK2dVRzlmZldhRWI2QVZtSlc0dzRqTDhHL0pMZnFYUGZUZmNqYzczR2luQnVWWUpzcktBTlNXSnlRMldiKzVyVDBhbS9xdGszajRPaDZ0KzlMMmFaZHVZWG12ZlZ4d1FhS2RybzJoczRKZ0dROU04ZWx6WDcrMWdESHdWdWhLK0lqSFV0ZTBSYVo5bWVwIiwibWFjIjoiZTllNDVmNDMwMzU5Nzg5M2NhOWVmNjgzYWEyMDljYzg0YWZmZjY2ZDkxNmM4YTdlMWE1NGY2MDk5MWI4ZTU3ZCIsInRhZyI6IiJ9",
+            "signs_in": false
+        },
+        {
+            "made": "another password",
+            "cookie": "eyJpdiI6IldrOEh6eUoyenNwVHJjcC9MOHhqWUE9PSIsInZhbHVlIjoic1NUanpCckI0b1YzRk5Od0REbkU4aHFBdE10QWhva0c0STl6bUpUQUVtWXFFTHE5Tm54S2c4V0JjbktJcjliTFpHMVY5c3lkN0RkQ2ZtL0k5dTBLdEpDZlpBUS9wWnZRaE4vVC9wUUN6aUlJbzVkTjB6MTdSRjkybXl1OEZEVjZnQURlM0o2OTIrRVMzQ2dzTUtCZC9rdW1GdXBhQ1dwSFE0akVaUGVQN1Z2L0tJU2lHbXFUbjVlZm9LL3puTFlqbldrZW5CdS84a0dlbUVxeFJaVDBZOE1mbkd2NnVvVDFlUUFFUVdBZG8zRnM2RjVOOEhudW1TOUJQNXpvWDM5TWJhcWwrU0V2MTFOUVBlKy96VWxWMHc9PSIsIm1hYyI6IjZiODYwNWYzZWZmNjcwMjg1ZjdmNmQ1NGE4ODljZDE0YWYxZTE2YjVkYTMxMWZkYTUxNTJhY2UwYWYzMGExZjEiLCJ0YWciOiIifQ==",
+            "signs_in": false
+        },
+        {
+            "made": "no password",
+            "cookie": "eyJpdiI6ImVUZlhmVXY0NWpPQmFmK2FEZ2hITVE9PSIsInZhbHVlIjoiZEtPOU1rNHdFeWtHckxmWTg4c25SUjRocHo3R29OVkJoZGhRNFViRmxMUWlzYUd5Yzd3VUJLMVlFR1BNT3ZTbWNDRkN1QmhhdGs2a3FzWWh6Vkt6NGsycFB0b2lnMnRQL212KytNQWZObndTMlpIT3NJcm5BcnA4dWNkS3dQQmlwZUgvenZtbXhDWWJmU3BIR3Fuc1l6MjlYQ25UOGh6UGR6ejZ1WklyR0hYMTZ2djVXb0hhaktQMzVUNVRMU09NIiwibWFjIjoiNmMzMDA4ZTg2YzlmY2I1YTVmMWVkNzY2ZmZkZTY5ZjBhMDVhMWFhNTIyMTM5ZmIyY2NiNDVhMzE0YmMyMGM1NiIsInRhZyI6IiJ9",
+            "signs_in": false
+        },
+        {
+            "made": "two segments",
+            "cookie": "eyJpdiI6IjNLV01tQTRZbENrTDY3aWxHRnBrUGc9PSIsInZhbHVlIjoiaElHdzRUcXE2QTFsNkhqUHJraFQ3OFJiMWRRZlRLUHdscTU2M2VMbXpDSVhtYXFPSERMbkhyb2l4clo3NEtkTW84enltMU80S0RkZ1Q0TXpZVnFkcFNwR3FVeUU2SzZFaWJBNWJ6aGtWRGg2QXZvM3RsejB5eDdVVXNRekc3UFZHSVM5TGNuYk8xNGw5bDFNQ005VmxCaDEybmU1Z1p5QnZ0QjI3Z3Vid1hSMDg1WmRvUll1M2FPeFA0czZ2OXZtIiwibWFjIjoiOWFkOGJlZmM2YmY4MzBlNzRhNDlmZTU4NTU2YTNiZDg1YjQyZjUwODk1ZDU1ODEzZjcwZmRmMWI3ZTdhNDQwYiIsInRhZyI6IiJ9",
+            "signs_in": false
+        },
+        {
+            "made": "an unknown user",
+            "cookie": "eyJpdiI6Ikl5OHpRSGM5V21XWDB6elZPYU82VHc9PSIsInZhbHVlIjoiaXVrUVFVYXlwREtHNmRGUVlNdWQ3SEJCS0xvbS9nMnFwUGlvYlFuMTFBYS84aEpsZ1NZcEl3cFgvbDVmdWJIR1lROURHTk44TmxjVU90Z3VTUUFCNmFrS0duREFsR0lQcitKYldaSGJqcXVOV2tOS0ZZeDJTLy9zK0VhYkVZb0d0MXZ4QWI4RnF5L3ZvWVYxa3pad1R2cjFSUkJyL3hqemFySWxnTFN1VXNPdHB6YVNUZmROUGFCMGN1ZFhVZE1jUTJPeWpLTHpqQ2dkdG40SFRYbk4yd3JqODQzS1FqdUNIM2FlUks5WW5RQys1aWxUdHJyZ2diNkVYdzJ3eXErMWRJTGVtMTBWenN1NXNhWDg0SUsyQWc9PSIsIm1hYyI6IjEyYWI3MDJkNWFlNWY5OTlmZmRiMzg5MTk1NmM4ZTdiZDI2NzVmNzc0OWU5NGM5NTIwMTUyZjNmZjdkZjljMzMiLCJ0YWciOiIifQ==",
+            "signs_in": false
+        },
+        {
+            "made": "not an id",
+            "cookie": "eyJpdiI6IkVCb0FvNTl0WUkzTnFPT1hkMCtnQ3c9PSIsInZhbHVlIjoiVkFCeTRJVUFOZ0tRNGhrMCtWRGJpYmdsK1ZudlBGYWxjZXJVYmQwZEJTWXdPSjFPZ05kTll0dk5YdEVGUVIwQnBOdUlGOFczVHVYRWdQcHpoSXNrVHJBU3AwYm5VSTdaTTVwNEpRaWVEZFVaU2hMVWovdDVBTVZXdUNreXcxTG03OGZTa2dTMW9sWFkyTU43QVZHL2dXV2FqR1ZMNUVvdVFYT05UZ2hyR1ZjMlowVHFyK0hLNmNxQnBaN05tTUNCUHd2eDZTSDEvZnNVNUNoL2dnQ00xbTRuaGovRVF3M3ZLdXhEdVROdDFkWT0iLCJtYWMiOiIxMTgxYmZhZmEwZWY5ZTZiMTgyNTA2ZjAyY2U4ZGJlYjY1ZDI2ZTkyMjgyZDAwM2RmMWMyYjg2ODhiZDgxNTMxIiwidGFnIjoiIn0=",
+            "signs_in": false
+        },
+        {
+            "made": "another MAC",
+            "cookie": "eyJpdiI6ImxmXC82MGpacEk2UTdSM2lheWNad1NBPT0iLCJ2YWx1ZSI6ImZSZkN6eTY0UDM3cjArXC9TZ3R0aElYQlRjSmJIUjhNOVk2VkEwUWdDdVNTWnkzV3hhUnZXZDZ5QzVhTVRvTXJTV1wvWWdBQmRUU2xlN1phVmdcL0RVYndzandHVFZYbFMwN2tQdmQ3MHFBbHBGOHFtU3NEN0xBaVlXWTE3R2UrNHdXd2ZaZVpLam10RXQyellCZFhBTzZDSGM1MXJBTU5kY1dheU42cmpLZmVLNDBNcDlmVjFFVVBEQ1lpdDlucGNaOHRxZmx0WUJ4S2xBTTlEVmM3bGV3KzN2VCtyRko3S1RWcFBxZXIyOG8wWnpyMjZOSTFTcm1XYklBbUl1S2p5NVpXUWt5S1RXVE9YbWFnTkdzbHFUMDNnPT0iLCJtYWMiOiI5YmNmYmQ2YmIyYzZmNWIxODUxOGI0MWNlNzI2YTBjMWJhYzEwZDY3YWViMjFiOGY0MTM4MGI1YzNlZjc4ZTZlIiwidGFnIjoiIn0=",
+            "signs_in": false
+        },
+        {
+            "made": "another key",
+            "cookie": "eyJpdiI6IktyMENDZG9wS09CbVl2a3pwOFZERUE9PSIsInZhbHVlIjoiTnB6R2p4ajJaUlJwVm5EN3VYUE5aVjhFMkk3cHdSdzhTRVZlZC9CTDhxeXZiMGx0dzdiSUhMU3ZDNVpOdnJFcnNQWnRTQ3FsNFdlTUdNUjZvbk12bG80SlY4QzVaOFIxU3NmU3hiVjY3emt6TDlVNzNTMDIzRXRBUW5DcHFsT1dnMGpiRUlOeEdkeWJ3b3NjTGlaSEFaN1pMUXRGSlc1ZW1PbFU5dlFqUW9pbk92RjZKS1FtclQrMzJEdmVPVE83NCtYMUhqK21DV01HZGF5TTNSQThoZDVrZVFtTW1ZcTBsdFpXWE1oVG8zN1AySUZhbGMrekg3ZlAvcE04UGQvR0RqcEZmU2xhdllucUthRkFwa09UY3c9PSIsIm1hYyI6ImQ2ODkzN2ZlNDlmYTlhMjIyMDM5NmViOGNmMzA0ZDJiOWM0ZTY0NTUxMzNkZDEwMWExNDQ4M2ZkNWRiOGVjMmUiLCJ0YWciOiIifQ==",
+            "signs_in": false
+        },
+        {
+            "made": "made for another cookie",
+            "cookie": "eyJpdiI6InI4SG03M2o0Z2YxNUtIVklUdEZUaWc9PSIsInZhbHVlIjoiOHVyQ3J1ejNEUGtoM3I3dmljUWYzTTZOUmNKVHZmelBhWTMwdTVWdkkxSjMwUjdtZHorSUVtSjFIbVBKOGg4dE16VThzYkNmZVB4MG1wYVNaU2N6aXVOQXoxQ3o2YnRPVG5sZ2I3cWVrYlV4ZHl1MFFGQVVLcDN0VllYaUcybzlaSjJRV2FYNTlzaVd2aXJkYWRTMGNTWUUxeFE3aUZYV2plLzlpUEZKM09hMlZtVStUVEwyTDFvWStsUm1UOUg4ZVA2cFRucklnbVJWeUNPUk5NcndhSmtYMWtOdE9uamZIRVlBQ0ljZkRqdG15N3V4Sm0zTEs4N3VLTUFRZDZLZjFTZS9GUUdNL2MvamNUZXQ3YnowSWc9PSIsIm1hYyI6ImZkZjg1ZjgwMTUzNTUwNzkwYmQyZTVmYTc3ZWZmNDU2ZmMyMjI1MzYwYWJiMjMzY2Y1YzFhNWJjNGQ3YWE3MmMiLCJ0YWciOiIifQ==",
+            "signs_in": false
+        },
+        {
+            "made": "not encrypted",
+            "cookie": "01a2b3a0-9e2b-785e-998a-da6db132595a|2rmmIMuoVkOUvar5eaDAvAU1XbMdIxIgTCkZB7jwyqFe0Rv2U6NCjmFhdxgs|9e016ee0b50ef74d4da74117985ab89556dcc91d9db68e776f0f815733ea7762",
+            "signs_in": false
+        }
+    ],
+    "changes": [
+        {
+            "made": "password changed",
+            "inserts": [
+                "INSERT INTO `users` (`id`, `name`, `email`, `currency_code`, `locale`, `format_locale`, `achievements_count`, `price_arm`, `signup_plan`, `timezone`, `email_verified_at`, `password`, `two_factor_secret`, `two_factor_recovery_codes`, `two_factor_confirmed_at`, `remember_token`, `onboarded_at`, `onboarding_answers`, `last_logged_in_at`, `last_active_at`, `visit_streak`, `longest_visit_streak`, `visit_week_streak`, `longest_visit_week_streak`, `transactions_last_visited_at`, `paywall_seen_at`, `second_offer_shown_at`, `trial_banner_dismissed_for`, `retention_coupon_redeemed_at`, `trial_extended_at`, `ai_consent_prompt_dismissed_at`, `uncategorized_prompt_snoozed_until`, `dashboard_setup_dismissed_at`, `ai_connector_notice_dismissed_at`, `created_at`, `updated_at`, `stripe_id`, `pm_type`, `pm_last_four`, `trial_ends_at`, `deleted_at`, `current_space_id`, `default_dashboard_id`) VALUES ('01a2b3a0-9e2b-785e-998a-da6db132595a', 'Skyla Fisher', 'remembered@example.test', 'USD', NULL, NULL, '0', NULL, NULL, NULL, '2026-12-26 18:32:57', '$2y$12$wF/NwP.QtZ2FmPhHSCY50e8B4AjWmMICYaP0dOn.2L5.q7r9wWlU2', 'CoT6bQTz4a', 'mhnzbhaISn', '2026-12-26 18:32:57', '2rmmIMuoVkOUvar5eaDAvAU1XbMdIxIgTCkZB7jwyqFe0Rv2U6NCjmFhdxgs', NULL, NULL, '2026-12-26 18:32:57', NULL, '0', '0', '0', '0', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-26 18:32:57', '2026-12-26 18:32:57', NULL, NULL, NULL, NULL, NULL, '01a2b3a0-9e30-7693-8171-77460082918a', NULL)"
+            ],
+            "signs_in": false
+        },
+        {
+            "made": "signed out elsewhere",
+            "inserts": [
+                "INSERT INTO `users` (`id`, `name`, `email`, `currency_code`, `locale`, `format_locale`, `achievements_count`, `price_arm`, `signup_plan`, `timezone`, `email_verified_at`, `password`, `two_factor_secret`, `two_factor_recovery_codes`, `two_factor_confirmed_at`, `remember_token`, `onboarded_at`, `onboarding_answers`, `last_logged_in_at`, `last_active_at`, `visit_streak`, `longest_visit_streak`, `visit_week_streak`, `longest_visit_week_streak`, `transactions_last_visited_at`, `paywall_seen_at`, `second_offer_shown_at`, `trial_banner_dismissed_for`, `retention_coupon_redeemed_at`, `trial_extended_at`, `ai_consent_prompt_dismissed_at`, `uncategorized_prompt_snoozed_until`, `dashboard_setup_dismissed_at`, `ai_connector_notice_dismissed_at`, `created_at`, `updated_at`, `stripe_id`, `pm_type`, `pm_last_four`, `trial_ends_at`, `deleted_at`, `current_space_id`, `default_dashboard_id`) VALUES ('01a2b3a0-9e2b-785e-998a-da6db132595a', 'Skyla Fisher', 'remembered@example.test', 'USD', NULL, NULL, '0', NULL, NULL, NULL, '2026-12-26 18:32:57', '$2y$12$4tggJNMtaieyBSjmObi7tOdRfUCyMaYLCW6lQuP0mh5S.Kbqskjwu', 'CoT6bQTz4a', 'mhnzbhaISn', '2026-12-26 18:32:57', 'ErkFXZP2RVyPABEPdRbnekufWA6r8Os459uNmzOE7WJCdtPu3MormWUmpVKf', NULL, NULL, '2026-12-26 18:32:57', NULL, '0', '0', '0', '0', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-26 18:32:57', '2026-12-26 18:32:57', NULL, NULL, NULL, NULL, NULL, '01a2b3a0-9e30-7693-8171-77460082918a', NULL)"
+            ],
+            "signs_in": false
+        },
+        {
+            "made": "token cleared",
+            "inserts": [
+                "INSERT INTO `users` (`id`, `name`, `email`, `currency_code`, `locale`, `format_locale`, `achievements_count`, `price_arm`, `signup_plan`, `timezone`, `email_verified_at`, `password`, `two_factor_secret`, `two_factor_recovery_codes`, `two_factor_confirmed_at`, `remember_token`, `onboarded_at`, `onboarding_answers`, `last_logged_in_at`, `last_active_at`, `visit_streak`, `longest_visit_streak`, `visit_week_streak`, `longest_visit_week_streak`, `transactions_last_visited_at`, `paywall_seen_at`, `second_offer_shown_at`, `trial_banner_dismissed_for`, `retention_coupon_redeemed_at`, `trial_extended_at`, `ai_consent_prompt_dismissed_at`, `uncategorized_prompt_snoozed_until`, `dashboard_setup_dismissed_at`, `ai_connector_notice_dismissed_at`, `created_at`, `updated_at`, `stripe_id`, `pm_type`, `pm_last_four`, `trial_ends_at`, `deleted_at`, `current_space_id`, `default_dashboard_id`) VALUES ('01a2b3a0-9e2b-785e-998a-da6db132595a', 'Skyla Fisher', 'remembered@example.test', 'USD', NULL, NULL, '0', NULL, NULL, NULL, '2026-12-26 18:32:57', '$2y$12$4tggJNMtaieyBSjmObi7tOdRfUCyMaYLCW6lQuP0mh5S.Kbqskjwu', 'CoT6bQTz4a', 'mhnzbhaISn', '2026-12-26 18:32:57', NULL, NULL, NULL, '2026-12-26 18:32:57', NULL, '0', '0', '0', '0', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-26 18:32:57', '2026-12-26 18:32:57', NULL, NULL, NULL, NULL, NULL, '01a2b3a0-9e30-7693-8171-77460082918a', NULL)"
+            ],
+            "signs_in": false
+        },
+        {
+            "made": "token emptied",
+            "inserts": [
+                "INSERT INTO `users` (`id`, `name`, `email`, `currency_code`, `locale`, `format_locale`, `achievements_count`, `price_arm`, `signup_plan`, `timezone`, `email_verified_at`, `password`, `two_factor_secret`, `two_factor_recovery_codes`, `two_factor_confirmed_at`, `remember_token`, `onboarded_at`, `onboarding_answers`, `last_logged_in_at`, `last_active_at`, `visit_streak`, `longest_visit_streak`, `visit_week_streak`, `longest_visit_week_streak`, `transactions_last_visited_at`, `paywall_seen_at`, `second_offer_shown_at`, `trial_banner_dismissed_for`, `retention_coupon_redeemed_at`, `trial_extended_at`, `ai_consent_prompt_dismissed_at`, `uncategorized_prompt_snoozed_until`, `dashboard_setup_dismissed_at`, `ai_connector_notice_dismissed_at`, `created_at`, `updated_at`, `stripe_id`, `pm_type`, `pm_last_four`, `trial_ends_at`, `deleted_at`, `current_space_id`, `default_dashboard_id`) VALUES ('01a2b3a0-9e2b-785e-998a-da6db132595a', 'Skyla Fisher', 'remembered@example.test', 'USD', NULL, NULL, '0', NULL, NULL, NULL, '2026-12-26 18:32:57', '$2y$12$4tggJNMtaieyBSjmObi7tOdRfUCyMaYLCW6lQuP0mh5S.Kbqskjwu', 'CoT6bQTz4a', 'mhnzbhaISn', '2026-12-26 18:32:57', '', NULL, NULL, '2026-12-26 18:32:57', NULL, '0', '0', '0', '0', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-26 18:32:57', '2026-12-26 18:32:57', NULL, NULL, NULL, NULL, NULL, '01a2b3a0-9e30-7693-8171-77460082918a', NULL)"
+            ],
+            "signs_in": false
+        },
+        {
+            "made": "deleted",
+            "inserts": [
+                "INSERT INTO `users` (`id`, `name`, `email`, `currency_code`, `locale`, `format_locale`, `achievements_count`, `price_arm`, `signup_plan`, `timezone`, `email_verified_at`, `password`, `two_factor_secret`, `two_factor_recovery_codes`, `two_factor_confirmed_at`, `remember_token`, `onboarded_at`, `onboarding_answers`, `last_logged_in_at`, `last_active_at`, `visit_streak`, `longest_visit_streak`, `visit_week_streak`, `longest_visit_week_streak`, `transactions_last_visited_at`, `paywall_seen_at`, `second_offer_shown_at`, `trial_banner_dismissed_for`, `retention_coupon_redeemed_at`, `trial_extended_at`, `ai_consent_prompt_dismissed_at`, `uncategorized_prompt_snoozed_until`, `dashboard_setup_dismissed_at`, `ai_connector_notice_dismissed_at`, `created_at`, `updated_at`, `stripe_id`, `pm_type`, `pm_last_four`, `trial_ends_at`, `deleted_at`, `current_space_id`, `default_dashboard_id`) VALUES ('01a2b3a0-9e2b-785e-998a-da6db132595a', 'Skyla Fisher', 'remembered@example.test', 'USD', NULL, NULL, '0', NULL, NULL, NULL, '2026-12-26 18:32:57', '$2y$12$4tggJNMtaieyBSjmObi7tOdRfUCyMaYLCW6lQuP0mh5S.Kbqskjwu', 'CoT6bQTz4a', 'mhnzbhaISn', '2026-12-26 18:32:57', '2rmmIMuoVkOUvar5eaDAvAU1XbMdIxIgTCkZB7jwyqFe0Rv2U6NCjmFhdxgs', NULL, NULL, '2026-12-26 18:32:57', NULL, '0', '0', '0', '0', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-26 18:32:57', '2026-12-26 18:32:57', NULL, NULL, NULL, NULL, '2026-12-26 18:32:57', '01a2b3a0-9e30-7693-8171-77460082918a', NULL)"
+            ],
+            "signs_in": false
+        }
+    ]
+}

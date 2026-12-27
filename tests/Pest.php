@@ -13,6 +13,7 @@ use App\Models\Budget;
 use App\Models\BudgetPeriod;
 use App\Models\Category;
 use App\Models\Label;
+use App\Models\MonthlySummary;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Ai\CategoryCatalog;
@@ -25,12 +26,14 @@ use App\Services\Forecast\ForecastCalendar;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Request;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
@@ -43,6 +46,8 @@ use Stripe\Service\InvoiceService;
 use Stripe\Service\SubscriptionService;
 use Stripe\StripeClient;
 use Stripe\Subscription;
+use Tests\Support\Parity\Browser\RustHttpServer;
+use Tests\Support\Parity\ParityTarget;
 use Tests\TestCase;
 
 /*
@@ -56,11 +61,16 @@ use Tests\TestCase;
 |
 */
 
+// The Rust server is another process: it can't see rows inside a test's transaction, so against
+// Rust the tables a test filled are truncated before the next one instead.
 pest()->extend(TestCase::class)
-    ->use(RefreshDatabase::class)
+    ->use(ParityTarget::isRust() ? DatabaseTruncation::class : RefreshDatabase::class)
     ->in('Feature', 'Browser', 'Performance');
 
 pest()->browser()->timeout(15000);
+
+// Against Rust, a browser test's visit() reaches the Rust server instead of the in-process app.
+RustHttpServer::registerWhenTargetingRust();
 
 /**
  * True once every finite animation on the page has finished, so a screenshot
@@ -486,10 +496,9 @@ function createAccountViaUI($page, string $displayName, string $bankName, string
 }
 
 /**
- * An EnableBankingProvider signing with a throwaway key, for tests that drive
- * the real provider against a faked HTTP layer.
+ * The path of a throwaway key to sign Enable Banking's requests with.
  */
-function enableBankingProviderForTest(): EnableBankingProvider
+function enableBankingTestKey(): string
 {
     // Generated once per process rather than committed: a working RSA key in a
     // public repo is a bad pattern to keep, and the signature is never verified
@@ -506,7 +515,39 @@ function enableBankingProviderForTest(): EnableBankingProvider
         file_put_contents($path, $privateKey);
     }
 
-    return new EnableBankingProvider('test-app-id', $path, app(PsuContext::class));
+    return $path;
+}
+
+/**
+ * An EnableBankingProvider signing with a throwaway key, for tests that drive
+ * the real provider against a faked HTTP layer.
+ */
+function enableBankingProviderForTest(): EnableBankingProvider
+{
+    return new EnableBankingProvider('test-app-id', enableBankingTestKey(), app(PsuContext::class));
+}
+
+/**
+ * Has the share cards drawn as 1x1 PNGs, by PHP or by Rust, without starting Chromium.
+ */
+function fakeCardBrowser(): void
+{
+    config(['monthly_summary.node_binary' => base_path('tests/Support/bin/fake-card-browser')]);
+}
+
+/**
+ * Removes the cards of the readers a test made from the disks they were stored on. They are the
+ * app's real ones: Rust can't see a faked disk.
+ */
+function forgetStoredCards(): void
+{
+    foreach (MonthlySummary::query()->pluck('id') as $id) {
+        Storage::disk('public')->deleteDirectory("monthly-summaries/{$id}");
+    }
+
+    foreach (User::query()->pluck('id') as $id) {
+        Storage::disk('local')->deleteDirectory("achievements/v1/{$id}");
+    }
 }
 
 /**
@@ -646,20 +687,20 @@ function accountsAcrossArchiveCutoff(User $user, Category $category): array
  * currency conversion (e.g. the balance-evolution endpoint) can call this in
  * their setup to stay hermetic under the stray-request guard.
  *
- * The stub only matches the provider's `/currencies/{code}.min.json` path and
- * returns null otherwise, so it never shadows another test's own Http::fake()
- * nor the stray-request guard for unrelated hosts.
+ * The stubs only match the provider's `/currencies/{code}.min.json` path, so
+ * they never shadow another test's own Http::fake() nor the stray-request
+ * guard for unrelated hosts. They are URL patterns with a fixed body, one per
+ * currency the app offers, rather than one closure, so the parity driver can
+ * hand them to the Rust server as well.
  */
 function fakeCurrencyApi(): void
 {
-    Http::fake(function (Request $request) {
-        if (! preg_match('#/currencies/([a-z0-9]+)\.min\.json#i', $request->url(), $matches)) {
-            return null;
-        }
+    $stubs = [];
 
-        $currency = strtolower($matches[1]);
+    foreach (config('currencies.options') as $option) {
+        $currency = strtolower($option['code']);
 
-        return Http::response([
+        $stubs["*/currencies/{$currency}.min.json"] = Http::response([
             'date' => '2024-01-01',
             $currency => [
                 'usd' => 1.0,
@@ -670,7 +711,9 @@ function fakeCurrencyApi(): void
                 'eth' => 1.0,
             ],
         ]);
-    });
+    }
+
+    Http::fake($stubs);
 }
 
 /*
@@ -706,13 +749,13 @@ function apiV1Bearer(User $user, array $abilities = ['api:read'], ?DateTimeInter
 function registerApiV1TestRoutes(): void
 {
     Route::middleware('api-v1')->prefix('api/v1/_test')->name('api.v1._test.')->group(function (): void {
-        Route::post('echo', fn (Illuminate\Http\Request $request) => response()->json([
+        Route::post('echo', fn (Request $request) => response()->json([
             'data' => ['id' => (string) Str::uuid(), ...$request->validate(['name' => ['sometimes', 'string', 'max:10']])],
         ], 201))->name('echo');
-        Route::get('space', fn (Illuminate\Http\Request $request) => (new class extends Controller
+        Route::get('space', fn (Request $request) => (new class extends Controller
         {
             /** @return array{data: array{id: string}} */
-            public function __invoke(Illuminate\Http\Request $request): array
+            public function __invoke(Request $request): array
             {
                 return ['data' => ['id' => $this->space($request)->id]];
             }
@@ -778,15 +821,23 @@ function requestOAuthConsent(User $user, Client $client, ?array $scopes, string 
 }
 
 /**
- * Press the approve button of a consent screen, echoing its single-use token.
+ * The single-use token a consent screen echoes back in its form.
  */
-function approveOAuthConsent(User $user, Client $client, TestResponse $consent): TestResponse
+function consentAuthToken(TestResponse $consent): string
 {
     preg_match('/name="auth_token" value="([^"]+)"/', $consent->getContent(), $matches);
     expect($matches[1] ?? null)->not->toBeNull();
 
+    return $matches[1];
+}
+
+/**
+ * Press the approve button of a consent screen, echoing its single-use token.
+ */
+function approveOAuthConsent(User $user, Client $client, TestResponse $consent): TestResponse
+{
     return test()->actingAs($user)->post('/oauth/authorize', [
-        'auth_token' => $matches[1],
+        'auth_token' => consentAuthToken($consent),
         'client_id' => $client->id,
         'state' => 'state-token',
     ]);
@@ -992,18 +1043,26 @@ function forecastCategory(User $user, CategoryType $type, ?Category $parent = nu
 }
 
 /**
- * A recurring-charges history on 26 Nov 2026: a checking account paying a
- * gym (45.00) and Netflix (14.99, then 15.99) every month in "Leisure", a
- * home insurance (300.00) every quarter, and transferring 500 to savings
- * every month; it is also paid a salary.
+ * A recurring-charges history as seen today, laid out as it was on 26 Nov 2026,
+ * the day the tests that travel there were written for: a checking account
+ * paying a gym (45.00, 24 days before the day of the month today is) and
+ * Netflix (21 days before; 14.99, then 15.99 for the latest two months) every
+ * month in "Leisure", a home insurance (300.00, 14 days before) every quarter,
+ * and transferring 500 to savings every month (16 days before); it is also
+ * paid a salary (25 days before). Seven months of it, the latest within the
+ * last month; on 26 Nov 2026 that is May to November, on the 2nd, 5th, 12th, 10th
+ * and 1st.
  *
  * @return array{0: Account, 1: Category}
  */
 function recurringChargesHistory(User $user): array
 {
+    $today = now()->toImmutable()->startOfDay();
+    $monthsAgo = fn (int $months, int $daysBefore): string => $today->subMonthsNoOverflow($months)->subDays($daysBefore)->toDateString();
+
     $checking = Account::factory()->create(['user_id' => $user->id, 'name' => 'Checking', 'type' => AccountType::Checking, 'currency_code' => 'EUR']);
     $savings = Account::factory()->create(['user_id' => $user->id, 'name' => 'Savings', 'type' => AccountType::Savings, 'currency_code' => 'EUR']);
-    AccountBalance::factory()->create(['account_id' => $checking->id, 'balance_date' => '2026-11-25', 'balance' => 500000]);
+    AccountBalance::factory()->create(['account_id' => $checking->id, 'balance_date' => $monthsAgo(0, 1), 'balance' => 500000]);
 
     $leisure = forecastExpenseCategory($user, name: 'Leisure');
     $streaming = forecastExpenseCategory($user, $leisure, 'Streaming');
@@ -1011,16 +1070,16 @@ function recurringChargesHistory(User $user): array
     $salary = forecastIncomeCategory($user, name: 'Salary');
     $transfer = forecastCategory($user, CategoryType::Transfer, name: 'Transfer');
 
-    foreach (['2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'] as $month) {
-        forecastCharge($checking, "{$month}-02", -4500, 'GYM', $leisure, ['creditor_name' => 'Basic Fit']);
-        forecastCharge($checking, "{$month}-05", $month < '2026-10' ? -1499 : -1599, 'NETFLIX.COM', $streaming, ['creditor_name' => 'Netflix']);
-        forecastCharge($checking, "{$month}-01", 250000, 'NOMINA', $salary, ['debtor_name' => 'ACME']);
-        forecastCharge($checking, "{$month}-10", -50000, 'TO SAVINGS', $transfer, ['creditor_name' => 'Me']);
-        forecastCharge($savings, "{$month}-10", 50000, 'FROM CHECKING', $transfer, ['debtor_name' => 'Me']);
+    foreach (range(6, 0) as $months) {
+        forecastCharge($checking, $monthsAgo($months, 24), -4500, 'GYM', $leisure, ['creditor_name' => 'Basic Fit']);
+        forecastCharge($checking, $monthsAgo($months, 21), $months >= 2 ? -1499 : -1599, 'NETFLIX.COM', $streaming, ['creditor_name' => 'Netflix']);
+        forecastCharge($checking, $monthsAgo($months, 25), 250000, 'NOMINA', $salary, ['debtor_name' => 'ACME']);
+        forecastCharge($checking, $monthsAgo($months, 16), -50000, 'TO SAVINGS', $transfer, ['creditor_name' => 'Me']);
+        forecastCharge($savings, $monthsAgo($months, 16), 50000, 'FROM CHECKING', $transfer, ['debtor_name' => 'Me']);
     }
 
-    foreach (['2026-02-12', '2026-05-12', '2026-08-12', '2026-11-12'] as $date) {
-        forecastCharge($checking, $date, -30000, 'MAPFRE HOGAR', $insurance, ['creditor_name' => 'Mapfre']);
+    foreach ([9, 6, 3, 0] as $months) {
+        forecastCharge($checking, $monthsAgo($months, 14), -30000, 'MAPFRE HOGAR', $insurance, ['creditor_name' => 'Mapfre']);
     }
 
     return [$checking, $leisure];

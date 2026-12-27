@@ -18,7 +18,6 @@ use App\Models\MonthlySummary;
 use App\Models\SavingsGoal;
 use App\Models\Transaction;
 use App\Models\User;
-use App\Services\MonthlySummary\CardRenderer;
 
 use function Pest\Laravel\actingAs;
 
@@ -40,13 +39,14 @@ beforeEach(function (): void {
     config(['subscriptions.enabled' => true]);
 
     // The share card the summary screens ask for is drawn by a headless browser
-    // in production; the URL is all these assertions need.
-    $this->mock(CardRenderer::class, function ($mock): void {
-        $mock->shouldReceive('url')->andReturn('https://whisper.money/storage/card.png');
-        $mock->shouldReceive('forget')->andReturnNull();
-    });
+    // in production; any picture is all these assertions need.
+    fakeCardBrowser();
 
     fakeCurrencyApi();
+});
+
+afterEach(function (): void {
+    forgetStoredCards();
 });
 
 /**

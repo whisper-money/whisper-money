@@ -1,0 +1,3 @@
+{"id":"tests/Feature/AFeatureTest.php::group > it nests","routes":["GET /fixture-a"]}
+{"id":"tests/Feature/AFeatureTest.php::it fails on PHP","routes":[]}
+{"id":"tests/Feature/AFeatureTest.php::it passes everywhere","routes":[]}

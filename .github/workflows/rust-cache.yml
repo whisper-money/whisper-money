@@ -1,0 +1,58 @@
+name: Rust Cache
+
+# Compiles the Rust app's dependencies on v1.x and caches them for its PRs
+# (.github/actions/setup-rust restores them). Does nothing while the cache of
+# the current rust/Cargo.lock exists, so it also brings back an evicted one.
+on:
+  push:
+    branches:
+      - v1.x
+  workflow_dispatch:
+
+concurrency:
+  group: rust-cache-${{ github.ref }}
+
+jobs:
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: rust
+    env:
+      CARGO_TERM_COLOR: always
+      # As in ci.yml: it is part of what cargo compares to reuse a build.
+      CARGO_INCREMENTAL: 0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        id: setup
+        uses: ./.github/actions/setup-rust
+
+      - name: Compile the Dependencies
+        if: steps.setup.outputs.cache-hit != 'true'
+        # With the app emptied out, as every run compiles it anyway, and from scratch, or each
+        # cache would carry the dependencies of the previous ones. Clippy's metadata and the debug
+        # build are separate artifacts.
+        run: |
+          rm -rf target src/*
+          touch src/lib.rs
+          for suite in tests/suites/*.rs; do : > "$suite"; done
+          echo 'fn main() {}' > src/main.rs
+          cargo clippy --all-targets
+          cargo test --no-run
+          cargo clean -p whisper-money
+          du -sh target
+
+      - name: Save Compiled Dependencies
+        if: steps.setup.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            rust/target
+          key: ${{ steps.setup.outputs.cache-key }}

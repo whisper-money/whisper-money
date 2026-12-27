@@ -1,0 +1,3 @@
+{"id":"tests/Browser/ABrowserTest.php::it renders in a browser","routes":["GET /fixture-b"]}
+{"id":"tests/Feature/AFeatureTest.php::it passes everywhere","routes":["POST /fixture-a"]}
+

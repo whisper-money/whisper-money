@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Services\Widgets\WidgetCompiler;
-use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 use function Pest\Laravel\actingAs;
 
@@ -21,9 +19,7 @@ beforeEach(function (): void {
     config(['subscriptions.enabled' => false]);
     fakeCurrencyApi();
 
-    Route::middleware(['web', 'auth'])->get('/testing/user-widgets', fn () => Inertia::render('testing/user-widgets', [
-        'widgets' => userWidgetFixtures(),
-    ]));
+    $this->mountTestingPage('user-widgets', ['widgets' => userWidgetFixtures()]);
 });
 
 /**

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Tests\Feature\AFeatureTest" file="tests/Feature/AFeatureTest.php" tests="8">
+    <testcase name="`group` → it nests" file="tests/Feature/AFeatureTest.php::`group` → it nests"/>
+    <testcase name="it fails on PHP" file="tests/Feature/AFeatureTest.php::it fails on PHP">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">Failed asserting that 1 is identical to 2.</failure>
+    </testcase>
+    <testcase name="it fails on Rust" file="tests/Feature/AFeatureTest.php::it fails on Rust"/>
+    <testsuite name="it has rows" tests="2">
+      <testcase name="it has rows with data set &quot;(1)&quot;" file="tests/Feature/AFeatureTest.php::it has rows with data set &quot;(1)&quot;"/>
+      <testcase name="it has rows with data set &quot;(2)&quot;" file="tests/Feature/AFeatureTest.php::it has rows with data set &quot;(2)&quot;"/>
+    </testsuite>
+    <testcase name="it is missing from the Rust run" file="tests/Feature/AFeatureTest.php::it is missing from the Rust run"/>
+    <testcase name="it is waived" file="tests/Feature/AFeatureTest.php::it is waived"/>
+    <testcase name="it passes everywhere" file="tests/Feature/AFeatureTest.php::it passes everywhere"/>
+  </testsuite>
+  <testsuite name="Tests\Unit\AUnitTest" file="tests/Unit/AUnitTest.php" tests="3">
+    <testcase name="it has a failing port" file="tests/Unit/AUnitTest.php::it has a failing port"/>
+    <testcase name="it is not ported" file="tests/Unit/AUnitTest.php::it is not ported"/>
+    <testcase name="it is ported" file="tests/Unit/AUnitTest.php::it is ported"/>
+  </testsuite>
+  <testsuite name="Tests\Feature\GoneTest" file="tests/Feature/GoneTest.php" tests="1">
+    <testcase name="it was removed" file="tests/Feature/GoneTest.php::it was removed"/>
+  </testsuite>
+</testsuites>
