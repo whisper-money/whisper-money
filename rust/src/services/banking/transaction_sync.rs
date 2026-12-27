@@ -9,6 +9,7 @@ use laravel::time::civil::Date;
 use serde_json::Value;
 
 use super::BankingError;
+use super::closing_balance::{self, Movement};
 use super::enable_banking::EnableBankingProvider;
 use super::transaction_description::{self, counterparties};
 use super::transaction_fingerprint::{self, string};
@@ -32,8 +33,11 @@ pub struct SyncWindow<'a> {
     pub date_to: &'a str,
     /// `longest` asks the bank for everything it holds, overriding `date_from`.
     pub strategy: Option<&'a str>,
-    /// Whether the balance after each transaction is kept as that day's balance.
+    /// Whether the balance each day closed on, after its transactions, is kept as that day's balance.
     pub save_daily_balances: bool,
+    /// The day this run stored the bank's own balance on, which the transactions' balances leave
+    /// as it is: a later run, with its own balance, may still close the day.
+    pub bank_balance_day: Option<Date>,
     /// How many pages the run may fetch, for banks that meter a consent so tightly that paging to
     /// the end spends the allowance the rest of the sync needs. `usize::MAX` pages to the end.
     pub page_budget: usize,
@@ -68,6 +72,7 @@ pub async fn sync(
         date_to,
         mut strategy,
         save_daily_balances,
+        bank_balance_day,
         page_budget,
     } = window;
     let bank_name = account.bank().first().await?.map(|bank| bank.name);
@@ -87,7 +92,7 @@ pub async fn sync(
     let mut pages = 0;
     let mut oldest_seen: Option<String> = None;
     let mut continuation_key;
-    let mut daily_balances: Vec<(String, i64)> = Vec::new();
+    let mut movements: Vec<Movement> = Vec::new();
 
     loop {
         continuation_key = Value::Null;
@@ -102,7 +107,7 @@ pub async fn sync(
                 for transaction in iterated(&page.transactions)? {
                     import.transaction(transaction).await?;
                     if save_daily_balances {
-                        track_daily_balance(transaction, &mut daily_balances, &import.account.currency_code)?;
+                        track_movement(transaction, &mut movements, &import.account.currency_code)?;
                     }
                 }
                 oldest_seen = oldest_date(oldest_seen.take(), &page.transactions)?;
@@ -128,6 +133,8 @@ pub async fn sync(
                     date_to = %date_to,
                     "EnableBanking rejected the transactions period; retrying with a narrower window"
                 );
+                // The narrower window lists those days again, from its first page.
+                movements.retain(|movement| movement.day < narrowed);
                 date_from = narrowed;
                 strategy = None;
             }
@@ -138,7 +145,7 @@ pub async fn sync(
     let created = import.created;
     let account = import.account;
     if save_daily_balances {
-        save_balances(account, daily_balances).await?;
+        save_balances(account, closing_balance::closing_balances(&movements), bank_balance_day).await?;
     }
     record_pagination_frontier(account, !continuation_key.is_null(), oldest_seen, date_to, created).await?;
 
@@ -377,32 +384,41 @@ fn continuation_argument(key: &Value) -> laravel::Result<Option<String>> {
     }
 }
 
-/// Keeps the balance after the day's last transaction as that day's, in the account's currency.
-fn track_daily_balance(transaction: &Value, balances: &mut Vec<(String, i64)>, currency: &str) -> laravel::Result<()> {
+/// Keeps a transaction the bank reports the balance after, with its signed amount, both in the
+/// account's currency, which the bank's balances are in.
+fn track_movement(transaction: &Value, movements: &mut Vec<Movement>, currency: &str) -> laravel::Result<()> {
     let after = &transaction["balance_after_transaction"];
     if !php_value::bool(after) || after["amount"].is_null() {
         return Ok(());
     }
-    let date = booking_date(transaction)?;
-    let amount = money::to_minor(php_value::float(&after["amount"]), currency);
-
-    match balances.iter_mut().find(|(day, _)| *day == date) {
-        Some(day) => day.1 = amount,
-        None => balances.push((date, amount)),
-    }
+    movements.push(Movement {
+        day: booking_date(transaction)?,
+        amount: amount(transaction, currency),
+        balance_after: money::to_minor(php_value::float(&after["amount"]), currency),
+    });
 
     Ok(())
 }
 
-async fn save_balances(account: &Account, balances: Vec<(String, i64)>) -> laravel::Result<()> {
+/// Stores each day's closing balance as the bank's word on it (`derived` false), so the backwards
+/// walk never rewrites it, except on the day this run stored the bank's own balance on.
+async fn save_balances(
+    account: &Account,
+    balances: Vec<(String, i64)>,
+    bank_balance_day: Option<Date>,
+) -> laravel::Result<()> {
     for (date, balance) in balances {
         let date = day(&date)?;
+        if Some(date) == bank_balance_day {
+            continue;
+        }
         AccountBalance::update_or_create(
             AccountBalance::account_id.eq(account.id) & AccountBalance::balance_date.eq(date),
             create!(AccountBalance {
                 account_id: account.id,
                 balance_date: date,
                 balance: balance,
+                derived: false,
                 ..
             }),
         )

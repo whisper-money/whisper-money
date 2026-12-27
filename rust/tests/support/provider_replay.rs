@@ -216,3 +216,45 @@ pub fn jwt_of(request: &http::Request, public_key: &Value) -> Value {
         "verified": verified,
     })
 }
+
+/// Whether the daily balances the Enable Banking replies of a step lead to part from PHP's on
+/// purpose. PHP kept the balance after the last transaction it saw on each day, which is wrong for
+/// banks that list newest first; let the transactions overwrite the balance the bank itself gave in
+/// the same run; and left a row the backwards walk had derived marked derived when it overwrote it.
+/// Rust keeps the day's closing balance (or none, when the transactions don't settle it), leaves the
+/// bank's balance of the run alone, and marks what it stores as the bank's word. So a step differs
+/// when a day has more than one transaction with a balance, or a day with one is also the day of a
+/// balance the bank gave, or `derived_days`, the days that held a derived balance before the step.
+pub fn closes_days_unlike_php(answers: &Value, derived_days: &[Value]) -> bool {
+    let today = laravel::now().date().to_string();
+    let day_of = |date: Option<&Value>| match date.and_then(Value::as_str) {
+        Some(date) => date.chars().take(10).collect::<String>(),
+        None => today.clone(),
+    };
+    let mut movements: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut stated: Vec<String> = derived_days.iter().map(|day| day_of(Some(day))).collect();
+    for reply in answers.as_array().into_iter().flatten() {
+        let listed = |key: &str| -> Vec<Value> {
+            match &reply["json"][key] {
+                Value::Array(items) => items.clone(),
+                Value::Object(items) => items.values().cloned().collect(),
+                _ => Vec::new(),
+            }
+        };
+        for transaction in listed("transactions") {
+            let after = &transaction["balance_after_transaction"];
+            if after.as_object().is_some_and(|after| !after.is_empty()) && !after["amount"].is_null() {
+                let date = ["booking_date", "transaction_date", "value_date"]
+                    .into_iter()
+                    .map(|key| &transaction[key])
+                    .find(|date| !date.is_null());
+                *movements.entry(day_of(date)).or_default() += 1;
+            }
+        }
+        for balance in listed("balances") {
+            stated.push(day_of(balance.get("reference_date").filter(|date| !date.is_null())));
+        }
+    }
+
+    movements.iter().any(|(day, count)| *count > 1 || stated.contains(day))
+}

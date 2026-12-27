@@ -68,6 +68,7 @@ fn window<'a>(from: &str, to: &'a str) -> SyncWindow<'a> {
         date_to: to,
         strategy: None,
         save_daily_balances: true,
+        bank_balance_day: None,
         page_budget: usize::MAX,
     }
 }
@@ -246,34 +247,118 @@ async fn sync_stores_the_counterparties_and_names_a_transaction_after_its_credit
     Ok(())
 }
 
+/// A booked transaction the bank reports `balance` after.
+fn with_balance(id: &str, amount: &str, indicator: &str, date: &str, balance: &str) -> Value {
+    let mut transaction = booked(id, amount, indicator, date, id);
+    transaction["balance_after_transaction"] = json!({ "amount": balance, "currency": "EUR" });
+    transaction
+}
+
+async fn balances_of(account: &Account) -> laravel::Result<Vec<(String, i64, bool)>> {
+    Ok(AccountBalance::query()
+        .filter(AccountBalance::account_id.eq(account.id))
+        .order_by(AccountBalance::balance_date.asc())
+        .get()
+        .await?
+        .into_iter()
+        .map(|balance| (balance.balance_date.to_string(), balance.balance, balance.derived))
+        .collect())
+}
+
+/// Two days of an account at 1000.00: the 15th spends 50 and 30, the 20th is paid 1000 and spends 5.
+fn two_days_oldest_first() -> Vec<Value> {
+    vec![
+        with_balance("txn-001", "50.00", "DBIT", "2025-01-15", "950.00"),
+        with_balance("txn-002", "30.00", "DBIT", "2025-01-15", "920.00"),
+        with_balance("txn-003", "1000.00", "CRDT", "2025-01-20", "1920.00"),
+        with_balance("txn-004", "5.00", "DBIT", "2025-01-20", "1915.00"),
+        booked("txn-005", "5.00", "DBIT", "2025-01-21", "No balance"),
+    ]
+}
+
+const TWO_CLOSINGS: [(&str, i64, bool); 2] = [("2025-01-15", 92_000, false), ("2025-01-20", 191_500, false)];
+
+fn owned(expected: &[(&str, i64, bool)]) -> Vec<(String, i64, bool)> {
+    expected
+        .iter()
+        .map(|(day, balance, derived)| ((*day).to_owned(), *balance, *derived))
+        .collect()
+}
+
 #[laravel::test]
-async fn sync_keeps_the_balance_after_each_days_last_transaction(_app: Application) -> laravel::Result<()> {
+async fn sync_keeps_the_balance_each_day_closed_on_when_the_bank_lists_oldest_first(
+    _app: Application,
+) -> laravel::Result<()> {
     let mut account = account().await?;
-    // A day the balance walk had filled in: the bank's figure replaces it, the flag stays.
+    // A day the balance walk had filled in: the bank's figure replaces it, and is the bank's word.
     create!(AccountBalance::factory().derived() {
         account_id: account.id,
-        balance_date: "2025-01-20".parse::<laravel::time::civil::Date>().expect("a date"),
+        balance_date: "2025-01-20".parse::<Date>().expect("a date"),
         balance: 1,
     })
     .await?;
-    let with_balance = |mut transaction: Value, balance: &str| {
-        transaction["balance_after_transaction"] = json!({ "amount": balance, "currency": "EUR" });
-        transaction
-    };
+    let _fake = http::fake().with(TRANSACTIONS, page(json!(two_days_oldest_first()), None));
+
+    sync(&mut account, "2025-01-01", "2025-01-31").await?;
+
+    assert_eq!(balances_of(&account).await?, owned(&TWO_CLOSINGS));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn sync_keeps_the_balance_each_day_closed_on_when_the_bank_lists_newest_first(
+    _app: Application,
+) -> laravel::Result<()> {
+    let mut account = account().await?;
+    let mut newest_first = two_days_oldest_first();
+    newest_first.reverse();
+    let _fake = http::fake().with(TRANSACTIONS, page(json!(newest_first), None));
+
+    sync(&mut account, "2025-01-01", "2025-01-31").await?;
+
+    assert_eq!(balances_of(&account).await?, owned(&TWO_CLOSINGS));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn sync_keeps_the_balance_each_day_closed_on_when_a_day_spans_two_pages(
+    _app: Application,
+) -> laravel::Result<()> {
+    let mut account = account().await?;
+    let mut newest_first = two_days_oldest_first();
+    newest_first.reverse();
+    let second_page = newest_first.split_off(2);
+    let _fake = http::fake().with(
+        TRANSACTIONS,
+        http::sequence()
+            .push(page(json!(newest_first), Some("next")))
+            .push(page(json!(second_page), None)),
+    );
+
+    sync(&mut account, "2025-01-01", "2025-01-31").await?;
+
+    assert_eq!(balances_of(&account).await?, owned(&TWO_CLOSINGS));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn sync_closes_a_day_whose_movements_cancel_out_by_the_order_the_other_days_show(
+    _app: Application,
+) -> laravel::Result<()> {
+    let mut account = account().await?;
+    // Newest first. The 16th is refunded what it was charged: listed alone it could close on
+    // either balance.
     let _fake = http::fake().with(
         TRANSACTIONS,
         page(
             json!([
-                with_balance(
-                    booked("txn-001", "50.00", "DBIT", "2025-01-15", "Morning purchase"),
-                    "950.00"
-                ),
-                with_balance(
-                    booked("txn-002", "30.00", "DBIT", "2025-01-15", "Evening purchase"),
-                    "920.00"
-                ),
-                with_balance(booked("txn-003", "1000.00", "CRDT", "2025-01-20", "Salary"), "1920.00"),
-                booked("txn-004", "5.00", "DBIT", "2025-01-21", "No balance"),
+                with_balance("txn-004", "10.00", "CRDT", "2025-01-16", "920.00"),
+                with_balance("txn-003", "10.00", "DBIT", "2025-01-16", "910.00"),
+                with_balance("txn-002", "30.00", "DBIT", "2025-01-15", "920.00"),
+                with_balance("txn-001", "50.00", "DBIT", "2025-01-15", "950.00"),
             ]),
             None,
         ),
@@ -281,20 +366,34 @@ async fn sync_keeps_the_balance_after_each_days_last_transaction(_app: Applicati
 
     sync(&mut account, "2025-01-01", "2025-01-31").await?;
 
-    let balances: Vec<(String, i64, bool)> = AccountBalance::query()
-        .filter(AccountBalance::account_id.eq(account.id))
-        .order_by(AccountBalance::balance_date.asc())
-        .get()
-        .await?
-        .into_iter()
-        .map(|balance| (balance.balance_date.to_string(), balance.balance, balance.derived))
-        .collect();
     assert_eq!(
-        balances,
-        [
-            ("2025-01-15".to_owned(), 92_000, false),
-            ("2025-01-20".to_owned(), 192_000, true)
-        ]
+        balances_of(&account).await?,
+        owned(&[("2025-01-15", 92_000, false), ("2025-01-16", 92_000, false)])
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn sync_leaves_alone_the_day_this_run_stored_the_banks_own_balance_on(_app: Application) -> laravel::Result<()> {
+    let mut account = account().await?;
+    create!(AccountBalance::factory() {
+        account_id: account.id,
+        balance_date: "2025-01-20".parse::<Date>().expect("a date"),
+        balance: 192_000,
+    })
+    .await?;
+    let _fake = http::fake().with(TRANSACTIONS, page(json!(two_days_oldest_first()), None));
+    let window = SyncWindow {
+        bank_balance_day: Some("2025-01-20".parse::<Date>().expect("a date")),
+        ..window("2025-01-01", "2025-01-31")
+    };
+
+    transaction_sync::sync(&provider(), &mut account, window).await?;
+
+    assert_eq!(
+        balances_of(&account).await?,
+        owned(&[("2025-01-15", 92_000, false), ("2025-01-20", 192_000, false)])
     );
 
     Ok(())

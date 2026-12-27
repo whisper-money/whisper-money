@@ -14,7 +14,9 @@
 use crate::support;
 use std::collections::HashMap;
 
-use crate::support::provider_replay::{compared, jwt_of, reply, replying, rows, signed, unsigned_url, without_nonce};
+use crate::support::provider_replay::{
+    closes_days_unlike_php, compared, jwt_of, reply, replying, rows, signed, unsigned_url, without_nonce,
+};
 use crate::support::replay;
 use app::enums::BankingSyncTrigger;
 use app::jobs::banking::{
@@ -89,6 +91,8 @@ struct Tally {
     sync_logs: usize,
     mails: usize,
     digests: usize,
+    /// Runs whose daily balances weren't compared: see [`closes_days_unlike_php`].
+    balances_left_out: usize,
     mismatches: Vec<String>,
 }
 
@@ -255,6 +259,8 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
         }
         let connection_id: Uuid = scenario["connection"].as_str().expect("a connection").parse()?;
         let user_id: Uuid = scenario["user"].as_str().expect("a user").parse()?;
+        // Once a run stored the balances PHP's bug got wrong, later runs build on them.
+        let mut balances_part = false;
 
         for (step_number, step) in scenario["steps"].as_array().expect("steps").iter().enumerate() {
             tally.runs += 1;
@@ -265,6 +271,13 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
             if !fixture["rates"].is_null() {
                 fake = fake.with("*currency-api*", fixture["rates"].clone());
             }
+            let derived = rows(format!(
+                "SELECT CAST(COALESCE(JSON_ARRAYAGG(balance_date), JSON_ARRAY()) AS CHAR) FROM account_balances \
+                 WHERE derived = 1 AND account_id IN \
+                 (SELECT id FROM accounts WHERE banking_connection_id = '{connection_id}')"
+            ))
+            .await?;
+            balances_part |= closes_days_unlike_php(&step["answers"], &derived);
             let fake = answering(fake, &step["answers"]);
             let connection = BankingConnection::query()
                 .filter(BankingConnection::id.eq(connection_id))
@@ -407,6 +420,15 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
             let mut expected = step["effects"].clone();
             without_death_details(&mut effects);
             without_death_details(&mut expected);
+            if balances_part {
+                tally.balances_left_out += 1;
+                for account in [&mut effects, &mut expected]
+                    .into_iter()
+                    .flat_map(|effects| effects["accounts"].as_array_mut().into_iter().flatten())
+                {
+                    account["balances"] = Value::Null;
+                }
+            }
             compared(&format!("{label} effects"), &effects, &expected, &mut tally.mismatches);
 
             if step_number + 1 == scenario["steps"].as_array().map_or(0, Vec::len) {
@@ -495,7 +517,7 @@ async fn assert_matches_php(app: &Application, fixture: &str) -> laravel::Result
     );
     eprintln!(
         "{} connections, {} runs, outcomes {:?}, final statuses {:?}, {} provider requests, {} sync logs, \
-         {} mails, {} daily digests: 0 mismatches",
+         {} mails, {} daily digests, balances left out of {} runs: 0 mismatches",
         tally.connections,
         tally.runs,
         tally.outcomes,
@@ -503,7 +525,8 @@ async fn assert_matches_php(app: &Application, fixture: &str) -> laravel::Result
         tally.provider_requests,
         tally.sync_logs,
         tally.mails,
-        tally.digests
+        tally.digests,
+        tally.balances_left_out
     );
 
     Ok(())

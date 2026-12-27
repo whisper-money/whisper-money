@@ -7,6 +7,7 @@ pub mod balance_sync;
 pub mod bank_logo;
 pub mod binance;
 pub mod bitpanda;
+pub mod closing_balance;
 pub mod coinbase;
 pub mod enable_banking;
 pub mod enable_banking_syncer;
