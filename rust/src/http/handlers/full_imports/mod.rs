@@ -124,7 +124,7 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, request: Reques
 /// click, a retried request, two tabs) must not both queue a job, or the new accounts would be
 /// written twice: the draft is claimed with a conditional update, under the user's row lock.
 // @parity route:POST /api/full-imports/{import}/start
-pub async fn start(Authenticated(user): Authenticated<User>, import: Import) -> laravel::Result<Response> {
+pub async fn start(Authenticated(user): Authenticated<User>, mut import: Import) -> laravel::Result<Response> {
     authorize_draft(&user, &import).await?;
 
     for kind in ImportChunkKind::ALL {
@@ -137,30 +137,51 @@ pub async fn start(Authenticated(user): Authenticated<User>, import: Import) -> 
         }
     }
 
-    let import_id = import.id;
     let claimed = while_holding_user(user.id, async || {
         if let Some(refusal) = refusal_for(user.id).await? {
             return Ok(Err(refusal));
         }
-        let updated = Import::query()
-            .filter(Import::id.eq(import_id) & Import::status.eq(ImportStatus::Draft))
-            .update()
-            .status(ImportStatus::Queued)
+        let claimed = import
+            .transition([ImportStatus::Draft], ImportStatus::Queued, |update| update)
             .await?;
 
-        Ok(if updated == 1 { Ok(()) } else { Err(already_running()) })
+        Ok(if claimed { Ok(()) } else { Err(already_running()) })
     })
     .await?;
     if let Err(refusal) = claimed {
         return Ok(refusal);
     }
 
-    let mut import = import.fresh().await?.ok_or_else(|| laravel::abort(404))?;
-    import.record_stage(ImportStage::Queued).await?;
-    ProcessFullImportJob { import: import.clone() }.dispatch().await?;
+    if let Err(error) = queue(&mut import).await {
+        // Claimed but never queued, the import would block every later one: it goes back to a draft,
+        // its staged rows kept, and the user can start it again.
+        tracing::error!(import_id = %import.id, %error, "The full import could not be queued");
+        if import
+            .transition([ImportStatus::Queued], ImportStatus::Draft, |update| update)
+            .await?
+        {
+            import.record_stage(ImportStage::Upload).await?;
+
+            return Ok((
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({ "message": translate("The import could not be sent. Try again.") })),
+            )
+                .into_response());
+        }
+        // The job got to it all the same: sending it again would import everything twice, so the
+        // answer is where the import is.
+    }
     let import = import.fresh().await?.unwrap_or(import);
 
     Ok(Json(presenter::status(&import)).into_response())
+}
+
+async fn queue(import: &mut Import) -> laravel::Result<()> {
+    import.record_stage(ImportStage::Queued).await?;
+
+    ProcessFullImportJob { import: import.clone() }.dispatch().await?;
+
+    Ok(())
 }
 
 // @parity route:GET /api/full-imports/{import}

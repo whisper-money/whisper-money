@@ -51,16 +51,12 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut import: Impor
 
     let previous_status = import.status;
     let claimed = import.is_undoable()
-        && Import::query()
-            .filter(Import::id.eq(import.id) & Import::undone_at.is_null() & Import::status.eq(previous_status))
-            .update()
-            .status(ImportStatus::Undoing)
-            .await?
-            == 1;
+        && import
+            .transition([previous_status], ImportStatus::Undoing, |update| update)
+            .await?;
     if !claimed {
         return Ok(back_with_error("This import cannot be undone."));
     }
-    import.status = ImportStatus::Undoing;
 
     import
         .record_stats(json!({ "undo": {
@@ -74,10 +70,8 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut import: Impor
         // Claimed but never queued, the import would stay "undoing" for good: it goes back to how
         // it was, and the user can try again.
         tracing::error!(import_id = %import.id, %error, "The full import undo could not be queued");
-        Import::query()
-            .filter(Import::id.eq(import.id) & Import::status.eq(ImportStatus::Undoing))
-            .update()
-            .status(previous_status)
+        import
+            .transition([ImportStatus::Undoing], previous_status, |update| update)
             .await?;
 
         return Ok(back_with_error("The undo could not be started. Try again."));

@@ -45,7 +45,12 @@ pub async fn undo(import: &mut Import) -> laravel::Result<()> {
     // To the second, as PHP writes it: MySQL would round the fraction instead.
     let now = Timestamp::from_second(laravel::now().timestamp().as_second())?;
     let status = previous_status(import);
-    import.update().status(status).undone_at(Some(now)).await?;
+    let undone = import
+        .transition([ImportStatus::Undoing], status, |update| update.undone_at(Some(now)))
+        .await?;
+    if !undone {
+        return Ok(());
+    }
 
     super::log!(
         info,
@@ -67,7 +72,12 @@ pub async fn undo(import: &mut Import) -> laravel::Result<()> {
 /// it broke off stays with it for whoever investigates; the client only learns that it did.
 pub async fn give_back(import: &mut Import, reason: String) -> laravel::Result<()> {
     let status = previous_status(import);
-    import.update().status(status).await?;
+    if !import
+        .transition([ImportStatus::Undoing], status, |update| update)
+        .await?
+    {
+        return Ok(());
+    }
     import
         .record_stats(json!({ "undo": { "failed": true, "error": reason } }))
         .await

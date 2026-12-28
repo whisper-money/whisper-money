@@ -64,8 +64,8 @@ pub async fn run(import: &mut Import, transaction_seconds: i64, attempt: u32) ->
         return Ok(true);
     }
 
-    if import.plan_at("resolved").is_none() {
-        prepare(import, attempt).await?;
+    if import.plan_at("resolved").is_none() && !prepare(import, attempt).await? {
+        return Ok(true);
     }
 
     let account_map = accounts::AccountMap::from_value(import.plan_at("resolved.accounts")).await?;
@@ -92,26 +92,28 @@ pub async fn run(import: &mut Import, transaction_seconds: i64, attempt: u32) ->
     import.record_stage(ImportStage::Ai).await?;
     let ai_status = decide_ai(import).await?;
 
-    finish(import, ImportStatus::Completed, None).await?;
+    let closed = finish(import, ImportStatus::Completed, None).await?;
     // Only once the import is closed, so the pass never starts on an import still running.
-    if ai_status == ImportAiStatus::Queued {
+    if closed && ai_status == ImportAiStatus::Queued {
         CategorizeImportedTransactionsJob::dispatch_for(import.clone()).await?;
     }
 
     Ok(true)
 }
 
-/// Closes the import, one way or the other. The staged rows and the plan held the user's file in
-/// the meantime and aren't kept past this.
-pub async fn finish(import: &mut Import, status: ImportStatus, error: Option<String>) -> laravel::Result<()> {
+/// Closes a running import, one way or the other. The staged rows and the plan held the user's file
+/// in the meantime and aren't kept past this. `false`, with nothing touched, when it no longer was
+/// running.
+pub async fn finish(import: &mut Import, status: ImportStatus, error: Option<String>) -> laravel::Result<bool> {
     let finished_at = Timestamp::from_second(laravel::now().timestamp().as_second())?;
-    import
-        .update()
-        .status(status)
-        .finished_at(Some(finished_at))
-        .plan(None::<Value>)
-        .error(error)
+    let closed = import
+        .transition(ImportStatus::RUNNING, status, |update| {
+            update.finished_at(Some(finished_at)).plan(None::<Value>).error(error)
+        })
         .await?;
+    if !closed {
+        return Ok(false);
+    }
     import.record_stage(ImportStage::Done).await?;
     import.chunks().delete().await?;
 
@@ -134,18 +136,22 @@ pub async fn finish(import: &mut Import, status: ImportStatus, error: Option<Str
         "Full import finished"
     );
 
-    Ok(())
+    Ok(true)
 }
 
 /// Everything before the movements, done once: the wipe, the accounts and the categories. What
-/// they resolved to is stored on the plan, for this run and any that follow.
-async fn prepare(import: &mut Import, attempt: u32) -> laravel::Result<()> {
+/// they resolved to is stored on the plan, for this run and any that follow. `false`, with nothing
+/// written, when the import no longer was queued.
+async fn prepare(import: &mut Import, attempt: u32) -> laravel::Result<bool> {
     let started_at = Timestamp::from_second(laravel::now().timestamp().as_second())?;
-    import
-        .update()
-        .status(ImportStatus::Processing)
-        .started_at(Some(started_at))
+    let started = import
+        .transition([ImportStatus::Queued], ImportStatus::Processing, |update| {
+            update.started_at(Some(started_at))
+        })
         .await?;
+    if !started {
+        return Ok(false);
+    }
     let plan = import.plan.clone().unwrap_or_else(|| json!({}));
     let entries = |section: &str| plan[section].as_array().cloned().unwrap_or_default();
     let count = |section: &str, action: &str| {
@@ -184,7 +190,7 @@ async fn prepare(import: &mut Import, attempt: u32) -> laravel::Result<()> {
     plan["resolved"] = json!({ "accounts": account_map.to_value(), "categories": category_ids });
     import.update().plan(Some(plan)).await?;
 
-    Ok(())
+    Ok(true)
 }
 
 /// `ImportAiScheduler::decide`: what happens to the movements left uncategorized, recorded on the
