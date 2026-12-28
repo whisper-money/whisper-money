@@ -186,8 +186,8 @@ export function compareNewestFirst(
 
 /**
  * Asks the server for the page's props again, the rows among them, keeping
- * the page's state and scroll. Not a full page load: see "A dialog's action
- * never reloads the page" in `.ai/rules/transactions-table.md`.
+ * the page's state and scroll. Not a full page load: a dialog that is closing
+ * takes its history entry back, which aborts it (lib/navigation-guard.test.ts).
  */
 function reloadPageProps(): void {
     router.reload();
