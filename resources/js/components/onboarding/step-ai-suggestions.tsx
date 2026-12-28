@@ -1,8 +1,13 @@
 import {
-    AiSuggestion,
     AiSuggestionCard,
     SuggestionDraft,
 } from '@/components/onboarding/ai-suggestion-card';
+import {
+    aiSuggestionsPhase,
+    isRunning,
+    type AcceptSummary,
+    type SuggestionState,
+} from '@/components/onboarding/ai-suggestions-phase';
 import { StepButton } from '@/components/onboarding/step-button';
 import { StepGate } from '@/components/onboarding/step-gate';
 import {
@@ -17,6 +22,7 @@ import {
     StepScreen,
 } from '@/components/onboarding/step-screen';
 import { Spinner } from '@/components/ui/spinner';
+import { usePollJobStatus } from '@/hooks/use-poll-job-status';
 import { captureEvent } from '@/lib/posthog';
 import { isRecoveringFromExpiredSession } from '@/lib/session-expiry-recovery';
 import { store as storeConsent } from '@/routes/ai/consent';
@@ -40,33 +46,10 @@ import { toast } from 'sonner';
 // this guarantees the spinner resolves even if the worker dies before it can.
 // A little beyond the couple of minutes the screen promises.
 const MAX_POLL_MS = 3 * 60_000;
-
-interface SuggestionState {
-    available: boolean;
-    consented: boolean;
-    /** Whether we are asking for consent or asking for it again. */
-    previously_consented: boolean;
-    requires_upgrade: boolean;
-    eligible: boolean;
-    /** Real movements: the onboarding estimates are left out. */
-    transaction_count: number;
-    /** The onboarding estimates, already sorted and of no use to the AI. */
-    estimate_count: number;
-    min_transactions: number;
-    auto_select_confidence: number;
-    throttled: boolean;
-    throttled_until: string | null;
-    run: {
-        id: string;
-        status: string;
-        merchants_considered: number;
-        suggestions_count: number;
-    } | null;
-    suggestions: AiSuggestion[];
-}
+const POLL_INTERVAL_MS = 3000;
 
 interface AcceptResponse {
-    summary: { rules_created: number; transactions_categorized: number };
+    summary: AcceptSummary;
     applied_to_existing: boolean;
 }
 
@@ -100,11 +83,8 @@ export function StepAiSuggestions({
     const [busy, setBusy] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [timedOut, setTimedOut] = useState(false);
-    const [summary, setSummary] = useState<AcceptResponse['summary'] | null>(
-        null,
-    );
-    const pollRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-    const deadlineRef = useRef(0);
+    const [summary, setSummary] = useState<AcceptSummary | null>(null);
+    const { start: startPoll } = usePollJobStatus();
     const onCompleteRef = useRef(onComplete);
     onCompleteRef.current = onComplete;
 
@@ -148,18 +128,16 @@ export function StepAiSuggestions({
         });
     }, []);
 
-    const isRunning = (data: SuggestionState | null): boolean =>
-        data?.run?.status === 'pending' || data?.run?.status === 'processing';
+    const startPolling = useCallback(() => {
+        setTimedOut(false);
+        const deadline = Date.now() + MAX_POLL_MS;
 
-    // Named so the timeout can reschedule it without reading `poll` before
-    // it is declared.
-    const poll = useCallback(
-        async function pollOnce() {
+        startPoll(async () => {
             try {
                 const { data } = await axios.get<SuggestionState>(show().url);
                 applyState(data);
                 if (!isRunning(data)) {
-                    return;
+                    return 'stop';
                 }
             } catch {
                 // Transient failure (network blip, expired session, 5xx). Keep
@@ -169,20 +147,14 @@ export function StepAiSuggestions({
             // terminal status in time (e.g. the worker was killed before it could
             // mark the run failed), surface the failed state so the user can retry
             // or skip.
-            if (Date.now() >= deadlineRef.current) {
+            if (Date.now() >= deadline) {
                 setTimedOut(true);
-                return;
+                return 'stop';
             }
-            pollRef.current = setTimeout(pollOnce, 3000);
-        },
-        [applyState],
-    );
 
-    const startPolling = useCallback(() => {
-        setTimedOut(false);
-        deadlineRef.current = Date.now() + MAX_POLL_MS;
-        poll();
-    }, [poll]);
+            return 'continue';
+        }, POLL_INTERVAL_MS);
+    }, [applyState, startPoll]);
 
     const startGenerate = useCallback(async () => {
         setBusy(true);
@@ -254,7 +226,6 @@ export function StepAiSuggestions({
 
         return () => {
             cancelled = true;
-            clearTimeout(pollRef.current);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -371,350 +342,348 @@ export function StepAiSuggestions({
         }
     };
 
-    // --- Render states -----------------------------------------------------
+    const phase = aiSuggestionsPhase({
+        state,
+        summary,
+        busy,
+        timedOut,
+        needsPlan,
+        asksToPayOnlyWithData,
+    });
 
-    if (summary) {
-        return (
-            <StepScreen
-                align="center"
-                title={__('Your rules are live')}
-                description={__(
-                    'We created :rules and filed :movements with them. From here they run on their own, on everything that arrives.',
-                    {
-                        rules:
-                            summary.rules_created === 1
-                                ? __('1 rule')
-                                : __(':count rules', {
-                                      count: summary.rules_created,
-                                  }),
-                        movements:
-                            summary.transactions_categorized === 1
-                                ? __('1 transaction')
-                                : __(':count transactions', {
-                                      count: summary.transactions_categorized,
-                                  }),
-                    },
-                )}
-                footer={
-                    <StepButton text={__('Continue')} onClick={leaveStep} />
-                }
-            />
-        );
-    }
+    switch (phase.kind) {
+        case 'applied':
+            return (
+                <StepScreen
+                    align="center"
+                    title={__('Your rules are live')}
+                    description={__(
+                        'We created :rules and filed :movements with them. From here they run on their own, on everything that arrives.',
+                        {
+                            rules:
+                                phase.summary.rules_created === 1
+                                    ? __('1 rule')
+                                    : __(':count rules', {
+                                          count: phase.summary.rules_created,
+                                      }),
+                            movements:
+                                phase.summary.transactions_categorized === 1
+                                    ? __('1 transaction')
+                                    : __(':count transactions', {
+                                          count: phase.summary
+                                              .transactions_categorized,
+                                      }),
+                        },
+                    )}
+                    footer={
+                        <StepButton text={__('Continue')} onClick={leaveStep} />
+                    }
+                />
+            );
 
-    if (!timedOut && (!state || busy || isRunning(state))) {
-        return (
-            <StepScreen
-                align="center"
-                title={__('Reading your merchants')}
-                description={
-                    state
-                        ? __(
-                              ':count transactions, grouped by who you paid. This is the part that saves you an afternoon.',
-                              { count: state.transaction_count },
-                          )
-                        : __(
-                              'Your transactions, grouped by who you paid. This is the part that saves you an afternoon.',
-                          )
-                }
-            >
-                <div className="flex flex-col gap-7">
+        case 'generating':
+            return (
+                <StepScreen
+                    align="center"
+                    title={__('Reading your merchants')}
+                    description={
+                        phase.state
+                            ? __(
+                                  ':count transactions, grouped by who you paid. This is the part that saves you an afternoon.',
+                                  { count: phase.state.transaction_count },
+                              )
+                            : __(
+                                  'Your transactions, grouped by who you paid. This is the part that saves you an afternoon.',
+                              )
+                    }
+                >
+                    <div className="flex flex-col gap-7">
+                        <StepList>
+                            <RunCounter
+                                label={__('Merchants found')}
+                                value={
+                                    phase.state?.run?.merchants_considered ?? 0
+                                }
+                            />
+                            <RunCounter
+                                label={__('Rules drafted')}
+                                value={phase.state?.run?.suggestions_count ?? 0}
+                            />
+                        </StepList>
+
+                        <p
+                            className="flex items-center justify-center gap-2.5 text-center text-[13px] text-pretty text-muted-foreground"
+                            aria-live="polite"
+                        >
+                            <Spinner className="size-3.5 shrink-0" />
+                            {__(
+                                'Up to a couple of minutes. You can leave this screen — it keeps going without you.',
+                            )}
+                        </p>
+                    </div>
+                </StepScreen>
+            );
+
+        case 'blank':
+            return null;
+
+        case 'gate':
+            return (
+                <StepGate
+                    kind="ai"
+                    transactionCount={phase.state.transaction_count}
+                    onDecline={leaveStep}
+                />
+            );
+
+        case 'not_enough':
+            return (
+                <NotEnoughToLearnFrom
+                    state={phase.state}
+                    canConnectBank={canConnectBank}
+                    onAddAccount={onAddAccount}
+                    onContinue={leaveStep}
+                />
+            );
+
+        case 'consent':
+            return (
+                <StepScreen
+                    title={
+                        phase.state.previously_consented
+                            ? __('Turn AI sorting back on?')
+                            : __('Let AI draft your rules?')
+                    }
+                    description={
+                        phase.state.previously_consented
+                            ? __(
+                                  'You switched this off, or we changed what we send and need you to look again. Here is exactly what it is.',
+                              )
+                            : __(
+                                  'We send one line at a time to our AI provider so it can draft your rules. Here is exactly what that means.',
+                              )
+                    }
+                    footer={
+                        <>
+                            <StepButton
+                                text={__('Turn it on')}
+                                icon={Sparkles}
+                                onClick={acceptConsent}
+                                loading={busy}
+                            />
+                            <StepButton
+                                text={__('Leave it off')}
+                                variant="ghost"
+                                onClick={declineConsent}
+                            />
+                        </>
+                    }
+                >
                     <StepList>
-                        <RunCounter
-                            label={__('Merchants found')}
-                            value={state?.run?.merchants_considered ?? 0}
+                        <StepRow
+                            icon={Check}
+                            title={__('One line at a time, never the picture')}
+                            description={__(
+                                'The description and the amount — “MERCADONA 4412, €62.40”. Never your balance, your name or your account number.',
+                            )}
                         />
-                        <RunCounter
-                            label={__('Rules drafted')}
-                            value={state?.run?.suggestions_count ?? 0}
+                        <StepRow
+                            icon={Check}
+                            title={__('Every rule is yours to reject')}
+                            description={__(
+                                'Nothing is applied that you haven’t seen on the next screen.',
+                            )}
+                        />
+                        <StepRow
+                            icon={Check}
+                            title={__('Turn it off whenever')}
+                            description={__(
+                                'Settings, one switch. Your categories stay.',
+                            )}
                         />
                     </StepList>
 
-                    <p
-                        className="flex items-center justify-center gap-2.5 text-center text-[13px] text-pretty text-muted-foreground"
-                        aria-live="polite"
-                    >
-                        <Spinner className="size-3.5 shrink-0" />
+                    <StepCallout>
+                        <StepEmphasis
+                            sentence={__(
+                                'Without this you file :what by hand. With it you approve a handful of rules and the rest happens on its own.',
+                            )}
+                            word={__('each new transaction')}
+                        />
+                    </StepCallout>
+                </StepScreen>
+            );
+
+        case 'failed':
+            // A run that timed out may well finish the second time; one the
+            // provider refused (a 403 within a second) is not a matter of time.
+            return (
+                <StepScreen
+                    title={
+                        phase.timedOut
+                            ? __('That didn’t finish')
+                            : __('The AI couldn’t run')
+                    }
+                    description={
+                        phase.timedOut
+                            ? __(
+                                  'It ran too long and we stopped it. Your transactions are safe and untouched — nothing half-categorised.',
+                              )
+                            : __(
+                                  'Nothing was changed: your transactions are exactly as they were. Try again later, or sort them by hand.',
+                              )
+                    }
+                    footer={
+                        <>
+                            <StepButton
+                                text={__('Try again')}
+                                onClick={startGenerate}
+                                loading={busy}
+                            />
+                            {phase.timedOut && (
+                                <StepNote>
+                                    {__('Usually works on the second run')}
+                                </StepNote>
+                            )}
+                            <StepButton
+                                text={__('Skip for now')}
+                                variant="ghost"
+                                onClick={() => skipStep('generation_failed')}
+                            />
+                        </>
+                    }
+                >
+                    <StepList>
+                        <StepRow
+                            icon={Undo2}
+                            title={__('Or sort them yourself')}
+                            description={__(
+                                ':count transactions, at your own pace, whenever',
+                                { count: phase.state.transaction_count },
+                            )}
+                        />
+                    </StepList>
+
+                    <StepCallout>
                         {__(
-                            'Up to a couple of minutes. You can leave this screen — it keeps going without you.',
+                            'You are not stuck either way: any transaction can become a rule from the app itself, whenever you like.',
                         )}
-                    </p>
-                </div>
-            </StepScreen>
-        );
-    }
+                    </StepCallout>
+                </StepScreen>
+            );
 
-    // Unreachable in practice — timedOut only flips after state has loaded.
-    // The guard is here to restore non-null narrowing for the branches below.
-    if (!state) {
-        return null;
-    }
-
-    // Nothing below this is reachable without a plan: the run costs money per
-    // user, the consent screen is the plan's own disclosure, and the rules are
-    // what the plan buys. The gate is the step for this user.
-    if (needsPlan) {
-        if (asksToPayOnlyWithData && state.transaction_count === 0) {
-            return null;
-        }
-
-        return (
-            <StepGate
-                kind="ai"
-                transactionCount={state.transaction_count}
-                onDecline={leaveStep}
-            />
-        );
-    }
-
-    // Asking to send movements that are too few to read would be a promise
-    // with nothing behind it, so a user below the minimum goes straight here.
-    if (!state.eligible) {
-        return (
-            <NotEnoughToLearnFrom
-                state={state}
-                canConnectBank={canConnectBank}
-                onAddAccount={onAddAccount}
-                onContinue={leaveStep}
-            />
-        );
-    }
-
-    if (!state.consented) {
-        return (
-            <StepScreen
-                title={
-                    state.previously_consented
-                        ? __('Turn AI sorting back on?')
-                        : __('Let AI draft your rules?')
-                }
-                description={
-                    state.previously_consented
-                        ? __(
-                              'You switched this off, or we changed what we send and need you to look again. Here is exactly what it is.',
-                          )
-                        : __(
-                              'We send one line at a time to our AI provider so it can draft your rules. Here is exactly what that means.',
-                          )
-                }
-                footer={
-                    <>
-                        <StepButton
-                            text={__('Turn it on')}
+        case 'nothing_found':
+            return (
+                <StepScreen
+                    title={__('Nothing worth a rule')}
+                    description={__(
+                        'We read all :count and found no merchant that repeats often enough to be worth automating. That is unusual, and it is not a problem.',
+                        { count: phase.state.transaction_count },
+                    )}
+                    footer={
+                        <StepButton text={__('Continue')} onClick={leaveStep} />
+                    }
+                >
+                    <StepList>
+                        <StepRow
+                            icon={Check}
+                            title={__('Nothing was changed')}
+                            description={__(
+                                'Your transactions are exactly as they were',
+                            )}
+                        />
+                        <StepRow
                             icon={Sparkles}
-                            onClick={acceptConsent}
-                            loading={busy}
+                            title={__('You file a few by hand next')}
+                            description={__(
+                                'A handful of transactions, and any of them can become a rule',
+                            )}
                         />
-                        <StepButton
-                            text={__('Leave it off')}
-                            variant="ghost"
-                            onClick={declineConsent}
-                        />
-                    </>
-                }
-            >
-                <StepList>
-                    <StepRow
-                        icon={Check}
-                        title={__('One line at a time, never the picture')}
-                        description={__(
-                            'The description and the amount — “MERCADONA 4412, €62.40”. Never your balance, your name or your account number.',
-                        )}
-                    />
-                    <StepRow
-                        icon={Check}
-                        title={__('Every rule is yours to reject')}
-                        description={__(
-                            'Nothing is applied that you haven’t seen on the next screen.',
-                        )}
-                    />
-                    <StepRow
-                        icon={Check}
-                        title={__('Turn it off whenever')}
-                        description={__(
-                            'Settings, one switch. Your categories stay.',
-                        )}
-                    />
-                </StepList>
+                    </StepList>
 
-                <StepCallout>
-                    <StepEmphasis
-                        sentence={__(
-                            'Without this you file :what by hand. With it you approve a handful of rules and the rest happens on its own.',
-                        )}
-                        word={__('each new transaction')}
-                    />
-                </StepCallout>
-            </StepScreen>
-        );
-    }
-
-    if (timedOut || state.run?.status === 'failed') {
-        // A run that timed out may well finish the second time; one the
-        // provider refused (a 403 within a second) is not a matter of time.
-        return (
-            <StepScreen
-                title={
-                    timedOut
-                        ? __('That didn’t finish')
-                        : __('The AI couldn’t run')
-                }
-                description={
-                    timedOut
-                        ? __(
-                              'It ran too long and we stopped it. Your transactions are safe and untouched — nothing half-categorised.',
-                          )
-                        : __(
-                              'Nothing was changed: your transactions are exactly as they were. Try again later, or sort them by hand.',
-                          )
-                }
-                footer={
-                    <>
-                        <StepButton
-                            text={__('Try again')}
-                            onClick={startGenerate}
-                            loading={busy}
-                        />
-                        {timedOut && (
-                            <StepNote>
-                                {__('Usually works on the second run')}
-                            </StepNote>
-                        )}
-                        <StepButton
-                            text={__('Skip for now')}
-                            variant="ghost"
-                            onClick={() => skipStep('generation_failed')}
-                        />
-                    </>
-                }
-            >
-                <StepList>
-                    <StepRow
-                        icon={Undo2}
-                        title={__('Or sort them yourself')}
-                        description={__(
-                            ':count transactions, at your own pace, whenever',
-                            { count: state.transaction_count },
-                        )}
-                    />
-                </StepList>
-
-                <StepCallout>
-                    {__(
-                        'You are not stuck either way: any transaction can become a rule from the app itself, whenever you like.',
-                    )}
-                </StepCallout>
-            </StepScreen>
-        );
-    }
-
-    if (state.run?.status === 'empty' || state.suggestions.length === 0) {
-        return (
-            <StepScreen
-                title={__('Nothing worth a rule')}
-                description={__(
-                    'We read all :count and found no merchant that repeats often enough to be worth automating. That is unusual, and it is not a problem.',
-                    { count: state.transaction_count },
-                )}
-                footer={
-                    <StepButton text={__('Continue')} onClick={leaveStep} />
-                }
-            >
-                <StepList>
-                    <StepRow
-                        icon={Check}
-                        title={__('Nothing was changed')}
-                        description={__(
-                            'Your transactions are exactly as they were',
-                        )}
-                    />
-                    <StepRow
-                        icon={Sparkles}
-                        title={__('You file a few by hand next')}
-                        description={__(
-                            'A handful of transactions, and any of them can become a rule',
-                        )}
-                    />
-                </StepList>
-
-                <StepCallout>
-                    {__(
-                        'This usually means one-off purchases dominate your history — a house move, a trip, a year abroad. Next month will look different.',
-                    )}
-                </StepCallout>
-            </StepScreen>
-        );
-    }
-
-    const selectedCount = state.suggestions.filter(
-        (s) => drafts[s.id]?.include,
-    ).length;
-
-    return (
-        <StepScreen
-            width="xl"
-            title={
-                state.suggestions.length === 1
-                    ? __('1 rule, ready when you are')
-                    : __(':count rules, ready when you are', {
-                          count: state.suggestions.length,
-                      })
-            }
-            description={__(
-                'Each one files a merchant forever, backwards and forwards. Untick anything you’d rather decide case by case.',
-            )}
-            footer={
-                <>
-                    <StepButton
-                        text={applyLabel(selectedCount)}
-                        onClick={submit}
-                        loading={submitting}
-                        loadingText={__('Applying…')}
-                    />
-                    <StepNote>
+                    <StepCallout>
                         {__(
-                            'Any of them can be undone from the transaction itself.',
+                            'This usually means one-off purchases dominate your history — a house move, a trip, a year abroad. Next month will look different.',
                         )}
-                    </StepNote>
-                    <StepButton
-                        text={__('Skip for now')}
-                        variant="ghost"
-                        onClick={() => skipStep('suggestions_shown')}
-                    />
-                </>
-            }
-        >
-            <StepList>
-                {state.suggestions.map((suggestion) => (
-                    <AiSuggestionCard
-                        key={suggestion.id}
-                        suggestion={suggestion}
-                        draft={
-                            drafts[suggestion.id] ?? {
-                                include:
-                                    suggestion.confidence >=
-                                    state.auto_select_confidence,
-                                categoryId:
-                                    suggestion.proposed_category?.id ?? null,
-                                values: suggestion.values.map((value) => ({
-                                    field: value.match_field,
-                                    operator: value.match_operator,
-                                    token: value.match_token,
-                                })),
-                            }
-                        }
-                        categories={categories}
-                        onChange={(draft) =>
-                            setDrafts((prev) => ({
-                                ...prev,
-                                [suggestion.id]: draft,
-                            }))
-                        }
-                    />
-                ))}
-            </StepList>
-        </StepScreen>
-    );
+                    </StepCallout>
+                </StepScreen>
+            );
+
+        case 'review': {
+            const selectedCount = phase.state.suggestions.filter(
+                (s) => drafts[s.id]?.include,
+            ).length;
+
+            return (
+                <StepScreen
+                    width="xl"
+                    title={
+                        phase.state.suggestions.length === 1
+                            ? __('1 rule, ready when you are')
+                            : __(':count rules, ready when you are', {
+                                  count: phase.state.suggestions.length,
+                              })
+                    }
+                    description={__(
+                        'Each one files a merchant forever, backwards and forwards. Untick anything you’d rather decide case by case.',
+                    )}
+                    footer={
+                        <>
+                            <StepButton
+                                text={applyLabel(selectedCount)}
+                                onClick={submit}
+                                loading={submitting}
+                                loadingText={__('Applying…')}
+                            />
+                            <StepNote>
+                                {__(
+                                    'Any of them can be undone from the transaction itself.',
+                                )}
+                            </StepNote>
+                            <StepButton
+                                text={__('Skip for now')}
+                                variant="ghost"
+                                onClick={() => skipStep('suggestions_shown')}
+                            />
+                        </>
+                    }
+                >
+                    <StepList>
+                        {phase.state.suggestions.map((suggestion) => (
+                            <AiSuggestionCard
+                                key={suggestion.id}
+                                suggestion={suggestion}
+                                draft={
+                                    drafts[suggestion.id] ?? {
+                                        include:
+                                            suggestion.confidence >=
+                                            phase.state.auto_select_confidence,
+                                        categoryId:
+                                            suggestion.proposed_category?.id ??
+                                            null,
+                                        values: suggestion.values.map(
+                                            (value) => ({
+                                                field: value.match_field,
+                                                operator: value.match_operator,
+                                                token: value.match_token,
+                                            }),
+                                        ),
+                                    }
+                                }
+                                categories={categories}
+                                onChange={(draft) =>
+                                    setDrafts((prev) => ({
+                                        ...prev,
+                                        [suggestion.id]: draft,
+                                    }))
+                                }
+                            />
+                        ))}
+                    </StepList>
+                </StepScreen>
+            );
+        }
+    }
 }
 
 /** The action of the review screen, which is nothing at all when nothing is ticked. */
