@@ -257,7 +257,7 @@ fn http_build_query(query: &Map<String, Value>) -> String {
                     add(pairs, &format!("{key}[{name}]"), item);
                 }
             }
-            scalar => pairs.push(format!("{}={}", encode(key), encode(&php_string(scalar)))),
+            scalar => pairs.push(format!("{}={}", encode(key), encode(&query_text(scalar)))),
         }
     }
 
@@ -270,7 +270,7 @@ fn http_build_query(query: &Map<String, Value>) -> String {
 }
 
 /// A scalar as PHP's `(string)` writes it.
-fn php_string(value: &Value) -> String {
+fn query_text(value: &Value) -> String {
     match value {
         Value::Bool(true) => "1".to_owned(),
         Value::Bool(false) => "0".to_owned(),

@@ -8,7 +8,7 @@ use laravel::str::Uuid;
 use laravel::time::{Dates, SignedDuration, Timestamp, ToSpan, tz};
 
 use crate::models::concerns::SoftDeletes;
-use crate::models::{User, php_date};
+use crate::models::{User, model_date};
 use crate::support::dates::now_seconds;
 
 /// The Stripe statuses Cashier compares against.
@@ -82,22 +82,22 @@ pub struct Subscription {
     pub upsell_source: Option<String>,
     pub preselected_plan: Option<String>,
     pub quantity: Option<i32>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub trial_ends_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub ends_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub pause_starts_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub pause_resumes_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub switches_to_monthly_at: Option<Timestamp>,
     /// No cast in PHP: it serializes as the database string, `2026-12-09 10:00:00`.
-    #[serde(serialize_with = "php_date::serialize_raw")]
+    #[serde(serialize_with = "model_date::serialize_raw")]
     pub refunded_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to(filter = User::not_deleted())]
@@ -307,9 +307,9 @@ pub struct SubscriptionItem {
     pub meter_id: Option<String>,
     pub quantity: Option<i32>,
     pub meter_event_name: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]

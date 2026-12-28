@@ -12,12 +12,12 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use super::cursor::{self, NEWEST_FIRST};
-use super::input::{ApiInput, Rule, Validator, int_value, is_empty, php_string};
+use super::input::{ApiInput, Rule, Validator, cast_to_string, int_value, is_empty};
 use super::{Owned, enum_from, found_among, sent_ids};
 use crate::enums::{BudgetExpenseType, BudgetPeriodType, RolloverType};
-use crate::http::handlers::php_boolean;
+use crate::http::handlers::boolean_input;
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Budget, BudgetPeriod, BudgetTransaction, SavingsGoal, User, php_date};
+use crate::models::{Budget, BudgetPeriod, BudgetTransaction, SavingsGoal, User, model_date};
 use crate::rules::laravel_uuid;
 use crate::services::budgets::{self, BudgetChanges, NewBudget};
 
@@ -69,7 +69,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut request: Reques
         .found_of_user(&user, input.get("category_ids"))
         .await?;
     let labels = Owned::Labels.found_of_user(&user, input.get("label_ids")).await?;
-    let is_catch_all = input.get("is_catch_all").is_some_and(php_boolean);
+    let is_catch_all = input.get("is_catch_all").is_some_and(boolean_input);
     let refusals = tracking_refusals(&user, is_catch_all, &input).await?;
     validate_new(&input, &categories, &labels, refusals)?;
 
@@ -111,7 +111,9 @@ pub(crate) fn new_budget(input: &ApiInput, is_catch_all: bool) -> laravel::Resul
 }
 
 fn period_type(input: &ApiInput) -> Option<BudgetPeriodType> {
-    input.get("period_type").and_then(|value| enum_from(&php_string(value)))
+    input
+        .get("period_type")
+        .and_then(|value| enum_from(&cast_to_string(value)))
 }
 
 /// `BudgetService::createRules`, but `is_catch_all`'s, which each caller has in its own place.
@@ -382,9 +384,9 @@ fn resource(
         "labels": tracked_by(budget, labels),
         "currency": user.currency_code,
         "current_period": period,
-        "archived_at": budget.archived_at.map(php_date::iso8601),
-        "created_at": budget.created_at.map(php_date::iso8601),
-        "updated_at": budget.updated_at.map(php_date::iso8601),
+        "archived_at": budget.archived_at.map(model_date::iso8601),
+        "created_at": budget.created_at.map(model_date::iso8601),
+        "updated_at": budget.updated_at.map(model_date::iso8601),
     })
 }
 

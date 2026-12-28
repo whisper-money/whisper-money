@@ -7,7 +7,7 @@ use std::collections::HashSet;
 
 use super::guard::{Suggestion, Target};
 use crate::services::ai::matcher::Operator;
-use crate::support::php_str;
+use crate::support::strings;
 
 /// `consolidate()`.
 #[must_use]
@@ -56,6 +56,6 @@ fn subsumes(broad: &Suggestion, narrow: &Suggestion) -> bool {
 fn category_key(target: &Target) -> String {
     match target {
         Target::Existing(category_id) => format!("cat:{category_id}"),
-        Target::New { name, direction } => format!("new:{direction}:{}", php_str::trim(name).to_lowercase()),
+        Target::New { name, direction } => format!("new:{direction}:{}", strings::trim(name).to_lowercase()),
     }
 }

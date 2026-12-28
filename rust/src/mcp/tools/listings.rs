@@ -6,11 +6,11 @@ use serde_json::{Map, Value, json};
 use crate::http::handlers::api_v1::enum_value;
 use crate::mcp::tool::{READ, Tool, ToolCall};
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Account, AutomationRule, Category, Label, User, php_date};
+use crate::models::{Account, AutomationRule, Category, Label, User, model_date};
 use crate::services::achievements::progress;
 use crate::services::credit_cards::CreditCardStatements;
 use crate::space_resolver::owned_in_space;
-use crate::support::php_value;
+use crate::support::loose_casts;
 
 fn space_argument() -> Value {
     json!({
@@ -156,7 +156,7 @@ pub(super) fn label_row(label: &Label) -> Value {
         "name": label.name,
         "color": label.color,
         "archived": label.is_archived(),
-        "archived_at": label.archived_at.map(php_date::iso8601),
+        "archived_at": label.archived_at.map(model_date::iso8601),
     })
 }
 
@@ -199,7 +199,7 @@ pub(super) fn automation_rule_row(rule: &AutomationRule) -> Value {
         "id": rule.id,
         "title": rule.title,
         "priority": rule.priority,
-        "rules_json": php_value::as_php_array(&rule.rules_json),
+        "rules_json": loose_casts::as_decoded_array(&rule.rules_json),
         "action_category_id": rule.action_category_id,
         "action_note": rule.action_note,
         "origin": enum_value(rule.origin),

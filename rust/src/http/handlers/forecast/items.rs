@@ -10,7 +10,7 @@ use laravel::validation::invalid;
 use serde_json::{Map, Value};
 
 use super::scope::{self, MAX_AMOUNT};
-use crate::http::handlers::{php_boolean, translate};
+use crate::http::handlers::{boolean_input, translate};
 use crate::http::redirects::back;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, ForecastItem, User};
@@ -94,7 +94,7 @@ pub async fn validated_line_fields(user: &User, space_id: Uuid, body: &Value) ->
     }
     let external = body.get("destination_external").map(|value| {
         input.boolean("destination_external", value);
-        php_boolean(value)
+        boolean_input(value)
     });
     if let Some(category) = scope::nullable(body, "category_id") {
         match category.as_str() {

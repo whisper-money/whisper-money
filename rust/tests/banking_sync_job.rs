@@ -13,7 +13,7 @@ use app::models::{
     Account, AccountBalance, Bank, BankingConnection, BankingSyncLog, Transaction, User, UserMailLog, UserSetting,
 };
 use app::services::forecast::recurring;
-use app::support::php_cache::PhpValues;
+use app::support::cache_store::SerializedValues;
 use laravel::http::client as http;
 use laravel::mail;
 use laravel::model::{create, update};
@@ -224,7 +224,7 @@ async fn keep_charges(user: &User, space_id: Uuid) -> laravel::Result<()> {
 async fn are_kept(user: &User, space_id: Uuid) -> laravel::Result<bool> {
     let key = format!("forecast:recurring-charges:v2:{}:{space_id}", user.id);
 
-    Ok(PhpValues::database()?.list(&key).await?.is_some())
+    Ok(SerializedValues::database()?.list(&key).await?.is_some())
 }
 
 #[laravel::test]

@@ -9,9 +9,9 @@
 use indexmap::IndexMap;
 use serde_json::{Map, Value};
 
-use crate::rules::php_int_cast;
-use crate::support::php_json::{self, Flags};
-use crate::support::{php_str, php_value};
+use crate::rules::cast_to_int;
+use crate::support::json_encoding::{self, Flags};
+use crate::support::{loose_casts, strings};
 
 /// The spec of the public API, edited by hand, with the app URL left as `{{APP_URL}}`.
 pub const OPEN_API_SPEC: &str = include_str!("../../../resources/api/openapi.json");
@@ -97,7 +97,7 @@ impl OpenApiDocument {
 
         if !is_reference && let Some(values) = schema.get("enum").filter(|values| is_array(values)) {
             return values_of(values)
-                .map(|value| php_json::encode(&php_value::as_php_array(value)))
+                .map(|value| json_encoding::encode(&loose_casts::as_decoded_array(value)))
                 .collect::<Vec<_>>()
                 .join(" | ");
         }
@@ -200,7 +200,7 @@ impl OpenApiDocument {
         };
 
         match description {
-            Some(Value::String(text)) => php_str::collapse_whitespace(&text),
+            Some(Value::String(text)) => strings::collapse_whitespace(&text),
             _ => String::new(),
         }
     }
@@ -208,7 +208,10 @@ impl OpenApiDocument {
     fn has_own_example(&self, schema: &Node) -> bool {
         let resolved = self.resolve(schema);
 
-        resolved.contains_key("example") || resolved.get("examples").is_some_and(|examples| !php_empty(examples))
+        resolved.contains_key("example")
+            || resolved
+                .get("examples")
+                .is_some_and(|examples| !is_empty_value(examples))
     }
 
     fn nested_fields(&self, schema: &Node, path: &str) -> Vec<Field> {
@@ -402,7 +405,7 @@ impl ApiReference {
                 text_of(parameter.get("name")),
                 text_of(parameter.get("in")),
                 cell(&self.document.type_label(&as_node(parameter.get("schema")))),
-                if parameter.get("required").is_some_and(php_value::bool) {
+                if parameter.get("required").is_some_and(loose_casts::bool) {
                     "Yes"
                 } else {
                     "No"
@@ -495,7 +498,7 @@ impl ApiReference {
     fn errors(&self, operation: &Node) -> Vec<String> {
         let rows: Vec<String> = as_node(operation.get("responses"))
             .iter()
-            .filter(|(status, _)| php_int_cast(status) >= 400)
+            .filter(|(status, _)| cast_to_int(status) >= 400)
             .map(|(status, response)| {
                 let response = self.document.resolve(&as_node(Some(response)));
                 format!("| `{status}` | {} |", cell(&self.document.description(&response)))
@@ -527,7 +530,7 @@ impl ApiReference {
             groups.insert(
                 name.clone(),
                 Group {
-                    slug: php_str::slug(&name),
+                    slug: strings::slug(&name),
                     description: self.document.description(&tag),
                     name,
                     endpoints: Vec::new(),
@@ -572,7 +575,7 @@ impl ApiReference {
     fn success_response(&self, operation: &Node) -> (String, Node) {
         as_node(operation.get("responses"))
             .iter()
-            .find(|(status, _)| (200..300).contains(&php_int_cast(status)))
+            .find(|(status, _)| (200..300).contains(&cast_to_int(status)))
             .map_or_else(
                 || ("200".to_owned(), Node::new()),
                 |(status, response)| (status.clone(), self.document.resolve(&as_node(Some(response)))),
@@ -617,7 +620,7 @@ impl ApiReference {
         }
         let query: Vec<String> = query
             .iter()
-            .map(|(name, value)| format!("{}={}", php_str::urlencode(name), php_str::urlencode(value)))
+            .map(|(name, value)| format!("{}={}", strings::urlencode(name), strings::urlencode(value)))
             .collect();
 
         format!("{path}?{}", query.join("&"))
@@ -626,8 +629,8 @@ impl ApiReference {
     /// A parameter's own example, or its schema's.
     fn parameter_example(&self, parameter: &Node) -> String {
         match parameter.get("example").filter(|example| !example.is_null()) {
-            Some(example) => php_string(example),
-            None => php_string(&self.document.example(&as_node(parameter.get("schema")))),
+            Some(example) => cast_to_string(example),
+            None => cast_to_string(&self.document.example(&as_node(parameter.get("schema")))),
         }
     }
 }
@@ -680,15 +683,15 @@ fn summary(endpoint: &Endpoint) -> String {
 
 /// The id the Markdown renderer gives the endpoint's heading.
 fn anchor(endpoint: &Endpoint) -> String {
-    let slug = php_str::slug(&summary(endpoint));
+    let slug = strings::slug(&summary(endpoint));
     if slug.is_empty() { "section".to_owned() } else { slug }
 }
 
 /// `json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)` of the
 /// value as PHP decoded it.
 fn json(value: &Value) -> String {
-    php_json::encode_with(
-        &php_value::as_php_array(value),
+    json_encoding::encode_with(
+        &loose_casts::as_decoded_array(value),
         Flags {
             unescaped_slashes: true,
             unescaped_unicode: true,
@@ -751,7 +754,7 @@ fn schema_type(schema: &Node) -> String {
 
     let kind = if is_array(&kind) {
         values_of(&kind)
-            .find(|kind| php_string(kind) != "null")
+            .find(|kind| cast_to_string(kind) != "null")
             .cloned()
             .unwrap_or_else(|| Value::from("null"))
     } else {
@@ -823,8 +826,8 @@ fn is_empty_array(value: &Value) -> bool {
 }
 
 /// `empty()`.
-fn php_empty(value: &Value) -> bool {
-    !php_value::bool(value)
+fn is_empty_value(value: &Value) -> bool {
+    !loose_casts::bool(value)
 }
 
 /// The values of a list or an object, in order.
@@ -877,13 +880,13 @@ fn arr_get<'a>(array: &'a Value, key: &str) -> Option<&'a Value> {
 }
 
 /// `(string) $value`, an array as `"Array"`.
-fn php_string(value: &Value) -> String {
-    php_value::string(value).unwrap_or_else(|| "Array".to_owned())
+fn cast_to_string(value: &Value) -> String {
+    loose_casts::string(value).unwrap_or_else(|| "Array".to_owned())
 }
 
 /// `text` as `$node['key']` interpolates it into a string.
 fn text_of(value: Option<&Value>) -> String {
-    value.map(php_string).unwrap_or_default()
+    value.map(cast_to_string).unwrap_or_default()
 }
 
 #[cfg(test)]

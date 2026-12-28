@@ -13,8 +13,8 @@ use laravel::str::Uuid;
 use serde_json::{Map, Value};
 
 use super::InvalidWidget;
-use crate::models::{WidgetDefinition, php_date};
-use crate::support::php_json;
+use crate::models::{WidgetDefinition, model_date};
+use crate::support::json_encoding;
 
 /// The most the values of one widget may weigh together, as JSON.
 pub const MAX_BYTES: usize = 16_384;
@@ -106,10 +106,11 @@ pub fn value_error(declaration: &Value, value: &Value) -> Option<String> {
     let of = declaration["of"].as_str().unwrap_or("string");
 
     match kind {
-        "array" => (!php_items(value).is_some_and(|(is_list, items)| is_list && all_of_type(&items, of)))
+        "array" => (!array_entries(value).is_some_and(|(is_list, items)| is_list && all_of_type(&items, of)))
             .then(|| format!("It must be a list of {of}s.")),
-        "record" => (!php_items(value).is_some_and(|(_, items)| has_record_keys(&items) && all_of_type(&items, of)))
-            .then(|| format!("It must be an object of {of}s, by keys of 1 to {MAX_RECORD_KEY_LENGTH} characters.")),
+        "record" => (!array_entries(value)
+            .is_some_and(|(_, items)| has_record_keys(&items) && all_of_type(&items, of)))
+        .then(|| format!("It must be an object of {of}s, by keys of 1 to {MAX_RECORD_KEY_LENGTH} characters.")),
         _ => (!is_of_type(value, kind)).then(|| format!("It must be a {kind}.")),
     }
 }
@@ -132,12 +133,12 @@ pub fn default_of(declaration: &Value) -> Value {
 /// How much `values` weigh together, as PHP's JSON (`bytes()`).
 #[must_use]
 pub fn bytes(values: &Map<String, Value>) -> usize {
-    php_json::encode(&Value::Object(values.clone())).len()
+    json_encoding::encode(&Value::Object(values.clone())).len()
 }
 
 /// A JSON array or object as a PHP array: its keys (an object's numeric ones read as integers, as
 /// `json_decode` does) and whether they run `0, 1, 2…` (`array_is_list()`).
-pub(crate) fn php_items(value: &Value) -> Option<(bool, Vec<(String, &Value)>)> {
+pub(crate) fn array_entries(value: &Value) -> Option<(bool, Vec<(String, &Value)>)> {
     let items: Vec<(String, &Value)> = match value {
         Value::Array(items) => items
             .iter()
@@ -161,7 +162,7 @@ pub(crate) fn php_items(value: &Value) -> Option<(bool, Vec<(String, &Value)>)> 
 pub fn php_array(value: Value) -> Value {
     match value {
         Value::Object(entries) => {
-            let is_list = php_items(&Value::Object(entries.clone())).is_some_and(|(is_list, _)| is_list);
+            let is_list = array_entries(&Value::Object(entries.clone())).is_some_and(|(is_list, _)| is_list);
             let entries = entries.into_iter().map(|(key, item)| (key, php_number(item)));
             if is_list {
                 Value::Array(entries.map(|(_, item)| item).collect())
@@ -264,7 +265,7 @@ pub async fn set_state(
             _ => Map::new(),
         };
         let now = laravel::now().timestamp();
-        let written_at = php_date::iso8601(now);
+        let written_at = model_date::iso8601(now);
         for (key, value) in values {
             state.insert(
                 key,

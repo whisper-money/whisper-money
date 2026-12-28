@@ -10,13 +10,13 @@ use laravel::time::ToSpan;
 
 use crate::config::accounts::Accounts;
 use crate::config::subscriptions::Subscriptions;
-use crate::console::php_output;
+use crate::console::console_output;
 use crate::jobs::updates::SendUpdateEmailJob;
 use crate::mail::updates;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Subscription, User};
 use crate::pricing::{self, LATAM_TIER};
-use crate::rules::php_int_cast;
+use crate::rules::cast_to_int;
 use crate::services::stripe_prices;
 
 /// Send update emails to all users using a markdown view template
@@ -50,15 +50,15 @@ pub async fn send_update_email(
 ) -> laravel::Result<u8> {
     let mut identifier = identifier.unwrap_or_else(|| view.clone());
     let subject = subject.unwrap_or_else(|| "Update from Whisper Money".to_owned());
-    let per_day = php_int_cast(&per_day).max(1);
+    let per_day = cast_to_int(&per_day).max(1);
     if force {
         // `--force` makes the send a new one, so the per-user dedupe lets it through again.
         identifier = format!("{identifier}_force_{}", laravel::now().timestamp().as_second());
     }
 
     if !updates::exists(&view) {
-        php_output::error(console, &format!("View not found: mail.updates.{view}"));
-        php_output::info(
+        console_output::error(console, &format!("View not found: mail.updates.{view}"));
+        console_output::info(
             console,
             &format!("Please add the view `{view}` to `VIEWS` in rust/src/mail/updates.rs."),
         );
@@ -69,40 +69,40 @@ pub async fn send_update_email(
         return Ok(1);
     };
     if users.is_empty() {
-        php_output::info(console, "No users found in the database.");
+        console_output::info(console, "No users found in the database.");
         return Ok(0);
     }
 
-    php_output::info(console, &format!("Found {} user(s).", users.len()));
+    console_output::info(console, &format!("Found {} user(s).", users.len()));
     if !force {
         let question = format!(
             "About to send '{identifier}' email to {} user(s). Continue?",
             users.len()
         );
         if !console.confirm(question).default(true).await? {
-            php_output::info(console, "Cancelled.");
+            console_output::info(console, "Cancelled.");
             return Ok(0);
         }
     }
 
-    php_output::info(console, "Queueing update emails...");
-    php_output::info(console, &format!("Rate limit: {per_day} emails per day"));
+    console_output::info(console, "Queueing update emails...");
+    console_output::info(console, &format!("Rate limit: {per_day} emails per day"));
     let marketing = !operational;
     if marketing {
-        php_output::info(
+        console_output::info(
             console,
             "Sending as a campaign: anyone with \"Product news and offers\" off will be skipped. Pass --operational for a notice they need regardless.",
         );
     }
 
     let queued = queue(console, users, &view, &identifier, &subject, per_day, marketing).await?;
-    php_output::info(
+    console_output::info(
         console,
         &format!("Successfully queued {queued} update email(s) to the 'emails' queue!"),
     );
     let days = (queued - 1) / per_day + 1;
     if days > 1 {
-        php_output::info(
+        console_output::info(
             console,
             &format!("Emails will be sent over {days} day(s) ({per_day} emails per day)"),
         );
@@ -274,6 +274,6 @@ async fn resolve(keys: &[&str]) -> laravel::Result<Vec<String>> {
 }
 
 fn refuse<T>(console: &mut Console, message: &str) -> laravel::Result<Option<T>> {
-    php_output::error(console, message);
+    console_output::error(console, message);
     Ok(None)
 }

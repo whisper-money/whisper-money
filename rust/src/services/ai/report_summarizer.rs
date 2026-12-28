@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::config::ai::AiReports;
 use crate::services::ai::client::{self, Prompt};
-use crate::support::{php_json, php_str};
+use crate::support::{json_encoding, strings};
 
 /// `ReportSummaryAgent::instructions()`, with `{context}` to fill in.
 const INSTRUCTIONS: &str = include_str!("prompts/report_summary.txt");
@@ -43,14 +43,14 @@ pub async fn summarize(report_key: &str, context: &str, payload: &Value, remembe
     };
 
     // The summary is prepended to a fenced table: a stray backtick would swallow the table.
-    let summary = php_str::trim(&answer.replace('`', "")).to_owned();
+    let summary = strings::trim(&answer.replace('`', "")).to_owned();
 
-    (!summary.is_empty()).then(|| php_str::limit(&summary, MAX_SUMMARY_LENGTH - 1, "…"))
+    (!summary.is_empty()).then(|| strings::limit(&summary, MAX_SUMMARY_LENGTH - 1, "…"))
 }
 
 async fn prompt(report_key: &str, context: &str, payload: &Value, remember: bool) -> laravel::Result<String> {
     let previous = baseline(report_key, payload, remember).await?;
-    let text = php_json::encode_unescaped(&json!({
+    let text = json_encoding::encode_unescaped(&json!({
         "current": payload,
         "previous": previous.as_ref().and_then(|previous| previous.get("payload")).unwrap_or(&Value::Null),
         "previous_captured_at": previous

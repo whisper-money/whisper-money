@@ -11,8 +11,8 @@ use crate::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger}
 use crate::jobs::banking::SyncBankingConnectionJob;
 use crate::models::{BankingConnection, User};
 use crate::rules::{RawInput, trimmed_object};
-use crate::services::banking::wise::{WiseClient, php_type};
-use crate::support::php_value;
+use crate::services::banking::wise::{WiseClient, value_type};
+use crate::support::loose_casts;
 
 /// `ConnectWiseRequest`: `api_token` `required|string|min:10`, with its own messages.
 // @parity form-request:App\Http\Requests\OpenBanking\ConnectWiseRequest
@@ -43,7 +43,7 @@ fn laravel_length(value: &Value) -> usize {
     match value {
         Value::Array(items) => items.len(),
         Value::Object(fields) => fields.len(),
-        other => php_value::string(other).unwrap_or_default().chars().count(),
+        other => loose_casts::string(other).unwrap_or_default().chars().count(),
     }
 }
 
@@ -116,7 +116,7 @@ fn refusal(message: &str) -> Response {
 async fn pending_accounts(client: &WiseClient, profiles: &Value) -> laravel::Result<Vec<Value>> {
     let mut pending = Vec::new();
 
-    for profile in php_entries(profiles) {
+    for profile in array_items(profiles) {
         let profile_id = &profile["id"];
         if profile_id.is_null() {
             continue;
@@ -135,7 +135,7 @@ async fn pending_accounts(client: &WiseClient, profiles: &Value) -> laravel::Res
 
         let label = ucfirst(&match &profile["type"] {
             Value::Null => "account".to_owned(),
-            kind => php_value::string(kind).ok_or_else(|| laravel::Error::msg("Array to string conversion"))?,
+            kind => loose_casts::string(kind).ok_or_else(|| laravel::Error::msg("Array to string conversion"))?,
         });
         let balances = match &borderless["balances"] {
             Value::Null => continue,
@@ -143,19 +143,19 @@ async fn pending_accounts(client: &WiseClient, profiles: &Value) -> laravel::Res
             other => {
                 return Err(laravel::Error::msg(format!(
                     "foreach() argument must be of type array|object, {} given",
-                    php_type(other)
+                    value_type(other)
                 )));
             }
         };
 
-        for balance in php_entries(balances) {
+        for balance in array_items(balances) {
             let currency = &balance["currency"];
             if currency.is_null() {
                 continue;
             }
-            let id_text = php_value::string(profile_id).unwrap_or_default();
+            let id_text = loose_casts::string(profile_id).unwrap_or_default();
             let currency_text =
-                php_value::string(currency).ok_or_else(|| laravel::Error::msg("Array to string conversion"))?;
+                loose_casts::string(currency).ok_or_else(|| laravel::Error::msg("Array to string conversion"))?;
             pending.push(json!({
                 "uid": format!("{id_text}:{currency_text}"),
                 "currency": currency,
@@ -168,7 +168,7 @@ async fn pending_accounts(client: &WiseClient, profiles: &Value) -> laravel::Res
 }
 
 /// A PHP array's values, nothing for a scalar.
-fn php_entries(value: &Value) -> Vec<&Value> {
+fn array_items(value: &Value) -> Vec<&Value> {
     match value {
         Value::Array(items) => items.iter().collect(),
         Value::Object(fields) => fields.values().collect(),
@@ -187,7 +187,7 @@ fn int_argument(value: &Value) -> Option<i64> {
                 .filter(|float| float.is_finite())
                 .map(|float| float as i64)
         }),
-        Value::String(text) => crate::rules::php_int(text),
+        Value::String(text) => crate::rules::integer_input(text),
         _ => None,
     }
 }

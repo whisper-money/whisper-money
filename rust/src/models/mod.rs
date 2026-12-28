@@ -140,9 +140,9 @@ pub use widget_definition::{WidgetDefinition, WidgetDefinitionFactory, WidgetDef
 pub use widget_revision::{WidgetRevision, WidgetRevisionFactory};
 
 /// Serializes a date as Laravel serializes a model's dates: ISO 8601 in UTC with microseconds,
-/// such as `2026-12-09T10:00:00.000000Z`. For `#[serde(serialize_with = "php_date::serialize")]` on an
+/// such as `2026-12-09T10:00:00.000000Z`. For `#[serde(serialize_with = "model_date::serialize")]` on an
 /// `Option<Timestamp>`.
-pub(crate) mod php_date {
+pub(crate) mod model_date {
     use laravel::time::Timestamp;
     use serde::Serializer;
 
@@ -187,9 +187,9 @@ pub(crate) mod php_date {
 }
 
 /// Serializes a decimal as Laravel's `decimal:<places>` cast does: a string with exactly that
-/// many places, such as `"3.500"`. For `#[serde(serialize_with = "php_decimal::serialize::<3, _>")]`
-/// on a `Decimal`, or `php_decimal::serialize_option` on an `Option<Decimal>`.
-pub(crate) mod php_decimal {
+/// many places, such as `"3.500"`. For `#[serde(serialize_with = "decimal_text::serialize::<3, _>")]`
+/// on a `Decimal`, or `decimal_text::serialize_option` on an `Option<Decimal>`.
+pub(crate) mod decimal_text {
     use laravel::numeric::Decimal;
     use serde::Serializer;
 
@@ -210,28 +210,28 @@ pub(crate) mod php_decimal {
 }
 
 /// Serializes a JSON column under Laravel's `array` cast, which decodes to a PHP array: an empty
-/// object, at any depth, goes back out as `[]`. For `#[serde(serialize_with = "php_json::serialize")]`
-/// on a `serde_json::Value`, or `php_json::serialize_option` on an `Option<serde_json::Value>`.
-pub(crate) mod php_json {
+/// object, at any depth, goes back out as `[]`. For `#[serde(serialize_with = "array_json::serialize")]`
+/// on a `serde_json::Value`, or `array_json::serialize_option` on an `Option<serde_json::Value>`.
+pub(crate) mod array_json {
     use serde::Serializer;
     use serde_json::Value;
 
-    pub fn as_php_array(value: &Value) -> Value {
+    pub fn as_decoded_array(value: &Value) -> Value {
         match value {
             Value::Object(object) if object.is_empty() => Value::Array(Vec::new()),
             Value::Object(object) => Value::Object(
                 object
                     .iter()
-                    .map(|(key, value)| (key.clone(), as_php_array(value)))
+                    .map(|(key, value)| (key.clone(), as_decoded_array(value)))
                     .collect(),
             ),
-            Value::Array(items) => Value::Array(items.iter().map(as_php_array).collect()),
+            Value::Array(items) => Value::Array(items.iter().map(as_decoded_array).collect()),
             scalar => scalar.clone(),
         }
     }
 
     pub fn serialize<S: Serializer>(value: &Value, serializer: S) -> Result<S::Ok, S::Error> {
-        serde::Serialize::serialize(&as_php_array(value), serializer)
+        serde::Serialize::serialize(&as_decoded_array(value), serializer)
     }
 
     #[allow(clippy::ref_option, reason = "serde's `with` passes the field by reference")]
@@ -244,14 +244,14 @@ pub(crate) mod php_json {
 }
 
 /// Serializes a decimal column under Laravel's `float` cast: a JSON number, such as `0.85`. For
-/// `#[serde(serialize_with = "php_float::serialize")]` on a `Decimal`, or
-/// `php_float::serialize_option` on an `Option<Decimal>`.
-pub(crate) mod php_float {
+/// `#[serde(serialize_with = "decimal_number::serialize")]` on a `Decimal`, or
+/// `decimal_number::serialize_option` on an `Option<Decimal>`.
+pub(crate) mod decimal_number {
     use laravel::numeric::Decimal;
     use serde::ser::Error;
     use serde::{Serialize, Serializer};
 
-    use crate::support::money::php_json_float;
+    use crate::support::money::json_float;
 
     pub fn serialize<S: Serializer>(value: &Decimal, serializer: S) -> Result<S::Ok, S::Error> {
         let float = value
@@ -272,7 +272,7 @@ pub(crate) mod php_float {
     #[allow(clippy::ref_option, reason = "serde's `with` passes the field by reference")]
     pub fn serialize_share<S: Serializer>(share: &Option<Decimal>, serializer: S) -> Result<S::Ok, S::Error> {
         match share.as_ref().and_then(Decimal::to_f64) {
-            Some(share) => php_json_float(share).serialize(serializer),
+            Some(share) => json_float(share).serialize(serializer),
             None => serializer.serialize_none(),
         }
     }

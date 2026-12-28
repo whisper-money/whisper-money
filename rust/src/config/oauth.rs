@@ -1,4 +1,4 @@
-use crate::config::php_env::{PhpEnv, Value};
+use crate::config::env_values::{EnvValues, Value};
 use crate::parity;
 
 /// `config/passport.php` and the OAuth half of `config/mcp.php`: the keys access tokens are signed
@@ -19,7 +19,7 @@ impl OAuth {
     /// `config/passport.php`'s keys and `mcp.authorization_server`. A falsy key (`''`, `'0'`) is
     /// read from its file, as `makeCryptKey()` does.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         let key = |name: &str| env.value(name, Value::Null).to_truthy_text();
 
         Self {

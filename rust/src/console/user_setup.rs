@@ -8,11 +8,11 @@ use laravel::db::col;
 use laravel::model::create;
 use serde_json::Value;
 
-use crate::console::php_output;
+use crate::console::console_output;
 use crate::enums::CategoryType;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{AutomationRule, Category, User};
-use crate::support::php_json;
+use crate::support::json_encoding;
 
 /// The JSON files `user:setup-main` imports, in the order they depend on each other.
 const IMPORT_ORDER: [&str; 2] = ["categories.json", "automated_rules.json"];
@@ -28,7 +28,7 @@ pub async fn setup_main_user(
     path: Option<String>,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    php_output::info(console, "Setting up main user data...");
+    console_output::info(console, "Setting up main user data...");
     console.new_line();
 
     let identifier = match user {
@@ -36,11 +36,11 @@ pub async fn setup_main_user(
         None => console.ask("Enter user UUID or email").await?,
     };
     let Some(user) = find_user(&identifier).await? else {
-        php_output::error(console, &format!("User not found: {identifier}"));
+        console_output::error(console, &format!("User not found: {identifier}"));
         return Ok(1);
     };
 
-    php_output::info(console, &format!("Found user: {} ({})", user.name, user.email));
+    console_output::info(console, &format!("Found user: {} ({})", user.name, user.email));
     console.new_line();
 
     // PHP's `?:`: an empty path and "0" are both falsy.
@@ -51,17 +51,17 @@ pub async fn setup_main_user(
     };
     let shown = local_path.to_string_lossy().into_owned();
     if !local_path.is_dir() {
-        php_output::warn(console, &format!("Directory not found: {shown}"));
+        console_output::warn(console, &format!("Directory not found: {shown}"));
         return Ok(0);
     }
 
     let files = json_files(&local_path)?;
     if files.is_empty() {
-        php_output::warn(console, &format!("No JSON files found in {shown}"));
+        console_output::warn(console, &format!("No JSON files found in {shown}"));
         return Ok(0);
     }
 
-    php_output::info(console, "Found JSON files to import:");
+    console_output::info(console, "Found JSON files to import:");
     for file in &files {
         console.line(format!("  - {file}"));
     }
@@ -83,12 +83,12 @@ pub async fn setup_main_user(
 
     for file in files.iter().filter(|file| !IMPORT_ORDER.contains(&file.as_str())) {
         if read_json_file(console, &local_path.join(file), file)?.is_some() {
-            php_output::warn(console, &format!("  ! Skipping {file} (no importer defined)"));
+            console_output::warn(console, &format!("  ! Skipping {file} (no importer defined)"));
         }
     }
 
     console.new_line();
-    php_output::info(console, "✓ Main user setup completed successfully!");
+    console_output::info(console, "✓ Main user setup completed successfully!");
 
     Ok(0)
 }
@@ -142,17 +142,17 @@ fn json_files(directory: &Path) -> laravel::Result<Vec<String>> {
 /// `readJsonFile()`: the decoded file when it holds a JSON array or object, or `None` after
 /// saying why it can't be imported.
 fn read_json_file(console: &mut Console, path: &Path, file: &str) -> laravel::Result<Option<Value>> {
-    php_output::info(console, &format!("Processing {file}..."));
+    console_output::info(console, &format!("Processing {file}..."));
 
     let bytes = std::fs::read(path)?;
     let data = match serde_json::from_slice::<Value>(&bytes) {
         Ok(data) => data,
         Err(error) => {
-            php_output::error(
+            console_output::error(
                 console,
                 &format!(
                     "  ✗ Failed to parse {file}: {}",
-                    php_json::last_error_msg(&bytes, &error)
+                    json_encoding::last_error_msg(&bytes, &error)
                 ),
             );
             return Ok(None);
@@ -160,7 +160,7 @@ fn read_json_file(console: &mut Console, path: &Path, file: &str) -> laravel::Re
     };
 
     if !(data.is_array() || data.is_object()) {
-        php_output::error(console, &format!("  ✗ Invalid data format in {file}"));
+        console_output::error(console, &format!("  ✗ Invalid data format in {file}"));
         return Ok(None);
     }
 
@@ -195,7 +195,7 @@ fn optional<'a>(entry: &'a Value, key: &str) -> Option<&'a Value> {
 
 /// A JSON scalar as PHP writes it to a string column: `null` stays null, and strings and whole
 /// numbers as they read. Anything else isn't something an export holds.
-fn php_string(value: &Value) -> laravel::Result<Option<String>> {
+fn cast_to_string(value: &Value) -> laravel::Result<Option<String>> {
     match value {
         Value::Null => Ok(None),
         Value::String(text) => Ok(Some(text.clone())),
@@ -208,9 +208,9 @@ async fn import_categories(console: &mut Console, user: &User, data: &Value) -> 
     let mut imported = 0;
 
     for entry in entries(data) {
-        let name = php_string(required(entry, "name")?)?;
-        let icon = php_string(required(entry, "icon")?)?;
-        let color = php_string(required(entry, "color")?)?;
+        let name = cast_to_string(required(entry, "name")?)?;
+        let icon = cast_to_string(required(entry, "icon")?)?;
+        let color = cast_to_string(required(entry, "color")?)?;
         let kind = match optional(entry, "type") {
             Some(Value::String(kind)) => {
                 serde_json::from_value::<CategoryType>(Value::String(kind.clone())).map_err(|_| {
@@ -238,7 +238,7 @@ async fn import_categories(console: &mut Console, user: &User, data: &Value) -> 
         imported += 1;
     }
 
-    php_output::info(console, &format!("  ✓ Imported {imported} categories"));
+    console_output::info(console, &format!("  ✓ Imported {imported} categories"));
 
     Ok(())
 }
@@ -248,21 +248,21 @@ async fn import_automation_rules(console: &mut Console, user: &User, data: &Valu
 
     for entry in entries(data) {
         let category_name = optional(entry, "category").and_then(|category| optional(category, "name"));
-        let Some(category_name) = category_name.filter(|name| php_truthy(name)) else {
-            let title = php_string(required(entry, "title")?)?.unwrap_or_default();
-            php_output::warn(console, &format!("  ! Skipping rule '{title}' - no category name"));
+        let Some(category_name) = category_name.filter(|name| is_truthy(name)) else {
+            let title = cast_to_string(required(entry, "title")?)?.unwrap_or_default();
+            console_output::warn(console, &format!("  ! Skipping rule '{title}' - no category name"));
             skipped += 1;
             continue;
         };
-        let category_name = php_string(category_name)?.unwrap_or_default();
+        let category_name = cast_to_string(category_name)?.unwrap_or_default();
 
         let category = Category::query()
             .filter(Category::user_id.eq(user.id) & Category::name.eq(&category_name) & Category::not_deleted())
             .first()
             .await?;
         let Some(category) = category else {
-            let title = php_string(required(entry, "title")?)?.unwrap_or_default();
-            php_output::warn(
+            let title = cast_to_string(required(entry, "title")?)?.unwrap_or_default();
+            console_output::warn(
                 console,
                 &format!("  ! Skipping rule '{title}' - category '{category_name}' not found"),
             );
@@ -270,7 +270,7 @@ async fn import_automation_rules(console: &mut Console, user: &User, data: &Valu
             continue;
         };
 
-        let title = php_string(required(entry, "title")?)?
+        let title = cast_to_string(required(entry, "title")?)?
             .ok_or_else(|| laravel::Error::msg("Column 'title' cannot be null"))?;
         let priority = priority(required(entry, "priority")?)?;
         // The `array` cast encodes any value but null, which the column refuses.
@@ -278,7 +278,10 @@ async fn import_automation_rules(console: &mut Console, user: &User, data: &Valu
             Value::Null => return Err(laravel::Error::msg("Column 'rules_json' cannot be null")),
             rules => php_array_round_trip(rules),
         };
-        let action_note = optional(entry, "action_note").map(php_string).transpose()?.flatten();
+        let action_note = optional(entry, "action_note")
+            .map(cast_to_string)
+            .transpose()?
+            .flatten();
 
         create!(AutomationRule {
             user_id: user.id,
@@ -297,7 +300,7 @@ async fn import_automation_rules(console: &mut Console, user: &User, data: &Valu
     } else {
         String::new()
     };
-    php_output::info(
+    console_output::info(
         console,
         &format!("  ✓ Imported {imported} automation rules{skipped_note}"),
     );
@@ -337,7 +340,7 @@ fn priority(value: &Value) -> laravel::Result<i32> {
 }
 
 /// PHP's truthiness of a decoded JSON value: `!$value`.
-fn php_truthy(value: &Value) -> bool {
+fn is_truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,
         Value::Bool(flag) => *flag,

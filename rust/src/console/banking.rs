@@ -7,7 +7,7 @@ use laravel::mail;
 use laravel::str::Uuid;
 use laravel::time::ToSpan;
 
-use super::php_output;
+use super::console_output;
 use crate::actions::open_banking::disconnect_banking_connection;
 use crate::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use crate::jobs::banking::{SyncAllBankingConnectionsJob, SyncBankingConnectionJob};
@@ -16,7 +16,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{BankingConnection, User};
 use crate::queue::EMAILS;
 use crate::rules::laravel_uuid;
-use crate::support::php_str;
+use crate::support::strings;
 
 /// Sync transactions and balances for all active banking connections
 // @parity command:banking:sync
@@ -120,7 +120,7 @@ pub async fn cancel_free_enable_banking_connections(console: &mut Console) -> la
         .get()
         .await?;
     if connections.is_empty() {
-        php_output::info(console, "No eligible Enable Banking connections found for free users.");
+        console_output::info(console, "No eligible Enable Banking connections found for free users.");
         return Ok(0);
     }
 
@@ -155,7 +155,7 @@ pub async fn cancel_free_enable_banking_connections(console: &mut Console) -> la
         }
     }
 
-    php_output::info(
+    console_output::info(
         console,
         &format!("Revoked {revoked} Enable Banking connection(s). Skipped paid users: {skipped}."),
     );
@@ -176,11 +176,11 @@ pub async fn disconnect_banking_connections(
 ) -> laravel::Result<u8> {
     let ids: IndexSet<&str> = ids
         .split(',')
-        .map(php_str::trim)
+        .map(strings::trim)
         .filter(|id| !id.is_empty() && *id != "0")
         .collect();
     if ids.is_empty() {
-        php_output::error(console, "No connection IDs provided.");
+        console_output::error(console, "No connection IDs provided.");
         return Ok(1);
     }
 
@@ -199,10 +199,10 @@ pub async fn disconnect_banking_connections(
         .filter(|id| !found.iter().any(|found| found == id))
         .collect();
     for id in &missing {
-        php_output::warn(console, &format!("Connection not found: {id}"));
+        console_output::warn(console, &format!("Connection not found: {id}"));
     }
     if connections.is_empty() {
-        php_output::error(console, "No matching banking connections found.");
+        console_output::error(console, "No matching banking connections found.");
         return Ok(1);
     }
 
@@ -210,16 +210,16 @@ pub async fn disconnect_banking_connections(
     for connection in &mut connections {
         match disconnect_banking_connection(connection, delete_accounts).await {
             Ok(()) => {
-                php_output::info(
+                console_output::info(
                     console,
                     &format!("Disconnected connection {} ({}).", connection.id, connection.aspsp_name),
                 );
                 disconnected += 1;
             }
-            Err(error) => php_output::error(console, &format!("Failed to disconnect {}: {error}", connection.id)),
+            Err(error) => console_output::error(console, &format!("Failed to disconnect {}: {error}", connection.id)),
         }
     }
-    php_output::info(
+    console_output::info(
         console,
         &format!("Disconnected {disconnected} of {} connection(s).", connections.len()),
     );

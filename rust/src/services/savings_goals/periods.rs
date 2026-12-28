@@ -19,7 +19,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{SavingsGoal, SavingsGoalPeriod, Transaction};
 use crate::services::cashflow_aggregate::{self, CashflowAggregate};
 use crate::services::period::Period;
-use crate::support::money::php_round;
+use crate::support::money::round_half_away;
 
 /// How many complete months before the opened one make up a share-of-income target's base.
 const INCOME_BASE_MONTHS: i32 = 3;
@@ -123,7 +123,7 @@ impl Targets {
                     cursor = cursor.saturating_add(1.month());
                 }
                 #[allow(clippy::cast_precision_loss, reason = "minor units fit an f64")]
-                let average = php_round(months.iter().sum::<i64>() as f64 / months.len().max(1) as f64);
+                let average = round_half_away(months.iter().sum::<i64>() as f64 / months.len().max(1) as f64);
                 #[allow(clippy::cast_possible_truncation, reason = "an average of minor units")]
                 Some(average as i64).filter(|average| *average > 0)
             }
@@ -157,7 +157,7 @@ pub fn apply_rate(rate: Option<&Decimal>, base: i64) -> i64 {
         clippy::cast_possible_truncation,
         reason = "minor units fit an f64"
     )]
-    let share = php_round(base as f64 * rate / 100.0) as i64;
+    let share = round_half_away(base as f64 * rate / 100.0) as i64;
 
     share
 }

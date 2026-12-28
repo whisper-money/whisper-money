@@ -1,4 +1,4 @@
-use crate::config::php_env::PhpEnv;
+use crate::config::env_values::EnvValues;
 
 /// `config/widgets.php`: how the user widgets the agent writes are compiled and served.
 #[derive(Clone, Debug)]
@@ -31,7 +31,7 @@ pub struct Widgets {
 impl Widgets {
     /// `config/widgets.php`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         let count = |key, default| env.value(key, default).to_int_as(0, u32::MAX);
 
         Self {

@@ -12,7 +12,7 @@ use laravel::session::Session;
 use serde_json::{Value, json};
 
 use crate::enums::UpsellSource;
-use crate::models::{Account, Transaction, User, php_date};
+use crate::models::{Account, Transaction, User, model_date};
 use crate::services::subscribed_plan;
 
 #[laravel::query]
@@ -92,7 +92,7 @@ async fn stats(user: &User) -> laravel::Result<Value> {
             .count()
             .await?,
         "manualAccountsCount": user.accounts().filter(kept_by_hand).count().await?,
-        "endedAt": ended_at.map(php_date::iso8601),
+        "endedAt": ended_at.map(model_date::iso8601),
     }))
 }
 

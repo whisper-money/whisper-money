@@ -21,7 +21,7 @@ use crate::services::exchange_rates::ExchangeRates;
 use crate::services::period::Period;
 use crate::services::transaction_currency::source_currency;
 use crate::support::dates::{month_starts, year_month};
-use crate::support::money::{php_json_float, php_round_to};
+use crate::support::money::{json_float, round_half_away_to};
 use crate::support::ownership_share::OwnershipShare;
 
 /// Nobody keeps more than everything that came in, however refunds push the formula.
@@ -399,8 +399,8 @@ fn savings_rate(income: i64, expense: i64) -> Value {
         return json!(0);
     }
 
-    let rate = php_round_to((income - expense) as f64 / income as f64 * 100.0, 1);
-    php_json_float(rate.min(MAX_SAVINGS_RATE))
+    let rate = round_half_away_to((income - expense) as f64 / income as f64 * 100.0, 1);
+    json_float(rate.min(MAX_SAVINGS_RATE))
 }
 
 fn grouped_rows(window: Condition, bucket: Bucket) -> Builder {

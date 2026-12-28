@@ -7,7 +7,7 @@ use laravel::str::Uuid;
 
 use crate::models::Transaction;
 use crate::models::concerns::SoftDeletes;
-use crate::support::php_str;
+use crate::support::strings;
 
 /// A field a condition reads, one of `ALLOWED_FIELDS`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -104,7 +104,7 @@ pub async fn total(user_id: Uuid) -> laravel::Result<u64> {
 ///
 /// Fails when the transactions can't be counted.
 pub async fn count_matching(user_id: Uuid, condition: &TokenCondition) -> laravel::Result<u64> {
-    if php_str::trim(&condition.token).is_empty() {
+    if strings::trim(&condition.token).is_empty() {
         return Ok(0);
     }
 
@@ -121,7 +121,7 @@ pub async fn count_matching(user_id: Uuid, condition: &TokenCondition) -> larave
 ///
 /// Fails when the transactions can't be read.
 pub async fn matching(user_id: Uuid, condition: &TokenCondition, limit: u64) -> laravel::Result<Vec<Transaction>> {
-    if php_str::trim(&condition.token).is_empty() {
+    if strings::trim(&condition.token).is_empty() {
         return Ok(Vec::new());
     }
 
@@ -192,7 +192,7 @@ pub async fn matching_any(
 fn with_token(conditions: &[TokenCondition]) -> Vec<&TokenCondition> {
     conditions
         .iter()
-        .filter(|condition| !php_str::trim(&condition.token).is_empty())
+        .filter(|condition| !strings::trim(&condition.token).is_empty())
         .collect()
 }
 
@@ -227,7 +227,7 @@ fn uncategorized(user_id: Uuid) -> Condition {
 /// `LOWER(field) = token` or `LOWER(field) LIKE %token%`, the token trimmed and lowercased. A
 /// rule's `description` matches the text the transaction arrived with, not the user's rename.
 fn matches(condition: &TokenCondition) -> Condition {
-    let token = php_str::trim(&condition.token).to_lowercase();
+    let token = strings::trim(&condition.token).to_lowercase();
     let pattern = match condition.operator {
         Operator::Equals => token,
         Operator::Contains => format!("%{}%", escape_like(&token)),

@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::refusal::Refusal;
 use crate::http::handlers::api_v1::input::parse_query;
-use crate::support::php_str::trim;
+use crate::support::strings::trim;
 
 pub struct Parameters(IndexMap<String, Value>);
 

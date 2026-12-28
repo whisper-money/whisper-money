@@ -9,8 +9,8 @@ use crate::http::handlers::api_v1::{
     transactions,
 };
 use crate::http::middleware::{
-    authenticate_api_request, ensure_api_access, handle_idempotency_key, read_json_bodies_as_php, record_api_request,
-    reject_malformed_api_ids, throttle_api_requests_by_ip, throttle_api_v1, throttle_by_ip,
+    authenticate_api_request, ensure_api_access, handle_idempotency_key, read_json_bodies_as_fields,
+    record_api_request, reject_malformed_api_ids, throttle_api_requests_by_ip, throttle_api_v1, throttle_by_ip,
 };
 
 /// The route names PHP gives the endpoints, which the usage metric records: `(method, uri, name)`.
@@ -149,7 +149,7 @@ pub fn group() -> MiddlewareGroup {
         .with(record_api_request)
         .with(throttle_api_v1)
         .with(ensure_api_access)
-        .with(read_json_bodies_as_php)
+        .with(read_json_bodies_as_fields)
         .with(handle_idempotency_key)
 }
 

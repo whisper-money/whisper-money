@@ -4,7 +4,7 @@ use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
-use crate::models::{BudgetPeriod, Transaction, php_date};
+use crate::models::{BudgetPeriod, Transaction, model_date};
 
 /// A row of `budget_transactions`: what one transaction counts towards one budget period, stored
 /// positive for an expense.
@@ -14,9 +14,9 @@ pub struct BudgetTransaction {
     pub transaction_id: Uuid,
     pub budget_period_id: Uuid,
     pub amount: i64,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     /// The transaction, deleted or not, as a required relation always has its row.

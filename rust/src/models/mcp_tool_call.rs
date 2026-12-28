@@ -3,7 +3,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::models::concerns::SoftDeletes;
-use crate::models::{User, php_date};
+use crate::models::{User, model_date};
 
 /// A row of `mcp_tool_calls`: one MCP tool a user's agent called. Written once, so no
 /// `updated_at`.
@@ -12,7 +12,7 @@ pub struct McpToolCall {
     pub id: Uuid,
     pub user_id: Uuid,
     pub tool: String,
-    #[serde(serialize_with = "php_date::serialize_required")]
+    #[serde(serialize_with = "model_date::serialize_required")]
     pub created_at: Timestamp,
 
     #[belongs_to(filter = User::not_deleted())]

@@ -6,7 +6,7 @@ use laravel::time::Timestamp;
 
 use crate::enums::ForecastExclusionReason;
 use crate::models::concerns::{self, SoftDeletes};
-use crate::models::{Transaction, php_date};
+use crate::models::{Transaction, model_date};
 
 /// A row of `forecast_excluded_transactions`: a transaction left out of the estimated spend.
 #[model]
@@ -14,9 +14,9 @@ pub struct ForecastExcludedTransaction {
     pub id: Uuid,
     pub transaction_id: Uuid,
     pub reason: ForecastExclusionReason,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     /// The transaction, deleted or not, as a required relation always has its row.

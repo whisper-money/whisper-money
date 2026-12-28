@@ -4,13 +4,13 @@
 use laravel::console::{Console, command, escape_markup};
 use serde_json::Value;
 
-use super::php_output;
+use super::console_output;
 use crate::config::subscriptions::Subscriptions;
 use crate::pricing;
 use crate::services::stripe::{Stripe, StripeError, borrowed};
 use crate::services::subscribed_plan;
 use crate::services::subscription_stats;
-use crate::support::money::{self, php_round};
+use crate::support::money::{self, round_half_away};
 
 /// A coupon the app needs in Stripe: this percentage off, `repeating` for some months, `once` or
 /// `forever`.
@@ -81,7 +81,7 @@ pub async fn ensure_launch_coupons(
     let monthly_price = price_id(&stripe, pricing::MONTHLY).await?;
     let yearly_price = price_id(&stripe, pricing::YEARLY).await?;
     let (Some(monthly_price), Some(yearly_price)) = (monthly_price, yearly_price) else {
-        php_output::error(
+        console_output::error(
             console,
             "Unable to resolve monthly/yearly Stripe price IDs. Run `whisper-money stripe:sync-prices` first.",
         );
@@ -94,7 +94,7 @@ pub async fn ensure_launch_coupons(
         let id = &coupon.id;
         if let Some(existing) = find_coupon(&stripe, id).await? {
             if coupon.quoted && coupon.has_drifted(&existing) {
-                php_output::error(
+                console_output::error(
                     console,
                     &format!(
                         "Coupon `{id}` exists in Stripe with other terms than the config. Coupons cannot be edited: create one under a new id and point the config at it."
@@ -102,7 +102,7 @@ pub async fn ensure_launch_coupons(
                 );
                 return Ok(1);
             }
-            php_output::info(console, &format!("✔ Coupon `{id}` already exists."));
+            console_output::info(console, &format!("✔ Coupon `{id}` already exists."));
             continue;
         }
         if dry_run {
@@ -110,10 +110,10 @@ pub async fn ensure_launch_coupons(
             continue;
         }
         if let Err(error) = stripe.post("/v1/coupons", &borrowed(&coupon.params())).await {
-            php_output::error(console, &format!("Failed creating `{id}`: {error}"));
+            console_output::error(console, &format!("Failed creating `{id}`: {error}"));
             return Ok(1);
         }
-        php_output::info(console, &format!("+ Created coupon `{id}`."));
+        console_output::info(console, &format!("+ Created coupon `{id}`."));
     }
 
     Ok(0)
@@ -213,7 +213,7 @@ struct Price {
 impl Price {
     fn of(plan: &str, tier: &str, suffix: &str) -> Self {
         #[allow(clippy::cast_possible_truncation, reason = "a price in cents")]
-        let amount = php_round(pricing::price(plan, tier) * 100.0) as i64;
+        let amount = round_half_away(pricing::price(plan, tier) * 100.0) as i64;
 
         Self {
             name: format!("{}{suffix}", pricing::name(plan)),
@@ -265,9 +265,9 @@ pub async fn sync_stripe_prices(
 ) -> laravel::Result<u8> {
     let config = Subscriptions::current().await?;
     if dry_run {
-        php_output::info(console, "Running in dry-run mode — no changes will be made to Stripe.");
+        console_output::info(console, "Running in dry-run mode — no changes will be made to Stripe.");
     }
-    php_output::info(console, "Syncing Stripe prices from config...");
+    console_output::info(console, "Syncing Stripe prices from config...");
     console.new_line();
 
     let mut synced = Vec::new();
@@ -275,7 +275,7 @@ pub async fn sync_stripe_prices(
         match sync_price(&price, &config, dry_run, console).await {
             Ok(outcome) => synced.push(outcome),
             Err(error) => {
-                php_output::error(console, &format!("    ✗ Stripe API error: {error}"));
+                console_output::error(console, &format!("    ✗ Stripe API error: {error}"));
                 return Ok(1);
             }
         }
@@ -293,7 +293,7 @@ pub async fn sync_stripe_prices(
 
     console.new_line();
     let suffix = if dry_run { " (dry-run)" } else { "" };
-    php_output::info(
+    console_output::info(
         console,
         &format!("{created} created, {transferred} updated, {skipped} skipped{suffix}."),
     );
@@ -396,13 +396,13 @@ pub async fn show_subscription_stats(console: &mut Console) -> laravel::Result<u
     let stats = match subscription_stats::collect().await {
         Ok(stats) => stats,
         Err(error) => {
-            php_output::error(console, &format!("Stripe API error: {error}"));
+            console_output::error(console, &format!("Stripe API error: {error}"));
             return Ok(1);
         }
     };
     let currencies = stats.by_currency();
     if currencies.is_empty() {
-        php_output::warn(console, "No active or trialing subscriptions found.");
+        console_output::warn(console, "No active or trialing subscriptions found.");
         return Ok(0);
     }
 
@@ -410,7 +410,7 @@ pub async fn show_subscription_stats(console: &mut Console) -> laravel::Result<u
         let money = |amount: f64| escape_markup(money::format(money::to_minor(amount, currency), currency));
         let projected = active.mrr + trialing.mrr;
         console.new_line();
-        php_output::bold(console, &currency.to_uppercase());
+        console_output::bold(console, &currency.to_uppercase());
         for line in [
             format!(
                 "Active subs:    <fg=green>{}</> ({} MRR)",

@@ -7,8 +7,8 @@ use super::planning::shown_budget;
 use crate::http::handlers::api_v1::budgets::{
     PERIOD_TYPES, ROLLOVER_TYPES, create_rules, new_budget, tracking_refusal, update_rules,
 };
-use crate::http::handlers::api_v1::input::{Rule, Validator, int_value, php_string};
-use crate::http::handlers::php_boolean;
+use crate::http::handlers::api_v1::input::{Rule, Validator, cast_to_string, int_value};
+use crate::http::handlers::boolean_input;
 use crate::mcp::tool::{DESTRUCTIVE, Tool, ToolCall, WRITE, refused};
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Budget, Category, Label};
@@ -62,7 +62,7 @@ async fn create_budget(call: ToolCall) -> laravel::Result<Value> {
         ));
     }
 
-    let is_catch_all = call.arguments.get("is_catch_all").is_some_and(php_boolean);
+    let is_catch_all = call.arguments.get("is_catch_all").is_some_and(boolean_input);
     let names_some = !category_ids.is_empty() || !label_ids.is_empty();
     if let Some((field, message)) = tracking_refusal(&call.user, is_catch_all, names_some).await? {
         return Err(refused(field, message));
@@ -115,7 +115,7 @@ async fn update_budget(call: ToolCall) -> laravel::Result<Value> {
     if budget.is_archived() {
         let message = format!(
             "Budget {} is archived and can no longer be changed. Archiving cannot be undone.",
-            call.arguments.get("budget_id").map(php_string).unwrap_or_default()
+            call.arguments.get("budget_id").map(cast_to_string).unwrap_or_default()
         );
 
         return Err(refused("budget_id", message));
@@ -154,7 +154,7 @@ async fn delete_budget(call: ToolCall) -> laravel::Result<Value> {
 /// `budgetOfUser`: the caller's own budget `budget_id` names, archived or not.
 async fn budget(call: &ToolCall) -> laravel::Result<Budget> {
     call.refuse_lists(&["budget_id"])?;
-    let id = call.arguments.get("budget_id").map(php_string).unwrap_or_default();
+    let id = call.arguments.get("budget_id").map(cast_to_string).unwrap_or_default();
     let found = match laravel_uuid(&id) {
         Some(id) => {
             Budget::query()

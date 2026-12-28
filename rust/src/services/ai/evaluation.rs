@@ -21,7 +21,7 @@ use crate::enums::CategorySource;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{AiConsent, Transaction};
 use crate::parity;
-use crate::support::php_value;
+use crate::support::loose_casts;
 
 /// How many tries a chunk gets, the first included.
 const MAX_ATTEMPTS: u32 = 3;
@@ -387,7 +387,7 @@ async fn run_chunk(run: &mut BackendRun, candidate: &Candidate, catalog: &Catego
 fn failure(error: &laravel::Error) -> String {
     error
         .downcast_ref::<AiError>()
-        .map_or_else(|| error.to_string(), |ai| format!("{}: {ai}", ai.php_class()))
+        .map_or_else(|| error.to_string(), |ai| format!("{}: {ai}", ai.stored_class()))
 }
 
 /// `record()`: the answers for pending transactions, as predictions; the transactions still
@@ -400,20 +400,20 @@ fn record(
 ) -> Vec<Transaction> {
     let pending_ids: HashSet<String> = pending.iter().map(|transaction| transaction.id.to_string()).collect();
     for result in results {
-        let reference = result.get("ref").and_then(php_value::string).unwrap_or_default();
+        let reference = result.get("ref").and_then(loose_casts::string).unwrap_or_default();
         let Some(id) = pending_ids.get(&reference).and_then(|id| id.parse::<Uuid>().ok()) else {
             continue;
         };
         let index = result
             .get("category_index")
             .filter(|index| !index.is_null())
-            .map(php_value::int);
+            .map(loose_casts::int);
         run.predictions.insert(
             id,
             Prediction {
                 category_id: catalog.category_id_for_index(index),
-                confidence: result.get("confidence").map_or(0.0, php_value::float),
-                merchant_unambiguous: result.get("merchant_unambiguous").is_some_and(php_value::bool),
+                confidence: result.get("confidence").map_or(0.0, loose_casts::float),
+                merchant_unambiguous: result.get("merchant_unambiguous").is_some_and(loose_casts::bool),
             },
         );
     }

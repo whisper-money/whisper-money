@@ -9,7 +9,7 @@ use app::models::{Account, Category, RuleSuggestion, SuggestionRun, Transaction,
 use app::services::ai::matcher::{Field, Operator};
 use app::services::ai::rule_suggestions::guard::{self, Suggestion, Target};
 use app::services::ai::rule_suggestions::{self, aggregator, consolidator, generator};
-use app::support::php_json;
+use app::support::json_encoding;
 use laravel::http::client::{self as http, Request};
 use laravel::model::create;
 use laravel::str::Uuid;
@@ -505,7 +505,7 @@ async fn the_generator_returns_the_structured_suggestions_produced_by_the_model(
             && body["system_instruction"] == generator::INSTRUCTIONS
             && body["response_format"]["schema"] == generator::schema()
             && request.data()["input"][0]["content"][0]["text"]
-                == php_json::encode_unescaped(
+                == json_encoding::encode_unescaped(
                     &json!({ "transaction_groups": [group("mercadona")], "categories": category_options() }),
                 )
     });

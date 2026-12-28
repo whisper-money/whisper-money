@@ -6,7 +6,7 @@ use laravel::time::Timestamp;
 
 use crate::enums::ForecastSuggestionKind;
 use crate::models::concerns::{self, BelongsToSpace};
-use crate::models::{User, php_date};
+use crate::models::{User, model_date};
 
 /// A row of `forecast_dismissals`: a suggestion the user dismissed, by its fingerprint, so it isn't
 /// proposed again. Serializes without `space_id`.
@@ -18,9 +18,9 @@ pub struct ForecastDismissal {
     pub space_id: Option<Uuid>,
     pub fingerprint: String,
     pub kind: ForecastSuggestionKind,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]

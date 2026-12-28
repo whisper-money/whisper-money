@@ -10,7 +10,7 @@
 use app::mail::banking::{BrokenBankLogosReportEmail, EnableBankingConnectionsCancelledEmail};
 use app::models::Bank;
 use app::services::marketing::integrations_page::{CATALOGUE, committed_counts};
-use app::support::{php_str, php_url};
+use app::support::{strings, url_parts};
 use laravel::db;
 use laravel::http::client as http;
 use laravel::mail;
@@ -380,7 +380,7 @@ fn urls_are_valid_when_php_says_so() {
     let fixture = fixture();
     let wrong: Vec<&Value> = cases(&fixture, "urls")
         .iter()
-        .filter(|case| php_url::is_valid(text(&case[0])) != (case[1] == true))
+        .filter(|case| url_parts::is_valid(text(&case[0])) != (case[1] == true))
         .collect();
 
     assert!(wrong.is_empty(), "{} differ: {wrong:?}", wrong.len());
@@ -390,7 +390,7 @@ fn urls_are_valid_when_php_says_so() {
 fn names_sort_naturally_as_php_sorts_them() {
     for case in cases(&fixture(), "sorted") {
         let mut names: Vec<&str> = case[0].as_array().expect("names").iter().map(text).collect();
-        names.sort_by(|left, right| php_str::natural_case_cmp(left, right));
+        names.sort_by(|left, right| strings::natural_case_cmp(left, right));
         assert_eq!(json!(names), case[1], "sorting {}", case[0]);
     }
 }

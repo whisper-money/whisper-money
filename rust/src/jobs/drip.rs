@@ -170,7 +170,7 @@ async fn muted_by_another_nudge(user: &User, email_type: DripEmailType) -> larav
 macro_rules! drip_job {
     (
         $(#[$attribute:meta])*
-        $name:ident $({ $($(#[$field_attribute:meta])* $field:ident: $type:ty),+ $(,)? })? => $php_class:literal
+        $name:ident $({ $($(#[$field_attribute:meta])* $field:ident: $type:ty),+ $(,)? })? => $stored_class:literal
         $(, backoff = [$($wait:expr),+])?
     ) => {
         $(#[$attribute])*
@@ -189,7 +189,7 @@ macro_rules! drip_job {
         }
 
         impl PortOf for $name {
-            const PHP_CLASS: &'static str = $php_class;
+            const STORED_CLASS: &'static str = $stored_class;
         }
     };
 }
@@ -339,7 +339,7 @@ impl DripEmail for SendPaywallFollowUpEmailJob {
 /// A drip job for one dormancy episode (`SendInactiveUserEmailJob`): keyed on the day the reader
 /// was last active, and dropped if they came back between the queueing and the send.
 macro_rules! inactive_user_job {
-    ($(#[$attribute:meta])* $name:ident => $php_class:literal) => {
+    ($(#[$attribute:meta])* $name:ident => $stored_class:literal) => {
         $(#[$attribute])*
         #[derive(Queueable, Serialize)]
         pub struct $name {
@@ -365,7 +365,7 @@ macro_rules! inactive_user_job {
         }
 
         impl PortOf for $name {
-            const PHP_CLASS: &'static str = $php_class;
+            const STORED_CLASS: &'static str = $stored_class;
         }
     };
 }
@@ -483,7 +483,7 @@ impl DripEmail for SendConnectionExpiringEmailJob {
 }
 
 impl PortOf for SendConnectionExpiringEmailJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendConnectionExpiringEmailJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\Drip\\SendConnectionExpiringEmailJob";
 }
 
 /// Reminds a user to reconnect the banks that stopped syncing a few days ago
@@ -654,7 +654,7 @@ impl DripEmail for SendBankReconnectEmailJob {
 }
 
 impl PortOf for SendBankReconnectEmailJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendBankReconnectEmailJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\Drip\\SendBankReconnectEmailJob";
 }
 
 /// The AI consent follow-up, two days after a deliberate opt-in
@@ -690,7 +690,7 @@ impl DripEmail for SendAiConsentFollowUpEmailJob {
 }
 
 impl PortOf for SendAiConsentFollowUpEmailJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendAiConsentFollowUpEmailJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\Drip\\SendAiConsentFollowUpEmailJob";
 }
 
 /// Sends one frozen monthly summary (`App\Jobs\Drip\SendMonthlySummaryEmailJob`). Long, because it
@@ -806,7 +806,7 @@ impl SendMonthlySummaryEmailJob {
 }
 
 impl PortOf for SendMonthlySummaryEmailJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendMonthlySummaryEmailJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\Drip\\SendMonthlySummaryEmailJob";
 }
 
 /// The space is named only when the reader can see more than one: with a single space the label
@@ -871,7 +871,7 @@ impl DripEmail for SendMonthlySummaryReminderEmailJob {
 }
 
 impl PortOf for SendMonthlySummaryReminderEmailJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendMonthlySummaryReminderEmailJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\Drip\\SendMonthlySummaryReminderEmailJob";
 }
 
 /// Draws the rest of a month's cards, off the send (`App\Jobs\WarmMonthlySummaryCardsJob`), in the
@@ -894,7 +894,7 @@ impl WarmMonthlySummaryCardsJob {
 }
 
 impl PortOf for WarmMonthlySummaryCardsJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\WarmMonthlySummaryCardsJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\WarmMonthlySummaryCardsJob";
 }
 
 /// The one email a sweep can produce (`App\Jobs\Drip\SendAchievementsEmailJob`). Keyed on the day,
@@ -951,7 +951,7 @@ impl DripEmail for SendAchievementsEmailJob {
 }
 
 impl PortOf for SendAchievementsEmailJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendAchievementsEmailJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\Drip\\SendAchievementsEmailJob";
 }
 
 fn dunning_identifier(invoice: &FailedInvoice, step: DunningStep) -> String {
@@ -1279,7 +1279,7 @@ impl SendSubscriptionCancelledEmailJob {
 }
 
 impl PortOf for SendSubscriptionCancelledEmailJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\Drip\\SendSubscriptionCancelledEmailJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\Drip\\SendSubscriptionCancelledEmailJob";
 }
 
 impl SendSubscriptionCancelledEmailJob {

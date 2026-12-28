@@ -15,7 +15,7 @@ use serde_json::{Map, Value};
 use super::endpoints::{self, CURSOR_PARAMETERS, Endpoint, ParameterKind};
 use super::state::{self, MAX_BYTES, default_of, value_error};
 use super::variables::{DashboardVariables, NAMES};
-use crate::rules::{self, laravel_size, php_loosely_equal};
+use crate::rules::{self, laravel_size, loosely_equal};
 
 const WIDTHS: [&str; 3] = ["1/3", "1/2", "1/1"];
 const HEIGHTS: [&str; 3] = ["m", "l", "a"];
@@ -280,7 +280,7 @@ fn passes(manifest: &Value, path: &[&str], rule: Rule, value: Option<&Value>) ->
         Rule::Array => value.is_some_and(is_array),
         Rule::ArrayOf(keys) => value
             .is_some_and(|value| is_array(value) && items(value).iter().all(|(key, _)| keys.contains(&key.as_str()))),
-        Rule::List => value.is_some_and(|value| state::php_items(value).is_some_and(|(is_list, _)| is_list)),
+        Rule::List => value.is_some_and(|value| state::array_entries(value).is_some_and(|(is_list, _)| is_list)),
         Rule::Min(min) => value.is_some_and(|value| laravel_size(value) >= min),
         Rule::Max(max) => value.is_some_and(|value| laravel_size(value) <= max),
         Rule::In(choices) | Rule::Enum(choices) => value
@@ -293,7 +293,7 @@ fn passes(manifest: &Value, path: &[&str], rule: Rule, value: Option<&Value>) ->
             let own = path[path.len() - 1];
             !siblings
                 .iter()
-                .any(|(key, sibling)| key != own && dotted_leaf(sibling) && php_loosely_equal(value, sibling))
+                .any(|(key, sibling)| key != own && dotted_leaf(sibling) && loosely_equal(value, sibling))
         }
     }
 }
@@ -309,7 +309,7 @@ fn is_array(value: &Value) -> bool {
 
 /// A JSON array or object as PHP's array: its keys, as strings, and values.
 fn items(value: &Value) -> Vec<(String, &Value)> {
-    state::php_items(value).map(|(_, items)| items).unwrap_or_default()
+    state::array_entries(value).map(|(_, items)| items).unwrap_or_default()
 }
 
 /// `Arr::get`, by path: `None` when a key is missing or a step is not an array.
@@ -560,7 +560,7 @@ fn has_kind(value: &Value, kind: ParameterKind) -> bool {
         Value::Number(_) | Value::Bool(_) => kind == ParameterKind::Value,
         Value::Array(_) | Value::Object(_) => {
             kind == ParameterKind::List
-                && state::php_items(value).is_some_and(|(is_list, items)| {
+                && state::array_entries(value).is_some_and(|(is_list, items)| {
                     is_list && items.iter().all(|(_, item)| item.is_string() || item.is_number())
                 })
         }
@@ -569,7 +569,7 @@ fn has_kind(value: &Value, kind: ParameterKind) -> bool {
 }
 
 /// PHP's `(string)` of a scalar a parameter holds.
-fn php_string(value: &Value) -> String {
+fn cast_to_string(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
         Value::Bool(true) => "1".to_owned(),
@@ -584,7 +584,7 @@ fn check_variables(field: &str, value: &Value, errors: &mut Errors) {
         value => vec![value],
     };
     for item in values {
-        for variable in DashboardVariables::referenced_in(&php_string(item)) {
+        for variable in DashboardVariables::referenced_in(&cast_to_string(item)) {
             let variable = variable.as_str();
             if !NAMES.contains(&variable) {
                 let known: Vec<String> = NAMES.iter().map(|name| format!("{{{{{name}}}}}")).collect();

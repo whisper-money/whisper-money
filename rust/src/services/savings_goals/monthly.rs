@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 
 use crate::enums::{MonthlyTargetType, SavingsGoalMonthStatus};
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{SavingsGoal, SavingsGoalPeriod, User, php_float};
+use crate::models::{SavingsGoal, SavingsGoalPeriod, User, decimal_number};
 use crate::services::savings_goals::periods::{self, MonthTarget, Targets};
 use crate::support::dates::year_month;
 
@@ -33,7 +33,7 @@ pub struct MonthEntry {
     pub month: String,
     pub target_type: MonthlyTargetType,
     pub target_amount: Option<i64>,
-    #[serde(serialize_with = "php_float::serialize_option")]
+    #[serde(serialize_with = "decimal_number::serialize_option")]
     pub target_rate: Option<Decimal>,
     pub income_base: Option<i64>,
     pub is_live_target: bool,

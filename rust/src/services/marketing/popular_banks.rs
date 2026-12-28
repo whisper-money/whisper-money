@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::models::Bank;
 use crate::models::concerns::SoftDeletes;
-use crate::support::php_cache::PhpValues;
+use crate::support::cache_store::SerializedValues;
 
 const CACHE_KEY: &str = "popular-banks";
 const CACHED_FOR: Duration = Duration::from_secs(24 * 60 * 60);
@@ -28,7 +28,7 @@ pub struct PopularBank {
 ///
 /// Fails when the cache or the banks can't be read.
 pub async fn popular_banks() -> laravel::Result<Vec<PopularBank>> {
-    let cache = PhpValues::database()?;
+    let cache = SerializedValues::database()?;
     if let Some(banks) = cache
         .list(CACHE_KEY)
         .await?

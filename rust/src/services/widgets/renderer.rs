@@ -21,7 +21,7 @@ use crate::config::widgets::Widgets;
 use crate::enums::{WidgetHeight, WidgetWidth};
 use crate::models::{User, WidgetDefinition};
 use crate::services::browser::{self, Scratch};
-use crate::support::php_json::{self, Flags};
+use crate::support::json_encoding::{self, Flags};
 
 /// The script that draws, relative to the PHP app's root.
 const SCRIPT: &str = "scripts/render-widget.mjs";
@@ -219,7 +219,7 @@ async fn draw(
         ..Flags::default()
     };
     let written =
-        write_private(&html.0, page).and_then(|()| write_private(&scratch.0, &php_json::encode_with(&job, flags)));
+        write_private(&html.0, page).and_then(|()| write_private(&scratch.0, &json_encoding::encode_with(&job, flags)));
     let result = match written {
         Ok(()) => browser::run_script(SCRIPT, &scratch.0.to_string_lossy(), timeout + 15).await,
         Err(error) => Err(error.into()),

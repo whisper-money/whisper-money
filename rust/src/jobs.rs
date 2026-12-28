@@ -33,7 +33,7 @@ use crate::services::historical_balances::{self, BalanceLine};
 use crate::services::imports::{self, undoer};
 use crate::services::transaction_filters::{Checker, Source, re_evaluation_filters};
 use crate::services::{error_tracking, forecast};
-use crate::support::php_time::Moment;
+use crate::support::date_parsing::Moment;
 
 /// The part of a loan's balance history older than the last twelve months, which the request
 /// that recorded the loan leaves to the queue.
@@ -58,7 +58,7 @@ impl GenerateHistoricalLoanBalancesJob {
 }
 
 impl PortOf for GenerateHistoricalLoanBalancesJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\GenerateHistoricalLoanBalancesJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\GenerateHistoricalLoanBalancesJob";
 }
 
 /// The part of a property's value history older than the last twelve months, which the request
@@ -99,7 +99,7 @@ fn midnight(day: Date) -> Moment {
 }
 
 impl PortOf for GenerateHistoricalRealEstateBalancesJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\GenerateHistoricalRealEstateBalancesJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\GenerateHistoricalRealEstateBalancesJob";
 }
 
 /// Re-derives which budgets track transactions whose category or labels changed without a model
@@ -131,7 +131,7 @@ impl ReassignTransactionsToBudgets {
 }
 
 impl PortOf for ReassignTransactionsToBudgets {
-    const PHP_CLASS: &'static str = "App\\Jobs\\ReassignTransactionsToBudgets";
+    const STORED_CLASS: &'static str = "App\\Jobs\\ReassignTransactionsToBudgets";
 }
 
 /// Applies one automation rule to the transactions it matched, for an apply too large to run in
@@ -196,7 +196,7 @@ impl ApplySingleAutomationRuleJob {
 }
 
 impl PortOf for ApplySingleAutomationRuleJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\ApplySingleAutomationRuleJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\ApplySingleAutomationRuleJob";
 }
 
 /// Where a queued apply or re-evaluation stands.
@@ -354,7 +354,7 @@ impl ReEvaluateTransactionRulesJob {
 }
 
 impl PortOf for ReEvaluateTransactionRulesJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\ReEvaluateTransactionRulesJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\ReEvaluateTransactionRulesJob";
 }
 
 /// The labels a transaction was loaded with, sorted for comparison.
@@ -423,7 +423,7 @@ impl AssignHistoricalTransactionsToBudget {
 }
 
 impl PortOf for AssignHistoricalTransactionsToBudget {
-    const PHP_CLASS: &'static str = "App\\Jobs\\AssignHistoricalTransactionsToBudget";
+    const STORED_CLASS: &'static str = "App\\Jobs\\AssignHistoricalTransactionsToBudget";
 }
 
 /// Re-derives a user's running catch-all periods over `from..=to` after what the other budgets
@@ -492,7 +492,7 @@ impl RebuildCatchAllBudgetPeriods {
 }
 
 impl PortOf for RebuildCatchAllBudgetPeriods {
-    const PHP_CLASS: &'static str = "App\\Jobs\\RebuildCatchAllBudgetPeriods";
+    const STORED_CLASS: &'static str = "App\\Jobs\\RebuildCatchAllBudgetPeriods";
 }
 
 async fn clear_processing_flag(period_id: laravel::str::Uuid) -> laravel::Result<()> {
@@ -594,7 +594,7 @@ impl ProcessFullImportJob {
 }
 
 impl PortOf for ProcessFullImportJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\ProcessFullImportJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\ProcessFullImportJob";
 }
 
 /// Undoes an import Settings claimed for it, taking its rows back out of the user's data. One undo
@@ -670,7 +670,7 @@ impl UndoImportJob {
 }
 
 impl PortOf for UndoImportJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\UndoImportJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\UndoImportJob";
 }
 
 async fn is_resolved(import_id: Uuid) -> laravel::Result<bool> {
@@ -761,7 +761,7 @@ impl MatchTransactionsToForecast {
 }
 
 impl PortOf for MatchTransactionsToForecast {
-    const PHP_CLASS: &'static str = "App\\Jobs\\MatchTransactionsToForecast";
+    const STORED_CLASS: &'static str = "App\\Jobs\\MatchTransactionsToForecast";
 }
 
 /// The queued half of `App\Listeners\MatchTransactionToForecast`: pairs a new or edited

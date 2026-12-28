@@ -7,7 +7,7 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use crate::enums::MonthlySummaryCard;
-use crate::models::{Space, User, php_date, php_json};
+use crate::models::{Space, User, array_json, model_date};
 use crate::support::dates::{add_months_overflowing, year_month};
 
 /// A frozen report of one closed month. Everything a reader sees comes out of `payload`: nothing
@@ -21,25 +21,25 @@ pub struct MonthlySummary {
     pub space_id: Uuid,
     /// `Y-m` of the closed month.
     pub period: String,
-    #[serde(serialize_with = "php_json::serialize")]
+    #[serde(serialize_with = "array_json::serialize")]
     pub payload: Value,
     pub ai_analysis: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub ai_generated_at: Option<Timestamp>,
     pub card: MonthlySummaryCard,
     #[default]
     pub complete: bool,
     #[serde(skip)]
     pub share_token: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub shared_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub sent_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub dismissed_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]

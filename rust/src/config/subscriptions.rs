@@ -1,4 +1,4 @@
-use crate::config::php_env::{PhpEnv, is_truthy};
+use crate::config::env_values::{EnvValues, is_truthy};
 use crate::parity;
 
 /// The PHP app's `config/subscriptions.php` and `config/cashier.php` values the shared Inertia
@@ -49,9 +49,9 @@ pub struct Subscriptions {
 impl Subscriptions {
     /// `config/subscriptions.php` and `cashier.currency`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         let enabled = env.value("SUBSCRIPTIONS_ENABLED", false).to_json();
-        let plan = crate::support::php_str::trim(&env.value("SUBSCRIPTIONS_DEFAULT_PLAN", "yearly").to_text())
+        let plan = crate::support::strings::trim(&env.value("SUBSCRIPTIONS_DEFAULT_PLAN", "yearly").to_text())
             .to_ascii_lowercase();
 
         Self {
@@ -121,7 +121,7 @@ mod tests {
     use std::collections::HashMap;
 
     use super::Subscriptions;
-    use crate::config::php_env::PhpEnv;
+    use crate::config::env_values::EnvValues;
 
     fn read(variables: &[(&str, &str)]) -> Subscriptions {
         let vars: HashMap<String, String> = variables
@@ -129,7 +129,7 @@ mod tests {
             .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
             .collect();
 
-        Subscriptions::from_php_env(&PhpEnv::from_vars(vars))
+        Subscriptions::from_env_values(&EnvValues::from_vars(vars))
     }
 
     #[test]

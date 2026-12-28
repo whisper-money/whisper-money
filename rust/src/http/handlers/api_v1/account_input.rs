@@ -9,7 +9,7 @@ use laravel::time::civil::Date;
 use laravel::validation::{InvalidInput, Sometimes};
 use serde_json::Value;
 
-use super::input::{self, ApiInput, Rule, Validator, int_value, overflowing_ymd, php_string};
+use super::input::{self, ApiInput, Rule, Validator, cast_to_string, int_value, overflowing_ymd};
 use super::{enum_from, enum_values};
 use crate::actions::account_details::SentDate;
 use crate::actions::account_details::{
@@ -22,7 +22,7 @@ use crate::locale::translate;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Bank, CreditCardDetail, User};
 use crate::rules::strict_day;
-use crate::support::{mysql_date, php_time};
+use crate::support::{date_parsing, mysql_date};
 
 pub(crate) const AREA_UNITS: &[&str] = &["sqm", "sqft", "acres", "hectares"];
 /// Fields that would point a new account at a bank connection.
@@ -468,7 +468,7 @@ pub fn account_changes(input: &ApiInput) -> laravel::Result<AccountChanges> {
         r#type: requested_type(input).map_or(Sometimes::Missing, Sometimes::Present),
         ownership_percentage: input.filled("ownership_percentage", |value| i8::try_from(int_value(value)).ok()),
         ownership_applies_to_balance: input.filled("ownership_applies_to_balance", |value| {
-            Some(matches!(value, Value::Bool(true)) || php_string(value) == "1")
+            Some(matches!(value, Value::Bool(true)) || cast_to_string(value) == "1")
         }),
     })
 }
@@ -495,7 +495,7 @@ pub fn detail_changes(input: &ApiInput, kind: AccountType) -> DetailChanges {
 /// can't read is no stored day's reading, and can't be stored.
 fn sent_date(input: &ApiInput, field: &str, storable: bool) -> Option<SentDate> {
     let value = input.get(field).filter(|value| !value.is_null())?;
-    let moment = php_time::eloquent_date(&php_string(value), laravel::now().timestamp());
+    let moment = date_parsing::eloquent_date(&cast_to_string(value), laravel::now().timestamp());
 
     Some(SentDate {
         storable: storable && moment.is_some(),
@@ -865,7 +865,7 @@ fn real_estate_fields(input: &ApiInput) -> (RealEstateDetailFields, Option<SentD
     let stored = input
         .get("purchase_date")
         .filter(|value| !value.is_null())
-        .map(|value| mysql_date::stored(&php_string(value)));
+        .map(|value| mysql_date::stored(&cast_to_string(value)));
     let purchase_date = match stored {
         Some(day) => Sometimes::Present(Some(day.unwrap_or(laravel::time::civil::date(1970, 1, 1)))),
         None => Sometimes::Missing,
@@ -897,7 +897,7 @@ fn loan_fields(input: &ApiInput) -> LoanInput {
         .filter(|value| !value.is_null() && *value != "")
     {
         Some(value) => {
-            let stored = php_time::eloquent_date(&php_string(value), laravel::now().timestamp())
+            let stored = date_parsing::eloquent_date(&cast_to_string(value), laravel::now().timestamp())
                 .and_then(|moment| mysql_date::stored(&moment.date_time_string()));
             start_refused = stored.is_none();
             // A refused date is still a date sent: the write it fails is rolled back, so any day
@@ -943,7 +943,7 @@ fn credit_card_changes(input: &ApiInput) -> CreditCardChanges {
 
 /// A number the `numeric` rule let through, as the decimal column stores it.
 fn decimal_value(value: &Value) -> Option<Decimal> {
-    let text = php_string(value);
+    let text = cast_to_string(value);
     let text = text.trim();
 
     text.parse().ok().or_else(|| {

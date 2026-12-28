@@ -11,7 +11,7 @@ use super::catalog::{self, Ladder};
 use super::history::{self, History};
 use crate::config::achievements::Achievements;
 use crate::models::User;
-use crate::support::money::php_round_to;
+use crate::support::money::round_half_away_to;
 
 /// The largest rate the `percent` column, `decimal(8, 2)`, holds.
 const MAX_PERCENT: f64 = 999_999.99;
@@ -415,7 +415,7 @@ fn first_year_of_growth(history: &History, percent: f64) -> Option<(String, f64)
             return None;
         }
         let now = history.net_worth.get(month).copied().unwrap_or(0);
-        let growth = php_round_to((now - year_ago) as f64 / year_ago as f64 * 100.0, 2);
+        let growth = round_half_away_to((now - year_ago) as f64 / year_ago as f64 * 100.0, 2);
 
         (growth >= percent).then(|| (month.clone(), growth))
     })

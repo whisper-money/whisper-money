@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::widgets::{invalid_widget, present_widget, widget_of_user};
 use crate::enums::{WidgetHeight, WidgetOrigin, WidgetWidth};
-use crate::http::handlers::api_v1::input::{Rule, Validator, php_string};
+use crate::http::handlers::api_v1::input::{Rule, Validator, cast_to_string};
 use crate::mcp::tool::{DESTRUCTIVE, READ, Tool, ToolCall, WRITE, refused};
 use crate::models::{Dashboard, DashboardWidget, WidgetDefinition};
 use crate::rules::laravel_uuid;
@@ -169,7 +169,11 @@ async fn place(call: ToolCall) -> laravel::Result<Value> {
 async fn remove(call: ToolCall) -> laravel::Result<Value> {
     let dashboard = dashboard_of_user(&call).await?;
     call.refuse_lists(&["placement_id"])?;
-    let id = call.arguments.get("placement_id").map(php_string).unwrap_or_default();
+    let id = call
+        .arguments
+        .get("placement_id")
+        .map(cast_to_string)
+        .unwrap_or_default();
     let placement = match laravel_uuid(&id) {
         Some(id) => {
             DashboardWidget::query()
@@ -198,7 +202,11 @@ async fn remove(call: ToolCall) -> laravel::Result<Value> {
 /// that does not exist.
 async fn dashboard_of_user(call: &ToolCall) -> laravel::Result<Dashboard> {
     call.refuse_lists(&["dashboard_id"])?;
-    let id = call.arguments.get("dashboard_id").map(php_string).unwrap_or_default();
+    let id = call
+        .arguments
+        .get("dashboard_id")
+        .map(cast_to_string)
+        .unwrap_or_default();
     let found = match laravel_uuid(&id) {
         Some(id) => {
             Dashboard::query()

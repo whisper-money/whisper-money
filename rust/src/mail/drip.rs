@@ -70,7 +70,7 @@ fn marketing_message(
 /// A marketing drip email that needs nothing but its reader: the struct, `new()` signing its
 /// unsubscribe link, and the PHP class it ports.
 macro_rules! marketing_drip_email {
-    ($(#[$attribute:meta])* $name:ident => $php_class:literal) => {
+    ($(#[$attribute:meta])* $name:ident => $stored_class:literal) => {
         $(#[$attribute])*
         #[derive(Clone, Debug, Serialize)]
         pub struct $name {
@@ -91,7 +91,7 @@ macro_rules! marketing_drip_email {
         }
 
         impl PortOf for $name {
-            const PHP_CLASS: &'static str = $php_class;
+            const STORED_CLASS: &'static str = $stored_class;
         }
     };
 }
@@ -381,7 +381,7 @@ impl Mailable for MonthlySummaryEmail {
 }
 
 impl PortOf for MonthlySummaryEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\MonthlySummaryEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\MonthlySummaryEmail";
 }
 
 /// The nudge on the first day of the window when a month isn't ready to report
@@ -455,7 +455,7 @@ impl Mailable for MonthlySummaryReminderEmail {
 }
 
 impl PortOf for MonthlySummaryReminderEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\MonthlySummaryReminderEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\MonthlySummaryReminderEmail";
 }
 
 /// Two days after a deliberate opt-in, what the AI has been doing since
@@ -510,7 +510,7 @@ impl Mailable for AiConsentFollowUpEmail {
 }
 
 impl PortOf for AiConsentFollowUpEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\AiConsentFollowUpEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\AiConsentFollowUpEmail";
 }
 
 /// A drip email's link into the app, tagged with the campaign and the link's own `utm_content`
@@ -555,7 +555,7 @@ impl Mailable for InactiveNoBankEmail {
 }
 
 impl PortOf for InactiveNoBankEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\InactiveNoBankEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\InactiveNoBankEmail";
 }
 
 /// "While you were away": two weeks since the last visit, to a paying reader with a bank
@@ -660,7 +660,7 @@ impl Mailable for InactiveBankedEmail {
 }
 
 impl PortOf for InactiveBankedEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\InactiveBankedEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\InactiveBankedEmail";
 }
 
 /// The bank consent runs out within the week: renew it before syncing stops
@@ -698,7 +698,7 @@ impl Mailable for ConnectionExpiringEmail {
 }
 
 impl PortOf for ConnectionExpiringEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\ConnectionExpiringEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\ConnectionExpiringEmail";
 }
 
 /// Some of the reader's banks stopped syncing days ago and are still broken
@@ -777,7 +777,7 @@ impl Mailable for BankReconnectEmail {
 }
 
 impl PortOf for BankReconnectEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\BankReconnectEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\BankReconnectEmail";
 }
 
 /// The day's medals in one message, with a picture of the first few
@@ -922,7 +922,7 @@ impl Mailable for AchievementsEmail {
 }
 
 impl PortOf for AchievementsEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\AchievementsEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\AchievementsEmail";
 }
 
 /// `DunningEmail::utmParameters()`: every link of the two dunning emails says which step it was in.
@@ -994,7 +994,7 @@ impl Mailable for PaymentFailedEmail {
 }
 
 impl PortOf for PaymentFailedEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\PaymentFailedEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\PaymentFailedEmail";
 }
 
 /// The bank holds the payment until the reader confirms it
@@ -1030,7 +1030,7 @@ impl Mailable for PaymentActionRequiredEmail {
 }
 
 impl PortOf for PaymentActionRequiredEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\PaymentActionRequiredEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\PaymentActionRequiredEmail";
 }
 
 fn written_out(charge: Option<&Charge>) -> Option<String> {
@@ -1099,7 +1099,7 @@ impl Mailable for TrialEndingEmail {
 }
 
 impl PortOf for TrialEndingEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\TrialEndingEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\TrialEndingEmail";
 }
 
 /// The trial is about to end and stops there, unless the reader takes the cancellation back
@@ -1171,7 +1171,7 @@ impl Mailable for TrialEndingCanceledEmail {
 }
 
 impl PortOf for TrialEndingCanceledEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\TrialEndingCanceledEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\TrialEndingCanceledEmail";
 }
 
 /// The yearly plan is about to renew: the date, the charge, and what the year left in the app
@@ -1242,7 +1242,7 @@ impl Mailable for AnnualRenewalEmail {
 }
 
 impl PortOf for AnnualRenewalEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\AnnualRenewalEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\AnnualRenewalEmail";
 }
 
 /// The pause is about to end, and the plan is charged again
@@ -1279,7 +1279,7 @@ impl Mailable for SubscriptionResumingEmail {
 }
 
 impl PortOf for SubscriptionResumingEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\Drip\\SubscriptionResumingEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\Drip\\SubscriptionResumingEmail";
 }
 
 // @parity mailable:App\Mail\Drip\SubscriptionCancelledEmail

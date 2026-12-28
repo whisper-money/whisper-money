@@ -13,7 +13,7 @@ use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use serde_json::Value;
 
-use super::php_output;
+use super::console_output;
 use crate::enums::{BankingProvider, TransactionSource};
 use crate::models::AccountBalance;
 use crate::services::banking::closing_balance::{Movement, ProvenDay, proven_closings};
@@ -34,7 +34,7 @@ pub async fn repair_daily_balances(
 ) -> laravel::Result<u8> {
     let accounts = accounts(account).await?;
     if accounts.is_empty() {
-        php_output::warn(
+        console_output::warn(
             console,
             "No account to check: it must be connected through Enable Banking, not linked, and have transactions with a balance.",
         );
@@ -68,7 +68,7 @@ pub async fn repair_daily_balances(
         print_accounts(console, &to_repair);
     }
     if !apply {
-        php_output::info(
+        console_output::info(
             console,
             &format!(
                 "Dry run: nothing was written. {} day(s) to fix with --apply.",
@@ -83,9 +83,9 @@ pub async fn repair_daily_balances(
     for fix in &fixes {
         fixed += usize::from(fix.write().await?);
     }
-    php_output::info(console, &format!("Fixed {fixed} of {} day(s).", fixes.len()));
+    console_output::info(console, &format!("Fixed {fixed} of {} day(s).", fixes.len()));
     if fixed < fixes.len() {
-        php_output::warn(
+        console_output::warn(
             console,
             &format!(
                 "{} changed while this ran and were left as they are.",
@@ -386,7 +386,7 @@ fn print_banks(console: &mut Console, banks: &IndexMap<(String, String), Tally>)
     headers.extend(Verdict::ALL.map(Verdict::label));
     headers.extend(["Average difference", "Largest difference"]);
 
-    php_output::table(console, headers, &rows);
+    console_output::table(console, headers, &rows);
 }
 
 /// The accounts with days to fix, to look into one with `--account`.
@@ -404,7 +404,7 @@ fn print_accounts(console: &mut Console, accounts: &[(&SyncedAccount, Tally)]) {
         })
         .collect();
 
-    php_output::table(
+    console_output::table(
         console,
         ["Account to fix", "Bank", "Days to fix", "Largest difference"],
         &rows,
@@ -430,5 +430,5 @@ fn print_days(console: &mut Console, account: &SyncedAccount, days: &[CheckedDay
         })
         .collect();
 
-    php_output::table(console, ["Day", "Stored balance", "Closing balance", "Result"], &rows);
+    console_output::table(console, ["Day", "Stored balance", "Closing balance", "Result"], &rows);
 }

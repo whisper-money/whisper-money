@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 use crate::http::redirects::back;
 use crate::models::concerns::Archivable;
 use crate::models::{AutomationRule, AutomationRulePolicy, Category, Label, User};
-use crate::rules::php_int;
+use crate::rules::integer_input;
 use crate::services::transaction_filters::{Checker, Source};
 
 /// What `StoreAutomationRuleRequest` (and `UpdateAutomationRuleRequest`, the same rules) accepted.
@@ -54,7 +54,7 @@ impl RuleForm {
         let priority = required(&mut check, "priority", field("priority")).and_then(|priority| {
             let integer = match priority {
                 Value::Number(number) => number.as_i64(),
-                Value::String(text) => php_int(text),
+                Value::String(text) => integer_input(text),
                 Value::Bool(true) => Some(1),
                 _ => None,
             };

@@ -14,7 +14,7 @@ use crate::http::middleware::shared_collections::{
 };
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountPolicy, User};
-use crate::rules::{RawInput, laravel_size, laravel_uuid, php_entries, trimmed_input};
+use crate::rules::{RawInput, array_entries, laravel_size, laravel_uuid, trimmed_input};
 use crate::services::ai::gate;
 use crate::services::ai::import_columns::{self, Column};
 
@@ -155,7 +155,7 @@ async fn check_layout(input: &Map<String, Value>) -> laravel::Result<(ImportConf
         }
         checks.max_items("columns", laravel_size(columns), MAX_COLUMNS);
     }
-    let entries = php_entries(columns_value);
+    let entries = array_entries(columns_value);
     for (key, column) in &entries {
         let field = format!("columns.{key}");
         if let Some(column) = checks.required(&field, Some(column)) {

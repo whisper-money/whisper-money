@@ -20,7 +20,7 @@ use crate::models::{Account, BankingConnection, User};
 use crate::rules::{RawInput, trimmed_object};
 use crate::services::banking::account_name;
 use crate::services::banking::enable_banking::EnableBankingProvider;
-use crate::support::php_value;
+use crate::support::loose_casts;
 
 #[laravel::query]
 pub struct ManageQuery {
@@ -46,7 +46,7 @@ pub async fn index(
         .get()
         .await?;
     let available_accounts = unconnected_accounts(&user).await?;
-    let discovered_accounts = if query.refresh.as_deref().is_some_and(crate::rules::php_boolean) {
+    let discovered_accounts = if query.refresh.as_deref().is_some_and(crate::rules::boolean_input) {
         Some(discover_accounts(&connection).await?)
     } else {
         None
@@ -297,7 +297,7 @@ async fn validated_map(user: &User, input: &Map<String, Value>) -> laravel::Resu
 
     let link_to = match input.get("existing_account_id") {
         None | Some(Value::Null) => {
-            if input.get("action").and_then(php_value::string).as_deref() == Some("link") {
+            if input.get("action").and_then(loose_casts::string).as_deref() == Some("link") {
                 checks.reject(
                     "existing_account_id",
                     "The existing account id field is required when action is link.",

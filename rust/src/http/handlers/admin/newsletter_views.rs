@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 use crate::enums::NewsletterRecipientStatus;
 use crate::models::Newsletter;
 use crate::services::newsletters;
-use crate::support::money::php_round_to;
+use crate::support::money::round_half_away_to;
 
 /// Both language versions, rendered with the real email layout for the admin's preview frame.
 ///
@@ -123,7 +123,7 @@ fn with_open_rate(breakdown: &mut Map<String, Value>) {
     let rate = if sent > 0 {
         #[allow(clippy::cast_precision_loss, reason = "recipient counts are far below 2^52")]
         let ratio = opened as f64 / sent as f64;
-        json!(php_round_to(ratio, 4))
+        json!(round_half_away_to(ratio, 4))
     } else {
         Value::Null
     };

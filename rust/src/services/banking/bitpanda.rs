@@ -8,12 +8,12 @@ use laravel::model::create;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
-use super::wise::php_type;
+use super::wise::value_type;
 use super::{BankingError, transport};
 use crate::enums::BankingProvider;
 use crate::models::{Account, AccountBalance, BankingConnection, User};
 use crate::services::currency_api::CurrencyApi;
-use crate::support::{money, php_str, php_value, sleep};
+use crate::support::{loose_casts, money, sleep, strings};
 
 const BASE_URL: &str = "https://api.bitpanda.com/v1";
 const PROVIDER: BankingProvider = BankingProvider::Bitpanda;
@@ -75,7 +75,7 @@ impl BitpandaClient {
 
         loop {
             let mut query = vec![("page_size", "100".to_owned()), ("type", kind.to_owned())];
-            if let Some(cursor) = cursor.as_ref().filter(|cursor| php_value::bool(&json!(cursor))) {
+            if let Some(cursor) = cursor.as_ref().filter(|cursor| loose_casts::bool(&json!(cursor))) {
                 query.push(("cursor", cursor.clone()));
             }
             let page = self.get("/fiatwallets/transactions", &query).await?;
@@ -85,7 +85,7 @@ impl BitpandaClient {
             let data = fields
                 .get("data")
                 .ok_or_else(|| laravel::Error::msg("Undefined array key \"data\""))?;
-            if !php_value::bool(data) {
+            if !loose_casts::bool(data) {
                 break;
             }
             match data {
@@ -94,7 +94,7 @@ impl BitpandaClient {
                 other => {
                     return Err(laravel::Error::msg(format!(
                         "foreach() argument must be of type array|object, {} given",
-                        php_type(other)
+                        value_type(other)
                     )));
                 }
             }
@@ -103,10 +103,10 @@ impl BitpandaClient {
                 Some(Value::Object(meta)) => meta.get("next_cursor").cloned().unwrap_or(Value::Null),
                 _ => Value::Null,
             };
-            if !php_value::bool(&next) {
+            if !loose_casts::bool(&next) {
                 break;
             }
-            cursor = php_value::string(&next);
+            cursor = loose_casts::string(&next);
         }
         transactions.reverse();
 
@@ -126,7 +126,7 @@ impl BitpandaClient {
         } else {
             let pairs: Vec<String> = query
                 .iter()
-                .map(|(key, value)| format!("{key}={}", php_str::rawurlencode(value)))
+                .map(|(key, value)| format!("{key}={}", strings::rawurlencode(value)))
                 .collect();
             format!("{path}?{}", pairs.join("&"))
         };
@@ -143,7 +143,7 @@ impl BitpandaClient {
 
         match response.json::<Value>() {
             Ok(body @ (Value::Array(_) | Value::Object(_))) => Ok(body),
-            Ok(other) => Err(return_type_error(php_type(&other))),
+            Ok(other) => Err(return_type_error(value_type(&other))),
             Err(_) => Err(return_type_error("null")),
         }
     }
@@ -203,7 +203,7 @@ pub async fn sync(connection: &BankingConnection, _is_first_sync: bool) -> larav
 ///
 /// The provider failing, or a payload PHP's types refuse.
 pub async fn sync_account(account: &Account, client: &BitpandaClient, rates: &mut CurrencyApi) -> laravel::Result<()> {
-    if !php_value::bool(&json!(account.external_account_id)) {
+    if !loose_casts::bool(&json!(account.external_account_id)) {
         return Ok(());
     }
     let user_currency = User::query()
@@ -236,13 +236,13 @@ async fn crypto_value(
 
     for wallet in listed(&wallets)? {
         let attributes = &wallet["attributes"];
-        let balance = php_value::float(field(attributes, "balance")?);
+        let balance = loose_casts::float(field(attributes, "balance")?);
         let symbol = field(attributes, "cryptocoin_symbol")?;
         let deleted = field(attributes, "deleted")?;
-        if balance <= 0.0 || !php_value::bool(symbol) || php_value::bool(deleted) {
+        if balance <= 0.0 || !loose_casts::bool(symbol) || loose_casts::bool(deleted) {
             continue;
         }
-        let symbol = php_value::string(symbol).unwrap_or_default();
+        let symbol = loose_casts::string(symbol).unwrap_or_default();
         let Some(price) = ticker_price(ticker, &symbol, target, rates).await? else {
             tracing::warn!(asset = %symbol, target_currency = target, "Bitpanda ticker price not found for asset");
             continue;
@@ -261,11 +261,11 @@ async fn fiat_value(client: &BitpandaClient, target: &str, rates: &mut CurrencyA
 
     for wallet in listed(&wallets)? {
         let attributes = &wallet["attributes"];
-        let balance = php_value::float(field(attributes, "balance")?);
-        let symbol = php_value::string(field(attributes, "fiat_symbol")?)
+        let balance = loose_casts::float(field(attributes, "balance")?);
+        let symbol = loose_casts::string(field(attributes, "fiat_symbol")?)
             .unwrap_or_default()
             .to_uppercase();
-        if balance <= 0.0 || !php_value::bool(&json!(symbol)) {
+        if balance <= 0.0 || !loose_casts::bool(&json!(symbol)) {
             continue;
         }
         if symbol == target {
@@ -291,7 +291,7 @@ async fn ticker_price(
         _ => None,
     };
     if let Some(price) = quoted(target) {
-        return Ok(Some(php_value::float(&price)));
+        return Ok(Some(loose_casts::float(&price)));
     }
     if target == USD {
         return Ok(None);
@@ -300,7 +300,9 @@ async fn ticker_price(
         return Ok(None);
     };
     let today = laravel::now().date().to_string();
-    let converted = rates.convert(USD, target, php_value::float(&usd_price), &today).await?;
+    let converted = rates
+        .convert(USD, target, loose_casts::float(&usd_price), &today)
+        .await?;
 
     Ok((converted > 0.0).then_some(converted))
 }
@@ -335,11 +337,11 @@ async fn fiat_transactions_total(
     for transaction in transactions {
         let attributes = &transaction["attributes"];
         let status = &attributes["status"];
-        let amount = php_value::float(&attributes["amount"]);
+        let amount = loose_casts::float(&attributes["amount"]);
         if status != "finished" || amount <= 0.0 {
             continue;
         }
-        let fiat = php_value::string(&attributes["fiat_id"])
+        let fiat = loose_casts::string(&attributes["fiat_id"])
             .unwrap_or_default()
             .to_uppercase();
         if fiat == target {
@@ -363,7 +365,7 @@ fn listed(answer: &Value) -> laravel::Result<Vec<&Value>> {
         Some(Value::Object(items)) => Ok(items.values().collect()),
         Some(other) => Err(laravel::Error::msg(format!(
             "foreach() argument must be of type array|object, {} given",
-            php_type(other)
+            value_type(other)
         ))),
     }
 }

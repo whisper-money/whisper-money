@@ -25,7 +25,7 @@ use crate::models::{AutomationRule, Category, Transaction};
 use crate::services::ai::categorization::CategorizationOutcome;
 use crate::services::ai::matcher::{self, Field, Operator, TokenCondition};
 use crate::services::description_tokenizer;
-use crate::support::php_str;
+use crate::support::strings;
 
 /// A lone description token shorter than this is a generic banking abbreviation ("suc") that
 /// matches broadly as a substring; two or more tokens are specific enough whatever their length.
@@ -425,26 +425,26 @@ async fn title(category_id: Uuid, tokens: &[String]) -> laravel::Result<String> 
         .filter(Category::id.eq(category_id) & Category::not_deleted())
         .value(Category::name)
         .await?;
-    let category = php_str::limit(name.as_deref().unwrap_or_default(), MAX_CATEGORY_LABEL_LENGTH, "…");
+    let category = strings::limit(name.as_deref().unwrap_or_default(), MAX_CATEGORY_LABEL_LENGTH, "…");
 
     if tokens.is_empty() {
-        return Ok(php_str::trim(&format!("{category} (AI)")).to_owned());
+        return Ok(strings::trim(&format!("{category} (AI)")).to_owned());
     }
 
     let mut label = tokens
         .iter()
         .take(3)
-        .map(|token| php_str::limit(&php_str::title(token), MAX_TOKEN_LABEL_LENGTH, "…"))
+        .map(|token| strings::limit(&strings::title(token), MAX_TOKEN_LABEL_LENGTH, "…"))
         .collect::<Vec<_>>()
         .join(", ");
     if tokens.len() > 3 {
         label.push('…');
     }
 
-    Ok(php_str::trim(&format!("{label} → {category}")).to_owned())
+    Ok(strings::trim(&format!("{label} → {category}")).to_owned())
 }
 
 /// Lowercased, whitespace runs folded to one space, trimmed.
 fn normalize(value: &str) -> String {
-    php_str::collapse_whitespace(&value.to_lowercase())
+    strings::collapse_whitespace(&value.to_lowercase())
 }

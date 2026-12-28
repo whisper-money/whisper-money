@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::config::services::Services;
 use crate::config::subscriptions::Subscriptions;
-use crate::console::{MADRID, php_output};
+use crate::console::{MADRID, console_output};
 use crate::models::User;
 use crate::models::concerns::SoftDeletes;
 use crate::services::ai::cohort_report::{self, Report, Week};
@@ -32,14 +32,14 @@ pub async fn send_daily_stats_report(
     console: &mut Console,
 ) -> laravel::Result<u8> {
     if !Subscriptions::current().await?.enabled {
-        php_output::info(console, "Subscriptions are disabled; skipping the daily stats report.");
+        console_output::info(console, "Subscriptions are disabled; skipping the daily stats report.");
         return Ok(0);
     }
 
     let stats = match subscription_stats::collect().await {
         Ok(stats) => stats,
         Err(error) => {
-            php_output::error(console, &format!("Stripe API error: {error}"));
+            console_output::error(console, &format!("Stripe API error: {error}"));
             return Ok(1);
         }
     };
@@ -61,13 +61,13 @@ pub async fn send_daily_stats_report(
 
     if no_discord {
         print_embeds(console, &[embed]);
-        php_output::info(console, "Skipped Discord (--no-discord).");
+        console_output::info(console, "Skipped Discord (--no-discord).");
         return Ok(0);
     }
 
     let webhook_url = Services::current().await?.discord_webhook_url;
     discord::send(webhook_url.as_deref(), "", vec![embed]).await?;
-    php_output::info(console, "Daily stats report sent to Discord.");
+    console_output::info(console, "Daily stats report sent to Discord.");
 
     Ok(0)
 }
@@ -131,7 +131,7 @@ pub async fn ai_cohort_report(
     console: &mut Console,
 ) -> laravel::Result<u8> {
     if !Subscriptions::current().await?.enabled {
-        php_output::info(console, "Subscriptions are disabled; skipping the AI cohort report.");
+        console_output::info(console, "Subscriptions are disabled; skipping the AI cohort report.");
         return Ok(0);
     }
 
@@ -171,12 +171,12 @@ pub async fn send_stuck_cohort_report(
 
     if no_discord {
         print_embeds(console, &[embed]);
-        php_output::info(console, "Skipped Discord (--no-discord).");
+        console_output::info(console, "Skipped Discord (--no-discord).");
         return Ok(0);
     }
 
     discord::send(report_webhook_url().await?.as_deref(), "", vec![embed]).await?;
-    php_output::info(console, "Stuck cohort report sent to Discord.");
+    console_output::info(console, "Stuck cohort report sent to Discord.");
 
     Ok(0)
 }
@@ -246,10 +246,10 @@ fn summary_payload(report: &Report) -> Value {
             json!({
                 "week": row.week,
                 "eligible": row.eligible,
-                "retained_rate": php_ratio(row.retained_rate, row.retained, row.eligible),
-                "trial_rate": php_ratio(row.trial_rate, row.trial, row.eligible),
-                "paid_rate": php_ratio(row.paid_rate, row.paid, row.eligible),
-                "ai_accepted_rate": php_ratio(row.ai_accepted_rate, row.ai_accepted, row.eligible),
+                "retained_rate": rate_json(row.retained_rate, row.retained, row.eligible),
+                "trial_rate": rate_json(row.trial_rate, row.trial, row.eligible),
+                "paid_rate": rate_json(row.paid_rate, row.paid, row.eligible),
+                "ai_accepted_rate": rate_json(row.ai_accepted_rate, row.ai_accepted, row.eligible),
                 "phase": row.phase,
                 "retention_mature": row.retention_mature,
                 "paid_mature": row.paid_mature,
@@ -263,7 +263,7 @@ fn summary_payload(report: &Report) -> Value {
 
 /// A rate as PHP's `$count / $eligible` gives it: an integer when the division is exact (`1`, not
 /// `1.0`), which is how the model sees it.
-pub(super) fn php_ratio(rate: Option<f64>, count: i64, eligible: i64) -> Value {
+pub(super) fn rate_json(rate: Option<f64>, count: i64, eligible: i64) -> Value {
     match rate {
         Some(_) if eligible != 0 && count % eligible == 0 => json!(count / eligible),
         Some(rate) => json!(rate),
@@ -407,5 +407,5 @@ fn print_embeds(console: &mut Console, embeds: &[Value]) {
 
 /// Discord markdown (code fences, bold) stripped, for readable console output.
 fn plain_text(text: &str) -> String {
-    crate::support::php_str::trim(&text.replace("```", "").replace("**", "")).to_owned()
+    crate::support::strings::trim(&text.replace("```", "").replace("**", "")).to_owned()
 }

@@ -1,13 +1,10 @@
-//! The `database` session driver over the PHP app's `sessions` table.
+//! The `database` session driver over the `sessions` table.
 //!
-//! The framework's own `database` driver writes `last_activity` as a timestamp, where PHP's
-//! `DatabaseSessionHandler` keeps Unix seconds in an `int` column. This store keeps PHP's shape, so
-//! both backends share the table without a migration, and either's cleanup deletes what expired in
-//! both.
+//! The framework's own `database` driver writes `last_activity` as a timestamp, where the table
+//! keeps Unix seconds in an `int` column.
 //!
-//! Only the rows are shared, never a session: PHP `serialize()`s it, Rust keeps JSON, and their
-//! cookies have different names (`rust/README.md`, "Signing in"). The payload says which rows are
-//! Rust's, so one of PHP's is never read, nor written over, as a session of this app.
+//! The payload is JSON after a prefix that says the row is this app's: one without it, left by the
+//! PHP app, is never read, nor written over, as a session.
 
 use std::time::Duration;
 
@@ -22,12 +19,12 @@ const RUST_PAYLOAD: &str = "rust:";
 /// How much of the user agent PHP keeps.
 const USER_AGENT_LENGTH: usize = 500;
 
-pub struct PhpDatabaseSessions {
+pub struct DatabaseSessions {
     connection: Option<String>,
     table: String,
 }
 
-impl PhpDatabaseSessions {
+impl DatabaseSessions {
     /// The store of `SESSION_CONNECTION` and `SESSION_TABLE`.
     #[must_use]
     pub fn new(settings: &Settings) -> Self {
@@ -49,7 +46,7 @@ impl PhpDatabaseSessions {
 
 // `destroy_others` keeps its default, which does nothing: in PHP a password change leaves the other
 // sessions signed in, and here it would delete PHP's too.
-impl SessionStore for PhpDatabaseSessions {
+impl SessionStore for DatabaseSessions {
     async fn read(&self, id: &str, lifetime: Duration) -> laravel::Result<Option<String>> {
         let payload: Option<String> = self
             .sessions()?

@@ -1,4 +1,4 @@
-use crate::config::php_env::PhpEnv;
+use crate::config::env_values::EnvValues;
 use crate::parity;
 
 /// `auth.password_timeout`, the only one of [`Passwords`] the PHP app reads from its environment.
@@ -10,7 +10,7 @@ pub struct PasswordTimeout {
 impl PasswordTimeout {
     /// `env('AUTH_PASSWORD_TIMEOUT', 10800)`, which Laravel reads as a number of seconds.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             seconds: env.value("AUTH_PASSWORD_TIMEOUT", "10800").to_int(),
         }

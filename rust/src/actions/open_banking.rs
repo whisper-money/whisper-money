@@ -23,7 +23,7 @@ use crate::queue::EMAILS;
 use crate::services::account_user_currency;
 use crate::services::banking::enable_banking::EnableBankingProvider;
 use crate::services::banking::{account_name, bank_logo};
-use crate::support::php_value;
+use crate::support::loose_casts;
 
 /// What a failed sync writes on its connection.
 pub struct SyncFailure {
@@ -203,7 +203,7 @@ fn uids_by_unique_iban(accounts: &[Value]) -> HashMap<String, String> {
 
 /// A value PHP's `filled()`-style truthiness keeps, as the string it casts to.
 fn filled_text(value: &Value) -> Option<String> {
-    php_value::bool(value).then(|| php_value::string(value)).flatten()
+    loose_casts::bool(value).then(|| loose_casts::string(value)).flatten()
 }
 
 /// Creates every mappable pending account of the connection without asking, and activates it:
@@ -219,7 +219,7 @@ pub async fn create_accounts_from_pending(user: &User, connection: &mut BankingC
     let pending: Vec<Value> = connection.mappable_pending_accounts().into_iter().cloned().collect();
     for data in &pending {
         let synced = SyncedAccount {
-            uid: php_value::string(&data["uid"]),
+            uid: loose_casts::string(&data["uid"]),
             name: account_name::format(data, &fallback),
             currency: data["currency"].as_str(),
             iban: data["account_id"]["iban"].as_str().map(ToOwned::to_owned),

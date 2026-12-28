@@ -14,7 +14,7 @@ use super::input::ApiInput;
 use super::{enum_value, owned, space_of};
 use crate::actions::accounts;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, User, php_date};
+use crate::models::{Account, User, model_date};
 use crate::services::credit_cards::CreditCardStatements;
 use crate::space_resolver::owned_in_space;
 
@@ -125,8 +125,8 @@ pub(super) async fn resource(account: &Account, user: &User) -> laravel::Result<
         "credit_card_detail": credit_card.remove("credit_card_detail").unwrap_or(Value::Null),
         "credit_card_statement": credit_card.remove("credit_card_statement").unwrap_or(Value::Null),
         "credit_card_usage": credit_card.remove("credit_card_usage").unwrap_or(Value::Null),
-        "archived_at": account.archived_at.map(php_date::iso8601),
-        "created_at": account.created_at.map(php_date::iso8601),
+        "archived_at": account.archived_at.map(model_date::iso8601),
+        "created_at": account.created_at.map(model_date::iso8601),
     }))
 }
 

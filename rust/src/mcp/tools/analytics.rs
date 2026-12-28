@@ -7,13 +7,13 @@ use serde_json::{Map, Value, json};
 use crate::http::handlers::api_v1::analytics::{
     DEFAULT_MAX_MONTHS, current_month_savings, range_rules, validated_period,
 };
-use crate::http::handlers::api_v1::input::{Rule, Validator, carbon_moment, date, php_string};
+use crate::http::handlers::api_v1::input::{Rule, Validator, carbon_moment, cast_to_string, date};
 use crate::mcp::tool::{READ, Tool, ToolCall};
 use crate::services::credit_cards::CreditCardStatements;
 use crate::services::period::Period;
 use crate::services::{cashflow_analytics, category_spending, label_spending, net_worth};
+use crate::support::date_parsing::Moment;
 use crate::support::money;
-use crate::support::php_time::Moment;
 
 /// `PeriodComparator::rules` and `fromRequest`, with the tool's own `rules`: any text `strtotime`
 /// reads as a day will do, and it keeps the time of day in it.
@@ -65,12 +65,12 @@ pub static SPENDING_BY_CATEGORY: Tool = Tool {
 
 async fn spending_by_category(call: ToolCall) -> laravel::Result<Value> {
     // Read as text, so the number 20270101 is that day and not a timestamp.
-    let period = period_of(&call, |_| {}, |bound| carbon_moment(&php_string(bound).into()))?;
+    let period = period_of(&call, |_| {}, |bound| carbon_moment(&cast_to_string(bound).into()))?;
     call.refuse_lists(&["parent_category_id"])?;
     let parent = call
         .arguments
         .get("parent_category_id")
-        .map(php_string)
+        .map(cast_to_string)
         .filter(|id| !matches!(id.as_str(), "" | "0"))
         // No category has what is no id, so nothing is under it.
         .map(|id| {

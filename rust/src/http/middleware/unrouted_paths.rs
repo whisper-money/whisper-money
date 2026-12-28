@@ -3,7 +3,7 @@ use laravel::prelude::*;
 
 use crate::services::documentation;
 use crate::services::marketing::{comparison_pages, content};
-use crate::support::php_str;
+use crate::support::strings;
 
 /// A path that matches no route in PHP: one only the web fallback takes here, or one Rust's
 /// wildcard routes would take where PHP's router refuses it, a documentation slug
@@ -16,7 +16,7 @@ pub async fn reject_unrouted_paths(request: Request, next: Next) -> laravel::Res
     let fallback = request
         .current_route()
         .is_some_and(|route| route.uri().ends_with("{fallback}"));
-    let path = php_str::rawurldecode(request.path());
+    let path = strings::rawurldecode(request.path());
     let path = path.trim_start_matches('/');
     if fallback || refuses(path) {
         laravel::abort!(404);

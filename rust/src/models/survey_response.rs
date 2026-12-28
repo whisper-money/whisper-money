@@ -6,7 +6,7 @@ use laravel::time::Timestamp;
 
 use crate::enums::{CancellationOffer, CancellationOutcome, CancellationReason, FreePlanSurveyReason, PaywallGate};
 use crate::models::concerns::SoftDeletes;
-use crate::models::{User, php_date};
+use crate::models::{User, model_date};
 
 /// A row of `cancellation_survey_responses`: a subscriber's way through the cancellation flow,
 /// pending until they cancel or take an offer.
@@ -21,9 +21,9 @@ pub struct CancellationSurveyResponse {
     pub offer_accepted: Option<CancellationOffer>,
     pub outcome: Option<CancellationOutcome>,
     pub on_trial: bool,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to(filter = User::not_deleted())]
@@ -75,11 +75,11 @@ pub struct FreePlanSurveyResponse {
     pub reason: FreePlanSurveyReason,
     pub details: Option<String>,
     pub gate: PaywallGate,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub converted_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to(filter = User::not_deleted())]

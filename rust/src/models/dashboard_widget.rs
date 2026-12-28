@@ -3,7 +3,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::enums::{SystemWidget, WidgetHeight, WidgetWidth};
-use crate::models::{Dashboard, WidgetDefinition, php_date, php_json};
+use crate::models::{Dashboard, WidgetDefinition, array_json, model_date};
 
 /// A row of `dashboard_widgets`: one widget placed on a dashboard, where and at what size. Either a
 /// system widget (`system_widget`) or one the user's agent wrote (`widget_definition_id`).
@@ -17,11 +17,11 @@ pub struct DashboardWidget {
     pub position: u32,
     pub width: WidgetWidth,
     pub height: WidgetHeight,
-    #[serde(serialize_with = "php_json::serialize_option")]
+    #[serde(serialize_with = "array_json::serialize_option")]
     pub config: Option<serde_json::Value>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]

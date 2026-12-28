@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use app::currencies::CURRENCIES;
-use app::locale::{TranslationFile, Translations, php_lines};
+use app::locale::{TranslationFile, Translations, language_lines};
 use app::services::documentation;
 use app::services::marketing::{content, integrations_page};
 use laravel::testing::prelude::*;
@@ -86,7 +86,7 @@ async fn every_english_php_line_is_translated_to_spanish(_app: Application) {
 
     for path in files {
         let file = path.file_stem().and_then(|name| name.to_str()).expect("a name");
-        let (english, spanish) = (php_lines("en", file), php_lines("es", file));
+        let (english, spanish) = (language_lines("en", file), language_lines("es", file));
         let missing: Vec<_> = english.keys().filter(|key| !spanish.contains_key(*key)).collect();
 
         assert!(!english.is_empty(), "lang/en/{file}.php has no lines");

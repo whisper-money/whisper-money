@@ -9,10 +9,10 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::models::{Subscription, User, php_date};
+use crate::models::{Subscription, User, model_date};
 use crate::pricing;
 use crate::services::stripe::{Stripe, StripeError};
-use crate::support::php_cache::PhpValues;
+use crate::support::cache_store::SerializedValues;
 
 const CACHE_KEY: &str = "stripe_lookup_keys_by_price_id";
 
@@ -94,8 +94,8 @@ pub async fn pause_details(user: &User) -> laravel::Result<Option<Value>> {
 
     Ok(Some(json!({
         "active": subscription.is_paused(),
-        "startsAt": subscription.pause_starts_at.map(php_date::iso8601),
-        "resumesAt": subscription.pause_resumes_at.map(php_date::iso8601),
+        "startsAt": subscription.pause_starts_at.map(model_date::iso8601),
+        "resumesAt": subscription.pause_resumes_at.map(model_date::iso8601),
         "plan": of(user, &subscription).await?,
     })))
 }
@@ -129,11 +129,11 @@ pub async fn tier_and_plan(
 ///
 /// Fails when the cache can't be written.
 pub async fn forget_lookup_keys() -> laravel::Result<()> {
-    PhpValues::database()?.release(CACHE_KEY).await
+    SerializedValues::database()?.release(CACHE_KEY).await
 }
 
 async fn lookup_keys_by_price_id() -> laravel::Result<Vec<(String, String)>> {
-    let cache = PhpValues::database()?;
+    let cache = SerializedValues::database()?;
     if let Some(cached) = cache.string_map(CACHE_KEY).await? {
         return Ok(cached);
     }

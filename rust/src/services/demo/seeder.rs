@@ -16,7 +16,7 @@ use laravel::time::civil::{Date, DateTime};
 use super::transactions::transactions;
 use super::{Dataset, SeedAccount, SeedBudget, SeedLabel};
 use crate::actions::default_categories::{create_default_categories, localized_category_name};
-use crate::console::php_output;
+use crate::console::console_output;
 use crate::enums::{AccountType, BudgetPeriodType, TransactionSource};
 use crate::events::TransactionCreated;
 use crate::http::middleware::current_language;
@@ -29,7 +29,7 @@ use crate::services::budget_periods::generate_period;
 use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::historical_balances::{self, BalanceLine};
 use crate::support::dates::{add_months_overflowing, now_seconds};
-use crate::support::php_random::MtRand;
+use crate::support::mersenne_twister::MtRand;
 
 /// How much the random-walk balances have grown over the year, at least.
 const MIN_BALANCE_GROWTH_PERCENTAGE: f64 = 0.05;
@@ -93,7 +93,7 @@ impl<'a> Seeder<'a> {
     ///
     /// When the database can't be read or written.
     pub async fn reset(mut self, email: &str, password: &str, imported: Imported) -> laravel::Result<()> {
-        php_output::info(self.console, &format!("Resetting seeded account: {email}"));
+        console_output::info(self.console, &format!("Resetting seeded account: {email}"));
         let mut user = self.find_or_create_user(email, password).await?;
         self.delete_existing_data(&user).await?;
         self.apply_settings(&user).await?;
@@ -110,7 +110,7 @@ impl<'a> Seeder<'a> {
             Imported::All => &ledgers[..],
         };
         self.mark_transactions_as_imported(marked).await?;
-        php_output::info(self.console, "✓ Account reset successfully!");
+        console_output::info(self.console, "✓ Account reset successfully!");
 
         Ok(())
     }
@@ -176,7 +176,7 @@ impl<'a> Seeder<'a> {
         ] {
             db::table(table).filter(db::col("user_id").eq(user.id)).delete().await?;
         }
-        php_output::info(self.console, "  Deleted existing data");
+        console_output::info(self.console, "  Deleted existing data");
 
         Ok(())
     }
@@ -200,7 +200,7 @@ impl<'a> Seeder<'a> {
             }),
         )
         .await?;
-        php_output::info(self.console, "  Silenced e-mail notifications");
+        console_output::info(self.console, "  Silenced e-mail notifications");
 
         Ok(())
     }
@@ -219,7 +219,7 @@ impl<'a> Seeder<'a> {
             })
             .await?;
         }
-        php_output::info(self.console, "  Created default categories");
+        console_output::info(self.console, "  Created default categories");
 
         Ok(())
     }
@@ -243,7 +243,7 @@ impl<'a> Seeder<'a> {
                 assignment_percentage,
             });
         }
-        php_output::info(self.console, &format!("  Created {} labels", labels.len()));
+        console_output::info(self.console, &format!("  Created {} labels", labels.len()));
 
         Ok(labels)
     }
@@ -282,7 +282,7 @@ impl<'a> Seeder<'a> {
         }
 
         let created = self.create_mixed_transactions(&ledgers, &categories, labels).await?;
-        php_output::info(
+        console_output::info(
             self.console,
             &format!(
                 "  Created {} accounts with {created} transactions and 12 months of balances",
@@ -486,7 +486,7 @@ impl<'a> Seeder<'a> {
                 rule.sync_labels(&[label.id]).await?;
             }
         }
-        php_output::info(self.console, &format!("  Created {} automation rules", rules.len()));
+        console_output::info(self.console, &format!("  Created {} automation rules", rules.len()));
 
         Ok(())
     }
@@ -496,7 +496,7 @@ impl<'a> Seeder<'a> {
         let budgets = self.dataset.budgets.clone();
         for seed in &budgets {
             let Some(&category_id) = categories.get(self.category_name(seed.category_name)) else {
-                php_output::warn(
+                console_output::warn(
                     self.console,
                     &format!("  Skipping budget '{}' - category not found", seed.name),
                 );
@@ -526,12 +526,12 @@ impl<'a> Seeder<'a> {
             } else {
                 " (no current period)"
             };
-            php_output::info(
+            console_output::info(
                 self.console,
                 &format!("    - {}: {periods} periods{current}", seed.name),
             );
         }
-        php_output::info(
+        console_output::info(
             self.console,
             &format!("  Created {} budgets with historical periods", budgets.len()),
         );
@@ -638,9 +638,9 @@ impl<'a> Seeder<'a> {
                 }
             }
         }
-        php_output::info(self.console, &format!("  Assigned {assigned} transactions to budgets"));
+        console_output::info(self.console, &format!("  Assigned {assigned} transactions to budgets"));
         for (name, count) in per_budget {
-            php_output::info(self.console, &format!("    - {name}: {count} transactions"));
+            console_output::info(self.console, &format!("    - {name}: {count} transactions"));
         }
 
         Ok(())
@@ -661,7 +661,7 @@ impl<'a> Seeder<'a> {
             stripe_price: Some("price_demo_free".to_owned()),
         })
         .await?;
-        php_output::info(self.console, "  Created seeded subscription");
+        console_output::info(self.console, "  Created seeded subscription");
 
         Ok(())
     }
@@ -678,7 +678,7 @@ impl<'a> Seeder<'a> {
                     updated_at: now,
                 })
                 .await?;
-            php_output::info(
+            console_output::info(
                 self.console,
                 &format!("  Marked {count} transactions on '{}' as bank-imported", account.name),
             );

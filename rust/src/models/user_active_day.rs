@@ -4,7 +4,7 @@ use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use laravel::time::tz;
 
-use crate::models::{User, php_date};
+use crate::models::{User, model_date};
 
 /// A row of `user_active_days`: a UTC day a user opened the app, one row per user and day. The
 /// table's key is the pair; `user_id` stands in as the model's key, so don't find or update a day
@@ -13,7 +13,7 @@ use crate::models::{User, php_date};
 pub struct UserActiveDay {
     #[key]
     pub user_id: Uuid,
-    #[serde(serialize_with = "php_date::serialize_day")]
+    #[serde(serialize_with = "model_date::serialize_day")]
     pub date: Date,
 
     #[belongs_to]

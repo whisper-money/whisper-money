@@ -331,7 +331,7 @@ async fn replay_or_store(
     request: Request,
     next: Next,
 ) -> laravel::Result<Response> {
-    // A value the other backend stored doesn't decode here and counts as none (`php_cache`). A
+    // A value the other backend stored doesn't decode here and counts as none (`cache_store`). A
     // cache that can't be read at all already failed the lock above, so this never runs a write
     // twice because the cache is down.
     if let Some(stored) = cache::get::<StoredResponse>(cache_key).await.ok().flatten() {
@@ -445,7 +445,7 @@ pub(super) const MAX_JSON_BODY: usize = 8 * 1024 * 1024;
 /// nothing at all for `null` or a body that isn't JSON. Before the idempotency key, which reads
 /// the body and would refuse one that isn't JSON.
 #[middleware]
-pub async fn read_json_bodies_as_php(request: Request, next: Next) -> laravel::Result<Response> {
+pub async fn read_json_bodies_as_fields(request: Request, next: Next) -> laravel::Result<Response> {
     let is_json = request
         .header("content-type")
         .is_some_and(|kind| kind.contains("/json") || kind.contains("+json"));
@@ -499,7 +499,7 @@ fn php_json_fields(bytes: &[u8]) -> Option<indexmap::IndexMap<String, serde_json
 /// where the framework's CORS middleware answers `200` and lowercases them (`fruitcake/php-cors`).
 /// An empty answer (`OPTIONS`) is `text/html`, as a bare Laravel response is. Global and first, so it sees the router's and the CORS middleware's response.
 #[middleware]
-pub async fn match_php_api_responses(request: Request, next: Next) -> Response {
+pub async fn normalize_api_responses(request: Request, next: Next) -> Response {
     if !crate::http::api_v1::handles(&request) {
         return next.run(request).await;
     }

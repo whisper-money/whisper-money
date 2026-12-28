@@ -10,7 +10,7 @@ use laravel::time::Timestamp;
 use std::time::Duration;
 
 use app::models::User;
-use app::support::php_sessions::PhpDatabaseSessions;
+use app::support::session_store::DatabaseSessions;
 
 const NOW: i64 = 1_798_000_000;
 const LIFETIME: Duration = Duration::from_hours(2);
@@ -21,8 +21,8 @@ fn database_sessions() -> Application {
         .create()
 }
 
-fn store() -> PhpDatabaseSessions {
-    PhpDatabaseSessions::new(laravel::config().section::<Session>())
+fn store() -> DatabaseSessions {
+    DatabaseSessions::new(laravel::config().section::<Session>())
 }
 
 /// A row as `DatabaseSessionHandler` writes it.

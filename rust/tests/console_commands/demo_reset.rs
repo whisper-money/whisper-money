@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 
 use app::models::{Bank, User};
-use app::support::php_random::PhpRandom;
+use app::support::mersenne_twister::RandomSource;
 use app::support::sha256;
 use laravel::db;
 use laravel::hash;
@@ -231,7 +231,7 @@ async fn the_resets_match_php_over_random_accounts_days_and_seeds(app: Applicati
         );
         restore(&case.before).await?;
         app.travel_to(format!("{}Z", case.now.replace(' ', "T")).parse::<Timestamp>()?);
-        app.swap(PhpRandom::seeded(case.seed));
+        app.swap(RandomSource::seeded(case.seed));
         let _queue = queue::fake();
 
         let result = app.command(&command_line(&case.options)).await;
@@ -280,7 +280,7 @@ async fn the_resets_match_php_over_random_accounts_days_and_seeds(app: Applicati
 /// Faker draws from the same generator, so this path can't be replayed draw for draw.
 #[laravel::test(app = configured_app)]
 async fn a_missing_bank_is_created_with_its_shipped_logo(app: Application) -> laravel::Result<()> {
-    app.swap(PhpRandom::seeded(7));
+    app.swap(RandomSource::seeded(7));
     let _queue = queue::fake();
 
     app.command("demo:reset").await.assert_successful();

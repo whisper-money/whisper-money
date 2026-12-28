@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 
 use crate::http::app_url;
 use crate::parity;
-use crate::support::php_str::rawurldecode;
-use crate::support::php_url::{self, PhpUrl};
+use crate::support::strings::rawurldecode;
+use crate::support::url_parts::{self, UrlParts};
 
 const LOCAL_PATH_PREFIX: &str = "/images/banks/logos/";
 
@@ -68,10 +68,10 @@ async fn is_uploaded(logo: &str) -> laravel::Result<bool> {
 }
 
 async fn is_on_a_listed_host(logo: &str) -> laravel::Result<bool> {
-    if !php_url::is_valid(logo) {
+    if !url_parts::is_valid(logo) {
         return Ok(false);
     }
-    let Some(url) = PhpUrl::parse(logo) else {
+    let Some(url) = UrlParts::parse(logo) else {
         return Ok(false);
     };
     if !url.scheme.is_some_and(|scheme| scheme.eq_ignore_ascii_case("https"))

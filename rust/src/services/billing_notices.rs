@@ -23,7 +23,7 @@ use crate::models::subscription::stripe_status;
 use crate::models::{Subscription, User};
 use crate::services::stripe_invoice::{InvoicePayload, line_interval};
 use crate::services::stripe_subscription::{filled, timestamp};
-use crate::support::php_cache::PhpValues;
+use crate::support::cache_store::SerializedValues;
 
 /// How long one of Stripe's events is remembered.
 const EVENT_CLAIMED_FOR: Duration = Duration::from_hours(24);
@@ -171,7 +171,7 @@ async fn queue_once<T>(
     let Some(claim) = claim else {
         return dispatch.await.map(|_| ());
     };
-    let cache = PhpValues::database()?;
+    let cache = SerializedValues::database()?;
     if !cache.claim(&claim, claimed_for).await? {
         return Ok(());
     }

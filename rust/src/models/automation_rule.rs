@@ -10,7 +10,7 @@ use laravel::time::Timestamp;
 
 use crate::enums::RuleOrigin;
 use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
-use crate::models::{Category, Label, Space, User, php_date};
+use crate::models::{Category, Label, Space, User, model_date};
 
 /// A row of `automation_rules`: a JsonLogic condition (`rules_json`) and what to do to the
 /// transactions it matches (a category, a note, labels).
@@ -29,11 +29,11 @@ pub struct AutomationRule {
     pub rules_json: serde_json::Value,
     pub action_category_id: Option<Uuid>,
     pub action_note: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub deleted_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
     #[serde(skip)]
     pub space_id: Option<Uuid>,

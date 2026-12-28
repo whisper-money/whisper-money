@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::enums::RuleOrigin;
 use crate::models::{AutomationRule, Label, Space, User};
-use crate::support::php_json;
+use crate::support::json_encoding;
 
 /// The fields of a write, as sent: on an edit, a missing one is left alone.
 #[derive(Default)]
@@ -51,7 +51,7 @@ pub async fn create(
         .origin(RuleOrigin::User)
         .title(fields.title.unwrap_or_default())
         .priority(fields.priority.unwrap_or_default())
-        .rules_json(fields.rules_json.as_ref().map_or(Value::Null, php_json::stored));
+        .rules_json(fields.rules_json.as_ref().map_or(Value::Null, json_encoding::stored));
     if let Some(category_id) = category_id {
         create = create.action_category_id(category_id);
     }
@@ -96,7 +96,7 @@ pub async fn update(
         Sometimes::Missing => rule.action_note.clone(),
     };
     let rules_json = match &fields.rules_json {
-        Some(conditions) => php_json::stored(conditions),
+        Some(conditions) => json_encoding::stored(conditions),
         None => rule.rules_json.clone(),
     };
     update!(rule {

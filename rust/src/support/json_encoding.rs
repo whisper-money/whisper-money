@@ -1,10 +1,10 @@
-//! PHP's `json_encode()` as a request body leaves the PHP app: with its default flags, slashes are
-//! escaped (`\/`) and every character outside ASCII is written as `\uXXXX` (a surrogate pair past
-//! the Basic Multilingual Plane). An outbound body Rust must send byte for byte, such as a prompt,
-//! goes through [`encode`], [`encode_unescaped`] for `JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES`,
-//! or [`encode_with`] for any other mix of those flags and `JSON_PRETTY_PRINT`.
-//! A float is written as PHP writes it, at `serialize_precision = -1`: without a zero fraction
-//! (`43`, not `43.0`) and in PHP's exponent form past its range (`1.0e-5`, `1.0e+17`).
+//! JSON written byte for byte as PHP's `json_encode()` writes it, which request bodies such as
+//! prompts, stored rows and fixtures depend on.
+//!
+//! By default slashes are escaped (`\/`) and every character outside ASCII is written as `\uXXXX` (a
+//! surrogate pair past the Basic Multilingual Plane): [`encode`]. [`encode_unescaped`] leaves both as
+//! they are, and [`encode_with`] takes any other mix of [`Flags`]. A float has no zero fraction (`43`,
+//! not `43.0`) and takes an exponent past its range (`1.0e-5`, `1.0e+17`).
 
 use std::fmt::Write as _;
 

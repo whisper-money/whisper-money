@@ -12,14 +12,14 @@ use tokio::sync::OnceCell;
 use crate::actions::subscriptions::{TRIAL_EXTENSION_DAYS, can_extend_trial, extended_trial_end, report_stripe_error};
 use crate::config::subscriptions::Subscriptions;
 use crate::enums::{CancellationOffer, CancellationReason};
-use crate::http::handlers::php_empty;
-use crate::models::{Subscription, User, php_date};
+use crate::http::handlers::is_empty_value;
+use crate::models::{Subscription, User, model_date};
 use crate::pricing::{self, MONTHLY, YEARLY};
 use crate::services::stripe::Stripe;
 use crate::services::stripe_subscription::timestamp;
 use crate::services::subscribed_plan;
 use crate::support::dates;
-use crate::support::money::{php_json_float, php_round_to};
+use crate::support::money::{json_float, round_half_away_to};
 
 /// The pause lengths offered, in months; the flow picks the first.
 pub const PAUSE_MONTHS: [i64; 3] = [1, 2, 3];
@@ -75,8 +75,8 @@ pub async fn scheduled_monthly_switch(user: &User, subscription: &Subscription) 
         .filter(|(_, plan)| *plan == YEARLY);
 
     Ok(Some(json!({
-        "switchesAt": php_date::iso8601(switches_at),
-        "price": yearly.map(|(tier, _)| php_json_float(pricing::price(MONTHLY, tier))),
+        "switchesAt": model_date::iso8601(switches_at),
+        "price": yearly.map(|(tier, _)| json_float(pricing::price(MONTHLY, tier))),
     })))
 }
 
@@ -166,7 +166,7 @@ impl<'a> CancellationOffers<'a> {
             "offer": CancellationOffer::RetentionCoupon,
             "percentOff": percent_off,
             "months": months,
-            "savedAmount": php_json_float(php_round_to(pricing::price(plan, tier) * f64::from(percent_off) / 100.0 * f64::from(invoices), 2)),
+            "savedAmount": json_float(round_half_away_to(pricing::price(plan, tier) * f64::from(percent_off) / 100.0 * f64::from(invoices), 2)),
         })))
     }
 
@@ -189,7 +189,7 @@ impl<'a> CancellationOffers<'a> {
         Ok(Some(json!({
             "offer": CancellationOffer::ExtendTrial,
             "days": TRIAL_EXTENSION_DAYS,
-            "trialEndsAt": php_date::iso8601(extended_trial_end(trial_ends_at)),
+            "trialEndsAt": model_date::iso8601(extended_trial_end(trial_ends_at)),
         })))
     }
 
@@ -211,14 +211,14 @@ impl<'a> CancellationOffers<'a> {
         for months in PAUSE_MONTHS {
             options.push(json!({
                 "months": months,
-                "resumesAt": php_date::iso8601(self.pause_resumes_at(starts_at, months).await?),
+                "resumesAt": model_date::iso8601(self.pause_resumes_at(starts_at, months).await?),
             }));
         }
 
         Ok(Some(json!({
             "offer": CancellationOffer::Pause,
-            "startsAt": php_date::iso8601(starts_at),
-            "price": php_json_float(pricing::price(plan, tier)),
+            "startsAt": model_date::iso8601(starts_at),
+            "price": json_float(pricing::price(plan, tier)),
             "options": options,
         })))
     }
@@ -270,8 +270,8 @@ impl<'a> CancellationOffers<'a> {
 
         Ok(Some(json!({
             "offer": CancellationOffer::SwitchToYearly,
-            "price": php_json_float(price),
-            "savings": php_json_float(php_round_to(pricing::price(MONTHLY, tier) * 12.0 - price, 2)),
+            "price": json_float(price),
+            "savings": json_float(round_half_away_to(pricing::price(MONTHLY, tier) * 12.0 - price, 2)),
         })))
     }
 
@@ -303,9 +303,9 @@ impl<'a> CancellationOffers<'a> {
 
         Ok(Some(json!({
             "offer": CancellationOffer::SwitchToMonthly,
-            "switchesAt": php_date::iso8601(switches_at),
-            "price": php_json_float(pricing::price(MONTHLY, tier)),
-            "yearlyPrice": php_json_float(pricing::price(YEARLY, tier)),
+            "switchesAt": model_date::iso8601(switches_at),
+            "price": json_float(pricing::price(MONTHLY, tier)),
+            "yearlyPrice": json_float(pricing::price(YEARLY, tier)),
         })))
     }
 
@@ -395,7 +395,7 @@ impl<'a> CancellationOffers<'a> {
         Ok(self.in_stripe().await?.is_some_and(|subscription| {
             ["pause_collection", "schedule", "discounts"]
                 .iter()
-                .all(|field| php_empty(&subscription[*field]))
+                .all(|field| is_empty_value(&subscription[*field]))
         }))
     }
 
@@ -405,7 +405,7 @@ impl<'a> CancellationOffers<'a> {
         Ok(self
             .in_stripe()
             .await?
-            .is_none_or(|subscription| !php_empty(&subscription["discounts"])))
+            .is_none_or(|subscription| !is_empty_value(&subscription["discounts"])))
     }
 
     async fn in_stripe(&self) -> laravel::Result<Option<&Value>> {

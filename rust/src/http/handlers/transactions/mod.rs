@@ -27,7 +27,7 @@ use crate::services::ai::gate;
 use crate::services::forecast::recurring;
 use crate::services::transaction_filters::ListQuery;
 use crate::services::transaction_totals::{self, summarize};
-use crate::support::money::php_json_float;
+use crate::support::money::json_float;
 
 /// A page of the list, newest first, with what each row shows (its account and bank, category,
 /// labels and the parts of its split), the day totals of the days it touches and, for a filtered
@@ -97,7 +97,7 @@ pub async fn index(request: Request) -> laravel::Result<Page> {
             automationRules => automation_rules,
             hasAiConsent => has_ai_consent,
             aiConsentPromptDismissed => user.ai_consent_prompt_dismissed_at.is_some(),
-            lastVisitAt => last_visit_at.map(crate::models::php_date::format),
+            lastVisitAt => last_visit_at.map(crate::models::model_date::format),
             recurringCharges => inertia::defer(async move || {
                 let space_id = panel_user.active_space().await?.id;
                 recurring_charges_panel(panel_user, space_id).await
@@ -145,7 +145,7 @@ pub(crate) fn row_json(transaction: &Transaction) -> laravel::Result<Value> {
     fields.insert("ai_categorized".to_owned(), json!(transaction.ai_categorized()));
     fields.insert(
         "effective_ownership_percentage".to_owned(),
-        php_json_float(transaction.ownership_share().percentage()),
+        json_float(transaction.ownership_share().percentage()),
     );
     if let Some(rule) = transaction.categorized_by_rule.try_loaded() {
         let rule: Option<&AutomationRule> = rule.as_ref();

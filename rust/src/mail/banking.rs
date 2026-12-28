@@ -16,7 +16,7 @@ use crate::enums::{BankingConnectionActionReason, BankingConnectionUserAction};
 use crate::locale::Translations;
 use crate::models::{BankingConnection, User};
 use crate::parity::PortOf;
-use crate::support::php_value;
+use crate::support::loose_casts;
 
 /// The email a connection sends its owner once, when it comes to need them
 /// ([`crate::actions::open_banking::require_user_action`]): what happened varies with the reason,
@@ -114,7 +114,7 @@ impl Mailable for BankTransactionsSyncedEmail {
             .transactions_per_bank
             .iter()
             .map(|(bank, count)| {
-                let count = php_value::int(count);
+                let count = loose_casts::int(count);
                 let synced = lines.choice(
                     ":count new transaction|:count new transactions",
                     count,
@@ -231,17 +231,17 @@ impl Mailable for BrokenBankLogosReportEmail {
 }
 
 impl PortOf for EnableBankingConnectionsCancelledEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\EnableBankingConnectionsCancelledEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\EnableBankingConnectionsCancelledEmail";
 }
 
 impl PortOf for BrokenBankLogosReportEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\BrokenBankLogosReportEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\BrokenBankLogosReportEmail";
 }
 
 impl PortOf for BankingConnectionActionRequiredEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\BankingConnectionActionRequiredEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\BankingConnectionActionRequiredEmail";
 }
 
 impl PortOf for BankTransactionsSyncedEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\BankTransactionsSyncedEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\BankTransactionsSyncedEmail";
 }

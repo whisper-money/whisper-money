@@ -26,7 +26,7 @@ pub fn tags(entries: &[String]) -> String {
         .iter()
         .map(|entry| laravel::view::vite([entry]).into_string())
         .collect();
-    let (preloads, loads) = in_php_order(&each);
+    let (preloads, loads) = in_preload_order(&each);
     if !preloads.is_empty() {
         context::add_hidden(LINK_HEADER, link_header(&preloads));
     }
@@ -46,7 +46,7 @@ pub fn take_link_header() -> Option<String> {
 /// The tags that preload and those that load, each once, from what `laravel::view::vite()` renders
 /// for each entry. PHP preloads the stylesheets, then every entry followed by what it imports.
 #[must_use]
-pub fn in_php_order(tags_of_each_entry: &[String]) -> (Vec<String>, Vec<String>) {
+pub fn in_preload_order(tags_of_each_entry: &[String]) -> (Vec<String>, Vec<String>) {
     let mut style_preloads = Vec::new();
     let mut script_preloads = Vec::new();
     let mut stylesheets = Vec::new();

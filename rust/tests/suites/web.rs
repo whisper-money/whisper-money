@@ -42,6 +42,8 @@ mod auth;
 mod billing;
 #[path = "../billing_parity.rs"]
 mod billing_parity;
+#[path = "../cache_store.rs"]
+mod cache_store;
 #[path = "../cancellation.rs"]
 mod cancellation;
 #[path = "../cancellation_parity.rs"]
@@ -54,6 +56,8 @@ mod dashboard_page;
 mod dashboards;
 #[path = "../dashboards_parity.rs"]
 mod dashboards_parity;
+#[path = "../date_parsing_parity.rs"]
+mod date_parsing_parity;
 #[path = "../encryption.rs"]
 mod encryption;
 #[path = "../env_settings_parity.rs"]
@@ -92,14 +96,6 @@ mod onboarding;
 mod pages;
 #[path = "../passwords.rs"]
 mod passwords;
-#[path = "../php_cache_store.rs"]
-mod php_cache_store;
-#[path = "../php_remember_cookie.rs"]
-mod php_remember_cookie;
-#[path = "../php_sessions.rs"]
-mod php_sessions;
-#[path = "../php_time_parity.rs"]
-mod php_time_parity;
 #[path = "../policies.rs"]
 mod policies;
 #[path = "../public_files.rs"]
@@ -110,10 +106,14 @@ mod public_pages_parity;
 mod query_ceilings;
 #[path = "../redis_sessions.rs"]
 mod redis_sessions;
+#[path = "../remember_cookie.rs"]
+mod remember_cookie;
 #[path = "../request_settings_parity.rs"]
 mod request_settings_parity;
 #[path = "../schema.rs"]
 mod schema;
+#[path = "../session_store.rs"]
+mod session_store;
 #[path = "../set_locale.rs"]
 mod set_locale;
 #[path = "../settings_access_tokens.rs"]

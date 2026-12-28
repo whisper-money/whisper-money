@@ -156,7 +156,7 @@ impl From<BackfillProgress> for CategorizationProgress {
 }
 
 impl PortOf for CategorizeUncategorizedTransactionsJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\CategorizeUncategorizedTransactionsJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\CategorizeUncategorizedTransactionsJob";
 }
 
 /// Categorizes what a full import left uncategorized, in one batch once every category from the
@@ -296,7 +296,7 @@ impl ClassifyRecurringChargesJob {
 }
 
 impl PortOf for ClassifyRecurringChargesJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\ClassifyRecurringChargesJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\ClassifyRecurringChargesJob";
 }
 
 /// An import's AI progress, on its stats.
@@ -318,7 +318,7 @@ impl ProgressSink for ImportProgress<'_> {
 }
 
 impl PortOf for CategorizeImportedTransactionsJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\CategorizeImportedTransactionsJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\CategorizeImportedTransactionsJob";
 }
 
 /// Categorizes, in one batch, whatever the rules drafted during onboarding left uncategorized, when
@@ -351,7 +351,7 @@ impl CategorizeOnboardingTransactionsJob {
 }
 
 impl PortOf for CategorizeOnboardingTransactionsJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\CategorizeOnboardingTransactionsJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\CategorizeOnboardingTransactionsJob";
 }
 
 /// Categorizes a user's pending transactions again, `ai_categorization.retry_delay` minutes after
@@ -399,7 +399,7 @@ impl RetryTransientAiCategorizationJob {
 }
 
 impl PortOf for RetryTransientAiCategorizationJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\RetryTransientAiCategorizationJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\RetryTransientAiCategorizationJob";
 }
 
 /// The queued half of `App\Listeners\CategorizeTransactionWithAi`: categorizes one transaction
@@ -494,5 +494,5 @@ impl GenerateRuleSuggestionsJob {
 }
 
 impl PortOf for GenerateRuleSuggestionsJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\GenerateRuleSuggestionsJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\GenerateRuleSuggestionsJob";
 }

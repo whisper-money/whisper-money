@@ -9,14 +9,14 @@ use serde_json::{Map, Value, json};
 
 use super::dashboards::{HEIGHTS, WIDTHS, present_placements};
 use crate::enums::{WidgetHeight, WidgetOrigin, WidgetWidth};
-use crate::http::handlers::api_v1::input::{Rule, Validator, php_string};
+use crate::http::handlers::api_v1::input::{Rule, Validator, cast_to_string};
 use crate::mcp::tool::{DESTRUCTIVE, Previewed, READ, Tool, ToolCall, WRITE, refused};
-use crate::models::{DashboardWidget, WidgetDefinition, WidgetRevision, php_date};
+use crate::models::{DashboardWidget, WidgetDefinition, WidgetRevision, model_date};
 use crate::rules::laravel_uuid;
 use crate::services::widgets::renderer::{self, Device, PHONE_CELL_WIDTH};
 use crate::services::widgets::state::MAX_BYTES;
 use crate::services::widgets::{InvalidWidget, definitions, preview, sdk_reference, state};
-use crate::support::{php_json, php_value};
+use crate::support::{json_encoding, loose_casts};
 
 const THEMES: [&str; 2] = ["light", "dark"];
 const DEVICES: [&str; 3] = ["desktop", "phone", "both"];
@@ -248,7 +248,7 @@ async fn render(call: ToolCall) -> laravel::Result<Value> {
         },
         width: text("width").and_then(WidgetWidth::from_value),
         height: text("height").and_then(WidgetHeight::from_value),
-        open_dialogs: call.arguments.get("open_dialogs").is_some_and(php_value::bool),
+        open_dialogs: call.arguments.get("open_dialogs").is_some_and(loose_casts::bool),
     };
 
     let drawn = renderer::render(&call.user, &widget, &options)
@@ -398,7 +398,7 @@ fn is_empty(list: &Value) -> bool {
 /// does not exist.
 pub async fn widget_of_user(call: &ToolCall) -> laravel::Result<WidgetDefinition> {
     call.refuse_lists(&["widget_id"])?;
-    let id = call.arguments.get("widget_id").map(php_string).unwrap_or_default();
+    let id = call.arguments.get("widget_id").map(cast_to_string).unwrap_or_default();
     let found = match laravel_uuid(&id) {
         Some(id) => {
             WidgetDefinition::query()
@@ -425,7 +425,7 @@ pub fn invalid_widget(invalid: &InvalidWidget, outcome: &str) -> laravel::Error 
         "next": "Fix every error listed and call the tool again. get_widget_sdk lists what widgets may use.",
     });
 
-    refused("widget", php_json::encode_unescaped(&reasons))
+    refused("widget", json_encoding::encode_unescaped(&reasons))
 }
 
 /// The widget just saved with its preview, or every reason it was not. `state_before` is what it
@@ -496,7 +496,7 @@ async fn widget_answer(
                 "number": revision.number,
                 "created_via": revision.created_via.as_str(),
                 "restored_from": revision.restored_from,
-                "created_at": revision.created_at.map(php_date::iso8601),
+                "created_at": revision.created_at.map(model_date::iso8601),
             })
         })
         .collect();
@@ -515,7 +515,7 @@ pub fn present_widget(widget: &WidgetDefinition) -> Value {
         for stack in ["stack", "component_stack"] {
             error[stack] = readable_stack(&error[stack]);
         }
-        error["at"] = json!(widget.last_error_at.map(php_date::iso8601));
+        error["at"] = json!(widget.last_error_at.map(model_date::iso8601));
 
         error
     });

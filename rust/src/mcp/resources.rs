@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 use super::message::{Call, INVALID_PARAMS, RpcError};
-use super::{Caller, php_falsy, text_param};
+use super::{Caller, is_falsy, text_param};
 use crate::services::widgets::preview;
 
 const MIME_TYPE: &str = "text/html;profile=mcp-app";
@@ -35,7 +35,7 @@ pub fn read(call: &Call, caller: &Caller) -> Result<Value, RpcError> {
         }));
     }
 
-    let message = if php_falsy(uri) {
+    let message = if is_falsy(uri) {
         "Missing [uri] parameter.".to_owned()
     } else {
         format!("Resource [{uri}] not found.")

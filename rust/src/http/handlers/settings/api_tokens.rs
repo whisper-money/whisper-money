@@ -13,7 +13,7 @@ use super::access_tokens::{RotateAccessToken, Screen, reissue};
 use crate::config::accounts::Accounts;
 use crate::enums::{AccessTokenType, ApiTokenExpiry};
 use crate::http::session_users::CurrentPassword;
-use crate::models::{PersonalAccessToken, User, php_date};
+use crate::models::{PersonalAccessToken, User, model_date};
 
 const SCREEN: Screen = Screen {
     surface: AccessTokenType::Api,
@@ -68,7 +68,10 @@ pub async fn index(Authenticated(user): Authenticated<User>, session: Session) -
         .iter()
         .map(|token| {
             let mut row = SCREEN.row(token);
-            row.insert("expires_at".to_owned(), json!(token.expires_at.map(php_date::iso8601)));
+            row.insert(
+                "expires_at".to_owned(),
+                json!(token.expires_at.map(model_date::iso8601)),
+            );
             row.insert("expired".to_owned(), json!(token.expires_at.is_some_and(|at| at < now)));
             Value::Object(row)
         })

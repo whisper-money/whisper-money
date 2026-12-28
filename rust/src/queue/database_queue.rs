@@ -1,15 +1,12 @@
-//! The `database` queue connection over the PHP app's `jobs` and `failed_jobs` tables.
+//! The `database` queue connection over the `jobs` and `failed_jobs` tables.
 //!
-//! The framework's own `database` driver expects its own tables (timestamps where PHP keeps Unix
-//! seconds, `job_id` and `error` where PHP has `uuid` and `exception`), and the schema stays PHP's
-//! until the cutover. This driver keeps PHP's shape: `available_at`, `reserved_at` and `created_at`
-//! in Unix seconds, a reservation that lapses after `retry_after` (PHP's `DB_QUEUE_RETRY_AFTER`), and
-//! a failed job recorded as PHP's `database-uuids` provider records it, so `failed_jobs` reads the
-//! same whichever backend wrote the row.
+//! The framework's own `database` driver expects other tables (timestamps where these keep Unix
+//! seconds, `job_id` and `error` where these have `uuid` and `exception`). This driver keeps
+//! `available_at`, `reserved_at` and `created_at` in Unix seconds, a reservation that lapses after
+//! `retry_after` (`DB_QUEUE_RETRY_AFTER`), and a failed job in the columns `failed_jobs` has.
 //!
-//! A row PHP queued holds a PHP-serialized job the Rust worker can't run. The worker fails it with
-//! [`PHP_JOB_FAILURE`] in `failed_jobs.exception`, rather than dropping it: drain PHP's queue before the
-//! cutover ("Queue cutover" in `rust/README.md`).
+//! A row queued before the move to Rust holds a PHP-serialized job the worker can't run. The worker
+//! fails it with [`LEGACY_JOB_FAILURE`] in `failed_jobs.exception`, rather than dropping it.
 
 use std::time::Duration;
 
@@ -24,7 +21,7 @@ use serde_json::Value;
 use crate::services::error_tracking::without_scope;
 
 /// The start of `failed_jobs.exception` for a job PHP queued, which the Rust worker can't run.
-pub const PHP_JOB_FAILURE: &str = "Queued by the PHP app";
+pub const LEGACY_JOB_FAILURE: &str = "Queued by the PHP app";
 
 /// Where a `database` connection keeps its jobs, as `config/queue.php` reads it.
 #[derive(Debug, Clone)]
@@ -43,13 +40,13 @@ pub struct Settings {
 }
 
 /// The driver of one `database` connection.
-pub struct PhpDatabaseQueue {
+pub struct DatabaseQueue {
     /// The connection's name, which `failed_jobs.connection` records.
     pub name: String,
     pub settings: Settings,
 }
 
-impl PhpDatabaseQueue {
+impl DatabaseQueue {
     /// The connection `config/queue.php` names `name`.
     ///
     /// # Errors
@@ -231,7 +228,7 @@ impl PhpDatabaseQueue {
     }
 }
 
-impl Driver for PhpDatabaseQueue {
+impl Driver for DatabaseQueue {
     type Job = ReservedRow;
 
     async fn push(&self, queue: &str, payload: String, delay: Duration) -> laravel::Result<()> {
@@ -323,7 +320,7 @@ impl ReservedRow {
             .unwrap_or_else(|| laravel::str::uuid().to_string());
         let exception = match php_job(payload.as_ref()) {
             Some(name) => format!(
-                "{PHP_JOB_FAILURE} ({name}): the Rust worker can't run PHP-serialized jobs. Drain PHP's queue \
+                "{LEGACY_JOB_FAILURE} ({name}): the Rust worker can't run PHP-serialized jobs. Drain PHP's queue \
                  before the cutover, or dispatch the job again from Rust.\n{error}"
             ),
             None => error.to_string(),

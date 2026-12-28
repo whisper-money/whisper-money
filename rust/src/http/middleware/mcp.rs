@@ -21,8 +21,8 @@ use crate::mcp::message::{
 use crate::models::User;
 use crate::services::oauth::access_token::AccessToken;
 use crate::services::oauth::transient_token;
-use crate::support::php_json;
-use crate::support::php_url::PhpUrl;
+use crate::support::json_encoding;
+use crate::support::url_parts::UrlParts;
 
 const VERSION_HEADER: &str = "MCP-Protocol-Version";
 const METHOD_HEADER: &str = "Mcp-Method";
@@ -48,7 +48,7 @@ async fn is_allowed_origin(origin: &str) -> laravel::Result<bool> {
     let Some(origin) = normalized_origin(origin) else {
         return Ok(false);
     };
-    let is_local = PhpUrl::parse(&origin)
+    let is_local = UrlParts::parse(&origin)
         .and_then(|url| url.host)
         .is_some_and(|host| ["localhost", "127.0.0.1", "[::1]"].contains(&host));
 
@@ -58,7 +58,7 @@ async fn is_allowed_origin(origin: &str) -> laravel::Result<bool> {
 /// An origin without its default port, or nothing when it is no `http` one.
 fn normalized_origin(origin: &str) -> Option<String> {
     let origin = origin.trim().to_ascii_lowercase();
-    let url = PhpUrl::parse(&origin)?;
+    let url = UrlParts::parse(&origin)?;
     let (scheme, host) = (url.scheme?, url.host?);
     let default_port = match scheme {
         "http" => 80,
@@ -184,7 +184,7 @@ fn mismatch(name: &str, header: Option<Vec<u8>>, expected: Option<&str>, require
 
 /// `response()->json()` of a refusal.
 fn refused(status: StatusCode, body: &Value) -> Response {
-    (status, php_json::encode(body))
+    (status, json_encoding::encode(body))
         .into_response()
         .with_header("content-type", "application/json")
 }

@@ -4,8 +4,8 @@ use laravel::time::Timestamp;
 
 use crate::enums::IntegrationRequestStatus;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{User, php_date};
-use crate::support::php_str;
+use crate::models::{User, model_date};
+use crate::support::strings;
 
 /// A row of `integration_requests`: a bank or service a user asked the app to support, which others
 /// vote for and an admin reviews.
@@ -19,7 +19,7 @@ pub struct IntegrationRequest {
     #[default]
     pub status: IntegrationRequestStatus,
     pub comment: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
     #[serde(skip)]
     pub updated_at: Option<Timestamp>,
@@ -39,7 +39,7 @@ impl IntegrationRequest {
     /// Fails when the row can't be updated.
     pub async fn review(&mut self, status: IntegrationRequestStatus, comment: Option<&str>) -> laravel::Result<()> {
         let comment = comment
-            .filter(|comment| status.keeps_comment() && !php_str::trim(comment).is_empty())
+            .filter(|comment| status.keeps_comment() && !strings::trim(comment).is_empty())
             .map(str::to_owned);
 
         update!(self {
@@ -58,9 +58,9 @@ pub struct IntegrationRequestVote {
     pub id: Uuid,
     pub integration_request_id: Uuid,
     pub user_id: Uuid,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]

@@ -424,7 +424,7 @@ fn kpis(months: &[ProjectedMonth], balance_today: i64) -> Value {
         "balanceToday": balance_today,
         "end": period_end(months),
         "lowest": lowest_point(months),
-        "concreteShare": (expenses > 0).then(|| crate::support::money::php_round(100.0 * (expenses - estimated) as f64 / expenses as f64) as i64),
+        "concreteShare": (expenses > 0).then(|| crate::support::money::round_half_away(100.0 * (expenses - estimated) as f64 / expenses as f64) as i64),
     });
 
     kpis

@@ -43,7 +43,7 @@ impl Status {
             Self::ResetThrottled => "throttled",
         };
 
-        locale::php_line(language, &format!("passwords.{key}"))
+        locale::language_line(language, &format!("passwords.{key}"))
     }
 }
 

@@ -14,7 +14,7 @@ use crate::locale::Translations;
 use crate::models::{Newsletter, User};
 use crate::parity::PortOf;
 use crate::support::html::{html_entity_decode, strip_tags};
-use crate::support::php_str;
+use crate::support::strings;
 
 /// What `{name}` stands for in the newsletter's subject, preheader and body.
 const NAME_PLACEHOLDER: &str = "{name}";
@@ -49,7 +49,7 @@ impl NewsletterMail {
             LazyLock::new(|| Regex::new(r"[\p{Z}\t\n\x0B\x0C\r\x{85}]+").expect("a valid pattern"));
 
         let name = self.user.as_ref().map_or("", |user| user.name.as_str());
-        let name = php_str::trim(&WHITESPACE.replace_all(name, " ")).to_owned();
+        let name = strings::trim(&WHITESPACE.replace_all(name, " ")).to_owned();
 
         (!name.is_empty()).then_some(name)
     }
@@ -163,7 +163,7 @@ impl Mailable for NewsletterMail {
             mail = mail.paragraph(&image, "");
         }
         // `renderText()` decodes the whole text part, so a `&#42;` the name was escaped into reads `*`.
-        let mail = mail.text_slot(html_entity_decode(&strip_tags(php_str::trim(&slot))));
+        let mail = mail.text_slot(html_entity_decode(&strip_tags(strings::trim(&slot))));
         let mail = match &unsubscribe {
             Some(unsubscribe) => unsubscribe.footer(mail, &lines),
             None => MarketingUnsubscribe::placeholder().footer(mail, &lines),
@@ -174,7 +174,7 @@ impl Mailable for NewsletterMail {
 }
 
 impl PortOf for NewsletterMail {
-    const PHP_CLASS: &'static str = "App\\Mail\\NewsletterMail";
+    const STORED_CLASS: &'static str = "App\\Mail\\NewsletterMail";
 }
 
 #[cfg(test)]

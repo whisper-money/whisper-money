@@ -6,8 +6,8 @@ use laravel::prelude::*;
 use serde_json::{Map, Value};
 
 use crate::mail::markdown;
-use crate::support::php_json;
-use crate::support::php_str::urlencode;
+use crate::support::json_encoding;
+use crate::support::strings::urlencode;
 
 /// A request the OAuth server refuses. It is an answer, not a failure, so it is never reported.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -220,7 +220,7 @@ impl Refusal {
             .into_iter()
             .map(|(name, value)| (name.to_owned(), Value::from(value)))
             .collect();
-        let mut response = (self.status, php_json::encode(&Value::Object(body))).into_response();
+        let mut response = (self.status, json_encoding::encode(&Value::Object(body))).into_response();
         let headers = response.headers_mut();
         headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
         if let Some(authorization) = authorization.filter(|header| self.error == "invalid_client" && !header.is_empty())

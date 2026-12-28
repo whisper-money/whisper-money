@@ -12,7 +12,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{AutomationRule, Category, Transaction, User};
 use crate::services::ai::matcher::{self, Operator, TokenCondition};
 use crate::services::automation_rules::applier;
-use crate::support::php_str;
+use crate::support::strings;
 
 /// One accepted group: the values it matches on, OR-ed, and the category they file into.
 #[derive(Clone, Debug)]
@@ -160,12 +160,12 @@ async fn title(conditions: &[TokenCondition], category_id: Uuid) -> laravel::Res
 
     let tokens: Vec<String> = conditions
         .iter()
-        .map(|condition| php_str::title(&condition.token))
+        .map(|condition| strings::title(&condition.token))
         .collect();
     let mut label = tokens.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
     if tokens.len() > 3 {
         label.push('…');
     }
 
-    Ok(php_str::trim(&format!("{label} → {category_name}")).to_owned())
+    Ok(strings::trim(&format!("{label} → {category_name}")).to_owned())
 }

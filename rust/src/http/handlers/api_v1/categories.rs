@@ -15,7 +15,7 @@ use super::input::{ApiInput, Rule, Validator};
 use super::{enum_from, enum_value, owned, space_of};
 use crate::enums::{CategoryCashflowDirection, CategoryDeletionStrategy, CategoryType, PALETTE};
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Category, Misplacement, Space, User, php_date};
+use crate::models::{Category, Misplacement, Space, User, model_date};
 use crate::rules::laravel_uuid;
 use crate::space_resolver::owned_in_space;
 
@@ -284,7 +284,7 @@ fn resource(category: &Category) -> Value {
         "type": enum_value(category.r#type),
         "cashflow_direction": enum_value(category.cashflow_direction),
         "parent_id": category.parent_id,
-        "created_at": category.created_at.map(php_date::iso8601),
+        "created_at": category.created_at.map(model_date::iso8601),
     })
 }
 

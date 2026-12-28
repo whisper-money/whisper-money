@@ -32,7 +32,7 @@ impl DispatchNewsletterJob {
 }
 
 impl PortOf for DispatchNewsletterJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\DispatchNewsletterJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\DispatchNewsletterJob";
 }
 
 /// Sends one reader's copy (`App\Jobs\SendNewsletterJob`). It claims the row first, so a copy whose
@@ -175,5 +175,5 @@ impl SendNewsletterJob {
 }
 
 impl PortOf for SendNewsletterJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\SendNewsletterJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\SendNewsletterJob";
 }

@@ -6,7 +6,7 @@ use laravel::time::civil::Date;
 
 use crate::config::ai::AiSuggestions;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{User, php_date};
+use crate::models::{User, model_date};
 
 /// A row of `ai_consents`: a user's consent to send their data to the AI features, for one scope
 /// and one version of the consent text, until revoked.
@@ -17,13 +17,13 @@ pub struct AiConsent {
     #[default]
     pub scope: String,
     pub version: String,
-    #[serde(serialize_with = "php_date::serialize_required")]
+    #[serde(serialize_with = "model_date::serialize_required")]
     pub accepted_at: Timestamp,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub revoked_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to(filter = User::not_deleted())]

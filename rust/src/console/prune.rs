@@ -7,7 +7,7 @@ use laravel::console::{Console, command};
 use laravel::str::Uuid;
 use laravel::stream::TryStreamExt;
 
-use crate::console::php_output::Components;
+use crate::console::console_output::Components;
 use crate::models::{ApiRequest, Import};
 
 /// The prunable models, in the order PHP's model discovery finds them when `--model` is left out.

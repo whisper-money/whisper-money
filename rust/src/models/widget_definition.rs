@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 
 use crate::enums::{WidgetFrame, WidgetHeight, WidgetOrigin, WidgetWidth};
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Dashboard, DashboardPolicy, DashboardWidget, User, WidgetRevision, php_date, php_json};
+use crate::models::{Dashboard, DashboardPolicy, DashboardWidget, User, WidgetRevision, array_json, model_date};
 use crate::services::widgets::state::WidgetStateSchema;
 
 /// A row of `widget_definitions`: a widget the user's agent wrote, a manifest (what data it reads
@@ -20,22 +20,22 @@ pub struct WidgetDefinition {
     pub name: String,
     /// `{name, size: {width, height, allowed_widths?, allowed_heights?}, frame?, data, state?}`,
     /// kept as read so it serializes back exactly.
-    #[serde(serialize_with = "php_json::serialize")]
+    #[serde(serialize_with = "array_json::serialize")]
     pub manifest: Value,
     /// The state keys written so far, each `{value, updated_at}`.
-    #[serde(serialize_with = "php_json::serialize_option")]
+    #[serde(serialize_with = "array_json::serialize_option")]
     pub state: Option<Value>,
     pub source: String,
     pub compiled_js: String,
     pub revision: u32,
-    #[serde(serialize_with = "php_json::serialize_option")]
+    #[serde(serialize_with = "array_json::serialize_option")]
     pub last_error: Option<Value>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub last_error_at: Option<Timestamp>,
     pub created_via: WidgetOrigin,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to(filter = User::not_deleted())]

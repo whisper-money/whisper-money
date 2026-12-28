@@ -8,7 +8,7 @@ use laravel::time::civil::Date;
 
 use crate::enums::ForecastAlertLevel;
 use crate::models::concerns::{self, BelongsToSpace};
-use crate::models::{Account, User, php_date, php_json};
+use crate::models::{Account, User, array_json, model_date};
 use crate::services::forecast::alerts::alert_key;
 
 /// A row of `forecast_alerts`: a month in which an account's projected balance dips too low, and
@@ -22,19 +22,19 @@ pub struct ForecastAlert {
     pub account_id: Uuid,
     pub month: Date,
     pub level: ForecastAlertLevel,
-    #[serde(serialize_with = "php_date::serialize_required")]
+    #[serde(serialize_with = "model_date::serialize_required")]
     pub first_seen_at: Timestamp,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub notified_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub resolved_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
     pub lowest_balance: Option<i64>,
     pub lowest_on: Option<Date>,
-    #[serde(serialize_with = "php_json::serialize_option")]
+    #[serde(serialize_with = "array_json::serialize_option")]
     pub causes: Option<serde_json::Value>,
     pub snoozed_until: Option<Date>,
 

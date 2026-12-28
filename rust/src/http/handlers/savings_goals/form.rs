@@ -19,7 +19,7 @@ use crate::enums::{AccountType, MonthlyTargetType, SavingsGoalKind};
 use crate::http::handlers::translate;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Label, SavingsGoal, User};
-use crate::rules::{laravel_uuid, php_int};
+use crate::rules::{integer_input, laravel_uuid};
 use crate::services::savings_goals::{GoalChanges, MonthlyTarget};
 use crate::support::figures::money_in;
 
@@ -437,7 +437,7 @@ impl<'a> Form<'a> {
 fn integer(value: &Value) -> Option<i64> {
     match value {
         Value::Number(number) => number.as_i64(),
-        Value::String(text) => php_int(text),
+        Value::String(text) => integer_input(text),
         Value::Bool(true) => Some(1),
         _ => None,
     }

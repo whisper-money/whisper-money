@@ -20,7 +20,7 @@ pub struct Registered {
 }
 
 impl PortOf for Registered {
-    const PHP_CLASS: &'static str = "Illuminate\\Auth\\Events\\Registered";
+    const STORED_CLASS: &'static str = "Illuminate\\Auth\\Events\\Registered";
 }
 
 /// A user verified their email address: `Illuminate\Auth\Events\Verified`, which
@@ -31,7 +31,7 @@ pub struct Verified {
 }
 
 impl PortOf for Verified {
-    const PHP_CLASS: &'static str = "Illuminate\\Auth\\Events\\Verified";
+    const STORED_CLASS: &'static str = "Illuminate\\Auth\\Events\\Verified";
 }
 
 /// A user reset their forgotten password: `Illuminate\Auth\Events\PasswordReset`.
@@ -41,13 +41,13 @@ pub struct PasswordReset {
 }
 
 impl PortOf for PasswordReset {
-    const PHP_CLASS: &'static str = "Illuminate\\Auth\\Events\\PasswordReset";
+    const STORED_CLASS: &'static str = "Illuminate\\Auth\\Events\\PasswordReset";
 }
 
 /// Declares the events of Fortify's two-factor authentication that carry only the user, each with
 /// the PHP class it ports.
 macro_rules! two_factor_events {
-    ($($(#[$doc:meta])* $name:ident => $php_class:literal;)+) => {$(
+    ($($(#[$doc:meta])* $name:ident => $stored_class:literal;)+) => {$(
         $(#[$doc])*
         #[derive(Clone, Debug, Event, Serialize)]
         pub struct $name {
@@ -55,7 +55,7 @@ macro_rules! two_factor_events {
         }
 
         impl PortOf for $name {
-            const PHP_CLASS: &'static str = $php_class;
+            const STORED_CLASS: &'static str = $stored_class;
         }
     )+};
 }
@@ -85,7 +85,7 @@ pub struct RecoveryCodeReplaced {
 }
 
 impl PortOf for RecoveryCodeReplaced {
-    const PHP_CLASS: &'static str = "Laravel\\Fortify\\Events\\RecoveryCodeReplaced";
+    const STORED_CLASS: &'static str = "Laravel\\Fortify\\Events\\RecoveryCodeReplaced";
 }
 
 /// Stripe sent a webhook whose signature holds: `Laravel\Cashier\Events\WebhookReceived`, dispatched
@@ -96,7 +96,7 @@ pub struct WebhookReceived {
 }
 
 impl PortOf for WebhookReceived {
-    const PHP_CLASS: &'static str = "Laravel\\Cashier\\Events\\WebhookReceived";
+    const STORED_CLASS: &'static str = "Laravel\\Cashier\\Events\\WebhookReceived";
 }
 
 /// A webhook Cashier acts on was acted on: `Laravel\Cashier\Events\WebhookHandled`. The local
@@ -107,7 +107,7 @@ pub struct WebhookHandled {
 }
 
 impl PortOf for WebhookHandled {
-    const PHP_CLASS: &'static str = "Laravel\\Cashier\\Events\\WebhookHandled";
+    const STORED_CLASS: &'static str = "Laravel\\Cashier\\Events\\WebhookHandled";
 }
 
 /// A transaction was created: `App\Events\TransactionCreated`, which the PHP model dispatches on
@@ -119,7 +119,7 @@ pub struct TransactionCreated {
 }
 
 impl PortOf for TransactionCreated {
-    const PHP_CLASS: &'static str = "App\\Events\\TransactionCreated";
+    const STORED_CLASS: &'static str = "App\\Events\\TransactionCreated";
 }
 
 /// A transaction was saved with changes: `App\Events\TransactionUpdated`, dispatched by whoever
@@ -142,7 +142,7 @@ impl TransactionUpdated {
 }
 
 impl PortOf for TransactionUpdated {
-    const PHP_CLASS: &'static str = "App\\Events\\TransactionUpdated";
+    const STORED_CLASS: &'static str = "App\\Events\\TransactionUpdated";
 }
 
 /// A transaction was (soft) deleted: `App\Events\TransactionDeleted`, dispatched by whoever
@@ -154,5 +154,5 @@ pub struct TransactionDeleted {
 }
 
 impl PortOf for TransactionDeleted {
-    const PHP_CLASS: &'static str = "App\\Events\\TransactionDeleted";
+    const STORED_CLASS: &'static str = "App\\Events\\TransactionDeleted";
 }

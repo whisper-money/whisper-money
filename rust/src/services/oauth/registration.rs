@@ -4,9 +4,9 @@ use laravel::db::{self, values};
 use serde_json::{Value, json};
 
 use crate::rules::is_url;
+use crate::support::json_encoding;
 use crate::support::ordered_uuid::ordered_uuid7;
-use crate::support::php_json;
-use crate::support::php_url::PhpUrl;
+use crate::support::url_parts::UrlParts;
 
 /// `mcp.redirect_domains`, all `https`. Its `http://localhost` stands for the apps on the user's own
 /// machine, on any port: [`is_loopback`].
@@ -40,7 +40,7 @@ pub async fn register(name: Option<&str>, redirect_uris: &Value) -> laravel::Res
 
     let first = redirect_uris.get(0).or_else(|| redirect_uris.get("0"));
     let name = name
-        .or_else(|| PhpUrl::parse(first?.as_str()?)?.host)
+        .or_else(|| UrlParts::parse(first?.as_str()?)?.host)
         .unwrap_or("MCP Client");
     let id = ordered_uuid7().to_string();
     let now = laravel::now().timestamp();
@@ -48,7 +48,7 @@ pub async fn register(name: Option<&str>, redirect_uris: &Value) -> laravel::Res
         .insert(values! {
             id: id.as_str(),
             name: name,
-            redirect_uris: php_json::encode(redirect_uris),
+            redirect_uris: json_encoding::encode(redirect_uris),
             grant_types: json!(GRANT_TYPES).to_string(),
             revoked: false,
             created_at: now,
@@ -69,7 +69,7 @@ fn may_be_used(uri: &Value) -> bool {
 /// as a prefix such as `http://127.0.0.1:` also starts `http://127.0.0.1:x@evil.test`.
 #[must_use]
 pub fn leads_off_the_allowlist(uri: &str) -> bool {
-    let Some(parts) = PhpUrl::parse(uri).filter(|parts| parts.user.is_none()) else {
+    let Some(parts) = UrlParts::parse(uri).filter(|parts| parts.user.is_none()) else {
         return true;
     };
 
@@ -93,7 +93,7 @@ pub fn leads_off_the_allowlist(uri: &str) -> bool {
 ///
 /// Says what is wrong with the URI.
 pub fn is_allowed_redirect_uri(uri: &str) -> Result<(), &'static str> {
-    let parts = PhpUrl::parse(uri).unwrap_or_default();
+    let parts = UrlParts::parse(uri).unwrap_or_default();
     if !matches!(parts.scheme, Some("http" | "https")) || !is_url(uri) {
         return Err("is not a valid URL.");
     }
@@ -108,7 +108,7 @@ pub fn is_allowed_redirect_uri(uri: &str) -> Result<(), &'static str> {
     }
 }
 
-fn is_loopback(parts: &PhpUrl<'_>) -> bool {
+fn is_loopback(parts: &UrlParts<'_>) -> bool {
     parts.scheme == Some("http")
         && parts.user.is_none()
         && parts

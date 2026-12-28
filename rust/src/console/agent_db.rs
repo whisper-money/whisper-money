@@ -5,8 +5,8 @@ use laravel::db::{self, AssertSqlSafe, Row};
 use laravel::time::civil::{DateTime, Time};
 use serde_json::{Map, Value};
 
-use super::php_output;
-use crate::support::php_json::{self, Flags};
+use super::console_output;
+use crate::support::json_encoding::{self, Flags};
 
 /// Run a database query and return the result in the selected format
 // The query runs as given, whatever it does: with `--prod`, the read-only grants of `PROD_DB_URL`'s
@@ -33,14 +33,14 @@ pub async fn query_database(
 ) -> laravel::Result<u8> {
     let format = format.to_ascii_lowercase();
     if !matches!(format.as_str(), "json" | "table") {
-        php_output::error(console, r#"Invalid format. Use "json" or "table"."#);
+        console_output::error(console, r#"Invalid format. Use "json" or "table"."#);
         return Ok(1);
     }
 
     let rows = match select(query, prod).await {
         Ok(rows) => rows,
         Err(error) => {
-            php_output::error(console, &error.to_string());
+            console_output::error(console, &error.to_string());
             return Ok(1);
         }
     };
@@ -53,9 +53,9 @@ pub async fn query_database(
             .iter()
             .map(|row| row.iter().map(|(_, cell)| cell.text()).collect())
             .collect();
-        php_output::table(console, headers, &cells);
+        console_output::table(console, headers, &cells);
     } else {
-        php_output::info(console, "Empty result set.");
+        console_output::info(console, "Empty result set.");
     }
 
     Ok(0)
@@ -230,7 +230,7 @@ fn json(rows: Vec<Record>) -> Option<String> {
         })
         .collect::<Option<Vec<_>>>()?;
 
-    Some(php_json::encode_with(
+    Some(json_encoding::encode_with(
         &Value::Array(rows),
         Flags {
             unescaped_slashes: true,

@@ -88,7 +88,7 @@ impl Mailable for OnboardingImportLinkEmail {
 }
 
 impl PortOf for OnboardingImportLinkEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\OnboardingImportLinkEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\OnboardingImportLinkEmail";
 }
 
 /// A budget's news about the period in progress: a new transaction in it, or its spending close to
@@ -152,7 +152,7 @@ impl Mailable for BudgetNotificationEmail {
 }
 
 impl PortOf for BudgetNotificationEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\BudgetNotificationEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\BudgetNotificationEmail";
 }
 
 /// Told once per new strong forecast alert: one of the user's accounts could drop below zero, or
@@ -212,7 +212,7 @@ impl Mailable for ForecastAlertEmail {
 }
 
 impl PortOf for ForecastAlertEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\ForecastAlertEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\ForecastAlertEmail";
 }
 
 /// Sent once a month, a few days before it ends, listing every monthly savings goal still short of
@@ -263,7 +263,7 @@ impl Mailable for MonthlySavingsGoalReminderEmail {
 }
 
 impl PortOf for MonthlySavingsGoalReminderEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\MonthlySavingsGoalReminderEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\MonthlySavingsGoalReminderEmail";
 }
 
 /// The monthly export of every active reader's address, the CSV attached, for the owners
@@ -293,7 +293,7 @@ impl Mailable for UserEmailsReportEmail {
 }
 
 impl PortOf for UserEmailsReportEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\UserEmailsReportEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\UserEmailsReportEmail";
 }
 
 /// `App\Mail\Concerns\MarketingUnsubscribe`: the signed link a marketing mail's footer points at,

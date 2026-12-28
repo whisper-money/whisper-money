@@ -521,7 +521,7 @@ async fn refuses_to_sign_with_a_key_openssl_cannot_read(_app: Application) -> la
         .await
         .expect_err("an unreadable key");
     assert_eq!(error.to_string(), "OpenSSL unable to validate key");
-    assert_eq!(error.php_class(), "DomainException");
+    assert_eq!(error.stored_class(), "DomainException");
 
     let error = CoinbaseClient::new("0f8e1e52-7c1a-4b47-9a51-5f0a7c1e2d3b", unreadable)
         .accounts(None, 1)
@@ -549,7 +549,7 @@ fn decodes_base64_the_way_php_does_without_strict() {
         ("QUJD=x", "ABC"),
         ("QU JD", "ABC"),
     ] {
-        assert_eq!(coinbase::php_base64_decode(input), bytes.as_bytes(), "{input}");
+        assert_eq!(coinbase::lenient_base64_decode(input), bytes.as_bytes(), "{input}");
     }
 }
 

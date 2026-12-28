@@ -18,7 +18,7 @@ use crate::services::forecast::occurrences::{self, ExpandableItem, ItemOverride,
 use crate::services::forecast::plan::PlanItem;
 use crate::services::forecast::suggestions::ForecastCandidate;
 use crate::support::dates::now_seconds;
-use crate::support::money::php_round;
+use crate::support::money::round_half_away;
 
 /// The id of a line being simulated: it is never stored (`ForecastItem::SIMULATED_ID`).
 pub const SIMULATED_ID: Uuid = Uuid::nil();
@@ -167,7 +167,7 @@ pub fn tolerance_of(amount: i64, share: f64) -> i64 {
         clippy::cast_possible_truncation,
         reason = "a minor-unit amount scaled in floats, as PHP does"
     )]
-    let tolerance = php_round(amount.abs() as f64 * share) as i64;
+    let tolerance = round_half_away(amount.abs() as f64 * share) as i64;
 
     tolerance
 }

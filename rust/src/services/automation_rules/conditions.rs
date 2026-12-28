@@ -6,7 +6,7 @@
 use serde_json::Value;
 
 use super::json_logic::{Key, Php};
-use crate::support::{money, php_json};
+use crate::support::{json_encoding, money};
 
 const SUPPORTED_OPERATORS: [&str; 11] = ["and", "or", "!", "==", "!=", ">", ">=", "<", "<=", "in", "var"];
 
@@ -106,7 +106,7 @@ fn variable_error(value: &Php) -> Option<String> {
     if !matches!(&name, Php::Str(name) if SUPPORTED_VARIABLES.contains(&name.as_str())) {
         return Some(format!(
             "Unknown rule variable {}. Supported variables: {}.",
-            php_json::encode(&to_json(&name)),
+            json_encoding::encode(&to_json(&name)),
             SUPPORTED_VARIABLES.join(", ")
         ));
     }
@@ -155,7 +155,7 @@ fn to_json(value: &Php) -> Value {
         Php::Null => Value::Null,
         Php::Bool(flag) => Value::Bool(*flag),
         Php::Int(int) => Value::from(*int),
-        Php::Float(float) => money::php_json_float(*float),
+        Php::Float(float) => money::json_float(*float),
         Php::Str(text) => Value::String(text.clone()),
         Php::Array(entries) if is_list(entries) => {
             Value::Array(entries.iter().map(|(_, item)| to_json(item)).collect())

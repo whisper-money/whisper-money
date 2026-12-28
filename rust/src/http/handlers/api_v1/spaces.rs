@@ -3,7 +3,7 @@
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
-use crate::models::{Space, User, php_date};
+use crate::models::{Space, User, model_date};
 
 /// Every space the user can access, personal first, unpaginated: a user belongs to a handful.
 // @parity route:GET /api/v1/spaces
@@ -23,6 +23,6 @@ fn resource(space: &Space, user: &User) -> Value {
         "name": space.name,
         "personal": space.personal,
         "owned": space.owner_id == user.id,
-        "created_at": space.created_at.map(php_date::iso8601),
+        "created_at": space.created_at.map(model_date::iso8601),
     })
 }

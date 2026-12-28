@@ -3,7 +3,7 @@
 use laravel::console::{Console, command};
 use laravel::db;
 
-use crate::console::php_output;
+use crate::console::console_output;
 use crate::services::forecast::backtest::observer;
 use crate::services::forecast::backtest::report::Report;
 use crate::services::forecast::backtest::run::{self, Options, Run};
@@ -51,10 +51,10 @@ pub async fn backtest_forecast(
         min_users: min_users.unwrap_or(20),
     };
     let run = Run::start(&options).await?;
-    php_output::info(console, &run.outcome.eligible);
-    php_output::info(console, &run.outcome.cutoffs);
+    console_output::info(console, &run.outcome.eligible);
+    console_output::info(console, &run.outcome.cutoffs);
     if run.outcome.too_few {
-        php_output::warn(
+        console_output::warn(
             console,
             "Too few eligible users to report figures that stand for no one.",
         );
@@ -76,7 +76,7 @@ pub async fn backtest_forecast(
     let outcome = outcome?;
     console.new_line();
 
-    php_output::info(
+    console_output::info(
         console,
         &format!(
             "Spaces measured: {} of {}",
@@ -86,7 +86,7 @@ pub async fn backtest_forecast(
     );
     print_report(&outcome.report, min_count.unwrap_or(10).max(1), console);
     for (class, count) in &outcome.failures {
-        php_output::warn(
+        console_output::warn(
             console,
             &format!("{count} space(s) failed with {class}: the figures above leave them out"),
         );
@@ -97,15 +97,15 @@ pub async fn backtest_forecast(
 
 fn print_report(report: &Report, min_count: usize, console: &mut Console) {
     console.new_line();
-    php_output::info(
+    console_output::info(
         console,
         "Baselines: a flat balance and the 3-month average net flow (the v1 forecast cannot be rebuilt as of a cut-off).",
     );
-    php_output::info(
+    console_output::info(
         console,
         "The all-accounts total adds the accounts in the user's own currency only; its band is the sum of theirs.",
     );
-    php_output::table(
+    console_output::table(
         console,
         [
             "Closing balance",
@@ -134,7 +134,7 @@ fn print_report(report: &Report, min_count: usize, console: &mut Console) {
             })
             .collect::<Vec<_>>(),
     );
-    php_output::table(
+    console_output::table(
         console,
         [
             "Income and spend",

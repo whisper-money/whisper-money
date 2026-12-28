@@ -79,7 +79,7 @@ pub fn median_of(mut values: Vec<i64>) -> i64 {
     if values.len() % 2 == 1 {
         values[middle]
     } else {
-        crate::support::money::php_round((values[middle - 1] + values[middle]) as f64 / 2.0) as i64
+        crate::support::money::round_half_away((values[middle - 1] + values[middle]) as f64 / 2.0) as i64
     }
 }
 

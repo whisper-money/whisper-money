@@ -73,7 +73,7 @@ fn mails(fake: &MailFake) -> Vec<Value> {
 fn pushed_of<J: Job + PortOf>(fake: &QueueFake, user: impl Fn(&J) -> Uuid, into: &mut Vec<Value>) {
     for pushed in fake.pushed::<J>() {
         into.push(json!({
-            "class": J::PHP_CLASS,
+            "class": J::STORED_CLASS,
             "user": user(pushed.job()).to_string(),
             "delay": pushed.delay().as_secs(),
             "queue": pushed.queue(),

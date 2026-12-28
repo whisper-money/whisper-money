@@ -6,7 +6,7 @@ use laravel::time::civil::{Date, DateTime};
 use serde::Serialize;
 
 use crate::support::dates::add_months_overflowing;
-use crate::support::php_random::MtRand;
+use crate::support::mersenne_twister::MtRand;
 
 /// How often a merchant charges.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

@@ -9,7 +9,7 @@ use laravel::time::Timestamp;
 use crate::enums::{RuleSuggestionStatus, SuggestionRunStatus};
 use crate::models::category_correction::fake_confidence;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Category, User, php_date, php_float};
+use crate::models::{Category, User, decimal_number, model_date};
 
 /// A row of `suggestion_runs`: one pass of the AI over the user's uncategorized merchants.
 #[model]
@@ -25,9 +25,9 @@ pub struct SuggestionRun {
     #[default]
     pub suggestions_count: u32,
     pub error: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]
@@ -51,16 +51,16 @@ pub struct RuleSuggestion {
     pub new_category_parent_id: Option<Uuid>,
     pub new_category_direction: Option<String>,
     #[default]
-    #[serde(serialize_with = "php_float::serialize")]
+    #[serde(serialize_with = "decimal_number::serialize")]
     pub confidence: Decimal,
     #[default]
     pub group_size: u32,
     pub sample_descriptions: Option<serde_json::Value>,
     #[default]
     pub status: RuleSuggestionStatus,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to(foreign_key = "suggestion_run_id")]

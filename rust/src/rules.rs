@@ -7,7 +7,7 @@ use laravel::validation::{Field, InvalidInput, Message, Rule, RuleError, Validat
 use serde_json::{Map, Value};
 
 use crate::locale::translate;
-use crate::support::money::php_float_string;
+use crate::support::money::float_text;
 
 const MIN_YEAR: i16 = 1900;
 const MAX_YEAR: i16 = 9999;
@@ -55,7 +55,7 @@ impl TransactionShare {
 fn share_number(value: &Value) -> Option<f64> {
     match value {
         Value::Number(number) => number.as_f64(),
-        Value::String(text) => php_numeric(text),
+        Value::String(text) => numeric_value(text),
         _ => None,
     }
 }
@@ -63,7 +63,7 @@ fn share_number(value: &Value) -> Option<f64> {
 /// `^[+-]?\d*\.?(\d*)$` with at most two digits after the point, so `1e1` fails it.
 fn has_two_decimals_at_most(value: &Value) -> bool {
     let written = match value {
-        Value::Number(number) => php_float_string(number.as_f64().unwrap_or_default()),
+        Value::Number(number) => float_text(number.as_f64().unwrap_or_default()),
         Value::String(text) => text.clone(),
         _ => return false,
     };
@@ -130,7 +130,7 @@ pub fn strict_day(text: &str) -> Option<Date> {
 
 /// `$request->boolean()`: PHP's `FILTER_VALIDATE_BOOLEAN`, which says yes to `1`, `true`, `on`
 /// and `yes` in any case, once the whitespace around it is trimmed.
-pub fn php_boolean(value: &str) -> bool {
+pub fn boolean_input(value: &str) -> bool {
     let value = value.trim();
 
     ["1", "true", "on", "yes"]
@@ -209,9 +209,9 @@ impl RawInput {
                 number
                     .as_f64()
                     .map(|float| float.to_string())
-                    .and_then(|text| php_int(&text))
+                    .and_then(|text| integer_input(&text))
             }),
-            Value::String(text) => php_int(text),
+            Value::String(text) => integer_input(text),
             Value::Bool(true) => Some(1),
             _ => None,
         };
@@ -228,7 +228,7 @@ impl RawInput {
         let value = self.required(field, value)?;
         let number = match value {
             Value::Number(number) => number.as_f64(),
-            Value::String(text) => php_numeric(text),
+            Value::String(text) => numeric_value(text),
             _ => None,
         };
         if number.is_none() {
@@ -395,7 +395,7 @@ impl RawInput {
 
 /// A PHP array's entries: a list's or an object's, none for anything else.
 #[must_use]
-pub fn php_entries(value: Option<&Value>) -> Vec<(String, &Value)> {
+pub fn array_entries(value: Option<&Value>) -> Vec<(String, &Value)> {
     match value {
         Some(Value::Array(values)) => values
             .iter()
@@ -449,20 +449,20 @@ pub fn laravel_size(value: &Value) -> usize {
 
 /// PHP 8's `==`, which `distinct` compares with.
 #[must_use]
-pub fn php_loosely_equal(left: &Value, right: &Value) -> bool {
+pub fn loosely_equal(left: &Value, right: &Value) -> bool {
     match (left, right) {
-        (Value::Bool(_), _) | (_, Value::Bool(_)) => php_truthy(left) == php_truthy(right),
+        (Value::Bool(_), _) | (_, Value::Bool(_)) => is_truthy(left) == is_truthy(right),
         (Value::Null, Value::Null) => true,
         (Value::Null, Value::String(text)) | (Value::String(text), Value::Null) => text.is_empty(),
-        (Value::Null, other) | (other, Value::Null) => !php_truthy(other),
+        (Value::Null, other) | (other, Value::Null) => !is_truthy(other),
         (Value::Number(left), Value::Number(right)) => left.as_f64() == right.as_f64(),
         (Value::Number(number), Value::String(text)) | (Value::String(text), Value::Number(number)) => {
-            match php_numeric(text) {
+            match numeric_value(text) {
                 Some(parsed) => number.as_f64() == Some(parsed),
                 None => number.to_string() == *text,
             }
         }
-        (Value::String(left), Value::String(right)) => match (php_numeric(left), php_numeric(right)) {
+        (Value::String(left), Value::String(right)) => match (numeric_value(left), numeric_value(right)) {
             (Some(left), Some(right)) => left == right,
             _ => left == right,
         },
@@ -471,7 +471,7 @@ pub fn php_loosely_equal(left: &Value, right: &Value) -> bool {
 }
 
 /// PHP's `(bool)`.
-fn php_truthy(value: &Value) -> bool {
+fn is_truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,
         Value::Bool(boolean) => *boolean,
@@ -556,7 +556,7 @@ pub fn laravel_uuid(text: &str) -> Option<laravel::str::Uuid> {
 
 /// An integer as PHP's `FILTER_VALIDATE_INT` reads one: an optional sign, no leading zero, and
 /// within the platform's integer range.
-pub fn php_int(text: &str) -> Option<i64> {
+pub fn integer_input(text: &str) -> Option<i64> {
     let text = text.trim();
     let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
     let canonical = digits == "0" || (!digits.starts_with('0') && !digits.is_empty());
@@ -568,14 +568,14 @@ pub fn php_int(text: &str) -> Option<i64> {
 }
 
 /// A string as PHP's `(int)` cast reads it: its leading number, truncated; 0 without one. Unlike
-/// [`php_int`], it never rejects: `"06"`, `" 12abc"` and `"1.2e1"` all read as numbers.
+/// [`integer_input`], it never rejects: `"06"`, `" 12abc"` and `"1.2e1"` all read as numbers.
 #[allow(clippy::cast_possible_truncation, reason = "PHP truncates the float, as `as` does")]
-pub fn php_int_cast(text: &str) -> i64 {
-    php_float_cast(text) as i64
+pub fn cast_to_int(text: &str) -> i64 {
+    cast_to_float(text) as i64
 }
 
 /// A string as PHP's `(float)` cast reads it: its leading number; 0 without one.
-pub fn php_float_cast(text: &str) -> f64 {
+pub fn cast_to_float(text: &str) -> f64 {
     static LEADING_NUMBER: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"^[ \t\n\r\x0B\x0C]*[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?").expect("a pattern")
     });
@@ -590,7 +590,7 @@ pub fn php_float_cast(text: &str) -> f64 {
 /// optional fraction (`.5` and `5.` too) and an exponent, then optional whitespace. No hex, no
 /// underscores, no `inf` or `nan` (a huge exponent is a number, an infinite one).
 #[must_use]
-pub fn php_numeric(text: &str) -> Option<f64> {
+pub fn numeric_value(text: &str) -> Option<f64> {
     const SPACE: [char; 6] = [' ', '\t', '\n', '\r', '\u{b}', '\u{c}'];
     let body = text.trim_matches(SPACE);
     let unsigned = body.strip_prefix(['+', '-']).unwrap_or(body);
@@ -633,25 +633,25 @@ mod tests {
             ("007", Some(7.0)),
             ("1e999", Some(f64::INFINITY)),
         ] {
-            assert_eq!(php_numeric(text), expected, "{text:?}");
+            assert_eq!(numeric_value(text), expected, "{text:?}");
         }
         for text in [
             "", " ", ".", "-", "+.", "1e", "e5", "1e+", "1.2.3", "0x1A", "1_000", "inf", "-inf", "NaN", "Infinity",
             "1 2", "--1", "+-1", "1,5", "1e5.5", "١٢", "5px",
         ] {
-            assert_eq!(php_numeric(text), None, "{text:?}");
+            assert_eq!(numeric_value(text), None, "{text:?}");
         }
     }
 
     #[test]
     fn reads_a_query_value_as_php_casts_it_to_an_int() {
-        assert_eq!(php_int_cast("6"), 6);
-        assert_eq!(php_int_cast("06"), 6);
-        assert_eq!(php_int_cast(" 12abc"), 12);
-        assert_eq!(php_int_cast("3.9"), 3);
-        assert_eq!(php_int_cast("1.2e1"), 12);
-        assert_eq!(php_int_cast("abc"), 0);
-        assert_eq!(php_int_cast(""), 0);
+        assert_eq!(cast_to_int("6"), 6);
+        assert_eq!(cast_to_int("06"), 6);
+        assert_eq!(cast_to_int(" 12abc"), 12);
+        assert_eq!(cast_to_int("3.9"), 3);
+        assert_eq!(cast_to_int("1.2e1"), 12);
+        assert_eq!(cast_to_int("abc"), 0);
+        assert_eq!(cast_to_int(""), 0);
     }
 
     #[test]
@@ -666,14 +666,14 @@ mod tests {
 
     #[test]
     fn an_integer_is_read_as_php_filters_one() {
-        assert_eq!(php_int("12000"), Some(12000));
-        assert_eq!(php_int(" -5 "), Some(-5));
-        assert_eq!(php_int("+7"), Some(7));
-        assert_eq!(php_int("0"), Some(0));
-        assert_eq!(php_int("012"), None);
-        assert_eq!(php_int("1.5"), None);
-        assert_eq!(php_int("ten"), None);
-        assert_eq!(php_int("99999999999999999999"), None);
+        assert_eq!(integer_input("12000"), Some(12000));
+        assert_eq!(integer_input(" -5 "), Some(-5));
+        assert_eq!(integer_input("+7"), Some(7));
+        assert_eq!(integer_input("0"), Some(0));
+        assert_eq!(integer_input("012"), None);
+        assert_eq!(integer_input("1.5"), None);
+        assert_eq!(integer_input("ten"), None);
+        assert_eq!(integer_input("99999999999999999999"), None);
     }
 
     #[test]

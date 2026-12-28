@@ -132,7 +132,7 @@ async fn already_rung(user: &User, signature: &str) -> laravel::Result<bool> {
         .filter(
             col("notifiable_type").eq("App\\Models\\User")
                 & col("notifiable_id").eq(user.id)
-                & col("type").eq(ForecastAlertRaised::PHP_CLASS)
+                & col("type").eq(ForecastAlertRaised::STORED_CLASS)
                 & db::raw!("json_unquote(json_extract(data, '$.\"signature\"')) = {signature}"),
         )
         .exists()

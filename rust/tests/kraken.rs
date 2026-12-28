@@ -515,7 +515,7 @@ async fn kraken_errors_returned_with_a_200_map_onto_the_statuses_the_sync_job_ac
             .await
             .expect_err("a RequestException");
 
-        assert_eq!(failure.php_class(), "Illuminate\\Http\\Client\\RequestException");
+        assert_eq!(failure.stored_class(), "Illuminate\\Http\\Client\\RequestException");
         let reply = failure.failed_reply().expect("a response");
         assert_eq!(reply.status(), status, "{error}");
         assert!(reply.text().contains(error));

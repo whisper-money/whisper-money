@@ -24,7 +24,7 @@ impl Mailable for ProbeMail {
 }
 
 impl PortOf for ProbeMail {
-    const PHP_CLASS: &'static str = "Tests\\Support\\Parity\\Probe\\ProbeMail";
+    const STORED_CLASS: &'static str = "Tests\\Support\\Parity\\Probe\\ProbeMail";
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -40,7 +40,7 @@ impl ProbeNotification {
 }
 
 impl PortOf for ProbeNotification {
-    const PHP_CLASS: &'static str = "Tests\\Support\\Parity\\Probe\\ProbeNotification";
+    const STORED_CLASS: &'static str = "Tests\\Support\\Parity\\Probe\\ProbeNotification";
 }
 
 #[derive(Queueable, Serialize, Deserialize)]
@@ -54,7 +54,7 @@ impl ProbeJob {
 }
 
 impl PortOf for ProbeJob {
-    const PHP_CLASS: &'static str = "Tests\\Support\\Parity\\Probe\\ProbeJob";
+    const STORED_CLASS: &'static str = "Tests\\Support\\Parity\\Probe\\ProbeJob";
 }
 
 #[derive(Debug, Clone, Serialize, Event)]
@@ -63,5 +63,5 @@ pub struct ProbeEvent {
 }
 
 impl PortOf for ProbeEvent {
-    const PHP_CLASS: &'static str = "Tests\\Support\\Parity\\Probe\\ProbeEvent";
+    const STORED_CLASS: &'static str = "Tests\\Support\\Parity\\Probe\\ProbeEvent";
 }

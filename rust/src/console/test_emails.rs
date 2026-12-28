@@ -6,7 +6,7 @@ use laravel::mail::{self, Mailable};
 use laravel::model::create;
 use laravel::time::ToSpan;
 
-use super::php_output;
+use super::console_output;
 use crate::enums::{BankingConnectionActionReason, BankingProvider, DunningStep};
 use crate::mail::banking::BankingConnectionActionRequiredEmail;
 use crate::mail::drip::{
@@ -27,18 +27,18 @@ pub async fn send_test_emails(
     console: &mut Console,
 ) -> laravel::Result<u8> {
     if !email::is_valid(&email) {
-        php_output::error(console, &format!("Invalid email address: {email}"));
+        console_output::error(console, &format!("Invalid email address: {email}"));
         return Ok(1);
     }
 
-    php_output::info(console, &format!("Sending all test emails to: {email}"));
+    console_output::info(console, &format!("Sending all test emails to: {email}"));
     console.new_line();
 
     let user = in_the_apps_language(reader(&email).await?);
     send_all(&mut Inbox { email, console }, &user).await?;
 
     console.new_line();
-    php_output::info(console, "All emails sent successfully!");
+    console_output::info(console, "All emails sent successfully!");
 
     Ok(0)
 }
@@ -86,8 +86,8 @@ impl Inbox<'_> {
             Err(error) => Err(error),
         };
         match sent {
-            Ok(()) => php_output::info(self.console, &format!("✓ Sent: {name}")),
-            Err(error) => php_output::error(self.console, &format!("✗ Failed to send {name}: {error}")),
+            Ok(()) => console_output::info(self.console, &format!("✓ Sent: {name}")),
+            Err(error) => console_output::error(self.console, &format!("✗ Failed to send {name}: {error}")),
         }
     }
 }

@@ -8,7 +8,7 @@ use laravel::feature::{self, AnyFlag, HasFeatures};
 use regex::Regex;
 use std::sync::LazyLock;
 
-use crate::console::php_output;
+use crate::console::console_output;
 use crate::models::User;
 use crate::models::concerns::SoftDeletes;
 
@@ -84,7 +84,7 @@ impl Switch {
                 Self::On => feature::everyone().activate_with(flag, ON).await?,
                 Self::Off => feature::everyone().deactivate(flag).await?,
             }
-            php_output::info(console, &format!("Feature '{name}' {} for all users.", self.verb()));
+            console_output::info(console, &format!("Feature '{name}' {} for all users.", self.verb()));
             return Ok(0);
         }
 
@@ -95,7 +95,7 @@ impl Switch {
             Self::On => user.features().activate_with(flag, ON).await?,
             Self::Off => user.features().deactivate(flag).await?,
         }
-        php_output::info(
+        console_output::info(
             console,
             &format!("Feature '{name}' {} for user '{}'.", self.verb(), user.email),
         );
@@ -109,7 +109,7 @@ impl Switch {
 fn resolve(name: &str, console: &mut Console) -> Option<AnyFlag> {
     let flag = feature::find(&format!("{NAMESPACE}{name}"));
     if flag.is_none() {
-        php_output::error(console, &format!("Feature '{name}' not found."));
+        console_output::error(console, &format!("Feature '{name}' not found."));
         console.line(format!("Available features: {}", available()));
     }
 
@@ -138,7 +138,7 @@ async fn user(email: &str, console: &mut Console) -> laravel::Result<Option<User
         .first()
         .await?;
     if user.is_none() {
-        php_output::error(console, &format!("User with email '{email}' not found."));
+        console_output::error(console, &format!("User with email '{email}' not found."));
     }
 
     Ok(user)
@@ -153,7 +153,7 @@ async fn enable_for_percentage(
     console: &mut Console,
 ) -> laravel::Result<u8> {
     if !(1..=100).contains(&percentage) {
-        php_output::error(console, "Percentage must be between 1 and 100.");
+        console_output::error(console, "Percentage must be between 1 and 100.");
         return Ok(1);
     }
 
@@ -172,7 +172,7 @@ async fn enable_for_percentage(
         user.features().activate_with(flag, ON).await?;
     }
 
-    php_output::info(
+    console_output::info(
         console,
         &format!("Feature '{name}' enabled for {count} users (~{percentage}% of current users)."),
     );

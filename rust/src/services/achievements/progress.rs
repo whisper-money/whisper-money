@@ -23,7 +23,7 @@ use crate::models::{Achievement, User};
 use crate::services::monthly_summary::as_float;
 use crate::support::dates;
 use crate::support::figures::{count, money_in, percent};
-use crate::support::money::{php_json_float, php_round_to};
+use crate::support::money::{json_float, round_half_away_to};
 
 const SHARES_CACHE_KEY: &str = "achievements:shares";
 
@@ -187,7 +187,7 @@ fn medal(
     json!({
         "key": definition.key,
         "rarity": definition.rarity.as_str(),
-        "share": shares.get(definition.key).map(|share| php_json_float(*share)),
+        "share": shares.get(definition.key).map(|share| json_float(*share)),
         "state": state,
         "name": shown.then(|| lines.get(definition.name)),
         "icon": shown.then_some(definition.icon),
@@ -268,7 +268,7 @@ pub fn progress(figure: Option<&Value>, now: Option<i64>) -> Option<Value> {
 /// What the reader reached, read off the column the row filled (`Presenter::reached`).
 fn reached(achievement: &Achievement) -> Option<Value> {
     if let Some(percent) = achievement.percent.as_ref().and_then(Decimal::to_f64) {
-        return Some(figure(Figure::Percent, php_json_float(percent), None));
+        return Some(figure(Figure::Percent, json_float(percent), None));
     }
 
     let value = achievement.value?;
@@ -331,7 +331,12 @@ async fn count_shares() -> laravel::Result<HashMap<String, f64>> {
 
     Ok(holders
         .into_iter()
-        .map(|row| (row.key, php_round_to(row.holders as f64 / evaluated as f64 * 100.0, 1)))
+        .map(|row| {
+            (
+                row.key,
+                round_half_away_to(row.holders as f64 / evaluated as f64 * 100.0, 1),
+            )
+        })
         .collect())
 }
 

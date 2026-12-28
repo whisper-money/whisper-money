@@ -19,7 +19,7 @@ use crate::http::redirects::back;
 use crate::jobs::banking::SyncBankingConnectionJob;
 use crate::locale::translate;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, BankingConnection, User, php_date};
+use crate::models::{Account, BankingConnection, User, model_date};
 use crate::rules::{RawInput, trimmed_object};
 use crate::services::banking::BankingError;
 use crate::services::banking::binance::BinanceClient;
@@ -29,7 +29,7 @@ use crate::services::banking::indexa_capital::IndexaCapitalClient;
 use crate::services::banking::interactive_brokers::InteractiveBrokersClient;
 use crate::services::banking::kraken::KrakenClient;
 use crate::services::banking::wise::WiseClient;
-use crate::support::php_value;
+use crate::support::loose_casts;
 
 /// How often the scheduler runs `banking:sync` (`everySixHours()`), in hours.
 pub const SCHEDULED_SYNC_EVERY_HOURS: i64 = 6;
@@ -84,7 +84,7 @@ async fn listed_connection(connection: &BankingConnection, next_scheduled_sync: 
             "required_action".into(),
             json!(reason.map(|_| connection.user_action())),
         );
-        fields.insert("next_sync_attempt_at".into(), php_date::format(next_attempt).into());
+        fields.insert("next_sync_attempt_at".into(), model_date::format(next_attempt).into());
     }
 
     Ok(listed)
@@ -262,7 +262,7 @@ fn validated_destroy(input: &Map<String, Value>) -> laravel::Result<bool> {
 
     match input.get("confirmation") {
         None | Some(Value::Null) => {
-            if let Some(flag) = delete_accounts.filter(|flag| php_value::bool(flag)) {
+            if let Some(flag) = delete_accounts.filter(|flag| loose_casts::bool(flag)) {
                 checks.reject(
                     "confirmation",
                     &format!(
@@ -284,7 +284,7 @@ fn validated_destroy(input: &Map<String, Value>) -> laravel::Result<bool> {
     checks.validated(valid_flag)?;
 
     // `$request->boolean()`, which reads more than the rule accepts: `"true"`, `"on"`, `"yes"`.
-    Ok(delete_accounts.is_some_and(crate::http::handlers::php_boolean))
+    Ok(delete_accounts.is_some_and(crate::http::handlers::boolean_input))
 }
 
 /// A value as Laravel's messages write it: `true` and `false` for a boolean.

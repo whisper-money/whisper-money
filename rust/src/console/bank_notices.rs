@@ -14,7 +14,7 @@ use laravel::model::{Relation, create};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
-use super::php_output;
+use super::console_output;
 use crate::enums::DripEmailType;
 use crate::mail::bank_notices::{BankConnectFailedEmail, BankNoticeEmail, BankOutageEmail, locale_for, subject_of};
 use crate::models::concerns::SoftDeletes;
@@ -23,7 +23,7 @@ use crate::queue::EMAILS;
 use crate::services::banking::failures::{
     MIN_AFFECTED_USERS, bank_identifier, explained_by_an_outage, failed_authorizations, through_enable_banking, to_bank,
 };
-use crate::support::{email, php_str, php_time};
+use crate::support::{date_parsing, email, strings};
 
 /// Email the users whose Enable Banking connections are stuck on a bank-side outage
 // @parity command:banking:notify-outage
@@ -64,7 +64,7 @@ pub async fn notify_bank_outage(
     let identifier = bank_identifier(bank_name, &country);
     let recipients = recipients(&affected, DripEmailType::BankOutage, &identifier, resend).await?;
     if recipients.is_empty() {
-        php_output::info(
+        console_output::info(
             console,
             &format!(
                 "Nobody to notify about the {display_name} outage: everyone affected was already notified, or has since deleted their account. Use --resend to send it again."
@@ -77,8 +77,8 @@ pub async fn notify_bank_outage(
         .iter()
         .map(|recipient| [recipient.user.email.clone(), recipient.connected_at.len().to_string()])
         .collect();
-    php_output::table(console, ["Email", "Connections"], &rows);
-    php_output::info(
+    console_output::table(console, ["Email", "Connections"], &rows);
+    console_output::info(
         console,
         &format!(
             "{} user(s) to notify about the {display_name} outage.",
@@ -89,7 +89,7 @@ pub async fn notify_bank_outage(
     // them.
     let excluded = count(bank & BankingConnection::not_deleted()).await? - count(affected).await?;
     if excluded > 0 {
-        php_output::warn(
+        console_output::warn(
             console,
             &format!(
                 "Skipping {excluded} other connection(s) to {display_name}: expired, revoked, past the retry cap, or left behind by a deleted account. Those need a reconnect, not this notice."
@@ -119,7 +119,7 @@ async fn report_no_outage(console: &mut Console, aspsp: &str, country: Option<&s
     if existing == 0 {
         return report_unknown_bank(console, aspsp, country).await;
     }
-    php_output::warn(
+    console_output::warn(
         console,
         &format!(
             "{existing} connection(s) to {} exist, but none is waiting on the bank: expired, revoked, past the retry cap, or left behind by a deleted account. Those need a reconnect, not this notice.",
@@ -182,7 +182,7 @@ pub async fn notify_bank_connect_failure(
     let identifier = bank_identifier(bank_name, &country);
     let recipients = recipients(&recent(bank), DripEmailType::BankConnectFailed, &identifier, resend).await?;
     if recipients.is_empty() {
-        php_output::info(
+        console_output::info(
             console,
             &format!(
                 "Nobody to notify about {display_name}: everyone who tried was already notified, or has since deleted their account. Use --resend to send it again."
@@ -203,8 +203,8 @@ pub async fn notify_bank_connect_failure(
             ]
         })
         .collect();
-    php_output::table(console, ["Email", "Failed attempts", "Last attempt"], &rows);
-    php_output::info(
+    console_output::table(console, ["Email", "Failed attempts", "Last attempt"], &rows);
+    console_output::info(
         console,
         &format!(
             "{} user(s) tried and failed to connect {display_name}.",
@@ -240,7 +240,7 @@ fn since_option(since: Option<String>) -> laravel::Result<Option<String>> {
         return Ok(None);
     };
 
-    php_time::carbon_parse(&since, laravel::now().timestamp())
+    date_parsing::carbon_parse(&since, laravel::now().timestamp())
         .map(|moment| Some(moment.date_time_string()))
         .ok_or_else(|| laravel::Error::msg(format!("Could not parse '{since}' as a date.")))
 }
@@ -256,7 +256,7 @@ fn since_option(since: Option<String>) -> laravel::Result<Option<String>> {
 async fn is_proven_broken(console: &mut Console, bank: &Condition, display_name: &str) -> laravel::Result<bool> {
     let sessions = count(bank.clone() & BankingConnection::session_id.is_not_null()).await?;
     if sessions > 0 {
-        php_output::error(
+        console_output::error(
             console,
             &format!("{display_name} has completed {sessions} authorization(s), so it does connect."),
         );
@@ -275,7 +275,7 @@ async fn is_proven_broken(console: &mut Console, bank: &Condition, display_name:
         .await?
         .len() as u64;
     if affected < MIN_AFFECTED_USERS {
-        php_output::error(
+        console_output::error(
             console,
             &format!(
                 "Only {affected} user(s) have ever hit a failed authorization at {display_name}, over {attempts} attempt(s)."
@@ -287,7 +287,7 @@ async fn is_proven_broken(console: &mut Console, bank: &Condition, display_name:
         return Ok(false);
     }
 
-    php_output::info(
+    console_output::info(
         console,
         &format!(
             "{display_name} has never connected: {attempts} failed attempt(s) from {affected} user(s), and not one session."
@@ -303,7 +303,7 @@ async fn report_no_failures(console: &mut Console, aspsp: &str, country: Option<
     if attempts == 0 {
         return report_unknown_bank(console, aspsp, country).await;
     }
-    php_output::info(
+    console_output::info(
         console,
         &format!(
             "None of the {attempts} connection attempt(s) to {} came back as a bank error, so there is nobody to apologise to.",
@@ -362,12 +362,12 @@ pub async fn notify_bank_users(
         .unwrap_or_default()
         .to_string_lossy()
         .into_owned();
-    let identifier = php_str::slug(&format!("{bank_name}-{file_name}"));
+    let identifier = strings::slug(&format!("{bank_name}-{file_name}"));
 
     let connected = to_bank(bank_name, country.as_deref()) & BankingConnection::not_deleted();
     let recipients = recipients(&connected, DripEmailType::BankNotice, &identifier, resend).await?;
     if recipients.is_empty() {
-        php_output::info(
+        console_output::info(
             console,
             &format!(
                 "Nobody to notify at {display_name}: everyone connected already got this notice, or has since deleted their account. Use --resend to send it again."
@@ -382,7 +382,7 @@ pub async fn notify_bank_users(
         .iter()
         .map(|(locale, notice)| [locale.clone(), subject_of(notice).unwrap_or_default()])
         .collect();
-    php_output::table(console, ["Locale", "Subject"], &subjects);
+    console_output::table(console, ["Locale", "Subject"], &subjects);
     let rows: Vec<[String; 3]> = recipients
         .iter()
         .map(|recipient| {
@@ -393,8 +393,8 @@ pub async fn notify_bank_users(
             ]
         })
         .collect();
-    php_output::table(console, ["Email", "Connections", "Reads"], &rows);
-    php_output::info(
+    console_output::table(console, ["Email", "Connections", "Reads"], &rows);
+    console_output::info(
         console,
         &format!("{} user(s) connected to {display_name} to notify.", recipients.len()),
     );
@@ -436,20 +436,20 @@ fn read_notices(console: &mut Console, base: &str) -> laravel::Result<Option<Ind
         let locale = name.rsplit('.').next().unwrap_or(name).to_owned();
         // PHP fails too, on the first mail it queues: better than a mangled one in every inbox.
         let Ok(notice) = String::from_utf8(std::fs::read(&file)?) else {
-            php_output::error(console, &format!("{base}.{locale}.md is not UTF-8."));
+            console_output::error(console, &format!("{base}.{locale}.md is not UTF-8."));
             return Ok(None);
         };
         notices.insert(locale, notice);
     }
 
     if !notices.contains_key("en") {
-        php_output::error(console, &format!("No English notice at {base}.en.md."));
+        console_output::error(console, &format!("No English notice at {base}.en.md."));
         console.line("Every notice needs one: it is what anyone whose language has no file of its own receives.");
         return Ok(None);
     }
     for (locale, notice) in &notices {
         if subject_of(notice).is_none() {
-            php_output::error(console, &format!("{base}.{locale}.md does not start with a heading."));
+            console_output::error(console, &format!("{base}.{locale}.md does not start with a heading."));
             console.line("The first line must be \"# Something\", which is used as the email subject.");
             return Ok(None);
         }
@@ -495,7 +495,7 @@ impl Send {
     /// run, or a declined confirmation.
     async fn confirmed(&self, console: &mut Console, question: String) -> laravel::Result<bool> {
         if self.dry_run {
-            php_output::info(console, "[dry-run] No emails sent.");
+            console_output::info(console, "[dry-run] No emails sent.");
             return Ok(false);
         }
         // --force is blanket consent for a first send. --resend is the one combination that puts a
@@ -504,7 +504,7 @@ impl Send {
             return Ok(true);
         }
         if !console.confirm(question).default(false).await? {
-            php_output::info(console, "Cancelled.");
+            console_output::info(console, "Cancelled.");
             return Ok(false);
         }
 
@@ -561,7 +561,7 @@ fn resolve_country(
     }
 
     countries.sort_unstable();
-    php_output::error(console, &format!("{aspsp} is affected in {}.", countries.join(", ")));
+    console_output::error(console, &format!("{aspsp} is affected in {}.", countries.join(", ")));
     console.line("An Enable Banking bank is identified by its country too, so re-run with --country=XX.");
 
     None
@@ -619,7 +619,7 @@ async fn send_and_log<M: Mailable + serde::Serialize>(
         // Rust checks the address and the name as it queues, where PHP leaves it to the worker: one
         // it refuses must not stop the send for everyone after it.
         if !email::is_valid(&user.email) {
-            php_output::warn(console, &format!("Skipped {}: not a valid email address.", user.email));
+            console_output::warn(console, &format!("Skipped {}: not a valid email address.", user.email));
             continue;
         }
         mail::to((user.email.as_str(), without_control_characters(&user.name)))
@@ -643,7 +643,7 @@ async fn send_and_log<M: Mailable + serde::Serialize>(
         .await?;
         queued += 1;
     }
-    php_output::info(console, &format!("Queued {queued} email(s) to the 'emails' queue."));
+    console_output::info(console, &format!("Queued {queued} email(s) to the 'emails' queue."));
 
     Ok(())
 }
@@ -657,7 +657,7 @@ fn without_control_characters(name: &str) -> String {
 /// affected". Soft-deleted rows count as candidates here: a bank whose every attempt failed has
 /// nothing but soft-deleted rows.
 async fn report_unknown_bank(console: &mut Console, aspsp: &str, country: Option<&str>) -> laravel::Result<()> {
-    php_output::info(
+    console_output::info(
         console,
         &format!("No Enable Banking connection to {}.", typed_name(aspsp, country)),
     );

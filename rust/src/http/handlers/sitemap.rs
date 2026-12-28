@@ -4,7 +4,7 @@ use laravel::http::HeaderValue;
 use laravel::prelude::*;
 use std::fmt::Write;
 
-use crate::models::php_date;
+use crate::models::model_date;
 use crate::services::documentation::{self, Config, Tree, page_url};
 use crate::services::marketing::{comparison_pages, content, integrations_page};
 
@@ -97,7 +97,7 @@ fn documentation_urls(base_url: &str, root: &std::path::Path) -> Vec<Url> {
 }
 
 fn render(urls: &[Url]) -> String {
-    let lastmod = php_date::iso8601(laravel::now().timestamp());
+    let lastmod = model_date::iso8601(laravel::now().timestamp());
     let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     xml.push_str(
         "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">\n",

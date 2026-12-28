@@ -9,7 +9,7 @@ use crate::http::middleware::current_language;
 use crate::locale::Translations;
 use crate::models::category::COLORS;
 use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
-use crate::models::{AutomationRule, Space, Transaction, User, php_date};
+use crate::models::{AutomationRule, Space, Transaction, User, model_date};
 
 /// A row of `labels`: a tag the user puts on transactions. An archived label stays on the
 /// transactions that carry it and keeps working in filters and reports, but can't be assigned anew.
@@ -26,13 +26,13 @@ pub struct Label {
     pub color: String,
     #[default]
     pub source: LabelSource,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub archived_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub deleted_at: Option<Timestamp>,
     #[serde(skip)]
     pub space_id: Option<Uuid>,

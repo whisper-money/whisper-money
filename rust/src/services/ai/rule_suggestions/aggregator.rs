@@ -14,7 +14,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::services::ai::catalog;
 use crate::services::ai::matcher::Field;
 use crate::services::description_tokenizer::{self, normalize};
-use crate::support::{money, php_str};
+use crate::support::{money, strings};
 
 const SAMPLE_LIMIT: usize = 5;
 
@@ -124,7 +124,7 @@ pub async fn groups_for(user_id: Uuid) -> laravel::Result<Vec<Value>> {
                 "key": group.key,
                 "field": group.field.column(),
                 "count": group.count,
-                "avg_amount": money::php_round_to(average, 2),
+                "avg_amount": money::round_half_away_to(average, 2),
                 "direction": if average < 0.0 { "outflow" } else { "inflow" },
                 "samples": group.samples,
             })
@@ -176,5 +176,5 @@ fn grouping_signal(transaction: &Uncategorized) -> (Field, &str) {
 
 /// Laravel's `filled()` on a string: set and not blank once trimmed.
 fn filled(value: Option<&str>) -> Option<&str> {
-    value.filter(|value| !php_str::trim(value).is_empty())
+    value.filter(|value| !strings::trim(value).is_empty())
 }

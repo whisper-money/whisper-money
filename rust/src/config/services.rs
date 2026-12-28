@@ -1,4 +1,4 @@
-use crate::config::php_env::PhpEnv;
+use crate::config::env_values::EnvValues;
 use crate::parity;
 
 /// The PHP app's `config/services.php` and `config/ai_categorization.php` values the shared
@@ -28,7 +28,7 @@ pub struct Services {
 impl Services {
     /// `config/services.php` and `ai_categorization.upsell_sample_rate`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         let filled = |key| env.get(key).is_some_and(|value| value.is_filled());
 
         Self {
@@ -87,7 +87,7 @@ pub struct EnableBanking {
 impl EnableBanking {
     /// `services.enablebanking`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             app_id: optional(env, "ENABLEBANKING_APP_ID"),
             private_key_path: optional(env, "ENABLEBANKING_PRIVATE_KEY_PATH"),
@@ -126,7 +126,7 @@ pub struct Resend {
 impl Resend {
     /// `services.resend.key`, and `RESEND_BASE_URL` as the SDK reads it.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             key: optional(env, "RESEND_API_KEY"),
             base_url: optional(env, "RESEND_BASE_URL"),
@@ -150,6 +150,6 @@ impl Resend {
 }
 
 /// `env($key)` where Rust holds a nullable string.
-fn optional(env: &PhpEnv, key: &str) -> Option<String> {
+fn optional(env: &EnvValues, key: &str) -> Option<String> {
     env.get(key).and_then(|value| value.to_optional_text())
 }

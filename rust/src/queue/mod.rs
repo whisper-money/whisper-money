@@ -1,9 +1,9 @@
 //! The queue as the PHP app runs it in production: the `database` connection over its `jobs` and
-//! `failed_jobs` tables ([`php_database`]), the queues its workers read, and the job middleware its
+//! `failed_jobs` tables ([`database_queue`]), the queues its workers read, and the job middleware its
 //! jobs use ([`middleware`]). See "Queue and scheduler" in `rust/README.md`.
 
+pub mod database_queue;
 pub mod middleware;
-pub mod php_database;
 
 /// The queues of `docker/rust/supervisord.conf`, each read by its own worker. A job that
 /// doesn't name one joins [`DEFAULT`].

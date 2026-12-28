@@ -2,7 +2,7 @@
 
 use laravel::console::{Console, command};
 
-use crate::console::php_output;
+use crate::console::console_output;
 use crate::models::User;
 use crate::models::concerns::SoftDeletes;
 use crate::services::resend::{ContactError, ResendService};
@@ -12,18 +12,18 @@ use crate::services::resend::{ContactError, ResendService};
 #[command("resend:sync")]
 pub async fn sync_resend_contacts(console: &mut Console) -> laravel::Result<u8> {
     let Some(resend) = ResendService::configured().await? else {
-        php_output::error(console, "Resend API key not configured.");
+        console_output::error(console, "Resend API key not configured.");
         return Ok(1);
     };
 
     // `User::all()`, which leaves out the soft-deleted ones.
     let users = User::query().filter(User::not_deleted()).get().await?;
     if users.is_empty() {
-        php_output::info(console, "No users to sync.");
+        console_output::info(console, "No users to sync.");
         return Ok(0);
     }
 
-    php_output::info(console, &format!("Syncing {} users to Resend...", users.len()));
+    console_output::info(console, &format!("Syncing {} users to Resend...", users.len()));
     // The bar holds the console while it runs, so the failures are written once it has finished.
     let mut progress = console.progress(users.len() as u64, "")?;
     let mut failures = Vec::new();
@@ -42,7 +42,7 @@ pub async fn sync_resend_contacts(console: &mut Console) -> laravel::Result<u8> 
     progress.finish("")?;
     for failure in &failures {
         console.new_line();
-        php_output::warn(console, failure);
+        console_output::warn(console, failure);
     }
     if let Some(error) = aborted {
         return Err(error.into());
@@ -51,9 +51,9 @@ pub async fn sync_resend_contacts(console: &mut Console) -> laravel::Result<u8> 
     console.new_line();
     console.new_line();
 
-    php_output::info(console, &format!("Synced {} users to Resend.", users.len() - failed));
+    console_output::info(console, &format!("Synced {} users to Resend.", users.len() - failed));
     if failed > 0 {
-        php_output::warn(console, &format!("Failed to sync {failed} users."));
+        console_output::warn(console, &format!("Failed to sync {failed} users."));
     }
 
     Ok(u8::from(failed > 0))

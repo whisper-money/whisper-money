@@ -23,7 +23,7 @@ use crate::parity::PortOf;
 use crate::services::monthly_summary::report::Report;
 use crate::services::savings_goals::monthly::MonthEntry;
 use crate::support::dates::now_seconds;
-use crate::support::money::php_json_float;
+use crate::support::money::json_float;
 
 /// The link to the form that resets a forgotten password: Laravel's
 /// `Illuminate\Auth\Notifications\ResetPassword`, which the PHP app sends as it is.
@@ -46,7 +46,7 @@ impl ResetPassword {
 }
 
 impl PortOf for ResetPassword {
-    const PHP_CLASS: &'static str = "Illuminate\\Auth\\Notifications\\ResetPassword";
+    const STORED_CLASS: &'static str = "Illuminate\\Auth\\Notifications\\ResetPassword";
 }
 
 /// The link that verifies a new user's email address, signed and good for
@@ -102,7 +102,7 @@ impl VerifyEmailNotification {
 }
 
 impl PortOf for VerifyEmailNotification {
-    const PHP_CLASS: &'static str = "App\\Notifications\\VerifyEmailNotification";
+    const STORED_CLASS: &'static str = "App\\Notifications\\VerifyEmailNotification";
 }
 
 /// The `{hash}` of a verification link: `sha1($user->getEmailForVerification())`, in hex.
@@ -137,7 +137,7 @@ pub struct DatabaseMessage {
 impl DatabaseMessage {
     fn of<N: PortOf>(user: &User, data: Value) -> Self {
         Self {
-            r#type: N::PHP_CLASS.to_owned(),
+            r#type: N::STORED_CLASS.to_owned(),
             data,
             notifiable_email: user.email.clone(),
         }
@@ -193,7 +193,7 @@ impl AchievementUnlocked {
                 "key": achievement.key,
                 "achieved_on": achievement.achieved_on.to_string(),
                 "value": achievement.value,
-                "percent": achievement.percent.as_ref().and_then(Decimal::to_f64).map(php_json_float),
+                "percent": achievement.percent.as_ref().and_then(Decimal::to_f64).map(json_float),
                 "currency_code": achievement.currency_code,
             }),
         )
@@ -201,7 +201,7 @@ impl AchievementUnlocked {
 }
 
 impl PortOf for AchievementUnlocked {
-    const PHP_CLASS: &'static str = "App\\Notifications\\AchievementUnlocked";
+    const STORED_CLASS: &'static str = "App\\Notifications\\AchievementUnlocked";
 }
 
 /// The one row a reader gets when the first sweep backfills their medals, saying how many
@@ -221,7 +221,7 @@ impl AchievementsWelcome {
 }
 
 impl PortOf for AchievementsWelcome {
-    const PHP_CLASS: &'static str = "App\\Notifications\\AchievementsWelcome";
+    const STORED_CLASS: &'static str = "App\\Notifications\\AchievementsWelcome";
 }
 
 /// Rings the bell for a report that has just gone out (`App\Notifications\MonthlySummaryReady`).
@@ -292,18 +292,18 @@ impl MonthlySummaryReady {
         let summary_id = summary.id.to_string();
 
         rows_of(user_id).filter(
-            db::col("type").eq(<Self as PortOf>::PHP_CLASS)
+            db::col("type").eq(<Self as PortOf>::STORED_CLASS)
                 & db::raw!("json_unquote(json_extract(data, '$.\"summary_id\"')) = {summary_id}"),
         )
     }
 }
 
 impl PortOf for MonthlySummaryReady {
-    const PHP_CLASS: &'static str = "App\\Notifications\\MonthlySummaryReady";
+    const STORED_CLASS: &'static str = "App\\Notifications\\MonthlySummaryReady";
 }
 
 impl PortOf for ForecastAlertRaised {
-    const PHP_CLASS: &'static str = "App\\Notifications\\ForecastAlertRaised";
+    const STORED_CLASS: &'static str = "App\\Notifications\\ForecastAlertRaised";
 }
 
 /// Rings the bell when a month of a monthly savings goal closes: met by how much, or missed by how
@@ -355,5 +355,5 @@ impl MonthlySavingsGoalClosed {
 }
 
 impl PortOf for MonthlySavingsGoalClosed {
-    const PHP_CLASS: &'static str = "App\\Notifications\\MonthlySavingsGoalClosed";
+    const STORED_CLASS: &'static str = "App\\Notifications\\MonthlySavingsGoalClosed";
 }

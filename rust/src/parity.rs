@@ -11,7 +11,7 @@ use serde::de::DeserializeOwned;
 /// the type in `test_hooks::captured` too.
 pub trait PortOf {
     /// The PHP class's fully qualified name, such as `App\Mail\WelcomeMail`.
-    const PHP_CLASS: &'static str;
+    const STORED_CLASS: &'static str;
 }
 
 /// The PHP config keys the Rust code reads with [`config`]: the only ones `/_test/config` applies.

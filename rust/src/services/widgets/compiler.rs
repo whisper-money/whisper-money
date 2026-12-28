@@ -7,7 +7,7 @@ use laravel::process::{Process, ProcessTimedOut};
 use serde_json::{Value, json};
 
 use crate::config::widgets::Widgets;
-use crate::support::php_json;
+use crate::support::json_encoding;
 
 const SCRIPT: &str = "scripts/widgets/compile-widget.ts";
 
@@ -49,7 +49,7 @@ pub async fn compile(source: &str) -> Compilation {
     let result = Process::new([config.bun_binary, script.to_string_lossy().into_owned()])
         .path(base)
         .timeout(config.compile_timeout.seconds())
-        .input(php_json::encode(&json!({ "source": source })))
+        .input(json_encoding::encode(&json!({ "source": source })))
         .run()
         .await;
 

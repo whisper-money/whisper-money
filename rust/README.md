@@ -80,7 +80,7 @@ What carries over from PHP and what doesn't, for an install that upgrades from 0
   PHP's is `whisper-money-session`). Neither reads the other's.
   Rust keeps them where `SESSION_DRIVER` says, `database` unless set:
   - **`database`** shares PHP's `sessions` table as it is, `last_activity` in Unix seconds included
-    (`src/support/php_sessions.rs`), so there is no migration. Its payloads start with `rust:`, and it
+    (`src/support/session_store.rs`), so there is no migration. Its payloads start with `rust:`, and it
     takes a row without that for no session at all. Either app's cleanup deletes the expired rows of
     both, by its own `SESSION_LIFETIME`: keep it the same in the two.
   - **`redis`** keeps each session at `<REDIS_PREFIX>rust-session:<id>`, beside PHP's
@@ -97,7 +97,7 @@ What carries over from PHP and what doesn't, for an install that upgrades from 0
 - **Remember-me cookies** carry over. PHP's is `remember_web_<sha1>` holding `id|token|password hash`;
   Laravel for Rust's is `remember_web` holding JSON. A guest who brings PHP's is checked as PHP's
   `SessionGuard` does, signed in and given Rust's in its place
-  (`src/http/middleware/php_remember_cookie.rs`), which needs PHP's `APP_KEY` as PHP has it,
+  (`src/http/middleware/remember_cookie.rs`), which needs PHP's `APP_KEY` as PHP has it,
   `base64:` included.
 
 So on upgrading only those who didn't tick "remember me" sign in again, once. Production moved on
@@ -208,7 +208,7 @@ the feature's `*_PROVIDER` names (`src/services/ai/client/drivers.rs`):
   URL fails before anything is sent.
 
 Each sends the agent's instructions, the user message and its JSON schema, encoded byte for byte as
-PHP's `json_encode` writes them (`src/support/php_json.rs`), the agent's timeout (60 seconds by
+PHP's `json_encode` writes them (`src/support/json_encoding.rs`), the agent's timeout (60 seconds by
 default), one more try after a `Retry-After` of ten seconds or less on a 429 or an overloaded answer,
 and laravel/ai's error classes (`AiError`, whose `is_transient()` is its `FailoverableException`).
 laravel/ai's other drivers (OpenAI's Responses API, Anthropic, …) fail without a request.
@@ -277,8 +277,8 @@ holds, in either backend: the fixture never caps the sample, and the order is th
 The queue and the cache run on the PHP app's tables, so production can switch from one backend to
 the other without a migration:
 
-- **The `database` queue connection** (`src/queue/php_database.rs`) keeps jobs in `jobs` as
-  `DatabaseQueue` does (`available_at`, `reserved_at`, `created_at` in Unix seconds, `attempts`), reads
+- **The `database` queue connection** (`src/queue/database_queue.rs`) keeps jobs in `jobs` as
+  PHP's `DatabaseQueue` does (`available_at`, `reserved_at`, `created_at` in Unix seconds, `attempts`), reads
   `DB_QUEUE_CONNECTION`, `DB_QUEUE_TABLE`, `DB_QUEUE` and `DB_QUEUE_RETRY_AFTER` (900 seconds), and
   Rust's own `DB_QUEUE_PREFIX` ([Running a part of it](../docker/rust/README.md#running-a-part-of-it)), and
   records a job that failed for good in `failed_jobs` with PHP's columns: the payload's id as `uuid`,
@@ -286,12 +286,12 @@ the other without a migration:
   and failed-jobs store expect other columns, so they're replaced (`src/config/queue.rs`). A
   reservation lapses after `retry_after`, as in PHP; Rust's worker also renews it while the job runs,
   so a long job is never handed to a second worker.
-- **The `database` cache store** (`src/support/php_cache.rs`) keeps values in `cache` and locks in
+- **The `database` cache store** (`src/support/cache_store.rs`) keeps values in `cache` and locks in
   `cache_locks` with PHP's `int` expirations. Every lock the queue and scheduler take lives there:
   overlap locks, unique-job locks, rate limits and `queue:restart` signals, shared by every process.
   Values don't carry over between the backends (PHP `serialize()`s them, Rust writes JSON); locks do,
   with the same `CACHE_PREFIX`, which production doesn't use.
-  A value both backends share goes through `PhpValues`, which keeps PHP's serialization: the
+  A value both backends share goes through `SerializedValues`, which keeps PHP's serialization: the
   Stripe price ids under `stripe_price_id:*` that checkout and `email:update` cache for an hour, the
   `stripe_lookup_keys_by_price_id` map that tells which tier a subscriber pays, cached for a day,
   the landing page's banks (`popular-banks`), also for a day, the recurring charges worked out for a
@@ -765,7 +765,7 @@ already recording starts it over.
 ### `GET /_test/captured/{kind}`
 
 What the fake of a kind recorded, oldest first, as `{ "records": [...], "unrecognized": 0 }`. Each
-record names the PHP class its Rust type ports (`PortOf::PHP_CLASS`) and carries the Rust type's
+record names the PHP class its Rust type ports (`PortOf::STORED_CLASS`) and carries the Rust type's
 fields as `payload`. `unrecognized` counts what the fake recorded of types not listed in
 `src/test_hooks/captured.rs`, which can't be named:
 

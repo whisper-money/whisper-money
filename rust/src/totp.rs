@@ -3,7 +3,7 @@
 //! and secrets of 16 base32 characters. Codes, secrets and the `otpauth://` URL are the PHP app's,
 //! so authenticator apps set up on either backend keep working on the other.
 
-use crate::support::php_str::rawurlencode;
+use crate::support::strings::rawurlencode;
 use hmac::{Hmac, KeyInit, Mac};
 use laravel::cache;
 use laravel::prelude::*;

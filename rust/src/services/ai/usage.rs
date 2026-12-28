@@ -11,7 +11,7 @@ use std::future::Future;
 
 use serde_json::Value;
 
-use crate::support::php_value;
+use crate::support::loose_casts;
 
 tokio::task_local! {
     static METER: Cell<Tokens>;
@@ -48,7 +48,7 @@ pub fn record_jev(response: &Value) {
 
 /// A token count of a provider's `usage`, as PHP's `(int)` reads it.
 pub fn count(usage: &Value, key: &str) -> i64 {
-    usage.get(key).map_or(0, php_value::int)
+    usage.get(key).map_or(0, loose_casts::int)
 }
 
 /// Adds tokens to the count, when something is measuring.

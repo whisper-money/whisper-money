@@ -11,7 +11,7 @@ use laravel::model::update;
 use laravel::time::ToSpan;
 use serde_json::{Map, Value, json};
 
-use super::php_output;
+use super::console_output;
 use crate::config::accounts::Accounts;
 use crate::mail::banking::{BrokenBankLogosReportEmail, ClearedLogo};
 use crate::models::Bank;
@@ -20,8 +20,8 @@ use crate::services::banking::bank_logo;
 use crate::services::banking::enable_banking::EnableBankingProvider;
 use crate::services::marketing::content;
 use crate::services::marketing::integrations_page::{CATALOGUE, TEST_INSTITUTION, committed_counts};
-use crate::support::php_json::{self, Flags};
-use crate::support::php_str;
+use crate::support::json_encoding::{self, Flags};
+use crate::support::strings;
 
 /// Below this, a country is too small for a drop to mean anything.
 const COLLAPSE_FLOOR: usize = 5;
@@ -39,7 +39,7 @@ pub async fn check_bank_logos(console: &mut Console) -> laravel::Result<u8> {
         .get()
         .await?;
     if banks.is_empty() {
-        php_output::info(console, "No bank logos found to validate.");
+        console_output::info(console, "No bank logos found to validate.");
         return Ok(0);
     }
 
@@ -53,7 +53,7 @@ pub async fn check_bank_logos(console: &mut Console) -> laravel::Result<u8> {
         }
 
         update!(bank { logo: None::<String> }).await?;
-        php_output::warn(console, &format!("Cleared broken logo for {}.", bank.name));
+        console_output::warn(console, &format!("Cleared broken logo for {}.", bank.name));
         updated_banks.push(ClearedLogo {
             id: bank.id,
             name: bank.name,
@@ -62,24 +62,24 @@ pub async fn check_bank_logos(console: &mut Console) -> laravel::Result<u8> {
     }
 
     if updated_banks.is_empty() {
-        php_output::info(console, "All bank logos are valid.");
+        console_output::info(console, "All bank logos are valid.");
         return Ok(0);
     }
-    php_output::info(
+    console_output::info(
         console,
         &format!("Cleared broken logos for {} bank(s).", updated_banks.len()),
     );
 
     let admin_emails = Accounts::current().await?.admin_emails;
     if admin_emails.is_empty() {
-        php_output::warn(console, "ADMIN_EMAIL is not configured. Skipping report email.");
+        console_output::warn(console, "ADMIN_EMAIL is not configured. Skipping report email.");
         return Ok(0);
     }
 
     mail::to(admin_emails.clone())
         .send(BrokenBankLogosReportEmail { updated_banks })
         .await?;
-    php_output::info(
+    console_output::info(
         console,
         &format!("Sent broken logo report to {}.", admin_emails.join(", ")),
     );
@@ -173,7 +173,7 @@ pub async fn sync_bank_institutions(
 
     let collapsed = collapsed_countries(&countries);
     if !collapsed.is_empty() && !force {
-        php_output::error(console, &format!("Refusing to write: {}.", collapsed.join(", ")));
+        console_output::error(console, &format!("Refusing to write: {}.", collapsed.join(", ")));
         console.line(
             "This is what a restricted provider app looks like — check the credentials, or pass --force if the loss is real.",
         );
@@ -202,9 +202,9 @@ pub async fn sync_bank_institutions(
         unescaped_unicode: true,
         pretty_print: true,
     };
-    std::fs::write(&file, php_json::encode_with(&catalogue, flags) + "\n")?;
+    std::fs::write(&file, json_encoding::encode_with(&catalogue, flags) + "\n")?;
 
-    php_output::info(
+    console_output::info(
         console,
         &format!("Wrote {total} banks across {country_count} countries to {relative_path}."),
     );
@@ -222,7 +222,7 @@ fn listed(institutions: &[Value]) -> Vec<Value> {
         .filter(|(name, _)| !name.is_empty() && *name != "0" && !name.contains(TEST_INSTITUTION))
         .filter(|(name, _)| seen.insert(*name))
         .collect();
-    banks.sort_by(|(left, _), (right, _)| php_str::natural_case_cmp(left, right));
+    banks.sort_by(|(left, _), (right, _)| strings::natural_case_cmp(left, right));
 
     banks
         .into_iter()

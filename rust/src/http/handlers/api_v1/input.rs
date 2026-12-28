@@ -15,8 +15,8 @@ use serde_json::Value;
 
 use crate::locale::translate;
 use crate::rules::strict_day;
-use crate::support::money::php_float_string;
-use crate::support::php_time;
+use crate::support::date_parsing;
+use crate::support::money::float_text;
 
 /// The request's input as PHP's `$request->all()` sees it: the body's fields, then the query
 /// string's, a body field winning over a query parameter of the same name.
@@ -173,7 +173,7 @@ impl ApiInput {
     /// `$request->string('space')`: the space the request names, empty for the personal one.
     #[must_use]
     pub fn space(&self) -> String {
-        self.get("space").map(php_string).unwrap_or_default()
+        self.get("space").map(cast_to_string).unwrap_or_default()
     }
 
     /// The names of the fields sent, in order (`sentFields`).
@@ -330,14 +330,14 @@ pub fn int_value(value: &Value) -> i64 {
         Value::Number(number) => number
             .as_i64()
             .unwrap_or_else(|| number.as_f64().unwrap_or_default() as i64),
-        _ => crate::rules::php_int(&php_string(value)).unwrap_or_default(),
+        _ => crate::rules::integer_input(&cast_to_string(value)).unwrap_or_default(),
     }
 }
 
 /// `filled($value) ? (string) $value : null`: what the writers keep of an optional text field.
 #[must_use]
 pub fn filled_text(value: Option<&Value>) -> Option<String> {
-    value.filter(|value| !is_empty(value)).map(php_string)
+    value.filter(|value| !is_empty(value)).map(cast_to_string)
 }
 
 /// A text field's value.
@@ -354,10 +354,10 @@ pub fn uuid_value(value: &Value) -> Option<laravel::str::Uuid> {
 
 /// PHP's `(string)` of a scalar.
 #[must_use]
-pub fn php_string(value: &Value) -> String {
+pub fn cast_to_string(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
-        Value::Number(number) if number.is_f64() => php_float_string(number.as_f64().unwrap_or_default()),
+        Value::Number(number) if number.is_f64() => float_text(number.as_f64().unwrap_or_default()),
         Value::Number(number) => number.to_string(),
         Value::Bool(true) => "1".to_owned(),
         Value::Bool(false) | Value::Null | Value::Array(_) | Value::Object(_) => String::new(),
@@ -614,7 +614,7 @@ impl<'a> Validator<'a> {
     /// The request's own message for `rule` failing `field`, when it has one.
     fn custom(&self, field: &str, shown: &str, rule: &Rule<'_>, value: Option<&Value>) -> Option<String> {
         let template = self.messages.get(&format!("{field}.{}", rule.name()))?;
-        let input = value.map_or_else(String::new, php_string);
+        let input = value.map_or_else(String::new, cast_to_string);
         // In `makeReplacements`' order: the attribute, the input, then the rule's own.
         let mut message = template.replace(":attribute", shown).replace(":input", &input);
         if let Some(bound) = rule.bound() {
@@ -782,7 +782,7 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, unit: Unit) 
         | Rule::Distinct { .. } => None,
         Rule::Prohibited => (!is_empty(value)).then(|| format!("The {attribute} field is prohibited.")),
         Rule::GreaterThan(bound) => {
-            let greater = php_numeric(value).is_some_and(|_| size(value, unit) > *bound as f64);
+            let greater = numeric_value(value).is_some_and(|_| size(value, unit) > *bound as f64);
             (!greater).then(|| format!("The {attribute} field must be greater than {bound}."))
         }
         Rule::Decimal(min, max) => {
@@ -794,7 +794,7 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, unit: Unit) 
         Rule::Array => (!matches!(value, Value::Array(_) | Value::Object(_)))
             .then(|| format!("The {attribute} field must be an array.")),
         Rule::List => (!is_list(value)).then(|| format!("The {attribute} field must be a list.")),
-        Rule::Numeric => php_numeric(value)
+        Rule::Numeric => numeric_value(value)
             .is_none()
             .then(|| format!("The {attribute} field must be a number.")),
         Rule::MaxNumber(max) => {
@@ -831,7 +831,7 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, unit: Unit) 
         }
         Rule::OneOf(choices) => {
             let fits = matches!(value, Value::String(_) | Value::Number(_) | Value::Bool(_))
-                && choices.contains(&php_string(value).as_str());
+                && choices.contains(&cast_to_string(value).as_str());
             (!fits).then(|| format!("The selected {attribute} is invalid."))
         }
         Rule::Check(check) | Rule::Exists(check) => {
@@ -875,9 +875,9 @@ fn loosely_equal(left: &Value, right: &Value) -> bool {
             (Some(left), Some(right)) => left == right,
             _ => left == right,
         },
-        _ => match (php_numeric(left), php_numeric(right)) {
+        _ => match (numeric_value(left), numeric_value(right)) {
             (Some(left), Some(right)) => left == right,
-            _ => php_string(left) == php_string(right),
+            _ => cast_to_string(left) == cast_to_string(right),
         },
     }
 }
@@ -895,7 +895,7 @@ fn is_falsy(value: &Value) -> bool {
 }
 
 fn php_numeric_text(text: &str) -> Option<f64> {
-    php_numeric(&Value::String(text.to_owned()))
+    numeric_value(&Value::String(text.to_owned()))
 }
 
 /// `data_set($data, $pattern, null, false)` as `ValidationData::initializeAttributeOnData` calls
@@ -1079,14 +1079,14 @@ pub fn uuid(value: &Value) -> Option<String> {
 /// whose day `date_parse` reads as a real one (`10 September 2026`, `2026-01-05 +1 week`; not
 /// `tomorrow`, which names no day).
 pub fn date(value: &Value) -> Option<String> {
-    let readable = date_text(value).is_some_and(|text| php_time::is_date(&text));
+    let readable = date_text(value).is_some_and(|text| date_parsing::is_date(&text));
 
     (!readable).then(|| "The :attribute field must be a valid date.".to_owned())
 }
 
 /// What PHP's date functions read a value as: a string as sent, a number as PHP prints it.
 fn date_text(value: &Value) -> Option<String> {
-    (value.is_string() || value.is_number()).then(|| php_string(value))
+    (value.is_string() || value.is_number()).then(|| cast_to_string(value))
 }
 
 /// `App\Rules\StorableDate`, for a [`Rule::Check`]: the year written, or else the one read, from
@@ -1095,7 +1095,7 @@ pub fn storable_date(value: &Value) -> Option<String> {
     const MIN_YEAR: i64 = 1900;
     const MAX_YEAR: i64 = 9999;
 
-    let year = php_time::storable_year(value.as_str()?)?;
+    let year = date_parsing::storable_year(value.as_str()?)?;
 
     (!(MIN_YEAR..=MAX_YEAR).contains(&year)).then(|| {
         translate("The :attribute must be a date between :min and :max.")
@@ -1113,14 +1113,14 @@ pub fn date_format(value: &Value) -> Option<String> {
 
 /// What `Carbon::parse` makes of a value, as the date comparisons and the writes read it: a
 /// number is a Unix timestamp, a string what PHP's date parser reads in it.
-pub fn carbon_moment(value: &Value) -> Option<php_time::Moment> {
+pub fn carbon_moment(value: &Value) -> Option<date_parsing::Moment> {
     match value {
-        Value::Number(number) => Some(php_time::carbon_timestamp(&match number.as_f64() {
+        Value::Number(number) => Some(date_parsing::carbon_timestamp(&match number.as_f64() {
             // `number_format($timestamp, 6, '.', '')`.
             Some(float) if !number.is_i64() && !number.is_u64() => format!("{float:.6}"),
             _ => number.to_string(),
         })),
-        Value::String(text) => php_time::carbon_parse(text, laravel::now().timestamp()),
+        Value::String(text) => date_parsing::carbon_parse(text, laravel::now().timestamp()),
         _ => None,
     }
 }
@@ -1212,9 +1212,9 @@ fn compared_to(value: &Value, bound: &str) -> Option<std::cmp::Ordering> {
     if !(value.is_string() || value.is_number()) {
         return None;
     }
-    let bound = php_time::comparison_timestamp(bound, laravel::now().timestamp());
+    let bound = date_parsing::comparison_timestamp(bound, laravel::now().timestamp());
 
-    Some(php_time::compare_timestamps(
+    Some(date_parsing::compare_timestamps(
         carbon_moment(value).map(|moment| moment.timestamp()),
         bound,
     ))
@@ -1224,7 +1224,7 @@ fn compared_to(value: &Value, bound: &str) -> Option<std::cmp::Ordering> {
 /// none to count. A JSON number is written as PHP's `(string)` writes the float or int it decodes
 /// to.
 fn decimal_places(value: &Value) -> Option<u8> {
-    php_numeric(value)?;
+    numeric_value(value)?;
     let written = match value {
         Value::Number(number) => match number.as_f64() {
             Some(float) if !number.is_i64() && !number.is_u64() && float.fract() == 0.0 && float.abs() < 1e15 => {
@@ -1232,7 +1232,7 @@ fn decimal_places(value: &Value) -> Option<u8> {
             }
             _ => number.to_string(),
         },
-        _ => php_string(value),
+        _ => cast_to_string(value),
     };
     let unsigned = written.strip_prefix(['+', '-']).unwrap_or(&written);
     let (whole, fraction) = unsigned.split_once('.').unwrap_or((unsigned, ""));
@@ -1252,7 +1252,7 @@ fn is_integer(value: &Value) -> bool {
                     .as_f64()
                     .is_some_and(|float| float.fract() == 0.0 && float.abs() < 1e14)
         }
-        Value::String(text) => crate::rules::php_int(text).is_some(),
+        Value::String(text) => crate::rules::integer_input(text).is_some(),
         Value::Null | Value::Array(_) | Value::Object(_) => false,
     }
 }
@@ -1268,7 +1268,7 @@ fn is_boolean(value: &Value) -> bool {
 }
 
 /// The number `is_numeric` sees in a value: a JSON number or numeric text, not a boolean.
-pub(super) fn php_numeric(value: &Value) -> Option<f64> {
+pub(super) fn numeric_value(value: &Value) -> Option<f64> {
     match value {
         Value::Number(number) => number.as_f64(),
         Value::String(text) => text.trim().parse::<f64>().ok().filter(|number| number.is_finite()),
@@ -1305,13 +1305,13 @@ impl Unit {
 fn size(value: &Value, unit: Unit) -> f64 {
     match value {
         _ if unit == Unit::Number
-            && let Some(number) = php_numeric(value) =>
+            && let Some(number) = numeric_value(value) =>
         {
             number
         }
         Value::Array(items) => items.len() as f64,
         Value::Object(fields) => fields.len() as f64,
-        _ => php_string(value).chars().count() as f64,
+        _ => cast_to_string(value).chars().count() as f64,
     }
 }
 
@@ -1372,7 +1372,7 @@ mod tests {
     fn a_date_comparison_reads_an_overflowing_day_as_carbon_does() {
         use laravel::time::civil::date;
 
-        let day = |text: &str| php_time::carbon_parse(text, laravel::time::Timestamp::UNIX_EPOCH)?.date();
+        let day = |text: &str| date_parsing::carbon_parse(text, laravel::time::Timestamp::UNIX_EPOCH)?.date();
         assert_eq!(day("2026-02-30"), Some(date(2026, 3, 2)));
         assert_eq!(day("2026-1-5"), Some(date(2026, 1, 5)));
         assert_eq!(day("2026-01-05T10:00:00"), Some(date(2026, 1, 5)));
@@ -1384,7 +1384,7 @@ mod tests {
         assert_eq!(lenient_day(&json!(7)), Some(date(1970, 1, 1)));
         assert_eq!(super::date(&json!("262004-08-10")), None);
         assert_eq!(
-            php_time::compare_timestamps(None, Some(-2_208_988_800)),
+            date_parsing::compare_timestamps(None, Some(-2_208_988_800)),
             std::cmp::Ordering::Less,
             "a value Carbon can't read is before 1900-01-01"
         );
@@ -1689,7 +1689,7 @@ mod tests {
         assert_eq!(super::date(&json!("10/01/2026")), None);
         assert_eq!(super::date(&json!("2/30/2026")), invalid);
         assert_eq!(super::date(&json!("13/01/2026")), invalid);
-        let day = |text: &str| php_time::carbon_parse(text, laravel::time::Timestamp::UNIX_EPOCH)?.date();
+        let day = |text: &str| date_parsing::carbon_parse(text, laravel::time::Timestamp::UNIX_EPOCH)?.date();
         assert_eq!(day("2/30/2026"), Some(date(2026, 3, 2)));
         assert_eq!(day("10/01/2026"), Some(date(2026, 10, 1)));
     }

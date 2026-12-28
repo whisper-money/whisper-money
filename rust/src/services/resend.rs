@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::config::services::Resend;
 use crate::models::User;
-use crate::support::php_json;
+use crate::support::json_encoding;
 
 /// The `name` of an error the Resend API answers with, which the SDK raises even without an
 /// `error` key.
@@ -79,7 +79,7 @@ impl ResendService {
 
         match decoded(&response).map_err(ContactError::Exception)? {
             Value::Object(_) | Value::Array(_) => Ok(()),
-            scalar => Err(ContactError::NotAnArray(php_type(&scalar))),
+            scalar => Err(ContactError::NotAnArray(value_type(&scalar))),
         }
     }
 }
@@ -135,7 +135,7 @@ fn decoded(response: &Response) -> Result<Value, String> {
 
     if response.status().as_u16() >= 400 && json {
         let error: Value =
-            serde_json::from_slice(body).map_err(|error| php_json::last_error_msg(body, &error).to_owned())?;
+            serde_json::from_slice(body).map_err(|error| json_encoding::last_error_msg(body, &error).to_owned())?;
         let named = error["name"].as_str().is_some_and(|name| ERROR_NAMES.contains(&name));
         if error.get("error").is_some_and(|error| !error.is_null()) || named {
             return Err(error_message(
@@ -154,7 +154,7 @@ fn decoded(response: &Response) -> Result<Value, String> {
     if String::from_utf8_lossy(body).trim().is_empty() {
         return Err("Empty response body".to_owned());
     }
-    serde_json::from_slice(body).map_err(|error| php_json::last_error_msg(body, &error).to_owned())
+    serde_json::from_slice(body).map_err(|error| json_encoding::last_error_msg(body, &error).to_owned())
 }
 
 /// `ErrorException`'s message: the error's `message`, or the error itself when it isn't an array.
@@ -175,7 +175,7 @@ fn error_message(error: &Value) -> String {
     }
 }
 
-fn php_type(value: &Value) -> &'static str {
+fn value_type(value: &Value) -> &'static str {
     match value {
         Value::Null => "null",
         Value::Bool(true) => "true",

@@ -8,7 +8,7 @@ use laravel::config::session::{Driver, Session};
 use laravel::console::{Console, command};
 use laravel::session::{Identity, SessionStore, Write};
 
-use super::php_output;
+use super::console_output;
 use crate::config::redis::RedisKeys;
 use crate::support::redis_sessions::RedisSessions;
 
@@ -17,7 +17,7 @@ use crate::support::redis_sessions::RedisSessions;
 pub async fn check_sessions(console: &mut Console) -> laravel::Result<u8> {
     let config = laravel::config();
     if !matches!(config.session.driver, Driver::Redis) {
-        php_output::info(console, "The session driver isn't redis: nothing to check.");
+        console_output::info(console, "The session driver isn't redis: nothing to check.");
 
         return Ok(0);
     }
@@ -27,15 +27,15 @@ pub async fn check_sessions(console: &mut Console) -> laravel::Result<u8> {
 
     match stored {
         Ok(true) => {
-            php_output::info(console, "Redis stores the sessions.");
+            console_output::info(console, "Redis stores the sessions.");
             Ok(0)
         }
         Ok(false) => {
-            php_output::error(console, "Redis didn't keep the session it was given.");
+            console_output::error(console, "Redis didn't keep the session it was given.");
             Ok(1)
         }
         Err(error) => {
-            php_output::error(console, &format!("Redis doesn't store the sessions: {error}"));
+            console_output::error(console, &format!("Redis doesn't store the sessions: {error}"));
             Ok(1)
         }
     }

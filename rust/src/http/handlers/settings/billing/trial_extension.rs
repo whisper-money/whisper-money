@@ -11,7 +11,7 @@ use super::to_billing;
 use crate::actions::subscriptions::{self, TRIAL_EXTENSION_DAYS, extended_trial_end};
 use crate::config::subscriptions::Subscriptions;
 use crate::http::handlers::translate;
-use crate::models::{User, php_date};
+use crate::models::{User, model_date};
 use crate::services::cancellation_offers::{CancellationOffers, extendable_canceled_trial};
 use crate::services::subscribed_plan;
 
@@ -42,7 +42,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<R
     let extension = match extendable_canceled_trial(&user).await? {
         Some(subscription) => Some(json!({
             "days": TRIAL_EXTENSION_DAYS,
-            "trialEndsAt": subscription.trial_ends_at.map(extended_trial_end).map(php_date::iso8601),
+            "trialEndsAt": subscription.trial_ends_at.map(extended_trial_end).map(model_date::iso8601),
             "plan": subscribed_plan::of(&user, &subscription).await?,
         })),
         None => None,

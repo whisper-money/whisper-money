@@ -12,7 +12,7 @@ use app::models::{
 use app::services::forecast::plan;
 use app::services::forecast::recurring::{self, RecurringCharge};
 use app::services::forecast::start_over::start_over;
-use app::support::php_cache::PhpValues;
+use app::support::cache_store::SerializedValues;
 use laravel::model::create;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -419,7 +419,7 @@ async fn recurring_charges_are_kept_as_php_keeps_them(app: Application) -> larav
 
     assert_eq!(recurring::kept(&world.user, world.space_id).await?, fresh);
     let key = format!("forecast:recurring-charges:v2:{}:{}", world.user.id, world.space_id);
-    let kept = PhpValues::database()?.list(&key).await?.expect("a list");
+    let kept = SerializedValues::database()?.list(&key).await?.expect("a list");
     assert_eq!(kept.len(), 3);
     assert_eq!(kept[2]["name"], "Netflix");
     assert_eq!(kept[2]["frequency"], "monthly");

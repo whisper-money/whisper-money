@@ -4,7 +4,7 @@ use laravel::str::Uuid;
 use laravel::time::{Dates, Timestamp, ToSpan};
 
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Subscription, User, php_date};
+use crate::models::{Subscription, User, model_date};
 use crate::services::stripe_payment::{billing_payment_url, payment_page_url};
 
 /// A row of `failed_invoices`: a subscription invoice Stripe could not collect, as the dunning
@@ -23,17 +23,17 @@ pub struct FailedInvoice {
     #[default]
     pub attempt_count: u16,
     pub payment_intent_id: Option<String>,
-    #[serde(serialize_with = "php_date::serialize_required")]
+    #[serde(serialize_with = "model_date::serialize_required")]
     pub first_failed_at: Timestamp,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub next_payment_attempt_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub action_required_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub resolved_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to(filter = User::not_deleted())]

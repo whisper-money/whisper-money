@@ -10,10 +10,10 @@ use serde_json::{Map, Value};
 
 use crate::config::ai::AiSuggestions;
 use crate::models::Transaction;
-use crate::rules::php_numeric;
+use crate::rules::numeric_value;
 use crate::services::ai::matcher::{self, Field, Operator, TokenCondition};
 use crate::services::ai::rule_learner::MIN_SOLE_TOKEN_LENGTH;
-use crate::support::{money, php_str, php_value};
+use crate::support::{loose_casts, money, strings};
 
 /// Enough for a token matched whole: a payee that *is* "H&M" is precise.
 const MIN_EXACT_TOKEN_LENGTH: usize = 3;
@@ -133,9 +133,9 @@ async fn validate_one(
     } else {
         Operator::Contains
     };
-    let token = raw.get("match_token").and_then(php_value::string).unwrap_or_default();
-    let token = php_str::trim(&token).to_lowercase();
-    let confidence = raw.get("confidence").map_or(0.0, php_value::float);
+    let token = raw.get("match_token").and_then(loose_casts::string).unwrap_or_default();
+    let token = strings::trim(&token).to_lowercase();
+    let confidence = raw.get("confidence").map_or(0.0, loose_casts::float);
 
     let Some(field) = Field::parse(field_name) else {
         return Ok(None);
@@ -177,7 +177,7 @@ async fn validate_one(
         operator,
         token,
         target,
-        confidence: money::php_round_to(confidence, 3),
+        confidence: money::round_half_away_to(confidence, 3),
         group_size: match_count,
         sample_descriptions: samples(&matches, field),
     }))
@@ -200,9 +200,9 @@ fn resolve_category(raw: &Map<String, Value>, categories: &HashMap<&str, &Value>
 
     let new_name = raw
         .get("new_category_name")
-        .and_then(php_value::string)
+        .and_then(loose_casts::string)
         .unwrap_or_default();
-    let new_name = php_str::trim(&new_name);
+    let new_name = strings::trim(&new_name);
     if new_name.is_empty() || new_name.chars().count() > 255 {
         return None;
     }
@@ -236,7 +236,7 @@ fn samples(matches: &[Transaction], field: Field) -> Vec<String> {
             "" | "0" => field.value_of(transaction),
             description => description,
         };
-        let text = php_str::trim(text);
+        let text = strings::trim(text);
         if !text.is_empty() && text != "0" && !samples.iter().any(|sample| loosely_equal(sample, text)) {
             samples.push(text.to_owned());
         }
@@ -250,7 +250,7 @@ fn samples(matches: &[Transaction], field: Field) -> Vec<String> {
 
 /// PHP's `==` on two strings: numerically when both are numeric.
 fn loosely_equal(left: &str, right: &str) -> bool {
-    match (php_numeric(left), php_numeric(right)) {
+    match (numeric_value(left), numeric_value(right)) {
         (Some(left), Some(right)) => left == right,
         _ => left == right,
     }

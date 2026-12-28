@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use crate::http::handlers::mcp;
 use crate::http::handlers::oauth::{client, discovery, token};
 use crate::http::middleware::{
-    authenticate_mcp_oauth, authenticate_mcp_token, deny_framing, read_json_bodies_as_php, set_sentry_route,
+    authenticate_mcp_oauth, authenticate_mcp_token, deny_framing, read_json_bodies_as_fields, set_sentry_route,
     throttle_by_ip, throttle_mcp, validate_mcp_headers, validate_mcp_origin,
 };
 
@@ -37,7 +37,7 @@ fn endpoints(route: &mut Router) {
 
     route
         .post("/oauth/register", client::store)
-        .middleware(read_json_bodies_as_php);
+        .middleware(read_json_bodies_as_fields);
 
     route
         .post("/oauth/token", token::store)

@@ -5,7 +5,7 @@
 use app::jobs::GenerateHistoricalLoanBalancesJob;
 use app::models::{Account, AccountBalance, User};
 use app::services::historical_balances::{self, BalanceLine};
-use app::support::php_time::Moment;
+use app::support::date_parsing::Moment;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;

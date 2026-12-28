@@ -23,8 +23,8 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, BankingConnection, ProviderSession, User};
 use crate::rules::trimmed_input;
 use crate::services::banking::enable_banking::EnableBankingProvider;
-use crate::support::php_str::rawurlencode;
-use crate::support::php_value;
+use crate::support::loose_casts;
+use crate::support::strings::rawurlencode;
 
 /// Where a finished callback sends the user, and what it tells them.
 struct Finish {
@@ -90,11 +90,7 @@ pub async fn show(auth: Auth<User>, request: Request) -> laravel::Result<Respons
         return finish.respond(signed_in);
     }
 
-    let Some(code) = query
-        .get("code")
-        .and_then(Value::as_str)
-        .filter(|code| php_truthy(code))
-    else {
+    let Some(code) = query.get("code").and_then(Value::as_str).filter(|code| is_truthy(code)) else {
         return finish_with_error(&user, "No authorization code received.".to_owned(), connection.as_ref())
             .respond(signed_in);
     };
@@ -315,8 +311,8 @@ fn finish_with_error(user: &User, message: String, connection: Option<&BankingCo
 
     let mut path = "/onboarding?step=create-account".to_owned();
     if let Some(connection) = connection
-        && php_truthy(&connection.aspsp_name)
-        && php_truthy(&connection.aspsp_country)
+        && is_truthy(&connection.aspsp_name)
+        && is_truthy(&connection.aspsp_country)
     {
         path.push_str(&format!(
             "&connect_error={}&connect_country={}",
@@ -358,7 +354,7 @@ async fn pending_connection_for_session(user: &User, session: &Value) -> laravel
     let ibans: Vec<String> = session_accounts(session)
         .iter()
         .filter_map(|account| account["account_id"]["iban"].as_str())
-        .filter(|iban| php_truthy(iban))
+        .filter(|iban| is_truthy(iban))
         .map(ToOwned::to_owned)
         .collect();
     if !ibans.is_empty() {
@@ -411,15 +407,11 @@ async fn refresh_account_ids(
     let mut unmatched_existing = Vec::new();
 
     for account in existing {
-        let matched = account
-            .iban
-            .as_deref()
-            .filter(|iban| php_truthy(iban))
-            .and_then(|iban| {
-                unmatched_new
-                    .iter()
-                    .position(|data| data["account_id"]["iban"].as_str() == Some(iban))
-            });
+        let matched = account.iban.as_deref().filter(|iban| is_truthy(iban)).and_then(|iban| {
+            unmatched_new
+                .iter()
+                .position(|data| data["account_id"]["iban"].as_str() == Some(iban))
+        });
         let Some(index) = matched else {
             unmatched_existing.push(account);
             continue;
@@ -478,13 +470,13 @@ fn text(value: &Value) -> Option<String> {
     if value.is_null() {
         None
     } else {
-        php_value::string(value)
+        loose_casts::string(value)
     }
 }
 
 /// PHP's truthiness of a string: neither empty nor `"0"`.
-fn php_truthy(text: &str) -> bool {
-    php_value::bool(&Value::from(text))
+fn is_truthy(text: &str) -> bool {
+    loose_casts::bool(&Value::from(text))
 }
 
 impl Finish {

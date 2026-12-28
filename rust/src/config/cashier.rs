@@ -1,4 +1,4 @@
-use crate::config::php_env::{PhpEnv, Value, is_falsy};
+use crate::config::env_values::{EnvValues, Value, is_falsy};
 use crate::parity;
 
 /// `config/cashier.php`: the key Stripe knows us by, where its API is, and how its webhooks are
@@ -27,7 +27,7 @@ pub struct Cashier {
 impl Cashier {
     /// `config/cashier.php`, and the Rust app's own `STRIPE_API_BASE`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             key: env
                 .value("STRIPE_KEY", "")

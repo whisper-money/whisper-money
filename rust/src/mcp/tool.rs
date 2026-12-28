@@ -14,14 +14,14 @@ use serde_json::{Map, Value, json};
 
 use crate::config::accounts::Accounts;
 use crate::enums::PlanFeature;
-use crate::http::handlers::api_v1::input::{ApiInput, php_string};
+use crate::http::handlers::api_v1::input::{ApiInput, cast_to_string};
 use crate::http::handlers::api_v1::{Owned, find_owned, id_values, sent_ids};
 use crate::mcp::Caller;
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Account, AutomationRule, Category, Label, McpToolCall, SavingsGoal, Space, Transaction, User};
 use crate::services::widgets::preview;
 use crate::space_resolver;
-use crate::support::php_json;
+use crate::support::json_encoding;
 
 type Answer<T = Value> = Pin<Box<dyn Future<Output = laravel::Result<T>> + Send>>;
 
@@ -143,7 +143,7 @@ impl Tool {
     /// not a protocol error.
     pub async fn call(&self, caller: &Caller, arguments: Map<String, Value>) -> Value {
         let (text, preview) = match caught(self.run(caller, arguments)).await {
-            Ok(Ok((answer, preview))) => (Ok(php_json::encode_unescaped(&answer)), preview),
+            Ok(Ok((answer, preview))) => (Ok(json_encoding::encode_unescaped(&answer)), preview),
             Ok(Err(refusal)) => (Err(refusal), None),
             Err(error) => (Err(failure(error)), None),
         };
@@ -321,7 +321,7 @@ impl ToolCall {
         M: Model + BelongsToSpace + SoftDeletes,
     {
         self.refuse_lists(&[field])?;
-        let id = self.arguments.get(field).map(php_string).unwrap_or_default();
+        let id = self.arguments.get(field).map(cast_to_string).unwrap_or_default();
 
         find_owned(query, &self.user, space, &id)
             .await?
@@ -461,7 +461,7 @@ impl ToolCall {
             return Err(laravel::Error::msg(format!("An id in `{field}` is no text.")));
         }
 
-        Ok(items.into_iter().map(php_string).collect())
+        Ok(items.into_iter().map(cast_to_string).collect())
     }
 
     /// `requestedIds`: the ids sent in `field`, each once, without the ones PHP takes for none.

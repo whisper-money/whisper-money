@@ -11,7 +11,7 @@ use super::cursor::{self, Direction, Order};
 use super::input::{ApiInput, Rule, Validator, int_value, text_value, uuid_value};
 use super::{Owned, enum_value, in_space, owned, sent_ids, space_of};
 use crate::models::concerns::SoftDeletes;
-use crate::models::{AutomationRule, Space, User, php_date};
+use crate::models::{AutomationRule, Space, User, model_date};
 use crate::services::automation_rules::conditions;
 use crate::services::automation_rules::writer::{self, RuleFields};
 use crate::space_resolver::owned_in_space;
@@ -273,7 +273,7 @@ fn resource(rule: &AutomationRule) -> Value {
         "action_label_ids": label_ids,
         "action_note": rule.action_note,
         "origin": enum_value(rule.origin),
-        "created_at": rule.created_at.map(php_date::iso8601),
-        "updated_at": rule.updated_at.map(php_date::iso8601),
+        "created_at": rule.created_at.map(model_date::iso8601),
+        "updated_at": rule.updated_at.map(model_date::iso8601),
     })
 }

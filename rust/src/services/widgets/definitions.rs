@@ -11,8 +11,8 @@ use super::state::WidgetStateSchema;
 use super::{InvalidWidget, WidgetProblem, compiler, manifest};
 use crate::enums::{SystemWidget, WidgetHeight, WidgetOrigin, WidgetWidth};
 use crate::models::{Dashboard, DashboardWidget, User, WidgetDefinition, WidgetRevision};
+use crate::support::json_encoding;
 use crate::support::money::number_format;
-use crate::support::php_json;
 
 /// The largest TSX a widget may have, in bytes. The compiler refuses anything over 60,000
 /// characters too; this stops it before Bun starts.
@@ -324,7 +324,7 @@ async fn check(manifest: &Value, source: &str) -> Result<WidgetContent, InvalidW
 
     match (validated, compilation.js) {
         (Some(manifest), Some(js)) if errors.is_empty() => Ok(WidgetContent {
-            manifest: php_json::stored(&manifest),
+            manifest: json_encoding::stored(&manifest),
             source: source.to_owned(),
             js,
         }),

@@ -24,7 +24,7 @@ use crate::config::subscriptions::Subscriptions;
 use crate::enums::{CancellationOffer, CancellationReason};
 use crate::http::handlers::api_v1::enum_values;
 use crate::http::handlers::translate;
-use crate::models::{CancellationSurveyResponse, Subscription, User, php_date};
+use crate::models::{CancellationSurveyResponse, Subscription, User, model_date};
 use crate::services::cancellation_offers::{CancellationOffers, cancellable_subscription};
 
 const MAX_DETAILS_LENGTH: usize = 1000;
@@ -96,7 +96,7 @@ pub async fn store(
         Json(json!({
             "id": response.id,
             "offers": offers,
-            "endsAt": available.ends_at().await?.map(php_date::iso8601),
+            "endsAt": available.ends_at().await?.map(model_date::iso8601),
             "onTrial": subscription.on_trial(),
             // Inside a pause the cancellation ends the plan today.
             "paused": subscription.is_paused(),

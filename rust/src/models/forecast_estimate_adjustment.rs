@@ -7,7 +7,7 @@ use laravel::time::civil::Date;
 
 use crate::enums::{CategoryType, ForecastEstimateKind};
 use crate::models::concerns::{self, BelongsToSpace, SoftDeletes};
-use crate::models::{Account, Category, User, php_date};
+use crate::models::{Account, Category, User, model_date};
 
 /// A row of `forecast_estimate_adjustments`: the user's own monthly figure for a category (or the
 /// whole account) from `starts_on`, replacing the estimate the forecast would make. Serializes
@@ -25,9 +25,9 @@ pub struct ForecastEstimateAdjustment {
     pub starts_on: Date,
     pub ends_on: Option<Date>,
     pub amount: i64,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]

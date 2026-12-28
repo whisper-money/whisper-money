@@ -19,7 +19,7 @@ use crate::mail::markdown::escape as e;
 use crate::services::cards::{self, Page};
 use crate::support::dates::month_and_year;
 use crate::support::figures;
-use crate::support::money::{php_float_string, php_round};
+use crate::support::money::{float_text, round_half_away};
 
 /// Not `public`: see the note above. Nothing here needs a URL of its own (`CardRenderer::DISK`).
 pub const DISK: &str = "local";
@@ -135,7 +135,7 @@ impl Card<'_> {
         let column = f64::from(width - 84 * 2);
         #[allow(clippy::cast_precision_loss, reason = "a name's length")]
         let name_fit = column / (name.chars().count() as f64 * 0.46).max(1.0);
-        let name_px = php_float_string(php_round(name_fit.min(76.0)));
+        let name_px = float_text(round_half_away(name_fit.min(76.0)));
 
         format!(
             r#"<!doctype html>
@@ -365,7 +365,7 @@ fn medal(rarity: Rarity, glyph: &str, size: u32) -> String {
 
         "##,
         sheen = metal.sheen,
-        face = php_float_string(face),
+        face = float_text(face),
     ));
     if shape.crown {
         let crown_face = if bezel.is_some() { "z" } else { "" };
@@ -393,21 +393,21 @@ fn medal(rarity: Rarity, glyph: &str, size: u32) -> String {
         <circle cx="24" cy="24" r="{rim}" fill="none" stroke="{rim_colour}" stroke-opacity="0.5" stroke-width="0.7"/>
 
         "#,
-        face = php_float_string(face),
-        bevel = php_float_string(face - 0.75),
-        rim = php_float_string(face - 0.35),
+        face = float_text(face),
+        bevel = float_text(face - 0.75),
+        rim = float_text(face - 0.35),
         rim_colour = metal.rim,
     ));
     if let Some(bezel) = &bezel {
         svg.push_str(&format!(
             "            <circle cx=\"24\" cy=\"24\" r=\"{}\" fill=\"none\" stroke=\"{}\" stroke-opacity=\"0.8\" stroke-width=\"0.9\"/>\n        ",
-            php_float_string(face - 2.6),
+            float_text(face - 2.6),
             bezel.core
         ));
     }
     svg.push_str("    </svg>\n\n    ");
-    let glyph_size = php_float_string(glyph_px);
-    for (stroke, dy) in [(lit, php_float_string(offset)), (metal.ink, "0".to_owned())] {
+    let glyph_size = float_text(glyph_px);
+    for (stroke, dy) in [(lit, float_text(offset)), (metal.ink, "0".to_owned())] {
         svg.push_str(&format!(
             "        <svg viewBox=\"0 0 24 24\" width=\"{glyph_size}\" height=\"{glyph_size}\"\n             fill=\"none\" stroke=\"{stroke}\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\n             style=\"position: absolute; top: 50%; left: 50%; translate: -50% calc(-50% + {dy}px)\">{glyph}</svg>\n    "
         ));

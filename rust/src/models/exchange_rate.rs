@@ -3,7 +3,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::json;
 
-use crate::models::php_date;
+use crate::models::model_date;
 
 /// A row of `exchange_rates`: one day's rates from a base currency, keyed by lowercase currency
 /// code (`{"eur": 0.92, …}`). The rates stay a JSON value, so they serialize back exactly as read.
@@ -11,12 +11,12 @@ use crate::models::php_date;
 pub struct ExchangeRate {
     pub id: u64,
     pub base_currency: String,
-    #[serde(serialize_with = "php_date::serialize_day")]
+    #[serde(serialize_with = "model_date::serialize_day")]
     pub date: Date,
     pub rates: serde_json::Value,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 }
 

@@ -1,4 +1,4 @@
-use crate::config::php_env::PhpEnv;
+use crate::config::env_values::EnvValues;
 use crate::parity;
 
 /// `config/achievements.php`: where streaks and convertible history start, and when the real share
@@ -21,7 +21,7 @@ pub struct Achievements {
 impl Achievements {
     /// `config/achievements.php`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             streaks_from: env.value("ACHIEVEMENTS_STREAKS_FROM", "2026-09").to_text(),
             rates_from: env.value("ACHIEVEMENTS_RATES_FROM", "2024-03").to_text(),

@@ -63,7 +63,7 @@ pub async fn bank_matches(Authenticated(user): Authenticated<User>, request: Req
         .collect();
 
     Ok(Json(
-        json!({ "matches": crate::models::php_json::as_php_array(&Value::Object(matches)) }),
+        json!({ "matches": crate::models::array_json::as_decoded_array(&Value::Object(matches)) }),
     ))
 }
 

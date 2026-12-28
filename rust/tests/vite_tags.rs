@@ -1,4 +1,4 @@
-use app::support::vite::in_php_order;
+use app::support::vite::in_preload_order;
 
 #[test]
 fn every_entry_is_preloaded_before_what_it_imports_and_each_file_once() {
@@ -15,7 +15,7 @@ fn every_entry_is_preloaded_before_what_it_imports_and_each_file_once() {
     ]
     .join("\n");
 
-    let (preloads, loads) = in_php_order(&[app, onboarding]);
+    let (preloads, loads) = in_preload_order(&[app, onboarding]);
 
     assert_eq!(
         preloads,
@@ -42,7 +42,7 @@ fn the_preloads_keep_the_integrity_and_nonce() {
     let rendered = r#"<script type="module" src="/build/assets/app.js" integrity="sha384-x" nonce="n"></script>"#;
 
     assert_eq!(
-        in_php_order(&[rendered.to_owned()]),
+        in_preload_order(&[rendered.to_owned()]),
         (
             vec![
                 r#"<link rel="modulepreload" as="script" href="/build/assets/app.js" integrity="sha384-x" nonce="n">"#
@@ -58,7 +58,7 @@ fn a_missing_manifest_is_said_once() {
     let missing = "<!-- Vite manifest not found -->".to_owned();
 
     assert_eq!(
-        in_php_order(&[missing.clone(), missing.clone()]),
+        in_preload_order(&[missing.clone(), missing.clone()]),
         (vec![], vec![missing])
     );
 }

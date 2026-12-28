@@ -4,7 +4,7 @@ use laravel::console::{Console, command};
 use laravel::db::col;
 
 use crate::actions::default_categories::create_default_categories;
-use crate::console::php_output;
+use crate::console::console_output;
 use crate::http::middleware::current_language;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, User};
@@ -28,11 +28,11 @@ pub async fn reset_categories(
         .first()
         .await?
     else {
-        php_output::error(console, &format!("User not found: {user}"));
+        console_output::error(console, &format!("User not found: {user}"));
         return Ok(1);
     };
 
-    php_output::info(
+    console_output::info(
         console,
         &format!("Resetting categories for user: {} ({})", found.name, found.email),
     );
@@ -44,17 +44,17 @@ pub async fn reset_categories(
         // `forceDelete()` runs on the base query, past the soft-delete scope the count applied:
         // the user's deleted categories go too.
         Category::query().filter(Category::user_id.eq(owner)).delete().await?;
-        php_output::info(console, &format!("Deleted {existing} existing categories."));
+        console_output::info(console, &format!("Deleted {existing} existing categories."));
     } else {
-        php_output::info(console, "No existing categories found.");
+        console_output::info(console, "No existing categories found.");
     }
 
     create_default_categories(&mut found, &current_language()).await?;
 
     let created = categories().count().await?;
-    php_output::info(console, &format!("Created {created} default categories."));
+    console_output::info(console, &format!("Created {created} default categories."));
     console.new_line();
-    php_output::info(console, "✓ Categories reset successfully!");
+    console_output::info(console, "✓ Categories reset successfully!");
 
     Ok(0)
 }

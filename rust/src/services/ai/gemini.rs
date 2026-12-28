@@ -8,7 +8,7 @@ use super::client::{self, Prompt};
 use super::signals;
 use crate::config::ai::AiCategorization;
 use crate::models::Transaction;
-use crate::support::php_json;
+use crate::support::json_encoding;
 
 /// `TransactionCategorizationAgent::instructions()`.
 pub const INSTRUCTIONS: &str = include_str!("prompts/transaction_categorization.txt");
@@ -70,7 +70,8 @@ pub async fn categorize_with(
             Value::Object(item)
         })
         .collect();
-    let text = php_json::encode_unescaped(&json!({ "transactions": transactions, "categories": catalog.options() }));
+    let text =
+        json_encoding::encode_unescaped(&json!({ "transactions": transactions, "categories": catalog.options() }));
     let config = laravel::config().section::<AiCategorization>().clone();
     let schema = schema();
     let answer = client::send(&Prompt {

@@ -20,7 +20,7 @@ use crate::enums::{CategorySource, UpsellSource};
 use crate::events::{
     Registered, TransactionCreated, TransactionDeleted, TransactionUpdated, Verified, WebhookHandled, WebhookReceived,
 };
-use crate::http::handlers::php_empty;
+use crate::http::handlers::is_empty_value;
 use crate::http::middleware::current_language;
 use crate::jobs::MatchTransactionToForecast;
 use crate::jobs::ai::{CategorizeTransactionWithAi, should_categorize};
@@ -41,7 +41,7 @@ use crate::services::stripe::Stripe;
 use crate::services::stripe_invoice::InvoicePayload;
 use crate::services::stripe_subscription::{filled, timestamp};
 use crate::services::{billing_notices, discord, dunning, stripe_announcement};
-use crate::support::php_cache::PhpValues;
+use crate::support::cache_store::SerializedValues;
 
 /// Reports each failed attempt of a job, as PHP's worker does. The framework reports only the one a
 /// job fails for good with, and logs a warning for the ones it retries. A timeout kills PHP's worker
@@ -319,7 +319,7 @@ pub async fn post_stripe_event_to_discord(event: Event<WebhookReceived>) -> lara
         return Ok(());
     };
     if let Some(id) = filled(&payload["id"])
-        && !PhpValues::database()?
+        && !SerializedValues::database()?
             .claim(&format!("discord:stripe-event:{id}"), ANNOUNCED_FOR)
             .await?
     {
@@ -377,7 +377,7 @@ pub async fn sync_subscription_pause_from_stripe(event: Event<WebhookHandled>) -
         return Ok(());
     };
     // Most events are about something else, and not worth a call to Stripe.
-    if php_empty(&object["pause_collection"]) && subscription.pause_starts_at.is_none() {
+    if is_empty_value(&object["pause_collection"]) && subscription.pause_starts_at.is_none() {
         return Ok(());
     }
     if !is_known_to_stripe(&subscription).await? {
@@ -406,7 +406,7 @@ pub async fn sync_subscription_pause_from_stripe(event: Event<WebhookHandled>) -
 /// first seen here starts once the period already paid for ends, or now when it is over before that.
 fn pause_window(subscription: &Subscription, current: &Value) -> (Option<Timestamp>, Option<Timestamp>) {
     let pause = &current["pause_collection"];
-    if php_empty(pause) {
+    if is_empty_value(pause) {
         return (None, None);
     }
 
@@ -445,7 +445,7 @@ pub async fn sync_monthly_switch_from_stripe(event: Event<WebhookHandled>) -> la
     let Some(mut subscription) = subscription_named_by(object).await? else {
         return Ok(());
     };
-    if !subscription.has_monthly_switch() || !php_empty(&object["schedule"]) {
+    if !subscription.has_monthly_switch() || !is_empty_value(&object["schedule"]) {
         return Ok(());
     }
 
@@ -455,7 +455,7 @@ pub async fn sync_monthly_switch_from_stripe(event: Event<WebhookHandled>) -> la
         }
         let stripe = Stripe::new().retrying(cashier_webhooks::NETWORK_RETRIES);
         match stripe.subscription(&subscription.stripe_id, &[]).await {
-            Ok(current) if php_empty(&current["schedule"]) => {}
+            Ok(current) if is_empty_value(&current["schedule"]) => {}
             Ok(_) => return Ok(()),
             Err(error) => {
                 laravel::report(error);
