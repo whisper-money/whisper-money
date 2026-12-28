@@ -2,7 +2,7 @@
 
 Figures rolled up from your transactions, balances and goals: cashflow, net worth, spending by category and by label, credit card usage and this month's savings, which cover your whole account rather than a space, with every amount in minor units of the `currency` given. Aggregates read your own transactions in a space instead, and give each currency its own bucket.
 
-<!-- Generated from the OpenAPI spec by `php artisan api:docs`. Do not edit by hand. -->
+<!-- Generated from the OpenAPI spec by `cargo run -- api:docs`. Do not edit by hand. -->
 
 The example requests read your personal token from `$WHISPER_MONEY_TOKEN`: run `export WHISPER_MONEY_TOKEN=wm_api_your_token_here` before pasting them.
 

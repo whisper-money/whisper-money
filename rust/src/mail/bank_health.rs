@@ -59,7 +59,7 @@ impl Mailable for BankHealthAlertEmail {
         }
         let closing = format!(
             "These bank(s) will not be reported again for {} day(s), whether or not you send anything.\n\
-             Run `php artisan banking:health` for the full table, including the banks that are only partly broken.",
+             Run `whisper-money banking:health` for the full table, including the banks that are only partly broken.",
             self.repeat_after_days
         );
 

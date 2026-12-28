@@ -2,7 +2,7 @@
 
 A savings goal is tracked through a label: its contributions are the transactions tagged with it. A `one_off` goal saves towards a total, optionally by a date. A `monthly` goal starts over every calendar month with a target that is a fixed `amount` or an `income_rate`, a share of the average income of the three previous complete months, frozen when the month opens. A goal's kind is fixed once created. Archiving and deleting goals happen in the Whisper Money app.
 
-<!-- Generated from the OpenAPI spec by `php artisan api:docs`. Do not edit by hand. -->
+<!-- Generated from the OpenAPI spec by `cargo run -- api:docs`. Do not edit by hand. -->
 
 The example requests read your personal token from `$WHISPER_MONEY_TOKEN`: run `export WHISPER_MONEY_TOKEN=wm_api_your_token_here` before pasting them.
 

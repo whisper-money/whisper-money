@@ -263,7 +263,7 @@ impl BankHealth {
             display_name: self.display_name(),
             reason,
             notify_command: format!(
-                "php artisan {command} \"{}\" --country={}",
+                "whisper-money {command} \"{}\" --country={}",
                 shell_escaped(&self.name),
                 self.country
             ),

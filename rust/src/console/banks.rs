@@ -192,7 +192,7 @@ pub async fn sync_bank_institutions(
     }
     let country_count = countries.len();
     let catalogue = json!({
-        "generated_by": "php artisan banks:sync-institutions",
+        "generated_by": "cargo run -- banks:sync-institutions",
         "generated_at": laravel::now().date().to_string(),
         "source": "EnableBanking GET /aspsps?country=XX&psu_type=personal",
         "countries": countries,

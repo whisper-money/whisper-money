@@ -44,7 +44,7 @@ pub async fn price_id_or_fail(lookup_key: &str) -> laravel::Result<String> {
     price_id(lookup_key).await?.ok_or_else(|| {
         laravel::abort_with(
             500,
-            format!("Stripe price not found for lookup key '{lookup_key}'. Run `php artisan stripe:sync-prices`."),
+            format!("Stripe price not found for lookup key '{lookup_key}'. Run `whisper-money stripe:sync-prices`."),
         )
     })
 }

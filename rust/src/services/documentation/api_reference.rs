@@ -25,7 +25,7 @@ const INDEX_FILE: &str = "60-integrations/20-api/80-reference-en.md";
 /// Fixed rather than read from the app URL, so the pages read the same wherever they are generated.
 const BASE_URL: &str = "https://whisper.money/api/v1";
 
-const NOTICE: &str = "<!-- Generated from the OpenAPI spec by `php artisan api:docs`. Do not edit by hand. -->";
+const NOTICE: &str = "<!-- Generated from the OpenAPI spec by `cargo run -- api:docs`. Do not edit by hand. -->";
 
 /// The example requests send `$WHISPER_MONEY_TOKEN`, so every page says where it comes from for a
 /// reader who lands on it from a search.
