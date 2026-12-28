@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\AccountBalanceController`: the balance history the accounts page reads
-//! and writes over `/api`, behind the session.
+//! The balance history the accounts page reads and writes over `/api`, behind the session.
 
 use std::collections::BTreeMap;
 
@@ -16,8 +15,6 @@ use crate::http::handlers::api_v1::input::{self, ApiInput, Rule, Validator, cast
 use crate::models::{Account, AccountBalance, AccountPolicy, User};
 use crate::support::date_parsing;
 
-/// `StoreAccountBalanceRequest`.
-// @parity form-request:App\Http\Requests\StoreAccountBalanceRequest
 async fn validate_store(user: &User, account: &Account, input: &ApiInput) -> laravel::Result<()> {
     let date = |value: &Value| input::date(value).map(|_| "The balance date must be a valid date.".to_owned());
 
@@ -39,8 +36,6 @@ async fn validate_store(user: &User, account: &Account, input: &ApiInput) -> lar
     validator.finish()
 }
 
-/// `UpdateCurrentAccountBalanceRequest`.
-// @parity form-request:App\Http\Requests\UpdateCurrentAccountBalanceRequest
 #[laravel::input]
 pub struct CurrentBalance {
     #[validate(
@@ -62,9 +57,7 @@ impl ValidatesRequest for CurrentBalance {
     }
 }
 
-/// `StoreAccountBalancesBulkRequest`: a balance a day, for an import that carries one, at most
-/// 5,000 a request.
-// @parity form-request:App\Http\Requests\StoreAccountBalancesBulkRequest
+/// A balance a day, for an import that carries one, at most 5,000 a request.
 async fn validate_store_many(user: &User, account: &Account, input: &ApiInput) -> laravel::Result<()> {
     let mut validator = Validator::new(input);
     validator
@@ -89,7 +82,6 @@ async fn validate_store_many(user: &User, account: &Account, input: &ApiInput) -
     validator.finish()
 }
 
-// @parity route:GET /api/accounts/{account}/balances
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     account: Account,
@@ -105,7 +97,6 @@ pub async fn index(
     Ok(Json(balances))
 }
 
-// @parity route:POST /api/accounts/{account}/balances
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     account: Account,
@@ -124,8 +115,8 @@ pub async fn store(
     )
     .await?;
     let mut data = serde_json::to_value(balance)?;
-    // A new balance answers with the day Eloquent's date cast reads in the date sent (a number is
-    // a Unix timestamp to it), as the model isn't read back.
+    // A new balance answers with the day read in the date sent (a number is a Unix timestamp), as
+    // the model isn't read back.
     if created {
         let held = date_parsing::eloquent_date(&sent, laravel::now().timestamp()).or_abort(500)?;
         data["balance_date"] = json!(held.date_string());
@@ -139,7 +130,6 @@ pub async fn store(
 
 /// Writes many days at once, each replacing the balance already on its day. A day that comes
 /// twice keeps its last balance, and an invested amount is kept only on a type that tracks one.
-// @parity route:POST /api/accounts/{account}/balances/bulk
 pub async fn store_many(
     Authenticated(user): Authenticated<User>,
     account: Account,
@@ -222,7 +212,6 @@ pub async fn store_many(
 }
 
 /// Writes the balance on the owner's today.
-// @parity route:PUT /api/accounts/{account}/balance/current
 pub async fn update_current(
     Authenticated(user): Authenticated<User>,
     account: Account,
@@ -237,7 +226,6 @@ pub async fn update_current(
     Ok(Json(json!({ "data": balance })))
 }
 
-// @parity route:DELETE /api/accounts/{account}/balances/{accountBalance}
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     account: Account,
@@ -253,12 +241,11 @@ pub async fn destroy(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// `RefusesCreditCardBalance`: a credit card has a limit instead of a balance, so a balance
-/// written for one is refused under `field`, even a blank one, as PHP's `after()` hook adds the
-/// error whatever was sent. Another user's card is left to the handler's `403`, so a validation
+/// A credit card has a limit instead of a balance, so a balance written for one is refused under
+/// `field`, even a blank one. Another user's card is left to the handler's `403`, so a validation
 /// error doesn't reveal its type first.
 ///
-/// Partial: a field that fails `required` gets only that error, where PHP adds this one too.
+/// A field that fails `required` gets only that error.
 async fn refuse_credit_card(request: &Request, rules: Rules) -> laravel::Result<Rules> {
     let account: Account = request.model("account").await?;
     let refused = match request.user::<User>().await? {
@@ -282,7 +269,7 @@ async fn refuses_balance(user: &User, account: &Account) -> laravel::Result<bool
 struct NoBalance;
 
 impl ValidationRule for NoBalance {
-    /// Refused even when blank, like the error PHP adds after validating.
+    /// Refused even when blank.
     fn implicit(&self) -> bool {
         true
     }

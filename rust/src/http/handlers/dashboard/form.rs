@@ -1,6 +1,5 @@
-//! The rules the dashboard and widget form requests share (`ValidatesDashboardName`, the reorders'
-//! ids, `Rule::exists`), read off the decoded body as Laravel
-//! reads it: a value of the wrong type fails the rule PHP's would, with PHP's message.
+//! The rules the dashboard and widget requests share, read off the decoded body: a value of the
+//! wrong type fails its rule with a message instead of failing to decode.
 
 use laravel::db;
 use laravel::prelude::*;
@@ -18,7 +17,7 @@ pub fn body(request: &Request) -> laravel::Result<Value> {
     Ok(trimmed_input(request.parse()?))
 }
 
-/// `ValidatesDashboardName`: `required|string|max:60`.
+/// `required|string|max:60`.
 pub fn dashboard_name(input: &mut RawInput, body: &Value) -> Option<String> {
     let value = input.required("name", body.get("name"))?;
     let text = value.as_str();
@@ -38,7 +37,8 @@ pub fn dashboard_name(input: &mut RawInput, body: &Value) -> Option<String> {
 ///
 /// # Errors
 ///
-/// Fails, as a `422`, with every message PHP gives; and when the database can't be read.
+/// Fails, as a `422`, with the message of every rule that failed; and when the database can't be
+/// read.
 pub async fn owned_ids(body: &Value, max: usize, table: &str, column: &str, owner: Uuid) -> laravel::Result<Vec<Uuid>> {
     let mut input = RawInput::default();
     let Some(value) = input.required("ids", body.get("ids")) else {
@@ -75,7 +75,7 @@ pub async fn owned_ids(body: &Value, max: usize, table: &str, column: &str, owne
         if !item.is_string() {
             input.reject(&field, &format!("The {} field must be a string.", attribute(&field)));
         }
-        // Laravel skips `exists` on a field that already failed a rule.
+        // `exists` is skipped on a field that already failed a rule.
         if duplicated || !item.is_string() {
             continue;
         }
@@ -90,8 +90,8 @@ pub async fn owned_ids(body: &Value, max: usize, table: &str, column: &str, owne
     Ok(input.validated(Some(ids))?)
 }
 
-/// `Rule::exists($table, 'id')->where($column, $owner)`, which Laravel only reaches with text: it
-/// skips the rule on a field that failed `string` or `uuid` first.
+/// Whether `table` has a row with this id whose `column` is the owner. Only call it with text: a
+/// field that failed `string` or `uuid` first skips it.
 ///
 /// # Errors
 ///
@@ -124,7 +124,7 @@ where
     .await
 }
 
-/// A `422` with one message, as a check in a form request's `after()` adds it.
+/// A `422` with one message, for a check that runs after the rules.
 pub fn invalid(field: &str, message: &str) -> laravel::Error {
     let mut input = RawInput::default();
     input.reject(field, message);

@@ -1,7 +1,6 @@
-//! `App\Http\Controllers\Forecast\ForecastAccountSettingController`: the wanted minimum, the
-//! yearly rate and whether the forecast covers an account. An account left out of the forecast has
-//! no page of its own any more, so leaving out the one being looked at lands on the forecast's
-//! default account; any other change stays where the user was.
+//! The wanted minimum, the yearly rate and whether the forecast covers an account. An account left
+//! out of the forecast has no page of its own any more, so leaving out the one being looked at
+//! lands on the forecast's default account; any other change stays where the user was.
 
 use laravel::model::{FoundOrCreated, create, update};
 use laravel::prelude::*;
@@ -16,10 +15,10 @@ use crate::rules::RawInput;
 use crate::services::forecast::recurring;
 use crate::support::money::round_half_away;
 
-/// What `UpdateForecastAccountSettingRequest` reads: how one account takes part in the forecast.
-/// The balance its owner wants to keep (minor units; `None` for none), the yearly growth of an
-/// investment or property as a percentage (in basis points here), and whether the forecast covers
-/// it at all. Each is `Some` only when the request sent it.
+/// How one account takes part in the forecast. The balance its owner wants to keep (minor units;
+/// `None` for none), the yearly growth of an investment or property as a percentage (in basis
+/// points here), and whether the forecast covers it at all. Each is `Some` only when the request
+/// sent it.
 #[derive(Default)]
 struct Settings {
     minimum_balance: Option<Option<i64>>,
@@ -27,7 +26,6 @@ struct Settings {
     included: Option<bool>,
 }
 
-// @parity form-request:App\Http\Requests\Forecast\UpdateForecastAccountSettingRequest
 fn validated(body: &Value) -> laravel::Result<Settings> {
     let mut input = RawInput::default();
     let mut settings = Settings::default();
@@ -53,7 +51,7 @@ fn validated(body: &Value) -> laravel::Result<Settings> {
             Value::Null => None,
             value => input.numeric("annual_rate", Some(value)).and_then(|rate| {
                 if (-100.0..=100.0).contains(&rate) {
-                    #[allow(clippy::cast_possible_truncation, reason = "PHP's (int) cast, on a rate within 100")]
+                    #[allow(clippy::cast_possible_truncation, reason = "the rate is within 100, so it fits")]
                     Some(round_half_away(rate * 100.0) as i32)
                 } else {
                     input.reject("annual_rate", "The annual rate field must be between -100 and 100.");
@@ -83,7 +81,6 @@ fn came_from(request: &Request, account: &Account) -> bool {
 }
 
 /// Saves how the account takes part in the forecast.
-// @parity route:PATCH /forecast/accounts/{account}
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     account: Account,

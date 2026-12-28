@@ -1,6 +1,5 @@
-//! `App\Http\Controllers\Api\SavedFilterController`: the transactions page's saved views, each a
-//! named set of its filters with the analysis it opens with. Only their owner reads or changes
-//! them, whatever space they were saved in.
+//! The transactions page's saved views, each a named set of its filters with the analysis it opens
+//! with. Only their owner reads or changes them, whatever space they were saved in.
 
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -13,7 +12,6 @@ use crate::rules::integer_input;
 use crate::services::transaction_filters;
 
 /// The user's saved filters, by name.
-// @parity route:GET /api/saved-filters
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
     let saved_filters = SavedFilter::query()
         .filter(SavedFilter::user_id.eq(user.id))
@@ -24,7 +22,6 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(Json(json!({ "data": saved_filters })))
 }
 
-// @parity route:POST /api/saved-filters
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let body: Value = request.parse()?;
     let mut errors = InvalidInput::new();
@@ -45,8 +42,8 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
     })
     .await?;
 
-    // PHP answers with the row as `create()` left it: what it wrote (the filters as validated,
-    // not as MySQL reorders them) and its id, no analysis yet.
+    // Answers with what was written (the filters as validated, not as MySQL reorders them) and the
+    // row's id, no analysis yet.
     let created = json!({
         "name": saved_filter.name,
         "filters": filters,
@@ -56,9 +53,8 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
     Ok((StatusCode::CREATED, Json(json!({ "data": created }))).into_response())
 }
 
-/// Replaces the saved filter's filters; its name stays. The request is validated before the
-/// owner is checked, as the form request runs before the controller.
-// @parity route:PATCH /api/saved-filters/{savedFilter}
+/// Replaces the saved filter's filters; its name stays. The request is validated before the owner
+/// is checked.
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut saved_filter: SavedFilter,
@@ -77,14 +73,13 @@ pub async fn update(
         filters: filters.clone()
     })
     .await?;
-    // Answered as validated, not as MySQL reorders them, like PHP's model in memory.
+    // Answered as validated, not as MySQL reorders them.
     saved_filter.filters = filters;
 
     data(&saved_filter)
 }
 
 /// How many days the saved filter's analysis covers, `null` for the page's default.
-// @parity route:PATCH /api/saved-filters/{savedFilter}/analysis-days
 pub async fn update_analysis_days(
     Authenticated(user): Authenticated<User>,
     mut saved_filter: SavedFilter,
@@ -103,7 +98,6 @@ pub async fn update_analysis_days(
 }
 
 /// Which view the saved filter's analysis opens on, `null` for the page's default.
-// @parity route:PATCH /api/saved-filters/{savedFilter}/analysis-mode
 pub async fn update_analysis_mode(
     Authenticated(user): Authenticated<User>,
     mut saved_filter: SavedFilter,
@@ -121,7 +115,6 @@ pub async fn update_analysis_mode(
     data(&saved_filter)
 }
 
-// @parity route:DELETE /api/saved-filters/{savedFilter}
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     saved_filter: SavedFilter,
@@ -133,7 +126,7 @@ pub async fn destroy(
     Ok(Json(json!({ "message": "Saved filter deleted" })))
 }
 
-/// `abort_unless($savedFilter->user_id === $request->user()->id, 403)`.
+/// Only the owner may touch the filter: a 403 for anyone else.
 fn owned_by(saved_filter: &SavedFilter, user: &User) -> laravel::Result<()> {
     if saved_filter.user_id == user.id {
         return Ok(());
@@ -146,8 +139,7 @@ fn data(saved_filter: &SavedFilter) -> laravel::Result<Json<Value>> {
     Ok(Json(json!({ "data": saved_filter })))
 }
 
-/// `StoreSavedFilterRequest`'s `name`: `required|string|max:255`, unique among the user's.
-// @parity form-request:App\Http\Requests\Api\StoreSavedFilterRequest
+/// The rules of the name: `required|string|max:255`, unique among the user's.
 async fn validated_name(
     user: &User,
     value: Option<&Value>,
@@ -182,8 +174,7 @@ async fn validated_name(
 
 /// `filters`: `required|array`, then the list's own rules on what it holds
 /// ([`transaction_filters::validate_saved`], whose errors also go to `errors`). Gives back
-/// `validated('filters')`, `null` when it kept nothing.
-// @parity form-request:App\Http\Requests\Api\UpdateSavedFilterRequest
+/// only the filters a rule names, `null` when it kept nothing.
 fn validated_filters(value: Option<&Value>, errors: &mut InvalidInput) -> Option<Value> {
     let message = match value {
         Some(Value::Array(items)) if !items.is_empty() => "",
@@ -204,8 +195,8 @@ fn validated_filters(value: Option<&Value>, errors: &mut InvalidInput) -> Option
     })
 }
 
-/// The validated filters as the row stores them. When the request validated none, PHP stores
-/// `null` in a `NOT NULL` column and fails with a server error, which this keeps.
+/// The validated filters as the row stores them. When the request validated none, `null` would go
+/// in a `NOT NULL` column: that is a server error.
 fn stored(filters: Value) -> laravel::Result<Value> {
     if filters.is_null() {
         return Err(laravel::Error::msg(

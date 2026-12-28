@@ -1,5 +1,5 @@
-//! What the admin pages show of a newsletter besides its fields: both rendered versions
-//! (`NewsletterPreviews`) and how its copies did (`NewsletterStats`).
+//! What the admin pages show of a newsletter besides its fields: both rendered versions and how its
+//! copies did.
 
 use laravel::db::{self, FromRow, col};
 use serde_json::{Map, Value, json};
@@ -115,8 +115,8 @@ fn add(breakdown: &mut Map<String, Value>, group: &Group) {
     }
 }
 
-/// The share of the sent copies that were opened, rounded to four decimals as PHP's `round` does;
-/// `null` before anything was sent.
+/// The share of the sent copies that were opened, rounded to four decimals; `null` before anything
+/// was sent.
 fn with_open_rate(breakdown: &mut Map<String, Value>) {
     let count = |key: &str| breakdown.get(key).and_then(Value::as_i64).unwrap_or(0);
     let (sent, opened) = (count("sent"), count("opened"));

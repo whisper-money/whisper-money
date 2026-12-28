@@ -1,7 +1,6 @@
-//! `App\Http\Controllers\Api\TransactionController`, its read side, behind the session under
-//! `/api`: the rows, one row by id, what the page's filters match, the estimates a file would
-//! double count and the rows a file already holds; and `bulkUpdate`, the client's batch rewrite of
-//! descriptions and notes.
+//! The transactions API behind the session, under `/api`: the rows, one row by id, what the page's
+//! filters match, the estimates a file would double count and the rows a file already holds; and
+//! the client's batch rewrite of descriptions and notes.
 
 use std::collections::HashSet;
 
@@ -29,8 +28,7 @@ pub struct RowsQuery {
 }
 
 /// A page of the user's rows with their labels, at most 100. Narrowed to one account they come
-/// newest first; otherwise in the database's order, as PHP leaves them.
-// @parity route:GET /api/transactions
+/// newest first; otherwise in the database's order.
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(query): Query<RowsQuery>,
@@ -41,7 +39,7 @@ pub async fn index(
         .with(Transaction::labels);
     if let Some(account_id) = query.account_id.filter(|id| !id.is_empty() && id != "0") {
         rows = rows
-            // Compared as text, as PHP does: any value, even one that isn't a UUID, narrows the list.
+            // Compared as text: any value, even one that isn't a UUID, narrows the list.
             .filter(db::col("transactions.account_id").eq(account_id))
             .order_by(Transaction::transaction_date.desc())
             .order_by(Transaction::id.desc());
@@ -53,7 +51,6 @@ pub async fn index(
 }
 
 /// One of the user's rows as the transactions table holds it, for an edit dialog opened by id.
-// @parity route:GET /api/transactions/{transaction}
 pub async fn show(Authenticated(user): Authenticated<User>, transaction: Transaction) -> laravel::Result<Response> {
     user.authorize(TransactionPolicy::update, &transaction).await?;
 
@@ -67,7 +64,6 @@ pub async fn show(Authenticated(user): Authenticated<User>, transaction: Transac
 }
 
 /// How many rows the page's filters match, for the export dialog.
-// @parity route:GET /api/transactions/count
 pub async fn count(request: Request) -> laravel::Result<Json<Value>> {
     let user: User = request.user().await?.or_abort(401)?;
     let ListQuery { filters, .. } = ListQuery::from_request(&request, user.id).await?;
@@ -77,7 +73,6 @@ pub async fn count(request: Request) -> laravel::Result<Json<Value>> {
 }
 
 /// What the rows a filter set matches add up to, applied or not yet.
-// @parity route:GET /api/transactions/summary
 pub async fn summary(request: Request) -> laravel::Result<Response> {
     let user: User = request.user().await?.or_abort(401)?;
     let ListQuery { filters, .. } = ListQuery::from_request(&request, user.id).await?;
@@ -93,10 +88,8 @@ pub struct EstimatesQuery {
     months: Option<Value>,
 }
 
-/// The estimates already on the account in the months a file about to be imported covers, which
-/// the importer offers to delete (`EstimateTransactions::inMonths`).
-// @parity route:GET /api/transactions/estimates
-// @parity form-request:App\Http\Requests\Api\IndexEstimateTransactionsRequest
+/// The estimates already on the account in the months a file about to be imported covers, which the
+/// importer offers to delete.
 pub async fn estimates(
     Authenticated(user): Authenticated<User>,
     Query(query): Query<EstimatesQuery>,
@@ -134,7 +127,7 @@ pub async fn estimates(
     Ok(Json(json!({ "data": data })))
 }
 
-/// `IndexEstimateTransactionsRequest`: the account's id and the months, as `Y-m`, at most 240.
+/// The account's id and the months, as `Y-m`, at most 240.
 fn estimates_input(query: &EstimatesQuery) -> laravel::Result<(String, Vec<Date>)> {
     let mut errors = InvalidInput::new();
     let account_id = query.account_id.as_ref().and_then(Value::as_str).unwrap_or_default();
@@ -186,8 +179,6 @@ fn estimates_input(query: &EstimatesQuery) -> laravel::Result<(String, Vec<Date>
     Ok((account_id.to_owned(), months))
 }
 
-/// `CheckDuplicateTransactionsRequest`.
-// @parity form-request:App\Http\Requests\Api\CheckDuplicateTransactionsRequest
 fn validate_duplicates(input: &ApiInput) -> laravel::Result<()> {
     Validator::new(input)
         .field("account_id", &[Rule::Required, Rule::Check(&input::uuid)])
@@ -232,11 +223,9 @@ impl IncomingRow {
     }
 }
 
-/// Which of a file's rows the account already holds, one flag per row in order
-/// (`TransactionDuplicateMatcher::flag`): the same day, the exact amount and the description
-/// it arrived with, compared without case and with collapsed whitespace, or an external id the
-/// account holds.
-// @parity route:POST /api/transactions/check-duplicates
+/// Which of a file's rows the account already holds, one flag per row in order: the same day, the
+/// exact amount and the description it arrived with, compared without case and with collapsed
+/// whitespace, or an external id the account holds.
 pub async fn check_duplicates(
     Authenticated(user): Authenticated<User>,
     mut request: Request,
@@ -248,7 +237,7 @@ pub async fn check_duplicates(
     let days = || rows.iter().map(|row| row.day.as_str());
     let held: HashSet<String> = match (days().min(), days().max()) {
         (Some(from), Some(to)) => {
-            // PHP bounds its query with the text itself, and MySQL makes of it what it can.
+            // The query is bounded with the text itself, and MySQL makes of it what it can.
             held_rows(account.id, None)
                 .filter(col("transactions.transaction_date").between(from.to_owned(), to.to_owned()))
                 .get()
@@ -282,7 +271,7 @@ pub async fn check_duplicates(
         })
         .collect();
 
-    // Under the rows' own keys, as `array_map` keeps them.
+    // Under the rows' own keys.
     let duplicates = match input.get("transactions") {
         Some(Value::Object(sent)) => sent
             .keys()
@@ -295,7 +284,7 @@ pub async fn check_duplicates(
     Ok(Json(json!({ "duplicates": duplicates })))
 }
 
-/// One of the user's live accounts, a not-found otherwise (`$user->accounts()->findOrFail()`).
+/// One of the user's live accounts, a not-found otherwise.
 async fn owned_account(user: &User, id: &str) -> laravel::Result<Account> {
     let Ok(id) = id.parse::<Uuid>() else {
         laravel::abort!(404);
@@ -308,7 +297,7 @@ async fn owned_account(user: &User, id: &str) -> laravel::Result<Account> {
         .or_abort(404)
 }
 
-/// PHP's `(int)` on a string: its leading integer, 0 when there is none.
+/// The leading integer of a string, 0 when there is none.
 fn leading_integer(text: &str) -> i64 {
     let text = text.trim_start();
     let (sign, digits) = match text.strip_prefix('-') {
@@ -320,7 +309,7 @@ fn leading_integer(text: &str) -> i64 {
     digits[..end].parse::<i64>().map_or(0, |number| sign * number)
 }
 
-/// One item of `Api\BulkUpdateTransactionRequest`.
+/// One row to rewrite.
 #[laravel::input]
 pub struct TextUpdate {
     #[validate(required, uuid)]
@@ -329,8 +318,6 @@ pub struct TextUpdate {
     notes: Sometimes<Option<String>>,
 }
 
-/// `Api\BulkUpdateTransactionRequest`.
-// @parity form-request:App\Http\Requests\Api\BulkUpdateTransactionRequest
 #[laravel::input]
 #[validate(authenticated)]
 pub struct UpdateTexts {
@@ -341,11 +328,9 @@ pub struct UpdateTexts {
 /// Rewrites the description and notes of up to 50 of the user's rows, the client's way of storing
 /// back the decrypted text.
 ///
-/// PHP's current behaviour, kept on purpose (reported, to be fixed on `main` first): the write goes
-/// through the query builder, so `updated_at` stays as it was; an item with nothing but its id ends
-/// the request in a `500` (the earlier items already written); and a batch naming one row twice is
-/// refused as if it held someone else's.
-// @parity route:PATCH /api/transactions/bulk
+/// Three known faults, not fixed yet: the write goes through the query builder, so `updated_at`
+/// stays as it was; an item with nothing but its id ends the request in a `500` (the earlier items
+/// already written); and a batch naming one row twice is refused as if it held someone else's.
 pub async fn bulk_update(
     Authenticated(user): Authenticated<User>,
     Valid(form): Valid<UpdateTexts>,

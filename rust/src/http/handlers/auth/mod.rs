@@ -1,5 +1,4 @@
-//! Fortify's routes, as the PHP app configures them (`config/fortify.php`,
-//! `FortifyServiceProvider`).
+//! Signing in and up, passwords, email verification and two-factor.
 
 pub mod confirmed_two_factor_authentication;
 pub mod email_verification;
@@ -16,8 +15,8 @@ pub mod two_factor_secret_key;
 
 use laravel::prelude::*;
 
-/// Fortify's responses to the two-factor settings actions: an empty `200` for JSON, else back
-/// with the action's `status`.
+/// The answer to the two-factor settings actions: an empty `200` for JSON, else back with the
+/// action's `status`.
 fn done(request: &Request, status: &'static str) -> Response {
     if request.wants_json() {
         return Json("").into_response();

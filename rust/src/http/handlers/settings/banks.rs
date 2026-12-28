@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\Settings\BankController`: the bank picker's search, and the banks a user
-//! adds for themselves.
+//! The bank picker's search, and the banks a user adds for themselves.
 
 use laravel::db;
 use laravel::http::UploadedFile;
@@ -21,8 +20,6 @@ pub struct BankSearch {
     search: String,
 }
 
-/// `StoreBankRequest`.
-// @parity form-request:App\Http\Requests\Settings\StoreBankRequest
 #[laravel::input]
 #[validate(authenticated)]
 pub struct StoreBank {
@@ -39,7 +36,6 @@ pub struct StoreBank {
 
 /// The public banks and the user's own whose name holds the search, the exact match first, then
 /// those it starts, then the rest, each by name.
-// @parity route:GET /settings/banks
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(search): Query<BankSearch>,
@@ -61,7 +57,6 @@ pub async fn index(
 }
 
 /// Adds a bank only the user sees, with the logo they upload on the public disk.
-// @parity route:POST /settings/banks
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(form): Valid<StoreBank>,
@@ -84,7 +79,7 @@ pub async fn store(
     Ok(Json(bank))
 }
 
-/// `dimensions:max_width=500,max_height=500,ratio=1`, with the PHP request's message.
+/// `dimensions:max_width=500,max_height=500,ratio=1`, with the form's own message.
 struct SquareLogo;
 
 impl ValidationRule for SquareLogo {

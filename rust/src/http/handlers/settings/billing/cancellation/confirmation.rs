@@ -9,8 +9,6 @@ use crate::actions::subscriptions;
 use crate::http::handlers::translate;
 use crate::models::User;
 
-// @parity route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/cancel
-// @parity form-request:App\Http\Requests\ContinueCancellationFlowRequest
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Params(answer): Params<String>,

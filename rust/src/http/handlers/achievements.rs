@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\AchievementController`: the progress screen, every medal a reader has
-//! earned and every one still to come, and each earned medal as a picture to share.
+//! The progress screen, every medal a reader has earned and every one still to come, and each
+//! earned medal as a picture to share.
 
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
@@ -14,8 +14,6 @@ use crate::services::achievements::catalog;
 use crate::services::achievements::progress;
 use crate::services::cards;
 
-// @parity route:GET /progress
-// @parity inertia:achievements/index
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render("achievements/index", progress::for_user(&user).await?))
 }
@@ -30,7 +28,6 @@ pub struct CardQuery {
 
 /// One earned medal as a PNG, drawn on the first request and kept on the private disk. Only a
 /// medal this reader has earned: a locked one has no name on the screen for a reason.
-// @parity route:GET /progress/medal/{medal}/{format}/{theme}
 pub async fn card(
     Authenticated(user): Authenticated<User>,
     Params((medal, format, theme)): Params<(String, String, String)>,

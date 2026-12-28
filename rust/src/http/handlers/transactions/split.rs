@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\TransactionSplitController`: splitting a transaction into parts, and
-//! putting it back together, through [`transaction_splitter`].
+//! Splitting a transaction into parts, and putting it back together, through
+//! [`transaction_splitter`].
 
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -11,20 +11,18 @@ use super::writes::with_labels;
 use crate::models::{Transaction, TransactionPolicy, User};
 use crate::services::transaction_splitter::{self, Part};
 
-/// One part of `SplitTransactionRequest`.
+/// One part of the split.
 #[laravel::input]
 pub struct SplitPart {
     #[validate(required)]
     amount: i64,
-    /// Text, so an id that isn't a UUID fails the ownership check with PHP's message.
+    /// Text, so an id that isn't a UUID fails the ownership check with that check's message.
     category_id: Option<String>,
     #[validate(each(required, uuid))]
     label_ids: Option<Vec<String>>,
 }
 
-/// `SplitTransactionRequest`: shape and ownership only; whether the parts divide the original is
-/// the splitter's to say.
-// @parity form-request:App\Http\Requests\SplitTransactionRequest
+/// Shape and ownership only; whether the parts divide the original is the splitter's to say.
 #[laravel::input]
 pub struct SplitTransaction {
     #[validate(required, min_items(2), max_items(20))]
@@ -39,7 +37,6 @@ impl ValidatesRequest for SplitTransaction {
 
 /// Replaces a transaction with the parts asked for. A part keeps everything of the original but
 /// its amount, category and labels.
-// @parity route:POST /transactions/{transaction}/split
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     transaction: Transaction,
@@ -54,7 +51,7 @@ pub async fn store(
         .map(|part| {
             let mut part = serde_json::to_value(part)?;
             if let Some(fields) = part.as_object_mut() {
-                // Left out of PHP's `replicate()`, so absent from the model it answers with.
+                // A new part copies none of the original's AI suggestion, so the answer leaves these out.
                 for key in ["ai_confidence", "ai_suggested_category_id", "ai_suggested_category_at"] {
                     fields.remove(key);
                 }
@@ -67,7 +64,6 @@ pub async fn store(
 }
 
 /// Merges the split one of whose parts this is back into its original.
-// @parity route:DELETE /transactions/{transaction}/split
 pub async fn destroy(Authenticated(user): Authenticated<User>, transaction: Transaction) -> laravel::Result<Response> {
     user.authorize(TransactionPolicy::update, &transaction).await?;
 
@@ -77,7 +73,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, transaction: Tran
 }
 
 /// The parts, once their categories and labels are known to be the user's (`exists`, deleted rows
-/// included), each refused under its own key with Laravel's default message.
+/// included), each refused under its own key with the default message.
 async fn owned_parts(user: &User, splits: Vec<SplitPart>) -> laravel::Result<Vec<Part>> {
     let mut errors = InvalidInput::new();
     let category_ids: Vec<Uuid> = splits

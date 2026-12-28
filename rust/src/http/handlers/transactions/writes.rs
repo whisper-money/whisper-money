@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\TransactionController`'s single-row writes: `store`, `update` and
-//! `destroy`, which the transactions page, the edit dialog and the importer call as JSON.
+//! The single-row writes: `store`, `update` and `destroy`, which the transactions page, the edit
+//! dialog and the importer call as JSON.
 
 use std::collections::HashSet;
 
@@ -85,14 +85,14 @@ impl Lookups {
         })
     }
 
-    /// `userOwned('labels')`.
+    /// Refuses a label that isn't the user's.
     fn label_refusal(&self, value: &Value) -> Option<String> {
         let owned = input::uuid_value(value).is_some_and(|id| self.labels_owned.contains(&id));
 
         (!owned).then(|| LABEL_NOT_OWNED.to_owned())
     }
 
-    /// `AssignableLabel`.
+    /// Refuses an archived label, which can't be assigned anew.
     fn archived_refusal(&self, value: &Value) -> Option<String> {
         let id = input::uuid_value(value)?;
 
@@ -122,8 +122,6 @@ fn worded(check: impl Fn(&Value) -> Option<String>, message: &'static str) -> im
     move |value| check(value).map(|_| message.to_owned())
 }
 
-/// `StoreTransactionRequest`.
-// @parity form-request:App\Http\Requests\StoreTransactionRequest
 async fn validate_store(user: &User, input: &ApiInput) -> laravel::Result<()> {
     let lookups = Lookups::read(user, input, &[]).await?;
     let sources = enum_values(&TransactionSource::ALL);
@@ -189,10 +187,9 @@ fn text_rules(validator: &mut Validator<'_>) {
         .field("debtor_name", &[Rule::Nullable, Rule::String, Rule::Max(MAX_TEXT)]);
 }
 
-/// `UpdateTransactionRequest`. The amount, account and currency only change on a row the user typed
-/// in, and the date on anything but a part of a split: what the row locks has no rule, so it is
-/// ignored whatever it holds.
-// @parity form-request:App\Http\Requests\UpdateTransactionRequest
+/// The amount, account and currency only change on a row the user typed in, and the date on
+/// anything but a part of a split: what the row locks has no rule, so it is ignored whatever it
+/// holds.
 async fn validate_update(user: &User, transaction: &Transaction, input: &ApiInput) -> laravel::Result<()> {
     let carried: Vec<Uuid> = if sent_labels(input).is_empty() {
         Vec::new()
@@ -254,7 +251,6 @@ async fn validate_update(user: &User, transaction: &Transaction, input: &ApiInpu
 
 /// Records a transaction, its labels and, when asked, its move of a manual account's balance. A
 /// row dated inside a connected account's walked balance history queues that walk again.
-// @parity route:POST /transactions
 pub async fn store(Authenticated(user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
     validate_store(&user, &input).await?;
@@ -281,7 +277,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut request: Reques
         create = create.id(id);
     }
     let created = create.await?;
-    // PHP goes on with the model it saved, which reads the date sent as Eloquent does.
+    // What follows uses the day read in the date sent, which may not be the one MySQL stored.
     let transaction = Transaction {
         transaction_date: held.date().unwrap_or(stored_date),
         ..created
@@ -311,7 +307,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut request: Reques
 
     let mut written = with_labels(transaction.id).await?;
     let data = written.as_object_mut().or_abort(500)?;
-    // PHP answers with the model the rules listener changed: the category and notes a rule wrote.
+    // The answer shows what the rules listener changed: the category and notes a rule wrote.
     let ruled = |key: &str| match key {
         "category_id" | "category_source" => data.get("category_id") != Some(&json!(transaction.category_id)),
         "notes" => data.get("notes") != Some(&json!(transaction.notes)),
@@ -330,7 +326,7 @@ async fn recalculate_balance_history_if_backdated(transaction: &Transaction) -> 
     if !balance_sync::WALKED_SOURCES.contains(&transaction.source) {
         return Ok(());
     }
-    // The relation leaves a deleted account out, as PHP's soft-delete scope does.
+    // A deleted account counts as none.
     let account = transaction.account().first().await?;
     let Some(account) = account.filter(|account| account.deleted_at.is_none() && account.is_connected()) else {
         return Ok(());
@@ -347,8 +343,8 @@ async fn recalculate_balance_history_if_backdated(transaction: &Transaction) -> 
     Ok(())
 }
 
-/// Whether the created row's array carries `key`. PHP answers with the model it just saved, so only
-/// the columns it filled from the input, the owner and what the insert itself set.
+/// Whether the answer to a create carries `key`: only the columns filled from the input, the owner
+/// and what the insert itself set.
 fn answers_with(input: &ApiInput, key: &str) -> bool {
     match key {
         "id" | "user_id" | "account_id" | "description" | "source_description" | "transaction_date" | "amount"
@@ -361,7 +357,6 @@ fn answers_with(input: &ApiInput, key: &str) -> bool {
 /// Edits a transaction and its labels, moving a manual account's balance off the old values and
 /// onto the new ones when asked. A new category over an AI or rule assignment is learned from
 /// first, and the rule now carrying the correction is answered as `learned_rule`.
-// @parity route:PATCH /transactions/{transaction}
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut transaction: Transaction,
@@ -431,7 +426,7 @@ pub async fn update(
         }
     }
     edit.await?;
-    // PHP goes on with the model it saved, as it does on a new row.
+    // What follows uses the day read in the date sent, as on a new row.
     if let Some(EditedDay { held, .. }) = new_day {
         transaction.transaction_date = held;
     }
@@ -455,10 +450,8 @@ pub async fn update(
         .dispatch()
         .await?;
     }
-    // Budget amounts are snapshots: a new share only reaches them if something rewrites them. PHP
-    // hooks every save; this is the only one that can change the share (the bulk edit reweighs
-    // itself).
-    // @parity observer:App\Models\Transaction::updated
+    // Budget amounts are snapshots: a new share only reaches them if something rewrites them. This
+    // is the only single-row write that can change the share (the bulk edit reweighs itself).
     if changed.contains(&"ownership_percentage") {
         BudgetTransactions::default()
             .reweigh_transaction_snapshots(vec![transaction.id])
@@ -481,7 +474,7 @@ pub async fn update(
 }
 
 /// The day an edit of the date sets: the one its row gets, as the database reads the date sent, and
-/// the one the model holds, as Eloquent does.
+/// the one read in it here, which the event and the balance move use.
 struct EditedDay {
     stored: Date,
     held: Date,
@@ -515,7 +508,6 @@ impl ValidatesRequest for DestroyTransaction {
 
 /// Soft-deletes a transaction, taking it back off a manual account's balance when asked. A part
 /// of a split stays: removed on its own, the rest would no longer add up.
-// @parity route:DELETE /transactions/{transaction}
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     transaction: Transaction,
@@ -544,7 +536,7 @@ fn is_manually_editable(transaction: &Transaction) -> bool {
     !transaction.is_split_part() && transaction.source == TransactionSource::ManuallyCreated
 }
 
-/// The row as PHP's `fresh()->load('labels')` serializes it.
+/// The row read again with its labels, as the answers give it.
 pub(super) async fn with_labels(id: Uuid) -> laravel::Result<Value> {
     let transaction = Transaction::query()
         .filter(Transaction::id.eq(id))
@@ -556,7 +548,6 @@ pub(super) async fn with_labels(id: Uuid) -> laravel::Result<Value> {
     Ok(serde_json::to_value(transaction)?)
 }
 
-/// PHP's `$request->boolean()`.
 fn is_true(value: Option<&Value>) -> bool {
     match value {
         Some(Value::Bool(value)) => *value,

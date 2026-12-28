@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\BudgetController`: the budgets index (the Planning list, budgets and
-//! savings goals together), a budget's page and its writes, through [`budgets`].
+//! The budgets index (the Planning list, budgets and savings goals together), a budget's page and
+//! its writes, through [`budgets`].
 
 use std::collections::HashMap;
 
@@ -19,11 +19,10 @@ use crate::services::budget_periods;
 use crate::services::budgets::{self, BudgetChanges, NewBudget};
 use crate::services::savings_goals::{self, monthly};
 
-/// `StoreBudgetRequest`'s rules. The enums are text so the start day's range, which depends on the
-/// period type, is still checked when the type is not a valid one (PHP falls back to monthly);
-/// the ids are text so one that isn't a UUID fails the ownership check with PHP's message.
-/// [`store`] adds the ownership of `category_ids.*` and `label_ids.*` and the `after` hook.
-// @parity form-request:App\Http\Requests\StoreBudgetRequest
+/// The form of a new budget. The enums are text so the start day's range, which depends on the
+/// period type, is still checked when the type is not a valid one (monthly is assumed then); the
+/// ids are text so one that isn't a UUID fails the ownership check with that check's message.
+/// [`store`] adds the ownership of `category_ids.*` and `label_ids.*` and the tracking checks.
 #[laravel::input]
 pub struct StoreBudget {
     #[validate(required, max_length(255))]
@@ -54,9 +53,8 @@ impl ValidatesRequest for StoreBudget {
     }
 }
 
-/// `UpdateBudgetRequest`: every field may be left out. The start day's range follows the period
-/// type sent, or the budget's own.
-// @parity form-request:App\Http\Requests\UpdateBudgetRequest
+/// Every field may be left out. The start day's range follows the period type sent, or the budget's
+/// own.
 #[laravel::input]
 pub struct UpdateBudget {
     #[validate(max_length(255))]
@@ -94,17 +92,14 @@ pub struct PeriodQuery {
     period: Option<String>,
 }
 
-/// `Route::redirect('settings/budgets', '/budgets')`, where the budgets used to be: a `302` for
-/// every method the router takes (not `QUERY`).
-// @parity route:GET|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /settings/budgets
+/// Where the budgets used to be: a `302` to `/budgets` for every method the router takes (not
+/// `QUERY`).
 pub async fn from_settings() -> Redirect {
     Redirect::to(laravel::url::to("/budgets"))
 }
 
 /// The Planning list: every budget (archived ones too) with the period covering today and its
 /// rows, and the savings goals of both kinds.
-// @parity route:GET /budgets
-// @parity inertia:budgets/index
 pub async fn index(Authenticated(mut user): Authenticated<User>) -> laravel::Result<Page> {
     user.load(User::setting).await?;
     let mut budgets = Budget::query()
@@ -171,9 +166,7 @@ pub async fn index(Authenticated(mut user): Authenticated<User>) -> laravel::Res
     ))
 }
 
-/// The rules, the ownership of the ids and the tracking checks all report together, as PHP's
-/// rules and `after` hook do.
-// @parity route:POST /budgets
+/// The rules, the ownership of the ids and the tracking checks all report together.
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let input: Map<String, Value> = request.parse()?;
     let (form, mut errors) = match request.validate::<StoreBudget>().await {
@@ -221,8 +214,6 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
 
 /// A budget's page: the period asked for or the one covering today, with its rows, the periods
 /// either side of it, and the lists the transaction rows need.
-// @parity route:GET /budgets/{budget}
-// @parity inertia:budgets/show
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     mut budget: Budget,
@@ -276,7 +267,6 @@ pub async fn show(
 }
 
 /// A new limit applies to the period in progress and every later one.
-// @parity route:PATCH /budgets/{budget}
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut budget: Budget,
@@ -299,7 +289,6 @@ pub async fn update(
     Ok(to_show(budget.id))
 }
 
-// @parity route:DELETE /budgets/{budget}
 pub async fn destroy(Authenticated(user): Authenticated<User>, mut budget: Budget) -> laravel::Result<Redirect> {
     user.authorize(BudgetPolicy::delete, &budget).await?;
     budgets::delete(&mut budget).await?;
@@ -308,7 +297,6 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut budget: Budge
 }
 
 /// Archiving is one-way: the budget turns read-only and stops counting from today.
-// @parity route:POST /budgets/{budget}/archive
 pub async fn archive(Authenticated(user): Authenticated<User>, mut budget: Budget) -> laravel::Result<Redirect> {
     user.authorize(BudgetPolicy::archive, &budget).await?;
     budgets::archive(&mut budget).await?;
@@ -428,7 +416,7 @@ fn with_rows(period: &BudgetPeriod, rows: Vec<Value>) -> laravel::Result<Value> 
     Ok(array)
 }
 
-/// A listed goal's label, deleted or not (`scopeListed`).
+/// A listed goal's label, deleted or not.
 fn with_label(array: &mut Value, goal: &SavingsGoal) -> laravel::Result<()> {
     if let Some(fields) = array.as_object_mut() {
         fields.shift_remove("space");
@@ -442,8 +430,8 @@ fn with_label(array: &mut Value, goal: &SavingsGoal) -> laravel::Result<()> {
 }
 
 /// The ids a list field names, each a row of the user's in the field's table, deleted ones
-/// included (PHP's `exists` rule on `{field}.*`): any other is an error on `{field}.{index}`. A
-/// field that isn't a list is the rules' to refuse.
+/// included: any other is an error on `{field}.{index}`. A field that isn't a list is the rules' to
+/// refuse.
 async fn owned(
     errors: &mut InvalidInput,
     user: &User,
@@ -475,8 +463,8 @@ async fn owned(
     Ok(valid)
 }
 
-/// The checks of `StoreBudgetRequest::withValidator`, on the input as sent: something to watch,
-/// and one running catch-all at most.
+/// The tracking checks, on the input as sent: something to watch, and one running catch-all at
+/// most.
 async fn check_tracking(
     errors: &mut InvalidInput,
     user: &User,
@@ -501,7 +489,7 @@ async fn check_tracking(
     Ok(())
 }
 
-/// `period_start_day`'s range for the period type (`startDayRules`).
+/// `period_start_day`'s range for the period type.
 fn start_day_rules(rules: Rules, period_type: BudgetPeriodType) -> Rules {
     let range = period_type.start_day_range();
 

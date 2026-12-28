@@ -1,5 +1,5 @@
-//! `DocumentationController`: the public product documentation, each page as HTML for people and,
-//! at the same URL with a `.md` suffix, as Markdown for agents.
+//! The public product documentation, each page as HTML for people and, at the same URL with a `.md`
+//! suffix, as Markdown for agents.
 
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
@@ -14,19 +14,15 @@ use crate::services::documentation::{
 /// Pages that used to have a slug of their own and now live under another page.
 const MOVED_SLUGS: [(&str, &str); 1] = [("imports", "transactions/import")];
 
-// @parity route:GET /documentation
 pub async fn index() -> laravel::Result<Response> {
     show_page(None).await
 }
 
-// @parity route:GET /documentation.md
 pub async fn index_markdown() -> laravel::Result<Response> {
     show_markdown(None).await
 }
 
 /// `/documentation/{slug}` and `/documentation/{slug}.md`, told apart by the suffix.
-// @parity route:GET /documentation/{slug}
-// @parity route:GET /documentation/{slug}.md
 pub async fn page(Params(path): Params<String>) -> laravel::Result<Response> {
     if path.trim_end_matches('/').is_empty() {
         return show_page(None).await;
@@ -38,7 +34,6 @@ pub async fn page(Params(path): Params<String>) -> laravel::Result<Response> {
     }
 }
 
-// @parity inertia:documentation/show
 async fn show_page(slug: Option<&str>) -> laravel::Result<Response> {
     let locale = documentation::locale(&current_language());
     let root = crate::http::app_url("").await?;

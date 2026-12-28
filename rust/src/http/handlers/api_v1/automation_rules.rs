@@ -1,7 +1,5 @@
-//! `Api\V1\AutomationRuleController` with `AutomationRuleResource` and its form requests
-//! (`ValidatesAutomationRuleWrites`): the caller's own rules in a space, written through
-//! [`writer`]. Applying a rule to the transactions already there is
-//! [`super::automation_rule_applications`].
+//! The caller's own rules in a space, written through [`writer`]. Applying a rule to the
+//! transactions already there is [`super::automation_rule_applications`].
 
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -16,11 +14,10 @@ use crate::services::automation_rules::conditions;
 use crate::services::automation_rules::writer::{self, RuleFields};
 use crate::space_resolver::owned_in_space;
 
-/// `AutomationRuleWriter::MaxPriority`: the largest value the `priority` column holds.
+/// The largest value the `priority` column holds.
 const MAX_PRIORITY: i64 = 2_147_483_647;
-/// `AutomationRuleWriter::MaxNoteLength`, the same as a transaction's own notes.
+/// The same as a transaction's own notes.
 const MAX_NOTE_LENGTH: i64 = 10_000;
-/// `AutomationRuleWriter::MaxLabels`.
 const MAX_LABELS: i64 = 50;
 /// The writer's rules for `action_note`.
 pub(crate) const NOTE_RULES: [Rule<'static>; 4] = [
@@ -40,7 +37,6 @@ const EVALUATION_ORDER: Order = &[
 ];
 
 /// The caller's rules in the space, in the order they are evaluated.
-// @parity route:GET /api/v1/automation-rules
 pub async fn index(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let space = space_of(&mut user, &ApiInput::query(&request)).await?;
     let query =
@@ -51,7 +47,6 @@ pub async fn index(Authenticated(mut user): Authenticated<User>, request: Reques
     Ok(cursor::answer(rules.iter().map(resource).collect(), has_more))
 }
 
-// @parity route:GET /api/v1/automation-rules/{automation_rule}
 pub async fn show(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -63,12 +58,10 @@ pub async fn show(
 }
 
 /// Creates a rule of the user's in the space. It only runs on the transactions created from now on.
-// @parity route:POST /api/v1/automation-rules
-// @parity form-request:App\Http\Requests\Api\V1\StoreAutomationRuleRequest
 pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = read_input(&mut request).await?;
-    // The ids are looked up in the space inside their rules, so a bad `space` answers alone once
-    // an id is sent to look up there (`ChecksIdsInSpace`).
+    // The ids are looked up in the space inside their rules, so a bad `space` answers alone once an
+    // id is sent to look up there.
     let space = if looks_up_ids(&input) {
         Some(space_of(&mut user, &input).await?)
     } else {
@@ -86,8 +79,6 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
 }
 
 /// Changes the fields sent; `conditions` and `action_label_ids` replace the rule's whole set.
-// @parity route:PATCH /api/v1/automation-rules/{automation_rule}
-// @parity form-request:App\Http\Requests\Api\V1\UpdateAutomationRuleRequest
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -104,8 +95,6 @@ pub async fn update(
 }
 
 /// Deletes (soft-deletes) the rule; what it already categorized or labelled stays.
-// @parity route:DELETE /api/v1/automation-rules/{automation_rule}
-// @parity form-request:App\Http\Requests\Api\V1\DeleteAutomationRuleRequest
 pub async fn destroy(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -121,8 +110,8 @@ pub async fn destroy(
     Ok(Json(json!({ "id": rule.id, "deleted": true })))
 }
 
-/// The input, with the conditions as sent (`prepareForValidation`): the `TrimStrings` and
-/// `ConvertEmptyStringsToNull` middleware would otherwise rewrite the values they compare against.
+/// The input, with the conditions as sent: trimming their strings, or reading blank ones as null,
+/// would rewrite the values they compare against.
 async fn read_input(request: &mut Request) -> laravel::Result<ApiInput> {
     let mut input = ApiInput::read(request).await?;
     let sent = request
@@ -152,9 +141,8 @@ fn looks_up_ids(input: &ApiInput) -> bool {
     looks_up_category || looks_up_labels
 }
 
-/// `ValidatesAutomationRuleWrites::automationRuleFields` over the writer's create (`required`,
-/// conditions `present`) or update (`sometimes`) rules, with the ids found among the caller's
-/// categories and labels in `space`, then the unknown fields refused.
+/// The rules of a create (`required`, conditions `present`) or an update (`sometimes`), with the
+/// ids found among the caller's categories and labels in `space`, then the unknown fields refused.
 async fn validate(input: &ApiInput, user: &User, space: Option<&Space>, creating: bool) -> laravel::Result<()> {
     let (categories, labels) = match space {
         Some(space) => (
@@ -169,7 +157,7 @@ async fn validate(input: &ApiInput, user: &User, space: Option<&Space>, creating
     };
     let category_in_space = in_space(&categories, Owned::Categories.noun());
     let label_in_space = in_space(&labels, Owned::Labels.noun());
-    // An empty conditions object is `RuleConditions`' to refuse, not `required`'s.
+    // An empty conditions object is refused by the conditions' own check, not by `required`.
     let conditions_presence = if creating { Rule::Present } else { Rule::Sometimes };
 
     let mut validator = Validator::new(input);
@@ -214,7 +202,7 @@ pub(crate) fn title_and_priority_rules(validator: &mut Validator<'_>, creating: 
         );
 }
 
-/// `RuleConditions::error` as a closure rule, which Laravel skips for blank text.
+/// Why the conditions are refused, when they are. Blank text is skipped.
 fn valid_conditions(value: &Value) -> Option<String> {
     if value.as_str().is_some_and(|text| text.trim().is_empty()) {
         return None;
@@ -223,7 +211,7 @@ fn valid_conditions(value: &Value) -> Option<String> {
     conditions::error(value, "conditions")
 }
 
-/// `ruleAttributes()`: the fields sent, the conditions as `rules_json`.
+/// The fields sent, the conditions as `rules_json`.
 fn fields(input: &ApiInput) -> RuleFields {
     RuleFields {
         title: input.text("title").map(str::to_owned),
@@ -252,8 +240,7 @@ async fn answer(mut rule: AutomationRule) -> laravel::Result<Json<Value>> {
     Ok(Json(json!({ "data": resource(&rule) })))
 }
 
-/// `AutomationRuleResource`, from a rule with its labels loaded.
-// @parity api-resource:App\Http\Resources\V1\AutomationRuleResource
+/// A rule as the API shows it. Its labels must be loaded.
 fn resource(rule: &AutomationRule) -> Value {
     let label_ids: Vec<Uuid> = rule
         .labels

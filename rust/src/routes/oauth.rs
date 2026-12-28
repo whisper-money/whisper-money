@@ -1,5 +1,5 @@
-//! The OAuth server's stateless routes and the MCP endpoints (`routes/ai.php`,
-//! `Mcp::oauthRoutes()`): no session, no CSRF token and no middleware group.
+//! The OAuth server's stateless routes and the MCP endpoints: no session, no CSRF token and no
+//! middleware group.
 
 use laravel::prelude::*;
 

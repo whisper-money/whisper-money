@@ -1,5 +1,5 @@
-//! `AdminController::commands()` and `run()`: a curated list of console commands the admin may run
-//! from the browser, with free-text arguments for the ones that take them.
+//! A curated list of console commands the admin may run from the browser, with free-text arguments
+//! for the ones that take them.
 
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
@@ -16,8 +16,7 @@ use crate::http::redirects::back;
 use crate::models::model_date::iso8601;
 use crate::support::string_input::tokenize;
 
-/// The commands by group, each with whether it takes arguments: `AdminController::COMMANDS`, in
-/// its order.
+/// The commands by group, each with whether it takes arguments.
 const COMMANDS: &[(&str, &[(&str, bool)])] = &[
     (
         "Diagnostics",
@@ -55,19 +54,18 @@ const COMMANDS: &[(&str, &[(&str, bool)])] = &[
     ("Users", &[("user:delete", true), ("ai:delete-consent", true)]),
 ];
 
-/// Starts the command, given as arguments, with PHP's `set_time_limit(60)`: seconds of processor time,
-/// so the ones it spends waiting for the database or a provider don't count. What it prints comes in
-/// one stream, in the order it printed it.
+/// Starts the command, given as arguments, with a limit of 60 seconds of processor time, so the
+/// ones it spends waiting for the database or a provider don't count. What it prints comes in one
+/// stream, in the order it printed it.
 const RUN: &str = r#"ulimit -t 60; exec "$@" 2>&1"#;
 
 /// What a command killed by that limit, or by anything else, says last.
 const KILLED: &str = "\nThe command was killed before it finished. It may use at most 60 seconds of processor time.\n";
 
-/// What the free-text arguments may be made of: `RunAdminCommandRequest::ARGUMENTS_PATTERN`. They
-/// are split as Symfony's `StringInput` splits them ([`tokenize`]), never by a shell.
+/// What the free-text arguments may be made of. They are split by [`tokenize`], never by a shell.
 const ARGUMENTS_PATTERN: &str = r#"^[\w \-=@.:/+%\\"',]*$"#;
 
-/// Every allowed command line with whether it takes arguments: `allowedCommands()`.
+/// Every allowed command line with whether it takes arguments.
 fn allowed() -> impl Iterator<Item = (&'static str, bool)> {
     COMMANDS.iter().flat_map(|(_, commands)| commands.iter().copied())
 }
@@ -77,8 +75,7 @@ fn takes_arguments(line: &str) -> Option<bool> {
     allowed().find(|(allowed, _)| *allowed == line).map(|(_, takes)| takes)
 }
 
-/// `RunAdminCommandRequest`. The route is already behind the admin gate.
-// @parity form-request:App\Http\Requests\RunAdminCommandRequest
+/// The route is already behind the admin gate.
 #[laravel::input]
 pub struct RunCommand {
     command: Option<Value>,
@@ -139,8 +136,6 @@ struct CommandResult {
     ran_at: String,
 }
 
-// @parity route:GET /admin/commands
-// @parity inertia:admin/commands
 pub async fn index(session: Session) -> laravel::Result<Page> {
     let commands = COMMANDS
         .iter()
@@ -164,10 +159,9 @@ pub async fn index(session: Session) -> laravel::Result<Page> {
 
 /// Runs the line as its own process of this app, with `--no-interaction` so a prompt takes its
 /// default rather than waiting for an answer nobody can give.
-// @parity route:POST /admin/run
 pub async fn run(request: Request) -> laravel::Result<Redirect> {
     let form = request.validate::<RunCommand>().await?;
-    // `array_filter()` drops every falsy part, `"0"` included.
+    // Every empty part is dropped, and so is `"0"`.
     let line = [form.command(), form.arguments(), Some("--no-interaction")]
         .into_iter()
         .flatten()
@@ -188,8 +182,8 @@ pub async fn run(request: Request) -> laravel::Result<Redirect> {
     Ok(back(&request).with("commandResult", serde_json::to_value(result)?))
 }
 
-/// Runs the command as another process of this app. PHP runs it in the request's own process, but a
-/// command here owns its arguments, exit code and output as a process does.
+/// Runs the command as another process of this app: a command owns its arguments, exit code and
+/// output as a process does.
 async fn execute(line: &str) -> laravel::Result<(i32, String)> {
     let started = std::env::current_exe().map(|program| {
         let command = ["sh", "-c", RUN, "sh"].map(OsString::from);
@@ -224,7 +218,7 @@ async fn execute(line: &str) -> laravel::Result<(i32, String)> {
     })
 }
 
-/// What a command printed and, apart, the lines it logged, which go to this process's log as PHP's do.
+/// What a command printed and, apart, the lines it logged, which go to this process's log.
 fn without_log_lines(output: &str) -> (String, String) {
     output.split_inclusive('\n').partition(|line| !is_log_line(line))
 }

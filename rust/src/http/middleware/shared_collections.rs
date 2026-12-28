@@ -1,4 +1,4 @@
-//! The props that list the user's own records on every page: `HandleInertiaRequests::userCollectionProps`.
+//! The props that list the user's own records on every page.
 
 use laravel::db::{self, FromRow, col};
 use laravel::inertia::{self, Prop};
@@ -94,8 +94,8 @@ impl SharedCollections {
 
 /// A banking connection as the frontend's `bankingConnections` lists it.
 ///
-/// Read from the table rather than as `BankingConnection` models, as the PHP app selects only
-/// these columns: loading the model would decrypt every connection's credentials on every page.
+/// Read from the table rather than as `BankingConnection` models: loading the model would decrypt
+/// every connection's credentials on every page.
 #[derive(FromRow, Serialize)]
 pub struct BankingConnectionSummary {
     pub id: Uuid,
@@ -123,9 +123,9 @@ struct BankConnectionIssue {
     reconnect_url: Option<String>,
 }
 
-/// The connections that stopped syncing until the user reconnects them, for the app-wide banner:
-/// `bankConnectionIssuesFor`. An Enable Banking connection carries the URL that restarts its
-/// consent at the bank; one through an API-key provider is fixed on the connections page.
+/// The connections that stopped syncing until the user reconnects them, for the app-wide banner. An
+/// Enable Banking connection carries the URL that restarts its consent at the bank; one through an
+/// API-key provider is fixed on the connections page.
 ///
 /// Connections through a provider the user's plan doesn't include are left out: every provider
 /// needs the plan, and the latam price leaves the Enable Banking ones out.
@@ -172,7 +172,7 @@ async fn listed_accounts(user_id: Uuid) -> laravel::Result<Vec<Value>> {
     accounts.iter().map(accounts::listed).collect()
 }
 
-/// `$user->categories()->forDisplay()`.
+/// The user's categories, by name.
 pub(crate) async fn listed_categories(user_id: Uuid) -> laravel::Result<Vec<Category>> {
     Category::query()
         .filter(Category::user_id.eq(user_id) & Category::not_deleted())
@@ -181,8 +181,7 @@ pub(crate) async fn listed_categories(user_id: Uuid) -> laravel::Result<Vec<Cate
         .await
 }
 
-/// `$user->banks()` is a has-many (`banks.user_id = ?`) before its `whereNull('user_id')` group,
-/// so it holds the user's own banks only, unlike the public-or-own `Bank::available_for`.
+/// The user's own banks only, unlike the public-or-own `Bank::available_for`.
 pub(crate) async fn listed_banks(user_id: Uuid) -> laravel::Result<Vec<Bank>> {
     Bank::query()
         .filter(Bank::user_id.eq(user_id) & Bank::not_deleted())

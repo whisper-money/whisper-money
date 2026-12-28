@@ -1,6 +1,6 @@
-//! `App\Http\Controllers\UncategorizedPromptController`: "Not now" on the prompt that asks the
-//! user to categorize the month. A snooze rather than a dismissal, kept on the user so it holds on
-//! every device: three days, short enough that the month still gets tidied before it closes.
+//! "Not now" on the prompt that asks the user to categorize the month. A snooze rather than a
+//! dismissal, kept on the user so it holds on every device: three days, short enough that the month
+//! still gets tidied before it closes.
 
 use laravel::model::update;
 use laravel::prelude::*;
@@ -11,9 +11,8 @@ use crate::models::User;
 
 const SNOOZE_DAYS: i64 = 3;
 
-// @parity route:POST /progress/uncategorized/snooze
 pub async fn store(Authenticated(mut user): Authenticated<User>) -> laravel::Result<Json<Value>> {
-    // Whole seconds, as PHP writes a timestamp column and as `toIso8601String()` reads it back.
+    // Whole seconds, as the timestamp column stores them.
     let now = Timestamp::from_second(laravel::now().timestamp().as_second())?;
     let snoozed_until = now + SignedDuration::from_hours(24 * SNOOZE_DAYS);
 

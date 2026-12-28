@@ -1,5 +1,4 @@
-//! Resetting a forgotten password with the emailed link: Fortify's `NewPasswordController`, with
-//! the PHP app's reset password view and `ResetUserPassword`.
+//! Resetting a forgotten password with the emailed link.
 
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
@@ -17,7 +16,7 @@ pub struct ResetLink {
     email: Option<Value>,
 }
 
-/// What Fortify checks before it asks the broker. Fortify lowercases the email first.
+/// What is checked before the password broker is asked. The email is lowercased first.
 #[laravel::input]
 #[validate(anyone)]
 pub struct ResetRequest {
@@ -31,7 +30,7 @@ pub struct ResetRequest {
     password: String,
 }
 
-/// `ResetUserPassword`'s rules, checked once the token is known to be good, as PHP does.
+/// The rules of the new password, checked once the token is known to be good.
 #[laravel::input]
 #[validate(anyone)]
 pub struct NewPassword {
@@ -39,8 +38,6 @@ pub struct NewPassword {
     password: Password,
 }
 
-// @parity route:GET /reset-password/{token}
-// @parity inertia:auth/reset-password
 pub async fn create(Params(token): Params<String>, Query(link): Query<ResetLink>) -> Page {
     inertia::render(
         "auth/reset-password",
@@ -50,7 +47,6 @@ pub async fn create(Params(token): Params<String>, Query(link): Query<ResetLink>
 
 /// Stores the new password and sends the user to sign in with it. A bad or expired token, or an
 /// unknown address, is a validation error on `email`.
-// @parity route:POST /reset-password
 pub async fn store(input: ValidRequest<ResetRequest>) -> laravel::Result<Response> {
     let (form, request) = input.into_parts();
     let language = current_language();

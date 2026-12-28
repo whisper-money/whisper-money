@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\Settings\ProfileController`: the account page, saving the profile and
-//! deleting the account, with the delete-account page of `routes/settings.php`.
+//! The account page, saving the profile and deleting the account, with the delete-account page.
 
 use laravel::auth::Auth;
 use laravel::hash::Password;
@@ -18,9 +17,8 @@ use crate::locale::{FORMAT_LOCALES, LANGUAGES};
 use crate::models::User;
 use crate::services::oauth::transient_token;
 
-/// `ProfileUpdateRequest`. Changing the e-mail address, which is the login, takes the current
-/// password too (`ConfirmsCurrentPassword`); the rest of the profile saves without it.
-// @parity form-request:App\Http\Requests\Settings\ProfileUpdateRequest
+/// Changing the e-mail address, which is the login, takes the current password too; the rest of the
+/// profile saves without it.
 #[laravel::input(fills = User)]
 pub struct ProfileUpdate {
     #[validate(required, max_length(255))]
@@ -73,10 +71,8 @@ impl ValidatesRequest for Deletion {
     }
 }
 
-/// `mustVerifyEmail` and `requiresConfirmation` are constants in PHP too, as the app configures it:
-/// `User` implements `MustVerifyEmail`, and two-factor runs with its `confirm` option on.
-// @parity route:GET /settings/account
-// @parity inertia:settings/account
+/// `mustVerifyEmail` and `requiresConfirmation` are constants: every user has to verify their email
+/// address, and two-factor is only on once a code confirms it.
 pub async fn account(Authenticated(user): Authenticated<User>, session: Session) -> Page {
     inertia::render(
         "settings/account",
@@ -90,13 +86,11 @@ pub async fn account(Authenticated(user): Authenticated<User>, session: Session)
 }
 
 /// The old profile page: the account page under its own URL.
-// @parity route:GET /settings/profile
 pub async fn edit(user: Authenticated<User>, session: Session) -> Page {
     account(user, session).await
 }
 
 /// Saves the profile. A new e-mail address has to be verified again.
-// @parity route:PATCH /settings/profile
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     input: ValidRequest<ProfileUpdate>,
@@ -115,7 +109,6 @@ pub async fn update(
 
 /// Deletes the account and signs the user out. A trial or a paid-up plan has to be cancelled by
 /// the user first; an unpaid subscription is cancelled here, with it.
-// @parity route:DELETE /settings/profile
 pub async fn destroy(
     auth: Auth<User>,
     Authenticated(mut user): Authenticated<User>,
@@ -156,8 +149,6 @@ fn subscription_error(request: &Request, message: &str) -> Response {
         .into_response()
 }
 
-// @parity route:GET /settings/delete-account
-// @parity inertia:settings/delete-account
 pub async fn delete_account(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render(
         "settings/delete-account",

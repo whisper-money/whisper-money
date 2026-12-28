@@ -13,7 +13,6 @@ use crate::http::handlers::translate;
 use crate::models::User;
 use crate::services::cancellation_offers::{CancellationOffers, PAUSE_MONTHS};
 
-// @parity form-request:App\Http\Requests\PauseSubscriptionRequest
 #[laravel::input]
 pub struct PauseLength {
     #[validate(required, invalid = "The months field must be an integer.")]
@@ -30,7 +29,6 @@ impl ValidatesRequest for PauseLength {
     }
 }
 
-// @parity route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/pause
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Params(answer): Params<String>,

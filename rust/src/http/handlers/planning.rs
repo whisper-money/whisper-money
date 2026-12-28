@@ -1,5 +1,4 @@
-//! The order of the Planning list, which mixes budgets and savings goals
-//! (`BudgetController::reorder`).
+//! The order of the Planning list, which mixes budgets and savings goals.
 
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -18,9 +17,8 @@ pub struct PlanningItem {
     id: String,
 }
 
-/// `ReorderPlanningItemsRequest`. Each id must name a live row of the user's in the table its own
-/// `type` names, which [`update`] checks once the shape is valid.
-// @parity form-request:App\Http\Requests\ReorderPlanningItemsRequest
+/// Each id must name a live row of the user's in the table its own `type` names, which [`update`]
+/// checks once the shape is valid.
 #[laravel::input]
 #[validate(authenticated)]
 pub struct ReorderPlanningItems {
@@ -30,7 +28,6 @@ pub struct ReorderPlanningItems {
 
 /// Gives every row the position of its place in the list. A `NULL` position means "never
 /// dragged": one drag numbers every live row and the list is manual from then on.
-// @parity route:PATCH /planning/reorder
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     input: ValidRequest<ReorderPlanningItems>,
@@ -52,7 +49,7 @@ pub async fn update(
         return Err(errors.into());
     }
 
-    // One update per row, as PHP does: fine for the handful of budgets and goals a user has.
+    // One update per row: fine for the handful of budgets and goals a user has.
     for (position, (kind, id)) in rows.into_iter().enumerate() {
         kind.place(&user, id, u32::try_from(position)?).await?;
     }

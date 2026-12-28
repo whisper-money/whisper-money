@@ -1,4 +1,4 @@
-//! The public page behind a shared card (`MonthlySummaryShareController`).
+//! The public page behind a shared card.
 //!
 //! It carries the picture and a link to the product, and nothing else: no name, no amounts, no
 //! breakdown. It exists so that pasting the link unfurls the image, so it asks not to be indexed,
@@ -15,7 +15,6 @@ use crate::models::{MonthlySummary, User};
 use crate::services::monthly_summary::analysis_eligible;
 use crate::services::monthly_summary::card::Card;
 
-// @parity route:GET /s/{token}
 pub async fn show(Params(token): Params<String>) -> laravel::Result<Response> {
     // The route's `[A-Za-z0-9]{20,64}`: anything else never reaches a summary.
     let well_formed = (20..=64).contains(&token.len()) && token.bytes().all(|byte| byte.is_ascii_alphanumeric());

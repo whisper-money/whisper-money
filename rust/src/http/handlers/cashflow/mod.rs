@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\CashflowController`: the cashflow page, and
-//! `App\Http\Controllers\Api\CashflowAnalyticsController` under `/api/cashflow`, the figures it draws.
+//! The cashflow page, and the figures it draws, under `/api/cashflow`.
 
 pub mod analytics;
 
@@ -31,8 +30,6 @@ pub struct PageQuery {
 /// dropped rather than rejected when they don't make sense. The categories, accounts and banks are
 /// shared props. Behind the Forecast flag, deferred, what the forecast still expects for the rest
 /// of the month in progress.
-// @parity route:GET /cashflow
-// @parity inertia:cashflow/index
 pub async fn show(Authenticated(user): Authenticated<User>, Query(query): Query<PageQuery>) -> laravel::Result<Page> {
     let forecast = user.features().active(features::forecast).await?;
     let compare = non_blank(query.compare.as_deref()).is_some_and(boolean_input);
@@ -75,12 +72,12 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(query): Query<
     ))
 }
 
-/// A query value as the controller reads it, after `TrimStrings` and `ConvertEmptyStringsToNull`.
+/// A query value, trimmed; a blank one is none.
 fn non_blank(value: Option<&str>) -> Option<&str> {
     value.map(str::trim).filter(|value| !value.is_empty())
 }
 
-/// `CustomDateRange::fromRequest`: two real `Y-m-d` days, in order, at most ten years apart.
+/// Two real `Y-m-d` days, in order, at most ten years apart.
 fn custom_range(from: Option<&str>, to: Option<&str>) -> Option<(Date, Date)> {
     let (from, to) = (strict_day(from?)?, strict_day(to?)?);
     if from > to || add_years_overflowing(from, MAX_CUSTOM_RANGE_YEARS) < to {
@@ -90,7 +87,7 @@ fn custom_range(from: Option<&str>, to: Option<&str>) -> Option<(Date, Date)> {
     Some((from, to))
 }
 
-/// Carbon's `addYears`, which overflows: 29 February plus a year is 1 March.
+/// The day so many years later, which overflows: 29 February plus a year is 1 March.
 fn add_years_overflowing(day: Date, years: i16) -> Date {
     let landed = day.saturating_add(i64::from(years).years());
     if landed.day() == day.day() {

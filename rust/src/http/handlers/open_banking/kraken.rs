@@ -1,5 +1,5 @@
-//! `KrakenController`: connecting Kraken with an API key and secret. Like every crypto exchange
-//! (`CryptoPortfolioConnectController`), it is one aggregated portfolio in the user's currency.
+//! Connecting Kraken with an API key and secret. Like every crypto exchange, it is one aggregated
+//! portfolio in the user's currency.
 
 use serde_json::Value;
 
@@ -10,11 +10,8 @@ use crate::rules::trimmed_object;
 use crate::services::banking::kraken::KrakenClient;
 use laravel::prelude::*;
 
-/// Checks the Kraken key (`ConnectKrakenRequest`) carries the permissions the sync needs, and
-/// creates the connection awaiting mapping with its one portfolio account. A missing permission is
-/// named to the user.
-// @parity route:POST /open-banking/kraken/connect
-// @parity form-request:App\Http\Requests\OpenBanking\ConnectKrakenRequest
+/// Checks the Kraken key carries the permissions the sync needs, and creates the connection
+/// awaiting mapping with its one portfolio account. A missing permission is named to the user.
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input = trimmed_object(request.parse()?);
     let credentials = connect::validated_exchange_credentials(BankingProvider::Kraken, &input)?;

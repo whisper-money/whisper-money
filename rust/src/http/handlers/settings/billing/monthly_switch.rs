@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\SubscriptionMonthlySwitchController`: "Keep yearly" on the billing page, which
-//! takes back a switch to monthly while the renewal it happens on is still to come.
+//! "Keep yearly" on the billing page, which takes back a switch to monthly while the renewal it
+//! happens on is still to come.
 
 use laravel::prelude::*;
 use laravel::validation::InvalidInput;
@@ -8,7 +8,6 @@ use crate::actions::subscriptions;
 use crate::http::handlers::translate;
 use crate::models::User;
 
-// @parity route:DELETE /settings/billing/monthly-switch
 pub async fn destroy(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     let scheduled = user
         .default_subscription()

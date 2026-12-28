@@ -1,5 +1,4 @@
-//! Asking for a password reset link: Fortify's `PasswordResetLinkController`, with the PHP app's
-//! forgot password view.
+//! Asking for a password reset link.
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -11,7 +10,7 @@ use crate::actions::password_broker::{self, Status};
 use crate::http::middleware::current_language;
 use crate::support::timebox;
 
-/// Fortify's `SendPasswordResetLinkRequest`. Fortify lowercases the email before it looks the user up.
+/// Who asks for a link. The email is lowercased before the user is looked up.
 #[laravel::input]
 #[validate(anyone)]
 pub struct ResetLinkRequest {
@@ -20,8 +19,6 @@ pub struct ResetLinkRequest {
     email: String,
 }
 
-// @parity route:GET /forgot-password
-// @parity inertia:auth/forgot-password
 pub async fn create(session: Session) -> Page {
     inertia::render(
         "auth/forgot-password",
@@ -29,9 +26,8 @@ pub async fn create(session: Session) -> Page {
     )
 }
 
-/// Sends the link. As in PHP, an address with no account, or one that got a link in the last
-/// minute, gets a validation error saying so.
-// @parity route:POST /forgot-password
+/// Sends the link. An address with no account, or one that got a link in the last minute, gets a
+/// validation error saying so.
 pub async fn store(input: ValidRequest<ResetLinkRequest>) -> laravel::Result<Response> {
     let (form, request) = input.into_parts();
     let status = timebox::call(password_broker::send_reset_link(&form.email), |_| false).await?;

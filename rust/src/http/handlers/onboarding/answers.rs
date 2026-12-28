@@ -1,4 +1,4 @@
-//! `OnboardingController::answers`: what the user told the onboarding about themselves.
+//! What the user told the onboarding about themselves.
 
 use laravel::model::update;
 use laravel::prelude::*;
@@ -7,9 +7,8 @@ use serde_json::{Map, Value, json};
 
 use crate::models::User;
 
-/// `StoreOnboardingAnswersRequest`. Every answer is optional because each step saves as it is
-/// answered. The choices mirror `step-goal.tsx` and `step-today.tsx`.
-// @parity form-request:App\Http\Requests\StoreOnboardingAnswersRequest
+/// Every answer is optional because each step saves as it is answered. The choices mirror
+/// `step-goal.tsx` and `step-today.tsx`.
 #[laravel::input]
 #[validate(anyone)]
 pub struct OnboardingAnswers {
@@ -25,7 +24,6 @@ pub struct OnboardingAnswers {
 
 /// Merged rather than replaced: a user who drops out after the second question leaves the first
 /// behind instead of overwriting it with a half-empty payload.
-// @parity route:POST /onboarding/answers
 pub async fn store(
     Authenticated(mut user): Authenticated<User>,
     Valid(form): Valid<OnboardingAnswers>,
@@ -60,7 +58,7 @@ pub(super) async fn remember(user: &mut User, answers: Map<String, Value>) -> la
     .await
 }
 
-/// The answers as PHP's array cast writes them: an empty list is `[]`, not `{}`.
+/// The answers as the column stores them: none is `[]`, not `{}`.
 pub(super) fn answers_column(answers: Map<String, Value>) -> Value {
     if answers.is_empty() {
         Value::Array(Vec::new())
@@ -69,7 +67,7 @@ pub(super) fn answers_column(answers: Map<String, Value>) -> Value {
     }
 }
 
-/// The answers stored so far; none is an empty list in PHP's array cast.
+/// The answers stored so far; none is stored as an empty list.
 pub(super) fn stored_answers(user: &User) -> Map<String, Value> {
     user.onboarding_answers
         .as_ref()

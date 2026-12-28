@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\IntegrationRequestController`: the community board where users propose
-//! the banks and services the app should connect to and vote for them, a few actions a month.
+//! The community board where users propose the banks and services the app should connect to and
+//! vote for them, a few actions a month.
 
 use laravel::db;
 use laravel::http::StatusCode;
@@ -25,10 +25,8 @@ const PRO_MONTHLY_ACTION_LIMIT: i64 = 9;
 
 const MAX_URL_LENGTH: usize = 2048;
 
-/// `StoreIntegrationRequestRequest`. The fields are read untyped so every field's rules run at once,
-/// as PHP's do: a value that isn't text fails `name`'s `string` and `url`'s `url` rule rather than
-/// stopping the whole form.
-// @parity form-request:App\Http\Requests\StoreIntegrationRequestRequest
+/// The fields are read untyped so every field's rules run at once: a value that isn't text fails
+/// `name`'s `string` and `url`'s `url` rule rather than stopping the whole form.
 #[laravel::input]
 pub struct StoreIntegrationRequest {
     name: Option<Value>,
@@ -40,9 +38,9 @@ impl ValidatesRequest for StoreIntegrationRequest {
         request.authenticated().await
     }
 
-    /// Every field's rules in one pass, so a request missing its name still hears about its address,
-    /// with `url`'s in PHP's order (`required`, `url`, `max:2048`): a long address that is not one
-    /// reports the format first.
+    /// Every field's rules in one pass, so a request missing its name still hears about its
+    /// address, with `url`'s in the order `required`, `url`, `max:2048`: a long address that is not
+    /// one reports the format first.
     async fn rules(&self, _request: &Request, rules: Rules) -> laravel::Result<Rules> {
         let mut url = vec![
             Rule::required(),
@@ -73,20 +71,17 @@ struct Listed {
 }
 
 /// The dashboard with the board's drawer open on top of it.
-// @parity route:GET /integration-requests
 pub async fn index(user: Authenticated<User>, selection: Query<dashboard::show::Selection>) -> laravel::Result<Page> {
     Ok(dashboard::show(user, selection)
         .await?
         .with("openIntegrationRequests", true))
 }
 
-// @parity route:GET /integration-requests/data
 pub async fn data(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     board(&user, &Quota::of(&user).await?, StatusCode::OK).await
 }
 
 /// A new request, voted for by its author: two actions. The admin's skip moderation.
-// @parity route:POST /integration-requests
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     input: ValidRequest<StoreIntegrationRequest>,
@@ -117,7 +112,6 @@ pub async fn store(
 
 /// One more vote: votes are not toggles, a user may back a request as many times as they have
 /// actions left. Only a public request, or a pending one of the reader's own, takes votes.
-// @parity route:POST /integration-requests/{integrationRequest}/vote
 pub async fn vote(Authenticated(user): Authenticated<User>, request: IntegrationRequest) -> laravel::Result<Response> {
     let open = matches!(
         request.status,
@@ -139,7 +133,6 @@ pub async fn vote(Authenticated(user): Authenticated<User>, request: Integration
 
 /// Takes back the reader's latest vote of this month, refunding its action; earlier months' stay.
 /// A closed request's tally is frozen.
-// @parity route:DELETE /integration-requests/{integrationRequest}/vote
 pub async fn destroy_vote(
     Authenticated(user): Authenticated<User>,
     request: IntegrationRequest,
@@ -283,7 +276,7 @@ impl Quota {
     }
 }
 
-/// `now()->startOfMonth()`, in the app's time zone, UTC.
+/// The start of the month, in the app's time zone, UTC.
 fn month_start() -> Timestamp {
     dates::utc(laravel::now().date().first_of_month().at(0, 0, 0, 0))
 }

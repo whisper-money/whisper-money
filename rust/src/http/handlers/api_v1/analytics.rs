@@ -1,5 +1,4 @@
-//! `AnalyticsController`: read-only figures over the user's whole account, with the range requests
-//! (`AnalyticsRangeRequest` and its children) and the resources they answer with.
+//! Read-only figures over the user's whole account, over the public API.
 
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -22,13 +21,11 @@ use crate::services::period::Period;
 use crate::services::savings_goals::monthly;
 use crate::support::dates::year_month;
 
-/// `AnalyticsRangeRequest::DEFAULT_MAX_MONTHS`: every month a range touches is walked through.
+/// The most months a range may cover, as every month it touches is walked through.
 pub(crate) const DEFAULT_MAX_MONTHS: i32 = 120;
 
 /// The period's income and expenses next to the period before, where the money came from and went,
 /// and the monthly trend. The range can touch at most 24 months, one trend row each.
-// @parity route:GET /api/v1/analytics/cashflow
-// @parity form-request:App\Http\Requests\Api\V1\CashflowRequest
 pub async fn cashflow(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let input = ApiInput::query(&request);
     let mut validator = range_rules(&input);
@@ -57,10 +54,6 @@ pub async fn cashflow(Authenticated(user): Authenticated<User>, request: Request
 
 /// Net worth at the end of the range and of the period before, with every account's balance at
 /// the end of each month (each day, for `granularity=daily`, up to 366 days).
-// @parity route:GET /api/v1/analytics/net-worth
-// @parity form-request:App\Http\Requests\Api\V1\NetWorthRequest
-// @parity api-resource:App\Http\Resources\V1\NetWorthResource
-// @parity api-resource:App\Http\Resources\V1\NetWorthPointResource
 pub async fn net_worth(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     const MAX_DAILY_DAYS: i64 = 366;
 
@@ -68,7 +61,7 @@ pub async fn net_worth(Authenticated(user): Authenticated<User>, request: Reques
     let daily = input.get("granularity").and_then(Value::as_str) == Some("daily");
     let mut validator = range_rules(&input);
     validator.field("granularity", &[Rule::Sometimes, Rule::OneOf(&["monthly", "daily"])]);
-    // Added before `validated_period`, it keeps the month cap from answering too (`rangeRefusal`).
+    // Added before `validated_period`, it keeps the month cap from answering too.
     let span = range_of(&input).map(|(from, to)| i64::from((to - from).get_days()) + 1);
     if daily && validator.passes() && span.is_some_and(|days| days > MAX_DAILY_DAYS) {
         validator.add(
@@ -117,7 +110,7 @@ pub async fn net_worth(Authenticated(user): Authenticated<User>, request: Reques
     })))
 }
 
-/// `NetWorthPointResource`: one period with every account's balance in it.
+/// One period with every account's balance in it.
 fn net_worth_point(point: &Value, ids: &[String]) -> Value {
     let period = if point.get("month").is_some_and(|month| !month.is_null()) {
         &point["month"]
@@ -141,9 +134,6 @@ fn net_worth_point(point: &Value, ids: &[String]) -> Value {
 }
 
 /// Expense spending by category over the range, biggest first, refunds left to the cashflow.
-// @parity route:GET /api/v1/analytics/spending-by-category
-// @parity form-request:App\Http\Requests\Api\V1\SpendingByCategoryRequest
-// @parity api-resource:App\Http\Resources\V1\SpendingByCategoryResource
 pub async fn spending_by_category(
     Authenticated(user): Authenticated<User>,
     request: Request,
@@ -175,10 +165,6 @@ pub async fn spending_by_category(
 }
 
 /// Spending by label over the range, biggest first, each against the period before.
-// @parity route:GET /api/v1/analytics/spending-by-label
-// @parity form-request:App\Http\Requests\Api\V1\AnalyticsRangeRequest
-// @parity api-resource:App\Http\Resources\V1\SpendingByLabelResource
-// @parity api-resource:App\Http\Resources\V1\LabelAmountResource
 pub async fn spending_by_label(
     Authenticated(user): Authenticated<User>,
     request: Request,
@@ -208,8 +194,6 @@ pub async fn spending_by_label(
 }
 
 /// What every live credit card has used of its limit in the statement period running today.
-// @parity route:GET /api/v1/analytics/credit-card-usage
-// @parity api-resource:App\Http\Resources\V1\CreditCardUsageResource
 pub async fn credit_card_usage(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
     let cards = CreditCardStatements::default().live_usage_for(&user).await?;
 
@@ -229,8 +213,6 @@ pub async fn credit_card_usage(Authenticated(user): Authenticated<User>) -> lara
 }
 
 /// This month's saving across the running monthly goals, and how last month went.
-// @parity route:GET /api/v1/analytics/monthly-savings
-// @parity api-resource:App\Http\Resources\V1\MonthlySavingsResource
 pub async fn monthly_savings(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
     let mut data = Map::from_iter([("currency".to_owned(), json!(user.currency_code))]);
     data.extend(current_month_savings(&user).await?);
@@ -238,7 +220,7 @@ pub async fn monthly_savings(Authenticated(user): Authenticated<User>) -> larave
     Ok(Json(json!({ "data": data })))
 }
 
-/// `CurrentMonthSavings::forUser`: `{month, saved, target, days_left, goals, last_month}`.
+/// `{month, saved, target, days_left, goals, last_month}`.
 pub(crate) async fn current_month_savings(user: &User) -> laravel::Result<Map<String, Value>> {
     let today = user.local_today();
     let goals = monthly::running_goals(user).await?;
@@ -286,7 +268,7 @@ fn is_unjudged(status: &Value) -> bool {
     )
 }
 
-/// `AnalyticsRangeRequest::rules`: a `from` and a `to`, written `Y-m-d`, in order.
+/// A `from` and a `to`, written `Y-m-d`, in order.
 pub(crate) fn range_rules<'a>(input: &'a ApiInput) -> Validator<'a> {
     let mut validator = Validator::new(input);
     validator
@@ -337,7 +319,6 @@ fn range_of(input: &ApiInput) -> Option<(Date, Date)> {
     day("from").zip(day("to"))
 }
 
-/// `PeriodComparator::monthsTouched`.
 fn months_touched(from: Date, to: Date) -> i32 {
     (i32::from(to.year()) - i32::from(from.year())) * 12 + i32::from(to.month()) - i32::from(from.month()) + 1
 }
@@ -354,9 +335,7 @@ async fn own_categories(user: &User, sent: Option<&Value>) -> laravel::Result<Ve
         .await
 }
 
-/// `CashflowPeriodResource`: `reserved` and `budgets` only where the summary has them.
-// @parity api-resource:App\Http\Resources\V1\CashflowPeriodResource
-// @parity api-resource:App\Http\Resources\V1\CashflowResource
+/// `reserved` and `budgets` only where the summary has them.
 fn cashflow_period(summary: &Value) -> Value {
     let mut shown = json!({
         "income": summary["income"],
@@ -379,8 +358,6 @@ fn cashflow_period(summary: &Value) -> Value {
     shown
 }
 
-/// `CashflowBudgetResource`.
-// @parity api-resource:App\Http\Resources\V1\CashflowBudgetResource
 fn cashflow_budget(budget: &Value) -> Value {
     json!({
         "budget_id": budget["budget_id"],
@@ -423,8 +400,7 @@ fn node_amount(node: &Node) -> Value {
     )
 }
 
-/// `CategoryAmountResource`: a rolled-up row with its category drawn flat.
-// @parity api-resource:App\Http\Resources\V1\CategoryAmountResource
+/// A rolled-up row with its category drawn flat.
 fn category_amount(id: &Value, category: &Value, amount: &Value, has_children: &Value, is_direct: &Value) -> Value {
     json!({
         "category_id": id,

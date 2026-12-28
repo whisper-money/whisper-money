@@ -1,5 +1,5 @@
-//! `CoinbaseController`: connecting Coinbase with a CDP API key. Like every crypto exchange
-//! (`CryptoPortfolioConnectController`), it is one aggregated portfolio in the user's currency.
+//! Connecting Coinbase with a CDP API key. Like every crypto exchange, it is one aggregated
+//! portfolio in the user's currency.
 
 use serde_json::Value;
 
@@ -10,7 +10,6 @@ use crate::rules::trimmed_object;
 use crate::services::banking::coinbase::CoinbaseClient;
 use laravel::prelude::*;
 
-/// `ConnectCoinbaseRequest::messages()`.
 const MESSAGES: [(&str, &str); 2] = [
     (
         "api_key_name.regex",
@@ -22,10 +21,8 @@ const MESSAGES: [(&str, &str); 2] = [
     ),
 ];
 
-/// Checks the Coinbase key (`ConnectCoinbaseRequest`) lists the accounts, and creates the
-/// connection awaiting mapping with its one portfolio account.
-// @parity route:POST /open-banking/coinbase/connect
-// @parity form-request:App\Http\Requests\OpenBanking\ConnectCoinbaseRequest
+/// Checks the Coinbase key lists the accounts, and creates the connection awaiting mapping with its
+/// one portfolio account.
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input = trimmed_object(request.parse()?);
     let credentials = connect::validated_exchange_credentials_with(BankingProvider::Coinbase, &input, &MESSAGES)?;

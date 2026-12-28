@@ -1,6 +1,5 @@
-//! `App\Http\Controllers\Admin\NewsletterController`: writing newsletters. Only a draft can be
-//! changed or deleted; a scheduled, sending or sent one opens read-only. Sending lives in
-//! [`super::newsletter_delivery`].
+//! Writing newsletters. Only a draft can be changed or deleted; a scheduled, sending or sent one
+//! opens read-only. Sending lives in [`super::newsletter_delivery`].
 
 use std::collections::HashMap;
 
@@ -21,11 +20,9 @@ use crate::models::Newsletter;
 use crate::models::model_date::iso8601;
 use crate::services::newsletters::{self, DraftFields};
 
-/// `SaveNewsletterRequest`: both subjects and bodies, optional preheaders and a configured sender.
-/// A preheader the input leaves out is kept as it was, as `validated()` leaves it out of the
-/// update. The required fields are `Option`s so a form missing one still decodes and the other
-/// fields are checked too: PHP reports every field at once.
-// @parity form-request:App\Http\Requests\SaveNewsletterRequest
+/// Both subjects and bodies, optional preheaders and a configured sender. A preheader the input
+/// leaves out is kept as it was. The required fields are `Option`s so a form missing one still
+/// decodes and the other fields are checked too: every failing field is reported at once.
 #[laravel::input]
 pub struct SaveNewsletter {
     #[validate(required, max_length(255))]
@@ -74,8 +71,6 @@ impl SaveNewsletter {
 }
 
 /// Every newsletter, newest first, with a short count for the sent ones.
-// @parity route:GET /admin/newsletters
-// @parity inertia:admin/newsletters/index
 pub async fn index() -> laravel::Result<Page> {
     let list = Newsletter::query()
         .order_by(Newsletter::created_at.desc())
@@ -104,12 +99,10 @@ pub async fn index() -> laravel::Result<Page> {
     ))
 }
 
-// @parity route:GET /admin/newsletters/create
 pub async fn create() -> laravel::Result<Page> {
     Ok(editor(None))
 }
 
-// @parity route:POST /admin/newsletters
 pub async fn store(Valid(form): Valid<SaveNewsletter>) -> laravel::Result<Redirect> {
     let newsletter = newsletters::save_draft(None, &form.into_fields())
         .await?
@@ -120,8 +113,6 @@ pub async fn store(Valid(form): Valid<SaveNewsletter>) -> laravel::Result<Redire
 
 /// The editor for a draft; the read-only page, with its stats once it is going out, for
 /// everything else.
-// @parity route:GET /admin/newsletters/{newsletter}
-// @parity inertia:admin/newsletters/show
 pub async fn show(newsletter: Newsletter) -> laravel::Result<Page> {
     if newsletter.status.is_editable() {
         return Ok(editor(Some(&newsletter)));
@@ -146,7 +137,6 @@ pub async fn show(newsletter: Newsletter) -> laravel::Result<Page> {
 
 /// Saves only while the newsletter is still a draft, checked in the UPDATE itself so a schedule or
 /// send that lands first is never overwritten.
-// @parity route:PUT /admin/newsletters/{newsletter}
 pub async fn update(newsletter: Newsletter, request: Request) -> laravel::Result<Redirect> {
     let form = request.validate::<SaveNewsletter>().await?;
     let saved = newsletters::save_draft(Some(&newsletter.id.to_string()), &form.into_fields()).await?;
@@ -157,7 +147,6 @@ pub async fn update(newsletter: Newsletter, request: Request) -> laravel::Result
     Ok(back(&request).with("success", translate("Draft saved.")))
 }
 
-// @parity route:DELETE /admin/newsletters/{newsletter}
 pub async fn destroy(newsletter: Newsletter, request: Request) -> laravel::Result<Redirect> {
     let deleted = Newsletter::query()
         .filter(Newsletter::id.eq(newsletter.id) & Newsletter::status.eq(NewsletterStatus::Draft))
@@ -170,7 +159,6 @@ pub async fn destroy(newsletter: Newsletter, request: Request) -> laravel::Resul
     Ok(Redirect::to(laravel::url::to("/admin/newsletters")).with("success", translate("Draft deleted.")))
 }
 
-// @parity inertia:admin/newsletters/edit
 fn editor(newsletter: Option<&Newsletter>) -> Page {
     let senders = NewsletterSenders::keys()
         .into_iter()
@@ -194,8 +182,7 @@ fn editor(newsletter: Option<&Newsletter>) -> Page {
     )
 }
 
-/// The newsletter with every field the editor and the read-only page show
-/// (`AdminNewsletterRow::detail`).
+/// The newsletter with every field the editor and the read-only page show.
 fn detail(newsletter: &Newsletter) -> Value {
     let mut row = essentials(newsletter);
     row["preheader_es"] = json!(newsletter.preheader_es);

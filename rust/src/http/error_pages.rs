@@ -1,5 +1,4 @@
-//! The pages PHP answers an error with: the framework's own look different and add the status to
-//! their title.
+//! The app's own error pages: the framework's look different and add the status to their title.
 
 use laravel::errors::Errors;
 use laravel::prelude::*;
@@ -8,8 +7,7 @@ use laravel::view::{data, view};
 use crate::http::middleware::current_language;
 use crate::locale::Translations;
 
-/// What each of Laravel's error views says (`Illuminate/Foundation/Exceptions/views`). It has none
-/// for the other statuses.
+/// What each error page says. The other statuses have none.
 fn title(status: StatusCode) -> Option<&'static str> {
     Some(match status.as_u16() {
         401 => "Unauthorized",
@@ -24,8 +22,8 @@ fn title(status: StatusCode) -> Option<&'static str> {
     })
 }
 
-/// Draws the framework's HTML error pages as PHP's, but for the debug page of a server error and
-/// the page of a panic, which the framework draws without asking.
+/// Draws the framework's HTML error pages as the app's own, but for the debug page of a server
+/// error and the page of a panic, which the framework draws without asking.
 pub fn register(errors: &mut Errors, debug: bool) {
     errors.respond(move |response, error, request| {
         let status = response.status();

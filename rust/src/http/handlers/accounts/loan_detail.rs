@@ -1,4 +1,4 @@
-//! `LoanDetailController`: editing a loan's terms, or giving them to a loan that had none.
+//! Editing a loan's terms, or giving them to a loan that had none.
 
 use laravel::prelude::*;
 use laravel::validation::ValidRequest;
@@ -10,7 +10,6 @@ use crate::models::{Account, AccountBalance, AccountPolicy, LoanDetail, User};
 /// Updates the loan's terms, or creates them when the loan had none, which takes all of them, and
 /// draws its balance history from its start to its latest balance. Back to where the form was
 /// sent from rather than to the loan's page: a mortgage is edited from its property's page.
-// @parity route:PATCH /accounts/{account}/loan-detail
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     account: Account,

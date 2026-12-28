@@ -1,6 +1,6 @@
-//! `WidgetStateController`: writes one state key of a user widget, from the widget on the dashboard
-//! (`useWidgetState`). The page has already drawn the new value; it only needs to hear when the
-//! write was refused, to take it back.
+//! Writes one state key of a user widget, from the widget on the dashboard (`useWidgetState`). The
+//! page has already drawn the new value; it only needs to hear when the write was refused, to take
+//! it back.
 
 use laravel::prelude::*;
 use serde_json::{Value, json};
@@ -9,9 +9,8 @@ use crate::models::{User, WidgetDefinition, WidgetDefinitionPolicy};
 use crate::rules::{RawInput, trimmed_input};
 use crate::services::widgets::state;
 
-/// `UpdateWidgetStateRequest`: `key` is `required|string|max:64` and `value` `present`. The value
-/// is read as sent, past the middleware that would trim it or turn `""` into null.
-// @parity form-request:App\Http\Requests\Widgets\UpdateWidgetStateRequest
+/// `key` is `required|string|max:64` and `value` `present`. The value is read as sent, past the
+/// middleware that would trim it or turn `""` into null.
 fn validated_write(body: Value, content: Option<&[u8]>) -> laravel::Result<(String, Value)> {
     let raw_value = content
         .and_then(|content| serde_json::from_slice::<Value>(content).ok())
@@ -30,7 +29,6 @@ fn validated_write(body: Value, content: Option<&[u8]>) -> laravel::Result<(Stri
 }
 
 /// Writes the key and answers it as the widget now holds it.
-// @parity route:PATCH /widgets/{widget}/state
 pub async fn update(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let widget: WidgetDefinition = request.model("widget").await?;
     let (key, value) = validated_write(request.parse()?, request.content().map(|content| &content[..]))?;

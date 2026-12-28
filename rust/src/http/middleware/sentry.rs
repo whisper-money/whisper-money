@@ -23,7 +23,7 @@ pub async fn set_sentry_route(request: Request, next: Next) -> Response {
     next.run(request).await
 }
 
-/// Lets Sentry know who the request is from: `App\Http\Middleware\SetSentryUser`.
+/// Lets Sentry know who the request is from.
 #[middleware]
 pub async fn set_sentry_user(request: Request, next: Next) -> laravel::Result<Response> {
     if let Some(user) = current_user(&request).await? {

@@ -1,4 +1,4 @@
-//! `RealEstateDetailController`: editing a property's detail from its page.
+//! Editing a property's detail from its page.
 
 use laravel::prelude::*;
 use laravel::validation::ValidRequest;
@@ -8,7 +8,6 @@ use crate::models::{Account, AccountPolicy, User};
 
 /// Writes what the form sends, a null clearing its field, and goes back to the property's page.
 /// An account without a detail has nothing to edit.
-// @parity route:PATCH /accounts/{account}/real-estate-detail
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     account: Account,

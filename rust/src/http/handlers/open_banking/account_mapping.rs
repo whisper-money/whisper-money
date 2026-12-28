@@ -1,5 +1,5 @@
-//! `AccountMappingController`: choosing what becomes of each account a new connection brought, a
-//! new account, one the user already had, or none.
+//! Choosing what becomes of each account a new connection brought, a new account, one the user
+//! already had, or none.
 
 use laravel::inertia::{self, props};
 use laravel::model::update;
@@ -22,8 +22,6 @@ use crate::support::loose_casts;
 /// The mapping screen for a connection awaiting one. With nothing to map it goes back where the
 /// user came from, and with nothing mappable it closes the connection rather than leave it waiting
 /// for a choice that can't be made. During the onboarding the accounts hub shows the chooser itself.
-// @parity route:GET /open-banking/connections/{connection}/map-accounts
-// @parity inertia:open-banking/map-accounts
 pub async fn show(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let mut connection: BankingConnection = request.model("connection").await?;
     owned(&user, &connection)?;
@@ -78,7 +76,6 @@ enum Choice {
 /// Applies the user's choices, activates the connection and syncs it. Only the first post of a
 /// mapping does: a second one lands in the same place, and one from a page left open while the
 /// connection broke is sent back to reconnect it.
-// @parity route:POST /open-banking/connections/{connection}/map-accounts
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let mut connection: BankingConnection = request.model("connection").await?;
     authorized_request(&user, &connection)?;
@@ -149,7 +146,7 @@ async fn apply(mappings: Vec<Mapping>, user: &User, connection: &BankingConnecti
     Ok(())
 }
 
-/// The pending accounts by their `uid` as PHP's `keyBy('uid')` reads it, a later one winning.
+/// The pending accounts by their `uid`, a later one winning.
 fn pending_by_uid(connection: &BankingConnection) -> Vec<(String, &Value)> {
     connection
         .pending_accounts()
@@ -167,12 +164,10 @@ fn back_to_accounts(user: &User) -> Redirect {
     }))
 }
 
-/// `MapAccountsRequest`: `mappings` `required|array|min:1`, and for each mapping
-/// `bank_account_uid` `required|string`, `action` `required|in:create,link,skip` and
-/// `existing_account_id` `nullable|uuid|required_if:mappings.*.action,link` and one of the user's
-/// accounts, trashed ones included. Laravel checks one field of every mapping before the next
-/// field, which orders the errors.
-// @parity form-request:App\Http\Requests\OpenBanking\MapAccountsRequest
+/// `mappings` `required|array|min:1`, and for each mapping `bank_account_uid` `required|string`,
+/// `action` `required|in:create,link,skip` and `existing_account_id`
+/// `nullable|uuid|required_if:mappings.*.action,link` and one of the user's accounts, trashed ones
+/// included. One field of every mapping is checked before the next field, which orders the errors.
 async fn validated_mappings(user: &User, input: &Map<String, Value>) -> laravel::Result<Vec<Mapping>> {
     const NONE_TO_MAP: &str = "There are no accounts to map.";
 

@@ -20,7 +20,6 @@ use crate::services::stripe_prices;
 const RETURN_SESSION_KEY: &str = "subscription.onboarding_return";
 
 /// `subscriptions.second_offer_coupon.eligible_days`.
-// @parity config:subscriptions.second_offer_coupon.eligible_days
 const SECOND_OFFER_ELIGIBLE_DAYS: i64 = 7;
 
 #[laravel::query]
@@ -32,7 +31,6 @@ pub struct CheckoutQuery {
 }
 
 /// Sends the user to Stripe to buy a plan.
-// @parity route:GET /subscribe/checkout
 pub async fn show(
     Authenticated(mut user): Authenticated<User>,
     session: Session,
@@ -165,8 +163,8 @@ async fn remember_intent(user: &User, session: &Session, source: UpsellSource) -
     Ok(())
 }
 
-/// The coupon of the second offer's own checkout, at the standard price, for a user shown the dialog
-/// this week who never had a subscription: `SecondOfferDiscount::couponFor()`.
+/// The coupon of the second offer's own checkout, at the standard price, for a user shown the
+/// dialog this week who never had a subscription.
 async fn second_offer_coupon(
     user: &User,
     subscriptions: &Subscriptions,
@@ -214,8 +212,6 @@ async fn lead_promotion_code(user: &User, plan: &str) -> laravel::Result<Option<
 
 /// Stripe's landing page, which waits for the subscription to exist here before moving on: a user who
 /// paid mid-onboarding would otherwise meet the gate they just paid to get past.
-// @parity route:GET /subscribe/success
-// @parity inertia:subscription/success
 pub async fn success(Authenticated(user): Authenticated<User>, session: Session) -> Page {
     inertia::render(
         "subscription/success",
@@ -224,7 +220,6 @@ pub async fn success(Authenticated(user): Authenticated<User>, session: Session)
 }
 
 /// Where a user who backs out of the checkout goes: the onboarding step they left, or the paywall.
-// @parity route:GET /subscribe/cancel
 pub async fn cancel(Authenticated(user): Authenticated<User>, session: Session) -> Redirect {
     Redirect::to(pull_onboarding_return(&user, &session).unwrap_or_else(|| laravel::url::to("/subscribe")))
 }

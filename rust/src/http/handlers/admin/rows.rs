@@ -1,5 +1,4 @@
-//! The rows the admin pages list: `App\Support\Admin\AdminUserRow` and
-//! `AdminIntegrationRequestRow`.
+//! The rows the admin pages list.
 
 use laravel::db::{self, Builder, FromRow, col};
 use laravel::str::Uuid;
@@ -39,7 +38,7 @@ pub struct IntegrationRequestRow {
     created_at: Option<Timestamp>,
 }
 
-/// `toIso8601String()`, as the rows write their dates, not the model's `.000000Z`.
+/// The rows write their dates in ISO 8601 with an offset, not with the model's `.000000Z`.
 #[allow(clippy::ref_option, reason = "serde's `with` passes the field by reference")]
 fn iso8601_or_null<S: Serializer>(timestamp: &Option<Timestamp>, serializer: S) -> Result<S::Ok, S::Error> {
     timestamp.map(iso8601).serialize(serializer)
@@ -47,7 +46,7 @@ fn iso8601_or_null<S: Serializer>(timestamp: &Option<Timestamp>, serializer: S) 
 
 /// Requests with their counts, most voted first and the newest first among equals. A table query
 /// with subqueries rather than the model's `user` relation, which leaves deleted users out: an
-/// author who deleted their account still signs their requests here, as `withTrashed()` does.
+/// author who deleted their account still signs their requests here.
 pub fn integration_request_rows() -> Builder {
     db::table("integration_requests")
         .select((

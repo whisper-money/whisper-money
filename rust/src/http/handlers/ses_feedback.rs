@@ -1,4 +1,4 @@
-//! `App\Http\Controllers\SesFeedbackController`: SES bounce and complaint feedback, delivered by SNS.
+//! SES bounce and complaint feedback, delivered by SNS.
 //!
 //! Two things authorise a call: the signature in the URL (SNS posts to the exact URL the topic was
 //! subscribed with) and the topic ARN in the body, which has to be ours. Everything else gets a
@@ -16,7 +16,6 @@ use crate::config::services::Services;
 use crate::enums::SuppressionReason;
 use crate::models::{SuppressedEmailAddress, newsletter_recipient};
 
-// @parity route:POST /api/ses/feedback
 pub async fn store(request: Request) -> laravel::Result<Response> {
     // SNS posts `text/plain`, so the body is read as JSON whatever its content type.
     let payload: Value = request
@@ -117,7 +116,6 @@ async fn suppress_all(recipients: &Value, reason: SuppressionReason) -> laravel:
 }
 
 /// Print the signed URL to subscribe to the SES bounce and complaint SNS topic.
-// @parity command:ses:feedback-url
 #[command("ses:feedback-url")]
 pub async fn feedback_url(console: &mut Console) -> laravel::Result<()> {
     console.line(laravel::url::signed_route(store, ())?);

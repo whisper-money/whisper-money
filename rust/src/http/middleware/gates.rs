@@ -1,6 +1,5 @@
 //! The gates in front of the app's own pages: the onboarding (`onboarded`), the paywall
-//! (`subscribed`), the admin panel (`admin`) and the flags behind which some pages wait
-//! (`EnsureFeaturesAreActive`).
+//! (`subscribed`), the admin panel (`admin`) and the flags behind which some pages wait.
 
 use laravel::http::header::{CONTENT_SECURITY_POLICY, HeaderValue, X_FRAME_OPTIONS};
 use laravel::http::{Next, middleware};
@@ -14,13 +13,10 @@ use crate::features;
 use crate::http::current_user;
 use crate::models::{IntegrationRequest, Subscription};
 
-/// Sends a user who hasn't finished the onboarding to it, and one who has away from it:
-/// `EnsureOnboardingComplete`. The open-banking routes stay open during the onboarding, so a bank
-/// can be connected from it.
+/// Sends a user who hasn't finished the onboarding to it, and one who has away from it. The
+/// open-banking routes stay open during the onboarding, so a bank can be connected from it.
 ///
-/// PHP tells the routes apart by name (`onboarding`, `onboarding.*`, `open-banking.*`); every one
-/// of those lives under the matching path, which is what is read here.
-// @parity middleware:alias:onboarded
+/// The routes that stay open are told apart by their path.
 #[middleware]
 pub async fn ensure_onboarding_complete(request: Request, next: Next) -> laravel::Result<Response> {
     let Some(user) = current_user(&request).await? else {
@@ -32,8 +28,8 @@ pub async fn ensure_onboarding_complete(request: Request, next: Next) -> laravel
 
     if user.is_onboarded() {
         // The emailed import link is asked for from the dashboard too, by a user whose only
-        // movements are the onboarding estimates. PHP excludes the `onboarding.import-link.store`
-        // route by name; its `show` sits outside this group, so keep it out of `app()` when ported.
+        // movements are the onboarding estimates. The link itself (`/onboarding/import-link/*`) has
+        // to stay outside this group, or an onboarded user would be sent away from it.
         if is_onboarding_route && path != "/onboarding/import-link" {
             return Ok(Redirect::to(laravel::url::to("/dashboard")).into_response());
         }
@@ -48,10 +44,9 @@ pub async fn ensure_onboarding_complete(request: Request, next: Next) -> laravel
     Ok(Redirect::to(laravel::url::to("/onboarding")).into_response())
 }
 
-/// Keeps the paid pages behind the paywall: `EnsureUserIsSubscribed`. A plan lets the user
-/// through, a paused one never does, and without one the free plan does once the user has seen
-/// the paywall (or has nothing to pay for yet) and holds nothing the plan gates.
-// @parity middleware:alias:subscribed
+/// Keeps the paid pages behind the paywall. A plan lets the user through, a paused one never does,
+/// and without one the free plan does once the user has seen the paywall (or has nothing to pay for
+/// yet) and holds nothing the plan gates.
 #[middleware]
 pub async fn ensure_user_is_subscribed(request: Request, next: Next) -> laravel::Result<Response> {
     if !Subscriptions::current().await?.enabled {
@@ -62,7 +57,7 @@ pub async fn ensure_user_is_subscribed(request: Request, next: Next) -> laravel:
         return Ok(to_paywall());
     };
 
-    // `hasProPlan()` and `hasPausedSubscription()`, reading the subscription once.
+    // The paid plan and a paused subscription, reading the subscription once.
     let subscription = user.default_subscription().await?.filter(Subscription::is_valid);
     if subscription
         .as_ref()
@@ -84,13 +79,12 @@ pub async fn ensure_user_is_subscribed(request: Request, next: Next) -> laravel:
     Ok(next.run(request).await)
 }
 
-/// Lets only the `ADMIN_EMAIL` accounts into the admin panel: `EnsureUserIsAdmin`. Anyone else
-/// gets a 404 rather than a 403, so `/admin` does not advertise itself.
+/// Lets only the `ADMIN_EMAIL` accounts into the admin panel. Anyone else gets a 404 rather than a
+/// 403, so `/admin` does not advertise itself.
 ///
 /// Every admin page's navigation shows how many integration requests wait for review. It is
 /// shared here, behind the check, so no other request counts them; lazily, so a partial reload
 /// that doesn't ask for it skips the count too.
-// @parity middleware:alias:admin
 #[middleware]
 pub async fn ensure_user_is_admin(request: Request, next: Next) -> laravel::Result<Response> {
     let accounts = Accounts::current().await?;
@@ -119,9 +113,8 @@ pub(crate) fn to_paywall() -> Response {
 }
 
 /// Forbids every origin from framing the response, so a page whose buttons grant access or that
-/// shows a secret can't be overlaid and clicked through from another site: `DenyFraming`. The
-/// framework's `SecurityHeaders` keeps the `X-Frame-Options` set here.
-// @parity middleware:alias:deny-framing
+/// shows a secret can't be overlaid and clicked through from another site. The framework's
+/// `SecurityHeaders` keeps the `X-Frame-Options` set here.
 #[middleware]
 pub async fn deny_framing(request: Request, next: Next) -> Response {
     let mut response = next.run(request).await;
@@ -135,9 +128,8 @@ pub async fn deny_framing(request: Request, next: Next) -> Response {
     response
 }
 
-/// `EnsureOpenBankingConfigured` (`open-banking`): the routes only Enable Banking can serve are a
-/// 404 on an install without its credentials, since there the endpoint genuinely does not exist.
-// @parity middleware:alias:open-banking
+/// The routes only Enable Banking can serve are a 404 on an install without its credentials, since
+/// there the endpoint genuinely does not exist.
 #[middleware]
 pub async fn ensure_open_banking_configured(request: Request, next: Next) -> laravel::Result<Response> {
     if !crate::config::services::Services::current().await?.open_banking_enabled {
@@ -147,8 +139,7 @@ pub async fn ensure_open_banking_configured(request: Request, next: Next) -> lar
     Ok(next.run(request).await)
 }
 
-/// `EnsureFeaturesAreActive::using(Forecast::class)`: a 404 without the flag, as the app's
-/// `whenInactive` answers.
+/// The forecast's routes are a 404 without the flag.
 #[middleware]
 pub async fn ensure_forecast_is_active(request: Request, next: Next) -> laravel::Result<Response> {
     match current_user(&request).await? {

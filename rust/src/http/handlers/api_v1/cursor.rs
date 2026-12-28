@@ -1,5 +1,4 @@
-//! `App\Http\ApiV1\CursorPaginator` and `Listing`: Stripe-style cursor pagination shared by every
-//! `/api/v1` list endpoint.
+//! Stripe-style cursor pagination shared by every `/api/v1` list endpoint.
 //!
 //! Query parameters: `limit` (1–100, default 25) and either `starting_after` or `ending_before`,
 //! the id of an object from a previous page. The page answers `{"data": [...], "has_more": bool}`,
@@ -40,7 +39,7 @@ impl Direction {
 /// An order of a list, ending on the primary key.
 pub type Order = &'static [(&'static str, Direction)];
 
-/// `Listing::NewestFirst`: the order of most lists.
+/// The order of most lists.
 pub const NEWEST_FIRST: Order = &[("created_at", Direction::Desc), ("id", Direction::Desc)];
 
 /// One page of `query` (already scoped to what the caller may see), in `order`, each row shown
@@ -137,7 +136,7 @@ struct Params {
 }
 
 impl Params {
-    /// The query string alone, validated as `CursorPaginator::paginate` validates it.
+    /// The query string alone, validated.
     fn read(request: &Request) -> laravel::Result<Self> {
         let query = ApiInput::query(request);
         let prohibits = |value: &Value| {

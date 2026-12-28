@@ -9,7 +9,6 @@ use crate::actions::subscriptions;
 use crate::http::handlers::translate;
 use crate::models::User;
 
-// @parity route:POST /settings/billing/cancel-unpaid
 pub async fn destroy(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     if let Some(mut subscription) = user.unpaid_subscription().await?
         && let Err(error) = subscriptions::cancel_now(&user, &mut subscription).await

@@ -7,7 +7,6 @@ use laravel::prelude::*;
 use crate::services::oauth::grants;
 use crate::services::oauth::parameters::Parameters;
 
-// @parity route:POST /oauth/token
 pub async fn store(mut request: Request) -> laravel::Result<Response> {
     let parameters = Parameters::of_body(&mut request).await?;
     let authorization = request.header("authorization");

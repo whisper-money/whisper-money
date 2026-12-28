@@ -1,5 +1,4 @@
-//! Signing in and out: Fortify's `AuthenticatedSessionController`, with the PHP app's
-//! `authenticateUsing` callback and `LoginResponse`.
+//! Signing in and out.
 
 use laravel::auth::Auth;
 use laravel::hash::{self, Password};
@@ -20,7 +19,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::services::oauth::transient_token;
 use crate::support::timebox;
 
-/// Fortify's `LoginRequest`. Fortify lowercases the email before it looks the user up.
+/// The sign-in form. The email is lowercased before the user is looked up.
 #[laravel::input]
 #[validate(anyone)]
 pub struct Credentials {
@@ -33,8 +32,6 @@ pub struct Credentials {
     remember: bool,
 }
 
-// @parity route:GET /login
-// @parity inertia:auth/login
 pub async fn create(session: Session) -> laravel::Result<Page> {
     Ok(inertia::render(
         "auth/login",
@@ -46,12 +43,10 @@ pub async fn create(session: Session) -> laravel::Result<Page> {
     ))
 }
 
-/// Signs the user in, or, when they confirmed two-factor authentication, keeps who they are in
-/// the session (`login.id`, `login.remember`) and sends them to the challenge, as Fortify's
-/// `RedirectIfTwoFactorAuthenticatable` does.
+/// Signs the user in, or, when they confirmed two-factor authentication, keeps who they are in the
+/// session (`login.id`, `login.remember`) and sends them to the challenge.
 ///
-/// Fortify's `Failed` event isn't dispatched, as nothing in the PHP app listens for it.
-// @parity route:POST /login
+/// A failed attempt dispatches no event, as nothing listens for one.
 pub async fn store(auth: Auth<User>, session: Session, input: ValidRequest<Credentials>) -> laravel::Result<Response> {
     let (credentials, request) = input.into_parts();
     let Some(user) = timebox::call(authenticate(&credentials), Option::is_some).await? else {
@@ -83,7 +78,6 @@ pub async fn store(auth: Auth<User>, session: Session, input: ValidRequest<Crede
 
 /// Signs the user out: the session is invalidated, its CSRF token regenerated and the user's
 /// remember token cycled.
-// @parity route:POST /logout
 pub async fn destroy(auth: Auth<User>, request: Request) -> laravel::Result<Response> {
     auth.logout().await?;
 
@@ -96,8 +90,8 @@ pub async fn destroy(auth: Auth<User>, request: Request) -> laravel::Result<Resp
     Ok(transient_token::forget(&request, response))
 }
 
-/// The PHP app's `Fortify::authenticateUsing`: the user with that email and password, unless they
-/// are deleted, or are the demo account while the demo is off.
+/// The user with that email and password, unless they are deleted, or are the demo account while
+/// the demo is off.
 async fn authenticate(credentials: &Credentials) -> laravel::Result<Option<User>> {
     let accounts = Accounts::current().await?;
     let user = User::query()

@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\Admin\IntegrationRequestController`: every integration request, and the
-//! web form of `integration-requests:review` that moves one to a new status.
+//! Every integration request, and the web form of `integration-requests:review` that moves one to a
+//! new status.
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -12,10 +12,9 @@ use crate::http::redirects::back;
 use crate::locale::translate;
 use crate::models::IntegrationRequest;
 
-/// `UpdateIntegrationRequestStatusRequest`: a status the enum has, and a comment the status may
-/// require. The route is already behind the admin gate. The fields are read untyped so a value of
-/// the wrong type fails its rule with a 422, as in PHP, rather than failing to decode.
-// @parity form-request:App\Http\Requests\UpdateIntegrationRequestStatusRequest
+/// A status the enum has, and a comment the status may require. The route is already behind the
+/// admin gate. The fields are read untyped so a value of the wrong type fails its rule with a 422
+/// rather than failing to decode.
 #[laravel::input]
 pub struct UpdateStatus {
     status: Option<Value>,
@@ -23,7 +22,7 @@ pub struct UpdateStatus {
 }
 
 impl UpdateStatus {
-    /// `$request->enum('status', …)`: the status the input names, if it names one.
+    /// The status the input names, if it names one.
     fn status(&self) -> Option<IntegrationRequestStatus> {
         self.status
             .as_ref()
@@ -57,8 +56,6 @@ impl ValidatesRequest for UpdateStatus {
 }
 
 /// Every request, whatever its status, most voted first.
-// @parity route:GET /admin/integration-requests
-// @parity inertia:admin/integration-requests
 pub async fn index() -> laravel::Result<Page> {
     let rows = integration_request_rows().get::<IntegrationRequestRow>().await?;
 
@@ -68,7 +65,6 @@ pub async fn index() -> laravel::Result<Page> {
     ))
 }
 
-// @parity route:PATCH /admin/integration-requests/{integrationRequest}
 pub async fn update(mut integration_request: IntegrationRequest, request: Request) -> laravel::Result<Redirect> {
     let form = request.validate::<UpdateStatus>().await?;
     let status = form

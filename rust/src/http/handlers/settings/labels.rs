@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\Settings\LabelController`: the labels settings page, and the label
-//! picker's "create" option, which posts here as JSON.
+//! The labels settings page, and the label picker's "create" option, which posts here as JSON.
 
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
@@ -16,11 +15,9 @@ use crate::http::redirects::back;
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Label, LabelPolicy, User};
 
-/// The keys of a label PHP has just created, which holds only what it wrote.
+/// The keys the answer holds for a label just created: only what was written.
 const CREATED_LABEL_KEYS: [&str; 6] = ["name", "color", "user_id", "id", "updated_at", "created_at"];
 
-/// `StoreLabelRequest`.
-// @parity form-request:App\Http\Requests\Settings\StoreLabelRequest
 #[laravel::input]
 pub struct StoreLabel {
     #[validate(required, max_length(255))]
@@ -49,8 +46,7 @@ impl ValidatesRequest for StoreLabel {
     }
 }
 
-/// `UpdateLabelRequest`: either field may be left out.
-// @parity form-request:App\Http\Requests\Settings\UpdateLabelRequest
+/// Either field may be left out.
 #[laravel::input]
 pub struct UpdateLabel {
     #[validate(required, max_length(255))]
@@ -80,8 +76,7 @@ impl ValidatesRequest for UpdateLabel {
     }
 }
 
-/// `ArchiveLabelRequest`: only the label's owner may archive it.
-// @parity form-request:App\Http\Requests\Settings\ArchiveLabelRequest
+/// Only the label's owner may archive it.
 #[laravel::input]
 pub struct ArchiveLabel {
     #[validate(required)]
@@ -101,8 +96,6 @@ impl ValidatesRequest for ArchiveLabel {
 
 /// The labels the user manages here, archived ones last, each group by name. Savings goal
 /// labels are managed through their goal.
-// @parity route:GET /settings/labels
-// @parity inertia:settings/labels
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let labels = Label::query()
         .filter(Label::user_id.eq(user.id) & Label::user_managed() & Label::not_deleted())
@@ -114,7 +107,6 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(inertia::render("settings/labels", props! { "labels" => labels }))
 }
 
-// @parity route:POST /settings/labels
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     input: ValidRequest<StoreLabel>,
@@ -135,7 +127,6 @@ pub async fn store(
     Ok(to_index().into_response())
 }
 
-// @parity route:PATCH /settings/labels/{label}
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut label: Label,
@@ -155,10 +146,9 @@ pub async fn update(
     Ok(to_index())
 }
 
-/// Archives or unarchives the label (`SetLabelArchived`): an archived label stays on what
-/// carries it but can't be assigned anew. Archiving it again keeps the first date. A savings
-/// goal's label is archived with its goal.
-// @parity route:PATCH /settings/labels/{label}/archived
+/// Archives or unarchives the label: an archived label stays on what carries it but can't be
+/// assigned anew. Archiving it again keeps the first date. A savings goal's label is archived with
+/// its goal.
 pub async fn update_archived(mut label: Label, input: ValidRequest<ArchiveLabel>) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
     if label.source == LabelSource::SavingsGoal {
@@ -179,7 +169,6 @@ pub async fn update_archived(mut label: Label, input: ValidRequest<ArchiveLabel>
     Ok(back(&request))
 }
 
-// @parity route:DELETE /settings/labels/{label}
 pub async fn destroy(Authenticated(user): Authenticated<User>, mut label: Label) -> laravel::Result<Redirect> {
     user.authorize(LabelPolicy::delete, &label).await?;
 
@@ -204,8 +193,8 @@ fn created_label(label: &Label) -> laravel::Result<Value> {
     Ok(attributes)
 }
 
-/// `App\Rules\AvailableLabelName`: no other live label of the user has the name. A clash with
-/// an archived label says so, since unarchiving it is most likely what the user wants.
+/// No other live label of the user has the name. A clash with an archived label says so, since
+/// unarchiving it is most likely what the user wants.
 struct AvailableLabelName {
     user_id: Uuid,
     ignore: Option<Uuid>,

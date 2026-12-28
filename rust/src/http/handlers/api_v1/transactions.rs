@@ -1,7 +1,5 @@
-//! `Api\V1\TransactionController` with `TransactionResource`, its form requests and
-//! `App\Services\Transactions\TransactionSearch`: the caller's own transactions in a space. A
-//! split original is soft-deleted, so only its parts are listed or found. Their labels are
-//! [`super::transaction_labels`].
+//! The caller's own transactions in a space. A split original is soft-deleted, so only its parts
+//! are listed or found. Their labels are [`super::transaction_labels`].
 
 use laravel::db::{self, Condition, FromRow};
 use laravel::prelude::*;
@@ -30,8 +28,6 @@ const LATEST_FIRST: Order = &[("transaction_date", Direction::Desc), ("id", Dire
 pub(crate) const SPLIT_PART_UNDELETABLE: &str = "This transaction is one part of a split, so deleting it on its own would leave the rest no longer adding up. Merge the split back first.";
 
 /// The caller's transactions in the space matching the filters, the most recent day first.
-// @parity route:GET /api/v1/transactions
-// @parity form-request:App\Http\Requests\Api\V1\SearchTransactionsRequest
 pub async fn index(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let input = ApiInput::query(&request);
     let space = space_for_lookups(&LOOKUPS, &mut user, &input).await?;
@@ -71,8 +67,6 @@ pub async fn index(Authenticated(mut user): Authenticated<User>, request: Reques
 
 /// Records a transaction by hand in one of the caller's accounts of the space, applying it to the
 /// account's balance when asked.
-// @parity route:POST /api/v1/transactions
-// @parity form-request:App\Http\Requests\Api\V1\StoreTransactionRequest
 pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
     let space = space_for_lookups(&LOOKUPS, &mut user, &input).await?;
@@ -151,7 +145,7 @@ pub(crate) async fn record(
     let sent_date = input.get("transaction_date").map(cast_to_string).unwrap_or_default();
     let (held, stored_date) = created_day(&sent_date)?;
     let update_balance = balance_asked(input);
-    // A day past what MySQL holds can't move a balance: PHP's adjuster fails on it.
+    // A day past what MySQL holds can't move a balance, so the write fails.
     let transaction_date = match held.date() {
         Some(day) => day,
         None if update_balance => laravel::abort!(500),
@@ -178,7 +172,6 @@ pub(crate) async fn record(
     })
 }
 
-// @parity route:GET /api/v1/transactions/{transaction}
 pub async fn show(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -192,8 +185,6 @@ pub async fn show(
 
 /// Edits a transaction. A bank's or an import's keeps the fields that came from there, all but its
 /// day, and a part of a split all of them: the original holds those.
-// @parity route:PATCH /api/v1/transactions/{transaction}
-// @parity form-request:App\Http\Requests\Api\V1\UpdateTransactionRequest
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -253,8 +244,6 @@ pub(crate) fn changes(input: &ApiInput) -> laravel::Result<TransactionChanges> {
 }
 
 /// Deletes any transaction but one part of a split, a bank's or an import's included.
-// @parity route:DELETE /api/v1/transactions/{transaction}
-// @parity form-request:App\Http\Requests\Api\V1\DeleteTransactionRequest
 pub async fn destroy(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -282,30 +271,29 @@ pub async fn destroy(
     ))
 }
 
-/// One label a transaction carries, as `TransactionResource` shows it.
+/// One label a transaction carries, as the API shows it.
 #[derive(FromRow)]
 pub(crate) struct CarriedLabel {
     id: Uuid,
     name: String,
     pivot_transaction_id: Uuid,
-    #[expect(dead_code, reason = "selected so the query, and its plan, is PHP's")]
+    #[expect(dead_code, reason = "selected so MySQL keeps the plan that orders the labels")]
     pivot_label_id: Uuid,
 }
 
-/// Which columns of a label PHP reads, which decides the plan MySQL picks and so the order the
+/// Which columns of a label are read, which decides the plan MySQL picks and so the order the
 /// labels come back in.
 #[derive(Clone, Copy)]
 pub(crate) enum LabelColumns {
     /// The eager load of `labels:id,name`, for a list or a single transaction.
     Shown,
-    /// `$transaction->load('labels')`, every column, as a split loads each part's labels.
+    /// Every column, as a split loads each part's labels.
     Every,
 }
 
-/// The live labels of these transactions, read with the very query PHP runs for them, the
-/// pivot's timestamps included (`withTimestamps`). PHP shows them in the order the database hands
-/// them back, which follows the plan MySQL picks for that query: the same columns keep the same
-/// plan, so don't trim them or add an order.
+/// The live labels of these transactions, the pivot's timestamps read too. They show in the order
+/// the database hands them back, which follows the plan MySQL picks for this query: the same
+/// columns keep the same plan, so don't trim them or add an order.
 ///
 /// # Errors
 ///
@@ -348,8 +336,7 @@ pub(crate) fn labels_of(transaction: &Transaction, carried: &[CarriedLabel]) -> 
         .collect()
 }
 
-/// `TransactionResource`, with the labels [`carried_labels`] read.
-// @parity api-resource:App\Http\Resources\V1\TransactionResource
+/// A transaction as the API shows it, with the labels [`carried_labels`] read.
 fn resource(transaction: &Transaction, carried: &[CarriedLabel]) -> Value {
     let account = transaction
         .account
@@ -377,7 +364,7 @@ fn resource(transaction: &Transaction, carried: &[CarriedLabel]) -> Value {
     })
 }
 
-/// The relations [`resource`] reads besides the labels (`TransactionResource::Relations`).
+/// The relations [`resource`] reads besides the labels.
 pub(crate) fn with_resource_relations(query: laravel::db::Builder<Transaction>) -> laravel::db::Builder<Transaction> {
     query.with((Transaction::account, Transaction::category))
 }
@@ -392,8 +379,8 @@ pub(super) async fn shown_all(ids: &[Uuid]) -> laravel::Result<Vec<Value>> {
     Ok(rows_in_order(&rows, ids).map(|row| resource(row, &carried)).collect())
 }
 
-/// The parts of a split as PHP answers them: each part's labels loaded on their own
-/// (`$created->load('labels')`), every column of the label read.
+/// The parts of a split as the API answers them: each part's labels loaded on their own, every
+/// column of the label read.
 pub(super) async fn shown_parts(ids: &[Uuid]) -> laravel::Result<Vec<Value>> {
     let rows = with_resource_relations(Transaction::query().filter(Transaction::id.is_in(ids.to_vec())))
         .get()
@@ -426,12 +413,12 @@ pub(crate) fn date_rules() -> [Rule<'static>; 3] {
     ]
 }
 
-/// `TransactionSearch::query`'s filters, already validated.
+/// The filters of a search, already validated.
 pub(crate) fn search(input: &ApiInput) -> Condition {
     let text = |field: &str| input.get(field).map(cast_to_string).filter(|text| !text.is_empty());
-    // `Transaction::dateBound`: the day `Carbon::parse` reads, compared by MySQL as a string. One
-    // MySQL doesn't read as a date (a year past 9999) matches no row: MySQL warns and the
-    // comparison is false, as it is the first time a prepared statement runs with it (`None`).
+    // The day read in the bound, compared by MySQL as a string. One MySQL doesn't read as a date (a
+    // year past 9999) matches no row: MySQL warns and the comparison is false, as it is the first
+    // time a prepared statement runs with it (`None`).
     let bound = |field: &str| {
         text(field).filter(|sent| !sent.trim().is_empty()).map(|sent| {
             let day = date_parsing::carbon_parse(&sent, laravel::now().timestamp())
@@ -478,15 +465,15 @@ fn no_row() -> Condition {
     db::col("transactions.id").is_null()
 }
 
-/// The fields a search narrows by row, looked up in the space as `ChecksIdsInSpace` does.
+/// The fields a search narrows by row, looked up in the space.
 const LOOKUPS: [(&str, Owned); 3] = [
     ("account_id", Owned::Accounts),
     ("category_id", Owned::Categories),
     ("label_ids", Owned::Labels),
 ];
 
-/// The rules `ValidatesTransactionWrites::transactionFields` gives every field but `account_id`,
-/// of a create (`required` ones) or an edit (`sometimes`).
+/// The rules of every field but `account_id`, of a create (`required` ones) or an edit
+/// (`sometimes`).
 fn field_rules<'a>(
     validator: &mut Validator<'a>,
     codes: &[&str],
@@ -542,8 +529,8 @@ const CORE_FIELDS: [&str; 7] = [
     "debtor_name",
 ];
 
-/// `TransactionWriteRules::lockedCoreFields`: the core fields sent that this transaction can't
-/// change. A part of a split takes none, a bank's or an import's only its day and description.
+/// The core fields sent that this transaction can't change. A part of a split takes none, a bank's
+/// or an import's only its day and description.
 pub(crate) fn locked_core_fields(transaction: &Transaction, input: &ApiInput) -> Vec<&'static str> {
     let sent = CORE_FIELDS.into_iter().filter(|field| input.has(field));
     if transaction.is_split_part() {
@@ -558,8 +545,7 @@ pub(crate) fn locked_core_fields(transaction: &Transaction, input: &ApiInput) ->
     Vec::new()
 }
 
-/// `TransactionWriteRules::lockedCoreFieldError`: why `locked` can't change. `labels_hint` ends the
-/// message, naming where the labels are changed.
+/// Why `locked` can't change. `labels_hint` ends the message, naming where the labels are changed.
 pub(crate) fn locked_core_field_error(transaction: &Transaction, locked: &[&str], labels_hint: &str) -> Option<String> {
     if locked.is_empty() {
         return None;
@@ -577,17 +563,16 @@ pub(crate) fn locked_core_field_error(transaction: &Transaction, locked: &[&str]
     })
 }
 
-/// The moment a new transaction holds and the day its row gets, for a validated
-/// `transaction_date`. `TransactionWriter::create` hands the date sent to the model as it is:
-/// MySQL reads it into the row, while the model reads it as Eloquent's date cast does (a number
-/// is a Unix timestamp), and answers with that. A date MySQL refuses fails the insert.
+/// The moment a new transaction holds and the day its row gets, for a validated `transaction_date`.
+/// MySQL reads the date sent into the row, while the answer holds the moment read here (a number is
+/// a Unix timestamp). A date MySQL refuses fails the insert.
 pub(crate) fn created_day(sent: &str) -> laravel::Result<(date_parsing::Moment, Date)> {
     let held = date_parsing::eloquent_date(sent, laravel::now().timestamp()).or_abort(500)?;
 
     Ok((held, mysql_date::stored(sent).or_abort(500)?))
 }
 
-/// The day an edit writes for a validated `transaction_date`: `Carbon::parse` of it, stored as
+/// The day an edit writes for a validated `transaction_date`: the moment it names, stored as
 /// `Y-m-d H:i:s` where it was read.
 fn edited_day(value: &Value) -> laravel::Result<EditedDay> {
     let moment = date_parsing::carbon_parse(&cast_to_string(value), laravel::now().timestamp()).or_abort(500)?;
@@ -607,7 +592,6 @@ fn optional_text(input: &ApiInput, field: &str) -> Sometimes<Option<String>> {
     }
 }
 
-/// `$request->boolean('update_balance')`.
 pub(crate) fn balance_asked(input: &ApiInput) -> bool {
     input.get("update_balance").is_some_and(boolean_input)
 }

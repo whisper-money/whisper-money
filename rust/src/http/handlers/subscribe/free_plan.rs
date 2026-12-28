@@ -19,8 +19,6 @@ use crate::models::{BankingConnection, FreePlanSurveyResponse, Transaction, User
 
 /// What the free plan takes from this user: their banks by name, their movements by count. Someone
 /// with nothing to give up isn't asked to confirm it.
-// @parity route:GET /subscribe/free-plan
-// @parity inertia:subscription/free-plan
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     if user.has_pro_plan().await? || !user.can_escape_to_free_plan().await? {
         return Ok(to_paywall());
@@ -59,8 +57,6 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<R
 /// straight back to it.
 ///
 /// Only for someone the paywall is holding, and once the delay after onboarding is up.
-// @parity route:POST /subscribe/free-plan
-// @parity form-request:App\Http\Requests\ChooseFreePlanRequest
 pub async fn store(Authenticated(mut user): Authenticated<User>) -> laravel::Result<Response> {
     let may_choose = Subscriptions::current().await?.enabled
         && !user.has_pro_plan().await?
@@ -83,8 +79,7 @@ pub async fn store(Authenticated(mut user): Authenticated<User>) -> laravel::Res
 
 const MAX_DETAILS_LENGTH: usize = 1000;
 
-/// `StoreFreePlanSurveyResponseRequest`: only for someone the paywall can be holding.
-// @parity form-request:App\Http\Requests\StoreFreePlanSurveyResponseRequest
+/// Only for someone the paywall can be holding.
 #[laravel::input]
 pub struct FreePlanSurvey {
     reason: Option<Value>,
@@ -113,7 +108,6 @@ impl ValidatesRequest for FreePlanSurvey {
 /// Stores why the user stays on the free plan, with the gate read off the user rather than the page.
 /// The free text only belongs to "Other reason": anything left in it otherwise is stale. No
 /// redirect: the page that asked decides where the user goes next.
-// @parity route:POST /subscribe/free-plan/survey
 pub async fn survey(
     Authenticated(user): Authenticated<User>,
     input: ValidRequest<FreePlanSurvey>,

@@ -1,5 +1,5 @@
-//! `ConnectionController`'s `index`, `sync`, `updateCredentials` and `destroy`: the connections
-//! page in Settings, a sync on demand, new credentials for an API-key connection and disconnecting.
+//! The connections page in Settings, a sync on demand, new credentials for an API-key connection
+//! and disconnecting.
 
 use std::collections::HashMap;
 
@@ -31,21 +31,19 @@ use crate::services::banking::kraken::KrakenClient;
 use crate::services::banking::wise::WiseClient;
 use crate::support::loose_casts;
 
-/// How often the scheduler runs `banking:sync` (`everySixHours()`), in hours.
+/// How often the scheduler runs `banking:sync`, in hours.
 pub const SCHEDULED_SYNC_EVERY_HOURS: i64 = 6;
 
 /// The user's connections, newest first, each with what the page needs to tell its state: its
 /// accounts, whether it waits for a mapping, whether it can be synced now, whether its bank is in
 /// beta, and when the scheduler will next try it.
-// @parity route:GET /settings/connections
-// @parity inertia:settings/connections
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let connections = BankingConnection::query()
         .filter(BankingConnection::user_id.eq(user.id) & BankingConnection::not_deleted())
         .order_by(BankingConnection::created_at.desc())
         .get()
         .await?;
-    // The wall clock, as PHP's scheduler reads it (`CronExpression` with `'now'`), not the app's.
+    // The wall clock, which the scheduler runs on, not the app's.
     #[expect(clippy::disallowed_methods, reason = "the scheduler runs on the wall clock")]
     let next_scheduled_sync = next_scheduled_sync_at(Timestamp::now());
 
@@ -60,13 +58,13 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     ))
 }
 
-/// A connection as the page lists it: the model with `accounts_count` and the flags PHP sets on it.
+/// A connection as the page lists it: the model with `accounts_count` and the page's flags.
 async fn listed_connection(connection: &BankingConnection, next_scheduled_sync: Timestamp) -> laravel::Result<Value> {
     let accounts_count = Account::query()
         .filter(Account::banking_connection_id.eq(connection.id) & Account::not_deleted())
         .count()
         .await?;
-    // Carbon's `max()` with no backoff compares against now, which the next run is always past.
+    // A backoff that ends before the next scheduled run waits for that run.
     let next_attempt = connection
         .rate_limited_until
         .map_or(next_scheduled_sync, |until| until.max(next_scheduled_sync));
@@ -104,7 +102,6 @@ pub fn next_scheduled_sync_at(now: Timestamp) -> Timestamp {
 /// Syncs a connection now, unless the bank told us to back off or the connection isn't one that
 /// syncs. An errored connection is retried whatever its backoff: the scheduler gave up on it, so
 /// this is its only way back.
-// @parity route:POST /settings/connections/{connection}/sync
 pub async fn sync(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let mut connection: BankingConnection = request.model("connection").await?;
     owned(&user, &connection)?;
@@ -136,12 +133,9 @@ pub async fn sync(Authenticated(user): Authenticated<User>, request: Request) ->
         .into_response())
 }
 
-/// Replaces an API-key connection's credentials once the provider accepts them
-/// (`UpdateConnectionCredentialsRequest` checks them first: the owner only, the provider's rules),
-/// clears its failures and syncs it. New credentials may belong to another account at the
-/// provider, so its ledger is walked again from the start.
-// @parity route:PATCH /settings/connections/{connection}/credentials
-// @parity form-request:App\Http\Requests\OpenBanking\UpdateConnectionCredentialsRequest
+/// Replaces an API-key connection's credentials once the provider accepts them (they are checked
+/// first: the owner only, the provider's rules), clears its failures and syncs it. New credentials
+/// may belong to another account at the provider, so its ledger is walked again from the start.
 pub async fn update_credentials(
     Authenticated(user): Authenticated<User>,
     request: Request,
@@ -232,7 +226,7 @@ async fn provider_accepts(
     };
 
     Ok(checked.map_err(|error| {
-        // An `InvalidArgumentException`'s message is the user's to read.
+        // The message names the missing permission, for the user to read.
         if let BankingError::MissingPermission(message) = error {
             return message;
         }
@@ -246,13 +240,11 @@ async fn provider_accepts(
     }))
 }
 
-/// `DestroyConnectionRequest`: `delete_accounts` `required|boolean`, and `confirmation`
+/// `delete_accounts` `required|boolean`, and `confirmation`
 /// `required_if:delete_accounts,true|nullable|string|in:delete all`.
 ///
-/// `delete_accounts` being boolean, Laravel reads the `true` of `required_if` as a boolean and
-/// compares loosely: any truthy value asks for the confirmation, a `"yes"` the boolean rule refuses
-/// included.
-// @parity form-request:App\Http\Requests\OpenBanking\DestroyConnectionRequest
+/// `delete_accounts` being boolean, the `true` of `required_if` is compared loosely: any truthy
+/// value asks for the confirmation, a `"yes"` the boolean rule refuses included.
 fn validated_destroy(input: &Map<String, Value>) -> laravel::Result<bool> {
     let mut checks = RawInput::default();
     let delete_accounts = input.get("delete_accounts");
@@ -283,11 +275,11 @@ fn validated_destroy(input: &Map<String, Value>) -> laravel::Result<bool> {
     }
     checks.validated(valid_flag)?;
 
-    // `$request->boolean()`, which reads more than the rule accepts: `"true"`, `"on"`, `"yes"`.
+    // This reads more than the rule accepts: `"true"`, `"on"`, `"yes"`.
     Ok(delete_accounts.is_some_and(crate::http::handlers::boolean_input))
 }
 
-/// A value as Laravel's messages write it: `true` and `false` for a boolean.
+/// A value as the messages write it: `true` and `false` for a boolean.
 fn displayable(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
@@ -296,7 +288,6 @@ fn displayable(value: &Value) -> String {
 }
 
 /// Disconnects the connection, keeping its accounts as manual ones or deleting them.
-// @parity route:DELETE /settings/connections/{connection}
 pub async fn destroy(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let mut connection: BankingConnection = request.model("connection").await?;
     authorized_request(&user, &connection)?;

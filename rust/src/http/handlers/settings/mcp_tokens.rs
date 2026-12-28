@@ -1,6 +1,6 @@
-//! `App\Http\Controllers\Settings\McpTokenController`: Settings → AI Connector, the user's MCP
-//! tokens (`mcp:*` abilities, and the `*` wildcard, which also authenticates at `/mcp`) and the
-//! OAuth apps connected to the MCP server. API tokens are never managed from here.
+//! Settings → AI Connector, the user's MCP tokens (`mcp:*` abilities, and the `*` wildcard, which
+//! also authenticates at `/mcp`) and the OAuth apps connected to the MCP server. API tokens are
+//! never managed from here.
 
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
@@ -21,9 +21,8 @@ const SCREEN: Screen = Screen {
     path: "/settings/mcp",
 };
 
-/// `StoreMcpTokenRequest`: a name, the access (`read` or `read_write`) and the current password.
-/// Any plan may create one: each tool checks the plan when it runs.
-// @parity form-request:App\Http\Requests\Settings\StoreMcpTokenRequest
+/// A name, the access (`read` or `read_write`) and the current password. Any plan may create one:
+/// each tool checks the plan when it runs.
 #[laravel::input]
 pub struct StoreMcpToken {
     #[validate(required, max_length(255))]
@@ -48,8 +47,6 @@ impl ValidatesRequest for StoreMcpToken {
 /// The tokens, the connected OAuth apps, the connection details and the one-time plaintext when a
 /// token was just created or rotated. Hidden from the demo account only: the press account is
 /// meant to hand out MCP tokens.
-// @parity route:GET /settings/mcp
-// @parity inertia:settings/mcp
 pub async fn index(Authenticated(user): Authenticated<User>, session: Session) -> laravel::Result<Page> {
     if user.is_restricted_demo_account(&Accounts::current().await?) {
         laravel::abort!(404);
@@ -76,7 +73,6 @@ pub async fn index(Authenticated(user): Authenticated<User>, session: Session) -
 
 /// Creates a token, which never expires, and flashes its plaintext once. A `read` token can only
 /// analyse data; a `read_write` one also carries `mcp:write`, unlocking the write tools.
-// @parity route:POST /settings/mcp/tokens
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     session: Session,
@@ -90,7 +86,6 @@ pub async fn store(
     Ok(SCREEN.to_index())
 }
 
-// @parity route:DELETE /settings/mcp/tokens/{token}
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     token: PersonalAccessToken,
@@ -100,7 +95,6 @@ pub async fn destroy(
 
 /// Rotates a token: a fresh secret with the same name and abilities, and so the `wm_mcp_` prefix,
 /// so a leaked token can be replaced without reconfiguring intent.
-// @parity route:POST /settings/mcp/tokens/{token}/rotate
 pub async fn rotate(
     Authenticated(user): Authenticated<User>,
     token: PersonalAccessToken,
@@ -115,7 +109,6 @@ pub async fn rotate(
     Ok(SCREEN.to_index())
 }
 
-// @parity route:DELETE /settings/mcp/apps/{client}
 pub async fn destroy_app(
     Authenticated(user): Authenticated<User>,
     Params(client): Params<String>,

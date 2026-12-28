@@ -1,4 +1,4 @@
-//! `routes/api-v1.php`: the public API, mounted at `/api/v1` under the stateless `api-v1` group.
+//! The public API, mounted at `/api/v1` under the stateless `api-v1` group.
 
 use laravel::http::{Method, MiddlewareGroup};
 use laravel::prelude::*;
@@ -13,7 +13,7 @@ use crate::http::middleware::{
     record_api_request, reject_malformed_api_ids, throttle_api_requests_by_ip, throttle_api_v1, throttle_by_ip,
 };
 
-/// The route names PHP gives the endpoints, which the usage metric records: `(method, uri, name)`.
+/// The route names, which the usage metric records: `(method, uri, name)`.
 const ENDPOINTS: &[(&str, &str, &str)] = &[
     ("GET", "/api/v1/spaces", "api.v1.spaces.index"),
     ("GET", "/api/v1/accounts", "api.v1.accounts.index"),
@@ -139,8 +139,7 @@ const ENDPOINTS: &[(&str, &str, &str)] = &[
     ("GET", "/api/v1/_test/boom", "api.v1._test.boom"),
 ];
 
-/// The `api-v1` middleware group, in PHP's order.
-// @parity middleware:group:api-v1
+/// The `api-v1` middleware group, in the order it runs.
 pub fn group() -> MiddlewareGroup {
     MiddlewareGroup::new()
         .with(reject_malformed_api_ids)
@@ -229,7 +228,7 @@ pub fn routes(route: &mut Router) {
     });
 }
 
-/// The name PHP gives the route, or its URI as PHP falls back to it. A `HEAD` is the `GET` route's.
+/// The route's name, or its URI when it has none. A `HEAD` is the `GET` route's.
 #[must_use]
 pub fn endpoint(method: &Method, uri: &str) -> String {
     let method = if *method == Method::HEAD { &Method::GET } else { method };

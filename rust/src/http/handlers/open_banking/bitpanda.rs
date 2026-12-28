@@ -1,5 +1,5 @@
-//! `BitpandaController`: connecting Bitpanda with an API key. Like every crypto exchange
-//! (`CryptoPortfolioConnectController`), it is one aggregated portfolio in the user's currency.
+//! Connecting Bitpanda with an API key. Like every crypto exchange, it is one aggregated portfolio
+//! in the user's currency.
 
 use super::connect::{self, Provider};
 use crate::enums::BankingProvider;
@@ -8,10 +8,8 @@ use crate::rules::trimmed_object;
 use crate::services::banking::bitpanda::BitpandaClient;
 use laravel::prelude::*;
 
-/// Validates a Bitpanda API key (`ConnectBitpandaRequest`) against its crypto wallets, and creates
-/// the connection awaiting mapping with its one portfolio account.
-// @parity route:POST /open-banking/bitpanda/connect
-// @parity form-request:App\Http\Requests\OpenBanking\ConnectBitpandaRequest
+/// Validates a Bitpanda API key against its crypto wallets, and creates the connection awaiting
+/// mapping with its one portfolio account.
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input = trimmed_object(request.parse()?);
     let credentials = connect::validated_exchange_credentials(BankingProvider::Bitpanda, &input)?;

@@ -1,5 +1,4 @@
-//! `Api\V1\BudgetController` with `BudgetResource`, `BudgetPeriodResource` and its form requests:
-//! the caller's own budgets, across the whole account rather than a space, written through
+//! The caller's own budgets, across the whole account rather than a space, written through
 //! [`budgets`].
 
 use std::collections::HashMap;
@@ -28,8 +27,8 @@ pub(crate) const PERIOD_TYPES: [&str; 5] = ["monthly", "weekly", "biweekly", "ye
 pub(crate) const ROLLOVER_TYPES: [&str; 2] = ["carry_over", "reset"];
 const EXPENSE_TYPES: [&str; 2] = ["fixed", "variable"];
 
-/// What a budget is built on (`UpdateBudgetRequest::FixedFields`): its periods are calculated over
-/// its history, so these stay as created.
+/// What a budget is built on: its periods are calculated over its history, so these stay as
+/// created.
 const FIXED_FIELDS: [&str; 6] = [
     "period_type",
     "period_start_day",
@@ -40,7 +39,6 @@ const FIXED_FIELDS: [&str; 6] = [
 ];
 
 /// The caller's running budgets, newest first, each with the period in progress.
-// @parity route:GET /api/v1/budgets
 pub async fn index(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let query = Budget::query().filter(Budget::user_id.eq(user.id) & Budget::active());
     let (rows, has_more) = cursor::page(&request, "budgets", query, NEWEST_FIRST).await?;
@@ -49,7 +47,6 @@ pub async fn index(Authenticated(user): Authenticated<User>, request: Request) -
 }
 
 /// One of the caller's budgets, archived ones included.
-// @parity route:GET /api/v1/budgets/{budget}
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     Params(id): Params<String>,
@@ -61,8 +58,6 @@ pub async fn show(
 
 /// Creates a budget with the period in progress and the one before it, backfilled in the
 /// background.
-// @parity route:POST /api/v1/budgets
-// @parity form-request:App\Http\Requests\Api\V1\StoreBudgetRequest
 pub async fn store(Authenticated(user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
     let categories = Owned::Categories
@@ -116,7 +111,7 @@ fn period_type(input: &ApiInput) -> Option<BudgetPeriodType> {
         .and_then(|value| enum_from(&cast_to_string(value)))
 }
 
-/// `BudgetService::createRules`, but `is_catch_all`'s, which each caller has in its own place.
+/// The rules of a new budget but `is_catch_all`'s, which each caller has in its own place.
 pub(crate) fn create_rules(validator: &mut Validator<'_>, input: &ApiInput) {
     // The day's range depends on the period type, and is left unchecked for one that isn't.
     let mut start_day = vec![Rule::Sometimes, Rule::Nullable, Rule::Integer];
@@ -133,22 +128,21 @@ pub(crate) fn create_rules(validator: &mut Validator<'_>, input: &ApiInput) {
         .field("period_start_day", &start_day);
 }
 
-/// `BudgetService::updateRules`.
 pub(crate) fn update_rules(validator: &mut Validator<'_>) {
     validator
         .field("name", &[Rule::Sometimes, Rule::String, Rule::Max(255)])
         .field("allocated_amount", &allocated_amount_rules(Rule::Sometimes));
 }
 
-/// `StoreBudgetRequest`'s rules, with the ids found among the caller's categories and labels and
-/// the `after` hook's refusals.
+/// The rules of a new budget, with the ids found among the caller's categories and labels and the
+/// refusals added after the rules.
 fn validate_new(
     input: &ApiInput,
     categories: &[String],
     labels: &[String],
     refusals: IndexMap<String, String>,
 ) -> laravel::Result<()> {
-    // The request's own messages for `exists` (`messages()`).
+    // The request's own messages for `exists`.
     let category_is_owned = found_among(categories, || {
         "The :attribute is not one of your categories. A budget can only track your own categories.".to_owned()
     });
@@ -163,7 +157,7 @@ fn validate_new(
         .field("is_catch_all", &[Rule::Sometimes, Rule::Boolean])
         .field("category_ids", &[Rule::Sometimes, Rule::Array, Rule::Max(100)])
         .field("label_ids", &[Rule::Sometimes, Rule::Array, Rule::Max(100)])
-        // Laravel validates the items a wildcard reaches after every plain field.
+        // The items a wildcard reaches are validated after every plain field.
         .items(
             "category_ids",
             &[
@@ -188,8 +182,6 @@ fn validate_new(
 
 /// Changes the name, the limit or the expense type. A new limit applies to the period in progress
 /// and every later one. What the budget is built on can't change, nor can an archived budget.
-// @parity route:PATCH /api/v1/budgets/{budget}
-// @parity form-request:App\Http\Requests\Api\V1\UpdateBudgetRequest
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     Params(id): Params<String>,
@@ -234,8 +226,6 @@ pub async fn update(
 }
 
 /// Deletes the budget with its periods, archived ones included; the transactions it tracked stay.
-// @parity route:DELETE /api/v1/budgets/{budget}
-// @parity form-request:App\Http\Requests\Api\V1\DeleteBudgetRequest
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     Params(id): Params<String>,
@@ -250,8 +240,7 @@ pub async fn destroy(
     Ok(Json(json!({ "id": budget.id, "deleted": true })))
 }
 
-/// `Budget::ownedByOrFail`: the caller's own budget with this id, archived or not. Any other is a
-/// `404`.
+/// The caller's own budget with this id, archived or not. Any other is a `404`.
 async fn owned(user: &User, id: &str) -> laravel::Result<Budget> {
     let Some(id) = laravel_uuid(id) else {
         laravel::abort!(404);
@@ -280,8 +269,8 @@ fn allocated_amount_rules(presence: Rule<'static>) -> [Rule<'static>; 4] {
     [presence, Rule::Integer, Rule::Min(0), Rule::Max(MAX_ALLOCATED_AMOUNT)]
 }
 
-/// `BudgetService::trackingRefusals`: a new budget needs something to watch, and only one running
-/// catch-all is allowed. The field refused and why, or `None`.
+/// A new budget needs something to watch, and only one running catch-all is allowed. The field
+/// refused and why, or `None`.
 ///
 /// # Errors
 ///
@@ -333,8 +322,8 @@ async fn tracking_refusals(
     Ok(refusals)
 }
 
-/// Whether PHP's `(array)` of the field holds anything: a missing field or `null` is empty, a
-/// list or an object by its items, and any other value is one item.
+/// Whether the field holds anything: a missing field or `null` is empty, a list or an object by its
+/// items, and any other value is one item.
 fn has_items(value: Option<&Value>) -> bool {
     match value {
         None | Some(Value::Null) => false,
@@ -351,7 +340,7 @@ pub(crate) enum Tracked {
     Labels,
 }
 
-/// These budgets as `BudgetResource` shows them, in their order.
+/// These budgets as the API shows them, in their order.
 async fn shown(user: &User, budgets: &[Budget]) -> laravel::Result<Vec<Value>> {
     let ids: Vec<Uuid> = budgets.iter().map(|budget| budget.id).collect();
     let categories = tracked(&ids, Tracked::Categories).await?;
@@ -364,7 +353,6 @@ async fn shown(user: &User, budgets: &[Budget]) -> laravel::Result<Vec<Value>> {
         .collect())
 }
 
-// @parity api-resource:App\Http\Resources\V1\BudgetResource
 fn resource(
     budget: &Budget,
     user: &User,
@@ -398,8 +386,8 @@ pub(crate) fn tracked_by(budget: &Budget, rows: &[TrackedRow]) -> Vec<Value> {
         .collect()
 }
 
-/// A category or label a budget tracks, as the eager load of `categories:id,name` reads it. The
-/// query also selects the pivot's other key, unread, so it is PHP's to the column.
+/// A category or label a budget tracks. The query also selects the pivot's other key, unread, to
+/// keep its plan: see [`tracked`].
 #[derive(FromRow)]
 pub(crate) struct TrackedRow {
     id: Uuid,
@@ -407,10 +395,9 @@ pub(crate) struct TrackedRow {
     pivot_budget_id: Uuid,
 }
 
-/// The live categories or labels these budgets track, read with the very query PHP's eager load
-/// of `categories:id,name` (or `labels:id,name`) runs. PHP shows them in the order the database
-/// hands them back, which follows the plan MySQL picks for that query: the same columns keep the
-/// same plan, so don't trim them or add an order.
+/// The live categories or labels these budgets track. They show in the order the database hands
+/// them back, which follows the plan MySQL picks for this query: the same columns keep the same
+/// plan, so don't trim them or add an order.
 pub(crate) async fn tracked(budget_ids: &[Uuid], kind: Tracked) -> laravel::Result<Vec<TrackedRow>> {
     if budget_ids.is_empty() {
         return Ok(Vec::new());
@@ -453,8 +440,8 @@ pub(crate) async fn tracked(budget_ids: &[Uuid], kind: Tracked) -> laravel::Resu
     }
 }
 
-/// Each budget's period in progress (`currentPeriods`: the periods covering the owner's today,
-/// latest start first), as `BudgetPeriodResource` shows it.
+/// Each budget's period in progress (of the periods covering the owner's today, the one that starts
+/// last), as the API shows it.
 pub(crate) async fn current_periods(user: &User, budget_ids: &[Uuid]) -> laravel::Result<HashMap<Uuid, Value>> {
     if budget_ids.is_empty() {
         return Ok(HashMap::new());
@@ -484,7 +471,6 @@ pub(crate) async fn current_periods(user: &User, budget_ids: &[Uuid]) -> laravel
     Ok(current)
 }
 
-// @parity api-resource:App\Http\Resources\V1\BudgetPeriodResource
 fn period_resource(period: &BudgetPeriod, spent: i64) -> Value {
     json!({
         "id": period.id,

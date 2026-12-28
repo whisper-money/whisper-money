@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\Settings\AutomationRuleApplicationController`: the preview of what a rule
-//! matches among the transactions already recorded, and applying it to them.
+//! The preview of what a rule matches among the transactions already recorded, and applying it to
+//! them.
 
 use std::collections::HashSet;
 
@@ -18,7 +18,8 @@ use crate::services::transaction_filters::{Checker, Source};
 const PER_PAGE_DEFAULT: i64 = 50;
 const PER_PAGE_MAX: i64 = 100;
 
-/// The preview's query string, read as PHP's `boolean()` and `integer()` do.
+/// The preview's query string, read untyped: [`boolean`] and [`integer`] make something of any
+/// value.
 #[laravel::query]
 struct MatchesQuery {
     only_uncategorized: Option<Value>,
@@ -27,7 +28,6 @@ struct MatchesQuery {
 }
 
 /// A page of the transactions the rule matches, newest first, with how many there are in all.
-// @parity route:GET /settings/automation-rules/{automationRule}/matches
 pub async fn matches(
     Authenticated(user): Authenticated<User>,
     rule: AutomationRule,
@@ -100,8 +100,7 @@ async fn other_category_count(rule: &crate::services::automation_rules::Rule) ->
     Ok(count)
 }
 
-/// What `ApplyAutomationRuleRequest` accepted.
-// @parity form-request:App\Http\Requests\Settings\ApplyAutomationRuleRequest
+/// What a request to apply a rule accepted.
 fn apply_input(input: &Map<String, Value>) -> Result<(bool, HashSet<Uuid>), InvalidInput> {
     let mut errors = InvalidInput::new();
     let mut check = Checker::new(&mut errors, Source::Json);
@@ -154,7 +153,6 @@ fn apply_input(input: &Map<String, Value>) -> Result<(bool, HashSet<Uuid>), Inva
 /// Applies the rule to every transaction it matches but the ones unticked in the preview
 /// (`excluded_ids`): inline up to [`SYNC_THRESHOLD`] matches, otherwise on the queue, answering
 /// with the job to poll.
-// @parity route:POST /settings/automation-rules/{automationRule}/apply
 pub async fn apply(
     Authenticated(user): Authenticated<User>,
     rule: AutomationRule,
@@ -196,12 +194,11 @@ pub async fn apply(
 }
 
 /// The progress of a queued apply.
-// @parity route:GET /settings/automation-rules/apply/status/{jobId}
 pub async fn status(Authenticated(user): Authenticated<User>, Params(job_id): Params<String>) -> Response {
     progress_response(Progress::get(&ApplySingleAutomationRuleJob::cache_key(user.id, &job_id)).await)
 }
 
-/// `$request->boolean()`: `1`, `true`, `on` and `yes` are true, anything else sent false.
+/// `1`, `true`, `on` and `yes` are true, anything else sent false.
 fn boolean(value: Option<&Value>, default: bool) -> bool {
     match value {
         None => default,
@@ -212,7 +209,7 @@ fn boolean(value: Option<&Value>, default: bool) -> bool {
     }
 }
 
-/// `$request->integer()`: `intval()` of the value, its leading digits.
+/// A value as an integer: its leading digits.
 fn integer(value: Option<&Value>, default: i64) -> i64 {
     let Some(value) = value else {
         return default;

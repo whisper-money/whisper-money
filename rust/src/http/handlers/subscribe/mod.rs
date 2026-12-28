@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\SubscriptionController`, the pages under `/subscribe`: the paywall, the way
-//! to Stripe's checkout and back, and the way down to the free plan.
+//! The pages under `/subscribe`: the paywall, the way to Stripe's checkout and back, and the way
+//! down to the free plan.
 
 pub mod checkout;
 pub mod free_plan;
@@ -21,9 +21,6 @@ pub struct PaywallQuery {
 }
 
 /// The paywall, or the paused screen: a paused plan is resumed, never sold again.
-// @parity route:GET /subscribe
-// @parity inertia:subscription/paywall
-// @parity inertia:subscription/paused
 pub async fn index(
     Authenticated(mut user): Authenticated<User>,
     session: Session,
@@ -71,8 +68,8 @@ async fn is_former_subscriber_with_banks(user: &User) -> laravel::Result<bool> {
     Ok(user.is_onboarded() && user.has_bank_connected().await? && user.has_canceled_subscription().await?)
 }
 
-/// What the user already has here: `UserSetupStats`, which leaves the onboarding estimates out, plus
-/// what Standard would take off their hands and when a former plan ended.
+/// What the user already has here, the onboarding estimates left out, plus what Standard would take
+/// off their hands and when a former plan ended.
 async fn stats(user: &User) -> laravel::Result<Value> {
     let kept_by_hand = Account::archived_at.is_null() & Account::banking_connection_id.is_null();
     let ended_at = user

@@ -11,7 +11,6 @@ use crate::pricing;
 use crate::services::stripe_payment::billing_payment_url;
 use crate::services::{stripe_prices, subscribed_plan};
 
-// @parity route:POST /settings/billing/swap-to-standard
 pub async fn store(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     let upgrade = match user.default_subscription().await? {
         Some(subscription) => subscribed_plan::standard_upgrade(&user, &subscription)
@@ -25,7 +24,7 @@ pub async fn store(Authenticated(user): Authenticated<User>) -> laravel::Result<
 
     let price_id = stripe_prices::price_id_or_fail(pricing::lookup_key(plan, pricing::DEFAULT_TIER)).await?;
     if let Some(payment) = subscriptions::swap_and_invoice(&mut subscription, &price_id).await? {
-        // The card needs confirming (3D Secure), on Cashier's page, which comes back here.
+        // The card needs confirming (3D Secure), on the payment page, which comes back here.
         return Ok(Redirect::to(billing_payment_url(&payment)).into_response());
     }
 

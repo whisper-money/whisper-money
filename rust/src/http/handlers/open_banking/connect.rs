@@ -1,6 +1,6 @@
-//! `OpenBankingConnectController`: connecting an API-key provider. The credentials are checked
-//! against the provider, and the connection waits for its accounts to be mapped; during the
-//! onboarding they are created and synced straight away.
+//! Connecting an API-key provider. The credentials are checked against the provider, and the
+//! connection waits for its accounts to be mapped; during the onboarding they are created and
+//! synced straight away.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -28,8 +28,8 @@ static COINBASE_KEY_NAME: LazyLock<Regex> = LazyLock::new(|| {
     .expect("a valid pattern")
 });
 
-/// A provider's credential inputs checked against `BankingProvider::credentialRules()`
-/// (`required|string` and the field's own rule) with Laravel's default messages, keyed by input.
+/// A provider's credential inputs checked against its rules (`required|string` and the field's own)
+/// with the default messages, keyed by input.
 ///
 /// # Errors
 ///
@@ -58,7 +58,7 @@ pub fn validated_exchange_credentials(
     validated_exchange_credentials_with(provider, input, &[])
 }
 
-/// [`validated_exchange_credentials`] with the request's own `messages()`, keyed `field.rule`
+/// [`validated_exchange_credentials`] with the request's own messages, keyed `field.rule`
 /// (`regex`, `min`).
 ///
 /// # Errors
@@ -111,7 +111,7 @@ fn check_credentials(
             checks.reject(field.input, &format!("The {attribute} field is required."));
             continue;
         };
-        // Laravel checks every rule after `required`: a value that isn't text can still be short.
+        // Every rule after `required` is checked: a value that isn't text can still be short.
         let text = value.as_str();
         if text.is_none() {
             checks.reject(field.input, &format!("The {attribute} field must be a string."));
@@ -143,7 +143,7 @@ fn check_credentials(
 }
 
 /// The size `min` compares for a field without a numeric rule: a list's items, anything else's
-/// characters as PHP writes it.
+/// characters once written as text.
 pub fn laravel_size(value: &Value) -> usize {
     match value {
         Value::Array(items) => items.len(),
@@ -161,15 +161,15 @@ fn matches_coinbase_key_name(value: &Value) -> bool {
     }
 }
 
-/// How one provider connects, as each `OpenBankingConnectController` subclass declares it.
+/// How one provider connects.
 pub struct Provider<'a> {
     pub provider: BankingProvider,
     /// The bank's and the connection's name.
     pub name: &'static str,
     pub logo: Option<&'static str>,
     pub country: &'a str,
-    /// What the user reads when the credentials check failed, unless the failure names a
-    /// permission the key lacks (`credentialErrorMessage()`).
+    /// What the user reads when the credentials check failed, unless the failure names a permission
+    /// the key lacks.
     pub credential_error: fn(&BankingError) -> &'static str,
 }
 
@@ -180,7 +180,7 @@ pub struct Provider<'a> {
 ///
 /// # Errors
 ///
-/// Building the pending accounts failing as PHP does (a warning turned error), or the database.
+/// Fails when the pending accounts can't be built from the answer, or the database fails.
 pub async fn connect<T>(
     user: &User,
     provider: &Provider<'_>,
@@ -226,7 +226,7 @@ pub async fn connect<T>(
         status: BankingConnectionStatus::Pending,
     })
     .await?;
-    // Built once the connection exists, as PHP does: a payload it can't read leaves it pending.
+    // Built once the connection exists: a payload it can't read leaves it pending.
     let pending = pending_accounts(&data)?;
     connection
         .update()
@@ -258,8 +258,7 @@ async fn response(user: &User, connection: &mut BankingConnection) -> laravel::R
     .into_response())
 }
 
-/// `CryptoPortfolioConnectController::buildPendingAccounts()`: the exchange's whole portfolio as
-/// one account in the user's currency.
+/// The exchange's whole portfolio as one account in the user's currency.
 pub fn crypto_portfolio(user: &User, provider: BankingProvider) -> Vec<Value> {
     let provider = serde_json::to_value(provider)
         .ok()

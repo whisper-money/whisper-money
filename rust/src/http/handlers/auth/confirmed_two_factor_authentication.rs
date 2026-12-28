@@ -1,5 +1,4 @@
-//! Confirming two-factor with a code from the authenticator app: Fortify's
-//! `ConfirmedTwoFactorAuthenticationController`.
+//! Confirming two-factor with a code from the authenticator app.
 
 use laravel::http::Redirect;
 use laravel::prelude::*;
@@ -17,14 +16,13 @@ pub struct Confirmation {
 }
 
 /// Turns two-factor on when the code is right. A wrong one is an error of the
-/// `confirmTwoFactorAuthentication` form, as Fortify names its error bag.
-// @parity route:POST /user/confirmed-two-factor-authentication
+/// `confirmTwoFactorAuthentication` form.
 pub async fn store(
     Authenticated(mut user): Authenticated<User>,
     input: ValidRequest<Confirmation>,
 ) -> laravel::Result<Response> {
     let (confirmation, request) = input.into_parts();
-    // PHP reads the input untyped and casts it, so a code sent as a JSON number counts too.
+    // The input is read untyped, so a code sent as a JSON number counts too.
     let code = match confirmation.code {
         Some(Value::String(code)) => Some(code),
         Some(Value::Number(code)) => Some(code.to_string()),

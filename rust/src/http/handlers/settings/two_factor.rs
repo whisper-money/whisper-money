@@ -1,5 +1,4 @@
-//! The two-factor settings page: the PHP app's `Settings\TwoFactorAuthenticationController` with
-//! its `TwoFactorAuthenticationRequest`, behind `auth` and `password.confirm`.
+//! The two-factor settings page, behind `auth` and `password.confirm`.
 
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
@@ -16,12 +15,9 @@ const EMPTY_AT: &str = "two_factor_empty_at";
 /// secret forgets it.
 pub const CONFIRMING_AT: &str = "two_factor_confirming_at";
 
-/// The `fortify.features` entry of two-factor authentication.
+/// The entry of `fortify.features` that turns two-factor authentication on.
 const TWO_FACTOR_FEATURE: &str = "two-factor-authentication";
 
-// @parity route:GET /settings/two-factor
-// @parity inertia:settings/two-factor
-// @parity form-request:App\Http\Requests\Settings\TwoFactorAuthenticationRequest
 pub async fn show(Authenticated(mut user): Authenticated<User>, session: Session) -> laravel::Result<Response> {
     let features: Vec<String> = parity::config("fortify.features", || vec![TWO_FACTOR_FEATURE.to_owned()]).await?;
     if !features.iter().any(|feature| feature == TWO_FACTOR_FEATURE) {
@@ -40,10 +36,9 @@ pub async fn show(Authenticated(mut user): Authenticated<User>, session: Session
     .into_response())
 }
 
-/// Turns off a secret the user never confirmed once they leave the page and come back, as Fortify's
-/// `InteractsWithTwoFactorState::ensureStateIsValid()` does: the first visit after enabling stamps
-/// `two_factor_confirming_at`, and any later one without a failed code to retry (old `code` input)
-/// disables it.
+/// Turns off a secret the user never confirmed once they leave the page and come back: the first
+/// visit after enabling stamps `two_factor_confirming_at`, and any later one without a failed code
+/// to retry (old `code` input) disables it.
 async fn ensure_state_is_valid(user: &mut User, session: &Session) -> laravel::Result<()> {
     let now = laravel::now().timestamp().as_second();
 

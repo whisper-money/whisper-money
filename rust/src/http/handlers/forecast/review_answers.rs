@@ -1,7 +1,7 @@
-//! `App\Http\Controllers\Forecast\ForecastReviewController`: the forecast's review, once the user
-//! has seen how each category is estimated: they add the yearly suggestions they want, dismiss the
-//! rest and type in their other yearly or one-off payments. Users without Pro answer it too; what
-//! they see of the result is the forecast page's business.
+//! The forecast's review, once the user has seen how each category is estimated: they add the
+//! yearly suggestions they want, dismiss the rest and type in their other yearly or one-off
+//! payments. Users without Pro answer it too; what they see of the result is the forecast page's
+//! business.
 
 use std::collections::HashMap;
 
@@ -21,10 +21,9 @@ const MAX_ANNUAL: usize = 200;
 const MAX_DISMISSED: usize = 400;
 const MAX_MANUAL: usize = 50;
 
-/// `StoreForecastReviewRequest`: the keys of the yearly suggestions added, those of the ones left
-/// out, and the yearly or one-off payments typed in, with a signed amount in the account's minor
-/// units. Accounts must be ones the forecast includes, so another user's ids are refused.
-// @parity form-request:App\Http\Requests\Forecast\StoreForecastReviewRequest
+/// The keys of the yearly suggestions added, those of the ones left out, and the yearly or one-off
+/// payments typed in, with a signed amount in the account's minor units. Accounts must be ones the
+/// forecast includes, so another user's ids are refused.
 async fn validated(user: &User, space_id: Uuid, body: &Value) -> laravel::Result<Answers> {
     let included = scope::included_accounts(user.id, space_id).await?;
     let mut input = RawInput::default();
@@ -153,7 +152,7 @@ fn payment(input: &mut RawInput, item: &Value, index: usize, included: &[String]
 }
 
 /// The keys of each list in a form body as they were sent (`annual[10]` before `annual[2]`): the
-/// parsed body keeps them sorted, and a PHP array keeps the order it was written in.
+/// parsed body keeps them sorted, and the answers go in the order they were written in.
 fn sent_order(request: &Request) -> HashMap<String, Vec<String>> {
     let mut order: HashMap<String, Vec<String>> = HashMap::new();
     for (name, _) in form_urlencoded::parse(request.content().map_or(&[][..], |bytes| &bytes[..])) {
@@ -172,8 +171,8 @@ fn sent_order(request: &Request) -> HashMap<String, Vec<String>> {
     order
 }
 
-/// A form body writes a list as `annual[0]=x`, which parses as an object (a PHP array is both),
-/// and can't carry an empty one: `['annual' => []]` arrives with no field at all.
+/// A form body writes a list as `annual[0]=x`, which parses as an object, and can't carry an empty
+/// one: an empty `annual` arrives with no field at all.
 fn as_lists(request: &Request, mut body: Value) -> Value {
     let sent_as_form = !request.header("content-type").is_some_and(|kind| kind.contains("json"));
     let order = if sent_as_form {
@@ -207,7 +206,6 @@ fn as_lists(request: &Request, mut body: Value) -> Value {
 }
 
 /// Stores the answers of the review.
-// @parity route:POST /forecast/review
 pub async fn store(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let space_id = user.active_space().await?.id;
     let answers = validated(&user, space_id, &as_lists(&request, scope::body(&request)?)).await?;

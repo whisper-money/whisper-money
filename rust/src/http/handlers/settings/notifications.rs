@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\Settings\NotificationPreferenceController`: the notifications page, the
-//! account-wide switches, and the per-budget and per-goal ones.
+//! The notifications page, the account-wide switches, and the per-budget and per-goal ones.
 
 use std::collections::BTreeMap;
 
@@ -33,7 +32,6 @@ const PREFERENCES: [&str; 10] = [
 /// The keys only users with the `Forecast` flag see and may change.
 const FORECAST_PREFERENCES: [&str; 1] = ["forecast_alert_email"];
 
-// @parity form-request:App\Http\Requests\Settings\UpdateNotificationPreferencesRequest
 #[laravel::input]
 pub struct NotificationPreferences {
     #[validate(required)]
@@ -95,7 +93,6 @@ impl NotificationColumns {
     }
 }
 
-// @parity form-request:App\Http\Requests\Settings\UpdateBudgetNotificationPreferencesRequest
 #[laravel::input(fills = Budget)]
 #[validate(anyone)]
 pub struct BudgetNotifications {
@@ -104,7 +101,6 @@ pub struct BudgetNotifications {
     notify_on_over_limit: Sometimes<bool>,
 }
 
-// @parity form-request:App\Http\Requests\Settings\UpdateSavingsGoalNotificationPreferencesRequest
 #[laravel::input(fills = SavingsGoal)]
 #[validate(anyone)]
 pub struct SavingsGoalNotifications {
@@ -112,8 +108,6 @@ pub struct SavingsGoalNotifications {
     notify_on_month_end_reminder: bool,
 }
 
-// @parity route:GET /settings/notifications
-// @parity inertia:settings/notifications
 pub async fn index(Authenticated(mut user): Authenticated<User>) -> laravel::Result<Page> {
     user.load(User::setting).await?;
     let setting = user.setting.as_ref();
@@ -177,7 +171,6 @@ pub async fn index(Authenticated(mut user): Authenticated<User>) -> laravel::Res
     Ok(inertia::render("settings/notifications", props))
 }
 
-// @parity route:PATCH /settings/notifications
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     input: ValidRequest<NotificationPreferences>,
@@ -192,7 +185,6 @@ pub async fn update(
     Ok(back(&request))
 }
 
-// @parity route:PATCH /settings/notifications/budgets/{budget}
 pub async fn update_budget(
     Authenticated(user): Authenticated<User>,
     mut budget: Budget,
@@ -206,7 +198,6 @@ pub async fn update_budget(
     Ok(back(&request))
 }
 
-// @parity route:PATCH /settings/notifications/savings-goals/{savingsGoal}
 pub async fn update_savings_goal(
     Authenticated(user): Authenticated<User>,
     mut savings_goal: SavingsGoal,

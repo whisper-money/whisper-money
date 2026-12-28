@@ -1,6 +1,6 @@
-//! The screen where a user lets an app into their account, and their answer: Passport's
-//! authorization controllers with the app's rules on top. A request never asks for both surfaces,
-//! and one the user may not approve is never approved, silently or by hand.
+//! The screen where a user lets an app into their account, and their answer, under the app's own
+//! rules. A request never asks for both surfaces, and one the user may not approve is never
+//! approved, silently or by hand.
 
 use laravel::auth::Auth;
 use laravel::db::{self, col};
@@ -32,9 +32,7 @@ const PENDING_TOKEN: &str = "authToken";
 /// still has to.
 const PROMPTED_FOR_LOGIN: &str = "promptedForLogin";
 
-// Passport signs in on the `web` guard here, the only session guard there is.
-// @parity config:passport.guard
-// @parity route:GET /oauth/authorize
+// Users sign in on the `web` guard here, the only session guard there is.
 pub async fn show(auth: Auth<User>, request: Request) -> laravel::Result<Response> {
     match authorize(&auth, &request).await {
         Ok(response) => Ok(response),
@@ -106,7 +104,7 @@ async fn prompt_for_login(request: &Request, session: &Session) -> Result<Respon
     Ok(turn_away_guest(request).await?)
 }
 
-/// `hasGrantedScopes()`: whether the client's live tokens for this user already cover the scopes.
+/// Whether the client's live tokens for this user already cover the scopes.
 async fn has_granted(user: &User, authorization: &AuthorizationRequest) -> laravel::Result<bool> {
     let held: Vec<Option<String>> = db::table("oauth_access_tokens")
         .filter(
@@ -134,7 +132,6 @@ async fn has_granted(user: &User, authorization: &AuthorizationRequest) -> larav
 }
 
 /// Approves the request and sends the user back to the app with a code.
-// @parity route:POST /oauth/authorize
 pub async fn store(session: Session, request: Request) -> laravel::Result<Response> {
     let authorization = pending_request(&session, &request)?;
     let user = current_user(&request).await?.ok_or_else(|| laravel::abort(401))?;
@@ -152,13 +149,12 @@ pub async fn store(session: Session, request: Request) -> laravel::Result<Respon
 }
 
 /// Turns the app away.
-// @parity route:DELETE /oauth/authorize
 pub async fn destroy(session: Session, request: Request) -> laravel::Result<Response> {
     Failure::from(pending_request(&session, &request)?.denied()).into_response(None)
 }
 
-/// The request the posted screen was for (`getAuthRequestFromSession()`), which can be answered once.
-/// A screen that isn't the last one shown answers nothing, and drops the pending request.
+/// The request the posted screen was for, which can be answered once. A screen that isn't the last
+/// one shown answers nothing, and drops the pending request.
 fn pending_request(session: &Session, request: &Request) -> laravel::Result<AuthorizationRequest> {
     let expected = session.pull::<String>(PENDING_TOKEN).unwrap_or_default();
     let pending = session.pull::<AuthorizationRequest>(PENDING_REQUEST);
@@ -184,10 +180,9 @@ struct Consent<'a> {
     token: &'a str,
 }
 
-/// `OAuthConsentResponse`: worded for the surface requested and naming where approving sends the
-/// user, the one thing an app can't fake. A client whose redirects only reach a verified app goes by
-/// that app's name; any other is flagged. A user who may not approve sees why instead of the button.
-// @parity config:mcp.verified_apps
+/// The consent screen, worded for the surface requested and naming where approving sends the user,
+/// the one thing an app can't fake. A client whose redirects only reach a verified app goes by that
+/// app's name; any other is flagged. A user who may not approve sees why instead of the button.
 async fn consent_screen(consent: &Consent<'_>) -> laravel::Result<Response> {
     let app: String = parity::config("app.name", || laravel::config().app.name.clone()).await?;
     let verified = verified_name_for(&consent.client.redirect_uris);

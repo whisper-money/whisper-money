@@ -1,5 +1,4 @@
-//! Cashier's `WebhookController` and its `VerifyWebhookSignature` middleware: what Stripe tells us
-//! about our customers, authorised by the signature it puts on each call.
+//! What Stripe tells us about our customers, authorised by the signature it puts on each call.
 //!
 //! Stripe sends an event again until it gets a 2xx, and may send it twice anyway, so everything
 //! done here leaves the same rows when done again.
@@ -14,7 +13,6 @@ use crate::actions::cashier_webhooks::{self, Outcome};
 use crate::config::cashier::Cashier;
 use crate::events::{WebhookHandled, WebhookReceived};
 
-// @parity route:POST /stripe/webhook
 pub async fn store(request: Request) -> laravel::Result<Response> {
     let body = request.content().map(|body| &body[..]).unwrap_or_default();
     let config = Cashier::current().await?;
@@ -46,9 +44,9 @@ pub async fn store(request: Request) -> laravel::Result<Response> {
     Ok(answer.into_response())
 }
 
-/// `Stripe\WebhookSignature::verifyHeader()`: whether `header` (`t=<seconds>,v1=<signature>`, with
-/// one `v1` per active secret) signs `payload` with `secret`, no longer than `tolerance` seconds
-/// from `now` (0 for no limit). The error is the SDK's message.
+/// Whether `header` (`t=<seconds>,v1=<signature>`, with one `v1` per active secret) signs `payload`
+/// with `secret`, no longer than `tolerance` seconds from `now` (0 for no limit). The error is the
+/// message of Stripe's SDK.
 fn verify_signature(payload: &[u8], header: &str, secret: &str, tolerance: i64, now: i64) -> Result<(), &'static str> {
     let parts = || header.split(',').filter_map(|item| item.split_once('='));
 
@@ -86,7 +84,8 @@ mod tests {
 
     const SECRET: &str = "whsec_test";
     const PAYLOAD: &[u8] = br#"{"id":"evt_1","type":"customer.updated"}"#;
-    /// `hash_hmac('sha256', '1700000000.'.$payload, 'whsec_test')`, by PHP.
+    /// The HMAC-SHA256 of `1700000000.` and the payload, keyed `whsec_test`, worked out outside
+    /// this code.
     const SIGNATURE: &str = "5e6005533826afa159bf0e201c6106c2e28132df99e12387322341eba0c702a8";
 
     fn verify(header: &str, tolerance: i64, now: i64) -> Result<(), &'static str> {

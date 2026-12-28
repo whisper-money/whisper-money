@@ -11,7 +11,6 @@ use crate::services::period::Period;
 
 /// The balance at the end of each month of the range, then, for a loan or a property, the next
 /// twelve months projected from the owner's today.
-// @parity route:GET /api/dashboard/account/{account}/balance-evolution
 pub async fn monthly(
     Authenticated(user): Authenticated<User>,
     account: Account,
@@ -23,7 +22,6 @@ pub async fn monthly(
 }
 
 /// The balance at the end of every day of the range.
-// @parity route:GET /api/dashboard/account/{account}/daily-balance-evolution
 pub async fn daily(
     Authenticated(user): Authenticated<User>,
     account: Account,

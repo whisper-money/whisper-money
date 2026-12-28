@@ -1,6 +1,6 @@
-//! What guards the MCP endpoints: laravel/mcp's checks of the origin and of the headers that repeat
-//! the message, then the token (`auth:sanctum` and `abilities:mcp:read` on `/mcp`, `auth:api` and
-//! `CheckToken:mcp:use` on `/mcp/oauth`) and `throttle:mcp`.
+//! What guards the MCP endpoints: the checks of the origin and of the headers that repeat the
+//! message, then the token (a personal access token with `mcp:read` on `/mcp`, an OAuth one with
+//! `mcp:use` on `/mcp/oauth`) and `throttle:mcp`.
 
 use laravel::axum::body::{Body, to_bytes};
 use laravel::http::{Next, middleware};
@@ -28,9 +28,8 @@ const VERSION_HEADER: &str = "MCP-Protocol-Version";
 const METHOD_HEADER: &str = "Mcp-Method";
 const NAME_HEADER: &str = "Mcp-Name";
 
-/// `ValidateOrigin`: a browser page may only call the server from the app itself or from the user's
-/// own machine, so no other site reaches it through the user's browser. An assistant sends no
-/// `Origin`.
+/// A browser page may only call the server from the app itself or from the user's own machine, so
+/// no other site reaches it through the user's browser. An assistant sends no `Origin`.
 #[middleware]
 pub async fn validate_mcp_origin(request: Request, next: Next) -> laravel::Result<Response> {
     if let Some(origin) = request.headers().get("origin")
@@ -74,9 +73,9 @@ fn normalized_origin(origin: &str) -> Option<String> {
     Some(format!("{scheme}://{host}{port}"))
 }
 
-/// `ValidateMcpHeaders`: since 2026-07-28 a message repeats its version, its method and what it acts
-/// on in headers, which must match it. Hands the message on to the server in [`RawMessage`] and takes
-/// it off the request, whose body the framework would refuse itself when it isn't JSON.
+/// Since 2026-07-28 a message repeats its version, its method and what it acts on in headers, which
+/// must match it. Hands the message on to the server in [`RawMessage`] and takes it off the
+/// request, whose body the framework would refuse itself when it isn't JSON.
 #[middleware]
 pub async fn validate_mcp_headers(request: Request, next: Next) -> laravel::Result<Response> {
     let (mut parts, body) = request.into_http().into_parts();
@@ -182,7 +181,7 @@ fn mismatch(name: &str, header: Option<Vec<u8>>, expected: Option<&str>, require
     ))
 }
 
-/// `response()->json()` of a refusal.
+/// A refusal as JSON.
 fn refused(status: StatusCode, body: &Value) -> Response {
     (status, json_encoding::encode(body))
         .into_response()
@@ -191,7 +190,6 @@ fn refused(status: StatusCode, body: &Value) -> Response {
 
 /// Lets a request through as the user of its personal access token, which must carry `mcp:read`: an
 /// API token gets a `403`.
-// @parity middleware:alias:abilities
 #[middleware]
 pub async fn authenticate_mcp_token(mut request: Request, next: Next) -> laravel::Result<Response> {
     let token = match request.bearer_token() {
@@ -247,8 +245,8 @@ pub async fn authenticate_mcp_oauth(mut request: Request, next: Next) -> laravel
     Ok(next.run(request).await)
 }
 
-/// A client that doesn't take JSON is sent to sign in, as any guest is. laravel/mcp puts JSON first
-/// among the types the client accepts (`ReorderJsonAccept`), so anywhere in the list will do.
+/// A client that doesn't take JSON is sent to sign in, as any guest is. JSON may come anywhere in
+/// the list of types the client accepts.
 async fn unauthenticated(request: &Request) -> laravel::Result<Response> {
     let takes_json = request
         .header("accept")

@@ -1,7 +1,7 @@
-//! `Api\V1\AccountController` with `AccountResource`: the caller's own accounts in a space,
-//! archived ones included, a credit card with its limit, statement and usage. An account is
-//! written by hand here: a bank-connected one is born from the bank's consent flow in the app, and
-//! what the sync owns of one stays the sync's. What a write takes is [`super::account_input`].
+//! The caller's own accounts in a space, archived ones included, a credit card with its limit,
+//! statement and usage. An account is written by hand here: a bank-connected one is born from the
+//! bank's consent flow in the app, and what the sync owns of one stays the sync's. What a write
+//! takes is [`super::account_input`].
 
 use laravel::db;
 use laravel::prelude::*;
@@ -19,7 +19,6 @@ use crate::services::credit_cards::CreditCardStatements;
 use crate::space_resolver::owned_in_space;
 
 /// The caller's accounts in the space, newest first.
-// @parity route:GET /api/v1/accounts
 pub async fn index(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let space = space_of(&mut user, &ApiInput::query(&request)).await?;
     let query = Account::query()
@@ -35,7 +34,6 @@ pub async fn index(Authenticated(mut user): Authenticated<User>, request: Reques
     Ok(cursor::answer(data, has_more))
 }
 
-// @parity route:GET /api/v1/accounts/{account}
 pub async fn show(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -50,8 +48,6 @@ pub async fn show(
 
 /// Opens a manual account in the space, with its balance for today and the detail its type
 /// carries: `201` with the account.
-// @parity route:POST /api/v1/accounts
-// @parity form-request:App\Http\Requests\Api\V1\StoreAccountRequest
 pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
     let kind = account_input::validate_store(&user, &input).await?;
@@ -70,8 +66,6 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
 
 /// Changes only the fields sent. A loan that gets only some of the terms its detail is created
 /// with is refused whole, nothing of the request saved.
-// @parity route:PATCH /api/v1/accounts/{account}
-// @parity form-request:App\Http\Requests\Api\V1\UpdateAccountRequest
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -98,9 +92,8 @@ pub async fn update(
     Ok(Json(json!({ "data": resource(&account, &user).await? })))
 }
 
-/// `AccountResource`. A credit card carries its detail, the estimate of its next charge and what
-/// is in use of it, without the day-by-day series the app's chart reads.
-// @parity api-resource:App\Http\Resources\V1\AccountResource
+/// An account as the API shows it. A credit card carries its detail, the estimate of its next
+/// charge and what is in use of it, without the day-by-day series the app's chart reads.
 pub(super) async fn resource(account: &Account, user: &User) -> laravel::Result<Value> {
     let mut credit_card = CreditCardStatements::default().present_for(account, user).await?;
     if let Some(Value::Object(usage)) = credit_card.get_mut("credit_card_usage") {

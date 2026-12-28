@@ -1,14 +1,12 @@
-//! The session guard's users, whose sessions outlive a password change as in PHP.
+//! The session guard's users, whose sessions outlive a password change.
 //!
-//! The framework ties every session and remember cookie to the user's password hash, so changing the
-//! password signs the other devices out. In PHP the sessions stay signed in:
-//! `App\Http\Controllers\Settings\PasswordController` only stores the new hash, and the app doesn't use
-//! Laravel's `AuthenticateSession` middleware (`bootstrap/app.php`), the one that would end them. The
-//! guard is given no hash to tie them to, so what checks a password reads [`User::password`] itself:
+//! The framework ties every session and remember cookie to the user's password hash, so changing
+//! the password signs the other devices out. In this app the sessions stay signed in. The guard is
+//! given no hash to tie them to, so what checks a password reads [`User::password`] itself:
 //! [`CurrentPassword`] and the sign-in (`handlers::auth::session`).
 //!
-//! Remember cookies do stop working in PHP, whose `SessionGuard::userFromRecaller` compares the hash
-//! they hold. Here whatever changes a password has to change the `remember_token` with it.
+//! Remember cookies do have to stop working, so whatever changes a password has to change the
+//! `remember_token` with it.
 
 use laravel::auth::{Authenticatable, RememberToken, UserProvider};
 use laravel::container::singleton;
@@ -39,7 +37,7 @@ impl Authenticatable for User {
     }
 }
 
-/// `EloquentUserProvider` over the `users` table.
+/// The users the session guard signs in, from the `users` table.
 #[singleton]
 pub struct SessionUsers;
 
@@ -67,7 +65,7 @@ impl UserProvider for SessionUsers {
         Ok(())
     }
 
-    /// Leaves `updated_at` alone, as PHP does.
+    /// Leaves `updated_at` alone.
     async fn update_remember_token(&self, user: &User, token: &str) -> laravel::Result<()> {
         db::table("users")
             .filter(col("id").eq(user.id))
@@ -78,7 +76,7 @@ impl UserProvider for SessionUsers {
     }
 }
 
-/// Laravel's `current_password` rule. The framework's own asks the guard for the hash.
+/// The `current_password` rule. The framework's own asks the guard for the hash.
 pub struct CurrentPassword(Option<PasswordHash>);
 
 impl CurrentPassword {

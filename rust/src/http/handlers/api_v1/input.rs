@@ -1,11 +1,10 @@
-//! The input of a `/api/v1` write, validated the way the PHP form requests validate it.
+//! The input of a `/api/v1` write, and its validation.
 //!
-//! The API answers a client that may send anything, and its `422` bodies are part of the
-//! contract: which fields fail, with which message, in which order, plus a refusal for every field
-//! the endpoint doesn't take (`AddsRefusals::unknownFieldRefusals`). Typed input structs can't
-//! say "must be a string" for a number or keep Laravel's rule order, so these endpoints read the
-//! raw input and check it with [`Validator`], a small port of `Illuminate\Validation\Validator`
-//! for the rules they use.
+//! The API answers a client that may send anything, and its `422` bodies are part of the contract:
+//! which fields fail, with which message, in which order, plus a refusal for every field the
+//! endpoint doesn't take. Typed input structs can't say "must be a string" for a number or keep the
+//! order of the rules, so these endpoints read the raw input and check it with [`Validator`], which
+//! has the rules they use.
 
 use indexmap::{IndexMap, IndexSet};
 use laravel::prelude::*;
@@ -18,8 +17,8 @@ use crate::rules::strict_day;
 use crate::support::date_parsing;
 use crate::support::money::float_text;
 
-/// The request's input as PHP's `$request->all()` sees it: the body's fields, then the query
-/// string's, a body field winning over a query parameter of the same name.
+/// The request's input: the body's fields, then the query string's, a body field winning over a
+/// query parameter of the same name.
 #[derive(Clone)]
 pub struct ApiInput {
     fields: IndexMap<String, Value>,
@@ -98,7 +97,7 @@ impl ApiInput {
         }
     }
 
-    /// The query string alone (`$request->query()`), for a request whose body is never read.
+    /// The query string alone, for a request whose body is never read.
     #[must_use]
     pub fn query(request: &Request) -> Self {
         Self {
@@ -106,8 +105,7 @@ impl ApiInput {
         }
     }
 
-    /// `$request->merge([$field => $value])`: replaces the field's value where it stands, or adds it
-    /// last.
+    /// Replaces the field's value where it stands, or adds it last.
     pub fn merge(&mut self, field: &str, value: Value) {
         self.fields.insert(field.to_owned(), value);
     }
@@ -122,8 +120,8 @@ impl ApiInput {
         self.fields.contains_key(field)
     }
 
-    /// `Arr::flatten(data_get($request->all(), $path))`: every value a dotted path with wildcards
-    /// (`splits.*.label_ids.*`) reaches, lists flattened, as a list.
+    /// Every value a dotted path with wildcards (`splits.*.label_ids.*`) reaches, lists flattened,
+    /// as a list.
     #[must_use]
     pub fn reached(&self, path: &str) -> Value {
         fn flatten(value: &Value, out: &mut Vec<Value>) {
@@ -164,28 +162,27 @@ impl ApiInput {
         Value::Array(out)
     }
 
-    /// The field's value when it holds text: what the PHP writers cast with `(string)`.
+    /// The field's value when it holds text.
     #[must_use]
     pub fn text(&self, field: &str) -> Option<&str> {
         self.get(field).and_then(Value::as_str)
     }
 
-    /// `$request->string('space')`: the space the request names, empty for the personal one.
+    /// The space the request names, empty for the personal one.
     #[must_use]
     pub fn space(&self) -> String {
         self.get("space").map(cast_to_string).unwrap_or_default()
     }
 
-    /// The names of the fields sent, in order (`sentFields`).
+    /// The names of the fields sent, in order.
     fn sent_fields(&self) -> impl Iterator<Item = &str> {
         self.fields.keys().map(String::as_str)
     }
 }
 
-/// PHP's `parse_str` of a query string, as the `TrimStrings` and `ConvertEmptyStringsToNull`
-/// middleware leave it: `+` is a space, a later key wins, `key[]` appends to a list and `key[k]`
-/// sets one entry of it, at any depth (`key[0][]`). A list keyed `0`, `1`… in order reads as a
-/// JSON list, any other as an object.
+/// The fields of a query string, trimmed, a blank one as null: `+` is a space, a later key wins,
+/// `key[]` appends to a list and `key[k]` sets one entry of it, at any depth (`key[0][]`). A list
+/// keyed `0`, `1`… in order reads as a JSON list, any other as an object.
 pub(crate) fn parse_query(query: &str) -> IndexMap<String, Value> {
     let mut root: IndexMap<String, Node> = IndexMap::new();
     for pair in query.split('&').filter(|pair| !pair.is_empty()) {
@@ -213,9 +210,9 @@ pub(crate) fn parse_query(query: &str) -> IndexMap<String, Value> {
     root.into_iter().map(|(name, node)| (name, node.into_value())).collect()
 }
 
-/// A query parameter's name and the entries its brackets name, as `parse_str` reads them:
-/// `a[b][]` is `a` and `["b", ""]`. In the name, a dot or a space reads as `_`, and so does a `[`
-/// that no `]` closes, after which the rest is kept as it is.
+/// A query parameter's name and the entries its brackets name, split apart: `a[b][]` is `a` and
+/// `["b", ""]`. In the name, a dot or a space reads as `_`, and so does a `[` that no `]` closes,
+/// after which the rest is kept as it is.
 fn key_path(key: &str) -> (String, Vec<&str>) {
     let name = |text: &str| text.replace(['.', ' '], "_");
     let Some((head, mut rest)) = key.split_once('[') else {
@@ -322,7 +319,7 @@ fn percent_decode(text: &str) -> String {
     String::from_utf8_lossy(&decoded).into_owned()
 }
 
-/// PHP's `(int)` of a value the `integer` rule let through.
+/// The integer in a value the `integer` rule let through.
 #[must_use]
 pub fn int_value(value: &Value) -> i64 {
     match value {
@@ -334,7 +331,7 @@ pub fn int_value(value: &Value) -> i64 {
     }
 }
 
-/// `filled($value) ? (string) $value : null`: what the writers keep of an optional text field.
+/// What the writers keep of an optional text field: its text, or `None` when it is empty.
 #[must_use]
 pub fn filled_text(value: Option<&Value>) -> Option<String> {
     value.filter(|value| !is_empty(value)).map(cast_to_string)
@@ -352,7 +349,7 @@ pub fn uuid_value(value: &Value) -> Option<laravel::str::Uuid> {
     value.as_str().and_then(crate::rules::laravel_uuid)
 }
 
-/// PHP's `(string)` of a scalar.
+/// A scalar as text: `true` is `1`, and `false` and `null` are empty.
 #[must_use]
 pub fn cast_to_string(value: &Value) -> String {
     match value {
@@ -364,7 +361,7 @@ pub fn cast_to_string(value: &Value) -> String {
     }
 }
 
-/// One rule of a field, as the PHP form requests write them.
+/// One rule of a field.
 pub enum Rule<'a> {
     /// Present and not empty. Implicit: runs on a missing or empty field.
     Required,
@@ -412,12 +409,12 @@ pub enum Rule<'a> {
     Min(i64),
     /// `size:n`, sized as [`Rule::Max`].
     Size(i64),
-    /// `Rule::in` and `Rule::enum` of a string-backed enum: "The selected … is invalid."
+    /// One of a list, or of an enum's values: "The selected … is invalid."
     OneOf(&'a [&'a str]),
     /// A closure rule: the message (`:attribute` included) when the value fails.
     Check(&'a dyn Fn(&Value) -> Option<String>),
-    /// `exists` (or `unique`) with its lookup made, checked as [`Rule::Check`]: Laravel skips it
-    /// once an earlier rule failed the field.
+    /// `exists` (or `unique`) with its lookup made, checked as [`Rule::Check`]: it is skipped once
+    /// an earlier rule failed the field.
     Exists(&'a dyn Fn(&Value) -> Option<String>),
 }
 
@@ -429,7 +426,7 @@ impl Rule<'_> {
         )
     }
 
-    /// The rule's name, as a request's `messages()` keys it (`field.rule`).
+    /// The rule's name, as a request's own messages are keyed (`field.rule`).
     const fn name(&self) -> &'static str {
         match self {
             Self::Required => "required",
@@ -469,8 +466,8 @@ impl Rule<'_> {
     }
 }
 
-/// Collects a request's errors in Laravel's order: each field's failures in its rules' order,
-/// then the errors the request's `after` hooks add.
+/// Collects a request's errors in the order the API promises: each field's failures in its rules'
+/// order, then the refusals added after them.
 pub struct Validator<'a> {
     input: &'a ApiInput,
     known: Vec<&'a str>,
@@ -497,14 +494,14 @@ impl<'a> Validator<'a> {
         self
     }
 
-    /// A request's own message for a rule of a field (`messages()`, keyed `field.rule`), with
-    /// `:attribute`, `:input`, `:min` and `:max` replaced as Laravel replaces them.
+    /// A request's own message for a rule of a field (keyed `field.rule`), with `:attribute`,
+    /// `:input`, `:min` and `:max` replaced.
     pub fn message(&mut self, key: impl Into<String>, template: impl Into<String>) -> &mut Self {
         self.messages.insert(key.into(), template.into());
         self
     }
 
-    /// Validates one field with its rules, as `Validator::validateAttribute` does for each.
+    /// Validates one field with its rules.
     pub fn field(&mut self, field: &'a str, rules: &[Rule<'_>]) -> &mut Self {
         self.known.push(field);
         let shown = self.shown(field);
@@ -519,9 +516,9 @@ impl<'a> Validator<'a> {
     }
 
     /// Validates every attribute a wildcard rule (`splits.*.amount`) expands to, keyed
-    /// `splits.0.amount`…, as `ValidationRuleParser::explodeWildcardRules` finds them. Laravel
-    /// validates the expanded attributes after every plain field, one wildcard rule after another
-    /// in the order they are written, so call this after the plain fields.
+    /// `splits.0.amount`…. The expanded attributes are validated after every plain field, one
+    /// wildcard rule after another in the order they are written, so call this after the plain
+    /// fields.
     pub fn wildcard(&mut self, pattern: &str, rules: &[Rule<'_>]) -> &mut Self {
         let Some((head, _)) = pattern.split_once(".*") else {
             let shown = self.shown(pattern);
@@ -559,7 +556,7 @@ impl<'a> Validator<'a> {
         self
     }
 
-    /// `getDisplayableAttribute` of a field that isn't an item of a list.
+    /// The name the messages give a field that isn't an item of a list.
     fn shown(&self, field: &str) -> String {
         self.names.get(field).cloned().unwrap_or_else(|| displayable(field))
     }
@@ -615,7 +612,7 @@ impl<'a> Validator<'a> {
     fn custom(&self, field: &str, shown: &str, rule: &Rule<'_>, value: Option<&Value>) -> Option<String> {
         let template = self.messages.get(&format!("{field}.{}", rule.name()))?;
         let input = value.map_or_else(String::new, cast_to_string);
-        // In `makeReplacements`' order: the attribute, the input, then the rule's own.
+        // Replaced in this order: the attribute, the input, then the rule's own.
         let mut message = template.replace(":attribute", shown).replace(":input", &input);
         if let Some(bound) = rule.bound() {
             message = message.replace(":min", &bound).replace(":max", &bound);
@@ -624,7 +621,7 @@ impl<'a> Validator<'a> {
         Some(message)
     }
 
-    /// `validateRequiredIf`: empty while `other` loosely equals `expected`.
+    /// `required_if`: fails when empty while `other` loosely equals `expected`.
     fn required_if(&self, field: &str, value: Option<&Value>, other: &str, expected: &str) -> Option<String> {
         let applies = self
             .input
@@ -641,7 +638,7 @@ impl<'a> Validator<'a> {
         ))
     }
 
-    /// `validateRequiredWith`: empty while one of `others` is filled.
+    /// `required_with`: fails when empty while one of `others` is filled.
     fn required_with(&self, field: &str, value: Option<&Value>, others: &[&str]) -> Option<String> {
         let any_filled = others
             .iter()
@@ -683,7 +680,7 @@ impl<'a> Validator<'a> {
         self
     }
 
-    /// `unknownFieldRefusals`: every field the endpoint doesn't take, `space` aside.
+    /// Refuses every field the endpoint doesn't take, `space` aside.
     pub fn refuse_unknown_fields(&mut self) -> &mut Self {
         for (field, message) in self.unknown_field_refusals() {
             self.add(field, message);
@@ -693,7 +690,7 @@ impl<'a> Validator<'a> {
     }
 
     /// Adds an `after` hook's refusals, merged by field beforehand so a later one replaced an
-    /// earlier: `AddsRefusals::addRefusals`.
+    /// earlier.
     pub fn add_refusals(&mut self, refusals: IndexMap<String, String>) -> &mut Self {
         for (field, message) in refusals {
             self.add(field, message);
@@ -718,13 +715,13 @@ impl<'a> Validator<'a> {
             .collect()
     }
 
-    /// Whether nothing failed so far (`$validator->errors()->isEmpty()`).
+    /// Whether nothing failed so far.
     #[must_use]
     pub fn passes(&self) -> bool {
         self.errors.is_empty()
     }
 
-    /// The first message of a field whose name starts so (`$validator->errors()->first('field*')`).
+    /// The first message of a field whose name starts so.
     #[must_use]
     pub fn first_error(&self, prefix: &str) -> Option<&str> {
         self.errors
@@ -755,8 +752,7 @@ impl<'a> Validator<'a> {
     }
 }
 
-/// `getDisplayableAttribute`: a field with its underscores as spaces, an item of a list
-/// (`label_ids.0`) as it is.
+/// A field with its underscores as spaces, an item of a list (`label_ids.0`) as it is.
 fn displayable(field: &str) -> String {
     if field.contains('.') {
         return field.to_owned();
@@ -840,7 +836,7 @@ fn failure(rule: &Rule<'_>, attribute: &str, value: Option<&Value>, unit: Unit) 
     }
 }
 
-/// `array_is_list`: an object keyed `0`, `1`… in order decodes to one too.
+/// Whether the value is a list: an object keyed `0`, `1`… in order decodes to one too.
 fn is_list(value: &Value) -> bool {
     match value {
         Value::Array(_) => true,
@@ -849,8 +845,8 @@ fn is_list(value: &Value) -> bool {
     }
 }
 
-/// `validateDistinct`: `in_array` of the value among its siblings, loosely, text lowercased first
-/// when `ignore_case`.
+/// Whether the value is among its siblings, compared loosely, text lowercased first when
+/// `ignore_case`.
 fn duplicated(value: Option<&Value>, siblings: &[&Value], ignore_case: bool) -> bool {
     let Some(value) = value else {
         return false;
@@ -864,8 +860,8 @@ fn duplicated(value: Option<&Value>, siblings: &[&Value], ignore_case: bool) -> 
     siblings.iter().any(|other| loosely_equal(&value, &folded(other)))
 }
 
-/// PHP 8's `==` between two input values: numbers and numeric text by their value, other text as
-/// it is written.
+/// Whether two input values are loosely equal: numbers and numeric text by their value, other text
+/// as it is written.
 fn loosely_equal(left: &Value, right: &Value) -> bool {
     match (left, right) {
         (Value::Null, other) | (other, Value::Null) => is_empty(other) || other == &Value::Bool(false),
@@ -882,7 +878,8 @@ fn loosely_equal(left: &Value, right: &Value) -> bool {
     }
 }
 
-/// PHP's `(bool)` of a value, negated.
+/// Whether a value counts as false: `null`, `false`, `0`, `""`, `"0"` and an empty list or object
+/// do.
 fn is_falsy(value: &Value) -> bool {
     match value {
         Value::Null => true,
@@ -898,9 +895,8 @@ fn numeric_text(text: &str) -> Option<f64> {
     numeric_value(&Value::String(text.to_owned()))
 }
 
-/// `data_set($data, $pattern, null, false)` as `ValidationData::initializeAttributeOnData` calls
-/// it: every item a wildcard reaches gets the pattern's next key, `null` when missing, and an item
-/// that isn't a list becomes one holding only that key.
+/// Fills in what the pattern misses: every item a wildcard reaches gets the pattern's next key,
+/// `null` when missing, and an item that isn't a list becomes one holding only that key.
 fn fill(target: &mut Value, segments: &[&str]) {
     let Some((segment, rest)) = segments.split_first() else {
         return;
@@ -952,9 +948,8 @@ fn fill(target: &mut Value, segments: &[&str]) {
     }
 }
 
-/// The attributes a wildcard rule expands to over `master`, in Laravel's order
-/// (`explodeWildcardRules` over `initializeAndGatherData`): those the filled data holds, in
-/// order, then those only a nested value reached, which `extractValuesForWildcards` appends.
+/// The attributes a wildcard rule expands to over `master`: those the filled data holds, in order,
+/// then those only a nested value reached.
 fn expanded_attributes(pattern: &str, master: &Value) -> IndexSet<String> {
     let mut data = master.clone();
     if !pattern.ends_with('*') {
@@ -980,8 +975,7 @@ fn expanded_attributes(pattern: &str, master: &Value) -> IndexSet<String> {
 }
 
 /// A value whose keys hold no dot and aren't empty, so the dotted paths below reach every one of
-/// them: a sender could otherwise hide an item from its rules (`Validator::parseData`). No two keys
-/// become the same one.
+/// them: a sender could otherwise hide an item from its rules. No two keys become the same one.
 fn with_escaped_keys(value: &Value) -> Value {
     match value {
         Value::Array(items) => Value::Array(items.iter().map(with_escaped_keys).collect()),
@@ -1010,7 +1004,7 @@ fn unescaped(attribute: &str) -> String {
         .replace("\u{1}1", "\u{1}")
 }
 
-/// `Arr::dot`: every leaf under its dotted key, an empty list or object being a leaf.
+/// Every leaf under its dotted key, an empty list or object being a leaf.
 fn dotted(value: &Value) -> Vec<(String, Value)> {
     fn walk(prefix: &str, value: &Value, out: &mut Vec<(String, Value)>) {
         let key = |child: &str| {
@@ -1050,14 +1044,15 @@ fn value_at<'v>(value: &'v Value, key: &str) -> Option<&'v Value> {
 }
 
 /// The regex a wildcard rule matches its attributes with, each `*` one key: the whole attribute
-/// when `exact`, else its start (`extractValuesForWildcards`).
+/// when `exact`, else its start.
 fn wildcard_regex(pattern: &str, exact: bool) -> regex::Regex {
     let body = regex::escape(pattern).replace(r"\*", "[^.]+");
 
     regex::Regex::new(&format!("^{body}{}", if exact { "$" } else { "" })).expect("a wildcard pattern is a valid regex")
 }
 
-/// `validateRequired`: `null`, blank text and an empty list fail; `0` and `false` pass.
+/// Whether `required` refuses the value: `null`, blank text and an empty list are empty; `0` and
+/// `false` are not.
 pub(crate) fn is_empty(value: &Value) -> bool {
     match value {
         Value::Null => true,
@@ -1068,29 +1063,28 @@ pub(crate) fn is_empty(value: &Value) -> bool {
     }
 }
 
-/// Laravel's `uuid`, for a [`Rule::Check`].
+/// The `uuid` rule, for a [`Rule::Check`].
 pub fn uuid(value: &Value) -> Option<String> {
     uuid_value(value)
         .is_none()
         .then(|| "The :attribute field must be a valid UUID.".to_owned())
 }
 
-/// Laravel's `date`, for a [`Rule::Check`]: a string, or a number, that `strtotime` reads and
-/// whose day `date_parse` reads as a real one (`10 September 2026`, `2026-01-05 +1 week`; not
-/// `tomorrow`, which names no day).
+/// The `date` rule, for a [`Rule::Check`]: a string, or a number, that reads as a moment and names
+/// a real day (`10 September 2026`, `2026-01-05 +1 week`; not `tomorrow`, which names no day).
 pub fn date(value: &Value) -> Option<String> {
     let readable = date_text(value).is_some_and(|text| date_parsing::is_date(&text));
 
     (!readable).then(|| "The :attribute field must be a valid date.".to_owned())
 }
 
-/// What PHP's date functions read a value as: a string as sent, a number as PHP prints it.
+/// The text a date is read from: a string as sent, a number as [`cast_to_string`] writes it.
 fn date_text(value: &Value) -> Option<String> {
     (value.is_string() || value.is_number()).then(|| cast_to_string(value))
 }
 
-/// `App\Rules\StorableDate`, for a [`Rule::Check`]: the year written, or else the one read, from
-/// 1900 to 9999. A value that is no date at all is left to [`date`].
+/// A date the database can store, for a [`Rule::Check`]: the year written, or else the one read,
+/// from 1900 to 9999. A value that is no date at all is left to [`date`].
 pub fn storable_date(value: &Value) -> Option<String> {
     const MIN_YEAR: i64 = 1900;
     const MAX_YEAR: i64 = 9999;
@@ -1111,12 +1105,11 @@ pub fn date_format(value: &Value) -> Option<String> {
     (!exact).then(|| "The :attribute field must match the format Y-m-d.".to_owned())
 }
 
-/// What `Carbon::parse` makes of a value, as the date comparisons and the writes read it: a
-/// number is a Unix timestamp, a string what PHP's date parser reads in it.
+/// The moment a value names, as the date comparisons and the writes read it: a number is a Unix
+/// timestamp, a string is read by [`date_parsing`].
 pub fn carbon_moment(value: &Value) -> Option<date_parsing::Moment> {
     match value {
         Value::Number(number) => Some(date_parsing::carbon_timestamp(&match number.as_f64() {
-            // `number_format($timestamp, 6, '.', '')`.
             Some(float) if !number.is_i64() && !number.is_u64() => format!("{float:.6}"),
             _ => number.to_string(),
         })),
@@ -1125,13 +1118,13 @@ pub fn carbon_moment(value: &Value) -> Option<date_parsing::Moment> {
     }
 }
 
-/// The day `Carbon::parse` reads in a value, where it is: `toDateString()`.
+/// The day [`carbon_moment`] reads in a value, in the time zone it was read in.
 pub fn lenient_day(value: &Value) -> Option<Date> {
     carbon_moment(value)?.date()
 }
 
-/// `CarbonImmutable::createFromFormat('!Y-m-d', …)`: a year of up to four digits, then a month
-/// and a day of one or two digits each, either of which may overflow into the next.
+/// A `Y-m-d` day: a year of up to four digits, then a month and a day of one or two digits each,
+/// either of which may overflow into the next.
 pub fn overflowing_ymd(text: &str) -> Option<Date> {
     let mut parts = text.splitn(3, '-');
     let (year, month, day) = (parts.next()?, parts.next()?, parts.next()?);
@@ -1152,8 +1145,8 @@ pub fn overflowing_ymd(text: &str) -> Option<Date> {
         .ok()
 }
 
-/// `getDateTimeWithOptionalFormat('Y-m-d', …)`: `createFromFormat('!Y-m-d')`, or `Carbon::parse`,
-/// which reads a number as a Unix timestamp (`100` is the 1st of January 1970).
+/// A `Y-m-d` day ([`overflowing_ymd`]), or else the day [`lenient_day`] reads, which takes a number
+/// as a Unix timestamp (`100` is the 1st of January 1970).
 pub fn formatted_day(value: &Value) -> Option<Date> {
     if let Some(seconds) = value.as_f64().filter(|_| !value.is_i64()) {
         return lenient_day(&Value::from(seconds.floor() as i64));
@@ -1165,8 +1158,8 @@ pub fn formatted_day(value: &Value) -> Option<Date> {
     overflowing_ymd(text).or_else(|| lenient_day(value))
 }
 
-/// Text with nothing in it (`presentOrRuleIsImplicit`), which only an implicit rule refuses. The API
-/// never sees one, its middleware reads it as null; an MCP tool does.
+/// Text with nothing in it, which only an implicit rule refuses. The API never sees one, its
+/// middleware reads it as null; an MCP tool does.
 fn is_blank(value: &Value) -> bool {
     value.as_str().is_some_and(|text| text.trim().is_empty())
 }
@@ -1206,8 +1199,8 @@ pub fn on_or_before(bound: &'static str) -> impl Fn(&Value) -> Option<String> {
     }
 }
 
-/// `compareDates`: how the value's timestamp compares to the bound's, `None` for a value that is
-/// neither a string nor a number.
+/// How the value's timestamp compares to the bound's, `None` for a value that is neither a string
+/// nor a number.
 fn compared_to(value: &Value, bound: &str) -> Option<std::cmp::Ordering> {
     if !(value.is_string() || value.is_number()) {
         return None;
@@ -1220,9 +1213,8 @@ fn compared_to(value: &Value, bound: &str) -> Option<std::cmp::Ordering> {
     ))
 }
 
-/// `validateDecimal`: a number's decimal places as written, `^[+-]?\d*\.?(\d*)$`, so `1e1` has
-/// none to count. A JSON number is written as PHP's `(string)` writes the float or int it decodes
-/// to.
+/// A number's decimal places as written, `^[+-]?\d*\.?(\d*)$`, so `1e1` has none to count. A JSON
+/// number is written in digits when it is whole and under `1e15`.
 fn decimal_places(value: &Value) -> Option<u8> {
     numeric_value(value)?;
     let written = match value {
@@ -1241,11 +1233,11 @@ fn decimal_places(value: &Value) -> Option<u8> {
     plain.then(|| u8::try_from(fraction.len()).unwrap_or(u8::MAX))
 }
 
-/// `filter_var($value, FILTER_VALIDATE_INT) !== false`.
+/// Whether the `integer` rule accepts the value.
 fn is_integer(value: &Value) -> bool {
     match value {
         Value::Bool(flag) => *flag,
-        // PHP writes a float of 15 digits or more with an exponent, which is no integer.
+        // A larger float would be written with an exponent, which is no integer.
         Value::Number(number) => {
             number.is_i64()
                 || number
@@ -1257,7 +1249,7 @@ fn is_integer(value: &Value) -> bool {
     }
 }
 
-/// `validateBoolean`: `true`, `false`, `0`, `1`, `"0"` and `"1"`.
+/// What the `boolean` rule accepts: `true`, `false`, `0`, `1`, `"0"` and `"1"`.
 fn is_boolean(value: &Value) -> bool {
     match value {
         Value::Bool(_) => true,
@@ -1276,8 +1268,7 @@ pub(super) fn numeric_value(value: &Value) -> Option<f64> {
     }
 }
 
-/// `getAttributeType`: what a size rule's message counts, which the field's rules decide whatever
-/// its value is.
+/// What a size rule's message counts, which the field's rules decide whatever its value is.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Unit {
     Characters,
@@ -1300,8 +1291,8 @@ impl Unit {
     }
 }
 
-/// `getSize`: a number's value when the rules make it numeric, a list's items, else text's
-/// characters.
+/// The size of a value: a number's value when the rules make it numeric, a list's items, else
+/// text's characters.
 fn size(value: &Value, unit: Unit) -> f64 {
     match value {
         _ if unit == Unit::Number
@@ -1323,7 +1314,7 @@ mod tests {
 
     #[test]
     fn a_wildcard_rule_reaches_an_item_whatever_its_key() {
-        // The attributes PHP's validator fails for each.
+        // The attributes that fail for each.
         for (items, failing) in [
             (json!({ "": "x" }), &["ids."][..]),
             (json!({ ".b": "x" }), &["ids..b"]),

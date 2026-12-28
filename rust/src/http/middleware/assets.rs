@@ -3,8 +3,8 @@ use laravel::prelude::*;
 use tower_http::compression::CompressionLayer;
 use tower_http::compression::predicate::{DefaultPredicate, NotForContentType, Predicate};
 
-/// Gzips what nginx's `gzip_types` do for PHP: text, so not the pictures (the default), nor the fonts,
-/// videos and downloads, which are already compressed.
+/// Gzips text, so not the pictures (the default), nor the fonts, videos and downloads, which are
+/// already compressed.
 #[must_use]
 pub fn gzip() -> CompressionLayer<impl Predicate> {
     CompressionLayer::new().compress_when(
@@ -19,8 +19,7 @@ pub fn gzip() -> CompressionLayer<impl Predicate> {
 /// Where Vite writes the files it fingerprints; the manifest is one level up.
 const FINGERPRINTED: &str = "/build/assets/";
 
-/// A changed file gets a new name, so the old one can be cached for good
-/// (`docker/nginx/nginx.conf` does it for the PHP app).
+/// A changed file gets a new name, so the old one can be cached for good.
 #[middleware]
 pub async fn cache_fingerprinted_assets(request: Request, next: Next) -> laravel::Result<Response> {
     let fingerprinted = request.path().starts_with(FINGERPRINTED);
@@ -35,8 +34,8 @@ pub async fn cache_fingerprinted_assets(request: Request, next: Next) -> laravel
     Ok(response)
 }
 
-/// Symfony's default for a response without a caching header: the browser asks again each time and no
-/// proxy keeps it. Permanent redirects have none, as in PHP, nor do the files of `public/`, which have
+/// The default for a response without a caching header: the browser asks again each time and no
+/// proxy keeps it. Permanent redirects have none, nor do the files of `public/`, which have
 /// validators; a handler that sends one must set its own `Cache-Control`.
 #[middleware]
 pub async fn default_cache_control(request: Request, next: Next) -> Response {

@@ -1,5 +1,4 @@
-//! `Api\V1\AccountBalanceController` with `AccountBalanceResource`, `StoreAccountBalanceRequest`
-//! and `AccountBalanceRecorder`: an account's balance snapshots, one a day.
+//! An account's balance snapshots, one a day.
 
 use laravel::prelude::*;
 use laravel::validation::Sometimes;
@@ -17,7 +16,6 @@ use crate::support::date_parsing;
 const LATEST_FIRST: Order = &[("balance_date", Direction::Desc), ("id", Direction::Desc)];
 
 /// The account's balance snapshots, the most recent day first.
-// @parity route:GET /api/v1/accounts/{account}/balances
 pub async fn index(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -33,8 +31,6 @@ pub async fn index(
 /// Records what a manual account held on a day (today by default), replacing the day's snapshot:
 /// `201` when it adds one, `200` when it replaces one. A bank-connected account and a credit card
 /// are refused under `account`.
-// @parity route:POST /api/v1/accounts/{account}/balances
-// @parity form-request:App\Http\Requests\Api\V1\StoreAccountBalanceRequest
 pub async fn store(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -58,7 +54,6 @@ pub async fn store(
     Ok((status, Json(json!({ "data": data }))).into_response())
 }
 
-/// `AccountBalanceRecorder::rules`.
 pub(crate) fn field_rules(validator: &mut Validator<'_>) {
     validator
         .field("balance", &[Rule::Required, Rule::Integer])
@@ -92,8 +87,8 @@ pub(crate) async fn record(account: &Account, input: &ApiInput) -> laravel::Resu
         None => account_balances::record(account, account.owner_today().await?, balance, invested_amount).await?,
     };
     let mut data = resource(&balance);
-    // A new balance answers with the day Eloquent's date cast reads in the date sent (a number is
-    // a Unix timestamp to it), as the model isn't read back.
+    // A new balance answers with the day read in the date sent (a number is a Unix timestamp), as
+    // the model isn't read back.
     if let Some(sent) = sent.filter(|_| created) {
         let held = date_parsing::eloquent_date(&sent, laravel::now().timestamp()).or_abort(500)?;
         data["balance_date"] = json!(held.date_string());
@@ -102,8 +97,6 @@ pub(crate) async fn record(account: &Account, input: &ApiInput) -> laravel::Resu
     Ok((data, created))
 }
 
-/// `AccountBalanceResource`.
-// @parity api-resource:App\Http\Resources\V1\AccountBalanceResource
 fn resource(balance: &AccountBalance) -> Value {
     json!({
         "id": balance.id,
@@ -115,8 +108,7 @@ fn resource(balance: &AccountBalance) -> Value {
     })
 }
 
-/// `AccountBalanceRecorder::unwritableErrors`: a connected account's balances come from the bank,
-/// and a credit card has none.
+/// A connected account's balances come from the bank, and a credit card has none.
 pub(crate) fn unwritable(account: &Account) -> Option<&'static str> {
     if account.is_connected() {
         return Some(

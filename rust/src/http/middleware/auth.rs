@@ -18,11 +18,9 @@ use crate::http::redirects::back;
 use crate::models::concerns::SoftDeletes;
 use crate::support::rate_limiter::Hit;
 
-/// Lets only signed-in users through: Laravel's `auth` middleware with the PHP app's
-/// `redirectGuestsTo`. A guest gets a `401` when the request expects JSON, else a redirect to the
-/// login or sign-up form, which remembers where to come back to after signing in: the page of a
-/// `GET`, else the page the request came from (`redirect()->guest()`).
-// @parity middleware:alias:auth
+/// Lets only signed-in users through. A guest gets a `401` when the request expects JSON, else a
+/// redirect to the login or sign-up form, which remembers where to come back to after signing in:
+/// the page of a `GET`, else the page the request came from.
 #[middleware]
 pub async fn authenticate(request: Request, next: Next) -> laravel::Result<Response> {
     if is_signed_in(&request).await? {
@@ -32,8 +30,7 @@ pub async fn authenticate(request: Request, next: Next) -> laravel::Result<Respo
     turn_away_guest(&request).await
 }
 
-/// What a guest gets where someone has to be signed in: how Laravel answers an
-/// `AuthenticationException`.
+/// What a guest gets where someone has to be signed in.
 pub async fn turn_away_guest(request: &Request) -> laravel::Result<Response> {
     if request.expects_json() {
         return Ok((StatusCode::UNAUTHORIZED, Json(json!({ "message": "Unauthenticated." }))).into_response());
@@ -44,10 +41,8 @@ pub async fn turn_away_guest(request: &Request) -> laravel::Result<Response> {
     redirect_guest(request, to)
 }
 
-/// Lets only users who verified their email address through, sending the others to the notice
-/// that asks them to: Laravel's `verified` middleware (`EnsureEmailIsVerified`). A request that
-/// expects JSON gets a `403`.
-// @parity middleware:alias:verified
+/// Lets only users who verified their email address through, sending the others to the notice that
+/// asks them to. A request that expects JSON gets a `403`.
 #[middleware]
 pub async fn ensure_email_is_verified(request: Request, next: Next) -> laravel::Result<Response> {
     let is_verified = current_user(&request)
@@ -70,9 +65,7 @@ pub async fn ensure_email_is_verified(request: Request, next: Next) -> laravel::
 }
 
 /// Sends a user who hasn't confirmed their password within `auth.password_timeout` seconds to
-/// confirm it, then back: Laravel's `password.confirm` middleware (`RequirePassword`). A request
-/// that expects JSON gets a `423`.
-// @parity middleware:alias:password.confirm
+/// confirm it, then back. A request that expects JSON gets a `423`.
 #[middleware]
 pub async fn require_password(request: Request, next: Next) -> laravel::Result<Response> {
     let timeout = Passwords::current().await?.confirmation_timeout;
@@ -101,7 +94,7 @@ pub fn seconds_since_confirmed(session: &Session) -> i64 {
 }
 
 /// Redirects to `to`, remembering where to come back to: the page of a `GET`, else the page the
-/// request came from. Laravel's `redirect()->guest()`.
+/// request came from.
 fn redirect_guest(request: &Request, to: String) -> laravel::Result<Response> {
     let intended = if *request.method() == Method::GET {
         Some(full_url(request))
@@ -115,7 +108,7 @@ fn redirect_guest(request: &Request, to: String) -> laravel::Result<Response> {
     Ok(Redirect::to(to).into_response())
 }
 
-/// The page a request asked for with its parameters in order of name: Symfony's `fullUrl()`.
+/// The page a request asked for with its parameters in order of name.
 fn full_url(request: &Request) -> String {
     let url = request.full_url();
     let Some((page, query)) = url.split_once('?') else {
@@ -127,9 +120,7 @@ fn full_url(request: &Request) -> String {
     format!("{page}?{}", parameters.join("&"))
 }
 
-/// Keeps signed-in users off the pages for guests, sending them to the dashboard: Laravel's
-/// `guest` middleware.
-// @parity middleware:alias:guest
+/// Keeps signed-in users off the pages for guests, sending them to the dashboard.
 #[middleware]
 pub async fn redirect_if_authenticated(request: Request, next: Next) -> laravel::Result<Response> {
     if is_signed_in(&request).await? {
@@ -139,7 +130,7 @@ pub async fn redirect_if_authenticated(request: Request, next: Next) -> laravel:
     Ok(next.run(request).await)
 }
 
-/// A soft-deleted user's session counts as a guest's, as the PHP model's scope leaves them out.
+/// A soft-deleted user's session counts as a guest's.
 async fn is_signed_in(request: &Request) -> laravel::Result<bool> {
     Ok(current_user(request).await?.is_some_and(|user| !user.is_deleted()))
 }
@@ -161,9 +152,9 @@ struct LoginAttempt {
     email: Option<serde_json::Value>,
 }
 
-/// Fortify's `login` limiter (`throttle:login`): five attempts a minute for each email address and
-/// IP address, signed in or not. The address is put in ASCII (`Str::transliterate`), so `josé` and
-/// `jose` share a count, as MySQL's collation finds the same account for both.
+/// Five sign-in attempts a minute for each email address and IP address, signed in or not. The
+/// address is put in ASCII, so `josé` and `jose` share a count, as MySQL's collation finds the same
+/// account for both.
 #[middleware]
 pub async fn throttle_login(mut request: Request, next: Next) -> laravel::Result<Response> {
     request.load_input().await?;
@@ -179,10 +170,10 @@ pub async fn throttle_login(mut request: Request, next: Next) -> laravel::Result
     Throttle::per_minute(5).named("login", &key).handle(request, next).await
 }
 
-/// Who a sign-in counts for. What MySQL ignores in an address is dropped, or spelling the same account
-/// with more of it would be a new count each time. PHP keeps some of those characters.
-/// The small letters written above others (U+0363 to U+036F) are letters to MySQL, and `ℹ` an `i`.
-/// Emoji are all one `?`, as in PHP: MySQL doesn't tell them apart.
+/// Who a sign-in counts for. What MySQL ignores in an address is dropped, or spelling the same
+/// account with more of it would be a new count each time. The small letters written above others
+/// (U+0363 to U+036F) are letters to MySQL, and `ℹ` an `i`. Emoji are all one `?`: MySQL doesn't
+/// tell them apart.
 #[must_use]
 pub fn login_key(email: &str, ip: &str) -> String {
     static IGNORED: LazyLock<Regex> = LazyLock::new(|| {
@@ -264,8 +255,8 @@ pub async fn throttle_onboarding_import_link(request: Request, next: Next) -> la
         .await
 }
 
-/// Who a named limiter keyed `by($request->user()?->getAuthIdentifier())` counts for: the signed-in
-/// user, or one shared bucket (PHP's empty key) without one.
+/// Who a named limiter for each user counts for: the signed-in user, or one shared bucket without
+/// one.
 async fn user_key(request: &Request) -> laravel::Result<String> {
     Ok(current_user(request)
         .await?
@@ -273,9 +264,8 @@ async fn user_key(request: &Request) -> laravel::Result<String> {
         .unwrap_or_default())
 }
 
-/// Fortify's `two-factor` limiter (`throttle:two-factor`): five challenge attempts a minute for each
-/// login waiting on its second factor (`login.id`). Without one, every such request shares a
-/// bucket, as PHP's null key does.
+/// Five challenge attempts a minute for each login waiting on its second factor (`login.id`).
+/// Without one, every such request shares a bucket.
 #[middleware]
 pub async fn throttle_two_factor(request: Request, next: Next) -> laravel::Result<Response> {
     let login_id = request
@@ -328,7 +318,7 @@ pub async fn throttle_password_confirmation(mut request: Request, next: Next) ->
     }
 }
 
-/// Laravel's `filled()`: present, and neither null nor blank text nor an empty list.
+/// Whether a value is filled in: present, and neither null nor blank text nor an empty list.
 fn is_filled(value: Option<&serde_json::Value>) -> bool {
     match value {
         None | Some(serde_json::Value::Null) => false,

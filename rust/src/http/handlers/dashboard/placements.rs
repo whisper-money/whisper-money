@@ -1,6 +1,6 @@
-//! `App\Http\Controllers\Dashboards\DashboardWidgetController`: places widgets on a dashboard (the
-//! system's and the user's own), removes them, orders them and sizes them. The `{widget}` binding
-//! is scoped to its `{dashboard}`, so a widget of another dashboard is a 404.
+//! Places widgets on a dashboard (the system's and the user's own), removes them, orders them and
+//! sizes them. The `{widget}` binding is scoped to its `{dashboard}`, so a widget of another
+//! dashboard is a 404.
 
 use laravel::model::update;
 use laravel::prelude::*;
@@ -17,7 +17,7 @@ use crate::services::widgets::definitions;
 
 type Size = (WidgetWidth, WidgetHeight);
 
-/// The widget `StoreDashboardWidgetRequest` asks for, once valid: a system one or the user's own.
+/// The widget asked for, once valid: a system one or the user's own.
 enum RequestedWidget {
     System(SystemWidget),
     Definition(Box<WidgetDefinition>),
@@ -32,8 +32,8 @@ impl RequestedWidget {
     }
 }
 
-/// A size field: required when `required_message` says why (Laravel stops at that failure), then
-/// one of the enum's values when sent at all.
+/// A size field: required when `required_message` says why (nothing else is then checked), then one
+/// of the enum's values when sent at all.
 fn size_field<T>(
     input: &mut RawInput,
     field: &str,
@@ -53,7 +53,7 @@ fn size_field<T>(
     parsed
 }
 
-/// `ValidatesWidgetSize`: a widget admits only some of the six sizes.
+/// A widget admits only some of the six sizes.
 fn admitted(allowed: bool) -> laravel::Result<()> {
     if allowed {
         Ok(())
@@ -65,7 +65,7 @@ fn admitted(allowed: bool) -> laravel::Result<()> {
     }
 }
 
-/// `StoreDashboardWidgetRequest::rules()`: the system widget asked for, if any, and the size.
+/// The system widget asked for, if any, and the size.
 async fn validated_shape(user: &User, body: &Value) -> laravel::Result<(Option<SystemWidget>, Option<Size>)> {
     let (system, definition) = (body.get("system_widget"), body.get("widget_definition_id"));
     let neither = !filled(system) && !filled(definition);
@@ -96,7 +96,7 @@ async fn validated_shape(user: &User, body: &Value) -> laravel::Result<(Option<S
             "The widget definition id field is required when system widget is not present.",
         );
     } else if let Some(value) = definition {
-        // Laravel skips `exists` on a field that already failed a rule.
+        // `exists` is skipped on a field that already failed a rule.
         let id = value.as_str().filter(|id| laravel_uuid(id).is_some());
         match id {
             None => input.reject(
@@ -132,10 +132,9 @@ async fn validated_shape(user: &User, body: &Value) -> laravel::Result<(Option<S
     Ok((system_widget, width.zip(height)))
 }
 
-/// `StoreDashboardWidgetRequest`: a system widget (`system_widget`) or one of the user's own
-/// (`widget_definition_id`), at a size it admits or, without one, at its default size. Each system
-/// widget once per dashboard, and no more than [`Dashboard::MAX_WIDGETS`].
-// @parity form-request:App\Http\Requests\Dashboards\StoreDashboardWidgetRequest
+/// A system widget (`system_widget`) or one of the user's own (`widget_definition_id`), at a size
+/// it admits or, without one, at its default size. Each system widget once per dashboard, and no
+/// more than [`Dashboard::MAX_WIDGETS`].
 async fn validated_placement(
     user: &User,
     dashboard: &Dashboard,
@@ -181,7 +180,6 @@ async fn validated_placement(
 }
 
 /// Places a widget after the dashboard's others.
-// @parity route:POST /dashboards/{dashboard}/widgets
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     dashboard: Dashboard,
@@ -205,9 +203,7 @@ pub async fn store(
     Ok(back(&request))
 }
 
-/// `UpdateDashboardWidgetRequest`: a size the widget admits.
-// @parity form-request:App\Http\Requests\Dashboards\UpdateDashboardWidgetRequest
-// @parity route:PATCH /dashboards/{dashboard}/widgets/{widget}
+/// A size the widget admits.
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     dashboard: Dashboard,
@@ -234,7 +230,7 @@ pub async fn update(
     );
     let (width, height) = input.validated(width.zip(height))?;
 
-    // A row naming neither kind of widget has no sizes to check (`sizedWidget()` is null).
+    // A row naming neither kind of widget has no sizes to check.
     if widget.widget_definition_id.is_some() {
         widget.load(DashboardWidget::widget_definition).await?;
     }
@@ -254,7 +250,6 @@ pub async fn update(
 }
 
 /// Removing a widget is cleanup, open to the owner without the paid plan.
-// @parity route:DELETE /dashboards/{dashboard}/widgets/{widget}
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     dashboard: Dashboard,
@@ -268,9 +263,7 @@ pub async fn destroy(
     Ok(back(&request))
 }
 
-/// `ReorderDashboardWidgetsRequest`: ids left out keep their position.
-// @parity form-request:App\Http\Requests\Dashboards\ReorderDashboardWidgetsRequest
-// @parity route:PATCH /dashboards/{dashboard}/widgets/reorder
+/// Ids left out keep their position.
 pub async fn reorder(
     Authenticated(user): Authenticated<User>,
     dashboard: Dashboard,

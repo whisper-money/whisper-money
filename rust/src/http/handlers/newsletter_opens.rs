@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\NewsletterOpenController`: the open pixel at the bottom of a newsletter,
-//! one transparent 1×1 GIF per reader, served by us so no third party learns who read what.
+//! The open pixel at the bottom of a newsletter, one transparent 1×1 GIF per reader, served by us
+//! so no third party learns who read what.
 //!
 //! The URL is signed for one recipient row. A bad signature or an unknown row still gets the GIF:
 //! a mail client that meets an error shows a broken image, and the reader did nothing wrong. Only a
@@ -17,7 +17,6 @@ const PIXEL: &[u8] = &[
     0x01, 0x44, 0x00, 0x3b,
 ];
 
-// @parity route:GET /newsletters/open/{recipientId}
 pub async fn show(Params(recipient): Params<String>, request: Request) -> laravel::Result<Response> {
     if request.has_valid_signature() {
         newsletter_recipient::record_open(&recipient).await?;

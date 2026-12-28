@@ -1,7 +1,4 @@
-//! The savings goal form requests: `StoreSavingsGoalRequest`, `UpdateSavingsGoalRequest` and
-//! `UpdateSavingsGoalCountingRequest`, with the rules their concerns share
-//! (`ValidatesSavingsGoalName`, `ValidatesOneOffSavingsTarget`, `ValidatesMonthlySavingsTarget`,
-//! `ValidatesAutoTagAccount`, `NamesSavingsGoalAttributes`).
+//! The savings goal forms, and the rules they share.
 //!
 //! Checked by hand rather than through `Valid<T>`: which rules apply depends on the goal's kind,
 //! some messages are the app's own in the user's language, and the amount bounds are stated in
@@ -23,7 +20,7 @@ use crate::rules::{integer_input, laravel_uuid};
 use crate::services::savings_goals::{GoalChanges, MonthlyTarget};
 use crate::support::figures::money_in;
 
-/// The fields a goal form names in its messages (`NamesSavingsGoalAttributes::attributes`).
+/// The fields a goal form names in its messages.
 fn attribute(field: &str) -> String {
     let name = match field {
         "name" => "goal name",
@@ -42,8 +39,7 @@ fn attribute(field: &str) -> String {
     translate(name)
 }
 
-/// The submitted fields, trimmed, with blank strings read as `null` (the `web` group's
-/// `TrimStrings` and `ConvertEmptyStringsToNull`), and the errors found so far.
+/// The submitted fields, trimmed, with blank strings read as `null`, and the errors found so far.
 pub struct Form<'a> {
     input: Map<String, Value>,
     user: &'a User,
@@ -105,8 +101,8 @@ impl<'a> Form<'a> {
         filled
     }
 
-    /// `[sometimes|]required|string|max:255|unique:labels,name` among the user's live labels,
-    /// the goal's own label aside (`savingsGoalNameRules`).
+    /// `[sometimes|]required|string|max:255|unique:labels,name` among the user's live labels, the
+    /// goal's own label aside.
     pub async fn name(&mut self, creating: bool, own_label: Option<Uuid>) -> laravel::Result<Option<String>> {
         if (!creating && !self.has("name")) || !self.require("name") {
             return Ok(None);
@@ -131,8 +127,7 @@ impl<'a> Form<'a> {
         Ok(Some(name))
     }
 
-    /// `integer|min:$min|max:MAX_AMOUNT`, the bounds stated in the user's money
-    /// (`amountBoundMessages`).
+    /// `integer|min:$min|max:MAX_AMOUNT`, the bounds stated in the user's money.
     fn amount(&mut self, field: &str, min: i64) -> Option<i64> {
         let value = self.filled(field)?;
         let Some(amount) = integer(value) else {
@@ -211,7 +206,7 @@ impl<'a> Form<'a> {
         }
     }
 
-    /// A one-off goal's total, starting amount and date (`oneOffTargetRules`).
+    /// A one-off goal's total, starting amount and date.
     pub fn one_off_target(&mut self, creating: bool, today: Date, changes: &mut GoalChanges) {
         if (creating || self.has("target_amount")) && self.require("target_amount") {
             changes.target_amount = self.amount("target_amount", 1);
@@ -258,8 +253,8 @@ impl<'a> Form<'a> {
         Some(date)
     }
 
-    /// A monthly goal's target (`monthlyTargetRules`): its type is required on a new goal, and on
-    /// an edit alongside either value, so an amount sent without it fails instead of being dropped.
+    /// A monthly goal's target: its type is required on a new goal, and on an edit alongside either
+    /// value, so an amount sent without it fails instead of being dropped.
     pub fn monthly_target(&mut self, creating: bool, changes: &mut GoalChanges) {
         let values_sent =
             self.filled("monthly_target_amount").is_some() || self.filled("monthly_target_rate").is_some();
@@ -363,7 +358,7 @@ impl<'a> Form<'a> {
     }
 
     /// `nullable|uuid|exists` among the user's savings accounts of `space_id`, and fed by no other
-    /// running goal (`autoTagAccountRules`).
+    /// running goal.
     pub async fn auto_tag_account(
         &mut self,
         space_id: Uuid,
@@ -433,7 +428,7 @@ impl<'a> Form<'a> {
     }
 }
 
-/// What PHP's `integer` rule accepts: an integer, or text `FILTER_VALIDATE_INT` reads as one.
+/// What the `integer` rule accepts: an integer, or text that reads as one.
 fn integer(value: &Value) -> Option<i64> {
     match value {
         Value::Number(number) => number.as_i64(),

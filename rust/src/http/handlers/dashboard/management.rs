@@ -1,6 +1,5 @@
-//! `App\Http\Controllers\Dashboards\DashboardManagementController` and
-//! `DefaultDashboardController`: the user's own dashboards, created, renamed, deleted and ordered,
-//! and the one the app opens on. The page that draws them is [`super::show`].
+//! The user's own dashboards, created, renamed, deleted and ordered, and the one the app opens on.
+//! The page that draws them is [`super::show`].
 
 use laravel::model::update;
 use laravel::prelude::*;
@@ -13,14 +12,12 @@ use crate::models::{Dashboard, DashboardPolicy, User};
 use crate::rules::RawInput;
 use crate::services::dashboards::custom;
 
-/// What a form request answers when its `authorize()` is false.
+/// The answer to a request its user isn't allowed to make.
 pub(super) fn unauthorized() -> laravel::Error {
     laravel::abort_with(403, "This action is unauthorized.")
 }
 
-/// `StoreDashboardRequest` and `UpdateDashboardRequest`'s rules: the name.
-// @parity form-request:App\Http\Requests\Dashboards\StoreDashboardRequest
-// @parity form-request:App\Http\Requests\Dashboards\UpdateDashboardRequest
+/// The rules of a dashboard's name.
 fn validated_name(body: &Value) -> laravel::Result<String> {
     let mut input = RawInput::default();
     let name = form::dashboard_name(&mut input, body);
@@ -28,8 +25,8 @@ fn validated_name(body: &Value) -> laravel::Result<String> {
     Ok(input.validated(name)?)
 }
 
-/// `AuthorizesDashboardUpdate`: only the owner on the paid plan changes a dashboard, refused before
-/// any message about a dashboard that is not theirs.
+/// Only the owner on the paid plan changes a dashboard, refused before any message about a
+/// dashboard that is not theirs.
 pub(super) async fn authorize_update(user: &User, dashboard: &Dashboard) -> laravel::Result<()> {
     if user.can(DashboardPolicy::update, dashboard).await? {
         Ok(())
@@ -39,7 +36,6 @@ pub(super) async fn authorize_update(user: &User, dashboard: &Dashboard) -> lara
 }
 
 /// Creates a dashboard after the user's others and opens it.
-// @parity route:POST /dashboards
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     if !user.can(DashboardPolicy::create, ()).await? {
         return Err(unauthorized());
@@ -54,7 +50,6 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
     ))))
 }
 
-// @parity route:PATCH /dashboards/{dashboard}
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut dashboard: Dashboard,
@@ -72,7 +67,6 @@ pub async fn update(
 
 /// Deleting the default dashboard sends the user back to the system one: the foreign key nulls
 /// `users.default_dashboard_id`, and takes the dashboard's widgets with it.
-// @parity route:DELETE /dashboards/{dashboard}
 pub async fn destroy(Authenticated(user): Authenticated<User>, dashboard: Dashboard) -> laravel::Result<Redirect> {
     user.authorize(DashboardPolicy::delete, &dashboard).await?;
 
@@ -81,10 +75,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, dashboard: Dashbo
     Ok(Redirect::to(laravel::url::to("/dashboard")))
 }
 
-/// `ReorderDashboardsRequest`: ordering is editing, so it needs the paid plan like a rename. Ids
-/// left out keep their position.
-// @parity form-request:App\Http\Requests\Dashboards\ReorderDashboardsRequest
-// @parity route:PATCH /dashboards/reorder
+/// Ordering is editing, so it needs the paid plan like a rename. Ids left out keep their position.
 pub async fn reorder(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     if !user.can(DashboardPolicy::create, ()).await? {
         return Err(unauthorized());
@@ -112,9 +103,7 @@ pub async fn reorder(Authenticated(user): Authenticated<User>, request: Request)
     Ok(back(&request))
 }
 
-/// `UpdateDefaultDashboardRequest`: one of the user's dashboards, or null for the system one.
-// @parity form-request:App\Http\Requests\Dashboards\UpdateDefaultDashboardRequest
-// @parity route:PUT /dashboards/default
+/// One of the user's dashboards, or null for the system one.
 pub async fn update_default(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let body = body(&request)?;
     let mut input = RawInput::default();
@@ -125,7 +114,7 @@ pub async fn update_default(Authenticated(user): Authenticated<User>, request: R
         }
         Some(Value::Null) => Some(None),
         Some(value) => {
-            // Laravel skips `exists` on a field that already failed a rule.
+            // `exists` is skipped on a field that already failed a rule.
             if !value.is_string() {
                 input.reject("dashboard_id", "The dashboard id field must be a string.");
             } else if !form::exists("dashboards", "user_id", user.id, value.as_str().unwrap_or_default()).await? {

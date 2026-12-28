@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\Settings\AutomationRuleController`: the automation rules settings page,
-//! which lists the rules from the shared `automationRules` prop, and the rule form's writes.
+//! The automation rules settings page, which lists the rules from the shared `automationRules`
+//! prop, and the rule form's writes.
 
 use laravel::inertia::{self, Page};
 use laravel::model::update;
@@ -14,9 +14,8 @@ use crate::models::{AutomationRule, AutomationRulePolicy, Category, Label, User}
 use crate::rules::integer_input;
 use crate::services::transaction_filters::{Checker, Source};
 
-/// What `StoreAutomationRuleRequest` (and `UpdateAutomationRuleRequest`, the same rules) accepted.
-/// The conditions stay the JSON text that was sent: PHP's `validated()` doesn't see the decoded
-/// copy `passedValidation` merges, so the column keeps the text as a JSON string.
+/// What the rule form accepted, on a new rule and on an edit. The conditions stay the JSON text
+/// that was sent, so the column keeps the text as a JSON string.
 struct RuleForm {
     title: String,
     priority: i32,
@@ -27,8 +26,6 @@ struct RuleForm {
     action_label_ids: Vec<Uuid>,
 }
 
-// @parity form-request:App\Http\Requests\Settings\StoreAutomationRuleRequest
-// @parity form-request:App\Http\Requests\Settings\UpdateAutomationRuleRequest
 impl RuleForm {
     /// Validates the form; `carried` are the labels the rule applies before an edit, which may stay
     /// although archived.
@@ -113,7 +110,8 @@ impl RuleForm {
         match (title, priority, rules_json) {
             (Some(title), Some(priority), Some(rules_json)) if errors.is_empty() => Ok(Self {
                 title,
-                // PHP validates no upper bound, so a priority past the column fails the write: a 500.
+                // No upper bound is validated, so a priority past the column fails the write: a
+                // 500.
                 priority: i32::try_from(priority).ok().or_abort(500)?,
                 rules_json,
                 action_category_id,
@@ -222,7 +220,7 @@ fn is_present(value: &Value) -> bool {
     }
 }
 
-/// PHP's truthiness of a raw input value, which the "at least one action" check reads.
+/// Whether a raw input value counts as something, which the "at least one action" check reads.
 fn is_truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,
@@ -234,13 +232,10 @@ fn is_truthy(value: &Value) -> bool {
     }
 }
 
-// @parity route:GET /settings/automation-rules
-// @parity inertia:settings/automation-rules
 pub async fn index() -> Page {
     inertia::render("settings/automation-rules", inertia::props! {})
 }
 
-// @parity route:POST /settings/automation-rules
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let form = RuleForm::check(&request, &user, &[]).await?;
 
@@ -263,7 +258,6 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
     Ok(saved(&request, rule.id))
 }
 
-// @parity route:PATCH /settings/automation-rules/{automationRule}
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut rule: AutomationRule,
@@ -294,7 +288,6 @@ pub async fn update(
 }
 
 /// Soft-deletes the rule.
-// @parity route:DELETE /settings/automation-rules/{automationRule}
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     mut rule: AutomationRule,

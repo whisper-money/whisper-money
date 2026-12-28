@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\Api\AccountImportConfigController`: the column mapping (or broker link)
-//! an account's last import used, kept per account and kind so every device picks it up.
+//! The column mapping (or broker link) an account's last import used, kept per account and kind so
+//! every device picks it up.
 
 use std::sync::LazyLock;
 
@@ -24,8 +24,6 @@ pub struct TypeQuery {
 
 /// Every config of one type across the user's live accounts, so an import finds the account a
 /// file went to last time.
-// @parity route:GET /api/import-configs
-// @parity form-request:App\Http\Requests\Api\ListAccountImportConfigsRequest
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(query): Query<TypeQuery>,
@@ -48,7 +46,6 @@ pub async fn index(
     Ok(Json(json!({ "data": data })))
 }
 
-// @parity route:GET /api/accounts/{account}/import-config
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     account: Account,
@@ -66,9 +63,8 @@ pub async fn show(
     Ok(Json(json!({ "data": config.map(|config| config.config) })))
 }
 
-/// Saves the config, replacing the account's previous one of that kind. The request is
-/// validated before the owner is checked, as the form request runs before the controller.
-// @parity route:PUT /api/accounts/{account}/import-config
+/// Saves the config, replacing the account's previous one of that kind. The request is validated
+/// before the owner is checked.
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     account: Account,
@@ -115,16 +111,15 @@ fn input_type(input: &mut RawInput, value: &Value) -> Option<ImportConfigType> {
     ImportConfigType::ALL.into_iter().find(|known| known.value() == r#type)
 }
 
-/// `UpdateAccountImportConfigRequest`: the type, and a config with a column mapping, or a broker
-/// link. Gives back `validated('config')`: only the keys a rule names, as sent.
-// @parity form-request:App\Http\Requests\Api\UpdateAccountImportConfigRequest
+/// The type, and a config with a column mapping, or a broker link. Gives back only the keys of the
+/// config a rule names, as sent.
 async fn validated_update(user: &User, body: &Value) -> laravel::Result<(ImportConfigType, Value)> {
     let mut input = RawInput::default();
     let r#type = input
         .required("type", body.get("type"))
         .and_then(|value| input_type(&mut input, value));
     // Without `bail`, a missing or malformed config still gets its fields' own errors, read on
-    // an empty config as `data_get` would.
+    // an empty config.
     let empty = Map::new();
     let config = input.required("config", body.get("config")).and_then(|config| {
         let object = config.as_object();

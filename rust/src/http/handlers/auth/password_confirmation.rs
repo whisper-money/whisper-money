@@ -1,5 +1,4 @@
-//! Confirming the password before a sensitive page: Fortify's `ConfirmablePasswordController` and
-//! `ConfirmedPasswordStatusController`, which the `password.confirm` middleware
+//! Confirming the password before a sensitive page, which the `password.confirm` middleware
 //! ([`crate::http::middleware::require_password`]) sends the user through.
 
 use laravel::hash;
@@ -27,15 +26,12 @@ pub struct StatusQuery {
     seconds: Option<String>,
 }
 
-// @parity route:GET /user/confirm-password
-// @parity inertia:auth/confirm-password
 pub async fn create() -> Page {
     inertia::render("auth/confirm-password", props! {})
 }
 
 /// Records the confirmation and goes on to the page that asked for it, when the password is the
 /// user's.
-// @parity route:POST /user/confirm-password
 pub async fn store(
     user: Authenticated<User>,
     session: Session,
@@ -66,14 +62,13 @@ pub async fn store(
 
 /// Whether the password was confirmed within `seconds` (the password timeout by default), and if
 /// so how long ago, in `X-Retry-After`.
-// @parity route:GET /user/confirmed-password-status
 pub async fn show(session: Session, Query(query): Query<StatusQuery>) -> laravel::Result<Response> {
     let timeout = match query.seconds.and_then(|seconds| seconds.parse().ok()) {
         Some(seconds) => seconds,
         None => Passwords::current().await?.confirmation_timeout,
     };
     let since = seconds_since_confirmed(&session);
-    // `<`, where the middleware lets `<=` through: both as in PHP...
+    // `<` on purpose, though the middleware still lets the exact second of the timeout through.
     let confirmed = since < timeout;
     let response = Json(json!({ "confirmed": confirmed })).into_response();
 

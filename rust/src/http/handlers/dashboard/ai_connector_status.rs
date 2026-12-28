@@ -11,7 +11,6 @@ use crate::services::{ai_connector, connected_apps};
 
 /// `app` is the latest connected app when it is one we can vouch for, so the screen never names an
 /// assistant after whatever its registrant called it.
-// @parity route:GET /dashboard/ai-connector/status
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
     if !ai_connector::has_connected(&user).await? {
         return Ok(Json(json!({ "connected": false, "app": null })));

@@ -1,5 +1,5 @@
-//! Where an app registers itself before it signs a user in (RFC 7591): laravel/mcp's
-//! `OAuthRegisterController`, under the redirect rules of `App\Http\Controllers\OAuth\RegisterController`.
+//! Where an app registers itself before it signs a user in (RFC 7591), under the app's own redirect
+//! rules.
 
 use laravel::prelude::*;
 use serde_json::{Value, json};
@@ -9,7 +9,6 @@ use crate::http::handlers::api_v1::input::{ApiInput, Rule, Validator};
 use crate::rules::is_url;
 use crate::services::oauth::registration::{self, GRANT_TYPES, is_allowed_redirect_uri, leads_off_the_allowlist};
 
-// @parity route:POST /oauth/register
 pub async fn store(mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
     if let Some(key) = unpermitted_redirect_uri(input.get("redirect_uris")) {
@@ -49,7 +48,7 @@ pub async fn store(mut request: Request) -> laravel::Result<Response> {
     ))
 }
 
-/// A form's `redirect_uris[0]=…` as the list it is in PHP, where it reads as an object here.
+/// A form's `redirect_uris[0]=…`, which reads as an object, as the list it stands for.
 fn as_list(uris: Value) -> Value {
     match uris {
         Value::Object(fields) if fields.keys().enumerate().all(|(index, key)| *key == index.to_string()) => {

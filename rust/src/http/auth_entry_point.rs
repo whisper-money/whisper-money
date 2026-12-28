@@ -1,5 +1,4 @@
-//! Where signing in and out leads: `App\Services\AuthEntryPointService` and Fortify's redirects
-//! (`config/fortify.php`'s `home`).
+//! Where signing in and out leads.
 
 use laravel::cookie::Cookie;
 use laravel::inertia;
@@ -13,15 +12,14 @@ use crate::config::registration::Registration;
 /// rather than the sign-up one.
 pub const RETURNING_USER_COOKIE: &str = "whisper_money_returning_user";
 
-/// Fortify's `home`: where a sign-in goes when nothing was intended.
+/// Where a sign-in goes when nothing was intended.
 pub const HOME: &str = "/dashboard";
 
-/// The session key `Authenticate` keeps the page a guest was turned away from under, as Laravel's
-/// `redirect()->guest()` does.
+/// The session key that holds the page a guest was turned away from.
 pub const INTENDED: &str = "url.intended";
 
-/// The session keys a login waiting on its second factor keeps the user's ID and "remember me"
-/// under, for the two-factor challenge, as Fortify does.
+/// The session keys that hold the user's ID and "remember me" while a login waits for its second
+/// factor.
 pub const LOGIN_ID: &str = "login.id";
 pub const LOGIN_REMEMBER: &str = "login.remember";
 
@@ -37,14 +35,12 @@ struct CampaignParameters {
 }
 
 /// Routes that end in a redirect to another domain: the OAuth client once an authorization is
-/// granted (`passport.authorizations.authorize`), and Stripe's billing portal
-/// (`settings.billing.portal`).
+/// granted, and Stripe's billing portal.
 const OFF_SITE_DESTINATIONS: &[&str] = &["/oauth/authorize", "/settings/billing/portal"];
 
-/// Pages (so read with a `GET`) whose guests are sent to the login form even on a first visit: an OAuth authorization,
-/// an emailed import link and the billing links of the failed-payment emails, which only an existing
-/// account is ever sent (`passport.authorizations.authorize`, `onboarding.import-link.show`,
-/// `settings.billing`, `settings.billing.portal`).
+/// Pages (so read with a `GET`) whose guests are sent to the login form even on a first visit: an
+/// OAuth authorization, an emailed import link and the billing links of the failed-payment emails,
+/// which only an existing account is ever sent.
 const LOGIN_FIRST_PATHS: &[&str] = &[
     "oauth/authorize",
     "onboarding/import-link/*",
@@ -52,12 +48,11 @@ const LOGIN_FIRST_PATHS: &[&str] = &[
     "settings/billing/portal",
 ];
 
-/// Five years, as the PHP app sets it; browsers cap it at 400 days.
+/// Five years; browsers cap it at 400 days.
 const RETURNING_USER_COOKIE_DAYS: i64 = 365 * 5;
 
 /// Where a guest turned away from `request` goes: the login form for a browser someone signed in on
-/// before, or the sign-up form, with the campaign parameters of the link they followed:
-/// `AuthEntryPointService::guestRedirectRoute()`.
+/// before, or the sign-up form, with the campaign parameters of the link they followed.
 ///
 /// # Errors
 ///
@@ -73,9 +68,8 @@ pub async fn guest_redirect(request: &Request) -> laravel::Result<String> {
     Ok(campaign.appended_to(&url::to(page)))
 }
 
-/// Sends a user who just signed in to where they were heading, or [`HOME`]. Inertia can't follow
-/// a destination that leaves the app, so that one is reached with a full page visit:
-/// `AuthEntryPointService::redirectToIntended()`.
+/// Sends a user who just signed in to where they were heading, or [`HOME`]. Inertia can't follow a
+/// destination that leaves the app, so that one is reached with a full page visit.
 ///
 /// # Errors
 ///
@@ -84,8 +78,7 @@ pub fn redirect_to_intended(session: &Session) -> laravel::Result<Response> {
     redirect_to_intended_or(session, HOME)
 }
 
-/// [`redirect_to_intended`], to `fallback` (a path) when nothing was intended: Laravel's
-/// `redirect()->intended($fallback)`.
+/// [`redirect_to_intended`], to `fallback` (a path) when nothing was intended.
 ///
 /// # Errors
 ///
@@ -103,16 +96,12 @@ pub fn redirect_to_intended_or(session: &Session, fallback: &str) -> laravel::Re
     Ok(Redirect::to(target).into_response())
 }
 
-/// `AuthEntryPointService::queueReturningUserCookie()`'s cookie. It takes the session cookie's
-/// domain, `Secure` and `SameSite` and is `HttpOnly`, as the PHP one is.
-// @parity config:session.domain
-// @parity config:session.secure
-// @parity config:session.same_site
+/// The cookie that marks a browser someone signed in on. It takes the session cookie's domain,
+/// `Secure` and `SameSite` and is `HttpOnly`.
 pub fn returning_user_cookie() -> Cookie {
     Cookie::new(RETURNING_USER_COOKIE, "1").max_age(RETURNING_USER_COOKIE_DAYS.days())
 }
 
-/// PHP's `filter_var($cookie, FILTER_VALIDATE_BOOL)`.
 fn has_signed_in_before(request: &Request) -> bool {
     request
         .cookie(RETURNING_USER_COOKIE)
@@ -120,7 +109,7 @@ fn has_signed_in_before(request: &Request) -> bool {
 }
 
 impl CampaignParameters {
-    /// `base` with the parameters that hold a value, encoded as PHP's `http_build_query()` does.
+    /// `base` with the parameters that hold a value in its query string.
     fn appended_to(self, base: &str) -> String {
         let query: Vec<String> = [
             ("utm_source", self.utm_source),
@@ -146,7 +135,8 @@ impl CampaignParameters {
     }
 }
 
-/// PHP's `urlencode()`.
+/// A query parameter's value, percent-encoded but for letters, digits, `-`, `_` and `.`; a space is
+/// a `+`.
 fn url_encode(value: &str) -> String {
     value
         .bytes()

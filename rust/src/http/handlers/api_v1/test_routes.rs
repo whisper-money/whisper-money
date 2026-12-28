@@ -1,6 +1,5 @@
-//! The throwaway routes `registerApiV1TestRoutes()` (tests/Pest.php) mounts under the real `api-v1`
-//! group, for the cross-cutting behaviour no shipped endpoint exercises: write abilities,
-//! idempotency and the error shape.
+//! The throwaway routes mounted under the real `api-v1` group, for the cross-cutting behaviour no
+//! shipped endpoint exercises: write abilities, idempotency and the error shape.
 
 use laravel::prelude::*;
 use laravel::validation::Sometimes;

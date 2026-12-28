@@ -1,7 +1,5 @@
-//! The second step of signing in with two-factor on: Fortify's
-//! `TwoFactorAuthenticatedSessionController`, `TwoFactorLoginRequest` and the PHP app's
-//! `TwoFactorLoginResponse`. The login put the user in the session as `login.id` (see
-//! [`super::session::store`]); a code or an unused recovery code signs them in.
+//! The second step of signing in with two-factor on. The login put the user in the session as
+//! `login.id` (see [`super::session::store`]); a code or an unused recovery code signs them in.
 
 use laravel::auth::Auth;
 use laravel::inertia::{self, props};
@@ -25,8 +23,6 @@ pub struct Challenge {
 }
 
 /// The challenge page, for a visitor who got past the password: anyone else goes to the login form.
-// @parity route:GET /two-factor-challenge
-// @parity inertia:auth/two-factor-challenge
 pub async fn create(session: Session) -> laravel::Result<Response> {
     if challenged_user(&session).await?.is_none() {
         return Ok(Redirect::to(laravel::url::to("/login")).into_response());
@@ -38,7 +34,6 @@ pub async fn create(session: Session) -> laravel::Result<Response> {
 /// Signs the challenged user in when they give the current code, or one of their recovery codes,
 /// which is then replaced. Either one ends the challenge (`login.id` is forgotten), a wrong one
 /// keeps it open.
-// @parity route:POST /two-factor-challenge
 pub async fn store(auth: Auth<User>, session: Session, input: ValidRequest<Challenge>) -> laravel::Result<Response> {
     let (challenge, request) = input.into_parts();
     let Some(mut user) = challenged_user(&session).await? else {
@@ -79,8 +74,8 @@ async fn challenged_user(session: &Session) -> laravel::Result<Option<User>> {
     Ok(User::find(id).await?.filter(|user| !user.is_deleted()))
 }
 
-/// Fortify's `FailedTwoFactorLoginResponse`: the error goes on the recovery code field when one
-/// was given (`filled()`, so a blank one doesn't count), else on the code. A `422` for JSON, else back to the challenge.
+/// A wrong code: the error goes on the recovery code field when one was given (a blank one doesn't
+/// count), else on the code. A `422` for JSON, else back to the challenge.
 fn failed(challenge: &Challenge, request: &Request) -> laravel::Result<Response> {
     let errors = if challenge
         .recovery_code

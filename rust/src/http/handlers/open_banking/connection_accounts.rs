@@ -1,6 +1,5 @@
-//! `ConnectionAccountController`: which of a connection's accounts sync, once it is set up. A bank
-//! account can start syncing into a new account or one the user had, and an account can stop
-//! syncing and stay as a manual one.
+//! Which of a connection's accounts sync, once it is set up. A bank account can start syncing into
+//! a new account or one the user had, and an account can stop syncing and stay as a manual one.
 
 use std::collections::HashSet;
 
@@ -30,8 +29,6 @@ pub struct ManageQuery {
 
 /// The connection's synced accounts and the user's unconnected ones, and, on `?refresh`, the bank
 /// accounts its consent covers that nothing syncs yet.
-// @parity route:GET /open-banking/connections/{connection}/accounts
-// @parity inertia:open-banking/manage-accounts
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(query): Query<ManageQuery>,
@@ -128,10 +125,9 @@ fn session_id(connection: &BankingConnection) -> Option<&str> {
         .filter(|session| !session.is_empty() && *session != "0")
 }
 
-/// The uids of the accounts the session covers now, once each: `EnableBankingSessionAccounts::uids`.
-/// It lists them in `accounts_data` when it has it, else in `accounts`, each one an account's `uid`
-/// or the uid itself; entries without one are dropped. Repeats are
-/// told as text, where PHP's `unique()` compares them loosely (`"1"` and `"01"` are one).
+/// The uids of the accounts the session covers now, once each. It lists them in `accounts_data`
+/// when it has it, else in `accounts`, each one an account's `uid` or the uid itself; entries
+/// without one are dropped. Repeats are told as text, so `"1"` and `"01"` are two.
 async fn session_uids(provider: &EnableBankingProvider, session_id: &str) -> laravel::Result<Vec<String>> {
     let session = provider.session(session_id).await?;
     if !session.is_object() && !session.is_array() {
@@ -162,7 +158,6 @@ async fn session_uids(provider: &EnableBankingProvider, session_id: &str) -> lar
         .collect())
 }
 
-/// `MapConnectionAccountRequest`.
 struct MapAccount {
     bank_account_uid: String,
     link_to: Option<laravel::str::Uuid>,
@@ -173,7 +168,6 @@ struct MapAccount {
 
 /// Syncs one of the bank's accounts into a new account or one the user had. Whichever account
 /// synced it before stops and stays as a manual one.
-// @parity route:POST /open-banking/connections/{connection}/accounts/map
 pub async fn map(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let connection: BankingConnection = request.model("connection").await?;
     authorized_request(&user, &connection)?;
@@ -281,11 +275,10 @@ async fn refused_bank_account(connection: &BankingConnection, uid: &str) -> lara
     }
 }
 
-/// `MapConnectionAccountRequest`: `bank_account_uid` `required|string|max:255`, `action`
-/// `required|in:create,link`, `existing_account_id` `nullable|uuid|required_if:action,link` and one
-/// of the user's accounts, trashed ones included, `currency` `nullable|string|size:3`, `name`
-/// `nullable|string|max:255` and `iban` `nullable|string|max:34`.
-// @parity form-request:App\Http\Requests\OpenBanking\MapConnectionAccountRequest
+/// `bank_account_uid` `required|string|max:255`, `action` `required|in:create,link`,
+/// `existing_account_id` `nullable|uuid|required_if:action,link` and one of the user's accounts,
+/// trashed ones included, `currency` `nullable|string|size:3`, `name` `nullable|string|max:255` and
+/// `iban` `nullable|string|max:34`.
 async fn validated_map(user: &User, input: &Map<String, Value>) -> laravel::Result<MapAccount> {
     let mut checks = RawInput::default();
     let uid = checks
@@ -346,7 +339,6 @@ fn optional<'a>(
 }
 
 /// Stops an account syncing; it stays, with its transactions, as a manual account.
-// @parity route:POST /open-banking/connections/{connection}/accounts/{account}/unlink
 pub async fn unlink(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let connection: BankingConnection = request.model("connection").await?;
     let mut account: Account = request.model("account").await?;

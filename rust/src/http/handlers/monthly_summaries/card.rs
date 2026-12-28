@@ -1,5 +1,5 @@
-//! One of a month's cards as a PNG (`MonthlySummaryController::card`): painted inside the report
-//! screen as a preview, or saved as a file to post.
+//! One of a month's cards as a PNG: painted inside the report screen as a preview, or saved as a
+//! file to post.
 
 use laravel::prelude::*;
 
@@ -22,7 +22,6 @@ pub struct CardQuery {
 /// Drawn on the first request when the send didn't draw it already. Only the shapes the screen
 /// offers, and only a card the month has figures for: a hand-typed URL would otherwise draw a goal
 /// card for a reader with no goals.
-// @parity route:GET /summaries/{summary}/card/{card}/{format}/{theme}
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     Params((summary, kind, format, theme)): Params<(String, String, String, String)>,

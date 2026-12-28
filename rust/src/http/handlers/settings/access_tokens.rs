@@ -1,7 +1,6 @@
-//! `Settings\Concerns\ManagesAccessTokens` and `ManagesConnectedApps`: what the screens managing
-//! one surface's personal access tokens (Settings → API, Settings → AI Connector) share. Each lists,
-//! rotates and revokes only its own tokens, so a token of one surface is never touched from the
-//! other.
+//! What the screens managing one surface's personal access tokens (Settings → API, Settings → AI
+//! Connector) share. Each lists, rotates and revokes only its own tokens, so a token of one surface
+//! is never touched from the other.
 
 use laravel::db;
 use laravel::hash::Password;
@@ -180,9 +179,8 @@ pub async fn reissue(
     .await
 }
 
-/// `RotateAccessTokenRequest`: rotating issues a fresh secret, so it needs the current password,
-/// like creating one. Ownership and plan are checked by the handler.
-// @parity form-request:App\Http\Requests\Settings\RotateAccessTokenRequest
+/// Rotating issues a fresh secret, so it needs the current password, like creating one. Ownership
+/// and plan are checked by the handler.
 #[laravel::input]
 pub struct RotateAccessToken {
     #[validate(required)]

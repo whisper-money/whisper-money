@@ -1,7 +1,6 @@
-//! The metadata an OAuth client reads to find the authorization server (RFC 9728, RFC 8414):
-//! laravel/mcp's `Mcp::oauthRoutes()`, with the scopes of `App\Mcp\OAuthRegistrar`. Every URL is on
-//! the host the request was made to, so a client that fetched them from the dedicated OAuth host
-//! stays on it.
+//! The metadata an OAuth client reads to find the authorization server (RFC 9728, RFC 8414). Every
+//! URL is on the host the request was made to, so a client that fetched them from the dedicated
+//! OAuth host stays on it.
 
 use laravel::prelude::*;
 use serde_json::{Value, json};
@@ -17,12 +16,10 @@ pub fn protected_resource_url(request: &Request, path: &str) -> String {
     format!("{}{PROTECTED_RESOURCE}{path}", request.origin())
 }
 
-// @parity route:GET /.well-known/oauth-protected-resource
 pub async fn protected_resource(request: Request) -> laravel::Result<Json<Value>> {
     describe_resource(&request, "").await
 }
 
-// @parity route:GET /.well-known/oauth-protected-resource/{path}
 pub async fn nested_protected_resource(Params(path): Params<String>, request: Request) -> laravel::Result<Json<Value>> {
     describe_resource(&request, path.trim_matches('/')).await
 }
@@ -49,8 +46,6 @@ async fn describe_resource(request: &Request, path: &str) -> laravel::Result<Jso
     })))
 }
 
-// @parity route:GET /.well-known/oauth-authorization-server
-// @parity route:GET /.well-known/oauth-authorization-server/{path}
 pub async fn authorization_server(request: Request) -> laravel::Result<Json<Value>> {
     let origin = request.origin();
 

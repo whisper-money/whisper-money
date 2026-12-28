@@ -1,4 +1,4 @@
-//! `App\Http\Controllers\Settings\PasswordController`: changing the password from the settings.
+//! Changing the password from the settings.
 
 use laravel::auth::RememberToken;
 use laravel::hash::Password;
@@ -11,8 +11,7 @@ use crate::http::redirects::back;
 use crate::http::session_users::CurrentPassword;
 use crate::models::User;
 
-/// The controller's inline rules: the current password, and a new one that meets
-/// `Password::defaults()`, confirmed.
+/// The current password, and a new one that meets the app's password rules, confirmed.
 #[laravel::input]
 pub struct PasswordUpdate {
     #[validate(required)]
@@ -32,15 +31,12 @@ impl ValidatesRequest for PasswordUpdate {
     }
 }
 
-// @parity route:GET /settings/password
-// @parity inertia:settings/password
 pub async fn edit() -> Page {
     inertia::render("settings/password", props! {})
 }
 
 /// Stores the new password. The sessions of every device stay signed in and their remember cookies
-/// stop working, as in PHP (`http::session_users`).
-// @parity route:PUT /settings/password
+/// stop working (see `http::session_users`).
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     input: ValidRequest<PasswordUpdate>,

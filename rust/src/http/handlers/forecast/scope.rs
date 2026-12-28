@@ -1,7 +1,6 @@
-//! `App\Http\Requests\Forecast\Concerns\ScopesForecastEdits` and the checks the forecast's write
-//! requests share: the row is the user's and lives in the space they are in (anything else reads
-//! as a row that does not exist), the accounts named are ones the forecast includes, and the
-//! numbers are in range.
+//! The checks the forecast's write requests share: the row is the user's and lives in the space
+//! they are in (anything else reads as a row that does not exist), the accounts named are ones the
+//! forecast includes, and the numbers are in range.
 
 use laravel::db::{self, col};
 use laravel::prelude::*;
@@ -26,7 +25,7 @@ pub fn body(request: &Request) -> laravel::Result<Value> {
 }
 
 /// The 404 every row the user can't change reads as: one that is gone or archived, or lives in
-/// another space (`abortUnlessEditable…()`, `abortUnlessOwned()`).
+/// another space.
 fn editable(allowed: bool, usable: bool, row_space: Option<Uuid>, space_id: Uuid) -> laravel::Result<()> {
     if allowed && usable && row_space == Some(space_id) {
         Ok(())
@@ -35,7 +34,7 @@ fn editable(allowed: bool, usable: bool, row_space: Option<Uuid>, space_id: Uuid
     }
 }
 
-/// `abortUnlessEditableItem()`: a line of the user's, in their space, not archived or deleted.
+/// A line of the user's, in their space, not archived or deleted.
 pub async fn editable_item(user: &User, space_id: Uuid, item: &ForecastItem) -> laravel::Result<()> {
     let allowed = user.can(ForecastItemPolicy::update, item).await?;
 
@@ -47,7 +46,7 @@ pub async fn editable_item(user: &User, space_id: Uuid, item: &ForecastItem) -> 
     )
 }
 
-/// `abortUnlessEditableAccount()`: an account of the user's, in their space, not archived or deleted.
+/// An account of the user's, in their space, not archived or deleted.
 pub async fn editable_account(user: &User, space_id: Uuid, account: &Account) -> laravel::Result<()> {
     let allowed = user.can(AccountPolicy::update, account).await?;
 
@@ -59,14 +58,14 @@ pub async fn editable_account(user: &User, space_id: Uuid, account: &Account) ->
     )
 }
 
-/// `abortUnlessOwned()` on a transaction.
+/// A transaction of the user's, in their space.
 pub async fn owned_transaction(user: &User, space_id: Uuid, transaction: &Transaction) -> laravel::Result<()> {
     let allowed = user.can(TransactionPolicy::update, transaction).await?;
 
     editable(allowed, !transaction.is_deleted(), transaction.space_id, space_id)
 }
 
-/// The ids of the accounts the forecast includes, as `Rule::in()` takes them (`includedAccount()`).
+/// The ids of the accounts the forecast includes.
 pub async fn included_accounts(user_id: Uuid, space_id: Uuid) -> laravel::Result<Vec<String>> {
     let settings = plan::settings(user_id, space_id).await?;
 
@@ -77,8 +76,8 @@ pub async fn included_accounts(user_id: Uuid, space_id: Uuid) -> laravel::Result
         .collect())
 }
 
-/// `Rule::exists('categories', 'id')->where('user_id', ...)`, which looks at deleted rows too;
-/// `top_level` adds `whereNull('parent_id')`.
+/// Whether this is one of the user's categories, deleted ones included; `top_level` takes only one
+/// without a parent.
 pub async fn owns_category(user_id: Uuid, id: &str, top_level: bool) -> laravel::Result<bool> {
     let Some(id) = laravel_uuid(id) else {
         return Ok(false);
@@ -149,7 +148,7 @@ pub fn month(input: &mut RawInput, field: &str, value: &Value) -> Option<String>
     text.map(str::to_owned)
 }
 
-/// `Rule::enum(...)` over the values of `E`: one of `choices`.
+/// One of `choices`.
 pub fn choice<T: serde::de::DeserializeOwned>(
     input: &mut RawInput,
     field: &str,

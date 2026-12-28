@@ -27,7 +27,7 @@ use crate::{currencies, features, parity, pricing};
 /// The cookie the sidebar's toggle writes (unencrypted, see `src/app.rs`).
 pub const SIDEBAR_COOKIE: &str = "sidebar_state";
 
-/// The props shared with every page, read on every request: `App\Http\Middleware\HandleInertiaRequests`.
+/// The props shared with every page, read on every request.
 pub struct HandleInertiaRequests;
 
 /// The session keys a redirect flashes for the next page.
@@ -51,7 +51,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         Some(format!("{version}-telemetry-off"))
     }
 
-    /// The root view lives in `rust/resources/views`: the PHP app keeps `resources/views` for Blade.
+    /// The root view lives in `rust/resources/views`.
     fn root_view(&self, page: &RootPage<'_>) -> laravel::Result<Html> {
         let mut data = ViewData::new();
         for (key, value) in page.view_data() {
@@ -87,7 +87,6 @@ impl inertia::Middleware for HandleInertiaRequests {
             .iter()
             .map(|key| ((*key).to_owned(), session.get::<Value>(key).unwrap_or(Value::Null)))
             .collect();
-        // @parity config:app.name
         let name: String = parity::config("app.name", || config.app.name.clone()).await?;
         let url: String = parity::config("app.url", || config.app.url.clone()).await?;
         let chart_settings = match &user {
@@ -192,11 +191,10 @@ impl inertia::Middleware for HandleInertiaRequests {
     }
 }
 
-/// Whether the request is a page visit, the only one whose lists the client keeps: PHP works the
-/// collection fingerprints out when a page is built, after the handler ran, but the shared props
-/// are built before it here. A JSON endpoint skips the query, and a write (whose redirect builds
-/// no page, or whose page would carry the fingerprint from before the write) sends the lists as
-/// plain props instead, always fresh.
+/// Whether the request is a page visit, the only one whose lists the client keeps. The shared props
+/// are built before the handler runs, so the request has to tell whether a page follows. A JSON
+/// endpoint skips the query, and a write (whose redirect builds no page, or whose page would carry
+/// the fingerprint from before the write) sends the lists as plain props instead, always fresh.
 fn renders_page(request: &Request) -> bool {
     matches!(*request.method(), Method::GET | Method::HEAD) && !request.expects_json()
 }
@@ -227,9 +225,9 @@ struct DemoQuery {
     demo: Option<String>,
 }
 
-/// The asset version as Inertia's PHP middleware works it out, so that a client the PHP app served
-/// keeps its page on Rust: an xxh128 hash of `app.asset_url` when set, otherwise of the Vite (or
-/// Mix) manifest, otherwise empty. Laravel for Rust's default hashes the manifest with FNV-1a.
+/// The asset version: an xxh128 hash of `app.asset_url` when set, otherwise of the Vite (or Mix)
+/// manifest, otherwise empty. Laravel for Rust's default is another hash (FNV-1a), and a change of
+/// hash makes every open client reload.
 fn asset_version() -> String {
     let config = laravel::config();
     let asset_url = &config.section::<Assets>().url;
@@ -244,13 +242,12 @@ fn asset_version() -> String {
         .unwrap_or_default()
 }
 
-/// PHP's `hash('xxh128', …)`: the canonical, big-endian hex digest.
+/// The xxh128 hash as its canonical, big-endian hex digest.
 fn xxh128(bytes: &[u8]) -> String {
     format!("{:032x}", twox_hash::XxHash3_128::oneshot(bytes))
 }
 
-/// The `version` of the root `package.json`, as `config('app.version')` reads it.
-// @parity config:app.version
+/// The `version` of the root `package.json`.
 fn app_version() -> &'static str {
     static VERSION: OnceLock<String> = OnceLock::new();
 
@@ -295,9 +292,7 @@ fn pricing(user: Option<&User>, subscriptions: &Subscriptions) -> Value {
     let mut pricing = json!({
         "plans": pricing::plans(pricing::DEFAULT_TIER),
         "defaultPlan": subscriptions.default_plan,
-        // @parity config:subscriptions.best_value_plan
         "bestValuePlan": "yearly",
-        // @parity config:subscriptions.promo
         "promo": {
             "enabled": subscriptions.promo_enabled,
             "code": "FOUNDER",
@@ -334,8 +329,9 @@ async fn features(user: Option<&User>, accounts: &Accounts) -> laravel::Result<V
     };
 
     let forecast = user.features().active(features::forecast).await?;
-    // Not shared: read here because PHP does, so the first page of any kind stores its row, and
-    // `feature:enable AiConnectorNotice all` (which rewrites the stored rows) reaches the same users.
+    // Not shared: read here so the first page of any kind stores its row, and
+    // `feature:enable AiConnectorNotice all` (which rewrites the stored rows) reaches the same
+    // users.
     user.features().active(features::ai_connector_notice).await?;
 
     Ok(json!({
@@ -368,9 +364,9 @@ fn show_header_add_transaction(user: Option<&User>) -> inertia::Prop {
     .until(laravel::time::SignedDuration::from_hours(1))
 }
 
-/// `App::setLocale($language)` in a controller, for a page whose language its URL pins: the page
-/// is written in it, and so is the `translations` prop, which PHP resolves after the controller ran
-/// (the rest of the shared props were read before, in the visitor's own language).
+/// Sets the language of a page whose URL pins it: the page is written in it, and so is the
+/// `translations` prop (the rest of the shared props were read before, in the visitor's own
+/// language).
 ///
 /// # Errors
 ///

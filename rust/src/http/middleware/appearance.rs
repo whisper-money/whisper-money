@@ -13,8 +13,7 @@ const DEFAULT_APPEARANCE: &str = "system";
 pub const DEFAULT_CHART_COLOR_SCHEME: &str = "colorful";
 
 /// Hands the root view the theme the visitor picked, from cookies the frontend writes itself
-/// (unencrypted, see `src/app.rs`), so the first paint is already in it:
-/// `App\Http\Middleware\HandleAppearance`.
+/// (unencrypted, see `src/app.rs`), so the first paint is already in it.
 #[middleware]
 pub async fn handle_appearance(request: Request, next: Next) -> Response {
     laravel::context::add_hidden(

@@ -1,4 +1,4 @@
-//! The public API's errors: `App\Http\ApiV1\ApiV1Exception` and `ErrorRenderer`.
+//! The public API's errors.
 
 use std::fmt;
 
@@ -8,8 +8,8 @@ use laravel::prelude::*;
 use laravel::validation::InvalidInput;
 use serde_json::{Map, Value, json};
 
-/// An expected `/api/v1` failure with a machine-readable `code` and optional extra fields,
-/// rendered like every other v1 error: `ApiV1Exception`.
+/// An expected `/api/v1` failure with a machine-readable `code` and optional extra fields, rendered
+/// like every other v1 error.
 #[derive(Debug)]
 pub struct ApiV1Error {
     status: StatusCode,
@@ -36,7 +36,7 @@ impl ApiV1Error {
         self
     }
 
-    /// `ApiV1Exception::unauthenticated()`: a `401` asking for a bearer token.
+    /// A `401` asking for a bearer token.
     pub fn unauthenticated(message: &str) -> laravel::Error {
         Self::new(StatusCode::UNAUTHORIZED, "unauthenticated", message)
             .into_error()
@@ -64,7 +64,7 @@ impl fmt::Display for ApiV1Error {
 
 impl std::error::Error for ApiV1Error {}
 
-/// The message `ThrottleRequestsException` carries.
+/// The message of a `429`.
 pub const TOO_MANY_ATTEMPTS: &str = "Too Many Attempts.";
 
 /// Whether the request is to the public API, whose errors all share one shape.
@@ -75,9 +75,8 @@ pub fn handles(request: &Request) -> bool {
     path == "/api/v1" || path.starts_with("/api/v1/")
 }
 
-/// `ErrorRenderer`: every `/api/v1` error answers `{"message": "...", "code": "not_found"}` plus
-/// the fields an [`ApiV1Error`] carries, keeping its headers. Validation errors keep the standard
-/// `422` body.
+/// Every `/api/v1` error answers `{"message": "...", "code": "not_found"}` plus the fields an
+/// [`ApiV1Error`] carries, keeping its headers. Validation errors keep the standard `422` body.
 pub fn register(errors: &mut Errors) {
     errors.respond(|response, error, request| {
         if !handles(request) {
@@ -121,7 +120,7 @@ fn body(error: &laravel::Error, status: StatusCode, message: String) -> Value {
 }
 
 /// The `422` body when the failing fields are `0`, `1`… in order, as a JSON list's items are
-/// (`read_json_bodies_as_fields`): PHP's `json_encode` writes such an `errors` array as a list.
+/// (`read_json_bodies_as_fields`): such `errors` are written as a list.
 fn listed_errors(invalid: &InvalidInput) -> Option<serde_json::Value> {
     let errors = invalid.errors();
     let listed = errors
@@ -155,9 +154,9 @@ pub fn render(status: StatusCode, body: serde_json::Value, headers: &HeaderMap) 
     rendered
 }
 
-/// Server errors never leak their message, a missing model gets the generic text where Laravel
-/// names its class, and a missing route is worded as Symfony words it. (A `405` is worded once the
-/// router has added its `Allow` header, by `normalize_api_responses`.)
+/// Server errors never leak their message, a missing model gets a generic text, and a missing route
+/// is named by its path. (A `405` is worded once the router has added its `Allow` header, by
+/// `normalize_api_responses`.)
 fn message(error: &laravel::Error, request: &Request, status: StatusCode) -> String {
     if status == StatusCode::NOT_FOUND && error.downcast_ref::<ApiV1Error>().is_none() && !is_routed(request) {
         return format!(
@@ -187,8 +186,7 @@ fn is_routed(request: &Request) -> bool {
         .is_some_and(|route| !route.uri().ends_with("{fallback}"))
 }
 
-/// Symfony's reason phrase for a status (`Response::$statusTexts`), which words a few statuses
-/// differently from the `http` crate.
+/// The reason phrase for a status, which words a few statuses differently from the `http` crate.
 #[must_use]
 pub fn reason(status: StatusCode) -> String {
     match status.as_u16() {

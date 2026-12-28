@@ -8,7 +8,6 @@ use crate::actions::subscriptions;
 use crate::http::handlers::translate;
 use crate::models::User;
 
-// @parity route:POST /settings/billing/resume
 pub async fn store(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     let subscription = user
         .default_subscription()
