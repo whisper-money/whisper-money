@@ -167,6 +167,9 @@ pub async fn update_credentials(
             .and_then(|field| credentials.get(field.input).cloned())
     };
     let (api_token, api_secret) = (column("api_token"), column("api_secret"));
+    // A sync may have parked the connection while the provider checked them, and an update only writes
+    // what differs from the copy it is made on.
+    connection.refresh().await?;
     let mut changes = connection
         .update()
         .status(BankingConnectionStatus::Active)

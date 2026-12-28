@@ -39,6 +39,9 @@ pub struct SyncFailure {
 /// waiting on the user keeps its reason current but is not emailed again until a successful sync or
 /// a reconnect clears it.
 ///
+/// Returns whether it was written: not when the connection was superseded since it was loaded
+/// ([`BankingConnection::unless_superseded`]), and then nobody is emailed either.
+///
 /// # Errors
 ///
 /// Fails when the connection can't be written or the mail queued.
@@ -47,27 +50,36 @@ pub async fn require_user_action(
     owner: Option<&User>,
     reason: BankingConnectionActionReason,
     failure: Option<SyncFailure>,
-) -> laravel::Result<()> {
-    let is_new_break = connection.action_required_reason.is_none();
-    let (error_message, failures) = match failure {
-        Some(failure) => (Some(failure.message), failure.consecutive_failures),
-        None => (connection.error_message.clone(), connection.consecutive_sync_failures),
+) -> laravel::Result<bool> {
+    let written = connection
+        .unless_superseded(async |current| {
+            let is_new_break = current.action_required_reason.is_none();
+            let (error_message, failures) = match failure {
+                Some(failure) => (Some(failure.message), failure.consecutive_failures),
+                None => (current.error_message.clone(), current.consecutive_sync_failures),
+            };
+            let failures = if reason.status() == BankingConnectionStatus::Error && reason.leaves_scheduled_rotation() {
+                failures.max(MAX_SCHEDULED_RETRIES)
+            } else {
+                failures
+            };
+            update!(current {
+                status: reason.status(),
+                error_message: error_message,
+                consecutive_sync_failures: failures,
+                action_required_reason: Some(reason),
+            })
+            .await?;
+
+            Ok(is_new_break)
+        })
+        .await?;
+    let Some(is_new_break) = written else {
+        return Ok(false);
     };
-    let failures = if reason.status() == BankingConnectionStatus::Error && reason.leaves_scheduled_rotation() {
-        failures.max(MAX_SCHEDULED_RETRIES)
-    } else {
-        failures
-    };
-    update!(connection {
-        status: reason.status(),
-        error_message: error_message,
-        consecutive_sync_failures: failures,
-        action_required_reason: Some(reason),
-    })
-    .await?;
 
     if !is_new_break {
-        return Ok(());
+        return Ok(true);
     }
     tracing::info!(
         context = %connection.log_context(),
@@ -88,7 +100,7 @@ pub async fn require_user_action(
             .await?;
     }
 
-    Ok(())
+    Ok(true)
 }
 
 /// Points the user's other connections to the same bank at a session that also covers their
@@ -140,6 +152,9 @@ pub async fn repoint_sibling_connections(
         }
 
         db::transaction(async |_| {
+            // The connection before its accounts, the order a sync that unlinks one locks them in.
+            let state_token = sibling.state_token.clone();
+            sibling.activate_with_session(&provider_session, state_token).await?;
             for account in &accounts {
                 let uid = &uids_by_iban[account.iban.as_deref().unwrap_or_default()];
                 Account::query()
@@ -149,8 +164,8 @@ pub async fn repoint_sibling_connections(
                     .await?;
                 claimed.push(uid.clone());
             }
-            let state_token = sibling.state_token.clone();
-            sibling.activate_with_session(&provider_session, state_token).await
+
+            Ok(())
         })
         .await?;
 

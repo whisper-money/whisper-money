@@ -522,9 +522,9 @@ async fn owes_historical_balances(account: &Account, is_first_sync: bool) -> lar
 }
 
 /// Unlinks an account the connection's session no longer covers, or hands `error` back when the
-/// session itself is gone. Enable Banking answers a uid of an earlier session with the same 401 it
-/// gives a closed session, so one account left on its old uid would otherwise expire the whole
-/// connection.
+/// session itself is gone or was replaced meanwhile. Enable Banking answers a uid of an earlier
+/// session with the same 401 it gives a closed session, so one account left on its old uid would
+/// otherwise expire the whole connection.
 async fn unlink_account_outside_session(
     provider: &EnableBankingProvider,
     connection: &BankingConnection,
@@ -534,10 +534,22 @@ async fn unlink_account_outside_session(
     if !session_serves_without(provider, connection, account).await {
         return Err(error);
     }
-    update!(account {
-        external_account_id: None::<String>,
-    })
-    .await?;
+    let refused = account.external_account_id.take();
+    let unlinked = connection
+        .clone()
+        .unless_superseded(async |_| {
+            // Not the uid the user may have linked the account to since.
+            Account::query()
+                .filter(Account::id.eq(account.id) & Account::external_account_id.eq(refused))
+                .update()
+                .external_account_id(None::<String>)
+                .await?;
+            Ok(())
+        })
+        .await?;
+    if unlinked.is_none() {
+        return Err(error);
+    }
 
     tracing::warn!(
         context = %connection.log_context(),

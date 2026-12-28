@@ -440,18 +440,80 @@ impl BankingConnection {
         session: &ProviderSession,
         state_token: Option<String>,
     ) -> laravel::Result<()> {
-        update!(self {
-            session_id: &session.session_id,
-            status: BankingConnectionStatus::Active,
-            valid_until: session.access.valid_until,
-            error_message: None::<String>,
-            consecutive_sync_failures: 0,
-            action_required_reason: None::<BankingConnectionActionReason>,
-            state_token: state_token,
+        db::transaction(async |_| {
+            // An update only writes what differs from the copy it is made on, and a sync may have
+            // expired the connection since this one was loaded.
+            if let Some(current) = self.locked().await? {
+                *self = current;
+            }
+            update!(self {
+                session_id: &session.session_id,
+                status: BankingConnectionStatus::Active,
+                valid_until: session.access.valid_until,
+                error_message: None::<String>,
+                consecutive_sync_failures: 0,
+                action_required_reason: None::<BankingConnectionActionReason>,
+                state_token: state_token,
+            })
+            .await?;
+
+            Ok(())
+        })
+        .await
+    }
+
+    /// Runs `write` on the row as it is now, locked, and returns what it did. Writes nothing and
+    /// returns `None` when the connection was deleted, or given another session or other credentials,
+    /// since this copy was loaded: what a sync found out through the old ones no longer applies.
+    /// This copy becomes the row as `write` left it.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the row can't be read, or as `write` does.
+    pub async fn unless_superseded<T>(
+        &mut self,
+        write: impl AsyncFnOnce(&mut Self) -> laravel::Result<T>,
+    ) -> laravel::Result<Option<T>> {
+        let loaded = &*self;
+        let written = db::transaction(async |_| {
+            let Some(mut current) = loaded.locked().await?.filter(|current| loaded.is_current(current)) else {
+                return Ok(None);
+            };
+            let written = write(&mut current).await?;
+
+            Ok(Some((current, written)))
         })
         .await?;
 
-        Ok(())
+        Ok(written.map(|(current, written)| {
+            *self = current;
+            written
+        }))
+    }
+
+    /// Whether the connection was deleted, or given another session or other credentials, since this
+    /// copy was loaded.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the row can't be read.
+    pub async fn is_superseded(&self) -> laravel::Result<bool> {
+        Ok(!self.fresh().await?.is_some_and(|current| self.is_current(&current)))
+    }
+
+    async fn locked(&self) -> laravel::Result<Option<Self>> {
+        Self::query()
+            .filter(Self::id.eq(self.id))
+            .lock_for_update()
+            .first()
+            .await
+    }
+
+    fn is_current(&self, current: &Self) -> bool {
+        current.deleted_at.is_none()
+            && self.session_id == current.session_id
+            && self.api_token == current.api_token
+            && self.api_secret == current.api_secret
     }
 
     #[must_use]
