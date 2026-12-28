@@ -1,4 +1,4 @@
-//! `DraftNewsletterCommandTest` and `SendScheduledNewslettersCommandTest`.
+//! The commands that draft a newsletter and send the scheduled ones.
 
 use app::enums::NewsletterStatus;
 use app::jobs::newsletters::DispatchNewsletterJob;

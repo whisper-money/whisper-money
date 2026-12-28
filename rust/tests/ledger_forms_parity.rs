@@ -1,6 +1,6 @@
-//! The forms behind the transactions page, the balances dialog and the importer against PHP: the
-//! payloads `fixtures/ledger-forms.json` sent as random users, sent again over the same rows.
-//! Each answer, every error of every field included, and the rows it leaves must be the same.
+//! The forms behind the transactions page, the balances dialog and the importer: the payloads
+//! `fixtures/ledger-forms.json` sent as random users, sent again over the same rows. Each answer,
+//! every error of every field included, and the rows it leaves must be the same.
 
 use app::models::User;
 use laravel::cache;
@@ -46,9 +46,9 @@ async fn state(user: Uuid) -> laravel::Result<Value> {
     }))
 }
 
-/// Without the id each side makes up, the order MySQL hands labels back in, and the owner and account
-/// PHP happens to have loaded, which no client reads. PHP keeps an id in the case it was sent in,
-/// which every comparison ignores.
+/// Without the id each side makes up, the order MySQL hands labels back in, and the owner and
+/// account the recording happens to have loaded, which no client reads. The recording keeps an id
+/// in the case it was sent in, which every comparison ignores.
 fn settled(mut answer: Value) -> Value {
     whole_floats_as_integers(&mut answer);
     if let Some(row) = answer.get_mut("data").and_then(Value::as_object_mut) {

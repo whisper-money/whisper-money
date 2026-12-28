@@ -1,6 +1,4 @@
-//! `model:prune` and its nightly schedule entries, ported from `tests/Feature/Api/V1/UsageMetricsTest.php`
-//! (the API request log) and `tests/Feature/FullImport/FullImportValidationTest.php` (abandoned
-//! import drafts).
+//! `model:prune` and its nightly schedule entries: the API request log and abandoned import drafts.
 
 use app::enums::ImportChunkKind;
 use app::models::{AccountBalance, ApiRequest, Import, ImportChunk, Transaction};
@@ -9,7 +7,7 @@ use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 use serde_json::json;
 
-/// A `twoColumnDetail` line for the API request log, 80 columns wide.
+/// The line for the API request log, 80 columns wide.
 fn detail_line(count: u32) -> String {
     let (class, second) = ("App\\Models\\ApiRequest", format!("{count} records"));
     format!(

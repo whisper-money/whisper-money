@@ -70,8 +70,8 @@ pub async fn rows(sql: String) -> laravel::Result<Vec<Value>> {
         .unwrap_or_default())
 }
 
-/// The difference every route that binds a model has, not a port's: Laravel for Rust answers a
-/// missing model with `Not Found` where PHP names it.
+/// Where every route that binds a model parts from the recording: the framework answers a missing
+/// model with `Not Found` where the recording names it.
 pub fn missing_model_message(rust: &Value, recorded: &Value) -> bool {
     recorded["status"] == 404
         && rust["status"] == 404
@@ -81,7 +81,7 @@ pub fn missing_model_message(rust: &Value, recorded: &Value) -> bool {
         && rust["json"]["message"] == "Not Found"
 }
 
-/// The same for a route that doesn't match (an empty parameter): PHP names the route.
+/// The same for a route that doesn't match (an empty parameter): the recording names the route.
 pub fn unmatched_route_message(rust: &Value, recorded: &Value) -> bool {
     recorded["status"] == 404
         && rust["status"] == 404
@@ -91,7 +91,7 @@ pub fn unmatched_route_message(rust: &Value, recorded: &Value) -> bool {
         && rust["json"]["message"] == "Not Found"
 }
 
-/// Records where `rust` parts from `php`, if it does.
+/// Records where `rust` parts from `recorded`, if it does.
 pub fn compared(label: &str, rust: &Value, recorded: &Value, mismatches: &mut Vec<String>) {
     if let Some(difference) = super::first_difference(label, rust, recorded) {
         mismatches.push(difference);
@@ -152,9 +152,9 @@ fn kraken_signed(request: &http::Request, secret: &str) -> Value {
     json!(request.header("API-Sign") == Some(expected.as_str()))
 }
 
-/// What a Coinbase request's JWT says, as `coinbase-keys.php` records it: its header and claims
-/// (the nonce and the times only by their shape), and whether its signature verifies with the
-/// key's public half, `public_key` in hex (a P-256 point or an Ed25519 key). `null` without one.
+/// What a Coinbase request's JWT says, as the fixtures record it: its header and claims (the nonce
+/// and the times only by their shape), and whether its signature verifies with the key's public
+/// half, `public_key` in hex (a P-256 point or an Ed25519 key). `null` without one.
 pub fn jwt_of(request: &http::Request, public_key: &Value) -> Value {
     use base64::Engine as _;
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -218,16 +218,16 @@ pub fn jwt_of(request: &http::Request, public_key: &Value) -> Value {
     })
 }
 
-/// Whether the daily balances the Enable Banking replies of a step lead to part from PHP's on
-/// purpose. PHP kept the balance after the last transaction it saw on each day, which is wrong for
-/// banks that list newest first, pending and foreign-currency ones included; let the transactions
-/// overwrite the balance the bank itself gave in the same run; and left a row the backwards walk
-/// had derived marked derived when it overwrote it. Rust keeps the day's closing balance (or none,
-/// when the settled transactions don't settle it), leaves the bank's balance of the run alone, and
-/// marks what it stores as the bank's word. So a step differs when a day with a transaction with a
-/// balance lists another transaction, or is also the day of a balance the bank gave, or one of
-/// `derived_days`, the days that held a derived balance before the step; or when a transaction
-/// with a balance is unsettled or not in the account's `currency`.
+/// Whether the daily balances the Enable Banking replies of a step lead to part from the recorded
+/// ones on purpose. The recording kept the balance after the last transaction it saw on each day,
+/// which is wrong for banks that list newest first, pending and foreign-currency ones included; let
+/// the transactions overwrite the balance the bank itself gave in the same run; and left a row the
+/// backwards walk had derived marked derived when it overwrote it. The app keeps the day's closing
+/// balance (or none, when the settled transactions don't settle it), leaves the bank's balance of
+/// the run alone, and marks what it stores as the bank's word. So a step differs when a day with a
+/// transaction with a balance lists another transaction, or is also the day of a balance the bank
+/// gave, or one of `derived_days`, the days that held a derived balance before the step; or when a
+/// transaction with a balance is unsettled or not in the account's `currency`.
 pub fn closes_days_unlike_the_recording(answers: &Value, derived_days: &[Value], currency: &str) -> bool {
     let today = laravel::now().date().to_string();
     let day_of = |date: Option<&Value>| match date.and_then(Value::as_str) {

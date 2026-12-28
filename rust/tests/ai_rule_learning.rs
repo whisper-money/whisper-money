@@ -1,6 +1,4 @@
-//! The rules learned from AI categorizations and from their corrections: ported from
-//! `tests/Feature/Ai/AiRuleLearnerTest.php`, `CategoryOverrideHandlerTest.php` and
-//! `CategorizationOverrideRouteTest.php`.
+//! The rules learned from AI categorizations and from their corrections.
 
 use crate::support::QueryLog;
 use crate::support::logs::Logs;
@@ -803,8 +801,7 @@ async fn it_still_applies_the_correction_when_learning_blows_up(_app: Applicatio
     Ok(())
 }
 
-/// PHP's container hands out a new learner each time, so the descriptions one memoized never
-/// reach the next request.
+/// Each request gets a new learner, so the descriptions one memoized never reach the next request.
 #[laravel::test]
 async fn each_request_loads_the_descriptions_again(app: Application) -> laravel::Result<()> {
     let user = User::factory().onboarded().create().await?;

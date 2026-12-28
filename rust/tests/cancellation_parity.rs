@@ -1,7 +1,7 @@
-//! The in-app cancel flow, "Resume now" and "Keep yearly" against PHP: what `fixtures/cancellation.json` had
-//! random users do, done again here from the same rows with Stripe giving the same answers, comparing
-//! each response, what the session is left holding, the exact requests sent to Stripe and the rows
-//! afterwards. Stripe is never reached.
+//! The in-app cancel flow, "Resume now" and "Keep yearly": what `fixtures/cancellation.json` had
+//! random users do, done again here from the same rows with Stripe giving the same answers,
+//! comparing each response, what the session is left holding, the exact requests sent to Stripe and
+//! the rows afterwards. Stripe is never reached.
 
 use app::models::User;
 use laravel::testing::prelude::*;
@@ -38,7 +38,7 @@ fn without_subscriptions() -> Application {
     configured("false", "wm_retention_30_3m")
 }
 
-/// The rows the steps write, as the fixture's `$effects` reads them.
+/// The rows the steps write, as the fixture records them.
 async fn effects(user: &str) -> laravel::Result<Value> {
     let time = |column: &str| format!("'{column}', DATE_FORMAT({column}, '%Y-%m-%d %H:%i:%s')");
     let read = async |from: &str, fields: String| -> laravel::Result<Vec<Value>> {

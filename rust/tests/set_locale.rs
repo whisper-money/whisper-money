@@ -1,5 +1,5 @@
-//! `SetLocale`, ported from the PHP app's `tests/Feature/SetLocaleTest.php`: the language a page is
-//! translated into shows as the root view's `lang`, and the region lands on the user's row.
+//! The language a page is translated into shows as the root view's `lang`, and the region lands on
+//! the user's row.
 
 use app::models::User;
 use laravel::db;

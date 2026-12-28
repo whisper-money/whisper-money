@@ -1,9 +1,9 @@
 use laravel::db::{self, col, values};
 use laravel::testing::prelude::*;
 
-/// A test database is built from the schema dump, like production was by the PHP migrations: its
-/// `migrations` table already lists every PHP migration. `migrate` there must leave it alone, as it
-/// will on production at the cutover (README.md, "The database schema").
+/// A test database is built from the schema dump, like production was by the PHP app's migrations:
+/// its `migrations` table already lists every one of them. `migrate` must leave such a database
+/// alone (README.md, "The database schema").
 #[laravel::test]
 async fn migrating_a_database_the_legacy_migrations_built_changes_nothing(app: Application) {
     app.command("migrate --force")

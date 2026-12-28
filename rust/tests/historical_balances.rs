@@ -1,6 +1,4 @@
-//! `LoanBalanceGeneratorService`, `RealEstateBalanceGeneratorService` and the jobs that run them,
-//! ported from `tests/Feature/Services/HistoricalBalanceGeneratorServiceTest.php`,
-//! `RealEstateBalanceGeneratorServiceTest.php` and `Jobs/GenerateHistoricalBalancesJobTest.php`.
+//! The past balances worked out for loans and real estate, and the jobs that write them.
 
 use app::jobs::GenerateHistoricalLoanBalancesJob;
 use app::models::{Account, AccountBalance, User};

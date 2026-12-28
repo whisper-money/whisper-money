@@ -1,6 +1,5 @@
 //! `email:inactive-no-bank` and its job: a week since the last visit, to an onboarded reader with
-//! no bank connected (`SendInactiveNoBankEmailsCommandTest.php`, and the rows of
-//! `NudgeCooldownTest.php` and `SharedAccountsExcludedFromMetricsTest.php` about it).
+//! no bank connected.
 
 use app::enums::DripEmailType;
 use app::jobs::drip::SendInactiveNoBankEmailJob;
@@ -28,7 +27,7 @@ fn days_ago(days: i64) -> Timestamp {
     laravel::now().timestamp() - (days * 24).hours()
 }
 
-/// `dormantUser()`: onboarded, last seen `days` days ago.
+/// Onboarded, last seen `days` days ago.
 async fn dormant_user(days: i64) -> laravel::Result<User> {
     create!(User::factory().onboarded() { last_active_at: Some(days_ago(days)) }).await
 }
@@ -310,7 +309,7 @@ async fn it_tags_the_inactive_no_bank_links_so_the_clicks_are_attributable_in_po
     Ok(())
 }
 
-/// `NudgeCooldownTest.php`: a monthly summary reminder yesterday holds this one back too.
+/// A monthly summary reminder yesterday holds this one back too.
 #[laravel::test(app = with_drip_emails)]
 async fn it_works_the_other_way_round_too(app: Application) -> laravel::Result<()> {
     let fake = mail::fake();
@@ -330,7 +329,7 @@ async fn it_works_the_other_way_round_too(app: Application) -> laravel::Result<(
     Ok(())
 }
 
-/// `SharedAccountsExcludedFromMetricsTest.php`: the press account's inbox is nobody's.
+/// The press account's inbox is nobody's.
 #[laravel::test(app = with_drip_emails)]
 async fn it_does_not_send_drip_emails_to_a_shared_account(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();

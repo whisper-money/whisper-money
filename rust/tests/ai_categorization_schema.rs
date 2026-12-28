@@ -1,5 +1,4 @@
-//! `CategorizationSchemaTest.php`: what a transaction records about how it was categorized, and the
-//! origin of a rule.
+//! What a transaction records about how it was categorized, and the origin of a rule.
 
 use app::enums::{CategorySource, RuleOrigin};
 use app::models::{AutomationRule, Transaction, User};

@@ -1,8 +1,8 @@
-//! The dashboard writes against PHP: the requests `fixtures/dashboards.json` sent for random
-//! owners (on the paid plan or not) about their dashboards and widgets and a stranger's, sent again
-//! here from the same rows, as JSON or as Inertia visits. Each answer (status, redirect, JSON body,
-//! flashed errors), the dashboard page's props after each step and the rows at the end are
-//! compared, the rows the steps created labelled by order.
+//! The dashboard writes: the requests `fixtures/dashboards.json` sent for random owners (on the
+//! paid plan or not) about their dashboards and widgets and a stranger's, sent again here from the
+//! same rows, as JSON or as Inertia visits. Each answer (status, redirect, JSON body, flashed
+//! errors), the dashboard page's props after each step and the rows at the end are compared, the
+//! rows the steps created labelled by order.
 
 use std::collections::{HashMap, HashSet};
 
@@ -85,7 +85,7 @@ impl Labels {
     }
 }
 
-/// Sends one step as PHP sent it, and what it answers.
+/// Sends one recorded step, and what it answers.
 async fn send(app: &Application, user: &User, step: &Value, labels: &Labels) -> Value {
     let uri = labels.resolve(step["uri"].as_str().expect("a uri"));
     let payload = labels.resolve(&step["payload"].to_string());
@@ -201,9 +201,9 @@ fn sorted_tables(tables: &Value) -> Value {
     tables
 }
 
-/// The differences every route that binds a model has, not this port's: Laravel for Rust answers a
-/// missing model with `Not Found` where PHP names it, and binds it in the handler, after the
-/// paywall, where PHP's `SubstituteBindings` runs before `subscribed`.
+/// Where every route that binds a model parts from the recording: the framework answers a missing
+/// model with `Not Found` where the recording names it, and binds it in the handler, after the
+/// paywall, where the recording bound it before.
 fn known_difference(rust: &Value, recorded: &Value, plan: Option<&str>) -> Option<&'static str> {
     if recorded["status"] != 404 {
         return None;

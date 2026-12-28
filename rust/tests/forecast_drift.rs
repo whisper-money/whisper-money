@@ -1,4 +1,4 @@
-//! `ForecastDrift`, ported from `tests/Feature/Forecast/ForecastDriftTest.php`.
+//! When what is booked drifts from what the forecast planned.
 
 use app::enums::AccountType;
 use app::models::{Account, ForecastItem, ForecastItemVersion, ForecastMatch, Transaction, User};
@@ -18,7 +18,7 @@ struct World {
     gym: ForecastItem,
 }
 
-/// `beforeEach()`: a gym of 40.00 a month, with 2.00 of tolerance.
+/// A gym of 40.00 a month, with 2.00 of tolerance.
 async fn world() -> laravel::Result<World> {
     let user = create!(User::factory() {}).await?;
     let account =
@@ -34,7 +34,7 @@ async fn world() -> laravel::Result<World> {
     Ok(World { user, account, gym })
 }
 
-/// `paidForecastOccurrence()`: a payment matched to the occurrence of `item`.
+/// A payment matched to the occurrence of `item`.
 async fn paid(
     item: &ForecastItem,
     account: &Account,

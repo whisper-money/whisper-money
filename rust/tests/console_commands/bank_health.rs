@@ -1,6 +1,6 @@
-//! `banking:health` against PHP, replaying `fixtures/bank-health.json`: from the same
-//! connections and sync logs it must print the same report and alert the owners about the same banks,
-//! run after run. Then the alert as rendered, `diffForHumans()`, and the schedule entry.
+//! `banking:health` replaying `fixtures/bank-health.json`: from the same connections and sync logs
+//! it must print the same report and alert the owners about the same banks, run after run. Then the
+//! alert as rendered, the "time ago" texts, and the schedule entry.
 
 // The replay sets the recipients through the test hooks, which CI builds the tests with.
 #![cfg_attr(not(feature = "test-hooks"), allow(dead_code, unused_imports))]
@@ -44,7 +44,7 @@ fn text(value: &Value) -> &str {
 
 fn command_line(step: &Value) -> Vec<String> {
     let mut line = vec!["banking:health".to_owned()];
-    // PHP encodes no options as an empty object.
+    // The fixture holds no options as an empty object.
     for (option, value) in step["arguments"].as_object().expect("arguments") {
         line.push(match value {
             Value::Bool(_) => option.clone(),

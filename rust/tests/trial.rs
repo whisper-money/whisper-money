@@ -40,7 +40,7 @@ async fn trialing_user() -> laravel::Result<(User, Subscription)> {
     Ok((user, subscription))
 }
 
-/// Both backends serve the same user during the cutover, over the same `cache` table.
+/// The figures are cached PHP-serialized, and entries in that format are read back.
 #[laravel::test(app = with_stripe)]
 async fn the_banner_reads_the_serialized_figures(app: Application) -> laravel::Result<()> {
     let stripe = http::fake().prevent_stray_requests();

@@ -1,5 +1,5 @@
-//! `App\Models\Transaction`, its categories and labels, and the automation rules and suggestions
-//! that act on them.
+//! The transaction model, its categories and labels, and the automation rules and suggestions that
+//! act on them.
 
 use app::enums::{
     AccountType, CategoryCashflowDirection, CategoryType, LabelSource, RuleOrigin, SuggestionRunStatus,

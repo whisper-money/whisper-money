@@ -1,7 +1,7 @@
 //! The forecast listeners and the bulk job, as transactions are booked, edited, deleted and
-//! imported, ported from `tests/Feature/Forecast/ForecastMatchingFlowTest.php`. The queue runs in
-//! line in tests, so a booked transaction is matched by the time its event is dispatched. Rust has
-//! no model hook after a write, so each test dispatches the event the write would.
+//! imported. The queue runs in line in tests, so a booked transaction is matched by the time its
+//! event is dispatched. No model hook runs after a write, so each test dispatches the event the
+//! write would.
 
 use app::enums::AccountType;
 use app::events::{TransactionCreated, TransactionDeleted, TransactionUpdated};
@@ -24,7 +24,7 @@ struct World {
     rent: ForecastItem,
 }
 
-/// `beforeEach()`: a user with a checking account and a rent line.
+/// A user with a checking account and a rent line.
 async fn world() -> laravel::Result<World> {
     let user = create!(User::factory() {}).await?;
     let checking = checking_of(&user).await?;
@@ -45,7 +45,6 @@ async fn checking_of(user: &User) -> laravel::Result<Account> {
     create!(Account::factory() { user_id: user.id, r#type: AccountType::Checking, currency_code: "EUR" }).await
 }
 
-/// `forecastCharge()`.
 async fn charge(account: &Account, on: &str, amount: i64, description: &str) -> laravel::Result<Transaction> {
     create!(Transaction::factory() {
         user_id: account.user_id,
@@ -253,8 +252,8 @@ fn import_row(date: &str, amount: i64, description: &str) -> Value {
     json!({ "account_key": "a0", "date": date, "amount": amount, "description": description })
 }
 
-/// `FullImportFixtures::run()`: stages the plan and its rows through the wizard's endpoints and
-/// starts it. Whatever the test left unfaked runs in line.
+/// Stages the plan and its rows through the wizard's endpoints and starts it. Whatever the test
+/// left unfaked runs in line.
 async fn run_import(app: &Application, user: &User, account: &Account, rows: Vec<Value>) -> laravel::Result<()> {
     let mut plan = import_plan(account);
     plan["expected_transactions"] = json!(rows.len());

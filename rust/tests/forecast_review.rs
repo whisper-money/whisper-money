@@ -1,7 +1,4 @@
-//! What the forecast review shows (`App\Services\Forecast\ForecastReviewPresenter`), ported from the
-//! in-process tests of `tests/Feature/Forecast/ForecastReviewTest.php`: the review data, step 1
-//! and the uncategorized notice. The tests that post answers or open the page go through HTTP and
-//! are ported with the controllers.
+//! What the forecast review shows: the review data, step 1 and the uncategorized notice.
 
 use app::enums::{AccountType, CategoryType};
 use app::models::{Account, AccountBalance, Category, ExchangeRate, Transaction, User};
@@ -39,7 +36,7 @@ async fn account_of(user: &User, kind: AccountType, name: Option<&str>, currency
     }
 }
 
-/// A EUR user as `User::factory()->create(['currency_code' => 'EUR'])`, read back for its space.
+/// A user with EUR as their currency, read back for its space.
 async fn eur_user() -> laravel::Result<User> {
     let user = create!(User::factory() { currency_code: "EUR" }).await?;
     // The personal space is provisioned after the insert: read the row back.
@@ -47,7 +44,6 @@ async fn eur_user() -> laravel::Result<User> {
     Ok(User::find(user.id).await?.expect("the user"))
 }
 
-/// `forecastCharge()`.
 async fn charge(
     account: &Account,
     on: &str,
@@ -67,7 +63,7 @@ async fn charge(
     .await
 }
 
-/// `forecastMonthlyCharges()` with one description for every month.
+/// Monthly charges with one description for every month.
 async fn monthly(
     account: &Account,
     first: &str,
@@ -79,7 +75,7 @@ async fn monthly(
     monthly_described(account, first, months, amount, |_| description.to_owned(), category).await
 }
 
-/// `forecastMonthlyCharges()` with a description per month.
+/// Monthly charges with a description per month.
 async fn monthly_described(
     account: &Account,
     first: &str,
@@ -102,9 +98,9 @@ async fn monthly_described(
     Ok(())
 }
 
-/// `beforeEach()`: it is 2026-11-26. A checking account paid a salary on the 28th, charged rent on
-/// the 1st and a streaming service and a restaurant on the 15th and 16th for the last 12 months,
-/// and moved 500 EUR to savings on the 2nd; a home insurance is charged once a year in June.
+/// It is 2026-11-26. A checking account paid a salary on the 28th, charged rent on the 1st and a
+/// streaming service and a restaurant on the 15th and 16th for the last 12 months, and moved 500
+/// EUR to savings on the 2nd; a home insurance is charged once a year in June.
 async fn world(app: &Application) -> laravel::Result<World> {
     app.travel_to("2026-11-26T12:00:00Z".parse::<Timestamp>()?);
     let user = eur_user().await?;
@@ -154,12 +150,11 @@ async fn world(app: &Application) -> laravel::Result<World> {
     })
 }
 
-/// `reviewData()`.
 async fn review_data(user: &User, account_id: Option<Uuid>) -> laravel::Result<Value> {
     review::present(user, user.current_space_id.expect("a current space"), account_id).await
 }
 
-/// `reviewRows()`: the rows of one side of step 1, as (name, amount, basis).
+/// The rows of one side of step 1, as (name, amount, basis).
 fn review_rows(review: &Value, side: &str) -> Vec<(Option<String>, i64, String)> {
     review["estimates"][side]
         .as_array()
@@ -444,8 +439,8 @@ async fn step_1_sends_nothing_to_estimate_without_an_account(app: Application) -
 // the uncategorized notice
 // ---------------------------------------------------------------------------------------------
 
-/// `beforeEach()`: a user whose account spent `categorized` with a category and `uncategorized`
-/// without one in each of August, September and October.
+/// A user whose account spent `categorized` with a category and `uncategorized` without one in each
+/// of August, September and October.
 struct Solo {
     user: User,
     account: Account,

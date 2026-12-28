@@ -1,6 +1,4 @@
-//! The Pennant features of `app/Features` over the PHP app's `features` table, ported from
-//! `tests/Feature/Onboarding/OnboardingGateCopyTest.php`, `InertiaSharedDataTest.php` and
-//! `tests/Feature/Console/FeatureEnableCommandTest.php`.
+//! The Pennant features over the `features` table, whose rows name a feature by its PHP class.
 
 use app::features::{self, GATE_COPY_ARMS, GateCopy, gate_copy_arm_for};
 use app::models::User;

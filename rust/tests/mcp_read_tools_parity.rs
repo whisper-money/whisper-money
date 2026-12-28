@@ -1,9 +1,10 @@
-//! The MCP tools that work out a figure, against PHP: the calls `fixtures/mcp-read-tools.json`
-//! made as random users, made again over the same rows. The text the assistant reads must be the
-//! same byte for byte.
+//! The MCP tools that work out a figure: the calls `fixtures/mcp-read-tools.json` made as random
+//! users, made again over the same rows. The text the assistant reads must be the same byte for
+//! byte.
 //!
-//! Spending by category, spending by label and the monthly spending differ from PHP on purpose: PHP
-//! added up foreign amounts unconverted, and their expected answers were edited to convert them.
+//! The recording added up foreign amounts unconverted in the spending by category, the spending by
+//! label and the monthly spending. Their expected answers were edited to convert them, as the app
+//! does.
 
 use std::collections::BTreeMap;
 
@@ -26,10 +27,10 @@ fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().expect(key)
 }
 
-/// The answer with what neither backend orders put in one order: the transactions of a day, a
-/// transaction's labels, the categories spent on, the labels tied on what was spent and the budget
-/// periods that start on the same day. MySQL returns those as it reads them, so of the last day of a
-/// full page each may show other rows, which are left out.
+/// The answer with what nothing orders put in one order: the transactions of a day, a transaction's
+/// labels, the categories spent on, the labels tied on what was spent and the budget periods that
+/// start on the same day. MySQL returns those as it reads them, so of the last day of a full page
+/// each may show other rows, which are left out.
 fn settled(text: &str, limit: &Value) -> Value {
     let Ok(mut answer) = serde_json::from_str::<Value>(text) else {
         return text.into();
@@ -74,7 +75,7 @@ fn settled(text: &str, limit: &Value) -> Value {
 
 #[laravel::test(app = as_the_fixture)]
 async fn the_read_tools_answer_as_recorded(app: Application) -> laravel::Result<()> {
-    // No rate is ever fetched: PHP had none but those stored either.
+    // No rate is ever fetched: the recording had none but those stored either.
     let _rates = http::fake().with("*", http::response().status(404));
     let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/mcp-read-tools.json"))?;
     let mut mismatches = Vec::new();

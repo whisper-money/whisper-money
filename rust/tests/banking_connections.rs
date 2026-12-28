@@ -1,4 +1,4 @@
-//! `App\Models\BankingConnection` and its sync logs: the encrypted credentials, the scopes the
+//! The banking connection model and its sync logs: the encrypted credentials, the scopes the
 //! scheduled sync and the reconnect prompts read, and the consent helpers.
 
 use app::actions::open_banking::{SyncFailure, require_user_action};
@@ -41,7 +41,7 @@ async fn banking_connections_store_credentials_as_the_encrypted_cast_does(_app: 
     assert_ne!(stored, token);
     assert_eq!(crypt::decrypt_string(&stored)?, token);
 
-    // A payload written the way PHP's `encrypted` cast writes it (`Crypt::encryptString`) loads back.
+    // A payload encrypted outside the model loads back.
     db::table("banking_connections")
         .filter(col("id").eq(connection.id))
         .update(values! { api_secret: crypt::encrypt_string("php-secret")? })

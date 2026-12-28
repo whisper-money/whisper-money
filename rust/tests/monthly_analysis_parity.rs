@@ -1,6 +1,6 @@
-//! The monthly summary's analysis against PHP: the readers `fixtures/ai-monthly-analysis.json`
-//! had `AnalysisWriter::write()` run for, run again here with each request answered as PHP's fake
-//! answered the same bytes. No provider is reached.
+//! The monthly summary's analysis: written again for the readers of
+//! `fixtures/ai-monthly-analysis.json`, with each request given the answer recorded for the same
+//! bytes. No provider is reached.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
@@ -58,7 +58,8 @@ fn switched_off() -> Application {
     configured(3)
 }
 
-/// The answers PHP's fake gave, by body, in the order it gave them; and the requests PHP never got.
+/// The recorded answers, by body, in the order they were given; and the requests the recording
+/// doesn't have.
 #[derive(Default)]
 struct Answers {
     pending: HashMap<String, VecDeque<Value>>,
@@ -84,7 +85,7 @@ struct Tally {
     mismatches: Vec<String>,
 }
 
-/// The reader and summary PHP made, read back from the database as the send reads them.
+/// The recorded reader and summary, read back from the database as the send reads them.
 async fn reader_and_summary(case: &Value) -> laravel::Result<(User, MonthlySummary)> {
     let reader = &case["reader"];
     let mut user = create!(User::factory().onboarded() {

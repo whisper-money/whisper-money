@@ -1,7 +1,6 @@
-//! The AI rule suggestions: `RuleSuggestionAggregatorTest.php`, `RuleSuggestionConsolidatorTest.php`,
-//! `RuleSuggestionGuardTest.php`, `RuleSuggestionGeneratorTest.php`, `GenerateRuleSuggestionsTest.php`,
-//! `GenerateRuleSuggestionsJobTest.php` and `SuggestRulesCommandTest.php`. The model is a faked
-//! Gemini: no provider is ever reached.
+//! The AI rule suggestions: the groups built for the model, how its answers are consolidated and
+//! guarded, the generator, its job and the command. The model is a faked Gemini: no provider is
+//! ever reached.
 
 use crate::support::logs::Logs;
 use app::enums::{CategoryType, SuggestionRunStatus};
@@ -117,7 +116,7 @@ impl Ledger {
         create!(Category::factory() { user_id: self.user.id, name: name, r#type: r#type }).await
     }
 
-    /// `RuleSuggestionGuardTest`'s ledger: 6 Mercadona, 4 Netflix and 10 one-off shops, all spent.
+    /// The guard tests' ledger: 6 Mercadona, 4 Netflix and 10 one-off shops, all spent.
     async fn guarded() -> laravel::Result<(Self, Category, Category, Vec<Value>)> {
         let ledger = Self::new().await?;
         for index in 0..6 {
@@ -141,7 +140,7 @@ impl Ledger {
         Ok((ledger, groceries, salary, options))
     }
 
-    /// `GenerateRuleSuggestionsTest`'s ledger: 6 Mercadona and 20 one-off merchants.
+    /// The generation tests' ledger: 6 Mercadona and 20 one-off merchants.
     async fn generating() -> laravel::Result<(Self, Category)> {
         let ledger = Self::new().await?;
         let groceries = ledger.category("Groceries", CategoryType::Expense).await?;
@@ -469,8 +468,8 @@ async fn the_guard_rejects_a_short_substring_token_and_keeps_the_same_length_mat
     Ok(())
 }
 
-/// PHP's `validateOne(array $raw)` throws on a scalar, which fails the run; a list is an array
-/// without any of the keys, so it is just rejected.
+/// A scalar where a suggestion belongs fails the run; a list is read as a suggestion without any of
+/// the keys, so it is just rejected.
 #[laravel::test(app = guarded_app)]
 async fn the_guard_fails_on_an_answer_that_is_not_an_array(_app: Application) -> laravel::Result<()> {
     let (ledger, _, _, options) = Ledger::guarded().await?;
@@ -526,7 +525,7 @@ fn local_ollama() -> Application {
 }
 
 /// The Gemini default is `the_generator_returns_the_structured_suggestions_produced_by_the_model`;
-/// this is the dataset's local Ollama, which gets the configured model on its chat API.
+/// this is a local Ollama, which gets the configured model on its chat API.
 #[laravel::test(app = local_ollama)]
 async fn the_generator_prompts_the_configured_provider_and_model(_app: Application) -> laravel::Result<()> {
     let http = http::fake().with(

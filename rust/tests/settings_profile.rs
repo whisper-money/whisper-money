@@ -1,6 +1,4 @@
-//! `App\Http\Controllers\Settings\ProfileController@destroy` and `User::markAsDeleted()`, ported from
-//! the in-process tests of `tests/Feature/Settings/ProfileUpdateTest.php`, which mock
-//! `CancelSubscriptionNow`, and `SettingsGuestAccessTest.php`.
+//! Deleting an account from its profile page, and who may open the settings.
 
 use app::models::concerns::SoftDeletes;
 use app::models::{Dashboard, Subscription, User, WidgetDefinition};
@@ -193,7 +191,7 @@ async fn changing_the_email_address_is_throttled_after_six_attempts(app: Applica
             .await
             .assert_session_has("errors.default.password", json!(["The password is incorrect."]));
     }
-    // PHP's fixed window: the wait is what is left of the minute the first attempt opened.
+    // The window is fixed: the wait is what is left of the minute the first attempt opened.
     let throttled = attempt().await;
     let message = throttled
         .session("errors")
@@ -239,8 +237,8 @@ async fn changing_the_password_keeps_the_user_signed_in(app: Application) -> lar
     Ok(())
 }
 
-/// PHP doesn't use `AuthenticateSession`, so the other devices' sessions go on; their remember
-/// cookies hold the old password's hash, so `SessionGuard` refuses them.
+/// The other devices' sessions go on; their remember cookies hold the old password's hash, so they
+/// are refused.
 #[laravel::test]
 async fn changing_the_password_keeps_the_other_sessions_and_ends_their_remember_cookies(
     app: Application,

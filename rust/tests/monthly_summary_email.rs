@@ -1,5 +1,4 @@
-//! The monthly report email: what it says, who sees the analysis, and the job that sends it
-//! (`MonthlySummaryEmailTest.php`).
+//! The monthly report email: what it says, who sees the analysis, and the job that sends it.
 
 use app::enums::DripEmailType;
 use app::http::handlers::email_unsubscribe;
@@ -841,8 +840,8 @@ async fn every_figure_to_do_and_the_analysis_stay_in_the_app_report(app: Applica
     Ok(())
 }
 
-/// A summary gone by the time the job runs fails it at once, as PHP's `ModelNotFoundException`
-/// does, rather than spending the five tries on it.
+/// A summary gone by the time the job runs fails it at once, rather than spending the five tries on
+/// it.
 #[laravel::test]
 async fn a_summary_gone_before_the_send_fails_the_job_without_a_retry(app: Application) -> laravel::Result<()> {
     let fake = mail::fake();
@@ -891,7 +890,7 @@ async fn the_readers_own_words_are_escaped(_app: Application) -> laravel::Result
     Ok(())
 }
 
-/// The fixture summary with a month of monthly goals (`surfacesSummary()`).
+/// The fixture summary with a month of monthly goals.
 async fn summary_with_monthly_goals(overrides: Value) -> laravel::Result<MonthlySummary> {
     let mut payload = json!({
         "monthly_goals": {

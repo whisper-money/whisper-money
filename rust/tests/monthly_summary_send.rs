@@ -1,7 +1,6 @@
-//! The send window of `email:monthly-summary` (`SendMonthlySummariesCommandTest.php`): the report
-//! waits until the 3rd and then retries daily until the 10th; the hour is the reader's own, not
-//! Madrid's; and a month still moving isn't reported until it stops, except on the last day, when
-//! it goes out anyway.
+//! The send window of `email:monthly-summary`: the report waits until the 3rd and then retries
+//! daily until the 10th; the hour is the reader's own, not Madrid's; and a month still moving isn't
+//! reported until it stops, except on the last day, when it goes out anyway.
 
 use app::enums::{BankingConnectionStatus, CategoryType, DripEmailType};
 use app::jobs::drip::{SendMonthlySummaryEmailJob, SendMonthlySummaryReminderEmailJob};
@@ -387,8 +386,8 @@ async fn a_reader_without_a_timezone_goes_out_on_madrid_time(app: Application) -
     Ok(())
 }
 
-/// PHP polls `timezone_identifiers_list()` only, so a reader stored under an alias such as
-/// `US/Eastern` is never due, even at nine on the alias's own clock.
+/// Only canonical timezone names are polled, so a reader stored under an alias such as `US/Eastern`
+/// is never due, even at nine on the alias's own clock.
 #[laravel::test]
 async fn a_reader_under_a_timezone_alias_is_never_due(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();
@@ -446,7 +445,7 @@ async fn a_user_option_that_is_not_an_id_matches_nobody(app: Application) -> lar
     Ok(())
 }
 
-/// Carbon's `subMonth()` overflows: on 31 March, last month is 3 March, so March.
+/// Going back a month overflows: on 31 March, last month is 3 March, so March.
 #[laravel::test]
 async fn last_month_is_read_as_carbon_reads_it(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-03-31T12:00:00Z".parse::<Timestamp>()?);

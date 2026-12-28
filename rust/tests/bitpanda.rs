@@ -1,6 +1,5 @@
-//! Bitpanda: syncing an account's portfolio value and invested amount
-//! (`BitpandaBalanceSyncTest.php`), the sync job over a Bitpanda connection, and its client's rate
-//! limit retries. Bitpanda is faked: no test reaches it.
+//! Bitpanda: syncing an account's portfolio value and invested amount, the sync job over a Bitpanda
+//! connection, and its client's rate limit retries. Bitpanda is faked: no test reaches it.
 
 use app::enums::{BankingProvider, BankingSyncTrigger};
 use app::jobs::banking::SyncBankingConnectionJob;

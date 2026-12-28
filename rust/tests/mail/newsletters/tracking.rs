@@ -1,4 +1,4 @@
-//! `NewsletterTrackingTest`: the open pixel, and the unsubscribe a copy's link records.
+//! The open pixel, and the unsubscribe a copy's link records.
 
 use app::http::handlers::newsletter_opens;
 use app::mail::drip::WelcomeEmail;
@@ -279,7 +279,6 @@ async fn keeps_old_newsletter_links_without_a_recipient_working(app: Application
     Ok(())
 }
 
-/// `UpdateEmail` isn't ported yet: only the welcome email's link is checked.
 #[laravel::test]
 async fn keeps_the_unsubscribe_link_of_every_other_marketing_email_unchanged(_app: Application) -> laravel::Result<()> {
     let user = super::reader(None).await?;

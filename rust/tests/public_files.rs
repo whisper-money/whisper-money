@@ -1,5 +1,5 @@
-//! What nginx does in front of the PHP app and Rust does itself: gzip, and the browser cache of the
-//! files Vite fingerprints (`docker/nginx/nginx.conf`). And the `Cache-Control` Symfony gives the rest.
+//! What a web server usually does in front of an app and this one does itself: gzip, and the
+//! browser cache of the files Vite fingerprints. And the `Cache-Control` of the rest.
 
 use laravel::testing::prelude::*;
 
@@ -37,7 +37,7 @@ async fn pages_and_files_are_gzipped_for_the_clients_that_take_it(app: Applicati
 }
 
 /// What `public/sw.js` relies on: its own file is checked again on each visit, and the pages and
-/// data it stores, or drops, come with PHP's statuses and `Cache-Control`.
+/// data it stores, or drops, come with the statuses and `Cache-Control` it expects.
 #[laravel::test]
 async fn the_service_worker_gets_the_responses_it_expects(app: Application) {
     app.get("/sw.js")
@@ -75,7 +75,7 @@ async fn the_service_worker_gets_the_responses_it_expects(app: Application) {
         .assert_header_missing("cache-control");
 }
 
-/// A name longer than the file system takes isn't there, and the page says so as Laravel's does.
+/// A name longer than the file system takes isn't there, and the page says so.
 #[laravel::test]
 async fn a_path_nothing_answers_is_the_not_found_page(app: Application) {
     for path in ["missing".to_owned(), "a".repeat(600), "a/".repeat(3000)] {

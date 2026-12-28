@@ -1,5 +1,4 @@
-//! What the recurring detector finds in the history (`App\Services\Forecast\RecurringDetector`),
-//! ported from `tests/Feature/Forecast/RecurringDetectorTest.php`.
+//! What the recurring detector finds in the history.
 
 use app::enums::{AccountType, CategoryType, ForecastConfidence, ForecastFrequency, ForecastSuggestionKind};
 use app::models::{Account, Category, ForecastAccountSetting, Space, Transaction, User};
@@ -22,7 +21,7 @@ struct World {
     account: Account,
 }
 
-/// `beforeEach()`: a user with a EUR checking account.
+/// A user with a EUR checking account.
 async fn world() -> laravel::Result<World> {
     let user = create!(User::factory() {}).await?;
     // The personal space is provisioned after the insert: read the row back.
@@ -36,7 +35,6 @@ async fn account_of(user: &User, kind: AccountType) -> laravel::Result<Account> 
     create!(Account::factory() { user_id: user.id, r#type: kind, currency_code: "EUR" }).await
 }
 
-/// `forecastCharge()`.
 async fn charge(
     account: &Account,
     on: &str,
@@ -56,8 +54,8 @@ async fn charge(
     .await
 }
 
-/// `forecastMonthlyCharges()`: the same charge on the same day of each month, `step` months apart,
-/// with an amount and a description per index.
+/// The same charge on the same day of each month, `step` months apart, with an amount and a
+/// description per index.
 async fn monthly_with(
     account: &Account,
     first: &str,
@@ -95,13 +93,11 @@ async fn monthly(
     .await
 }
 
-/// `forecastExpenseCategory()`.
 async fn category_of(user: &User, kind: CategoryType) -> laravel::Result<Category> {
     create!(Category::factory() { user_id: user.id, r#type: kind }).await
 }
 
-/// `recurringCandidates()`: what the detector finds in the last 18 months of the accounts the
-/// forecast includes.
+/// What the detector finds in the last 18 months of the accounts the forecast includes.
 async fn recurring_candidates(user: &User) -> laravel::Result<Vec<ForecastCandidate>> {
     let space_id = user.current_space_id.expect("a current space");
     let today = day(DETECTION_TODAY);
@@ -117,7 +113,6 @@ async fn recurring_candidates(user: &User) -> laravel::Result<Vec<ForecastCandid
     Ok(detect(&groups(&transactions), &transfers::pair(&transactions), today))
 }
 
-/// `candidateNamed()`.
 async fn candidate_named(user: &User, fingerprint: &str) -> laravel::Result<Option<ForecastCandidate>> {
     Ok(recurring_candidates(user)
         .await?
@@ -230,7 +225,7 @@ async fn recurring_detector_ignores_frequent_shopping_and_subscriptions_that_sto
             None,
         )
         .await?;
-        // Amounts that wander between 20.00 and 90.00, as the PHP random ones do.
+        // Amounts that wander between 20.00 and 90.00.
         amount = 2000 + (amount * 7 + 1300) % 7000;
         date = date.saturating_add(7.days());
     }

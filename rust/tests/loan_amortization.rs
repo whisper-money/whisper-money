@@ -1,5 +1,4 @@
-//! `App\Services\LoanAmortizationService` against recorded balances, ported from
-//! `tests/Feature/LoanTest.php`.
+//! A loan's amortization, against recorded balances.
 
 use app::models::{Account, AccountBalance, LoanDetail};
 use app::services::loan_amortization;

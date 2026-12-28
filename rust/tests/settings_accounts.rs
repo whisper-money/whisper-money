@@ -1,6 +1,5 @@
-//! `App\Http\Controllers\Settings\AccountController` and `App\Services\AccountWriteService`,
-//! ported from `tests/Feature/Settings/AccountTest.php`, and the real estate and loan accounts of
-//! `RealEstateTest.php` and `LoanTest.php`.
+//! The accounts settings: creating and editing an account, and the real estate and loan ones with
+//! their details.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 

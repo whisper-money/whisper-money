@@ -1,5 +1,5 @@
-//! `email:user-emails-report`, ported from `tests/Feature/Console/SendUserEmailsReportCommandTest.php`,
-//! and against PHP's over random sets of users (`fixtures/user-emails-report.json`).
+//! `email:user-emails-report`, case by case and over the random sets of users of
+//! `fixtures/user-emails-report.json`.
 
 use app::mail::UserEmailsReportEmail;
 use app::models::User;

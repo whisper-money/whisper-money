@@ -1,5 +1,5 @@
-//! The settings Rust ports, read from random environments as `config/*.php` reads them through
-//! PHP's `env()`, against what `fixtures/env-settings.json` recorded.
+//! The settings read from the random environments of `fixtures/env-settings.json`, against what it
+//! recorded.
 
 use std::collections::HashMap;
 
@@ -34,8 +34,8 @@ use serde_json::{Map, Value, json};
 
 const FIXTURE: &str = include_str!("fixtures/env-settings.json");
 
-/// The settings Rust holds in narrower integers than PHP's, clamped to their bounds: a value
-/// outside them (a negative count, a day past 127) means as little to PHP's code as the bound.
+/// The settings kept in narrower integers than the recorded ones, clamped to their bounds: a value
+/// outside them (a negative count, a day past 127) means as little to the app as the bound.
 const CLAMPED: [(&str, i64, i64); 9] = [
     ("mail.mailers.smtp.port", 0, u16::MAX as i64),
     ("achievements.rarity_floor", 0, i64::MAX),
@@ -92,7 +92,9 @@ fn app_with_loosely_typed_values() -> Application {
         .create()
 }
 
-/// The app starts with what the framework would refuse or read otherwise, and reads it as PHP.
+/// The app starts with values the framework would refuse or read otherwise, and keeps the meaning
+/// existing environment files gave them: `off`, `no` or `abc` turns a switch on, and `abc` is 0
+/// where a number goes.
 #[laravel::test(app = app_with_loosely_typed_values)]
 async fn the_app_reads_its_environment_loosely(_app: Application) -> laravel::Result<()> {
     let config = laravel::config();
@@ -114,7 +116,8 @@ fn clamped(key: &str, value: &Value) -> Value {
     }
 }
 
-/// Equal, numbers by value: PHP writes a whole float as `100.0` and Rust an integer as `100`.
+/// Equal, numbers by value: the recording writes a whole float as `100.0` and Rust an integer as
+/// `100`.
 fn same(ours: &Value, theirs: &Value) -> bool {
     match (ours.as_f64(), theirs.as_f64()) {
         (Some(ours), Some(theirs)) => ours == theirs,

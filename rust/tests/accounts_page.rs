@@ -1,7 +1,5 @@
-//! `App\Http\Controllers\AccountController` (the accounts page, its order, visibility and archive),
-//! `App\Actions\SetAccountArchived` and the middleware in front of the app's pages, ported from
-//! `tests/Feature/AccountControllerTest.php`, `Onboarding/OnboardingMiddlewareTest.php` and
-//! `SubscriptionTest.php`.
+//! The accounts page, its order, visibility and archive, and the middleware in front of the app's
+//! pages.
 
 use app::enums::{AccountType, BankingConnectionStatus, CategoryType};
 use app::models::concerns::SoftDeletes;

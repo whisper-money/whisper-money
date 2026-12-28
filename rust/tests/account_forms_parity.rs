@@ -1,7 +1,6 @@
-//! The settings forms that create and edit an account against PHP: the payloads
-//! `fixtures/account-forms.json` sent as random users, sent again over the same rows. Each
-//! answer, every error of every field included, and the accounts it leaves with their details and
-//! balances must be the same.
+//! The settings forms that create and edit an account: the payloads `fixtures/account-forms.json`
+//! sent as random users, sent again over the same rows. Each answer, every error of every field
+//! included, and the accounts it leaves with their details and balances must be the same.
 
 use app::models::User;
 use laravel::cache;
@@ -16,7 +15,7 @@ use crate::ledger_forms_parity::{lines, text};
 use crate::support::{first_difference, replay, whole_floats_as_integers};
 
 /// Every account of the user's with its detail and balances, but for the ids each side makes up.
-/// PHP keeps a bank id in the case it was sent in, which every comparison ignores.
+/// The recording keeps a bank id in the case it was sent in, which every comparison ignores.
 async fn state(user: Uuid) -> laravel::Result<Value> {
     Ok(json!({
         "currency": User::find_or_fail(user).await?.currency_code,
@@ -31,8 +30,8 @@ async fn state(user: Uuid) -> laravel::Result<Value> {
     }))
 }
 
-/// Without the ids each side makes up, and the owner PHP happens to have loaded, which no client
-/// reads.
+/// Without the ids each side makes up, and the owner the recording happens to have loaded, which no
+/// client reads.
 fn settled(mut answer: Value) -> Value {
     whole_floats_as_integers(&mut answer);
     if let Some(account) = answer.as_object_mut().filter(|answer| answer.contains_key("id")) {
@@ -46,8 +45,8 @@ fn settled(mut answer: Value) -> Value {
     answer
 }
 
-/// PHP answers with the model it has just built, without the columns the database filled in, where
-/// Rust sends them all: only what PHP sends is compared.
+/// The recording has the model as it was just built, without the columns the database filled in,
+/// where the app sends them all: only what was recorded is compared.
 fn only_sent_by(recorded: &Value, rust: Value) -> Value {
     match (recorded, rust) {
         (Value::Object(recorded), Value::Object(rust)) => rust

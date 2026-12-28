@@ -1,7 +1,6 @@
-//! `stats:stuck-cohort-report` against PHP's, replaying `fixtures/stuck-cohort.json`: the
-//! same population, snapshots, moment, webhooks and option must print the same lines, post the
-//! same request to the faked Discord and leave the same snapshots. Then PHP's
-//! `SendStuckCohortReportCommandTest`, which calls the collector and the command in process.
+//! `stats:stuck-cohort-report` replaying `fixtures/stuck-cohort.json`: the same population,
+//! snapshots, moment, webhooks and option must print the same lines, post the same request to the
+//! faked Discord and leave the same snapshots. Then the collector and the command, case by case.
 
 // The replay sets config through the test hooks, which CI builds the tests with.
 #![cfg_attr(not(feature = "test-hooks"), allow(dead_code, unused_imports))]
@@ -70,7 +69,7 @@ fn app_with_config_overrides() -> Application {
     app::testing::create()
 }
 
-/// A `Y-m-d H:i:s` moment in UTC, as PHP's `toDateTimeString()` wrote it.
+/// A `Y-m-d H:i:s` moment in UTC, as the fixture writes it.
 fn moment(text: &str) -> Timestamp {
     format!("{}Z", text.replace(' ', "T")).parse().expect("a moment")
 }
@@ -211,7 +210,7 @@ async fn the_report_matches_the_recording_over_random_populations(app: Applicati
     wipe().await
 }
 
-/// `stuckUser()`: onboarded, banked, unsubscribed.
+/// Onboarded, banked, unsubscribed.
 async fn stuck_user() -> laravel::Result<User> {
     let user = User::factory().onboarded().create().await?;
     create!(BankingConnection::factory() { user_id: user.id }).await?;
@@ -219,7 +218,7 @@ async fn stuck_user() -> laravel::Result<User> {
     Ok(user)
 }
 
-/// `subscribedUser()`: onboarded and banked, with a subscription in `status`.
+/// Onboarded and banked, with a subscription in `status`.
 async fn subscribed_user(status: &str, ends_at: Option<Timestamp>) -> laravel::Result<User> {
     let user = stuck_user().await?;
     subscribe(&user, status, ends_at).await?;

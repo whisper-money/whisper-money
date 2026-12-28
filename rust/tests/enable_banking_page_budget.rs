@@ -1,6 +1,6 @@
-//! `EnableBankingPageBudgetTest.php`: a bank that meters its consents gets a page budget, and the
-//! sync job walks its history across runs from the marker a cut-short run leaves. What one run does
-//! with a budget is `banking_transaction_sync.rs`'s. The provider is faked: no test reaches it.
+//! A bank that meters its consents gets a page budget, and the sync job walks its history across
+//! runs from the marker a cut-short run leaves. What one run does with a budget is
+//! `banking_transaction_sync.rs`'s. The provider is faked: no test reaches it.
 
 use crate::support;
 use app::enums::BankingSyncTrigger;
@@ -27,8 +27,8 @@ fn with_enable_banking() -> Application {
     builder.create()
 }
 
-/// `pagingProvider()`: one transaction a page, the first dated `newest` and each a day older than
-/// the one before, as Enable Banking pages them. It never runs out unless `last_page` says so.
+/// One transaction a page, the first dated `newest` and each a day older than the one before, as
+/// Enable Banking pages them. It never runs out unless `last_page` says so.
 fn paging_bank(newest: &str, last_page: i64) -> HttpFake {
     let newest: Date = newest.parse().expect("a date");
     let pages = AtomicI64::new(0);

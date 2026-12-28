@@ -1,4 +1,4 @@
-//! `App\Services\CurrencyConversionService`, ported from `tests/Feature/CurrencyConversionServiceTest.php`.
+//! The client of the currency API.
 
 use crate::support::fail_queries;
 use crate::support::logs::Logs;
@@ -255,7 +255,7 @@ async fn still_looks_up_the_first_release_day_itself(_app: Application) -> larav
     Ok(())
 }
 
-/// A divergence from PHP, which would request these too and get 404s back.
+/// No currency has such a code: asking for one would only bring 404s back, or reshape the URL.
 #[laravel::test]
 async fn answers_a_code_that_is_not_three_letters_without_any_request(_app: Application) -> laravel::Result<()> {
     let http = client::fake();

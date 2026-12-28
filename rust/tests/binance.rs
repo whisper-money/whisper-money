@@ -1,7 +1,6 @@
-//! Binance: syncing an account's portfolio value, its past daily balances and its invested amount
-//! (`BinanceBalanceSyncTest.php`), the historical job a first sync queues
-//! (`SyncBinanceHistoricalBalancesJobTest.php`), and the sync job over a Binance connection.
-//! Binance is faked: no test reaches it.
+//! Binance: syncing an account's portfolio value, its past daily balances and its invested amount,
+//! the historical job a first sync queues, and the sync job over a Binance connection. Binance is
+//! faked: no test reaches it.
 
 use crate::support::logs::Logs;
 use app::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
@@ -41,7 +40,6 @@ async fn binance_account(currency: &str) -> laravel::Result<(BankingConnection, 
     Ok((connection, account))
 }
 
-/// `$service->sync($account, $client, ...)`.
 async fn sync(account: &Account, is_first_sync: bool) -> laravel::Result<()> {
     let client = BinanceClient::new("test-key", "test-secret");
     binance::sync_account(account, &client, &mut CurrencyApi::default(), is_first_sync).await

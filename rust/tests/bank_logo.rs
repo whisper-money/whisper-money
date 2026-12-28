@@ -1,4 +1,4 @@
-//! Which bank logo URLs we keep (`BankLogoTest.php`), beyond what `banks:check-logos` replays.
+//! Which bank logo URLs we keep, beyond what `banks:check-logos` replays.
 
 use app::services::banking::bank_logo::{accepted, is_accepted};
 use laravel::testing::prelude::*;

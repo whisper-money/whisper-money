@@ -1,5 +1,4 @@
-//! `/api/v1/analytics/*`: what the PHP suite (`tests/Feature/Api/V1/AnalyticsTest.php`,
-//! `DashboardFiguresTest.php`) can't check against this app.
+//! `/api/v1/analytics/*`.
 
 use app::enums::CategoryType;
 use app::models::{Account, Category, ExchangeRate, Label, PersonalAccessToken, Transaction, User};

@@ -1,8 +1,8 @@
-//! A trial about to end against PHP: what `fixtures/trial.json` had random users do over several
-//! days (open the app with the banner, close it, open and take the two more weeks from the email), done
-//! again here from the same rows with Stripe giving the same answers, comparing each response, what the
-//! session is left holding, the exact requests sent to Stripe and the rows afterwards. Stripe is never
-//! reached.
+//! A trial about to end: what `fixtures/trial.json` had random users do over several days (open the
+//! app with the banner, close it, open and take the two more weeks from the email), done again here
+//! from the same rows with Stripe giving the same answers, comparing each response, what the
+//! session is left holding, the exact requests sent to Stripe and the rows afterwards. Stripe is
+//! never reached.
 
 use app::models::User;
 use laravel::testing::prelude::*;
@@ -49,7 +49,7 @@ fn page(html: &str) -> Option<Value> {
     Some(json!({ "component": page["component"], "props": props }))
 }
 
-/// The rows the steps write, as the fixture's `$effects` reads them.
+/// The rows the steps write, as the fixture records them.
 async fn effects(user: &str) -> laravel::Result<Value> {
     let time = |column: &str| format!("'{column}', DATE_FORMAT({column}, '%Y-%m-%d %H:%i:%s')");
     let users = rows(format!(

@@ -1,5 +1,4 @@
-//! `/api/v1/transactions`: what the PHP suite (`tests/Feature/Api/V1/TransactionsTest.php`) can't
-//! check against this app, such as the job a write queues, and the filters' edges.
+//! `/api/v1/transactions`: the writes, the jobs they queue, and the filters' edges.
 
 use crate::support::QueryLog;
 use app::jobs::ReassignTransactionsToBudgets;
@@ -17,8 +16,6 @@ async fn writer(user: &User) -> laravel::Result<String> {
     Ok(format!("Bearer {plain}"))
 }
 
-/// Port of `labels > it replaces the labels of an imported transaction and reassigns its budgets
-/// silently`, whose assertion reads the PHP job object.
 #[laravel::test]
 async fn replaces_the_labels_of_an_imported_transaction_and_reassigns_its_budgets_silently(
     app: Application,
@@ -312,7 +309,7 @@ async fn a_transaction_on_a_connected_account_moves_no_balance_and_refuses_an_ar
     Ok(())
 }
 
-/// A date is what PHP's parser reads: a phrase naming a day passes, a relative one alone doesn't.
+/// A phrase naming a day passes as a date, a relative one alone doesn't.
 #[laravel::test]
 async fn a_date_phrase_naming_a_day_is_read_and_a_relative_one_refused(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-12-19T15:42:07Z".parse::<laravel::time::Timestamp>()?);
@@ -360,9 +357,9 @@ async fn a_date_phrase_naming_a_day_is_read_and_a_relative_one_refused(app: Appl
     Ok(())
 }
 
-/// A new transaction's date goes to MySQL as sent, as PHP's does: the row holds what MySQL reads,
-/// the answer what Eloquent's cast reads (a number is a Unix timestamp to it), and a date MySQL
-/// can't read fails the write.
+/// A new transaction's date goes to MySQL as sent: the row holds what MySQL reads, the answer what
+/// the date parser reads (a number is a Unix timestamp to it), and a date MySQL can't read fails
+/// the write.
 #[laravel::test]
 async fn a_new_transaction_stores_its_date_as_mysql_reads_it(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;

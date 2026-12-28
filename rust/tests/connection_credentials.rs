@@ -1,5 +1,5 @@
-//! New credentials for an API-key connection from Settings (`ConnectionController::updateCredentials`).
-//! The provider is faked: no test reaches it.
+//! New credentials for an API-key connection from Settings. The provider is faked: no test reaches
+//! it.
 
 use app::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use app::jobs::banking::SyncBankingConnectionJob;

@@ -1,8 +1,8 @@
-//! The bank commands against PHP, replaying `fixtures/bank-commands.json`: from the same rows
-//! and provider answers, `banking:cancel-free-enablebanking`, `banking:disconnect`, `banks:check-logos`
-//! and `banks:sync-institutions` must print the same, ask for the same, leave the same rows (or file)
+//! The bank commands, replaying `fixtures/bank-commands.json`: from the same rows and provider
+//! answers, `banking:cancel-free-enablebanking`, `banking:disconnect`, `banks:check-logos` and
+//! `banks:sync-institutions` must print the same, ask for the same, leave the same rows (or file)
 //! and send the same mails. Then the refusal of `banks:sync-institutions` to write a catalogue that
-//! lost most of its banks, which depends on the committed one (`tests/Feature/IntegrationsPageTest.php`).
+//! lost most of its banks, which depends on the committed one.
 
 // The replay sets config through the test hooks, which CI builds the tests with.
 #![cfg_attr(not(feature = "test-hooks"), allow(dead_code, unused_imports))]

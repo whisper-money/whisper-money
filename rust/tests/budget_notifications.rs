@@ -1,5 +1,4 @@
-//! `App\Services\BudgetNotificationService` and `App\Mail\BudgetNotificationEmail`: which budget
-//! email an assignment sends, and the email as PHP renders it (`BudgetNotificationTest.php`).
+//! Which budget email an assignment sends, and what the email says.
 
 use app::enums::{BudgetNotificationType, CategoryType};
 use app::locale::Translations;
@@ -42,7 +41,7 @@ struct Toggles {
     over: bool,
 }
 
-/// `budgetPeriodFor()`: a budget over the owner's category with a period around today.
+/// A budget over the owner's category with a period around today.
 async fn budget_period(owner: &Owner, allocated: i64, toggles: Toggles) -> laravel::Result<BudgetPeriod> {
     let budget = create!(Budget::factory() {
         user_id: owner.user.id,
@@ -62,7 +61,7 @@ async fn budget_period(owner: &Owner, allocated: i64, toggles: Toggles) -> larav
     .await
 }
 
-/// `assignExpense()`: an expense of `amount` yesterday, assigned the way the listener does.
+/// An expense of `amount` yesterday, assigned the way the listener does.
 async fn assign_expense(owner: &Owner, amount: i64) -> laravel::Result<Transaction> {
     let transaction = record(owner, date(2026, 10, 14), -amount).await?;
     BudgetTransactions::default()

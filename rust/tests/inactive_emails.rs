@@ -1,6 +1,6 @@
 //! The inactive readers' emails and the bank consent warning: `email:inactive-no-bank`,
-//! `email:inactive-banked` and `email:connection-expiring` with their jobs and mails, the ported
-//! PHP tests of each, and the cross-check against PHP over random users.
+//! `email:inactive-banked` and `email:connection-expiring` with their jobs and mails, and the
+//! cross-check with recorded runs over random users.
 
 #[path = "inactive_emails/banked.rs"]
 mod banked;

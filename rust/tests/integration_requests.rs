@@ -1,5 +1,5 @@
-//! The integration-requests board, ported from the PHP app's `tests/Feature/IntegrationRequestTest.php`:
-//! proposing an integration, voting for one and taking the vote back, a few actions a month.
+//! The integration-requests board: proposing an integration, voting for one and taking the vote
+//! back, a few actions a month.
 
 use app::enums::IntegrationRequestStatus;
 use app::models::{IntegrationRequest, IntegrationRequestVote, User};

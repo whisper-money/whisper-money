@@ -1,5 +1,5 @@
-//! `ForecastMatcher`, ported from `tests/Feature/Forecast/ForecastMatcherTest.php`. The Forecast
-//! flag stays off in these tests, so nothing matches on its own: each test calls the matcher itself.
+//! Matching transactions with the forecast's lines. The Forecast flag stays off in these tests, so
+//! nothing matches on its own: each test calls the matcher itself.
 
 use app::enums::{AccountType, ForecastFrequency, ForecastMatchedBy};
 use app::models::{Account, ForecastItem, ForecastItemOverride, ForecastMatch, Transaction, User};
@@ -19,7 +19,7 @@ struct World {
     checking: Account,
 }
 
-/// `beforeEach()`: a user with a checking account.
+/// A user with a checking account.
 async fn world() -> laravel::Result<World> {
     let user = create!(User::factory() {}).await?;
     let checking = account_of(&user, AccountType::Checking).await?;
@@ -31,7 +31,6 @@ async fn account_of(user: &User, kind: AccountType) -> laravel::Result<Account> 
     create!(Account::factory() { user_id: user.id, r#type: kind, currency_code: "EUR" }).await
 }
 
-/// `forecastCharge()`.
 async fn charge(account: &Account, on: &str, amount: i64, description: &str) -> laravel::Result<Transaction> {
     create!(Transaction::factory() {
         user_id: account.user_id,
@@ -44,7 +43,6 @@ async fn charge(account: &Account, on: &str, amount: i64, description: &str) -> 
     .await
 }
 
-/// `matchToForecast()`.
 async fn match_to_forecast(transaction: &Transaction) -> laravel::Result<Option<ForecastMatch>> {
     ForecastMatcher::default().rematch(transaction.id).await
 }
@@ -57,7 +55,7 @@ fn rule(keyword: &str) -> Option<Value> {
     Some(json!({ "in": [keyword, { "var": "description" }] }))
 }
 
-/// `forecastLine()`: a monthly line of `amount` from `anchor`, a 3 day window and 5.00 of tolerance.
+/// A monthly line of `amount` from `anchor`, a 3 day window and 5.00 of tolerance.
 async fn line(
     account: &Account,
     amount: i64,

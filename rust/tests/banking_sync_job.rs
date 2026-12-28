@@ -1,7 +1,6 @@
-//! Syncing bank connections (`SyncRetryAndLoggingTest.php`, `SyncBankingConnectionJobTest.php`): a
-//! job dying outside `handle`, and the daily digest of synced transactions. How one run of the job
-//! syncs, fails and backs off is `banking_sync_job_parity.rs`'s, against PHP. No test reaches a
-//! provider.
+//! Syncing bank connections: a job dying outside `handle`, and the daily digest of synced
+//! transactions. How one run of the job syncs, fails and backs off is
+//! `banking_sync_job_parity.rs`'s, against recorded runs. No test reaches a provider.
 
 use app::enums::{
     BankingConnectionActionReason, BankingConnectionStatus, BankingProvider, BankingSyncLogStatus, BankingSyncTrigger,
@@ -160,7 +159,7 @@ async fn the_daily_digest_respects_a_user_who_turned_it_off(app: Application) ->
 #[laravel::test]
 async fn the_daily_digest_waits_for_eight_in_the_morning_where_the_user_lives(app: Application) -> laravel::Result<()> {
     let mails = mail::fake();
-    // PHP's cases, DST change days included.
+    // Days the clocks change included.
     for (utc_now, delay) in [
         ("2026-04-15T04:00:00Z", 7200),
         ("2026-10-25T06:00:30Z", 3570),

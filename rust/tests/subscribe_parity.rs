@@ -1,7 +1,7 @@
-//! The pages under `/subscribe` against PHP: what `fixtures/subscribe.json` had random users
-//! do, done again here from the same rows with Stripe giving the same answers, comparing each
-//! response, what the session is left holding, the exact requests sent to Stripe and the rows
-//! afterwards. Stripe is never reached.
+//! The pages under `/subscribe`: what `fixtures/subscribe.json` had random users do, done again
+//! here from the same rows with Stripe giving the same answers, comparing each response, what the
+//! session is left holding, the exact requests sent to Stripe and the rows afterwards. Stripe is
+//! never reached.
 
 use app::models::User;
 use laravel::testing::prelude::*;
@@ -31,7 +31,7 @@ const OWN_PROPS: &[&str] = &[
     "subscriptionsEnabled",
 ];
 
-/// An app with one of the fixture's `$groups` of settings.
+/// An app with one of the fixture's groups of settings.
 fn configured(settings: [(&'static str, &'static str); 6]) -> Application {
     app::testing::configure()
         .with_envs(settings)
@@ -64,8 +64,8 @@ fn without_latam() -> Application {
     ])
 }
 
-/// A test's empty override reads as unset, so `(false)`, which PHP's `env()` reads as `false` and
-/// casts to `''`, stands in for what production clears.
+/// A test's empty override reads as unset, so `(false)`, which reads as an empty text, stands in
+/// for what production clears.
 fn without_second_offer() -> Application {
     configured([
         ("SUBSCRIPTIONS_ENABLED", "true"),
@@ -106,7 +106,7 @@ fn page(html: &str) -> Option<Value> {
     Some(json!({ "component": page["component"], "props": props, "auth": auth, "issues": issues }))
 }
 
-/// The rows the steps write, as the fixture's `$effects` reads them.
+/// The rows the steps write, as the fixture records them.
 async fn effects(user: &str) -> laravel::Result<Value> {
     let time = |column: &str| format!("'{column}', DATE_FORMAT({column}, '%Y-%m-%d %H:%i:%s')");
     let read = async |table: &str, order: &str, fields: String| -> laravel::Result<Vec<Value>> {

@@ -1,6 +1,6 @@
-//! `App\Services\Widgets\WidgetCompiler`, ported from `tests/Feature/Widgets/WidgetCompilerTest.php`.
-//! What the validator says comes from `fixtures/widget-compiler.json`, which ran the real Bun
-//! for PHP; the compiler that breaks is a real process, one of `fixtures/stub-bun/`.
+//! Compiling a widget's source. What the validator says comes from `fixtures/widget-compiler.json`,
+//! which recorded the real Bun; the compiler that breaks is a real process, one of
+//! `fixtures/stub-bun/`.
 
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -37,7 +37,7 @@ fn with_a_bun_of_another_shape() -> Application {
         .create()
 }
 
-/// The compilation as the fixture keeps PHP's.
+/// The compilation as the fixture keeps it.
 async fn compiled(source: &Value) -> Value {
     let compilation = compile(source["source"].as_str().expect("a source")).await;
     let errors: Vec<Value> = compilation

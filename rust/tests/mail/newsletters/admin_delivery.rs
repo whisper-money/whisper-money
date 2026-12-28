@@ -1,5 +1,5 @@
-//! `AdminNewsletterDeliveryTest`: the live preview, the test send, sending or scheduling, taking a
-//! schedule back, and the stats of one going out.
+//! The live preview, the test send, sending or scheduling, taking a schedule back, and the stats of
+//! one going out.
 
 use crate::support::with_a_refusing_mailer;
 use app::enums::NewsletterStatus;

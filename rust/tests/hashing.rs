@@ -1,7 +1,7 @@
 use laravel::hash::{self, PasswordHash};
 
-/// `password_hash('secret', PASSWORD_BCRYPT)` from PHP 8.5: the format every password in the PHP
-/// app's `users` table has.
+/// `secret`, hashed with bcrypt by PHP 8.5: the format of the passwords the PHP app left in
+/// `users`.
 const STORED_HASH: &str = "$2y$12$rhi95Op/uZudPoHr6PE/i.Q5FIzHYy9w7KGA8jh8vUcryK7mo2Jyu";
 
 #[laravel::test]

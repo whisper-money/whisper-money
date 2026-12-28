@@ -1,7 +1,5 @@
-//! Wise: connecting it with a token (`WiseControllerTest.php`), its client's failures
-//! (`WiseTransientErrorTest.php`), and syncing its wallets' balances and history
-//! (`WiseBalanceSyncTest.php`, `WisePaginationTest.php`, `WiseSyncBudgetTest.php`). Wise is faked:
-//! no test reaches it.
+//! Wise: connecting it with a token, its client's failures, and syncing its wallets' balances and
+//! history. Wise is faked: no test reaches it.
 
 use app::enums::{BankingConnectionStatus, BankingProvider};
 use app::jobs::banking::SyncBankingConnectionJob;

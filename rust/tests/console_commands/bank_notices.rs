@@ -1,7 +1,8 @@
-//! The commands that write to a bank's users against PHP, replaying `fixtures/bank-notices.json`:
-//! from the same rows and the same answer to the confirmation, `banking:notify-outage`,
-//! `banking:notify-connect-failure` and `banking:notify-users` must print the same, ask the same, email
-//! the same people and leave the same ledger. Then their three mails, rendered in every language.
+//! The commands that write to a bank's users, replaying `fixtures/bank-notices.json`: from the same
+//! rows and the same answer to the confirmation, `banking:notify-outage`,
+//! `banking:notify-connect-failure` and `banking:notify-users` must print the same, ask the same,
+//! email the same people and leave the same ledger. Then their three mails, rendered in every
+//! language.
 
 use std::path::{Path, PathBuf};
 
@@ -128,7 +129,8 @@ async fn the_commands_do_what_was_recorded(app: Application) -> laravel::Result<
                 command = command.expects_confirmation(question, step["answer"] == true);
             }
             let result = command.await;
-            // PHP throws where `--since` is no date, so only that it failed is comparable.
+            // The recording has no output where `--since` is no date, so only that it failed is
+            // comparable.
             let output = step["output"].as_str().map(drip_replay::output_lines);
             let rust = json!({
                 "exit": result.exit_code(),

@@ -1,5 +1,5 @@
-//! The "Recurring charges" panel against PHP: what `fixtures/forecast-recurring.json` built
-//! from random users' rows, built here again from the same rows at the same instants.
+//! The "Recurring charges" panel: what `fixtures/forecast-recurring.json` built from random users'
+//! rows, built here again from the same rows at the same instants.
 
 use crate::support::{first_difference, replay};
 use app::models::User;
@@ -9,7 +9,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::Value;
 
-/// Replays every scenario: its rows inserted as PHP left them, then each day PHP built.
+/// Replays every scenario: its recorded rows inserted, then each recorded day.
 #[laravel::test]
 async fn recurring_charges_match_the_recorded_ones(app: Application) -> laravel::Result<()> {
     let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-recurring.json"))?;

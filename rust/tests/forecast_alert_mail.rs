@@ -1,6 +1,6 @@
-//! The forecast alert email against PHP's: the subject, the HTML and the text part, over every
-//! language, the three forms of the distance and both sentences, as
-//! `fixtures/forecast-alert-mails.json` rendered them.
+//! The forecast alert email: the subject, the HTML and the text part, over every language, the
+//! three forms of the distance and both sentences, as `fixtures/forecast-alert-mails.json` rendered
+//! them.
 
 use app::mail::ForecastAlertEmail;
 use laravel::mail;

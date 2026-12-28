@@ -1,6 +1,5 @@
-//! Coinbase: syncing an account's portfolio value and its monthly history
-//! (`CoinbaseBalanceSyncTest.php`), the JWT each request is signed with, and the sync job over a
-//! Coinbase connection. Coinbase is faked: no test reaches it.
+//! Coinbase: syncing an account's portfolio value and its monthly history, the JWT each request is
+//! signed with, and the sync job over a Coinbase connection. Coinbase is faked: no test reaches it.
 
 use crate::support::test_ec_private_key;
 use app::enums::{BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
@@ -40,7 +39,6 @@ async fn coinbase_account(currency: &str) -> laravel::Result<(BankingConnection,
     Ok((connection, account))
 }
 
-/// `$service->sync($account, $client, $isFirstSync, $backfillMissingHistory)`.
 async fn sync(account: &Account, is_first_sync: bool, backfill: bool) -> laravel::Result<()> {
     let client = CoinbaseClient::new(KEY_NAME, test_ec_private_key());
     coinbase::sync_account(account, &client, &mut CurrencyApi::default(), is_first_sync, backfill).await

@@ -1,9 +1,8 @@
-//! Managing connections against PHP: the steps `fixtures/open-banking-connections.json` took
-//! for random users (the connections page, a sync on demand, disconnecting, the account mapping
-//! screen and its choices, the manage page and its refresh, linking and unlinking one account),
-//! taken again here from the same rows with the provider giving the same replies, comparing each
-//! response, what was sent to the provider, the rows left and the sync jobs queued. No provider is
-//! reached.
+//! Managing connections: the steps `fixtures/open-banking-connections.json` took for random users
+//! (the connections page, a sync on demand, disconnecting, the account mapping screen and its
+//! choices, the manage page and its refresh, linking and unlinking one account), taken again here
+//! from the same rows with the provider giving the same replies, comparing each response, what was
+//! sent to the provider, the rows left and the sync jobs queued. No provider is reached.
 
 use crate::support;
 use std::collections::HashMap;
@@ -46,7 +45,7 @@ fn with_subscriptions() -> Application {
         .create()
 }
 
-/// What the browser would see of a response, as the fixture's `$call` records it.
+/// What the browser would see of a response, as the fixture records it.
 fn seen(response: &laravel::testing::TestResponse) -> Value {
     let status = response.status().as_u16();
     let mut seen = json!({ "status": status });
@@ -92,8 +91,8 @@ fn is_the_next_scheduled_run(at: &Value) -> bool {
     at.as_second() % 21_600 == 0 && at.as_second() > now && at.as_second() <= now + 21_600
 }
 
-/// The labels of the rows the steps made, as the fixture's `$labels` gives them: an account by what
-/// it syncs and its name, a bank by its name.
+/// The labels of the rows the steps made, as the fixture gives them: an account by what it syncs
+/// and its name, a bank by its name.
 async fn labels(users: &str, known: &[String]) -> laravel::Result<HashMap<String, String>> {
     let accounts = rows(format!(
         "SELECT CAST(JSON_ARRAYAGG(JSON_ARRAY(id, CONCAT('new:', COALESCE(external_account_id, ''), ':', name))) AS CHAR) \
@@ -111,8 +110,8 @@ async fn labels(users: &str, known: &[String]) -> laravel::Result<HashMap<String
         .collect())
 }
 
-/// `value` with the new rows' ids as their labels, and lists of rows ordered by id, as the
-/// fixture's `$normalized` does.
+/// `value` with the new rows' ids as their labels, and lists of rows ordered by id, as the fixture
+/// does.
 fn normalized(value: &Value, labels: &HashMap<String, String>) -> Value {
     match value {
         Value::String(text) => json!(labels.get(text).unwrap_or(text)),
@@ -133,7 +132,7 @@ fn normalized(value: &Value, labels: &HashMap<String, String>) -> Value {
     }
 }
 
-/// The rows of the users the steps read and write, as the fixture's `$effects` records them.
+/// The rows of the users the steps read and write, as the fixture records them.
 async fn effects(users: &str, labels: &HashMap<String, String>) -> laravel::Result<Value> {
     let mut connections = rows(format!(
         "SELECT CAST(JSON_ARRAYAGG(JSON_OBJECT('id', id, 'status', status, 'session_id', session_id, \

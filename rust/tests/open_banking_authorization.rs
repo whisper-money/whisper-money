@@ -1,6 +1,5 @@
-//! Connecting a bank through Enable Banking (`AuthorizationControllerTest.php`,
-//! `InstitutionControllerTest.php`): starting, renewing and completing an authorization. The
-//! provider is always faked: no test reaches Enable Banking.
+//! Connecting a bank through Enable Banking: starting, renewing and completing an authorization.
+//! The provider is always faked: no test reaches Enable Banking.
 
 use crate::support;
 use crate::support::logs::Logs;
@@ -247,7 +246,7 @@ async fn callback_with_a_valid_code_parks_the_accounts_for_mapping(app: Applicat
     assert_eq!(connection.status, BankingConnectionStatus::AwaitingMapping);
     assert_eq!(connection.session_id.as_deref(), Some("session-new"));
     assert!(connection.state_token.is_none());
-    // The written wall-clock time, as Eloquent stores Carbon's parse of it.
+    // The wall-clock time as it was written, its offset dropped.
     assert_eq!(
         connection.valid_until,
         Some("2027-03-18T10:00:00Z".parse::<Timestamp>()?)

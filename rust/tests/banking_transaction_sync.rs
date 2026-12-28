@@ -1,5 +1,4 @@
-//! `TransactionSyncServiceTest.php`: importing an Enable Banking account's transactions. The
-//! provider is faked: no test reaches it.
+//! Importing an Enable Banking account's transactions. The provider is faked: no test reaches it.
 
 use crate::support::{self, QueryLog};
 use app::enums::TransactionSource;
@@ -920,7 +919,7 @@ async fn sync_checks_for_duplicates_once_per_run_whatever_the_batch_size(_app: A
     Ok(())
 }
 
-/// `budgetedAccount()` with a marker: a run the page budget cut short stopped at `date`.
+/// The account with a marker: a run the page budget cut short stopped at `date`.
 async fn account_owing_history_before(date: &str) -> laravel::Result<Account> {
     let mut account = account().await?;
     update!(account {

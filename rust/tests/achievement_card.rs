@@ -1,9 +1,8 @@
-//! The shareable medal (`GET /progress/medal/{medal}/{format}/{theme}`), ported from
-//! `tests/Feature/Achievements/AchievementCardTest.php`.
+//! The shareable medal (`GET /progress/medal/{medal}/{format}/{theme}`).
 //!
-//! Chromium is faked as PHP's test fakes it: a file is written where each job asked for its PNG,
-//! and the HTML it was handed is kept as it goes past, which is where the copy inside a card can be
-//! read without decoding a picture.
+//! Chromium is faked: a file is written where each job asked for its PNG, and the HTML it was
+//! handed is kept as it goes past, which is where the copy inside a card can be read without
+//! decoding a picture.
 
 use std::collections::HashSet;
 

@@ -1,5 +1,4 @@
-//! `/api/v1/budgets`: what the PHP suite (`tests/Feature/Api/V1/BudgetsTest.php`) can't check
-//! against this app, and where Rust answers input PHP fails on.
+//! `/api/v1/budgets`: the writes, and how input of the wrong shape is refused.
 
 use app::models::{Budget, BudgetPeriod, Category, PersonalAccessToken, User};
 use laravel::db;
@@ -29,8 +28,7 @@ fn groceries(category: &Category) -> serde_json::Value {
     })
 }
 
-/// An edit sending the values the budget already has writes nothing, as Eloquent's `update()` of
-/// a clean model doesn't: `updated_at` stays.
+/// An edit sending the values the budget already has writes nothing: `updated_at` stays.
 #[laravel::test]
 async fn an_edit_that_changes_nothing_leaves_the_budget_untouched(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -74,9 +72,8 @@ async fn an_edit_that_changes_nothing_leaves_the_budget_untouched(app: Applicati
     Ok(())
 }
 
-/// `distinct` there is case-sensitive, so a category sent twice in different case passes it. PHP
-/// then links it twice and fails on the unique index (a `500`); here it is tracked once, its id
-/// lowercased as PHP stores none.
+/// `distinct` there is case-sensitive, so a category sent twice in different case passes it. It is
+/// tracked once, its id lowercased: linking it twice would fail on the unique index.
 #[laravel::test]
 async fn a_category_sent_twice_in_different_case_is_tracked_once(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -98,8 +95,8 @@ async fn a_category_sent_twice_in_different_case_is_tracked_once(app: Applicatio
     Ok(())
 }
 
-/// PHP casts `period_type` to a string to pick the start day's range, and fails (a `500`) on a
-/// list; here it is refused as the invalid period it is.
+/// The period type picks the start day's range, so a list there must be refused as any invalid
+/// period, not fail.
 #[laravel::test]
 async fn a_period_type_sent_as_a_list_is_refused(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;

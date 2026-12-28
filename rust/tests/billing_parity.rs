@@ -1,7 +1,7 @@
-//! The billing settings and Cashier's payment page against PHP: what `fixtures/billing.json` had
-//! random users do, done again here from the same rows with Stripe giving the same answers, comparing
-//! each response, what the session is left holding, the exact requests sent to Stripe and the rows
-//! afterwards. Stripe is never reached.
+//! The billing settings and the payment page: what `fixtures/billing.json` had random users do,
+//! done again here from the same rows with Stripe giving the same answers, comparing each response,
+//! what the session is left holding, the exact requests sent to Stripe and the rows afterwards.
+//! Stripe is never reached.
 
 use app::models::User;
 use laravel::testing::prelude::*;
@@ -62,8 +62,8 @@ fn page(html: &str) -> Option<Value> {
     Some(json!({ "component": page["component"], "props": props }))
 }
 
-/// What the payment page hands its script, its amount and its way back, checking that the rest of it
-/// is one of PHP's `pages`.
+/// What the payment page hands its script, its amount and its way back, checking that the rest of
+/// it is one of the recorded `pages`.
 fn payment_page(html: &str, pages: &Value, mismatches: &mut Vec<String>) -> laravel::Result<Value> {
     let literal = Regex::new(r"JSON\.parse\(`([^`]*)`\)")?;
     let script = literal
@@ -89,7 +89,7 @@ fn payment_page(html: &str, pages: &Value, mismatches: &mut Vec<String>) -> lara
         .as_array()
         .expect("pages")
         .iter()
-        // Blade eats the line break after a directive.
+        // The two templates break their lines in different places.
         .any(|page| squeezed(page.as_str().expect("a page")) == squeezed(&skeleton));
     if !is_recorded {
         mismatches.push(format!("The payment page isn't PHP's: {skeleton}"));
@@ -121,7 +121,7 @@ fn unescape(html: &str) -> String {
     })
 }
 
-/// The rows the steps write, as the fixture's `$effects` reads them.
+/// The rows the steps write, as the fixture records them.
 async fn effects(user: &str) -> laravel::Result<Value> {
     let time = |column: &str| format!("'{column}', DATE_FORMAT({column}, '%Y-%m-%d %H:%i:%s')");
     let read = async |from: &str, fields: String| -> laravel::Result<Vec<Value>> {

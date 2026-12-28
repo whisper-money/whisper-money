@@ -1,6 +1,5 @@
-//! Queuing bank syncs (`SyncRetryAndLoggingTest.php`, `SyncBankingConnectionsCommandTest.php`):
-//! which connections the scheduled sweep queues and what `banking:sync` queues. The randomized
-//! cross-check against PHP is `banking_sync_sweep_parity.rs`'s. No test reaches a provider.
+//! Queuing bank syncs: which connections the scheduled sweep queues and what `banking:sync` queues.
+//! The randomized cross-check is `banking_sync_sweep_parity.rs`'s. No test reaches a provider.
 
 use std::time::Duration;
 
@@ -181,7 +180,7 @@ async fn banking_sync_queues_the_matching_connections_that_can_sync_even_if_they
         job.banking_connection.id == sibling.id && job.full_sync
     });
 
-    // The connections queued above still hold their unique locks, as they would in PHP.
+    // The connections queued above still hold their unique locks.
     let later = create!(BankingConnection::factory() { user_id: user.id }).await?;
     app.command(&format!(
         "banking:sync --user test@example.com --connection {}",

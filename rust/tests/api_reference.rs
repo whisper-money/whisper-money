@@ -1,5 +1,4 @@
-//! The API reference pages and `api:docs`, ported from the PHP app's
-//! `tests/Feature/Api/V1/ApiReferenceTest.php`.
+//! The API reference pages and `api:docs`.
 
 use std::fs;
 use std::path::Path;

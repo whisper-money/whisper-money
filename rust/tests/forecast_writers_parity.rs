@@ -1,8 +1,8 @@
-//! The forecast writers against PHP: the steps `fixtures/forecast-writers.json` took on
-//! random users' lines (typed and confirmed lines, one occurrence or the following changed,
-//! reschedules, archives, drift suggestions accepted, the edit window, start over), taken again
-//! here from the same rows at the same instants, each step's result and the user's forecast
-//! tables at the end compared, the lines the steps created labelled by order.
+//! The forecast writers: the steps `fixtures/forecast-writers.json` took on random users' lines
+//! (typed and confirmed lines, one occurrence or the following changed, reschedules, archives,
+//! drift suggestions accepted, the edit window, start over), taken again here from the same rows at
+//! the same instants, each step's result and the user's forecast tables at the end compared, the
+//! lines the steps created labelled by order.
 
 use std::collections::HashMap;
 
@@ -112,7 +112,7 @@ fn new_line(line: &Value) -> NewForecastLine {
     }
 }
 
-/// Takes one step as PHP took it, and what it answers.
+/// Takes one recorded step, and what it answers.
 async fn step(user: &User, space_id: Uuid, step: &Value, labels: &mut Labels) -> laravel::Result<Value> {
     Ok(match step["op"].as_str().expect("an op") {
         "create" => {
@@ -218,7 +218,8 @@ fn uuid_of_line(reference: &Value, labels: &Labels) -> Uuid {
     labels.resolve(reference)
 }
 
-/// The user's forecast tables as PHP's queries read them, with the created lines' ids named.
+/// The user's forecast tables as the recording's queries read them, with the created lines' ids
+/// named.
 async fn tables(dumps: &Value, labels: &Labels) -> laravel::Result<Value> {
     let mut found = serde_json::Map::new();
     for (table, query) in dumps.as_object().expect("dumps") {

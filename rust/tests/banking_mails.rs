@@ -1,6 +1,5 @@
-//! The mails about bank connections and logos against PHP's:
-//! the subject, the HTML and the text part of each, in every language, as
-//! `fixtures/banking-mails.json` rendered them.
+//! The mails about bank connections and logos: the subject, the HTML and the text part of each, in
+//! every language, as `fixtures/banking-mails.json` rendered them.
 
 use app::enums::BankingConnectionActionReason;
 use app::mail::UserEmailsReportEmail;
@@ -99,8 +98,8 @@ async fn banking_mails_render_as_recorded(app: Application) -> laravel::Result<(
             case["subject"].as_str().expect("a subject"),
             "the subject of {label}"
         );
-        // The generator's libxml (2.14 and later) writes a no-break space as is; the one CI and
-        // production run, and so the Rust inliner, as `&nbsp;` (see `drip_parity.rs`).
+        // The recording's libxml (2.14 and later) wrote a no-break space as is; the app's inliner
+        // writes it as `&nbsp;` (see `drip_replay::recorded_mail`).
         let recorded_html = case["html"].as_str().expect("HTML").replace('\u{a0}', "&nbsp;");
         assert_same(&html, &recorded_html, &format!("the HTML of {label}"));
         assert_same(
@@ -134,7 +133,7 @@ fn assert_same(actual: &str, expected: &str, what: &str) {
     );
 }
 
-/// `MailSenderTest`: every mail that is not a drip goes out from the default sender.
+/// Every mail that is not a drip goes out from the default sender.
 #[laravel::test]
 async fn the_default_sender_is_used_for_the_mails_that_are_not_drips(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;

@@ -1,8 +1,8 @@
-//! The AI categorization against PHP: the steps `fixtures/ai-categorization.json` took on
-//! random users (`AiCategorizer::run()` over a handful of their transactions, or `backfill()` over
-//! all they left uncategorized), taken again here from the same rows, with each request answered as
-//! PHP's fake answered the same bytes. Each step's outcomes, the retries it queued, the requests it
-//! sent and the user's rules and transactions after it are compared. No provider is reached.
+//! The AI categorization over the steps `fixtures/ai-categorization.json` took on random users (a
+//! handful of their transactions categorized, or a backfill over all they left uncategorized),
+//! taken again here from the same rows, with each request given the answer recorded for the same
+//! bytes. Each step's outcomes, the retries it queued, the requests it sent and the user's rules
+//! and transactions after it are compared. No provider is reached.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
@@ -50,8 +50,8 @@ fn a_ratio_without_a_key_in_chunks_of_1() -> Application {
     configured("1", "0.4", false)
 }
 
-/// The answers PHP's fake gave, by URL and body, in the order it gave them; and the requests PHP
-/// never got.
+/// The recorded answers, by URL and body, in the order they were given; and the requests the
+/// recording doesn't have.
 #[derive(Default)]
 struct Answers {
     pending: HashMap<(String, String), VecDeque<Value>>,

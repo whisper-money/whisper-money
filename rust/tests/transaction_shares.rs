@@ -1,7 +1,5 @@
-//! A transaction's own share of the user, over its account's, in the figures PHP works out in
-//! process: the in-process tests of `TransactionShareFiguresTest.php`, `TransactionShareTest.php`,
-//! `SharedAccountOwnershipTest.php` and `Forecast/ForecastTransactionShareTest.php`. What goes
-//! through HTTP runs from PHP and, over random users, in `transaction_shares_parity.rs`.
+//! A transaction's own share of the user, over its account's, in the figures the services work out.
+//! What goes through HTTP is, over random users, in `transaction_shares_parity.rs`.
 
 use app::enums::{AccountType, BudgetNotificationType, CategoryType};
 use app::jobs::ReassignTransactionsToBudgets;

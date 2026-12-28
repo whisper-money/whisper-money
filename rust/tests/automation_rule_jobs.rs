@@ -1,7 +1,5 @@
-//! `ApplySingleAutomationRuleJob`, `ReEvaluateTransactionRulesJob` and the settings apply, ported from
-//! the in-process cases of `tests/Feature/ReEvaluateTransactionRulesTest.php` and
-//! `AutomationRuleApplicationTest.php`, and from the portable ones that share the cache with the
-//! test process or check a job's PHP object.
+//! The jobs that apply one automation rule or evaluate them all again, and the settings page's
+//! apply.
 
 use app::enums::CategorySource;
 use app::jobs::{

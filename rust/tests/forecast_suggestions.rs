@@ -1,6 +1,4 @@
-//! The yearly suggestions and the description fingerprints (`App\Services\Forecast\
-//! ForecastSuggestions`, `AnnualSuggester`, `DescriptionFingerprint`), ported from
-//! `tests/Feature/Forecast/AnnualSuggesterTest.php` and `DescriptionFingerprintTest.php`.
+//! The yearly suggestions and the description fingerprints.
 
 use app::enums::{
     AccountType, CategoryType, ForecastConfidence, ForecastFrequency, ForecastSuggestionKind, RecurringChargeKind,
@@ -18,7 +16,7 @@ fn day(text: &str) -> Date {
 }
 
 // ---------------------------------------------------------------------------------------------
-// DescriptionFingerprint
+// Description fingerprints
 // ---------------------------------------------------------------------------------------------
 
 #[test]
@@ -75,10 +73,10 @@ fn description_fingerprint_says_nothing_stable_when_a_description_is_only_number
 }
 
 // ---------------------------------------------------------------------------------------------
-// AnnualSuggester
+// Yearly suggestions
 // ---------------------------------------------------------------------------------------------
 
-/// `beforeEach()`: a user with a EUR checking account.
+/// A user with a EUR checking account.
 struct World {
     user: User,
     account: Account,
@@ -98,7 +96,6 @@ async fn world() -> laravel::Result<World> {
     Ok(World { user, account })
 }
 
-/// `forecastCharge()`.
 async fn charge(
     account: &Account,
     on: &str,
@@ -118,7 +115,6 @@ async fn charge(
     .await
 }
 
-/// `annualCandidates()`.
 async fn annual_candidates(user: &User) -> laravel::Result<Vec<ForecastCandidate>> {
     suggestions::for_user(
         user.id,

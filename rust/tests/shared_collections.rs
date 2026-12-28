@@ -1,6 +1,4 @@
-//! The lists every page shares (`HandleInertiaRequests::userCollectionProps`), ported from
-//! `tests/Feature/SharedCollectionPropsTest.php` and the bank connection cases of
-//! `InertiaSharedDataTest.php`.
+//! The lists every page shares.
 
 use app::enums::{AccountType, BankingConnectionActionReason, BankingProvider};
 use app::models::{Account, AutomationRule, BankingConnection, Category, Label, User};

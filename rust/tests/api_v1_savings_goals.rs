@@ -1,5 +1,4 @@
-//! `/api/v1/savings-goals`: what the PHP suite (`tests/Feature/Api/V1/SavingsGoalsTest.php`)
-//! can't check against this app, and where Rust answers input PHP fails on.
+//! `/api/v1/savings-goals`: the writes, and how input of the wrong shape is refused.
 
 use app::models::{Label, PersonalAccessToken, SavingsGoal, User};
 use app::services::savings_goals::periods::{self, Targets};
@@ -19,9 +18,8 @@ async fn writer(user: &User) -> laravel::Result<String> {
     Ok(format!("Bearer {plain}"))
 }
 
-/// An edit sending the values the goal already has writes nothing, as Eloquent's `update()` of a
-/// clean model doesn't, its label included: `updated_at` stays. A name changed in case alone is
-/// a change, of the goal and its label.
+/// An edit sending the values the goal already has writes nothing, its label included: `updated_at`
+/// stays. A name changed in case alone is a change, of the goal and its label.
 #[laravel::test]
 async fn an_edit_that_changes_nothing_leaves_the_goal_and_its_label_untouched(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { currency_code: "EUR" }).await?;
@@ -80,8 +78,7 @@ async fn an_edit_that_changes_nothing_leaves_the_goal_and_its_label_untouched(ap
     Ok(())
 }
 
-/// PHP reads the kind with `(string)` to pick the rules, which fails on a list ("Array to string
-/// conversion", a 500): here it is a kind like any other invalid one.
+/// The kind picks the rules, so a list there must be refused as any invalid kind, not fail.
 #[laravel::test]
 async fn a_kind_sent_as_a_list_is_refused(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;

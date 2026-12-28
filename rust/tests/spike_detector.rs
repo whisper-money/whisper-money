@@ -1,4 +1,4 @@
-//! `SpikeDetector`, ported from `tests/Feature/Forecast/SpikeDetectorTest.php`.
+//! Finding a month's unusual spending.
 
 use app::enums::{AccountType, CategoryType};
 use app::models::{Account, Category, ForecastExcludedTransaction, ForecastMatch, Transaction, User};
@@ -44,7 +44,7 @@ async fn category(user: &User, kind: CategoryType, parent: Option<&Category>) ->
     }
 }
 
-/// `beforeEach()`: groceries under food, four charges a month for the last six months.
+/// Groceries under food, four charges a month for the last six months.
 async fn world() -> laravel::Result<World> {
     let user = create!(User::factory() {}).await?;
     let account =

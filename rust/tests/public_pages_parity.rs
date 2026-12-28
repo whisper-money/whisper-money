@@ -1,6 +1,6 @@
-//! Every visit of `fixtures/public-pages.json` made here: the landing page over the same
-//! banks and accounts, and the other public pages, with the props, the headers for search engines
-//! and the HTML PHP answered with.
+//! Every visit of `fixtures/public-pages.json` made here: the landing page over the same banks and
+//! accounts, and the other public pages, with the props, the headers for search engines and the
+//! HTML recorded.
 
 use app::models::User;
 use laravel::db;
@@ -145,7 +145,7 @@ async fn the_html_is_the_recorded_one(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
-/// Opens the page as PHP opened it, and the props it answers with.
+/// Opens the page as it was recorded, and the props it answers with.
 async fn visit_page(app: &Application, visit: &Visit, user: Option<&User>) -> Map<String, Value> {
     let mut request = app.get(&visit.uri).header("x-inertia", "true");
     if let Some(language) = &visit.language {
@@ -171,7 +171,7 @@ async fn visit_page(app: &Application, visit: &Visit, user: Option<&User>) -> Ma
 }
 
 fn assert_same_props(visit: &Visit, mut props: Map<String, Value>) {
-    // PHP's pages were captured at 0.2.16; the version moves with every release, the rest doesn't.
+    // The pages were recorded at 0.2.16; the version moves with every release, the rest doesn't.
     let mut expected = json!(visit.props);
     if let Some(expected) = expected.as_object_mut() {
         expected.remove("version");
@@ -183,7 +183,7 @@ fn assert_same_props(visit: &Visit, mut props: Map<String, Value>) {
     }
 }
 
-/// A row as PHP wrote it: the generator's columns are all strings or nulls.
+/// A recorded row: its columns are all strings or nulls.
 async fn insert(table: &str, row: &Value) -> laravel::Result<()> {
     let row = row.as_object().expect("a row");
     let columns = row.keys().map(String::as_str).collect::<Vec<_>>().join(", ");

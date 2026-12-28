@@ -1,7 +1,7 @@
-//! The MCP tools that write, and the dashboard and widget ones, against PHP: the calls
-//! `fixtures/mcp-write-tools.json` and `fixtures/mcp-dashboard-tools.json` made as random
-//! users, made again over the same rows. Each must say the same and leave the same rows, with an id
-//! the call made up as `new`.
+//! The MCP tools that write, and the dashboard and widget ones: the calls
+//! `fixtures/mcp-write-tools.json` and `fixtures/mcp-dashboard-tools.json` made as random users,
+//! made again over the same rows. Each must say the same and leave the same rows, with an id the
+//! call made up as `new`.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
@@ -27,7 +27,7 @@ fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().expect(key)
 }
 
-/// The ids PHP had when the calls began: any other was made up by a write.
+/// The ids there were when the calls began: any other was made up by a write.
 struct KnownIds {
     uuid: Regex,
     ids: HashSet<String>,
@@ -82,7 +82,7 @@ async fn state(world: &Value, known: &KnownIds) -> laravel::Result<Vec<String>> 
         .collect()
 }
 
-/// The answer, with a transaction's labels, which neither backend orders, in one order.
+/// The answer, with a transaction's labels, which nothing orders, in one order.
 fn settled(text: &str) -> Value {
     let Ok(mut answer) = serde_json::from_str::<Value>(text) else {
         return text.into();
@@ -107,8 +107,8 @@ fn settled(text: &str) -> Value {
     answer
 }
 
-/// PHP names no category for one an automation rule set as the transaction was created: it had
-/// already loaded the empty relation. Rust names it.
+/// The recording names no category for one an automation rule set as the transaction was created.
+/// The app names it.
 fn forget_ruled_category(rust: &mut Value, recorded: &Value) {
     let shown = &recorded["transaction"];
     if shown["category"].is_null() && !shown["category_id"].is_null() {
@@ -116,8 +116,8 @@ fn forget_ruled_category(rust: &mut Value, recorded: &Value) {
     }
 }
 
-/// The PHP app's root with a preview build of its own, `mcp-dashboard-tools.json`'s, and that
-/// fixture's browser.
+/// The app's root with a preview build of its own, the one `mcp-dashboard-tools.json` was recorded
+/// with, and that fixture's browser.
 fn with_a_preview_build() -> Application {
     let base = root_without_a_build();
     let build = base.join("public/build/widget-preview");
@@ -151,7 +151,7 @@ fn browser(invocation: &Invocation) -> FakeResult {
 }
 
 /// Makes the calls of `worlds` again. How many times each tool did its work, once every call said
-/// and wrote what it did in PHP.
+/// and wrote what was recorded.
 async fn replay_calls<'a>(app: &Application, worlds: &'a [Value]) -> laravel::Result<BTreeMap<&'a str, usize>> {
     let _mail = laravel::mail::fake();
     let _http = http::fake().with("*", http::response().status(404));
@@ -165,7 +165,7 @@ async fn replay_calls<'a>(app: &Application, worlds: &'a [Value]) -> laravel::Re
 
         let mut before = state(world, &known).await?;
         for (number, call) in world["calls"].as_array().expect("calls").iter().enumerate() {
-            // PHP starts each call with an empty cache, which the matches of a rule are kept in.
+            // Each call was recorded with an empty cache, which the matches of a rule are kept in.
             cache::flush().await?;
             app.travel_to(text(call, "at").parse::<Timestamp>()?);
             let response = app
@@ -204,7 +204,8 @@ async fn replay_calls<'a>(app: &Application, worlds: &'a [Value]) -> laravel::Re
             forget_ruled_category(&mut rust, &recorded);
             let mut differences = Vec::new();
             let (rust_text, recorded_text) = (rust.to_string(), recorded.to_string());
-            // PHP answers a saved manifest in the order it was sent; Rust in the stored one.
+            // The recording has a saved manifest in the order it was sent; the app answers it in
+            // the stored one.
             let is_same = if call.get("meta").is_some() {
                 rust == recorded
             } else {

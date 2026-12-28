@@ -1,7 +1,7 @@
-//! Every case of `fixtures/newsletter-sends.json` sent again here: from the same tables, the
-//! same audience per language, the same copies written and jobs queued by the fan-out, and, after
-//! the same readers left, opted out or bounced, the same mails sent and the copies and newsletter
-//! left as PHP left them. Recipient ids are each side's own, so copies are matched by reader.
+//! Every case of `fixtures/newsletter-sends.json` sent again here: from the same tables, the same
+//! audience per language, the same copies written and jobs queued by the fan-out, and, after the
+//! same readers left, opted out or bounced, the same mails sent and the copies and newsletter left
+//! as recorded. Recipient ids are each side's own, so copies are matched by reader.
 
 use std::sync::LazyLock;
 

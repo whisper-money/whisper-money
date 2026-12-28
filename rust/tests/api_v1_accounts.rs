@@ -1,6 +1,4 @@
-//! `/api/v1/accounts`: what a write leaves in the database beyond its answer. The PHP suite
-//! (`tests/Feature/Api/V1/AccountsTest.php` and `BalancesTest.php`) covers the rest against this
-//! app.
+//! `/api/v1/accounts`: what a write leaves in the database beyond its answer.
 
 use app::enums::{AccountType, StatementFrequency};
 use app::models::{Account, AccountBalance, CreditCardDetail, LoanDetail, PersonalAccessToken, RealEstateDetail, User};
@@ -78,7 +76,7 @@ async fn a_due_date_past_the_cycle_is_refused_against_the_stored_frequency(app: 
 }
 
 // The message says the rest of the call was saved, which holds for the MCP tool that shares it but
-// not here, where the edit is rolled back whole: a PHP bug the port keeps, reported on the PR.
+// not here, where the edit is rolled back whole: a known bug, not fixed yet.
 #[laravel::test]
 async fn a_partial_loan_rolls_back_the_rest_of_the_edit(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -211,9 +209,9 @@ async fn a_connection_field_is_refused_once_with_where_connections_come_from(app
     Ok(())
 }
 
-/// A property's purchase date goes to MySQL as sent and its value is drawn from the day Carbon
-/// reads; a loan's start date is the day Eloquent's cast reads. Both are refused in the future or
-/// before 1900, as PHP compares them.
+/// A property's purchase date goes to MySQL as sent and its value is drawn from the day the date
+/// parser reads; a loan's start date is the day the parser reads. Both are refused in the future or
+/// before 1900.
 #[laravel::test]
 async fn a_loan_start_date_the_database_refuses_fails_only_the_write(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-12-19T00:00:00Z".parse::<laravel::time::Timestamp>()?);
@@ -332,8 +330,8 @@ async fn detail_dates_are_parsed_loosely_but_written_as_sent(app: Application) -
         .unwrap();
     assert_eq!(detail.purchase_date, Some(date(2020, 9, 10)));
 
-    // MySQL refuses this spelling, so PHP's write fails, but only once it writes: the stored
-    // day's midnight is no change.
+    // MySQL refuses this spelling, so the write fails, but only once there is something to write:
+    // the stored day's midnight is no change.
     for (sent, status) in [("10 September 2020", 200), ("11 September 2020", 500)] {
         app.patch(format!("/api/v1/accounts/{}", property.id))
             .header("authorization", &bearer)
@@ -378,10 +376,9 @@ async fn detail_dates_are_parsed_loosely_but_written_as_sent(app: Application) -
     Ok(())
 }
 
-/// An edit writes a property's purchase date or a loan's start date when Eloquent reads it as
-/// another moment than the stored day's midnight, as PHP's dirty check does: a time on the same
-/// day touches the row, and a midnight in another zone, which MySQL would store as the day
-/// before, writes nothing.
+/// An edit writes a property's purchase date or a loan's start date when the value sent reads as
+/// another moment than the stored day's midnight: a time on the same day touches the row, and a
+/// midnight in another zone, which MySQL would store as the day before, writes nothing.
 #[laravel::test]
 async fn a_detail_date_is_written_when_eloquent_reads_another_moment(app: Application) -> laravel::Result<()> {
     let start: laravel::time::Timestamp = "2026-12-19T15:42:07Z".parse()?;
@@ -435,9 +432,9 @@ async fn a_detail_date_is_written_when_eloquent_reads_another_moment(app: Applic
     Ok(())
 }
 
-/// A balance's day goes to MySQL as sent, as PHP's does: MySQL finds the day's row by comparing
-/// the column with it, so another spelling of the day replaces the snapshot, and a new one answers
-/// with the day Eloquent's cast reads.
+/// A balance's day goes to MySQL as sent: MySQL finds the day's row by comparing the column with
+/// it, so another spelling of the day replaces the snapshot, and a new one answers with the day the
+/// date parser reads.
 #[laravel::test]
 async fn a_balance_day_is_matched_and_stored_as_mysql_reads_it(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;

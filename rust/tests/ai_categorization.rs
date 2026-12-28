@@ -1,8 +1,5 @@
-//! The AI categorization: `CategorizeTransactionsTest.php` (Gemini and Jev, faked: no provider is
-//! ever reached), the jobs and listener that run it (`CategorizeTransactionWithAi*Test.php`,
-//! `CategorizeOnboardingTransactionsJobTest.php`, `RetryTransientAiCategorizationJobTest.php`, the
-//! in-process half of `CategorizeUncategorizedTransactionsTest.php`) and `ai:categorize-backfill`
-//! (`CategorizeBackfillCommandTest.php`).
+//! The AI categorization (Gemini and Jev, faked: no provider is ever reached), the jobs and
+//! listener that run it, and `ai:categorize-backfill`.
 
 use crate::support::logs::Logs;
 use app::enums::{CategoryCashflowDirection, CategorySource, CategoryType, ImportAiStatus, RuleOrigin};
@@ -339,7 +336,7 @@ async fn it_prompts_the_configured_categorization_provider_and_model(_app: Appli
     Ok(())
 }
 
-/// The dataset's local Ollama: the configured model on Ollama's chat API, whose answer categorizes.
+/// A local Ollama: the configured model on Ollama's chat API, whose answer categorizes.
 #[laravel::test(app = local_ollama_app)]
 async fn it_prompts_a_local_ollama_when_configured(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -373,7 +370,7 @@ async fn it_prompts_a_local_ollama_when_configured(_app: Application) -> laravel
     Ok(())
 }
 
-/// The agent's instructions and schema are the ones PHP's agent prompts with.
+/// The agent's instructions and schema are the recorded ones.
 #[laravel::test]
 async fn the_agent_is_prompted_with_the_recorded_instructions_and_schema(_app: Application) -> laravel::Result<()> {
     let fixture: Value = serde_json::from_str(include_str!("fixtures/ai-prompts.json"))?;

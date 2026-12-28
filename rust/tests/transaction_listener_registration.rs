@@ -1,7 +1,5 @@
-//! Which listeners the transaction events reach, ported from
-//! `tests/Feature/Events/TransactionListenerRegistrationTest.php`. Each queued listener is
-//! queued once per event; the forecast ones are a job queued by a listener that checks the
-//! audience first.
+//! Which listeners the transaction events reach. Each queued listener is queued once per event; the
+//! forecast ones are a job queued by a listener that checks the audience first.
 
 use app::enums::AccountType;
 use app::events::{TransactionCreated, TransactionDeleted, TransactionUpdated};

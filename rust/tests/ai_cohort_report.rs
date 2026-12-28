@@ -1,6 +1,5 @@
-//! The AI cohort report and the summary opening the stats reports: `ReportSummarizerTest.php`,
-//! `SendAiCohortReportCommandTest.php` and `DiscordReportEmbedLimitsTest.php`. The model is a faked
-//! Gemini and Discord a faked webhook: nothing leaves the test.
+//! The AI cohort report and the summary opening the stats reports. The model is a faked Gemini and
+//! Discord a faked webhook: nothing leaves the test.
 
 use crate::support::logs::Logs;
 use app::models::{Account, AiConsent, Category, Subscription, Transaction, User};
@@ -102,7 +101,7 @@ struct Cohort {
     subscription: Option<(&'static str, Timestamp)>,
 }
 
-/// `cohortUser()`: a user who signed up at `signup` and imported `transactions` the next day.
+/// A user who signed up at `signup` and imported `transactions` the next day.
 async fn cohort_user(signup: Timestamp, cohort: Cohort) -> laravel::Result<User> {
     let email = cohort
         .email
@@ -148,7 +147,6 @@ fn eligible(transactions: usize) -> Cohort {
     }
 }
 
-/// `rowForWeek()`.
 fn row_for_week(report: &Report, signup: Timestamp) -> &Week {
     let day = signup.to_zoned_datetime(laravel::time::tz::TimeZone::UTC).date();
     let monday = day.saturating_sub(i64::from(day.weekday().to_monday_zero_offset()).days());
@@ -172,7 +170,7 @@ async fn summarize(remember: bool) -> Option<String> {
     .await
 }
 
-// OpenAiCompatibleProviderTest.php
+// The OpenAI-compatible provider
 
 /// The summariser swallows every failure so a report still posts: the misconfiguration surfaces as
 /// no summary and a report, and nothing is sent.
@@ -201,7 +199,7 @@ async fn it_fails_fast_when_an_openai_compatible_endpoint_is_selected_without_a_
     Ok(())
 }
 
-// ReportSummarizerTest.php
+// The report summarizer
 
 #[laravel::test(app = configured)]
 async fn it_feeds_the_model_the_previous_run_figures_and_when_they_were_captured(
@@ -303,7 +301,7 @@ async fn it_returns_null_for_an_empty_answer(_app: Application) -> laravel::Resu
 
 #[laravel::test(app = configured)]
 async fn it_returns_null_when_the_provider_rejects_the_request(_app: Application) -> laravel::Result<()> {
-    // A bug, reported (which only an HTTP response can assert in Rust); the report still goes out.
+    // A bug, reported (which only an HTTP response can assert); the report still goes out.
     let gemini = http::fake().with(
         GEMINI,
         http::response()
@@ -335,7 +333,7 @@ async fn it_returns_null_when_the_provider_is_busy_or_unreachable(_app: Applicat
     Ok(())
 }
 
-// SendAiCohortReportCommandTest.php
+// The command
 
 #[laravel::test(app = configured)]
 async fn it_only_counts_users_who_imported_enough_transactions_within_their_first_week(
@@ -635,7 +633,7 @@ async fn it_skips_the_report_when_subscriptions_are_disabled(app: Application) -
     Ok(())
 }
 
-// DiscordReportEmbedLimitsTest.php
+// Discord's limits on an embed
 
 fn with_every_report() -> Application {
     app::testing::configure()
@@ -735,7 +733,7 @@ async fn it_trims_over_long_embed_text_instead_of_letting_discord_reject_the_rep
     Ok(())
 }
 
-// DiscordWebhookTest.php
+// The Discord webhook
 
 #[laravel::test]
 async fn the_discord_webhook_posts_content_and_embeds(_app: Application) -> laravel::Result<()> {
@@ -769,8 +767,8 @@ async fn the_discord_webhook_omits_empty_embeds_from_the_payload(_app: Applicati
 
 #[laravel::test(app = configured)]
 async fn it_fails_when_discord_cannot_be_reached(app: Application) -> laravel::Result<()> {
-    // PHP's `Http::post()` throws a `ConnectionException`, so the run fails and is reported; a
-    // refused post (any status) is only logged.
+    // A connection that fails is an error, so the run fails and is reported; a refused post (any
+    // status) is only logged.
     app.travel_to(reference_now());
     let _outbound = http::fake()
         .with(GEMINI, written("Resumen."))

@@ -1,7 +1,6 @@
-//! Newsletters (`tests/Feature/Newsletters`): who gets one, its trip from draft to sent, the copy
-//! each reader gets and its open pixel, the two commands and the admin pages. `cross_check`
-//! replays PHP's copies over random newsletters and readers, `send_cross_check` its fan-out and
-//! sends over random audiences.
+//! Newsletters: who gets one, its trip from draft to sent, the copy each reader gets and its open
+//! pixel, the two commands and the admin pages. `cross_check` replays recorded copies over random
+//! newsletters and readers, `send_cross_check` the fan-out and sends over random audiences.
 
 #[path = "newsletters/admin_delivery.rs"]
 mod admin_delivery;
@@ -34,7 +33,7 @@ use serde_json::{Value, json};
 
 const ADMIN_EMAIL: &str = "admin@whisper.test";
 
-/// `config(['app.admin_email' => 'admin@whisper.test'])`.
+/// The app with `admin@whisper.test` as its admin.
 pub fn admin_app() -> Application {
     admin_app_with(|builder| builder)
 }
@@ -70,7 +69,7 @@ pub fn form(input: &Value) -> Vec<(String, String)> {
         .collect()
 }
 
-/// A draft as the editor sends it (`newsletterInput()`), with `overrides` on top.
+/// A draft as the editor sends it, with `overrides` on top.
 pub fn newsletter_input(overrides: Value) -> Value {
     let mut input = json!({
         "subject_es": "Novedades",
@@ -93,14 +92,14 @@ pub async fn reader(locale: Option<&str>) -> laravel::Result<User> {
     create!(User::factory() { locale: locale.map(str::to_owned) }).await
 }
 
-/// `UserSetting::factory()->for($user)->create(['notify_marketing' => $on])`.
+/// The reader's product news switch, set to `on`.
 pub async fn marketing(user: &User, on: bool) -> laravel::Result<()> {
     create!(UserSetting::factory() { user_id: user.id, notify_marketing: on }).await?;
 
     Ok(())
 }
 
-/// `$user->delete()`: the soft delete alone.
+/// The soft delete alone.
 pub async fn soft_delete(user: &mut User) -> laravel::Result<()> {
     update!(user {
         deleted_at: laravel::now().timestamp()
@@ -112,7 +111,7 @@ pub async fn draft() -> laravel::Result<Newsletter> {
     Newsletter::factory().create().await
 }
 
-/// `NewsletterRecipient::factory()->sent()->create()`, with its newsletter and reader.
+/// A copy already sent, with its newsletter and reader.
 pub async fn tracked_recipient() -> laravel::Result<NewsletterRecipient> {
     NewsletterRecipient::factory().sent().create().await
 }

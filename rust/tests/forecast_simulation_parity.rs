@@ -1,6 +1,6 @@
-//! Simulating on the forecast page against PHP: the requests `fixtures/forecast-simulations.json`
-//! made as random users, made again over the same rows in one session. Each answer, the page after
-//! it and, after a write, the user's lines must be the same.
+//! Simulating on the forecast page: the requests `fixtures/forecast-simulations.json` made as
+//! random users, made again over the same rows in one session. Each answer, the page after it and,
+//! after a write, the user's lines must be the same.
 
 use laravel::cache;
 use laravel::db;
@@ -82,7 +82,7 @@ async fn line_ids(user: &User) -> laravel::Result<Vec<Uuid>> {
     Ok(lines.iter().map(|line| line.id).collect())
 }
 
-/// The ids PHP gave the lines it stored, with the ones the same lines got here.
+/// The ids the recording gave the lines it stored, with the ones the same lines got here.
 #[derive(Default)]
 struct Created(Vec<(String, String)>);
 
@@ -105,7 +105,7 @@ impl Created {
 
 #[laravel::test(app = with_subscriptions)]
 async fn simulating_answers_as_recorded(app: Application) -> laravel::Result<()> {
-    // No rate is ever fetched: PHP had none but those stored either.
+    // No rate is ever fetched: the recording had none but those stored either.
     let _rates = http::fake().with("*", http::response().status(404));
     let _queue = queue::fake();
     let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-simulations.json"))?;

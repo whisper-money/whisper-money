@@ -1,5 +1,5 @@
-//! `EnableBankingProviderTest.php`: how the client classifies what Enable Banking answers. The
-//! provider is faked: no test reaches it.
+//! How the client classifies what Enable Banking answers. The provider is faked: no test reaches
+//! it.
 
 use crate::support;
 use crate::support::logs::Logs;

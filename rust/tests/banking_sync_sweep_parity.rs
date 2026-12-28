@@ -1,8 +1,8 @@
-//! The sweep and `banking:sync` against PHP: the steps `fixtures/banking-sync-sweep.json`
-//! ran over random users and bank connections, run again here from the same rows, comparing the
-//! command's exit code and output and the jobs each step queued (which connections, full or not,
-//! with which trigger). The unique locks a step takes stay for the next steps of its scenario, as
-//! in PHP. No step runs a sync, so no provider is asked anything.
+//! The sweep and `banking:sync`: the steps `fixtures/banking-sync-sweep.json` ran over random users
+//! and bank connections, run again here from the same rows, comparing the command's exit code and
+//! output and the jobs each step queued (which connections, full or not, with which trigger). The
+//! unique locks a step takes stay for the next steps of its scenario. No step runs a sync, so no
+//! provider is asked anything.
 
 use crate::support::provider_replay::compared;
 use crate::support::replay;
@@ -26,7 +26,7 @@ struct Seen {
     sweeps: usize,
 }
 
-/// The jobs pushed since `seen`, which it moves on, as the fixture's `$pushedSince` lists them.
+/// The jobs pushed since `seen`, which it moves on, as the fixture lists them.
 fn pushed_since(queue: &QueueFake, seen: &mut Seen) -> Value {
     let syncs = queue.pushed::<SyncBankingConnectionJob>();
     let sweeps = queue.pushed::<SyncAllBankingConnectionsJob>();
@@ -44,10 +44,10 @@ fn pushed_since(queue: &QueueFake, seen: &mut Seen) -> Value {
     json!({ "syncs": new_syncs, "sweeps": new_sweeps })
 }
 
-/// `banking:sync` with the options as PHP's `Artisan::call` got them.
+/// `banking:sync` with the options as the fixture holds them.
 fn command_line(arguments: &Value) -> String {
     let mut line = String::from("banking:sync");
-    // PHP encodes no options as `[]`, not `{}`.
+    // The fixture holds no options as `[]`, not `{}`.
     for (option, value) in arguments.as_object().into_iter().flatten() {
         match value {
             Value::Bool(true) => line.push_str(&format!(" {option}")),

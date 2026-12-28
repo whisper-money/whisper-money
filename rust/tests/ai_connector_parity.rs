@@ -1,7 +1,7 @@
-//! The dashboard's AI Connector notice against PHP: the users `fixtures/ai-connector.json` made up
-//! open the dashboard, ask for the notice on each of their dashboards, poll the connection's status and
-//! dismiss the notice, over the same rows. Every answer, the deferred groups, the flags a visit stores
-//! and the dismissed user's row must be the same.
+//! The dashboard's AI Connector notice: the users of `fixtures/ai-connector.json` open the
+//! dashboard, ask for the notice on each of their dashboards, poll the connection's status and
+//! dismiss the notice, over the same rows. Every answer, the deferred groups, the flags a visit
+//! stores and the dismissed user's row must be the recorded ones.
 
 use std::collections::BTreeMap;
 
@@ -57,7 +57,7 @@ async fn stored_flags(user: &User) -> laravel::Result<Value> {
         .into())
 }
 
-/// What the scenario's requests answer here, shaped as the fixture keeps PHP's answers.
+/// What the scenario's requests answer here, shaped as the fixture keeps the recorded answers.
 async fn answers(app: &Application, user: &User, world: &Value) -> laravel::Result<Value> {
     let response = app.get("/dashboard").acting_as(user).await;
     let status = response.status().as_u16();
@@ -107,7 +107,7 @@ async fn answers(app: &Application, user: &User, world: &Value) -> laravel::Resu
 
 #[laravel::test(app = app_with_stored_flags)]
 async fn the_ai_connector_notice_answers_as_recorded(app: Application) -> laravel::Result<()> {
-    // No rate is ever fetched: PHP had none but those stored either.
+    // No rate is ever fetched: the recording had none but those stored either.
     let _rates = client::fake().with("*", client::response().status(404));
     let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/ai-connector.json"))?;
     let mut mismatches = Vec::new();

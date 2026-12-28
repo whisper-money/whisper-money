@@ -1,6 +1,5 @@
-//! `App\Services\Widgets\Gateway\ManifestValidator`, the cases of
-//! `tests/Feature/Widgets/Gateway/ManifestValidatorTest.php` the random manifests of
-//! `widget_manifests_parity.rs` don't reach by name.
+//! The manifest validator: the cases the random manifests of `widget_manifests_parity.rs` don't
+//! reach by name.
 
 use app::services::widgets::endpoints::{ParameterKind, find};
 use app::services::widgets::manifest;

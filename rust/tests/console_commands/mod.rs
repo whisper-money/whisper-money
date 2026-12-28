@@ -1,4 +1,4 @@
-//! The artisan commands the scheduler and support run.
+//! The commands the scheduler and support run.
 
 mod agent_db;
 mod bank_health;

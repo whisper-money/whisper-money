@@ -1,7 +1,6 @@
-//! The admin's front page and user list (`AdminTest.php`, `AdminUsersPageTest.php`) and the
-//! sign-up chart (`SignupChartTest.php`, in [`signup_chart`]). Both pages are cross-checked
-//! against PHP over random users, activity, newsletters and integration requests in
-//! [`cross_check`].
+//! The admin's front page and user list, and the sign-up chart in [`signup_chart`]. Both pages are
+//! cross-checked with recorded ones over random users, activity, newsletters and integration
+//! requests in [`cross_check`].
 
 #[path = "admin/commands.rs"]
 mod commands;
@@ -27,7 +26,7 @@ use crate::support::QueryLog;
 
 const ADMIN_EMAIL: &str = "admin@whisper.test";
 
-/// `config(['app.admin_email' => 'admin@whisper.test'])`.
+/// The app with `admin@whisper.test` as its admin.
 fn admin_app() -> Application {
     app::testing::configure()
         .with_config(|config, _| {
@@ -82,7 +81,7 @@ fn sum(chart: &Value, pick: impl Fn(&Value) -> &Value) -> i64 {
         .sum()
 }
 
-// `AdminTest.php`
+// The front page
 
 #[laravel::test(app = admin_app)]
 async fn a_signed_in_user_who_is_not_the_admin_gets_a_404_on_every_admin_page(app: Application) -> laravel::Result<()> {
@@ -315,7 +314,7 @@ async fn the_chart_follows_the_period_in_the_query_and_drops_one_that_does_not_p
         ("period_type=year&period[]=2025", "year", "2026"),
         ("period_type=year&period=2025&period[]=2024", "year", "2026"),
         ("period_type=year&period[]=2024&period=2025", "year", "2025"),
-        // `TrimStrings` and `ConvertEmptyStringsToNull` run on the query too.
+        // The query is trimmed too, and what is left empty is no value.
         ("period_type=month&period=2026-03%0A", "month", "2026-03"),
         ("period_type=quarter&period=%202026-Q2%0A", "quarter", "2026-Q2"),
         ("period_type=%20year%20&period=", "year", "2026"),
@@ -387,7 +386,7 @@ async fn pages_outside_admin_do_not_count_integration_requests(app: Application)
     Ok(())
 }
 
-// `AdminUsersPageTest.php`
+// The user list
 
 #[laravel::test(app = admin_app)]
 async fn every_user_is_listed_newest_first_50_to_a_page(app: Application) -> laravel::Result<()> {

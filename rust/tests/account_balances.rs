@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\AccountBalanceController`, ported from
-//! `tests/Feature/AccountBalanceControllerTest.php` and `AccountBalanceBulkStoreTest.php`.
+//! The accounts' balance history: one day at a time and in bulk.
 
 use app::enums::AccountType;
 use app::models::{Account, AccountBalance, User};
@@ -293,7 +292,7 @@ async fn a_deleted_accounts_balances_are_not_found(app: Application) -> laravel:
     Ok(())
 }
 
-/// `App\Rules\StorableDate`: years PHP would silently truncate or MySQL refuses.
+/// Years a parser would silently truncate or MySQL refuses.
 #[laravel::test]
 async fn a_balance_date_in_a_year_nobody_means_is_refused(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;

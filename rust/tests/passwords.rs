@@ -80,7 +80,7 @@ async fn a_password_is_reset_with_the_emailed_link(app: Application) -> laravel:
 #[laravel::test]
 async fn a_stored_token_resets_the_password(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
-    // `DatabaseTokenRepository` stores `Hash::make($token)`: this is PHP's `password_hash()` of it.
+    // The bcrypt hash of the token, as PHP wrote it.
     let token = "4f7c5b0d1e2a3c4b5a69788796a5b4c3d2e1f00112233445566778899aabbccd";
     let hashed = "$2y$04$WmWfRiBaAgLxCJ.Yyb2qh.oyGe7WK7oYcRlWyDqwYeFODcoC/.bWq";
     db::table("password_reset_tokens")

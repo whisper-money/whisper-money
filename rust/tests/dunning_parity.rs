@@ -1,7 +1,7 @@
-//! Payments Stripe can't collect, against PHP's: the month `fixtures/dunning.json` put random
-//! users through, taken again here from the same rows with Stripe giving the same answers, comparing
-//! what each webhook, email and run of the daily reminders answers, asks Stripe, queues, sends and
-//! leaves in the invoices, and what the team's Discord channel is told.
+//! Payments Stripe can't collect: the month `fixtures/dunning.json` put random users through, taken
+//! again here from the same rows with Stripe giving the same answers, comparing what each webhook,
+//! email and run of the daily reminders answers, asks Stripe, queues, sends and leaves in the
+//! invoices, and what the team's Discord channel is told.
 
 use app::events::WebhookReceived;
 use app::jobs::drip::{SendPaymentActionRequiredEmailJob, SendPaymentFailedEmailJob};
@@ -208,7 +208,7 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
             steps += 1;
             // The message to Discord is about the webhook just before it.
             body = step["body"].as_str().unwrap_or(body);
-            // Mail goes through the `emails` rate limit, which PHP's mail fake never reaches.
+            // Mail goes through the `emails` rate limit, which the recording never reached.
             laravel::rate_limit::clear("emails").await?;
 
             let queue = queue::fake();

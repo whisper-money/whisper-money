@@ -1,4 +1,4 @@
-//! `AdminNewsletterPagesTest`: the list, the editor, saving and deleting drafts, and the gate.
+//! The list, the editor, saving and deleting drafts, and the gate.
 
 use app::enums::NewsletterStatus;
 use app::models::{Newsletter, NewsletterRecipient, User};
@@ -358,7 +358,7 @@ async fn the_page_of_one_going_out_renders_its_previews_once_and_polls_only_its_
 
     page.satisfies("previews.es", |html: String| html.contains("Hola,"))
         .has("stats.total");
-    // `usePoll(…, { only: ['newsletter', 'stats'] })`: the previews stay as the client has them.
+    // The page polls for `newsletter` and `stats` only: the previews stay as the client has them.
     page.reload_only(&["newsletter", "stats"])
         .await
         .has("stats.total")

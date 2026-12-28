@@ -1,6 +1,5 @@
-//! What the manifest validator says of a few hundred random manifests, against PHP's
-//! `ManifestValidator`: the errors, field by field and in PHP's order, or the manifest it hands
-//! back. `fixtures/widget-manifests.json` wrote them.
+//! What the manifest validator says of a few hundred random manifests: the errors, field by field
+//! and in order, or the manifest it hands back. `fixtures/widget-manifests.json` recorded them.
 
 use crate::support::first_difference;
 use app::services::widgets::manifest;

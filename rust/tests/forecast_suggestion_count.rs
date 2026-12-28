@@ -1,5 +1,4 @@
-//! How many new yearly suggestions there are (`ForecastSuggestionCount`), cached in the table PHP
-//! shares.
+//! How many new yearly suggestions there are, cached in the `cache` table.
 
 use app::models::{Account, User};
 use app::services::forecast::suggestions;
@@ -8,7 +7,7 @@ use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 
-/// The test application with the cache production uses: PHP's table.
+/// The test application with the cache production uses: the `cache` table.
 fn shared_cache() -> Application {
     app::testing::configure().with_env("CACHE_STORE", "database").create()
 }

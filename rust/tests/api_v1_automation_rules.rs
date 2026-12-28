@@ -1,5 +1,4 @@
-//! `/api/v1/automation-rules`: what the PHP suite (`tests/Feature/Api/V1/AutomationRulesTest.php`)
-//! can't check against this app.
+//! `/api/v1/automation-rules`.
 
 use app::models::{Account, AutomationRule, Category, PersonalAccessToken, Space, Transaction, User};
 use laravel::model::create;
@@ -66,8 +65,9 @@ async fn applying_a_rule_only_touches_the_transactions_of_its_space(app: Applica
     Ok(())
 }
 
-/// Blank conditions skip their closure rule, as Laravel skips any non-implicit rule for blank
-/// text, so an edit stores them; the rule then shows (and matches) no conditions.
+/// Blank conditions skip the rule that checks them, as every rule but the implicit ones (`required`
+/// and its kin) skips blank text, so an edit stores them; the rule then shows (and matches) no
+/// conditions.
 #[laravel::test]
 async fn blank_conditions_are_stored_and_shown_as_none(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;

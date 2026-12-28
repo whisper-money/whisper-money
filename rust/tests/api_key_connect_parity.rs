@@ -1,9 +1,9 @@
-//! Connecting an API-key provider against PHP: the posts to `/open-banking/{provider}/connect`
-//! the `fixtures/{wise,indexa,bitpanda,kraken,binance,coinbase,ibkr}-connect.json` files made for
-//! random users, made again here from the same rows with the provider giving the same replies, comparing
-//! each response, what was sent to the provider (with its credential header or JWT), the user's
-//! connections (credentials decrypted) and accounts, the public banks and the sync jobs queued. No
-//! provider is reached.
+//! Connecting an API-key provider: the posts to `/open-banking/{provider}/connect` the
+//! `fixtures/{wise,indexa,bitpanda,kraken,binance,coinbase,ibkr}-connect.json` files made for
+//! random users, made again here from the same rows with the provider giving the same replies,
+//! comparing each response, what was sent to the provider (with its credential header or JWT), the
+//! user's connections (credentials decrypted) and accounts, the public banks and the sync jobs
+//! queued. No provider is reached.
 
 use std::collections::HashMap;
 
@@ -61,7 +61,7 @@ impl Labels {
     }
 }
 
-/// The user's connections and accounts and the public banks, as the fixture's `$effects` reads them.
+/// The user's connections and accounts and the public banks, as the fixture records them.
 async fn effects(user: Uuid, labels: &mut Labels) -> laravel::Result<Value> {
     let connections = BankingConnection::query()
         .filter(BankingConnection::user_id.eq(user))
@@ -260,7 +260,7 @@ async fn connecting_indexa_capital_behind_the_plan_gate_matches_the_recording(ap
 
 #[laravel::test(app = without_subscriptions)]
 async fn connecting_bitpanda_matches_the_recording(app: Application) -> laravel::Result<()> {
-    // Bitpanda's 429s are retried after a backoff; PHP's fixture skips it too.
+    // Bitpanda's 429s are retried after a backoff; the recording skips it too.
     let _pauses = sleep::fake();
     replay_group(&app, BITPANDA, 0).await
 }
@@ -273,7 +273,7 @@ async fn connecting_bitpanda_behind_the_plan_gate_matches_the_recording(app: App
 
 #[laravel::test(app = without_subscriptions)]
 async fn connecting_kraken_matches_the_recording(app: Application) -> laravel::Result<()> {
-    // Kraken's 429s, sent or listed in a 200, are retried after a backoff; PHP's fixture skips it.
+    // Kraken's 429s, sent or listed in a 200, are retried after a backoff; the recording skips it.
     let _pauses = sleep::fake();
     replay_group(&app, KRAKEN, 0).await
 }
@@ -286,7 +286,7 @@ async fn connecting_kraken_behind_the_plan_gate_matches_the_recording(app: Appli
 
 #[laravel::test(app = without_subscriptions)]
 async fn connecting_binance_matches_the_recording(app: Application) -> laravel::Result<()> {
-    // Binance's 429s are retried after a backoff; PHP's fixture skips it.
+    // Binance's 429s are retried after a backoff; the recording skips it.
     let _pauses = sleep::fake();
     replay_group(&app, BINANCE, 0).await
 }
@@ -299,7 +299,7 @@ async fn connecting_binance_behind_the_plan_gate_matches_the_recording(app: Appl
 
 #[laravel::test(app = without_subscriptions)]
 async fn connecting_coinbase_matches_the_recording(app: Application) -> laravel::Result<()> {
-    // Coinbase's 429s are retried after a backoff; PHP's fixture skips it.
+    // Coinbase's 429s are retried after a backoff; the recording skips it.
     let _pauses = sleep::fake();
     replay_group(&app, COINBASE, 0).await
 }
@@ -312,7 +312,7 @@ async fn connecting_coinbase_behind_the_plan_gate_matches_the_recording(app: App
 
 #[laravel::test(app = without_subscriptions)]
 async fn connecting_interactive_brokers_matches_the_recording(app: Application) -> laravel::Result<()> {
-    // PHP fakes `Sleep` too: IB's polls follow each other at once.
+    // The recording doesn't wait either: IB's polls follow each other at once.
     let _pauses = sleep::fake();
     replay_group(&app, INTERACTIVE_BROKERS, 0).await
 }

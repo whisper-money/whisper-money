@@ -1,5 +1,4 @@
-//! `App\Services\BudgetPeriodService` and the `budgets:generate-periods` command
-//! (`BudgetPeriodServiceTest.php`, `GenerateBudgetPeriodsCommandTest.php`).
+//! The budgets' periods and the `budgets:generate-periods` command.
 
 use app::enums::{BudgetPeriodType, RolloverType};
 use app::models::{Budget, BudgetPeriod, BudgetTransaction, User};

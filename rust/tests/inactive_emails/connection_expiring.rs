@@ -1,5 +1,4 @@
-//! `email:connection-expiring` and its job: the bank consent runs out within the week
-//! (`SendConnectionExpiringEmailsCommandTest.php`).
+//! `email:connection-expiring` and its job: the bank consent runs out within the week.
 
 use app::enums::{BankingConnectionStatus, BankingProvider, DripEmailType};
 use app::jobs::drip::SendConnectionExpiringEmailJob;
@@ -35,7 +34,7 @@ fn in_days(days: i64) -> Timestamp {
     laravel::now().timestamp() + (days * 24).hours()
 }
 
-/// `expiringConnection()`: an active Enable Banking connection whose consent runs out in `days`.
+/// An active Enable Banking connection whose consent runs out in `days`.
 async fn expiring_connection(days: i64) -> laravel::Result<BankingConnection> {
     create!(BankingConnection::factory() { valid_until: Some(in_days(days)) }).await
 }

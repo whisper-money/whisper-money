@@ -1,5 +1,4 @@
-//! `TransactionController@bulkUpdate` and `Api\TransactionController@bulkUpdate`, including the PHP
-//! behaviour the G0 characterization tests pin (`TransactionBulkUpdateApiTest.php`).
+//! Changing many transactions at once, from the transactions page and from the session API.
 
 use app::enums::CategorySource;
 use app::events::TransactionUpdated;

@@ -1,8 +1,8 @@
-//! The sync engine against PHP: the steps `fixtures/banking-sync.json` took for random
-//! accounts (importing transactions, storing the bank's balance, walking the daily balances back),
-//! taken again here from the same rows with Enable Banking giving the same replies, comparing what
-//! each step returned or how it failed, what it sent to the provider, the `TransactionCreated`
-//! events it dispatched and the account's rows afterwards. No provider is reached.
+//! The sync engine: the steps `fixtures/banking-sync.json` took for random accounts (importing
+//! transactions, storing the bank's balance, walking the daily balances back), taken again here
+//! from the same rows with Enable Banking giving the same replies, comparing what each step
+//! returned or how it failed, what it sent to the provider, the `TransactionCreated` events it
+//! dispatched and the account's rows afterwards. No provider is reached.
 
 use crate::support;
 use std::collections::HashMap;
@@ -35,7 +35,7 @@ struct Tally {
     mismatches: Vec<String>,
 }
 
-/// How a step failed, by the kind the sync job tells apart: the fixture's `$failure`.
+/// How a step failed, by the kind the sync job tells apart.
 fn failure(error: &laravel::Error) -> String {
     match error.downcast_ref::<BankingError>() {
         Some(BankingError::WrongPeriod(_)) => "wrong_period".to_owned(),
@@ -47,8 +47,8 @@ fn failure(error: &laravel::Error) -> String {
     }
 }
 
-/// The account's movements, balances and pagination marker, as the fixture's `$effects` reads
-/// them. A movement either app made has an id of its own, so only the seeded ones keep theirs.
+/// The account's movements, balances and pagination marker, as the fixture records them. A movement
+/// a step made has an id of its own, so only the seeded ones keep theirs.
 async fn effects(account: &Account, known: &[String]) -> laravel::Result<Value> {
     let id = account.id;
     let mut movements = rows(format!(
@@ -125,7 +125,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
         let account_id: Uuid = scenario["account"].as_str().expect("an account").parse()?;
         let known: Vec<String> = serde_json::from_value(scenario["known"].clone())?;
         let mut expected_effects = Value::Null;
-        // Once a step stored the balances PHP's bug got wrong, later steps build on them.
+        // Once a step stored the balances the recording got wrong, later steps build on them.
         let mut balances_part = false;
 
         for (step_number, step) in scenario["steps"].as_array().expect("steps").iter().enumerate() {

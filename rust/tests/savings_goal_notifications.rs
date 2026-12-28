@@ -1,6 +1,6 @@
 //! What `savings-goals:generate-periods` tells a user about their monthly goals: the bell row when
-//! a month closes and the month-end reminder email (`MonthlySavingsGoalNotificationsTest`), and the
-//! cross-check against PHP over random users in [`cross_check`].
+//! a month closes and the month-end reminder email, and the cross-check with recorded runs over
+//! random users in [`cross_check`].
 
 #[path = "savings_goal_notifications/cross_check.rs"]
 mod cross_check;
@@ -457,7 +457,7 @@ async fn a_reminder_whose_user_left_before_it_went_out_is_not_sent_and_hands_the
     })
     .await?;
 
-    // The queued send, run once its user is gone: PHP's mailable fails restoring them.
+    // The queued send, run once its user is gone: it fails, as the user can't be loaded.
     let _ = SendMonthlySavingsGoalReminderEmail {
         user_id: user.id,
         to_email: user.email.clone(),

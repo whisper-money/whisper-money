@@ -1,8 +1,8 @@
-//! Going back to an earlier revision of a user widget, against PHP: the reverts
-//! `fixtures/widget-revisions.json` sent for random owners (on the paid plan or not, or the
-//! shared demo account) about their widgets and a stranger's, sent again here from the same rows,
-//! with Bun answering as it answered PHP. Each answer (status, redirect, JSON body, flashed errors)
-//! and the widgets, revisions and placements at the end are compared.
+//! Going back to an earlier revision of a user widget: the reverts `fixtures/widget-revisions.json`
+//! sent for random owners (on the paid plan or not, or the shared demo account) about their widgets
+//! and a stranger's, sent again here from the same rows, with Bun giving the recorded answers. Each
+//! answer (status, redirect, JSON body, flashed errors) and the widgets, revisions and placements
+//! at the end are compared.
 
 use std::collections::HashMap;
 
@@ -101,7 +101,7 @@ async fn tables(users: &[Uuid], dashboard: &str) -> laravel::Result<Value> {
     Ok(json!({ "widget_definitions": widgets, "widget_revisions": revisions, "dashboard_widgets": placements }))
 }
 
-/// PHP's rows, sorted as the Rust ones are.
+/// The recorded rows, sorted as the ones here are.
 fn recorded_tables(tables: &Value) -> Value {
     let mut tables = tables.clone();
     let sort = |rows: &mut Value, key: &dyn Fn(&Value) -> String| {
@@ -120,8 +120,9 @@ fn recorded_tables(tables: &Value) -> Value {
     tables
 }
 
-/// The differences every route that binds a model has (issue #1642), and PHP's crash on a stored
-/// manifest with a blank string where an array belongs, which Rust refuses as invalid instead.
+/// Where every route that binds a model parts from the recording (issue #1642), and the recorded
+/// crash on a stored manifest with a blank string where an array belongs, which this app refuses as
+/// invalid instead.
 fn known_difference(rust: &Value, recorded: &Value, plan: Option<&str>) -> Option<&'static str> {
     if recorded["status"] == 500 {
         return Some("PHP crashes on a blank string where an array belongs");

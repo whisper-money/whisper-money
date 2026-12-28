@@ -1,8 +1,7 @@
-//! The rule learning against PHP: the steps `fixtures/ai-rule-learning.json` took on random
-//! users (the AI labelling a transaction and the learner learning from it, the user's rules
-//! categorizing one, corrections through the update and bulk routes), taken again here from the
-//! same rows, each step's result and the user's rules, transactions and category corrections after
-//! it compared.
+//! The rule learning over the steps `fixtures/ai-rule-learning.json` took on random users (the AI
+//! labelling a transaction and the learner learning from it, the user's rules categorizing one,
+//! corrections through the update and bulk routes), taken again here from the same rows, each
+//! step's result and the user's rules, transactions and category corrections after it compared.
 
 use crate::support::{first_difference, replay, whole_floats_as_integers};
 use app::models::{AutomationRule, Transaction, User};
@@ -19,7 +18,7 @@ fn uuid(value: &Value) -> Uuid {
     value.as_str().expect("an id").parse().expect("a uuid")
 }
 
-/// Writes what PHP's categorizer recorded on the transaction.
+/// Writes what the recorded categorizer left on the transaction.
 async fn record(id: Uuid, changes: &Value) -> laravel::Result<()> {
     let sets: Vec<String> = changes
         .as_object()
@@ -48,8 +47,8 @@ fn rule_shape(rule: Option<&AutomationRule>) -> Value {
     )
 }
 
-/// The user's rows, read with the query PHP read them with, in the same order; the transactions
-/// only those given, every one when none is.
+/// The user's rows, read with the recording's own query, in the same order; the transactions only
+/// those given, every one when none is.
 async fn snapshot(sql: &str, user_id: Uuid, ids: Option<&[Value]>) -> laravel::Result<Value> {
     let sql = sql.replace('?', &format!("'{user_id}'"));
     let text: String = db::default_connection()?
@@ -78,7 +77,7 @@ async fn snapshot(sql: &str, user_id: Uuid, ids: Option<&[Value]>) -> laravel::R
     Ok(json!({ "rules": rules, "transactions": transactions, "corrections": corrections }))
 }
 
-/// A correction as PHP's `json_encode` writes it, which PHP sorts the rows by: its keys in the
+/// A correction as the recording writes it, which sorts the rows by that text: its keys in the
 /// order MySQL's JSON keeps them, shortest first.
 fn sort_key(row: &Value) -> String {
     let mut keys: Vec<(&String, &Value)> = row.as_object().expect("a row").iter().collect();

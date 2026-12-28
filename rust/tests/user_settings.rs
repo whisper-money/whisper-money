@@ -1,4 +1,4 @@
-//! `App\Models\UserSetting` and the `ChartColorScheme` it stores.
+//! The user settings model and the chart color scheme it stores.
 
 use app::enums::ChartColorScheme;
 use app::models::{User, UserSetting};

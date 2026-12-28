@@ -4,8 +4,7 @@ use app::models::User;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 
-/// Ports the snooze half of `AchievementChallengesTest`'s "stops asking for three days once the
-/// reader says not now": the prompt's other half is the dashboard's.
+/// Only the snooze is stored here. Not asking while it lasts is the dashboard's half of the prompt.
 #[laravel::test]
 async fn it_snoozes_the_prompt_for_three_days(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-12-10T09:30:15.654321Z".parse::<Timestamp>()?);

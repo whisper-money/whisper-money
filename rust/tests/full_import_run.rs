@@ -1,5 +1,4 @@
-//! The importer run by hand, ported from the in-process tests of
-//! `tests/Feature/FullImport/FullImportRunTest.php`: the HTTP side runs against Rust there.
+//! The importer run by hand.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -600,8 +599,8 @@ async fn it_goes_back_to_a_draft_when_the_import_cannot_be_queued(app: Applicati
     Ok(())
 }
 
-/// `FullImportAiTest.php`: an import of one categorized and two uncategorized movements, run to the
-/// end with the queue faked, so its AI pass is queued and not run.
+/// An import of one categorized and two uncategorized movements, run to the end with the queue
+/// faked, so its AI pass is queued and not run.
 async fn imported_for_ai(app: &Application, user: &User) -> laravel::Result<(Import, queue::QueueFake)> {
     let groceries = create!(Category::factory() { user_id: user.id, r#type: CategoryType::Expense }).await?;
     let mut plan = plan(json!([new_account("a0", "Wise")]), "add");
@@ -845,7 +844,7 @@ async fn it_logs_the_failure_keeps_the_real_reason_and_shows_the_user_a_friendly
             ("error_message", imports::HALF_PREPARED),
         ],
     );
-    // The totals of an import that wrote nothing are zeros, as PHP logs them.
+    // The totals of an import that wrote nothing are logged as zeros.
     assert_fields(
         &line(&logs, "Full import finished"),
         &[("status", "failed"), ("imported", "0")],

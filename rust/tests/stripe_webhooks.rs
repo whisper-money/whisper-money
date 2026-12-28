@@ -1,6 +1,6 @@
 //! What the cross-check of Stripe's webhooks (`stripe_webhooks_parity.rs`) doesn't reach: requests
-//! Stripe has to be asked twice, which the PHP SDK's stand-in there replaces, Stripe being down,
-//! the events about a deleted owner PHP fails on and Rust doesn't, and an install without a webhook secret.
+//! Stripe has to be asked twice, Stripe being down, the events about a deleted owner, and an
+//! install without a webhook secret.
 
 use app::jobs::drip::SendTrialEndingEmailJob;
 use app::models::{Subscription, User};

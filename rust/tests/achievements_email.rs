@@ -1,12 +1,10 @@
-//! The message a sweep sends (`App\Mail\Drip\AchievementsEmail`), ported from
-//! `tests/Feature/Achievements/AchievementEmailTest.php`, the job that sends it and the awarder that
-//! queues it; `cross_check` replays PHP's over random readers.
+//! The message a sweep sends, the job that sends it and the awarder that queues it; `cross_check`
+//! replays recorded messages over random readers.
 //!
-//! PHP names a picture `<medal>.png` in the HTML and Symfony swaps it for a generated content ID
-//! as it sends; here the content ID is the medal's key with dashes ([`AchievementsEmail::content_id`]).
+//! The content ID of a picture is the medal's key with dashes ([`AchievementsEmail::content_id`]).
 //!
-//! Chromium is faked as PHP's tests fake it, a file written where each job asked for its PNG:
-//! what is under test is which pictures the email carries and how, not that a screenshot works.
+//! Chromium is faked, a file written where each job asked for its PNG: what is under test is which
+//! pictures the email carries and how, not that a screenshot works.
 
 #[path = "achievements_email/cross_check.rs"]
 mod cross_check;
@@ -149,7 +147,7 @@ async fn shows_the_card_inside_the_message_rather_than_attaching_a_file(_app: Ap
 
     let email = announcement(&["streaks.2"], None).await?;
 
-    // Inline, as Symfony makes it because the HTML asks for it by name.
+    // Inline, because the HTML asks for it by name.
     let pictures: Vec<_> = email
         .attachments()
         .iter()

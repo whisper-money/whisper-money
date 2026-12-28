@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\BudgetController`: the budget pages, their writes and the Planning
-//! reorder (`BudgetTest.php`, `PlanningReorderTest.php`).
+//! The budget pages, their writes and the Planning reorder.
 
 use app::enums::CategoryType;
 use app::models::{Account, Budget, BudgetPeriod, BudgetTransaction, Category, Label, SavingsGoal, Transaction, User};
@@ -166,9 +165,8 @@ async fn planning_reorder_numbers_budgets_and_goals_and_refuses_another_users(ap
     Ok(())
 }
 
-/// The edit writes only what differs, as `$budget->update()` of a model left clean saves nothing:
-/// a catch-all sent `fixed` stays variable and untouched, `updated_at` included, while a start day
-/// cleared is written.
+/// The edit writes only what differs: a catch-all sent `fixed` stays variable and untouched,
+/// `updated_at` included, while a start day cleared is written.
 #[laravel::test]
 async fn budget_pages_edit_writes_only_what_changes(app: Application) -> laravel::Result<()> {
     let user = planner().await?;

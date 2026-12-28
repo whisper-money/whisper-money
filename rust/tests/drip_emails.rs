@@ -1,5 +1,4 @@
-//! The onboarding drip: what signing up queues (`ScheduleDripEmailsListenerTest.php`) and when each
-//! job sends its email (`Jobs/Drip/*Test.php`).
+//! The onboarding drip: what signing up queues and when each job sends its email.
 
 use app::enums::DripEmailType;
 use app::events::Registered;
@@ -27,7 +26,7 @@ fn without_drip_emails() -> Application {
         .create()
 }
 
-/// `giveOnboardingEstimates()`: transactions under the user's "Estimate" label.
+/// Transactions under the user's "Estimate" label.
 async fn give_onboarding_estimates(user: &User, count: usize) -> laravel::Result<()> {
     let estimate = create!(Label::factory().estimate() { user_id: user.id }).await?;
     for _ in 0..count {
@@ -69,7 +68,7 @@ async fn all_drip_email_jobs_are_dispatched_when_user_registers(_app: Applicatio
     Ok(())
 }
 
-/// One test for PHP's three-row dataset (welcome, onboarding reminder, feedback).
+/// The welcome, onboarding reminder and feedback emails.
 #[laravel::test]
 async fn drip_email_job_is_dispatched_with_delay(_app: Application) -> laravel::Result<()> {
     let queue = queue::fake();
@@ -292,7 +291,7 @@ async fn onboarding_reminder_email_is_not_sent_to_onboarded_users(app: Applicati
     Ok(())
 }
 
-/// `userWithoutMarketing()`: "Product news and offers" switched off.
+/// "Product news and offers" switched off.
 async fn user_without_marketing() -> laravel::Result<User> {
     let user = User::factory().create().await?;
     create!(UserSetting::factory() { user_id: user.id, notify_marketing: false }).await?;
@@ -379,8 +378,7 @@ async fn it_carries_a_one_click_unsubscribe_header_and_a_footer_link_on_a_market
     Ok(())
 }
 
-/// `NudgeCooldownTest.php`: the welcome email is not a nudge, so a reminder sent yesterday
-/// doesn't hold it back.
+/// The welcome email is not a nudge, so a reminder sent yesterday doesn't hold it back.
 #[laravel::test]
 async fn it_does_not_silence_operational_mail(app: Application) -> laravel::Result<()> {
     let fake = mail::fake();
@@ -400,8 +398,8 @@ async fn it_does_not_silence_operational_mail(app: Application) -> laravel::Resu
     Ok(())
 }
 
-/// PHP's `SerializesModels` restores a soft-deleted user (`newQueryForRestoration` keeps the
-/// trashed), so the job runs and stops at `canReceiveEmails()` rather than failing.
+/// A queued job restores a soft-deleted user, so it runs and stops at `can_receive_emails()` rather
+/// than failing.
 #[laravel::test]
 async fn a_queued_drip_for_a_reader_who_deleted_their_account_runs_and_sends_nothing(
     _app: Application,

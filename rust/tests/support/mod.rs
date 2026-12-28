@@ -1,5 +1,5 @@
-//! What the cross-checks against PHP share: replaying the rows a fixture generator left, and
-//! pointing at where two payloads part; and the Chromium the cards are drawn with.
+//! What the cross-checks with recorded fixtures share: replaying the rows a fixture starts from,
+//! and pointing at where two payloads part; and the Chromium the cards are drawn with.
 
 #![allow(dead_code, reason = "each test binary uses its own share of the helpers")]
 
@@ -30,7 +30,7 @@ use ring::rand::SystemRandom;
 use ring::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair};
 use serde_json::{Value, json};
 
-/// Every query run from now on, as SQL: `DB::enableQueryLog()`.
+/// Every query run from now on, as SQL.
 pub struct QueryLog(Arc<Mutex<Vec<String>>>);
 
 impl QueryLog {
@@ -141,7 +141,7 @@ pub fn with_a_refusing_mailer(builder: ApplicationBuilder) -> ApplicationBuilder
         })
 }
 
-/// Inserts a scenario's rows as PHP left them. Rates are shared by every user: each scenario
+/// Inserts a scenario's rows as they were recorded. Rates are shared by every user: each scenario
 /// brings its own.
 ///
 /// # Errors
@@ -254,7 +254,7 @@ pub fn enable_banking_key() -> &'static str {
     })
 }
 
-/// `testEcPrivateKey()`: a throwaway P-256 key in PKCS#8 PEM, as `openssl_pkey_export()` writes it.
+/// A throwaway P-256 key in PKCS#8 PEM, as OpenSSL writes it.
 pub fn test_ec_private_key() -> String {
     let der =
         EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &SystemRandom::new()).expect("a generated key");
@@ -271,8 +271,8 @@ pub fn test_ec_private_key() -> String {
     )
 }
 
-/// The app's configuration with Enable Banking set up against a throwaway key, whose path, as
-/// PHP's, is read under the repository root.
+/// The app's configuration with Enable Banking set up against a throwaway key, whose path is read
+/// under the repository root.
 pub fn with_enable_banking(
     builder: laravel::foundation::ApplicationBuilder,
 ) -> laravel::foundation::ApplicationBuilder {
@@ -290,7 +290,7 @@ pub fn with_enable_banking(
         .with_env("ENABLEBANKING_REDIRECT_URL", "https://example.com/callback")
 }
 
-/// A folder that stands for the PHP app's root with nothing built in it: a link to everything but
+/// A folder that stands for the app's root with nothing built in it: a link to everything but
 /// `public`. The caller removes it.
 ///
 /// # Panics
@@ -322,7 +322,7 @@ pub fn repository_file(path: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
 
-/// What PHP said of the sources of `widget-compiler.json`, and what Bun printed for each.
+/// What the validator said of the sources of `widget-compiler.json`, and what Bun printed for each.
 ///
 /// # Panics
 ///
@@ -344,7 +344,8 @@ pub fn bun_accepting_everything() -> process::ProcessFake {
     )
 }
 
-/// Bun, printing for each source of `compiled` what it printed for PHP: `[{source, output, exit_code}]`.
+/// Bun, printing for each source of `compiled` what it printed for the recording: `[{source,
+/// output, exit_code}]`.
 ///
 /// # Panics
 ///

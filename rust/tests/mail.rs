@@ -1,5 +1,5 @@
-//! The markdown mail layout against PHP's, and the checks every send passes; `user_emails_report`
-//! is the owners' monthly export, and `newsletters` the product news admins write and send.
+//! The markdown mail layout as recorded, and the checks every send passes; `user_emails_report` is
+//! the owners' monthly export, and `newsletters` the product news admins write and send.
 
 #[path = "mail/newsletters.rs"]
 mod newsletters;
@@ -48,7 +48,7 @@ fn app_like_the_fixtures() -> Application {
 }
 
 /// Every view over random names (markup, quotes, markdown, non-Latin), links and languages, as
-/// `mails.json` rendered them through Laravel's `Markdown`: the same bytes, both parts.
+/// `mails.json` recorded them: the same bytes, both parts.
 #[laravel::test(app = app_like_the_fixtures)]
 async fn mails_render_as_recorded(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-06-01T12:00:00Z".parse::<Timestamp>()?);
@@ -83,7 +83,7 @@ async fn mails_render_as_recorded(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
-/// `SesFeedbackTest`'s "cancels a send to a suppressed address": nothing reaches the mailer.
+/// Nothing reaches the mailer.
 #[laravel::test]
 async fn a_send_to_a_suppressed_address_is_cancelled(_app: Application) -> laravel::Result<()> {
     SuppressedEmailAddress::suppress("gone@example.com", SuppressionReason::Bounce).await?;
@@ -97,8 +97,7 @@ async fn a_send_to_a_suppressed_address_is_cancelled(_app: Application) -> larav
     Ok(())
 }
 
-/// `SesFeedbackTest`'s "still sends to an address that is not suppressed" and "drops only the
-/// suppressed recipient when a message has several".
+/// A message with several recipients still goes to the ones that are not suppressed.
 #[laravel::test]
 async fn only_the_suppressed_recipients_are_dropped(_app: Application) -> laravel::Result<()> {
     SuppressedEmailAddress::suppress("Gone@Example.com ", SuppressionReason::Bounce).await?;
@@ -141,7 +140,7 @@ async fn an_eleventh_send_in_a_second_waits_for_the_next_one(app: Application) -
     Ok(())
 }
 
-/// A recipient of `fixtures/overlong-recipient-names.json`, and whether PHP kept their name.
+/// A recipient of `fixtures/overlong-recipient-names.json`, and whether their name was kept.
 #[derive(Deserialize)]
 struct NamedRecipient {
     name: String,
@@ -149,8 +148,8 @@ struct NamedRecipient {
     kept: bool,
 }
 
-/// `OverlongRecipientNameTest`, over names of several scripts on both sides of SES's limit: every
-/// recipient is still mailed, in `To`, `Cc` and `Bcc`.
+/// Names of several scripts on both sides of SES's limit: every recipient is still mailed, in `To`,
+/// `Cc` and `Bcc`.
 #[laravel::test]
 async fn recipient_names_are_dropped_as_recorded(_app: Application) -> laravel::Result<()> {
     let cases: Vec<NamedRecipient> = serde_json::from_str(include_str!("fixtures/overlong-recipient-names.json"))?;
@@ -188,7 +187,6 @@ async fn recipient_names_are_dropped_as_recorded(_app: Application) -> laravel::
     Ok(())
 }
 
-/// `OverlongRecipientNameTest`'s "still cancels a send to a suppressed address".
 #[laravel::test]
 async fn a_suppressed_address_with_an_overlong_name_is_still_cancelled(_app: Application) -> laravel::Result<()> {
     SuppressedEmailAddress::suppress("gone@example.com", SuppressionReason::Bounce).await?;
@@ -203,7 +201,6 @@ async fn a_suppressed_address_with_an_overlong_name_is_still_cancelled(_app: App
     Ok(())
 }
 
-/// `SesFeedbackTest`'s "stops a user with a suppressed address receiving emails".
 #[laravel::test]
 async fn a_suppressed_address_stops_the_user_receiving_emails(_app: Application) -> laravel::Result<()> {
     let user = User::factory()
@@ -220,8 +217,7 @@ async fn a_suppressed_address_stops_the_user_receiving_emails(_app: Application)
     Ok(())
 }
 
-/// `MarketingEmailOptOutTest`'s "carries a one-click unsubscribe header and a footer link": the
-/// headers point at the signed link, which the footer shows too.
+/// The headers point at the signed link, which the footer shows too.
 #[laravel::test]
 async fn a_marketing_mail_carries_a_one_click_unsubscribe(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -271,7 +267,7 @@ async fn a_marketing_mail_carries_a_one_click_unsubscribe(app: Application) -> l
     Ok(())
 }
 
-/// `LocalisesTrialEnd`: the trial's end on the reader's calendar, UTC when the zone doesn't parse.
+/// The trial's end on the reader's calendar, UTC when the zone doesn't parse.
 #[laravel::test]
 async fn the_trial_end_is_on_the_readers_calendar(_app: Application) -> laravel::Result<()> {
     let ends_at: Timestamp = "2026-03-01T02:00:00Z".parse()?;
@@ -319,7 +315,6 @@ fn bounce() -> String {
     .to_string()
 }
 
-/// `SesFeedbackTest`'s "prints a signed webhook URL that the endpoint accepts".
 #[laravel::test(app = app_with_an_ses_topic)]
 async fn the_feedback_url_command_prints_a_link_the_webhook_accepts(app: Application) -> laravel::Result<()> {
     let command = app.command("ses:feedback-url").await;
@@ -357,8 +352,8 @@ async fn a_bounce_that_arrives_during_the_backup_is_still_recorded(app: Applicat
     Ok(())
 }
 
-/// `MarketingEmailOptOutTest`'s "takes a one-click POST without a CSRF token": a mailbox
-/// provider's RFC 8058 POST carries none, and a cross-site request without one is refused elsewhere.
+/// A mailbox provider's RFC 8058 POST carries no CSRF token, and a cross-site request without one is
+/// refused elsewhere.
 #[laravel::test]
 async fn a_one_click_post_needs_no_csrf_token(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -382,9 +377,8 @@ async fn a_one_click_post_needs_no_csrf_token(app: Application) -> laravel::Resu
     Ok(())
 }
 
-/// `MarketingEmailOptOutTest`'s "turns product news off from the signed link without a login" and
-/// "refuses an unsigned unsubscribe link", in Rust: the page names what was switched off, only that
-/// switches off, and a tampered link or an unknown user changes nothing.
+/// The page names what was switched off, only that switches off, and a tampered link or an unknown
+/// user changes nothing.
 #[laravel::test]
 async fn the_signed_link_switches_off_only_its_own_category(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -423,8 +417,7 @@ async fn the_signed_link_switches_off_only_its_own_category(app: Application) ->
     Ok(())
 }
 
-/// `SesFeedbackTest`'s "refuses to fetch a confirmation URL that is not an AWS host", over URLs
-/// that read as an SNS host to a naive parser but not to the HTTP client's.
+/// URLs that read as an SNS host to a naive parser but not to the HTTP client's.
 #[laravel::test(app = app_with_an_ses_topic)]
 async fn a_confirmation_url_that_only_looks_like_sns_is_not_fetched(app: Application) -> laravel::Result<()> {
     let http = client::fake();
@@ -452,7 +445,7 @@ async fn a_confirmation_url_that_only_looks_like_sns_is_not_fetched(app: Applica
     Ok(())
 }
 
-/// `MessageSelector::choose()` trims the form an interval picks.
+/// The form an interval picks is trimmed.
 #[laravel::test]
 async fn a_form_picked_by_its_interval_is_trimmed_as_laravel_does(_app: Application) -> laravel::Result<()> {
     let lines = Translations::of("en");

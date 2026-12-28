@@ -1,6 +1,4 @@
-//! The cashflow page and `CashflowAnalyticsController`, ported from the cases of
-//! `tests/Feature/CashflowAggregateQueryTest.php` the PHP suite can't send to this app (they reach
-//! the endpoints through a helper), plus the month buckets of `CashflowSummaryService::forMonths`.
+//! The cashflow page and its analytics endpoints, and the summary's month buckets.
 
 use app::enums::{AccountType, CashflowBlock, CategoryType};
 use app::models::{Account, Budget, BudgetPeriod, Category, ExchangeRate, Transaction, User};
@@ -77,7 +75,7 @@ async fn json_of(app: &Application, user: &User, uri: &str) -> Value {
     response.json()
 }
 
-/// May's expense as the summary, the trend, the sankey and the breakdown report it (`expenseEverywhere`).
+/// May's expense as the summary, the trend, the sankey and the breakdown report it.
 async fn expense_everywhere(app: &Application, user: &User) -> [Value; 4] {
     [
         json_of(app, user, &format!("/api/cashflow/summary?{MAY}")).await["current"]["expense"].clone(),
@@ -317,7 +315,7 @@ async fn the_trend_ends_on_the_last_representable_month(app: Application) -> lar
     Ok(())
 }
 
-/// PHP reads every page parameter with `is_string()`, so one sent as an array is dropped.
+/// A page parameter sent as an array is dropped.
 #[laravel::test]
 async fn the_page_drops_parameters_sent_as_arrays(app: Application) -> laravel::Result<()> {
     let user = User::factory().onboarded().create().await?;

@@ -1,6 +1,6 @@
-//! Headless Chromium faked as PHP's tests fake it: a file is written where each job asked for its
-//! PNG, and the HTML it was handed is kept as it goes past, which is where the copy inside a card
-//! can be read without decoding a picture.
+//! Headless Chromium, faked: a file is written where each job asked for its PNG, and the HTML it
+//! was handed is kept as it goes past, which is where the copy inside a card can be read without
+//! decoding a picture.
 
 use std::sync::{Arc, Mutex};
 

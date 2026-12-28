@@ -1,5 +1,4 @@
-//! The forecast plan rows (`App\Services\Forecast\ForecastPlanRows`), ported from
-//! `tests/Feature/Forecast/ForecastPlanRowsTest.php`.
+//! The forecast plan's rows.
 
 use std::collections::HashMap;
 
@@ -56,7 +55,7 @@ async fn checking(user: &User) -> laravel::Result<Account> {
     create!(Account::factory() { user_id: user.id, r#type: AccountType::Checking, currency_code: "EUR" }).await
 }
 
-/// `beforeEach()`: a EUR user with a checking account and three months of Freelance income.
+/// A EUR user with a checking account and three months of Freelance income.
 async fn world() -> laravel::Result<World> {
     let user = create!(User::factory() { currency_code: "EUR" }).await?;
     // The personal space is provisioned after the insert: read the row back.
@@ -75,7 +74,7 @@ async fn world() -> laravel::Result<World> {
     })
 }
 
-/// `$this->zeroFreelance`: the user sets Freelance to zero from `starts_on` (to `ends_on`).
+/// The user sets Freelance to zero from `starts_on` (to `ends_on`).
 async fn zero_freelance(world: &World, starts_on: &str, ends_on: Option<&str>) -> laravel::Result<()> {
     create!(ForecastEstimateAdjustment::factory() {
         user_id: world.user.id,
@@ -113,7 +112,7 @@ fn keyed(groups: Vec<GroupRow>) -> HashMap<String, GroupRow> {
     groups.into_iter().map(|group| (group.key.clone(), group)).collect()
 }
 
-/// `incomeGroups()`: the income groups of the plan rows, keyed by group key.
+/// The income groups of the plan rows, keyed by group key.
 async fn income_groups(world: &World, all_accounts: bool) -> laravel::Result<HashMap<String, GroupRow>> {
     Ok(keyed(built(world, all_accounts).await?.income))
 }

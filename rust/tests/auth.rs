@@ -75,8 +75,7 @@ async fn users_sign_in_and_are_remembered_as_returning(app: Application) -> lara
     Ok(())
 }
 
-/// PHP's `SessionGuard::user()` dispatches `Login` when the cookie signs the user in, but not when
-/// the session does.
+/// `Login` is dispatched when the cookie signs the user in, but not when the session does.
 #[laravel::test]
 async fn coming_back_with_the_remember_cookie_counts_as_signing_in(app: Application) -> laravel::Result<()> {
     let user = User::factory().without_two_factor().create().await?;

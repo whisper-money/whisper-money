@@ -1,4 +1,4 @@
-//! The forecast models (`App\Models\Forecast*`) and their enums.
+//! The forecast models and their enums.
 
 use app::enums::{CategoryType, ForecastEstimateKind, ForecastFrequency};
 use app::models::{
@@ -188,7 +188,7 @@ async fn forecast_rows_serialize_with_the_expected_keys(_app: Application) -> la
     assert_eq!(json["causes"][0]["name"], "Rent");
     assert!(json["first_seen_at"].as_str().unwrap().ends_with(".000000Z"));
 
-    // Laravel's `array` cast decodes an empty object to a PHP array, which goes back out as `[]`.
+    // An empty object comes back out as `[]`.
     let snapshot = create!(ForecastSnapshot::factory() { payload: serde_json::json!({"accounts": {}}) }).await?;
     let json = serde_json::to_value(&snapshot)?;
     assert_eq!(json["payload"], serde_json::json!({"accounts": []}));
@@ -348,7 +348,7 @@ async fn a_forecast_row_is_seen_changed_and_deleted_by_its_owner_alone(_app: App
     assert!(!stranger.can(ForecastItemPolicy::update, &item).await?);
     assert!(!stranger.can(ForecastItemPolicy::delete, &item).await?);
 
-    // `HandlesForecastOwnership` lets anyone list and create.
+    // Anyone may list and create.
     assert!(stranger.can(ForecastItemPolicy::view_any, ()).await?);
     assert!(stranger.can(ForecastItemPolicy::create, ()).await?);
 

@@ -1,11 +1,11 @@
-//! `App\Enums\AccountType` and `App\Enums\BankingProvider`, ported from `tests/Unit/Enums`.
+//! What each account type and banking provider allows.
 
 use std::collections::HashMap;
 
 use app::enums::AccountType::{self, *};
 use app::enums::BankingProvider;
 
-/// Asserts `predicate` holds for exactly the `expected` types, as the PHP datasets list them.
+/// Asserts `predicate` holds for exactly the `expected` types.
 fn assert_exactly(predicate: fn(AccountType) -> bool, expected: &[AccountType]) {
     for kind in AccountType::ALL {
         assert_eq!(predicate(kind), expected.contains(&kind), "{kind:?}");

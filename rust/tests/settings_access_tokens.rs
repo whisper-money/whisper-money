@@ -1,7 +1,6 @@
 //! Settings → API and Settings → AI Connector: each screen manages only its own surface's personal
-//! access tokens and connected OAuth apps. Ports the in-process tests of
-//! `tests/Feature/Settings/{ApiToken,McpToken}Test.php`; the connected apps are seeded here, where
-//! `ConnectedAppsTest.php` connects them through the OAuth server Rust doesn't serve yet.
+//! access tokens and connected OAuth apps. The connected apps are seeded here rather than connected
+//! through the OAuth server.
 
 use crate::support::fail_queries;
 use app::models::{ApiRequest, PersonalAccessToken, User};
@@ -353,8 +352,8 @@ async fn each_screen_lists_and_disconnects_only_the_apps_of_its_scope(app: Appli
     Ok(())
 }
 
-/// PHP binds the route's token before `block-demo` and `block-shared` refuse the shared accounts:
-/// a token that doesn't exist is a `404` for them too, and an existing one is refused.
+/// The route's token is bound before `block-demo` and `block-shared` refuse the shared accounts: a
+/// token that doesn't exist is a `404` for them too, and an existing one is refused.
 #[laravel::test]
 async fn a_shared_account_gets_a_404_for_a_missing_token_before_being_refused(app: Application) -> laravel::Result<()> {
     let demo = User::factory().create().email("demo@whisper.money").await?;

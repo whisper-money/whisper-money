@@ -1,6 +1,5 @@
-//! `App\Enums\SystemWidget` against the TypeScript widget registry the dashboard draws from,
-//! ported from `tests/Unit/SystemWidgetRegistryParityTest.php`: a widget added, renamed or
-//! resized on one side fails here until the other side follows.
+//! The backend's system widgets against the TypeScript widget registry the dashboard draws from: a
+//! widget added, renamed or resized on one side fails here until the other side follows.
 
 use std::collections::HashMap;
 

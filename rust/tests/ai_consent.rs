@@ -1,5 +1,4 @@
-//! The AI consent (`AiConsentTest.php`, `DeleteAiConsentCommandTest.php`), the gates it opens
-//! (`AiCategorizationGateTest.php`, `AiImportMappingGateTest.php`) and the backfill it starts.
+//! The AI consent, the gates it opens and the backfill it starts.
 
 use app::jobs::ProgressStatus;
 use app::jobs::ai::{CategorizationProgress, CategorizeUncategorizedTransactionsJob};

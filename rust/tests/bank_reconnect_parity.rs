@@ -1,6 +1,6 @@
-//! `email:bank-reconnect`, its one-off backfill and their job against PHP's, over random users: what
-//! each run queues and prints, and what each job sends and logs. `fixtures/bank-reconnect.json`
-//! ran the same steps from the same rows and recorded the results.
+//! `email:bank-reconnect`, its one-off backfill and their job over random users: what each run
+//! queues and prints, and what each job sends and logs. `fixtures/bank-reconnect.json` ran the same
+//! steps from the same rows and recorded the results.
 
 use std::collections::BTreeMap;
 
@@ -114,7 +114,7 @@ async fn replay(app: &Application, drip: bool, at_least: usize) -> laravel::Resu
             }
             app.travel_to(step["now"].as_str().expect("an instant").parse::<Timestamp>()?);
             restore(&TABLES, rows).await?;
-            // Mail goes through the `emails` rate limit, which PHP's mail fake never reaches.
+            // Mail goes through the `emails` rate limit, which the recording never reached.
             laravel::rate_limit::clear("emails").await?;
 
             let rust = run_step(app, step).await?;

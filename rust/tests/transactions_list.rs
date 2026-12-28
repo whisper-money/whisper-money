@@ -1,9 +1,5 @@
-//! The transactions list, read side: the page (`TransactionController::index` and `categorize`),
-//! its filters (`IndexTransactionRequest`, `Transaction::scopeApplyFilters`), the day totals and
-//! filter summary, and the session API under `/api/transactions`. Ported from
-//! `tests/Feature/TransactionFilterTest.php`, `Ai/CategorySourceFilterTest.php`,
-//! `TransactionDayTotalsTest.php`, `TransactionFilterSummaryTest.php`, `ShowTransactionApiTest.php`
-//! and `Api/TransactionDuplicateCheckTest.php`.
+//! The transactions list, read side: the page, its filters, the day totals and filter summary, and
+//! the session API under `/api/transactions`.
 
 use app::enums::{CategorySource, CategoryType};
 use app::models::{Account, Category, ExchangeRate, Label, Transaction, User};
@@ -205,7 +201,6 @@ async fn invalid_filters_are_refused(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
-// Ported from `CategorySourceFilterTest.php`.
 #[laravel::test]
 async fn filters_transactions_to_only_ai_categorized_ones(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -240,8 +235,8 @@ async fn rows_around_june(user: &User) -> laravel::Result<Vec<laravel::str::Uuid
     Ok(inside)
 }
 
-// Ported from `TransactionFilterTest.php`: saved filters and queued re-evaluations carry whatever
-// was stored, so the scope can't rely on the request's validation.
+// Saved filters and queued re-evaluations carry whatever was stored, so the filters can't rely on
+// the request's validation.
 #[laravel::test]
 async fn date_range_keeps_the_whole_boundary_day_when_a_bound_carries_a_time(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -260,7 +255,6 @@ async fn date_range_keeps_the_whole_boundary_day_when_a_bound_carries_a_time(_ap
     Ok(())
 }
 
-// Ported from `TransactionFilterTest.php`.
 #[laravel::test]
 async fn date_range_matches_nothing_for_an_unparseable_bound(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -298,7 +292,7 @@ async fn search_ignores_case_and_accents_across_texts(app: Application) -> larav
         .equals("transactions.data.0.id", noted.id.to_string())
         .equals("transactions.data.1.id", cafe.id.to_string())
         .equals("appliedFilters.search", "cafe");
-    // PHP's `empty('0')`: a search for "0" filters nothing.
+    // `0` counts as empty: a search for it filters nothing.
     app.get("/transactions?search=0")
         .acting_as(&user)
         .await
@@ -477,7 +471,7 @@ async fn the_api_pages_the_users_rows_of_an_account(app: Application) -> laravel
         .assert_json_count_at("data", 1)
         .assert_json_path("data.0.id", newer.id.to_string())
         .assert_json_path("per_page", 1);
-    // PHP's `(int) 'abc'` is 0, raised to the minimum of one.
+    // Text that isn't a number reads as 0, raised to the minimum of one.
     app.get("/api/transactions?per_page=abc")
         .acting_as(&user)
         .await

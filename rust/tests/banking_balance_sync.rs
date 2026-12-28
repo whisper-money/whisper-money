@@ -1,5 +1,4 @@
-//! `BalanceSyncServiceTest.php` and the in-process half of `RecalculateHistoricalBalancesJobTest.php`:
-//! an Enable Banking account's balance, and the daily balances worked out backwards from it. The
+//! An Enable Banking account's balance, and the daily balances worked out backwards from it. The
 //! provider is faked: no test reaches it.
 
 use crate::support::{self, QueryLog};

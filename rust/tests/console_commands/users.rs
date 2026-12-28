@@ -1,7 +1,5 @@
-//! The `user:*` support commands: `user:delete`, ported from `tests/Feature/DeleteUserCommandTest.php`;
-//! `user:delete-manual-account-data`, from
-//! `tests/Feature/Console/DeleteManualAccountDataCommandTest.php`; and `user:setup-main`, from
-//! `tests/Feature/Console/SetupMainUserCommandTest.php`. Enable Banking is always faked.
+//! The `user:*` support commands: `user:delete`, `user:delete-manual-account-data` and
+//! `user:setup-main`. Enable Banking is always faked.
 
 use app::enums::BankingConnectionStatus;
 use app::models::concerns::SoftDeletes;

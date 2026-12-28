@@ -1,7 +1,7 @@
-//! `demo:reset` against PHP's, replaying `fixtures/demo-reset.json`: the same rows before,
-//! the same day, the same configuration and options, and PHP's generator seeded the same way must
-//! leave the same rows, as the fixture's own canonical queries read them, and print the same
-//! lines. Then the cases PHP's `ResetDemoAccountCommandTest` and its siblings pin down.
+//! `demo:reset` replaying `fixtures/demo-reset.json`: the same rows before, the same day, the same
+//! configuration and options, and the random generator seeded the same way must leave the same
+//! rows, as the fixture's own canonical queries read them, and print the same lines. Then the cases
+//! the recording doesn't reach.
 
 // The replay sets config through the test hooks, which CI builds the tests with.
 #![cfg_attr(not(feature = "test-hooks"), allow(dead_code, unused_imports))]
@@ -62,9 +62,9 @@ struct Case {
     now: String,
     seed: u32,
     scenario: String,
-    /// What `config([...])` set before the run.
+    /// The config overridden before the run.
     config: BTreeMap<String, Value>,
-    /// The options, a list when there are none, as PHP encodes an empty array.
+    /// The options, a list when there are none.
     options: Value,
     email: String,
     password: String,
@@ -86,8 +86,7 @@ fn fixture() -> Fixture {
     serde_json::from_str(include_str!("../fixtures/demo-reset.json")).expect("the fixture parses")
 }
 
-/// The accounts the PHP generator configures outside its scenarios, for the tests that don't
-/// replay it.
+/// The accounts the recording was made with, for the tests that don't replay it.
 fn configured_app() -> Application {
     app::testing::configure()
         .with_env("DEMO_ENABLED", "true")
@@ -100,15 +99,15 @@ fn configured_app() -> Application {
         .create()
 }
 
-/// An application whose config each case sets as PHP's `config([...])` set it: an empty
-/// environment variable reads as unset here, so only an override reaches PHP's empty credentials.
+/// An application whose config each case sets as the recording did: an empty environment variable
+/// reads as unset here, so only an override gives an account empty credentials.
 #[cfg(feature = "test-hooks")]
 fn app_with_config_overrides() -> Application {
     app::testing::create()
 }
 
-/// The rows PHP had before the reset, under the same ids. A user's space points back at them, so
-/// users go in without it and get it once the spaces are in.
+/// The recorded rows from before the reset, under the same ids. A user's space points back at them,
+/// so users go in without it and get it once the spaces are in.
 async fn restore(before: &BTreeMap<String, Vec<Map<String, Value>>>) -> laravel::Result<()> {
     for table in TABLES.iter().rev() {
         query(format!("delete from {table}")).unprepared().await?;
@@ -177,9 +176,9 @@ async fn read(sql: &str, email: &str) -> laravel::Result<Vec<String>> {
     Ok(lines)
 }
 
-/// The output with the per-budget lines under "Assigned N transactions to budgets" sorted: PHP
-/// prints each budget as it first meets it, walking the transactions without an `ORDER BY`, so
-/// their order is whichever index MySQL's planner picks.
+/// The output with the per-budget lines under "Assigned N transactions to budgets" sorted: each
+/// budget is printed as it is first met, walking the transactions without an `ORDER BY`, so their
+/// order is whichever index MySQL's planner picks.
 fn budget_lines_sorted(output: &str) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     let mut budgets: Vec<String> = Vec::new();
@@ -276,8 +275,8 @@ async fn the_resets_match_the_recording_over_random_accounts_days_and_seeds(app:
     Ok(())
 }
 
-/// A database whose bank catalogue was never synced: PHP builds the bank with its factory, whose
-/// Faker draws from the same generator, so this path can't be replayed draw for draw.
+/// A database whose bank catalogue was never synced. The recording can't cover it: there the
+/// made-up bank drew from the same generator, so this path can't be replayed draw for draw.
 #[laravel::test(app = configured_app)]
 async fn a_missing_bank_is_created_with_its_shipped_logo(app: Application) -> laravel::Result<()> {
     app.swap(RandomSource::seeded(7));
@@ -317,10 +316,9 @@ async fn a_reseed_keeps_the_user_row(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
-// PHP's `ResetDemoAccountCommandTest`, `ResetPressAccountCommandTest` and
-// `ResetReviewAccountCommandTest`, which run the command in process, so they can't reach this one.
+// The demo, press and review accounts
 
-/// Sets PHP config keys as the PHP tests' `config([...])` does.
+/// Overrides config keys for the rest of the test.
 #[cfg(feature = "test-hooks")]
 async fn set_config(values: Value) -> laravel::Result<()> {
     let values: BTreeMap<String, Value> = serde_json::from_value(values)?;

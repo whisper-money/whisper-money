@@ -1,8 +1,8 @@
-//! The data the dashboard reads for its user widgets, against PHP: the reads
-//! `fixtures/widget-data.json` made for random owners (on the paid plan or not, or the shared
-//! demo account) of one widget's data, a dashboard's, and lazy calls with params, sent again here
-//! from the same rows. Each answer (status, JSON body, every call's status and body inside it) and
-//! the `api_requests` rows the calls left are compared.
+//! The data the dashboard reads for its user widgets: the reads `fixtures/widget-data.json` made
+//! for random owners (on the paid plan or not, or the shared demo account) of one widget's data, a
+//! dashboard's, and lazy calls with params, sent again here from the same rows. Each answer
+//! (status, JSON body, every call's status and body inside it) and the `api_requests` rows the
+//! calls left are compared.
 
 use std::collections::HashMap;
 
@@ -14,7 +14,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-/// The endpoints the API v1 port does not serve yet, which answer `501` (TODO(D7)).
+/// Endpoints left out of the comparison because they answer `501`. There are none now.
 const NOT_YET: [&str; 0] = [];
 
 fn app_with_subscriptions() -> Application {
@@ -23,8 +23,8 @@ fn app_with_subscriptions() -> Application {
         .create()
 }
 
-/// Every call answer inside a response body, by its path, so one the port can't serve yet can be
-/// left out on both sides.
+/// Every call answer inside a response body, by its path, so those of [`NOT_YET`] can be left out
+/// on both sides.
 fn calls(body: &mut Value) -> Vec<&mut Value> {
     if body.get("key").is_some() && body.get("status").is_some() {
         return vec![body];
@@ -50,7 +50,7 @@ fn calls(body: &mut Value) -> Vec<&mut Value> {
     found
 }
 
-/// Leaves out of both answers the calls the port answers `501`, counting them.
+/// Leaves out of both answers the calls answered with a `501`, counting them.
 fn without_not_yet(rust: &mut Value, recorded: &mut Value) -> usize {
     let mut left_out = 0;
     let rust_calls = calls(rust);
@@ -103,7 +103,7 @@ async fn api_requests(users: &[String]) -> laravel::Result<Value> {
     Ok(serde_json::from_str(&text)?)
 }
 
-/// The rows of calls to an endpoint the port serves, sorted as PHP sorted them.
+/// The rows of calls to every endpoint not in `NOT_YET`, sorted as the recording sorted them.
 fn served_requests(rows: &Value) -> Vec<Value> {
     let not_yet: Vec<String> = NOT_YET
         .iter()

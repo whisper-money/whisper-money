@@ -1,5 +1,4 @@
-//! Every way of labelling or recategorizing a transaction moves it between budgets
-//! (`LabelBudgetReassignmentTest.php`).
+//! Every way of labelling or recategorizing a transaction moves it between budgets.
 
 use app::enums::CategoryType;
 use app::jobs::{ReEvaluateTransactionRulesJob, ReassignTransactionsToBudgets};

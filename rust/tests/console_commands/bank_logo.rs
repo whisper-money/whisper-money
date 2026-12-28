@@ -1,6 +1,6 @@
-//! `banks:set-logo` against PHP, replaying `fixtures/bank-logo.json`: from the same bank and
-//! server's answer it must print the same, leave the same logo and store the same picture. The PNGs
-//! are compared pixel by pixel, not byte by byte: each library compresses its own way.
+//! `banks:set-logo` replaying `fixtures/bank-logo.json`: from the same bank and server's answer it
+//! must print the same, leave the same logo and store the same picture. The PNGs are compared pixel
+//! by pixel, not byte by byte: each library compresses its own way.
 
 use app::models::Bank;
 use base64::Engine as _;

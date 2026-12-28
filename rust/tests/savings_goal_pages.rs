@@ -1,4 +1,4 @@
-//! `App\Http\Controllers\SavingsGoalController`: a goal's page and its writes.
+//! A savings goal's page and its writes.
 
 use app::enums::AccountType;
 use app::models::{Account, Category, SavingsGoal, Transaction, User};

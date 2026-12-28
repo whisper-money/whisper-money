@@ -1,8 +1,5 @@
-//! The update emails against PHP's: every view of `resources/views/mail/updates` in every
-//! language, as a campaign and as a notice, as `fixtures/update-mails.json` rendered them;
-//! then `App\Mail\UpdateEmail` itself, ported from the update cases of
-//! `tests/Feature/MarketingEmailOptOutTest.php`, `tests/Feature/MailSenderTest.php`,
-//! `tests/Feature/McpLaunchEmailTest.php` and `tests/Feature/BlackFriday2026CampaignTest.php`.
+//! The update emails: every view of `resources/views/mail/updates` in every language, as a campaign
+//! and as a notice, as `fixtures/update-mails.json` rendered them; then `UpdateEmail` itself.
 
 use app::locale::Translations;
 use app::mail::updates::{self, Reader, Standing, UpdateEmail};
@@ -46,8 +43,8 @@ async fn update_mails_render_as_recorded(app: Application) -> laravel::Result<()
         let marketing = case["marketing"].as_bool() == Some(true);
         let mail = updates::with_footer(body, unsubscribe_url.filter(|_| marketing), &lines);
 
-        // The generator's libxml (2.14 and later) writes a no-break space as is; the one CI and
-        // production run, and so the Rust inliner, as `&nbsp;` (see `drip_replay.rs`).
+        // The recording's libxml (2.14 and later) wrote a no-break space as is; the app's inliner
+        // writes it as `&nbsp;` (see `drip_replay::recorded_mail`).
         let recorded_html = case["html"].as_str().expect("html").replace('\u{a0}', "&nbsp;");
         assert_eq!(mail.html(&lines), recorded_html, "the HTML of {view} in {locale}");
         assert_eq!(

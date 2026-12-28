@@ -1,6 +1,6 @@
-//! The forecast engine (`App\Services\Forecast`): the calendar, `OccurrenceExpander`,
-//! `ForecastProjector`, `ForecastAlertEvaluator` and `BalanceTrendFitter`, checked case by case
-//! and against what PHP's engine works out for the shared client fixtures and random scenarios.
+//! The forecast engine: the calendar, the occurrences, the projection, the alerts and the balance
+//! trend, checked case by case and against what the shared client fixtures and recorded random
+//! scenarios expect.
 
 use std::collections::BTreeMap;
 
@@ -296,7 +296,7 @@ fn first_month(
     serde_json::to_value(&projection.accounts[0].months[0]).expect("a month")
 }
 
-/// The fields of `actual` that `expected` names, as Pest's `toMatchArray()` compares.
+/// The fields of `actual` that `expected` names.
 fn assert_matches(actual: &Value, expected: &Value) {
     for (key, value) in expected.as_object().expect("an object") {
         assert_eq!(&actual[key], value, "{key} in {actual}");
@@ -699,7 +699,7 @@ fn balance_trend_draws_no_line_through_fewer_than_four_months() {
     );
 }
 
-/// The fixtures `tests/Fixtures/forecast-parity.json` the PHP and TypeScript engines share.
+/// The fixtures this engine and the TypeScript one share.
 fn shared_fixtures() -> Vec<Value> {
     serde_json::from_str(include_str!("../../tests/Fixtures/forecast-parity.json")).expect("the shared fixtures")
 }
@@ -777,8 +777,8 @@ fn forecast_engine_fixtures_cover_every_frequency() {
     assert_eq!(frequencies.len(), 7);
 }
 
-/// Replays every scenario `fixtures/forecast-engine.json` worked out in PHP: the same
-/// occurrences, the same projection to the minor unit, the same warnings, the same trend fits.
+/// Replays every scenario `fixtures/forecast-engine.json` recorded: the same occurrences, the same
+/// projection to the minor unit, the same warnings, the same trend fits.
 #[test]
 fn forecast_engine_matches_the_recording_on_random_scenarios() {
     let fixture: Value = serde_json::from_str(include_str!("fixtures/forecast-engine.json")).expect("the fixture");

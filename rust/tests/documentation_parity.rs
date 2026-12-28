@@ -1,6 +1,5 @@
-//! Documentation pages against PHP: the Markdown `fixtures/documentation.json` rendered
-//! through `DocumentationMarkdown` (the page's HTML and headings, and the Markdown agents read) and
-//! read by `DocumentationTree` (its title and description), rendered and read again here.
+//! Documentation pages: the Markdown of `fixtures/documentation.json`, rendered (the page's HTML
+//! and headings, and the Markdown agents read) and read for its title and description, as recorded.
 
 use std::path::Path;
 

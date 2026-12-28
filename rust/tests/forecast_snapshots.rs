@@ -1,4 +1,4 @@
-//! `ForecastSnapshotService`, ported from `tests/Feature/Forecast/ForecastSnapshotServiceTest.php`.
+//! The month snapshots of the forecast.
 
 use app::enums::{AccountType, CategoryType};
 use app::models::{Account, Category, ForecastItem, ForecastSnapshot, Space, Transaction, User};
@@ -34,7 +34,7 @@ async fn charge(account: &Account, on: &str, amount: i64, category: &Category) -
     .await
 }
 
-/// `beforeEach()`: a Madrid user with a rent line and three months of groceries.
+/// A Madrid user with a rent line and three months of groceries.
 async fn world() -> laravel::Result<World> {
     let user = create!(User::factory() { timezone: Some("Europe/Madrid") }).await?;
     let user = User::find(user.id).await?.expect("the user");

@@ -1,6 +1,6 @@
-//! When the schedule's entries are due: PHP's cron expressions read in the entry's timezone
-//! (`->timezone('Europe/Madrid')`), across daylight saving changes. And that two schedulers up at
-//! once, as during a deploy, run each entry once.
+//! When the schedule's entries are due: cron expressions read in the entry's timezone
+//! (Europe/Madrid), across daylight saving changes. And that two schedulers up at once, as during a
+//! deploy, run each entry once.
 
 use app::console::{MADRID, local_time_matches};
 use app::models::{Account, AccountBalance, RealEstateDetail};
@@ -26,7 +26,7 @@ fn due(expression: &str, timezone: &str, utc: &str) -> bool {
 
 #[test]
 fn a_madrid_morning_entry_follows_daylight_saving() {
-    // `demo:reset --press`: dailyAt('04:00')->timezone('Europe/Madrid').
+    // `demo:reset --press`: daily at 04:00 in Madrid.
     assert!(due("0 4 * * *", MADRID, "2026-01-15T03:00:00Z"), "winter: UTC+1");
     assert!(!due("0 4 * * *", MADRID, "2026-01-15T02:00:00Z"));
     assert!(due("0 4 * * *", MADRID, "2026-07-15T02:00:00Z"), "summer: UTC+2");
@@ -36,10 +36,10 @@ fn a_madrid_morning_entry_follows_daylight_saving() {
 
 #[test]
 fn a_monthly_madrid_entry_runs_on_the_local_first_of_the_month() {
-    // `email:user-emails-report`: monthlyOn(1, '09:05') in Madrid.
+    // `email:user-emails-report`: on the 1st at 09:05 in Madrid.
     assert!(due("5 9 1 * *", MADRID, "2026-12-01T08:05:00Z"));
     assert!(!due("5 9 1 * *", MADRID, "2026-12-02T08:05:00Z"));
-    // `real-estate:apply-revaluation`: monthlyOn(1, '00:00') in UTC.
+    // `real-estate:apply-revaluation`: on the 1st at 00:00 in UTC.
     assert!(due("0 0 1 * *", "UTC", "2026-12-01T00:00:00Z"));
     assert!(
         !due("0 0 1 * *", MADRID, "2026-12-01T00:00:00Z"),
@@ -57,12 +57,12 @@ fn a_dated_campaign_fires_once_a_year_on_its_day() {
 
 #[test]
 fn steps_lists_ranges_and_weekdays_match_as_cron_reads_them() {
-    // `banking:sync`: everySixHours().
+    // `banking:sync`: every six hours.
     for hour in ["00", "06", "12", "18"] {
         assert!(due("0 */6 * * *", "UTC", &format!("2026-03-10T{hour}:00:00Z")));
     }
     assert!(!due("0 */6 * * *", "UTC", "2026-03-10T07:00:00Z"));
-    // `banks:check-logos`: weekly(), Sunday at midnight; 7 is Sunday too.
+    // `banks:check-logos`: weekly, Sunday at midnight; 7 is Sunday too.
     assert!(due("0 0 * * 0", "UTC", "2026-03-08T00:00:00Z"));
     assert!(due("0 0 * * 7", "UTC", "2026-03-08T00:00:00Z"));
     assert!(!due("0 0 * * 0", "UTC", "2026-03-09T00:00:00Z"));
@@ -70,7 +70,7 @@ fn steps_lists_ranges_and_weekdays_match_as_cron_reads_them() {
     assert!(!due("15,45 8-10 * * 1-5", "UTC", "2026-03-09T11:45:00Z"));
     // Day of month and day of week both restricted: either one is enough.
     assert!(due("0 0 1 * 1", "UTC", "2026-03-09T00:00:00Z"));
-    // `newsletters:send-scheduled`: everyMinute().
+    // `newsletters:send-scheduled`: every minute.
     assert!(due("* * * * *", "UTC", "2026-03-09T13:37:00Z"));
 }
 
