@@ -44,6 +44,8 @@ mod banking_sync_job;
 mod banking_sync_job_parity;
 #[path = "../banking_sync_parity.rs"]
 mod banking_sync_parity;
+#[path = "../banking_sync_superseded.rs"]
+mod banking_sync_superseded;
 #[path = "../banking_sync_sweep.rs"]
 mod banking_sync_sweep;
 #[path = "../banking_sync_sweep_parity.rs"]

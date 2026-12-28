@@ -445,7 +445,13 @@ pub async fn sync_account(
     let (invested, cursor) = invested_amount(account, client, &ticker, &currency, rates, cursor).await?;
 
     write_balance(account, balance, invested).await?;
-    connection.update().ledger_synced_until(cursor).await?;
+    // New credentials start the ledger over: the old ones' cursor must not come back.
+    connection
+        .unless_superseded(async |current| {
+            current.update().ledger_synced_until(cursor).await?;
+            Ok(())
+        })
+        .await?;
 
     Ok(())
 }

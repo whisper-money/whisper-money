@@ -6,12 +6,14 @@
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
+use laravel::cache;
 use laravel::db;
 use laravel::mail;
 use laravel::model::{create, update};
 use laravel::queue::{Attempt, IntoMiddleware, Queueable, job};
+use laravel::str::Uuid;
 use laravel::time::{Timestamp, ToSpan};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::actions::open_banking::{SyncFailure, require_user_action};
@@ -41,6 +43,58 @@ use crate::support::{php_str, php_value};
 /// The unique lock outlives a worker that died mid-run, comfortably longer than tries × (timeout +
 /// backoff); without it a lock lost to a hard kill would stop that connection syncing for good.
 const UNIQUE_FOR: Duration = Duration::from_secs(1800);
+
+/// The sync a reconnect or new credentials asked for while another one held the connection's place in
+/// the queue, kept for the run that holds it: that one may be using what was just replaced.
+#[derive(Serialize, Deserialize)]
+struct DroppedSync {
+    trigger: BankingSyncTrigger,
+    /// Whether a run that started after it is doing its work, and only a later one is still owed.
+    taken_on: bool,
+}
+
+impl DroppedSync {
+    fn key(connection_id: Uuid) -> String {
+        format!("banking:dropped-sync:{connection_id}")
+    }
+
+    async fn remember(connection_id: Uuid, trigger: BankingSyncTrigger) -> laravel::Result<()> {
+        let dropped = Self {
+            trigger,
+            taken_on: false,
+        };
+
+        cache::put(&Self::key(connection_id), &dropped, UNIQUE_FOR).await
+    }
+
+    /// The trigger of the sync the connection was asked for last, for a run that starts now to do it.
+    async fn take_on(connection_id: Uuid) -> laravel::Result<Option<BankingSyncTrigger>> {
+        let key = Self::key(connection_id);
+        let Some(mut dropped) = cache::get::<Self>(&key).await? else {
+            return Ok(None);
+        };
+        dropped.taken_on = true;
+        cache::put(&key, &dropped, UNIQUE_FOR).await?;
+
+        Ok(Some(dropped.trigger))
+    }
+
+    /// Whether the user asked for a sync that no run has taken on.
+    async fn is_owed(connection_id: Uuid) -> laravel::Result<bool> {
+        let dropped: Option<Self> = cache::get(&Self::key(connection_id)).await?;
+
+        Ok(dropped.is_some_and(|dropped| !dropped.taken_on))
+    }
+
+    /// Forgets the connection's sync, and returns its trigger if it is still owed.
+    async fn settle(connection_id: Uuid) -> laravel::Result<Option<BankingSyncTrigger>> {
+        let dropped: Option<Self> = cache::pull(&Self::key(connection_id)).await?;
+
+        Ok(dropped
+            .filter(|dropped| !dropped.taken_on)
+            .map(|dropped| dropped.trigger))
+    }
+}
 
 /// How many attempts a sync gets: the second recovers a fifth of the failed runs, a third almost
 /// none, and each one re-syncs every account against a consent the bank meters.
@@ -79,8 +133,13 @@ const EXHAUSTED_ALLOWANCE_WORDINGS: [&str; 6] = [
 /// connection off without failing the job, a refused credential hands it to the user (out of its
 /// scheduled retries), anything else fails the attempt and, on the last one, leaves the connection
 /// in Error, spending one of its scheduled retries unless the fault is the provider's or ours.
+///
+/// A run whose connection was reconnected, given new credentials or disconnected meanwhile is
+/// superseded: it leaves the connection alone. The sync the user's action asked for, which this one
+/// kept out of the queue, is queued once it ends ([`DroppedSync`]); a run that starts after the action
+/// is that sync.
 // @parity job:App\Jobs\SyncBankingConnectionJob
-#[derive(Queueable, Serialize)]
+#[derive(Clone, Queueable, Serialize)]
 pub struct SyncBankingConnectionJob {
     #[serde(rename = "bankingConnection")]
     pub banking_connection: BankingConnection,
@@ -96,11 +155,8 @@ pub struct SyncBankingConnectionJob {
 
 #[job(tries = 2, backoff = 30.seconds(), timeout = 120.seconds())]
 impl SyncBankingConnectionJob {
-    fn middleware(&self) -> impl IntoMiddleware {
-        ReleaseUniqueLock::new::<Self>(self.banking_connection.id)
-    }
-
     async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+        let id = self.banking_connection.id;
         let mut run = SyncRun {
             connection: self.banking_connection,
             user: None,
@@ -109,7 +165,9 @@ impl SyncBankingConnectionJob {
             attempt: attempt.number(),
             started: Instant::now(),
             answer: Answer::Nothing,
+            gave_up: false,
         };
+        run.take_on_dropped_sync().await?;
         run.user = run.owner().await?;
         run.describe_to_sentry();
 
@@ -117,14 +175,16 @@ impl SyncBankingConnectionJob {
         // Even with a retry still to come: the user isn't kept waiting for it.
         run.tell_app_open_round().await;
 
+        // A failed run keeps its place for the retry, and `failed` frees it after the last one.
+        if synced.is_ok() && !run.gave_up {
+            Self::leave_queue(id).await?;
+        }
+
         synced
     }
 
     async fn failed(self, error: &laravel::Error, attempt: &Attempt) -> laravel::Result<()> {
-        let id = self.banking_connection.id;
-        self.died(error, attempt.number()).await?;
-
-        release_unique_lock::<Self>(id).await
+        self.died(error, attempt.number()).await
     }
 }
 
@@ -132,18 +192,22 @@ impl SyncBankingConnectionJob {
     /// The job's `failed()`, the last resort for a job that died outside `handle`'s own error
     /// handling (a timeout, a worker restart): recorded on its connection unless `handle` already
     /// did, and the connection left in Error without spending its scheduled retries, since none of
-    /// that is the connection's fault.
+    /// that is the connection's fault. Then its place in the queue is freed.
+    ///
+    /// The job's connection is read again for this, so what tells that the run was superseded is the
+    /// sync it kept out of the queue.
     ///
     /// # Errors
     ///
     /// Fails when the connection or its sync log can't be read or written.
     pub async fn died(self, error: &laravel::Error, attempt: u32) -> laravel::Result<()> {
+        let id = self.banking_connection.id;
         let connection = BankingConnection::query()
-            .filter(BankingConnection::id.eq(self.banking_connection.id) & BankingConnection::not_deleted())
+            .filter(BankingConnection::id.eq(id) & BankingConnection::not_deleted())
             .first()
             .await?;
         let Some(connection) = connection else {
-            return Ok(());
+            return Self::leave_queue(id).await;
         };
 
         let run = SyncRun {
@@ -154,10 +218,30 @@ impl SyncBankingConnectionJob {
             attempt,
             started: Instant::now(),
             answer: Answer::Nothing,
+            gave_up: false,
         };
         run.tell_app_open_round().await;
 
-        run.record_death(error).await
+        run.record_death(error).await?;
+
+        Self::leave_queue(id).await
+    }
+
+    /// Frees the connection's place in the queue, and gives it to the sync this one kept out.
+    async fn leave_queue(id: Uuid) -> laravel::Result<()> {
+        release_unique_lock::<Self>(id).await?;
+        let Some(trigger) = DroppedSync::settle(id).await? else {
+            return Ok(());
+        };
+        let connection = BankingConnection::query()
+            .filter(BankingConnection::id.eq(id) & BankingConnection::not_deleted())
+            .first()
+            .await?;
+
+        match connection {
+            Some(connection) => Self::queue_for(&connection, trigger).await,
+            None => Ok(()),
+        }
     }
 
     /// Queues a sync of the connection unless one is already queued or running.
@@ -210,7 +294,19 @@ impl SyncBankingConnectionJob {
 
     async fn queue(self) -> laravel::Result<bool> {
         let id = self.banking_connection.id;
+        let replaces_access = matches!(
+            self.trigger,
+            BankingSyncTrigger::Reconnect | BankingSyncTrigger::CredentialsUpdated
+        );
+        if !replaces_access {
+            return Ok(dispatch_unique(self, id, UNIQUE_FOR).await?.is_some());
+        }
+        if dispatch_unique(self.clone(), id, UNIQUE_FOR).await?.is_some() {
+            return Ok(true);
+        }
 
+        DroppedSync::remember(id, self.trigger).await?;
+        // The run in its place may have ended just before it could read that. This one takes it on.
         Ok(dispatch_unique(self, id, UNIQUE_FOR).await?.is_some())
     }
 }
@@ -230,6 +326,8 @@ struct SyncRun {
     started: Instant,
     /// What the bank gave, for the round of an online run.
     answer: Answer,
+    /// Whether the run failed its job for good, which ends in the job's `failed`.
+    gave_up: bool,
 }
 
 impl SyncRun {
@@ -248,6 +346,27 @@ impl SyncRun {
         if let Some(user) = &self.user {
             error_tracking::set_user(user);
         }
+    }
+
+    /// Takes on the sync a reconnect or new credentials couldn't queue behind this one, if there is
+    /// one: starting after it, this run is that sync. Not an online one, which may ask the bank nothing.
+    async fn take_on_dropped_sync(&mut self) -> laravel::Result<()> {
+        if self.is_online() {
+            return Ok(());
+        }
+        if let Some(trigger) = DroppedSync::take_on(self.connection.id).await? {
+            self.trigger = trigger;
+            // It may have been asked for since the worker loaded the connection.
+            self.connection.refresh().await?;
+        }
+
+        Ok(())
+    }
+
+    /// Whether the user reconnected, saved credentials (even the same ones, fixed at the provider) or
+    /// disconnected since the run started.
+    async fn is_superseded(&self) -> laravel::Result<bool> {
+        Ok(DroppedSync::is_owed(self.connection.id).await? || self.connection.is_superseded().await?)
     }
 
     async fn owner(&self) -> laravel::Result<Option<User>> {
@@ -309,6 +428,7 @@ impl SyncRun {
                 self.succeeded(synced_at, metadata).await?;
                 self.forget_recurring_charges(is_first_sync).await
             }
+            Err(_) if self.is_superseded().await? => self.log_superseded().await,
             Err(error) if matches!(error.downcast_ref(), Some(BankingError::ExpiredSession(_))) => {
                 self.mark_expired().await
             }
@@ -373,22 +493,31 @@ impl SyncRun {
             return self.log(BankingSyncLogStatus::Success, metadata).await;
         }
 
-        let rate_limited_until = if self.is_online() {
-            self.connection.rate_limited_until
+        let is_online = self.is_online();
+        let backoff = if is_online {
+            None
         } else {
             self.balance_rate_limit_backoff(&metadata)
         };
-        let connection = &mut self.connection;
-        update!(connection {
-            status: BankingConnectionStatus::Active,
-            last_synced_at: Some(synced_at),
-            error_message: None::<String>,
-            rate_limited_until: rate_limited_until,
-            consecutive_sync_failures: 0,
-            // Syncing again is what ends a break: the next one emails anew.
-            action_required_reason: None::<BankingConnectionActionReason>,
-        })
-        .await?;
+        let written = self
+            .connection
+            .unless_superseded(async |current| {
+                update!(current {
+                    status: BankingConnectionStatus::Active,
+                    last_synced_at: Some(synced_at),
+                    error_message: None::<String>,
+                    rate_limited_until: if is_online { current.rate_limited_until } else { backoff },
+                    consecutive_sync_failures: 0,
+                    // Syncing again is what ends a break: the next one emails anew.
+                    action_required_reason: None::<BankingConnectionActionReason>,
+                })
+                .await?;
+                Ok(())
+            })
+            .await?;
+        if written.is_none() {
+            return self.log_superseded().await;
+        }
 
         self.log(BankingSyncLogStatus::Success, metadata).await
     }
@@ -428,8 +557,12 @@ impl SyncRun {
     /// Marks the connection expired and hands it to the user to reconnect: an expected step of a
     /// consent's life, not a failure.
     async fn mark_expired(&mut self) -> laravel::Result<()> {
-        self.require_user_action(BankingConnectionActionReason::ConsentExpired, None)
-            .await?;
+        if !self
+            .require_user_action(BankingConnectionActionReason::ConsentExpired, None)
+            .await?
+        {
+            return self.log_superseded().await;
+        }
         tracing::info!(connection_id = %self.connection.id, "Banking connection expired, skipping sync");
 
         self.log(BankingSyncLogStatus::Skipped, json!({ "reason": "expired" }))
@@ -440,8 +573,17 @@ impl SyncRun {
         &mut self,
         reason: BankingConnectionActionReason,
         failure: Option<SyncFailure>,
-    ) -> laravel::Result<()> {
+    ) -> laravel::Result<bool> {
         require_user_action(&mut self.connection, self.user.as_ref(), reason, failure).await
+    }
+
+    /// Records a run whose connection was reconnected, given new credentials or disconnected while it
+    /// ran: what it found out is about what was replaced, so it changes nothing.
+    async fn log_superseded(&self) -> laravel::Result<()> {
+        tracing::info!(connection_id = %self.connection.id, "Banking connection changed during its sync, leaving it alone");
+
+        self.log(BankingSyncLogStatus::Skipped, json!({ "reason": "superseded" }))
+            .await
     }
 
     /// Whether the user started this run by opening the app.
@@ -485,7 +627,9 @@ impl SyncRun {
         }
 
         if status == Some(429) {
-            self.apply_rate_limit_backoff(&error, &context).await?;
+            if !self.apply_rate_limit_backoff(&error, &context).await? {
+                return self.log_superseded().await;
+            }
             return self.log_failure(&error, context).await;
         }
 
@@ -497,13 +641,18 @@ impl SyncRun {
                 message: friendly_error_message(&error),
                 consecutive_failures: MAX_SCHEDULED_RETRIES + 1,
             };
-            self.require_user_action(BankingConnectionActionReason::AuthFailed, Some(refused))
-                .await?;
+            if !self
+                .require_user_action(BankingConnectionActionReason::AuthFailed, Some(refused))
+                .await?
+            {
+                return self.log_superseded().await;
+            }
             attempt.fail(error);
+            self.gave_up = true;
             return Ok(());
         }
-        if self.attempt >= TRIES {
-            self.record_temporary_error(&error).await?;
+        if self.attempt >= TRIES && !self.record_temporary_error(&error).await? {
+            return self.log_superseded().await;
         }
 
         Err(error)
@@ -512,8 +661,9 @@ impl SyncRun {
     /// Leaves the connection in Error after its last attempt. A provider outage doesn't spend the
     /// scheduled retries, whose end drops the connection from every future sync; any other failure
     /// spends one, and the last one hands the connection to the user. So does a bank that has kept
-    /// rejecting it for over a day, without spending the budget.
-    async fn record_temporary_error(&mut self, error: &laravel::Error) -> laravel::Result<()> {
+    /// rejecting it for over a day, without spending the budget. Returns whether it was written: not
+    /// for a superseded run.
+    async fn record_temporary_error(&mut self, error: &laravel::Error) -> laravel::Result<bool> {
         let failed_before = self.connection.consecutive_sync_failures;
         let ours_to_wait_out = is_not_the_users_to_fix(error);
         let failure = SyncFailure {
@@ -536,15 +686,20 @@ impl SyncRun {
                 .await;
         }
 
-        let connection = &mut self.connection;
-        update!(connection {
-            status: BankingConnectionStatus::Error,
-            error_message: Some(failure.message),
-            consecutive_sync_failures: failure.consecutive_failures,
-        })
-        .await?;
+        let written = self
+            .connection
+            .unless_superseded(async |current| {
+                update!(current {
+                    status: current.failing_status(),
+                    error_message: Some(failure.message),
+                    consecutive_sync_failures: failure.consecutive_failures,
+                })
+                .await?;
+                Ok(())
+            })
+            .await?;
 
-        Ok(())
+        Ok(written.is_some())
     }
 
     /// An Enable Banking connection whose bank has answered `ASPSP_ERROR` for over a day: the
@@ -563,7 +718,7 @@ impl SyncRun {
     }
 
     /// The job's `failed()`: records a death `handle` didn't, and parks a syncable connection in
-    /// Error, unless the run was an online one.
+    /// Error, unless the run was an online one or was superseded.
     async fn record_death(mut self, error: &laravel::Error) -> laravel::Result<()> {
         if !self.already_recorded_this_attempt().await? {
             let metadata = json!({ "reason": "job_died_outside_handle" });
@@ -577,12 +732,23 @@ impl SyncRun {
         {
             return Ok(());
         }
-        let connection = &mut self.connection;
-        update!(connection {
-            status: BankingConnectionStatus::Error,
-            error_message: Some(translate("The sync did not finish. We will try again later.")),
-        })
-        .await?;
+        if self.is_superseded().await? {
+            return self.log_superseded().await;
+        }
+        let written = self
+            .connection
+            .unless_superseded(async |current| {
+                update!(current {
+                    status: BankingConnectionStatus::Error,
+                    error_message: Some(translate("The sync did not finish. We will try again later.")),
+                })
+                .await?;
+                Ok(())
+            })
+            .await?;
+        if written.is_none() {
+            return self.log_superseded().await;
+        }
 
         Ok(())
     }
@@ -605,12 +771,12 @@ impl SyncRun {
 
     /// Backs the connection off until the provider's quota resets. The only failure that records a
     /// message while leaving the status Active, which the connections page reads as waiting for the
-    /// bank.
+    /// bank. Returns whether it was written: not for a superseded run.
     async fn apply_rate_limit_backoff(
         &mut self,
         error: &laravel::Error,
         context: &Map<String, Value>,
-    ) -> laravel::Result<()> {
+    ) -> laravel::Result<bool> {
         let reply = error
             .downcast_ref::<BankingError>()
             .and_then(BankingError::failed_reply);
@@ -619,12 +785,20 @@ impl SyncRun {
         });
         let until = backoff_until(retry_after.as_deref(), &message)?;
         let friendly = friendly_error_message(error);
-        let connection = &mut self.connection;
-        update!(connection {
-            rate_limited_until: Some(until),
-            error_message: Some(friendly),
-        })
-        .await?;
+        let written = self
+            .connection
+            .unless_superseded(async |current| {
+                update!(current {
+                    rate_limited_until: Some(until),
+                    error_message: Some(friendly),
+                })
+                .await?;
+                Ok(())
+            })
+            .await?;
+        if written.is_none() {
+            return Ok(false);
+        }
 
         let logged = serde_json::Value::Object(context.clone());
         tracing::warn!(
@@ -633,7 +807,7 @@ impl SyncRun {
             "Banking connection rate limited, backing off"
         );
 
-        Ok(())
+        Ok(true)
     }
 
     /// The backoff a successful run still carries because the provider rate limited a balance call

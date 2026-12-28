@@ -354,6 +354,36 @@ async fn an_incremental_sync_only_fetches_entries_after_the_cursor_and_adds_them
 }
 
 #[laravel::test]
+async fn a_sync_begun_with_replaced_credentials_does_not_bring_their_ledger_cursor_back(
+    _app: Application,
+) -> laravel::Result<()> {
+    let (connection, account) = kraken_account().await?;
+    synced_before(&connection, &account, 100_000).await?;
+    let _kraken = fake_kraken(json!([]), &[], json!({}), json!({}));
+    let mut held_by_the_sync = fresh(&connection).await?;
+    // As saving new credentials leaves it.
+    fresh(&connection)
+        .await?
+        .update()
+        .api_token(Some("another-key"))
+        .ledger_synced_until(None::<Timestamp>)
+        .await?;
+
+    kraken::sync_account(
+        &mut held_by_the_sync,
+        &account,
+        &KrakenClient::new("test-key".to_owned(), "c2VjcmV0".to_owned()),
+        &mut CurrencyApi::default(),
+        false,
+    )
+    .await?;
+
+    assert_eq!(fresh(&connection).await?.ledger_synced_until, None);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn an_incremental_sync_with_no_new_entries_carries_the_last_invested_amount_forward(
     _app: Application,
 ) -> laravel::Result<()> {
