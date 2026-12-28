@@ -2,7 +2,7 @@
 //! property also gets the next twelve months projected.
 //!
 //! Points are JSON maps rather than a struct: their keys come in a different order for a recorded
-//! month and a projected one.
+//! month and a projected one, and the chart reads them in that order.
 
 use laravel::time::civil::{Date, date};
 use laravel::time::{Timestamp, ToSpan};

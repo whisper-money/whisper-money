@@ -237,8 +237,9 @@ async fn insert(user: &User, found: &Found, now: Timestamp) -> laravel::Result<(
     let month = month_from_key(&finding.month);
     let (lowest_balance, lowest_on, causes) = finding.details();
     let created = create!(ForecastAlert {
-        // Ids in creation order: the bell, the email and the dashboard sort alerts by month alone,
-        // which leaves a month's in the order of their ids.
+        // Ids in creation order: no query sorts by id, but it is the order MySQL tends to leave tied
+        // alerts in. The bell and the email sort by month alone, the dashboard by month and then
+        // `first_seen_at`.
         id: ordered_uuid7(),
         user_id: user.id,
         space_id: Some(found.space_id),

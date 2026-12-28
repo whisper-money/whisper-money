@@ -1,5 +1,5 @@
 //! Where the money went, by category: a period's spending ranked and compared, the [`CategoryTree`] it is
-//! rolled up, and the dashboard API's monthly spending.
+//! rolled up with, and the dashboard API's monthly spending.
 //!
 //! [`for_period`] ranks the public API's spending by category.
 
