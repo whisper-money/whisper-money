@@ -2,12 +2,14 @@
 //! `DashboardFiguresTest.php`) can't check against this app.
 
 use app::enums::CategoryType;
-use app::models::{Account, Category, PersonalAccessToken, Transaction, User};
+use app::models::{Account, Category, ExchangeRate, Label, PersonalAccessToken, Transaction, User};
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::testing::prelude::*;
 use laravel::time::civil::date;
-use serde_json::json;
+use serde_json::{Value, json};
+
+use crate::mcp::{call_with, text};
 
 async fn reader(user: &User) -> laravel::Result<String> {
     let (_, plain) = PersonalAccessToken::issue(user, "api", vec!["api:read".to_owned()], None).await?;
@@ -102,6 +104,67 @@ async fn each_endpoint_caps_the_months_a_range_touches(app: Application) -> lara
             json!("The to field must be a date after or equal to from."),
         )
         .assert_json_missing_path("errors.from");
+
+    Ok(())
+}
+
+/// EUR 10.00 and USD 20.00 at 1 EUR = 1.10 USD are EUR 28.18, in the API and the MCP tool alike. The
+/// period before converts too, at its own day's rate, and a movement counts under both its labels.
+#[laravel::test]
+async fn spending_by_label_converts_to_the_users_currency(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { currency_code: "EUR" }).await?;
+    let trip = create!(Label::factory() { user_id: user.id, name: "Trip" }).await?;
+    let work = create!(Label::factory() { user_id: user.id, name: "Work" }).await?;
+    for (day, usd) in [(date(2026, 9, 10), 1.25), (date(2026, 10, 10), 1.10)] {
+        create!(ExchangeRate::factory() { base_currency: "eur", date: day, rates: json!({ "usd": usd }) }).await?;
+    }
+    for (currency, amount, day, labels) in [
+        ("EUR", -1_000, date(2026, 10, 10), vec![trip.id]),
+        ("USD", -2_000, date(2026, 10, 10), vec![trip.id, work.id]),
+        ("USD", -500, date(2026, 9, 10), vec![trip.id]),
+    ] {
+        let account = create!(Account::factory() { user_id: user.id, currency_code: currency }).await?;
+        create!(Transaction::factory() {
+            user_id: user.id,
+            account_id: account.id,
+            category_id: None,
+            currency_code: currency,
+            amount: amount,
+            transaction_date: day,
+        })
+        .await?
+        .attach_labels(labels)
+        .await?;
+    }
+    let bearer = reader(&user).await?;
+
+    let response = app
+        .get("/api/v1/analytics/spending-by-label?from=2026-10-01&to=2026-10-31")
+        .header("authorization", &bearer)
+        .await;
+    response.assert_ok();
+    let api: Value = serde_json::from_str(&response.text())?;
+    let arguments = json!({ "from": "2026-10-01", "to": "2026-10-31" });
+    let params = json!({ "name": "spending_by_label", "arguments": arguments });
+    let mcp: Value = serde_json::from_str(text(&call_with(&app, &user, &["mcp:read"], params).await?))?;
+
+    for answer in [&api["data"], &mcp] {
+        assert_eq!(answer["currency"], "EUR");
+        assert_eq!(answer["total"], 4_636);
+        let spent: Vec<_> = answer["labels"]
+            .as_array()
+            .expect("labels")
+            .iter()
+            .map(|label| (&label["name"], &label["amount"], &label["previous_amount"]))
+            .collect();
+        assert_eq!(
+            spent,
+            [
+                (&json!("Trip"), &json!(2_818), &json!(400)),
+                (&json!("Work"), &json!(1_818), &json!(0)),
+            ]
+        );
+    }
 
     Ok(())
 }

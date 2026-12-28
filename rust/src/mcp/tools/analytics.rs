@@ -119,7 +119,7 @@ async fn spending_by_label(call: ToolCall) -> laravel::Result<Value> {
 
     let previous = period.previous();
     let currency = &call.user.currency_code;
-    let spent = label_spending::compared_for_period(call.user.id, period, None).await?;
+    let spent = label_spending::compared_for_period(&call.user, period, None).await?;
     let amount = |value: &Value| value.as_i64().unwrap_or_default();
     let total = spent.first().map_or(0, |label| amount(&label["total_amount"]));
     let labels: Vec<Value> = spent

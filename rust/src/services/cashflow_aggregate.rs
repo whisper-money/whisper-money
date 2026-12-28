@@ -8,7 +8,7 @@
 //!
 use std::collections::HashMap;
 
-use laravel::db::{self, AssertSqlSafe, Condition, FromRow, col};
+use laravel::db::{self, AssertSqlSafe, Builder, Condition, FromRow, Raw, Row, col};
 use laravel::numeric::Decimal;
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
@@ -80,13 +80,40 @@ pub struct Compared {
     pub previous: Vec<CashflowAggregate>,
 }
 
+/// What the transactions sharing a `key` in one account add up to, in the user's currency at the
+/// owner's share. One key can come in several sums.
+pub struct ConvertedSum<K> {
+    pub key: K,
+    /// `None` when the account was deleted.
+    pub account_type: Option<AccountType>,
+    pub amount: i64,
+}
+
 #[derive(FromRow)]
-struct Group {
+struct CashflowKey {
     bucket: Option<String>,
-    account_id: Uuid,
     category_id: Option<Uuid>,
-    currency_code: Option<String>,
     amount_sign: i64,
+}
+
+struct Group<K> {
+    key: K,
+    rows: GroupedRows,
+}
+
+impl<K: FromRow> FromRow for Group<K> {
+    fn from_row(row: &Row) -> laravel::Result<Self> {
+        Ok(Self {
+            key: K::from_row(row)?,
+            rows: GroupedRows::from_row(row)?,
+        })
+    }
+}
+
+#[derive(FromRow)]
+struct GroupedRows {
+    account_id: Uuid,
+    currency_code: Option<String>,
     row_date: Option<Date>,
     row_amount: Option<i64>,
     row_share: Option<Decimal>,
@@ -199,54 +226,102 @@ async fn groups(
     currency: &str,
     bucket: Bucket,
 ) -> laravel::Result<Vec<(Option<String>, CashflowAggregate)>> {
-    let groups = grouped_rows(window, currency, bucket).await?;
-    let accounts = live_accounts(&groups).await?;
-    let categories = live_categories(&groups).await?;
+    let sums = converted_sums::<CashflowKey>(grouped_rows(window, bucket), currency).await?;
+    let categories = live_categories(&sums).await?;
 
-    let source = |group: &Group| {
-        source_currency(
-            group.currency_code.as_deref(),
-            accounts.get(&group.account_id),
-            currency,
-        )
-        .to_owned()
+    Ok(sums
+        .into_iter()
+        .map(|sum| {
+            let category = sum.key.category_id.and_then(|id| categories.get(&id).copied());
+            let aggregate = CashflowAggregate {
+                category_id: sum.key.category_id,
+                category_type: category.map(|(kind, _)| kind),
+                category_direction: category.map(|(_, direction)| direction),
+                account_type: sum.account_type,
+                sign: sum.key.amount_sign,
+                amount: sum.amount,
+            };
+
+            (sum.key.bucket, aggregate)
+        })
+        .collect())
+}
+
+/// Adds up the transactions of `query`, which joins their `accounts` and selects and groups by the
+/// columns of `K`, in the query's order.
+///
+/// # Errors
+///
+/// Fails when the rows, their accounts or the rates can't be read.
+pub async fn converted_sums<K: FromRow>(query: Builder, currency: &str) -> laravel::Result<Vec<ConvertedSum<K>>> {
+    let groups: Vec<Group<K>> = query
+        .add_select((
+            "transactions.account_id",
+            "transactions.currency_code",
+            unless_exact("transactions.transaction_date", currency).alias("row_date"),
+            unless_exact("transactions.amount", currency).alias("row_amount"),
+            unless_exact("transactions.ownership_percentage", currency).alias("row_share"),
+            db::raw!("cast(sum(transactions.amount) as signed)").alias("amount_sum"),
+            db::raw!("count(*)").alias("row_count"),
+        ))
+        .group_by([
+            "transactions.account_id",
+            "transactions.currency_code",
+            "row_date",
+            "row_amount",
+            "row_share",
+        ])
+        .get()
+        .await?;
+    let accounts = live_accounts(&groups).await?;
+
+    let source = |rows: &GroupedRows| {
+        source_currency(rows.currency_code.as_deref(), accounts.get(&rows.account_id), currency).to_owned()
     };
     let foreign_dates: Vec<Date> = groups
         .iter()
-        .filter(|group| group.row_amount.is_some() && !source(group).eq_ignore_ascii_case(currency))
-        .filter_map(|group| group.row_date)
+        .map(|group| &group.rows)
+        .filter(|rows| rows.row_amount.is_some() && !source(rows).eq_ignore_ascii_case(currency))
+        .filter_map(|rows| rows.row_date)
         .collect();
     let mut rates = ExchangeRates::default();
     if !foreign_dates.is_empty() {
         rates.preload(currency, &foreign_dates).await?;
     }
 
-    let mut aggregates = Vec::with_capacity(groups.len());
-    for group in groups {
-        let account = accounts.get(&group.account_id);
-        let amount = match (group.row_amount, group.row_date) {
+    let mut sums = Vec::with_capacity(groups.len());
+    for Group { key, rows } in groups {
+        let account = accounts.get(&rows.account_id);
+        let amount = match (rows.row_amount, rows.row_date) {
             (Some(row_amount), Some(row_date)) => {
-                let converted = rates.convert(&source(&group), currency, row_amount, row_date).await?;
+                let converted = rates.convert(&source(&rows), currency, row_amount, row_date).await?;
                 let account_share = account.map(|account| account.ownership_percentage);
-                OwnershipShare::effective(group.row_share.as_ref(), account_share).of(converted) * group.row_count
+                OwnershipShare::effective(rows.row_share.as_ref(), account_share).of(converted) * rows.row_count
             }
-            _ => group.amount_sum,
+            _ => rows.amount_sum,
         };
-        let category = group.category_id.and_then(|id| categories.get(&id).copied());
-        aggregates.push((
-            group.bucket,
-            CashflowAggregate {
-                category_id: group.category_id,
-                category_type: category.map(|(kind, _)| kind),
-                category_direction: category.map(|(_, direction)| direction),
-                account_type: account.map(|account| account.r#type),
-                sign: group.amount_sign,
-                amount,
-            },
-        ));
+        sums.push(ConvertedSum {
+            key,
+            account_type: account.map(|account| account.r#type),
+            amount,
+        });
     }
 
-    Ok(aggregates)
+    Ok(sums)
+}
+
+/// `column` for a row that can't be added up in SQL, null for an exact one. A row is exact as a sum
+/// only when it is in the user's currency and the user owns all of it (its own share, else its
+/// account's); compared as binary so `MySQL`'s collation can't call two codes equal that PHP's
+/// `!==` tells apart.
+fn unless_exact(column: &'static str, currency: &str) -> Raw {
+    let column = col(column);
+
+    db::raw!(
+        "case when coalesce(transactions.ownership_percentage, accounts.ownership_percentage, 100) < 100 \
+         or cast(lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), '')) as binary) \
+         <> cast(lower({currency}) as binary) then {column} end"
+    )
 }
 
 /// A period's cashflow summary alongside the one before it, in the user's currency
@@ -328,7 +403,7 @@ fn savings_rate(income: i64, expense: i64) -> Value {
     php_json_float(rate.min(MAX_SAVINGS_RATE))
 }
 
-async fn grouped_rows(window: Condition, currency: &str, bucket: Bucket) -> laravel::Result<Vec<Group>> {
+fn grouped_rows(window: Condition, bucket: Bucket) -> Builder {
     let bucket = match bucket {
         Bucket::Unsplit => db::raw!("null"),
         Bucket::Month => db::raw!("date_format(transactions.transaction_date, '%Y-%m')"),
@@ -353,59 +428,22 @@ async fn grouped_rows(window: Condition, currency: &str, bucket: Bucket) -> lara
             db::raw!(AssertSqlSafe(format!("case {cases}end")))
         }
     };
-    // A row is exact as a sum only when it is in the user's currency and the user owns all of it
-    // (its own share, else its account's); compared as binary so MySQL's collation can't call two
-    // codes equal that PHP's `!==` tells apart. The three conditions must stay the same: a raw
-    // fragment with bindings can't be shared.
-    let row_date = db::raw!(
-        "case when coalesce(transactions.ownership_percentage, accounts.ownership_percentage, 100) < 100 \
-         or cast(lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), '')) as binary) \
-         <> cast(lower({currency}) as binary) then transactions.transaction_date end"
-    );
-    let row_amount = db::raw!(
-        "case when coalesce(transactions.ownership_percentage, accounts.ownership_percentage, 100) < 100 \
-         or cast(lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), '')) as binary) \
-         <> cast(lower({currency}) as binary) then transactions.amount end"
-    );
-    let row_share = db::raw!(
-        "case when coalesce(transactions.ownership_percentage, accounts.ownership_percentage, 100) < 100 \
-         or cast(lower(coalesce(nullif(transactions.currency_code, ''), nullif(accounts.currency_code, ''), '')) as binary) \
-         <> cast(lower({currency}) as binary) then transactions.ownership_percentage end"
-    );
 
     db::table("transactions")
         .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
         .filter(window & Transaction::not_deleted() & Transaction::without_archived_account_activity())
         .select((
             bucket.alias("bucket"),
-            "transactions.account_id",
             "transactions.category_id",
-            "transactions.currency_code",
             db::raw!("case when transactions.category_id is null then sign(transactions.amount) else 0 end")
                 .alias("amount_sign"),
-            row_date.alias("row_date"),
-            row_amount.alias("row_amount"),
-            row_share.alias("row_share"),
-            db::raw!("cast(sum(transactions.amount) as signed)").alias("amount_sum"),
-            db::raw!("count(*)").alias("row_count"),
         ))
-        .group_by([
-            "bucket",
-            "transactions.account_id",
-            "transactions.category_id",
-            "transactions.currency_code",
-            "amount_sign",
-            "row_date",
-            "row_amount",
-            "row_share",
-        ])
+        .group_by(["bucket", "transactions.category_id", "amount_sign"])
         .order_by(db::raw!("min(concat(transactions.transaction_date, transactions.id))"))
-        .get::<Group>()
-        .await
 }
 
-async fn live_accounts(groups: &[Group]) -> laravel::Result<HashMap<Uuid, Account>> {
-    let mut ids: Vec<Uuid> = groups.iter().map(|group| group.account_id).collect();
+async fn live_accounts<K>(groups: &[Group<K>]) -> laravel::Result<HashMap<Uuid, Account>> {
+    let mut ids: Vec<Uuid> = groups.iter().map(|group| group.rows.account_id).collect();
     ids.sort_unstable();
     ids.dedup();
 
@@ -419,9 +457,9 @@ async fn live_accounts(groups: &[Group]) -> laravel::Result<HashMap<Uuid, Accoun
 }
 
 async fn live_categories(
-    groups: &[Group],
+    sums: &[ConvertedSum<CashflowKey>],
 ) -> laravel::Result<HashMap<Uuid, (CategoryType, CategoryCashflowDirection)>> {
-    let mut ids: Vec<Uuid> = groups.iter().filter_map(|group| group.category_id).collect();
+    let mut ids: Vec<Uuid> = sums.iter().filter_map(|sum| sum.key.category_id).collect();
     ids.sort_unstable();
     ids.dedup();
 

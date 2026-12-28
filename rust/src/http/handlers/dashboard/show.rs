@@ -71,7 +71,7 @@ pub async fn show(
             topLabels => {
                 let user = owner();
                 deferred(async move || {
-                    label_spending::top_for_period(user.id, dashboards::last_thirty_days(&user)).await
+                    label_spending::top_for_period(&user, dashboards::last_thirty_days(&user)).await
                 })
             },
             cashflowSummary => {

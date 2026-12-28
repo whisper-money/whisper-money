@@ -4,7 +4,7 @@
 //! `Dashboards/DashboardSetupChecklistTest.php` and `Dashboards/FirstDashboardStateTest.php`.
 
 use app::enums::{AccountType, CategoryType, LabelSource};
-use app::models::{Account, AccountBalance, Budget, BudgetPeriod, Category, Label, Transaction, User};
+use app::models::{Account, AccountBalance, Budget, BudgetPeriod, Category, ExchangeRate, Label, Transaction, User};
 use app::services::cashflow_aggregate;
 use app::services::period::Period;
 use laravel::model::create;
@@ -197,6 +197,48 @@ async fn top_labels_add_up_the_expenses_carrying_each_label(app: Application) ->
             "total_amount": 1000,
         }])
     );
+
+    Ok(())
+}
+
+/// Each row converts at its day's rate before the owner's share of it is taken, in both periods:
+/// USD 10.02 at 4 is EUR 2.51 and half of it 1.26, where half of it first would give 1.25.
+#[laravel::test]
+async fn top_labels_convert_a_partly_owned_foreign_account(app: Application) -> laravel::Result<()> {
+    let user = onboarded_user().await?;
+    let euros = checking(&user).await?;
+    let dollars =
+        create!(Account::factory() { user_id: user.id, currency_code: "USD", ownership_percentage: 50 }).await?;
+    let trip = create!(Label::factory() { user_id: user.id, name: "Trip" }).await?;
+    let today = user.local_today();
+    let earlier = today.saturating_sub(laravel::time::ToSpan::days(45));
+    for (day, usd) in [(today, 4.0), (earlier, 2.0)] {
+        create!(ExchangeRate::factory() { base_currency: "eur", date: day, rates: json!({ "usd": usd }) }).await?;
+    }
+    movement(&user, &euros, None, -1_000, today)
+        .await?
+        .attach_labels([trip.id])
+        .await?;
+    let groceries = expense_category(&user, "Groceries").await?;
+    // Two identical rows make one group, counted twice, and the refund nets against both accounts.
+    for (amount, day) in [(-1_002, today), (-1_002, today), (400, today), (-800, earlier)] {
+        create!(Transaction::factory() {
+            user_id: user.id,
+            account_id: dollars.id,
+            category_id: Some(groceries.id),
+            currency_code: "USD",
+            amount,
+            transaction_date: day,
+        })
+        .await?
+        .attach_labels([trip.id])
+        .await?;
+    }
+
+    let labels = deferred_prop(&app, &user, "topLabels").await;
+
+    assert_eq!(labels[0]["amount"], json!(1_202));
+    assert_eq!(labels[0]["previous_amount"], json!(200));
 
     Ok(())
 }
