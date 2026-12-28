@@ -3,8 +3,8 @@ import createServer from '@inertiajs/react/server';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import ReactDOMServer from 'react-dom/server';
 import { PrivacyModeProvider } from './contexts/privacy-mode-context';
-import { SyncProvider } from './contexts/sync-context';
 import { seedPageState } from './lib/page-state';
+import { PostHogIdentityProvider } from './providers/posthog-identity-provider';
 import type { SharedData } from './types';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
@@ -27,7 +27,6 @@ createServer((page) =>
             const initialPageProps = props.initialPage?.props as
                 Partial<SharedData> | undefined;
             const initialUser = initialPageProps?.auth?.user ?? null;
-            const initialIsAuthenticated = Boolean(initialUser);
             // Without this the server-rendered pass falls back to the CLDR
             // scale and to the untranslated keys, both of which disagree with
             // the client and would swap the text on hydration.
@@ -35,12 +34,9 @@ createServer((page) =>
 
             return (
                 <PrivacyModeProvider>
-                    <SyncProvider
-                        initialIsAuthenticated={initialIsAuthenticated}
-                        initialUser={initialUser}
-                    >
+                    <PostHogIdentityProvider initialUser={initialUser}>
                         <App {...props} />
-                    </SyncProvider>
+                    </PostHogIdentityProvider>
                 </PrivacyModeProvider>
             );
         },

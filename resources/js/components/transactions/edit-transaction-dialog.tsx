@@ -43,7 +43,6 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { useSyncContext } from '@/contexts/sync-context';
 import { useFormatAmount } from '@/hooks/use-format-amount';
 import { useLocale } from '@/hooks/use-locale';
 import { ownsBalanceUpdates } from '@/hooks/use-owns-balance-updates';
@@ -304,7 +303,6 @@ export function EditTransactionDialog({
     const { auth, currencies } = usePage<SharedData>().props;
     const userCurrencyCode = auth.user.currency_code;
 
-    const { sync } = useSyncContext();
     const [transactionDate, setTransactionDate] = useState('');
     const [description, setDescription] = useState('');
     const [unsignedAmount, setUnsignedAmount] = useState<number>(0);
@@ -633,7 +631,6 @@ export function EditTransactionDialog({
                     await transactionSyncService.delete(created.id, {
                         updateBalance: balanceWasUpdated,
                     });
-                    sync();
                     refreshPageAfterWrite();
                 },
             },
@@ -821,9 +818,6 @@ export function EditTransactionDialog({
                 } else {
                     onOpenChange(false);
                 }
-
-                // Sync to update IndexedDB
-                sync();
             } else {
                 if (!transaction) {
                     return;
@@ -974,9 +968,6 @@ export function EditTransactionDialog({
                     );
                 }
                 onOpenChange(false);
-
-                // Sync to update IndexedDB
-                sync();
             }
         } catch (error) {
             console.error('Failed to save transaction:', error);
