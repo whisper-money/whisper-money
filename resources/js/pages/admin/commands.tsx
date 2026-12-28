@@ -80,7 +80,7 @@ function AvailableCommands({
 }
 
 /**
- * The curated Artisan commands: run one and read its output here, since
+ * The curated commands: run one and read its output here, since
  * `admin/run` redirects back with it.
  */
 export default function AdminCommands({ commands, result }: Props) {
@@ -102,7 +102,7 @@ export default function AdminCommands({ commands, result }: Props) {
             <AdminLayout
                 title={__('Commands')}
                 description={__(
-                    'Artisan commands that finish in seconds, run from here.',
+                    'Commands that finish in seconds, run from here.',
                 )}
             >
                 <CommandRunner

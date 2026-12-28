@@ -2,7 +2,7 @@
 
 A category says what a transaction was for. Each transaction has at most one. Categories form a tree up to 3 levels deep through `parent_id`, and a whole tree shares its root's type and cashflow direction. A budget that tracks a parent category also tracks its children.
 
-<!-- Generated from the OpenAPI spec by `php artisan api:docs`. Do not edit by hand. -->
+<!-- Generated from the OpenAPI spec by `cargo run -- api:docs` in `rust/`. Do not edit by hand. -->
 
 The example requests read your personal token from `$WHISPER_MONEY_TOKEN`: run `export WHISPER_MONEY_TOKEN=wm_api_your_token_here` before pasting them.
 

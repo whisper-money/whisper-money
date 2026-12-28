@@ -4,8 +4,11 @@
  * Rules outlive the code they describe: when the PHP app was removed, four of
  * them kept sending agents to its classes. A path in backticks must be a file
  * of the repository, and a rule's `paths` must match one, or it never loads.
+ *
+ * The commands it names must exist too, in every tracked file: there is no PHP.
  */
 
+import { spawnSync } from 'child_process';
 import { existsSync, globSync, readFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { describe, expect, it } from 'vitest';
@@ -78,5 +81,21 @@ describe('agent docs', () => {
                 .flatMap(alternatives)
                 .filter((glob) => globSync(glob, { cwd: root }).length === 0),
         ).toEqual([]);
+    });
+});
+
+describe('commands the repository names', () => {
+    it('no tracked file tells anyone to run artisan through PHP', () => {
+        const { status, stdout, stderr } = spawnSync(
+            'git',
+            ['grep', '-IlE', 'php +artisan', '--', '.', ':!CHANGELOG.md'],
+            { cwd: root, encoding: 'utf8' },
+        );
+
+        // `git grep` exits with 1 when nothing matches.
+        expect(
+            { status, stdout, stderr },
+            'use `whisper-money <command>` in production, `cargo run -- <command>` in the repository',
+        ).toEqual({ status: 1, stdout: '', stderr: '' });
     });
 });

@@ -83,7 +83,7 @@ pub async fn ensure_launch_coupons(
     let (Some(monthly_price), Some(yearly_price)) = (monthly_price, yearly_price) else {
         php_output::error(
             console,
-            "Unable to resolve monthly/yearly Stripe price IDs. Run `php artisan stripe:sync-prices` first.",
+            "Unable to resolve monthly/yearly Stripe price IDs. Run `whisper-money stripe:sync-prices` first.",
         );
         return Ok(1);
     };

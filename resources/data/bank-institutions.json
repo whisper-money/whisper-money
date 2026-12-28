@@ -1,5 +1,5 @@
 {
-    "generated_by": "php artisan banks:sync-institutions",
+    "generated_by": "cargo run -- banks:sync-institutions",
     "generated_at": "2026-08-19",
     "source": "EnableBanking GET /aspsps?country=XX&psu_type=personal",
     "countries": {
