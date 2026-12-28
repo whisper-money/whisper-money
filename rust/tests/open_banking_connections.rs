@@ -3,6 +3,7 @@
 //! reaches Enable Banking.
 
 use crate::support;
+use crate::support::logs::Logs;
 use app::actions::open_banking::create_accounts_from_pending;
 use app::enums::{AccountType, BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use app::http::handlers::open_banking::connections::next_scheduled_sync_at;
@@ -15,6 +16,7 @@ use laravel::queue;
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::{Value, json};
+use tracing::Level;
 
 fn app_with_enable_banking() -> Application {
     support::with_enable_banking(app::testing::configure()).create()
@@ -315,6 +317,69 @@ async fn disconnecting_keeps_a_session_another_connection_still_uses(app: Applic
     disconnect(&sibling).await;
     assert_eq!(provider.sent().len(), 1);
     assert!(provider.sent()[0].url().ends_with("/sessions/shared-session"));
+
+    Ok(())
+}
+
+/// The connection's failure was logged as `message`, and no line has its session id, a credential.
+fn assert_logged_without_session(logs: &Logs, connection: &BankingConnection, message: &str) {
+    let session_id = connection.session_id.as_deref().expect("a session");
+    let logged = [logs.at(Level::INFO), logs.at(Level::WARN), logs.at(Level::ERROR)].concat();
+    assert!(
+        logged.iter().any(|line| line.field("message") == Some(message)
+            && line.field("connection_id") == Some(connection.id.to_string().as_str())),
+        "{logged:?}"
+    );
+    assert!(
+        logged
+            .iter()
+            .all(|line| line.fields.values().all(|value| !value.contains(session_id))),
+        "{logged:?}"
+    );
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn a_session_that_fails_to_be_revoked_stays_out_of_the_logs(app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().create().await?;
+    for failure in [http::failed_connection(), 500.into()] {
+        let _provider = http::fake().with("api.enablebanking.com/sessions/*", failure);
+        let connection = connection_of(&user, BankingConnection::factory()).await?;
+        let logs = Logs::capture();
+
+        app.delete(format!("/settings/connections/{}", connection.id))
+            .acting_as(&user)
+            .json(json!({ "delete_accounts": false }))
+            .await
+            .assert_redirect_to("http://localhost/settings/connections");
+
+        assert_logged_without_session(&logs, &connection, "Failed to revoke EnableBanking session");
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn a_session_that_fails_to_be_read_stays_out_of_the_logs(app: Application) -> laravel::Result<()> {
+    let _provider = http::fake().with("api.enablebanking.com/sessions/*", http::failed_connection());
+    let user = User::factory().onboarded().create().await?;
+    let connection = connection_of(&user, BankingConnection::factory()).await?;
+    let logs = Logs::capture();
+
+    app.get(format!(
+        "/open-banking/connections/{}/accounts?refresh=1",
+        connection.id
+    ))
+    .acting_as(&user)
+    .await
+    .assert_ok();
+    assert_logged_without_session(&logs, &connection, "Failed to refresh EnableBanking session accounts");
+
+    assert!(refused(&app, &user, &connection, "new-uid").await?.is_some());
+    assert_logged_without_session(
+        &logs,
+        &connection,
+        "Failed to read EnableBanking session accounts while mapping",
+    );
 
     Ok(())
 }

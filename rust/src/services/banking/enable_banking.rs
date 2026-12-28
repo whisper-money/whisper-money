@@ -263,7 +263,9 @@ impl EnableBankingProvider {
         let request = self
             .client()?
             .get("/sessions/{session}")
-            .url_parameters([("session", session_id)]);
+            .url_parameters([("session", session_id)])
+            // The id is a credential, and a failed request's error, which callers log, names the URL.
+            .redact_url();
 
         Ok(self.send(request).await?.json()?)
     }
@@ -291,7 +293,8 @@ impl EnableBankingProvider {
         let request = self
             .client()?
             .delete("/sessions/{session}")
-            .url_parameters([("session", session_id)]);
+            .url_parameters([("session", session_id)])
+            .redact_url();
         self.send(request).await?;
 
         Ok(())
