@@ -37,7 +37,7 @@ const fixtures = JSON.parse(
     ),
 ) as ParityFixture[];
 
-describe('forecast engine PHP/TS parity', () => {
+describe('forecast engine Rust/TS parity', () => {
     it.each(fixtures)('$name', ({ input, expected }) => {
         const occurrences = expandOccurrences(
             input.items,

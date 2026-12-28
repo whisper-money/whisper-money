@@ -51,7 +51,7 @@ function makeRule(rulesJson: Record<string, unknown>): AutomationRule {
     };
 }
 
-describe('rule engine PHP/TS parity', () => {
+describe('rule engine Rust/TS parity', () => {
     it.each(fixtures)('$name', (fixture) => {
         const transactionData: NewTransactionData = {
             description: fixture.transaction.description,
