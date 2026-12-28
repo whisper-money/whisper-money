@@ -2,36 +2,28 @@ use crate::config::env_values::EnvValues;
 
 use crate::parity;
 
-/// `config/ai_import_mapping.php`: when the AI may suggest a file's column mapping (also only with
-/// a TypeSafe AI key, [`crate::config::ai::TypeSafe::enabled`]), how sure it must be, how long the
-/// user waits for it, and how its answers and failures are kept.
+/// When the AI may suggest a file's column mapping (also only with a TypeSafe AI key,
+/// [`crate::config::ai::TypeSafe::enabled`]), how sure it must be, how long the user waits for it,
+/// and how its answers and failures are kept.
 #[derive(Clone, Debug)]
 pub struct AiImportMapping {
     /// `ai_import_mapping.enabled`: the master switch.
-    // @parity config:ai_import_mapping.enabled
     pub enabled: bool,
     /// `ai_import_mapping.free_users_enabled`: off, only Pro users get suggestions.
-    // @parity config:ai_import_mapping.free_users_enabled
     pub free_users_enabled: bool,
     /// `ai_import_mapping.min_confidence`: a field answered less surely comes back unmapped.
-    // @parity config:ai_import_mapping.min_confidence
     pub min_confidence: f64,
     /// `ai_import_mapping.attempts`: the tries a suggestion gets, the first included.
-    // @parity config:ai_import_mapping.attempts
     pub attempts: i64,
     /// `ai_import_mapping.timeout_seconds`: how long each try waits for Jev.
-    // @parity config:ai_import_mapping.timeout_seconds
     pub timeout_seconds: i64,
     /// `ai_import_mapping.report_every_minutes`: the window one kind of failure is reported once in.
-    // @parity config:ai_import_mapping.report_every_minutes
     pub report_every_minutes: i64,
     /// `ai_import_mapping.cache_ttl_days`: how long a suggestion is kept for the same layout.
-    // @parity config:ai_import_mapping.cache_ttl_days
     pub cache_ttl_days: i64,
 }
 
 impl AiImportMapping {
-    /// `config/ai_import_mapping.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -45,7 +37,7 @@ impl AiImportMapping {
         }
     }
 
-    /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
+    /// The section as the request sees it: with a test's overrides, when the test hooks are on.
     ///
     /// # Errors
     ///

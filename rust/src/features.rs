@@ -1,10 +1,9 @@
-//! The Pennant features of `app/Features`, stored in the PHP app's `features` table the way
-//! Pennant's database driver stores them, so either backend reads what the other wrote.
+//! The app's feature flags, in the `features` table as Laravel Pennant stored them in the PHP app,
+//! whose rows are still read.
 //!
-//! Pennant names a class-based feature by its class and a user scope by the model's class and
-//! key (`App\Models\User|<uuid>`); the guest (null) scope is `__laravel_null` in both. Values are
-//! JSON (`true`, `false`, `"trial_yearly"`), and the first check of a scope stores what the
-//! feature resolved, as Pennant does.
+//! A feature is named by its PHP class and a user scope by the PHP model's class and the user's key
+//! (`App\Models\User|<uuid>`); the guest (null) scope is `__laravel_null`. Values are JSON (`true`,
+//! `false`, `"trial_yearly"`), and the first check of a scope stores what the feature resolved.
 
 use std::collections::HashMap;
 
@@ -17,13 +16,12 @@ use crate::models::User;
 /// The prefix the framework files a user's values under (`User|<id>`).
 const FRAMEWORK_USER_SCOPE: &str = "User|";
 
-/// The prefix Pennant files a user's values under: the model's class, as no morph map is set.
-/// Users are the only scope the app's features take, so no other kind is translated.
+/// The prefix a user's values are filed under: the PHP model's class. Users are the only scope the
+/// app's features take, so no other kind is translated.
 const PENNANT_USER_SCOPE: &str = "App\\Models\\User|";
 
 /// Gates the cash-flow forecast and what ships with it. Off until activated per user; guests read
 /// it as off without a lookup.
-// @parity feature:App\Features\Forecast
 #[flag(name = "App\\Features\\Forecast")]
 pub fn forecast(_user: &User) -> bool {
     false
@@ -31,13 +29,12 @@ pub fn forecast(_user: &User) -> bool {
 
 /// Gates the dashboard notice that teaches how to connect an AI assistant to the AI Connector (the
 /// MCP server). Off for everyone until activated per user.
-// @parity feature:App\Features\AiConnectorNotice
 #[flag(name = "App\\Features\\AiConnectorNotice")]
 pub fn ai_connector_notice(_user: &User) -> bool {
     false
 }
 
-/// The arms of the onboarding gate's copy experiment (`OnboardingGateCopy::ARMS`).
+/// The arms of the onboarding gate's copy experiment.
 pub const GATE_COPY_ARMS: [&str; 2] = ["trial_yearly", "trial_monthly"];
 
 /// Keeps this experiment's split independent of any other one hashed off the same user ids.
@@ -58,7 +55,6 @@ pub enum GateCopy {
 /// A/B test on the copy of the onboarding bank and broker gate. The guest scope is the
 /// experiment's global switch: running until `feature:disable … all` stores `false` against it.
 /// A user is drawn into an arm by a salted hash of their id.
-// @parity feature:App\Features\OnboardingGateCopy
 #[flag(name = "App\\Features\\OnboardingGateCopy")]
 pub async fn onboarding_gate_copy(user: Option<&User>) -> laravel::Result<Option<GateCopy>> {
     let Some(user) = user else {
@@ -71,8 +67,7 @@ pub async fn onboarding_gate_copy(user: Option<&User>) -> laravel::Result<Option
     Ok(running.then(|| GateCopy::Arm(hashed_arm(user).to_owned())))
 }
 
-/// The arm a user's gate is drawn in, or `None` when the experiment is off for them:
-/// `OnboardingGateCopy::armFor`.
+/// The arm a user's gate is drawn in, or `None` when the experiment is off for them.
 ///
 /// # Errors
 ///
@@ -85,15 +80,15 @@ pub async fn gate_copy_arm_for(user: &User) -> laravel::Result<Option<&'static s
     })
 }
 
-/// PHP's `crc32()` of the salted id, modulo the arms.
+/// The CRC-32 of the salted id, modulo the arms.
 fn hashed_arm(user: &User) -> &'static str {
     let hash = crc32fast::hash(format!("{GATE_COPY_SALT}{}", user.id).as_bytes());
 
     GATE_COPY_ARMS[hash as usize % GATE_COPY_ARMS.len()]
 }
 
-/// The `features` table as Pennant's database driver keeps it. It replaces the framework's
-/// `database` store, which files users under `User|<id>`, with Pennant's scope names.
+/// The `features` table. It replaces the framework's `database` store, which files users under
+/// `User|<id>`, to keep the scope names of the stored rows.
 pub struct PennantStore {
     pub connection: Option<String>,
     pub table: String,
@@ -104,7 +99,7 @@ impl PennantStore {
         db::table(self.table.as_str()).when_some(self.connection.clone(), db::Builder::connection)
     }
 
-    /// The scope as Pennant serializes it: `App\Models\User|<uuid>` for a user.
+    /// The scope as the rows name it: `App\Models\User|<uuid>` for a user.
     fn scope(scope: &ScopeKey) -> String {
         scope
             .as_str()
@@ -138,7 +133,7 @@ impl FeatureStore for PennantStore {
             return Ok(None);
         }
 
-        // Another check stored it first: its value wins, as Pennant's retry after a unique-key clash.
+        // Another check stored it first: its value wins.
         self.rows()
             .filter(col("name").eq(feature) & col("scope").eq(scope.as_str()))
             .shared_lock()

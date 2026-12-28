@@ -1,11 +1,10 @@
 use crate::config::env_values::{EnvValues, Value, is_falsy};
 use crate::parity;
 
-/// `config/cashier.php`: the key Stripe knows us by, where its API is, and how its webhooks are
-/// checked. The currency is in [`crate::config::subscriptions::Subscriptions`].
+/// The key Stripe knows us by, where its API is, and how its webhooks are checked. The currency is
+/// in [`crate::config::subscriptions::Subscriptions`].
 ///
-/// `STRIPE_API_BASE` points the Rust app at a stand-in, which PHP sets in code
-/// (`Cashier::$apiBaseUrl`) instead.
+/// `STRIPE_API_BASE` points the app at a stand-in.
 #[derive(Clone, Debug)]
 pub struct Cashier {
     /// `cashier.key`: the one Stripe's scripts take in the browser.
@@ -15,17 +14,14 @@ pub struct Cashier {
     /// `cashier.currency_locale`: how the payment page writes its amount.
     pub currency_locale: String,
     pub api_base: String,
-    /// `cashier.webhook.secret`: without one (or with a falsy one), Cashier takes any webhook
-    /// unchecked.
+    /// `cashier.webhook.secret`: without one (or with a falsy one), any webhook is taken unchecked.
     pub webhook_secret: Option<String>,
-    /// `cashier.webhook.tolerance`: how many seconds a signature stays good for, or 0 for ever. PHP
-    /// hands Stripe the value, which compares a boolean or a non-numeric string so that no
-    /// signature expires: 0.
+    /// `cashier.webhook.tolerance`: how many seconds a signature stays good for, or 0 for ever. A
+    /// boolean or a non-numeric string is 0.
     pub webhook_tolerance: i64,
 }
 
 impl Cashier {
-    /// `config/cashier.php`, and the Rust app's own `STRIPE_API_BASE`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -47,7 +43,7 @@ impl Cashier {
         }
     }
 
-    /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
+    /// The section as the request sees it: with a test's overrides, when the test hooks are on.
     ///
     /// # Errors
     ///

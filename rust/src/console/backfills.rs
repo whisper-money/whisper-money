@@ -12,10 +12,8 @@ use crate::rules::cast_to_int;
 
 /// Backfill currency_code for users based on their first account
 ///
-/// `users.currency_code` has been NOT NULL with a USD default since it was added, so no user
-/// is ever found and the run ends at "nothing to do". PHP's progress bar, for the users it
-/// would update, is left out with the branch that can't run.
-// @parity command:app:backfill-user-currency-code
+/// `users.currency_code` has been NOT NULL with a USD default since it was added, so no user is
+/// ever found and the run ends at "nothing to do".
 #[command("app:backfill-user-currency-code")]
 pub async fn backfill_user_currency_code(console: &mut Console) -> laravel::Result<u8> {
     console_output::info(console, "Starting currency code backfill...");
@@ -67,10 +65,8 @@ const OWNED_TABLES: [&str; 8] = [
 
 /// Provision a personal space for every user and stamp their existing rows with it
 ///
-/// Soft-deleted users and rows are included, so a restored account keeps its data. A
-/// `--chunk` of 0 does nothing, as PHP's `chunkById` takes no page; any other size only
-/// paginates the same work.
-// @parity command:spaces:backfill
+/// Soft-deleted users and rows are included, so a restored account keeps its data. A `--chunk` of 0
+/// does nothing; any other size only paginates the same work.
 #[command("spaces:backfill")]
 pub async fn backfill_spaces(
     /// Users processed per batch
@@ -78,8 +74,8 @@ pub async fn backfill_spaces(
     chunk: String,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    // PHP casts the option with `(int)`, so it stays a string here. `chunkById` takes no page of
-    // 0 rows, and a negative size sets no limit: one page of everything.
+    // Any text is taken, by its leading number. 0 takes no rows, and a negative size sets no limit:
+    // one page of everything.
     let chunk = cast_to_int(&chunk);
     let page = u64::try_from(chunk).unwrap_or(u64::from(u32::MAX));
 

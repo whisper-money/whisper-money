@@ -1,12 +1,10 @@
-//! The `redis` session driver, under keys of its own beside PHP's.
+//! The `redis` session driver, under keys of the app's own: `<REDIS_PREFIX>rust-session:<id>`.
 //!
-//! PHP keeps a session at `<REDIS_PREFIX><CACHE_PREFIX><id>`; this store keeps Rust's at
-//! `<REDIS_PREFIX>rust-session:<id>`, so neither app ever reads or writes over the other's. As in
-//! PHP, the session lives in the connection `SESSION_CONNECTION` names (the default one unless
-//! set), and Redis expires it after `SESSION_LIFETIME` idle minutes.
+//! The session lives in the connection `SESSION_CONNECTION` names (the default one unless set), and
+//! Redis expires it after `SESSION_LIFETIME` idle minutes.
 //!
-//! In the place of the framework's `redis` driver, which keys a session by `CACHE_PREFIX` alone: no
-//! `REDIS_PREFIX`, and nothing that says it is Rust's.
+//! In the place of the framework's `redis` driver, which keys a session by `CACHE_PREFIX` alone,
+//! with no `REDIS_PREFIX`.
 
 use std::time::Duration;
 
@@ -17,7 +15,7 @@ use laravel::session::{Identity, SessionStore, Write};
 
 use crate::config::redis::RedisKeys;
 
-/// What Rust's session keys start with after `REDIS_PREFIX`.
+/// What the session keys start with after `REDIS_PREFIX`.
 const KEY_PREFIX: &str = "rust-session:";
 
 pub struct RedisSessions {
@@ -56,7 +54,7 @@ fn milliseconds(lifetime: Duration) -> u64 {
         .clamp(1, i64::MAX.cast_unsigned() / 2)
 }
 
-// `destroy_others` keeps its default, which does nothing: in PHP a password change leaves the other
+// `destroy_others` keeps its default, which does nothing: a password change leaves the other
 // sessions signed in (`src/http/session_users.rs`). `collect_garbage` too: Redis expires the keys.
 impl SessionStore for RedisSessions {
     async fn read(&self, id: &str, _lifetime: Duration) -> laravel::Result<Option<String>> {

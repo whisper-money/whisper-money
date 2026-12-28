@@ -1,4 +1,4 @@
-//! Validation rules shared by several forms, ported from `app/Rules`.
+//! Validation rules shared by several forms.
 
 use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
@@ -12,8 +12,8 @@ use crate::support::money::float_text;
 const MIN_YEAR: i16 = 1900;
 const MAX_YEAR: i16 = 9999;
 
-/// The rules of a transaction's share (`ValidatesTransactionShare`): `numeric`, `between:0,100` and
-/// `decimal:0,2`. Laravel runs them all, so one value may fail several.
+/// The rules of a transaction's share: `numeric`, `between:0,100` and `decimal:0,2`. All of them
+/// run, so one value may fail several.
 #[derive(Clone, Copy)]
 pub enum TransactionShare {
     Numeric,
@@ -128,8 +128,8 @@ pub fn strict_day(text: &str) -> Option<Date> {
     shaped.then(|| text.parse().ok()).flatten()
 }
 
-/// `$request->boolean()`: PHP's `FILTER_VALIDATE_BOOLEAN`, which says yes to `1`, `true`, `on`
-/// and `yes` in any case, once the whitespace around it is trimmed.
+/// Whether the value means yes: `1`, `true`, `on` and `yes` do, in any case, once the whitespace
+/// around them is trimmed.
 pub fn boolean_input(value: &str) -> bool {
     let value = value.trim();
 
@@ -138,9 +138,9 @@ pub fn boolean_input(value: &str) -> bool {
         .any(|truthy| value.eq_ignore_ascii_case(truthy))
 }
 
-/// Laravel's rules applied by hand to a decoded value, for input whose types PHP is lenient about
-/// (an amount sent as `"12000"` is an integer to it). Each check adds Laravel's message for the
-/// first rule the value fails, and gives back the value when it passes them all.
+/// Rules applied by hand to a decoded value, for input that is lenient about types (an amount sent
+/// as `"12000"` is an integer). Each check adds the message of the first rule the value fails, and
+/// gives back the value when it passes them all.
 #[derive(Default)]
 pub struct RawInput {
     errors: InvalidInput,
@@ -148,8 +148,8 @@ pub struct RawInput {
 }
 
 impl RawInput {
-    /// Checks of fields named in full with their list keys (`suggestions.0.ids`), which Laravel's
-    /// messages write as is, as it writes every field a `*` rule expanded to.
+    /// Checks of fields named in full with their list keys (`suggestions.0.ids`), which the
+    /// messages write as they are.
     #[must_use]
     pub fn naming_fields_as_written() -> Self {
         Self {
@@ -180,8 +180,8 @@ impl RawInput {
             self.errors
                 .add(field, format!("The {} field must be a string.", self.name(field)));
         }
-        // Without `bail`, Laravel still sizes a value that isn't a string: by its digits, or by
-        // how many items a list holds.
+        // A value that isn't a string is still sized: by its digits, or by how many items a list
+        // holds.
         let measured = match value {
             Value::String(_) => text.map_or(0, |text| text.chars().count()),
             Value::Number(number) => number.to_string().chars().count(),
@@ -223,7 +223,7 @@ impl RawInput {
         integer
     }
 
-    /// `required|numeric`: a number, or text PHP's `is_numeric()` reads as one.
+    /// `required|numeric`: a number, or text [`numeric_value`] reads as one.
     pub fn numeric(&mut self, field: &str, value: Option<&Value>) -> Option<f64> {
         let value = self.required(field, value)?;
         let number = match value {
@@ -253,7 +253,7 @@ impl RawInput {
         day
     }
 
-    /// `App\Rules\StorableDate` on a value already known to be present: a day in a year a MySQL
+    /// The storable date rule on a value already known to be present: a day in a year a MySQL
     /// `DATE` stores and a person can mean.
     pub fn storable_date(&mut self, field: &str, value: &Value) -> Option<Date> {
         let Some(day) = value.as_str().and_then(parse_day) else {
@@ -275,8 +275,8 @@ impl RawInput {
 
     /// `required|date`: a day, as [`parse_day`] reads one.
     ///
-    /// Partial: PHP's `date` takes anything `strtotime` reads (`tomorrow`, `10 September 2026`…),
-    /// which is refused here, and `Carbon::parse()` keeps a time of day this reads as midnight.
+    /// Relative and written-out dates (`tomorrow`, `10 September 2026`…) are refused, and a time of
+    /// day reads as midnight.
     pub fn date(&mut self, field: &str, value: Option<&Value>) -> Option<Date> {
         let value = self.required(field, value)?;
         let day = value.as_str().and_then(parse_day);
@@ -393,7 +393,7 @@ impl RawInput {
     }
 }
 
-/// A PHP array's entries: a list's or an object's, none for anything else.
+/// A list's or an object's entries, none for anything else.
 #[must_use]
 pub fn array_entries(value: Option<&Value>) -> Vec<(String, &Value)> {
     match value {
@@ -407,8 +407,8 @@ pub fn array_entries(value: Option<&Value>) -> Vec<(String, &Value)> {
     }
 }
 
-/// `max:<n>` on a field read untyped: fails with PHP's message when the value, measured as
-/// [`laravel_size`] does, is over `max`, where `Rule::max_length` would refuse anything but text.
+/// `max:<n>` on a field read untyped: fails when the value, measured as [`laravel_size`] does, is
+/// over `max`, where `Rule::max_length` would refuse anything but text.
 pub struct TooLarge(Message);
 
 impl TooLarge {
@@ -434,7 +434,7 @@ impl ValidationRule for TooLarge {
     }
 }
 
-/// What Laravel's `max` measures: a list's items, else the length of the value as text.
+/// What `max` measures: a list's items, else the length of the value as text.
 #[must_use]
 pub fn laravel_size(value: &Value) -> usize {
     match value {
@@ -447,7 +447,7 @@ pub fn laravel_size(value: &Value) -> usize {
     }
 }
 
-/// PHP 8's `==`, which `distinct` compares with.
+/// Whether two values are the same to `distinct`, which compares loosely: `1` and `"1"` are.
 #[must_use]
 pub fn loosely_equal(left: &Value, right: &Value) -> bool {
     match (left, right) {
@@ -470,7 +470,8 @@ pub fn loosely_equal(left: &Value, right: &Value) -> bool {
     }
 }
 
-/// PHP's `(bool)`.
+/// Whether the value is truthy: anything but null, false, zero, `""`, `"0"` and an empty list or
+/// object.
 fn is_truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,
@@ -482,8 +483,7 @@ fn is_truthy(value: &Value) -> bool {
     }
 }
 
-/// `$request->filled()`, which is what `required` asks of a value: not missing, null, blank or an
-/// empty list.
+/// What `required` asks of a value: not missing, null, blank or an empty list.
 #[must_use]
 pub fn filled(value: Option<&Value>) -> bool {
     match value {
@@ -522,8 +522,8 @@ pub fn trimmed_input(value: Value) -> Value {
     }
 }
 
-/// A field's name as Laravel's messages write it (`getDisplayableAttribute`): snake case, with
-/// spaces for underscores. `config.columnMapping` is "config.column mapping".
+/// A field's name as the messages write it: snake case, with spaces for underscores.
+/// `config.columnMapping` is "config.column mapping".
 #[must_use]
 pub fn attribute(field: &str) -> String {
     let mut name = String::with_capacity(field.len() + 4);
@@ -541,8 +541,8 @@ pub fn attribute(field: &str) -> String {
     name.replace('_', " ")
 }
 
-/// A UUID as Laravel's `uuid` rule and `Str::isUuid` read one: 8-4-4-4-12 hex digits, nothing
-/// else (no braces, no `urn:`, no bare 32 digits).
+/// The UUID in `text`, or none when the `uuid` rule refuses it: 8-4-4-4-12 hex digits, nothing else
+/// (no braces, no `urn:`, no bare 32 digits).
 #[must_use]
 pub fn laravel_uuid(text: &str) -> Option<laravel::str::Uuid> {
     let shaped = text.len() == 36
@@ -554,8 +554,7 @@ pub fn laravel_uuid(text: &str) -> Option<laravel::str::Uuid> {
     shaped.then(|| text.parse().ok()).flatten()
 }
 
-/// An integer as PHP's `FILTER_VALIDATE_INT` reads one: an optional sign, no leading zero, and
-/// within the platform's integer range.
+/// Reads an integer with an optional sign and no leading zero, within an `i64`'s range.
 pub fn integer_input(text: &str) -> Option<i64> {
     let text = text.trim();
     let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
@@ -567,14 +566,14 @@ pub fn integer_input(text: &str) -> Option<i64> {
     text.strip_prefix('+').unwrap_or(text).parse().ok()
 }
 
-/// A string as PHP's `(int)` cast reads it: its leading number, truncated; 0 without one. Unlike
-/// [`integer_input`], it never rejects: `"06"`, `" 12abc"` and `"1.2e1"` all read as numbers.
-#[allow(clippy::cast_possible_truncation, reason = "PHP truncates the float, as `as` does")]
+/// A string as an integer: its leading number, truncated; 0 without one. Unlike [`integer_input`],
+/// it never rejects: `"06"`, `" 12abc"` and `"1.2e1"` all read as numbers.
+#[allow(clippy::cast_possible_truncation, reason = "truncating is the point")]
 pub fn cast_to_int(text: &str) -> i64 {
     cast_to_float(text) as i64
 }
 
-/// A string as PHP's `(float)` cast reads it: its leading number; 0 without one.
+/// A string as a float: its leading number; 0 without one.
 pub fn cast_to_float(text: &str) -> f64 {
     static LEADING_NUMBER: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"^[ \t\n\r\x0B\x0C]*[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?").expect("a pattern")
@@ -586,7 +585,7 @@ pub fn cast_to_float(text: &str) -> f64 {
         .unwrap_or_default()
 }
 
-/// PHP's `is_numeric()` on a string, and its value: optional whitespace, a sign, digits with an
+/// The value of a numeric string, or none: optional whitespace, a sign, digits with an
 /// optional fraction (`.5` and `5.` too) and an exponent, then optional whitespace. No hex, no
 /// underscores, no `inf` or `nan` (a huge exponent is a number, an infinite one).
 #[must_use]
@@ -718,8 +717,9 @@ mod tests {
     }
 }
 
-/// Laravel's `url` rule: `Str::isUrl()`'s pattern (Symfony's `UrlValidator`), with every protocol it
-/// knows, ASCII digits as PCRE's `\d` reads them, and case ignored.
+/// Whether the `url` rule accepts the value: its protocol must be one the rule knows, followed by
+/// `://` and a host. Case is ignored. A port or an IPv4 address takes ASCII digits only; names and
+/// paths take the letters and digits of any script.
 pub fn is_url(value: &str) -> bool {
     url_pattern().is_match(value)
 }

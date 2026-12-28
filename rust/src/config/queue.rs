@@ -5,12 +5,12 @@ use laravel::config::{self, Env};
 
 use crate::queue::database_queue::Settings;
 
-/// The driver of the `database` connection: PHP's `jobs` and `failed_jobs` tables.
+/// The driver of the `database` connection ([`crate::queue::database_queue`]).
 pub const DATABASE_DRIVER: &str = "php-database";
 
-/// `config/queue.php`: the `database` connection keeps PHP's tables and variables, including
-/// `DB_QUEUE_RETRY_AFTER`. The worker writes failed jobs itself, through the driver, because the
-/// framework's failed-jobs store expects other columns.
+/// The `database` connection takes its settings from variables of its own, `DB_QUEUE_RETRY_AFTER`
+/// among them. The worker writes failed jobs itself, through the driver, because the framework's
+/// failed-jobs store expects other columns.
 #[config::section]
 fn queue(env: &Env) -> Queue {
     let mut queue = Queue::from_env(env);

@@ -1,16 +1,12 @@
-//! PHP's `encrypt()` and `decrypt()` helpers for strings.
-//!
-//! `laravel::crypt` already reads and writes Laravel's payload (AES-256-CBC with an HMAC, as
-//! `Crypt::encryptString` and the `encrypted` cast write it), so `Encrypted<String>` columns need
-//! nothing more. PHP's `encrypt($value)` also serializes the value first, as PHP's `serialize()`
-//! does (`s:6:"secret";`), and Fortify stores the two-factor columns of `users` that way. These
-//! functions add and remove that layer.
+//! Strings encrypted with a PHP `serialize()` layer (`s:6:"secret";`) under the encryption, which
+//! is how the two-factor columns of `users` are stored. `laravel::crypt` reads and writes the
+//! encrypted payload itself, so an `Encrypted<String>` column needs none of this.
 
 use laravel::crypt::{self, Encrypter};
 
 use crate::support::serialization::{serialize_string as serialize, unserialize_string};
 
-/// Encrypts a string as PHP's `encrypt($value)` does, so PHP's `decrypt()` reads it back.
+/// Encrypts a string, PHP-serialized first.
 ///
 /// # Errors
 ///
@@ -19,7 +15,7 @@ pub fn encrypt_serialized(value: &str) -> laravel::Result<String> {
     crypt::encrypt_string(&serialize(value))
 }
 
-/// Decrypts a string PHP's `encrypt($value)` wrote.
+/// Decrypts a string [`encrypt_serialized`], or the PHP app, wrote.
 ///
 /// # Errors
 ///

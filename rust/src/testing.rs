@@ -19,7 +19,7 @@ pub fn configure() -> ApplicationBuilder {
     crate::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
-            // `public/` and `resources/js` are the PHP app's, at the repository root.
+            // `public/` and `resources/js` are at the repository root.
             ("APP_BASE_PATH", repository.to_string_lossy().as_ref()),
             ("APP_ENV", "testing"),
             ("APP_DEBUG", "true"),
@@ -38,8 +38,9 @@ pub fn configure() -> ApplicationBuilder {
         .refresh_database()
 }
 
-/// The test application with two pages behind the middleware no ported route uses yet: `verified`
-/// (`/_guarded/verified`) and `password.confirm` (`/_guarded/confirmed`), both after `auth`.
+/// The test application with two pages of its own: one behind the `verified` middleware
+/// (`/_guarded/verified`) and one behind `password.confirm` (`/_guarded/confirmed`), both after
+/// `auth`.
 pub fn with_guarded_pages() -> Application {
     use crate::http::middleware::{authenticate, ensure_email_is_verified, require_password};
 

@@ -12,7 +12,6 @@ use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Budget, SavingsGoal, User};
 use crate::space_resolver::owned_in_space;
 
-// @parity mcp:tool:list_budgets
 pub static BUDGETS: Tool = Tool {
     name: "list_budgets",
     description: "List the user's budgets with the current period's allocated, spent and remaining amounts, plus the categories and labels each one tracks. Covers the whole account.",
@@ -64,7 +63,6 @@ fn budget_row(budget: &Budget, categories: &[TrackedRow], labels: &[TrackedRow],
     })
 }
 
-// @parity mcp:tool:list_savings_goals
 pub static SAVINGS_GOALS: Tool = Tool {
     name: "list_savings_goals",
     description: "List the savings goals of a space, archived ones included: one-off goals with their progress towards the total, monthly goals with the month in progress and every past month against its target.",

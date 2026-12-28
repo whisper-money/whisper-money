@@ -1,12 +1,11 @@
-//! What the app charges: the PHP app's `config/subscriptions.php` plans, `App\Support\PriceTiers`
-//! and `App\Support\PricingRegion`, as the pricing screens are handed them.
+//! What the app charges: its plans, their price tiers and the region the lower price is for, as the
+//! pricing screens are handed them.
 
 use serde_json::{Value, json};
 
 use crate::config::subscriptions::Subscriptions;
 
 /// The plan keys, in the order the pricing screens list them.
-// @parity config:subscriptions.plans
 pub const PLANS: &[&str] = &[MONTHLY, YEARLY];
 
 pub const MONTHLY: &str = "monthly";
@@ -14,15 +13,11 @@ pub const YEARLY: &str = "yearly";
 
 /// `subscriptions.retention_coupon`: what the coupon `stripe:ensure-launch-coupons` creates takes off,
 /// and for how many months.
-// @parity config:subscriptions.retention_coupon.percent_off
 pub const RETENTION_PERCENT_OFF: i32 = 30;
-// @parity config:subscriptions.retention_coupon.duration_in_months
 pub const RETENTION_MONTHS: i32 = 3;
 
 /// `subscriptions.second_offer_coupon`: the same of the second offer's coupon.
-// @parity config:subscriptions.second_offer_coupon.percent_off
 pub const SECOND_OFFER_PERCENT_OFF: i32 = 30;
-// @parity config:subscriptions.second_offer_coupon.duration_in_months
 pub const SECOND_OFFER_MONTHS: i32 = 3;
 
 /// The default price tier, which every plan is quoted at unless the user was placed in another.
@@ -35,7 +30,7 @@ pub const LATAM_TIER: &str = "latam";
 /// paying it are recognised, and apart from latam's since those keep their bank connections.
 const LOW_TIER: &str = "low";
 
-/// Every tier a subscription may be paying: `PriceTiers::names()`.
+/// Every tier a subscription may be paying.
 const TIERS: [&str; 3] = [DEFAULT_TIER, LOW_TIER, LATAM_TIER];
 
 /// The plan feature line the latam price doesn't include.
@@ -55,8 +50,8 @@ const FEATURES: &[&str] = &[
     "Priority support",
 ];
 
-/// The `America/*` timezones of the Latin American countries, which place an anonymous visitor
-/// in the latam price: `PricingRegion::latamTimezones()` as PHP's timezone database lists them.
+/// The `America/*` timezones of the Latin American countries, which place an anonymous visitor in
+/// the latam price.
 const LATAM_TIMEZONES: &[&str] = &[
     "America/Anguilla",
     "America/Antigua",
@@ -167,7 +162,7 @@ struct TierPrice {
     stripe_lookup_key: &'static str,
 }
 
-/// The configured plans quoted at `tier`: `PriceTiers::configuredPlansFor()`.
+/// The configured plans quoted at `tier`.
 pub fn plans(tier: &str) -> Value {
     let plans: serde_json::Map<String, Value> = PLANS
         .iter()
@@ -200,8 +195,8 @@ const LATAM_CURRENCIES: &[&str] = &[
     "MXN", "COP", "CLP", "ARS", "PEN", "BRL", "UYU", "PYG", "BOB", "VES", "GTQ", "HNL", "NIO", "CRC", "DOP", "CUP",
 ];
 
-/// Whether someone with this timezone and currency signs up from Latin America:
-/// `PricingRegion::isLatam()`. The timezone's country decides; without one, the currency does.
+/// Whether someone with this timezone and currency signs up from Latin America. The timezone's
+/// country decides; without one, the currency does.
 pub fn is_latam(timezone: Option<&str>, currency: &str) -> bool {
     match timezone.filter(|timezone| crate::support::timezone::country_of(timezone).is_some()) {
         Some(timezone) => LATAM_TIMEZONES.contains(&timezone),
@@ -209,7 +204,7 @@ pub fn is_latam(timezone: Option<&str>, currency: &str) -> bool {
     }
 }
 
-/// The tier a user with this `price_arm` is quoted: `User::offeredPriceTier()`.
+/// The tier a user with this `price_arm` is quoted.
 pub fn offered_tier(subscriptions: &Subscriptions, price_arm: Option<&str>) -> &'static str {
     if subscriptions.latam_pricing && price_arm == Some(LATAM_TIER) {
         LATAM_TIER
@@ -218,15 +213,13 @@ pub fn offered_tier(subscriptions: &Subscriptions, price_arm: Option<&str>) -> &
     }
 }
 
-/// The second offer's discount, quoted from the coupon `stripe:ensure-launch-coupons` creates:
-/// `SecondOfferDiscount::quote()`.
+/// The second offer's discount, quoted from the coupon `stripe:ensure-launch-coupons` creates.
 pub fn second_offer_discount(subscriptions: &Subscriptions) -> Option<Value> {
     (!subscriptions.second_offer_coupon.trim().is_empty())
         .then(|| json!({ "percentOff": SECOND_OFFER_PERCENT_OFF, "months": SECOND_OFFER_MONTHS }))
 }
 
-/// The lookup keys of `tier`'s plans, monthly then yearly: `array_column(PriceTiers::plansFor($tier),
-/// 'stripe_lookup_key')`.
+/// The lookup keys of `tier`'s plans, monthly then yearly.
 #[must_use]
 pub fn lookup_keys(tier: &str) -> [&'static str; 2] {
     ["monthly", "yearly"].map(|plan| lookup_key(plan, tier))
@@ -240,8 +233,6 @@ pub fn known_plan(key: &str) -> Option<&'static str> {
 
 /// The Stripe lookup key a plan charges at a tier.
 #[must_use]
-// @parity config:subscriptions.plans.monthly.stripe_lookup_key
-// @parity config:subscriptions.plans.yearly.stripe_lookup_key
 pub fn lookup_key(plan: &str, tier: &str) -> &'static str {
     tier_price(plan, tier).stripe_lookup_key
 }
@@ -252,8 +243,7 @@ pub fn every_lookup_key() -> Vec<&'static str> {
     TIERS.into_iter().flat_map(lookup_keys).collect()
 }
 
-/// The tier and the plan a Stripe lookup key charges, or none for one no tier declares:
-/// `PriceTiers::tierOfLookupKey()`.
+/// The tier and the plan a Stripe lookup key charges, or none for one no tier declares.
 #[must_use]
 pub fn plan_of_lookup_key(lookup_key: &str) -> Option<(&'static str, &'static str)> {
     TIERS
@@ -331,8 +321,7 @@ fn plan_at(plan: &str, tier: &str) -> Value {
 
 /// # Panics
 ///
-/// Panics on a tier nobody declares, as `PriceTiers::plansFor()` throws: a mistyped tier must not
-/// charge anyone the default price.
+/// Panics on a tier nobody declares: a mistyped tier must not charge anyone the default price.
 fn tier_price(plan: &str, tier: &str) -> TierPrice {
     match (tier, plan) {
         (LATAM_TIER, "monthly") => TierPrice {

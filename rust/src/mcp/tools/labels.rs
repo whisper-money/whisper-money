@@ -8,7 +8,6 @@ use crate::http::handlers::api_v1::input::Validator;
 use crate::http::handlers::api_v1::labels;
 use crate::mcp::tool::{DESTRUCTIVE, Tool, ToolCall, WRITE};
 
-// @parity mcp:tool:create_label
 pub static CREATE_LABEL: Tool = Tool {
     name: "create_label",
     description: "Create a label. Names are unique within the space.",
@@ -35,7 +34,6 @@ async fn create_label(mut call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "label": label_row(&label) }))
 }
 
-// @parity mcp:tool:update_label
 pub static UPDATE_LABEL: Tool = Tool {
     name: "update_label",
     description: "Edit a label: rename, recolor, or archive/unarchive it. Only the fields you pass are changed. An archived label cannot be assigned to anything new.",
@@ -68,7 +66,6 @@ async fn update_label(mut call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "label": label_row(&label) }))
 }
 
-// @parity mcp:tool:delete_label
 pub static DELETE_LABEL: Tool = Tool {
     name: "delete_label",
     description: "Delete a label. It is removed from every transaction it was attached to.",

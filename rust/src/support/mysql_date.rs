@@ -1,8 +1,7 @@
-//! The day MySQL stores when a string is written into a `DATE` column, as the PHP app writes the
-//! dates it keeps as sent (a `date:Y-m-d` cast doesn't convert them): `str_to_datetime()` of
-//! MySQL 8.4 (`mysys/my_time.cc`), in the strict SQL mode Laravel connects with, then a time zone
-//! displacement turned into the session's time zone, UTC, and the fraction rounded into the
-//! second.
+//! The day MySQL stores when a string is written into a `DATE` column, for the dates the app keeps
+//! as sent: `str_to_datetime()` of MySQL 8.4 (`mysys/my_time.cc`), in the strict SQL mode the app
+//! connects with, then a time zone displacement turned into the session's time zone, UTC, and the
+//! fraction rounded into the second.
 
 use laravel::time::civil::Date;
 

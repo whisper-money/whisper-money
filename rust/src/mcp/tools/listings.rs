@@ -21,7 +21,6 @@ fn space_argument() -> Value {
     })
 }
 
-// @parity mcp:tool:list_spaces
 pub static SPACES: Tool = Tool {
     name: "list_spaces",
     description: "List the spaces the user can access (personal and shared). Pass a space id to the other tools' `space` argument to query a specific one.",
@@ -48,7 +47,6 @@ async fn spaces(call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "spaces": spaces }))
 }
 
-// @parity mcp:tool:list_accounts
 pub static ACCOUNTS: Tool = Tool {
     name: "list_accounts",
     description: "List the user's accounts in a space and whether each is bank-connected. Bookkeeping records only: no tool moves money between them or to anyone; the user does that at their bank.",
@@ -95,7 +93,6 @@ pub(super) async fn account_row(account: &Account, user: &User) -> laravel::Resu
     Ok(Value::Object(row))
 }
 
-// @parity mcp:tool:list_categories
 pub static CATEGORIES: Tool = Tool {
     name: "list_categories",
     description: "List the user's categories in a space. Categories form a tree via parent_id; use the ids to filter search_transactions or spending_by_category.",
@@ -126,7 +123,6 @@ async fn categories(mut call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "space_id": space.id, "categories": categories }))
 }
 
-// @parity mcp:tool:list_labels
 pub static LABELS: Tool = Tool {
     name: "list_labels",
     description: "List the user's labels in a space. Use the ids with label_transaction or rule actions. Archived ones are listed and flagged: they work in filters but cannot be newly assigned.",
@@ -160,7 +156,6 @@ pub(super) fn label_row(label: &Label) -> Value {
     })
 }
 
-// @parity mcp:tool:list_automation_rules
 pub static AUTOMATION_RULES: Tool = Tool {
     name: "list_automation_rules",
     description: "List the user's automation rules in a space, lowest priority number first. Use the ids with update_automation_rule, delete_automation_rule and apply_automation_rule.",
@@ -207,7 +202,6 @@ pub(super) fn automation_rule_row(rule: &AutomationRule) -> Value {
     })
 }
 
-// @parity mcp:tool:list_achievements
 pub static ACHIEVEMENTS: Tool = Tool {
     name: "list_achievements",
     description: "List the user's medals: the ones earned, the next rung to aim at on each track with how far along they are, and the ones beyond it, which stay nameless. Plus the unlocked count and saving streak.",

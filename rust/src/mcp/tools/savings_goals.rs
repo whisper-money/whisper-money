@@ -18,7 +18,6 @@ use crate::models::{Account, SavingsGoal, Space, User};
 use crate::rules::laravel_uuid;
 use crate::services::savings_goals;
 
-// @parity mcp:tool:create_savings_goal
 pub static CREATE_SAVINGS_GOAL: Tool = Tool {
     name: "create_savings_goal",
     description: "Create a savings goal: one-off (a total, optionally by a date) or monthly (an amount or share of income each month). Monthly can auto-tag a savings account's past and future transfers.",
@@ -80,7 +79,7 @@ async fn create_savings_goal(mut call: ToolCall) -> laravel::Result<Value> {
     }))
 }
 
-/// `SavingsGoalWriteRules::forCreate`, with the tool's own rule for the account.
+/// Checks the arguments of a new goal, with the tool's own rule for the account.
 fn validate_new(call: &ToolCall, kind: Option<SavingsGoalKind>, name_taken: bool) -> laravel::Result<()> {
     let unique = |value: &Value| name_taken.then(|| name_unique_message(kind.is_some(), value));
     let uuid = |value: &Value| {
@@ -122,7 +121,7 @@ fn validate_new(call: &ToolCall, kind: Option<SavingsGoalKind>, name_taken: bool
     validator.finish()
 }
 
-/// `assertSavingsAccount`: one of the caller's own in the goal's space that can feed it.
+/// One of the caller's own accounts in the goal's space that can feed it.
 async fn savings_account(call: &ToolCall, space: &Space) -> laravel::Result<Account> {
     let account = call.account(space, AUTO_TAG).await?;
     let refusal = feed_refusal(
@@ -150,7 +149,6 @@ async fn tagged_transactions(goal: &SavingsGoal) -> laravel::Result<u64> {
         .await
 }
 
-// @parity mcp:tool:update_savings_goal
 pub static UPDATE_SAVINGS_GOAL: Tool = Tool {
     name: "update_savings_goal",
     description: "Edit a savings goal; only the fields you pass change. Its kind is fixed. A monthly target change applies to the month in progress and later ones, never to past months.",
@@ -209,7 +207,7 @@ async fn update_savings_goal(mut call: ToolCall) -> laravel::Result<Value> {
     }))
 }
 
-/// `SavingsGoalWriteRules::forUpdate`, then the refusal of an edit that names no field.
+/// Checks the arguments of an edit, then refuses one that names no field.
 fn validate_edit(call: &ToolCall, goal: &SavingsGoal, name_taken: bool) -> laravel::Result<()> {
     let unique = |value: &Value| name_taken.then(|| name_unique_message(true, value));
 

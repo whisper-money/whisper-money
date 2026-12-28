@@ -15,7 +15,6 @@ use crate::models::{Budget, Category, Label};
 use crate::rules::laravel_uuid;
 use crate::services::budgets::{self, BudgetChanges};
 
-// @parity mcp:tool:create_budget
 pub static CREATE_BUDGET: Tool = Tool {
     name: "create_budget",
     description: "Create a budget: a spending limit per period over a set of categories and/or labels. Transactions already in range are attached in the background, so spent_amount may still be filling in.",
@@ -90,7 +89,6 @@ fn tracked_ids(call: &ToolCall, field: &str) -> laravel::Result<(Vec<Uuid>, u64)
     ))
 }
 
-// @parity mcp:tool:update_budget
 pub static UPDATE_BUDGET: Tool = Tool {
     name: "update_budget",
     description: "Rename a budget or change its limit; only the fields you pass are changed. Its period length, start day, rollover and tracked categories are fixed — delete and recreate it to change those.",
@@ -133,7 +131,6 @@ async fn update_budget(call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "budget": shown_budget(&call.user, budget.id).await? }))
 }
 
-// @parity mcp:tool:delete_budget
 pub static DELETE_BUDGET: Tool = Tool {
     name: "delete_budget",
     description: "Delete a budget, with its periods and their spending history. The transactions themselves are untouched — only the budget that was watching them goes away.",
@@ -151,7 +148,7 @@ async fn delete_budget(call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "deleted": true, "id": budget.id }))
 }
 
-/// `budgetOfUser`: the caller's own budget `budget_id` names, archived or not.
+/// The caller's own budget `budget_id` names, archived or not.
 async fn budget(call: &ToolCall) -> laravel::Result<Budget> {
     call.refuse_lists(&["budget_id"])?;
     let id = call.arguments.get("budget_id").map(cast_to_string).unwrap_or_default();

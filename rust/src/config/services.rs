@@ -1,32 +1,26 @@
 use crate::config::env_values::EnvValues;
 use crate::parity;
 
-/// The PHP app's `config/services.php` and `config/ai_categorization.php` values the shared
-/// Inertia props and the SES feedback webhook read.
+/// What the app needs to know about outside services: open banking, the SES feedback webhook,
+/// Discord and OpenAI.
 #[derive(Clone, Debug)]
 pub struct Services {
     /// `services.enablebanking.enabled`: open banking is offered only with all of its credentials.
-    // @parity config:services.enablebanking.enabled
     pub open_banking_enabled: bool,
     /// `ai_categorization.upsell_sample_rate`.
-    // @parity config:ai_categorization.upsell_sample_rate
     pub ai_categorization_upsell_rate: i64,
     /// The SNS topic SES publishes bounce and complaint feedback to; the webhook rejects anything
     /// published by another topic.
-    // @parity config:services.ses.topic_arn
     pub ses_topic_arn: Option<String>,
     /// `services.discord.webhook_url`: the admin channel the stats reports are posted to.
-    // @parity config:services.discord.webhook_url
     pub discord_webhook_url: Option<String>,
     /// `services.discord.ai_cohort_webhook_url`: the AI cohort report's own channel, when it has one.
-    // @parity config:services.discord.ai_cohort_webhook_url
     pub discord_ai_cohort_webhook_url: Option<String>,
     /// `services.openai.apps_challenge`: what `/.well-known/openai-apps-challenge` answers.
     pub openai_apps_challenge: Option<String>,
 }
 
 impl Services {
-    /// `config/services.php` and `ai_categorization.upsell_sample_rate`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         let filled = |key| env.get(key).is_some_and(|value| value.is_filled());
@@ -43,7 +37,7 @@ impl Services {
         }
     }
 
-    /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
+    /// The section as the request sees it: with a test's overrides, when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -76,11 +70,8 @@ impl Services {
 /// requests with, and where the bank sends the user back.
 #[derive(Clone, Debug)]
 pub struct EnableBanking {
-    // @parity config:services.enablebanking.app_id
     pub app_id: Option<String>,
-    // @parity config:services.enablebanking.private_key_path
     pub private_key_path: Option<String>,
-    // @parity config:services.enablebanking.redirect_url
     pub redirect_url: Option<String>,
 }
 
@@ -95,7 +86,7 @@ impl EnableBanking {
         }
     }
 
-    /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
+    /// The section as the request sees it: with a test's overrides, when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -118,7 +109,6 @@ impl EnableBanking {
 /// Resend SDK reads from `RESEND_BASE_URL` and which points at a stand-in when one is set.
 #[derive(Clone, Debug)]
 pub struct Resend {
-    // @parity config:services.resend.key
     pub key: Option<String>,
     pub base_url: Option<String>,
 }
@@ -133,8 +123,7 @@ impl Resend {
         }
     }
 
-    /// The key, with a PHP test's override when the test hooks are on; none when it is empty, as
-    /// PHP's `! config('services.resend.key')` reads an empty one.
+    /// The key, with a test's override when the test hooks are on; none when it is empty or `0`.
     ///
     /// # Errors
     ///
@@ -149,7 +138,7 @@ impl Resend {
     }
 }
 
-/// `env($key)` where Rust holds a nullable string.
+/// The variable as nullable text.
 fn optional(env: &EnvValues, key: &str) -> Option<String> {
     env.get(key).and_then(|value| value.to_optional_text())
 }

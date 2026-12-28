@@ -13,10 +13,10 @@ use laravel::db::{self, Builder, col, values};
 use laravel::session::{Identity, SessionStore, Write};
 use serde_json::Value;
 
-/// What a payload of Rust's starts with: base64, PHP's payloads, has no colon.
+/// What this app's payloads start with. One the PHP app wrote is base64, which has no colon.
 const RUST_PAYLOAD: &str = "rust:";
 
-/// How much of the user agent PHP keeps.
+/// How much of the user agent is kept, in characters.
 const USER_AGENT_LENGTH: usize = 500;
 
 pub struct DatabaseSessions {
@@ -44,8 +44,8 @@ impl DatabaseSessions {
     }
 }
 
-// `destroy_others` keeps its default, which does nothing: in PHP a password change leaves the other
-// sessions signed in, and here it would delete PHP's too.
+// `destroy_others` keeps its default, which does nothing: a password change leaves the other
+// sessions signed in.
 impl SessionStore for DatabaseSessions {
     async fn read(&self, id: &str, lifetime: Duration) -> laravel::Result<Option<String>> {
         let payload: Option<String> = self

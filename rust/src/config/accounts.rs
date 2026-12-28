@@ -4,49 +4,43 @@ use crate::config::env_values::{EnvValues, Value};
 use crate::parity;
 use crate::support::strings;
 
-/// The accounts the PHP app's `config/app.php` names: the shared demo and press logins, whose
-/// credentials are public, and the admins.
+/// The accounts the app names: the shared demo and press logins, whose credentials are public, the
+/// app-store reviewer's, and the admins.
 #[derive(Clone, Debug, Section)]
 pub struct Accounts {
     /// `app.demo.enabled`.
-    // @parity config:app.demo.enabled
     pub demo_enabled: bool,
     /// `app.demo.email`.
-    // @parity config:app.demo.email
     pub demo_email: String,
     /// `app.demo.password`, public by design: the login page prefills it.
-    // @parity config:app.demo.password
     pub demo_password: String,
     /// `app.press.email`: the press login, and the account `email:monthly-summary-preview` builds
-    /// from by default. Read through [`Accounts::current`], where a PHP test may set it.
-    // @parity config:app.press.email
+    /// from by default. Read through [`Accounts::current`], where a test may set it.
     pub press_email: String,
     /// `app.press.password`: only the environment sets it, and the daily reset skips the account
     /// until it does.
     pub press_password: Option<String>,
     /// `app.review.email`: the app-store reviewer's login, which no newsletter goes to.
-    // @parity config:app.review.email
     pub review_email: String,
     /// `app.review.password`: not public, so only the environment sets it, and the daily reset
     /// skips the account until it does.
     pub review_password: Option<String>,
     /// `app.admin_email`: the admins' addresses, comma-separated, trimmed and lowercased.
-    // @parity config:app.admin_email
     pub admin_emails: Vec<String>,
 }
 
-/// `User::adminEmails()`: the addresses in `ADMIN_EMAIL`, trimmed and lowercased, blanks dropped.
+/// The addresses in `ADMIN_EMAIL`, trimmed and lowercased, blanks dropped.
 pub fn parse_admin_emails(emails: &str) -> Vec<String> {
     emails
         .split(',')
         .map(|email| strings::trim(email).to_lowercase())
-        // A bare `filter()`: PHP drops "0" too.
+        // "0" counts as blank.
         .filter(|email| !email.is_empty() && email != "0")
         .collect()
 }
 
 impl Accounts {
-    /// `config/app.php`'s accounts. `app.demo.enabled` is read for its truth, as PHP tests it.
+    /// `app.demo.enabled` is on for any value but a falsy one ([`Value::to_bool`]).
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -65,8 +59,7 @@ impl Accounts {
         }
     }
 
-    /// The addresses of the shared accounts, the demo and the press one, leaving out an unset one:
-    /// `User::sharedAccountEmails()`.
+    /// The addresses of the shared accounts, the demo and the press one, leaving out an unset one.
     #[must_use]
     pub fn shared_account_emails(&self) -> Vec<String> {
         [&self.demo_email, &self.press_email]
@@ -76,7 +69,7 @@ impl Accounts {
             .collect()
     }
 
-    /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
+    /// The section as the request sees it: with a test's overrides, when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -99,7 +92,7 @@ impl Accounts {
     }
 }
 
-/// A string setting, which a PHP test may null: PHP reads it through `(string)`, so null is empty.
+/// A string setting, which a test may null: null reads as empty.
 async fn text(key: &'static str, default: &str) -> laravel::Result<String> {
     Ok(parity::config(key, || Some(default.to_owned()))
         .await?

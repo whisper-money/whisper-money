@@ -1,8 +1,8 @@
-//! What the fakes recorded, as `/_test/captured/{kind}` lists it to the PHP driver: each record
-//! names the PHP class its type ports ([`PortOf`]) and carries the type's fields as `payload`.
+//! What the fakes recorded, as `/_test/captured/{kind}` lists it: each record names the class its
+//! type is known by ([`PortOf`]) and carries the type's fields as `payload`.
 //!
-//! The fakes only answer by type, so every ported mailable, notification, job and event is listed
-//! below: add a line when porting one.
+//! The fakes only answer by type, so every mailable, notification, job and event is listed below:
+//! add a line with each new one.
 
 use std::fmt::Debug;
 
@@ -98,9 +98,9 @@ pub fn captured(fakes: &Fakes, kind: Kind) -> Option<Value> {
 /// in their `Debug` output, which lists every record on a line of its own...
 ///
 /// The framework's own authentication events (`laravel::auth::events::*`, such as the
-/// `UserAuthenticated` every signed-in request dispatches) aren't counted, except `LoggedIn`, which
-/// stands for PHP's `Login`: the app dispatches the others PHP tests assert on (`Registered`,
-/// `Verified`, `PasswordReset`) as its own ported events, listed below.
+/// `UserAuthenticated` every signed-in request dispatches) aren't counted, except `LoggedIn`: the
+/// app dispatches the others a test asserts on (`Registered`, `Verified`, `PasswordReset`) as its
+/// own events, listed below.
 fn recorded(fake: &impl Debug) -> usize {
     format!("{fake:#?}")
         .lines()
@@ -249,7 +249,7 @@ fn events(fake: &EventFake) -> Vec<Value> {
     .concat()
 }
 
-/// The guard's `LoggedIn`, which it dispatches where PHP's dispatches `Login`.
+/// The guard's `LoggedIn`, listed as `Login`.
 fn logins(fake: &EventFake) -> Vec<Value> {
     fake.dispatched::<LoggedIn<User>>()
         .iter()
@@ -262,8 +262,7 @@ fn logins(fake: &EventFake) -> Vec<Value> {
         .collect()
 }
 
-/// A model's `Created`, `Updated` and `Deleted`, under the names Eloquent dispatches them by
-/// (`eloquent.updated: App\Models\User`), which PHP's `Event::fake()` records too.
+/// A model's `Created`, `Updated` and `Deleted`, listed as `eloquent.updated: App\Models\User`.
 fn model_events_of<M: Serialize + Send + Sync + 'static>(fake: &EventFake, stored_class: &str) -> Vec<Value> {
     let record = |event: &str, model: &M| json!({ "class": format!("eloquent.{event}: {stored_class}"), "payload": payload(model) });
 
@@ -350,8 +349,8 @@ fn jobs_of<J: Job + PortOf + Serialize>(fake: &QueueFake) -> Vec<Value> {
         .collect()
 }
 
-/// A queued listener's job, under the class PHP's `Queue::fake()` records it by:
-/// `CallQueuedListener`, naming the listener in its payload's `class`.
+/// A queued listener's job, listed as `CallQueuedListener`, naming the listener in its payload's
+/// `class`.
 fn listener_jobs_of<L>(fake: &QueueFake, listener_class: &str) -> Vec<Value>
 where
     L: QueuedListener,
@@ -370,8 +369,7 @@ where
         .collect()
 }
 
-/// A job that stands in for the queued half of a PHP listener, under the class PHP's
-/// `Queue::fake()` records the listener by: `CallQueuedListener`.
+/// A job that stands in for the queued half of a listener, listed as `CallQueuedListener` too.
 fn listener_job_of<J: Job + Serialize>(fake: &QueueFake, listener_class: &str) -> Vec<Value> {
     fake.pushed::<J>()
         .into_iter()

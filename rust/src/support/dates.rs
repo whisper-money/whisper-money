@@ -1,11 +1,10 @@
-//! Carbon's date arithmetic where it differs from jiff's.
+//! Date arithmetic and names the app needs beside jiff's.
 
 use laravel::time::civil::{Date, DateTime, date};
 use laravel::time::{Timestamp, ToSpan, tz};
 
-/// Carbon's `addMonths` (and `subMonths` with a negative count), which overflows into the next
-/// month where jiff clamps: 31 January plus a month is 3 March, and 29 February less twelve
-/// months is 1 March.
+/// Adds months (or takes them off, with a negative count), overflowing into the next month where
+/// jiff clamps: 31 January plus a month is 3 March, and 29 February less twelve months is 1 March.
 #[must_use]
 pub fn add_months_overflowing(day: Date, months: i32) -> Date {
     let total = i32::from(day.year()) * 12 + i32::from(day.month()) - 1 + months;
@@ -21,8 +20,8 @@ pub fn add_months_overflowing(day: Date, months: i32) -> Date {
     }
 }
 
-/// Carbon's `diffForHumans()`, in English: the largest unit two moments are apart, rounded down. A
-/// month is over when [`add_months_overflowing`] says so: from 31 January it is not on 1 March.
+/// How far apart two moments are, in English: the largest unit, rounded down. A month is over when
+/// [`add_months_overflowing`] says so: from 31 January it is not on 1 March.
 #[must_use]
 pub fn diff_for_humans(moment: Timestamp, now: Timestamp) -> String {
     let (earlier, later) = (moment.min(now), moment.max(now));
@@ -50,21 +49,20 @@ pub fn diff_for_humans(moment: Timestamp, now: Timestamp) -> String {
     format!("{count} {unit}{plural} {side}")
 }
 
-/// Whole calendar months from `from`'s month to `to`'s, negative when `to` is earlier: Carbon's
-/// `diffInMonths` between two firsts of the month.
+/// Whole calendar months from `from`'s month to `to`'s, negative when `to` is earlier.
 #[must_use]
 pub fn months_between(from: Date, to: Date) -> i32 {
     (i32::from(to.year()) - i32::from(from.year())) * 12 + i32::from(to.month()) - i32::from(from.month())
 }
 
-/// Carbon's `endOfDay()`: the day's last microsecond.
+/// The day's last microsecond.
 #[must_use]
 pub fn end_of_day(day: Date) -> DateTime {
     day.at(23, 59, 59, 999_999_000)
 }
 
-/// The instant a wall time stands for in the app's timezone (UTC, `config/app.php`), where every
-/// `Carbon::parse()` of a request's date lands.
+/// The instant a wall time stands for in the app's timezone (UTC), which the dates of a request are
+/// read in.
 #[must_use]
 pub fn utc(at: DateTime) -> Timestamp {
     at.to_zoned_datetime(tz::TimeZone::UTC)
@@ -72,7 +70,7 @@ pub fn utc(at: DateTime) -> Timestamp {
         .timestamp()
 }
 
-/// Carbon's `timestamp`: whole seconds since 1970, rounded down before it too.
+/// Whole seconds since 1970, rounded down before it too.
 #[must_use]
 pub fn unix_seconds(at: Timestamp) -> i64 {
     floor_seconds(at.as_nanosecond())
@@ -90,8 +88,7 @@ pub fn floor_seconds(nanoseconds: i128) -> i64 {
     seconds
 }
 
-/// The day an instant falls on in the app's timezone (UTC): Carbon's `toDateString()` on a stored
-/// timestamp.
+/// The day an instant falls on in the app's timezone (UTC).
 #[must_use]
 pub fn app_date(at: Timestamp) -> Date {
     at.to_zoned_datetime(tz::TimeZone::UTC).date()
@@ -128,8 +125,8 @@ pub fn month_ends(start: Date, end: Date) -> Vec<Date> {
     month_starts(start, end).map(Date::last_of_month).collect()
 }
 
-/// Carbon's `isoFormat('MMMM')` in one of the app's languages: `February`, `febrero`, `février`.
-/// Any other language is written in English.
+/// The month's name in one of the app's languages: `February`, `febrero`, `février`. Any other
+/// language is written in English.
 #[must_use]
 pub fn month_name(day: Date, language: &str) -> &'static str {
     const EN: [&str; 12] = [
@@ -178,7 +175,7 @@ pub fn month_name(day: Date, language: &str) -> &'static str {
     in_language(day, language, &EN, &ES, &FR)
 }
 
-/// Carbon's `isoFormat('MMM')` in one of the app's languages: `Feb`, `feb.`, `févr.`.
+/// The month's short name in one of the app's languages: `Feb`, `feb.`, `févr.`.
 #[must_use]
 pub fn short_month_name(day: Date, language: &str) -> &'static str {
     const EN: [&str; 12] = [
@@ -194,13 +191,13 @@ pub fn short_month_name(day: Date, language: &str) -> &'static str {
     in_language(day, language, &EN, &ES, &FR)
 }
 
-/// `isoFormat('MMMM YYYY')`: `February 2026`, `febrero 2026`.
+/// `February 2026`, `febrero 2026`.
 #[must_use]
 pub fn month_and_year(day: Date, language: &str) -> String {
     format!("{} {}", month_name(day, language), day.year())
 }
 
-/// `isoFormat('LL')`: `December 9, 2026`, `9 de diciembre de 2026`, `9 décembre 2026`.
+/// `December 9, 2026`, `9 de diciembre de 2026`, `9 décembre 2026`.
 #[must_use]
 pub fn long_date(day: Date, language: &str) -> String {
     let month = month_name(day, language);
@@ -212,13 +209,13 @@ pub fn long_date(day: Date, language: &str) -> String {
     }
 }
 
-/// `isoFormat('MMM D')`: `Sep 3`, `sep. 3`, `sept. 3`.
+/// `Sep 3`, `sep. 3`, `sept. 3`.
 #[must_use]
 pub fn short_month_day(day: Date, language: &str) -> String {
     format!("{} {}", short_month_name(day, language), day.day())
 }
 
-/// `isoFormat('MMM YY')`: `Feb 26`, `feb. 26`.
+/// `Feb 26`, `feb. 26`.
 #[must_use]
 pub fn short_month_and_year(day: Date, language: &str) -> String {
     format!("{} {:02}", short_month_name(day, language), day.year().rem_euclid(100))
@@ -240,7 +237,7 @@ fn in_language(
     names[usize::try_from(day.month() - 1).unwrap_or_default()]
 }
 
-/// `now()` as MySQL stores a `timestamp` column: in whole seconds.
+/// Now as a `timestamp` column stores it: in whole seconds.
 ///
 /// # Errors
 ///
@@ -249,7 +246,8 @@ pub fn now_seconds() -> laravel::Result<Timestamp> {
     whole_seconds(laravel::now().timestamp())
 }
 
-/// `at` as a `timestamp` column keeps it from PHP: its fraction dropped, where MySQL would round it.
+/// `at` as the app keeps it in a `timestamp` column: its fraction dropped, where MySQL would round
+/// it.
 ///
 /// # Errors
 ///

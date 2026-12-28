@@ -10,11 +10,9 @@ use crate::enums::NewsletterStatus;
 use crate::models::Newsletter;
 use crate::services::newsletters::{self, DraftFields};
 
-/// `SaveNewsletterRequest::BODY_MAX`.
 const BODY_MAX: usize = 100_000;
 
 /// Create or update a newsletter draft from JSON (never sends or schedules it)
-// @parity command:newsletters:draft
 #[command("newsletters:draft")]
 pub async fn draft(
     /// JSON file with subject_es, subject_en, preheader_es, preheader_en, body_es, body_en and sender; "-" reads it from stdin
@@ -40,7 +38,7 @@ pub async fn draft(
         return Ok(1);
     }
 
-    // `! $id`: PHP reads "0" as no id too.
+    // `0` counts as no id too.
     let id = id.filter(|id| !id.is_empty() && id != "0");
     let saved = newsletters::save_draft(id.as_deref(), &validated(&input)).await?;
     let Some(newsletter) = saved else {
@@ -74,12 +72,12 @@ fn read_input(path: &str, console: &mut Console) -> Option<Map<String, Value>> {
 
     match serde_json::from_str::<Value>(&json) {
         Ok(Value::Object(input)) if !input.is_empty() => Some(input),
-        // PHP's `array_is_list([])` is true: an empty object is a list to it.
+        // An empty object is refused as a list is.
         Ok(_) => {
             console.error("The JSON must be an object.");
             None
         }
-        // Past the UTF-8 check, every failure left is `json_decode`'s "Syntax error".
+        // Past the UTF-8 check, every failure left is a syntax error.
         Err(_) => {
             console.error("Invalid JSON: Syntax error");
             None
@@ -87,8 +85,8 @@ fn read_input(path: &str, console: &mut Console) -> Option<Map<String, Value>> {
     }
 }
 
-/// `SaveNewsletterRequest::fieldRules(required: true)` with Laravel's messages, in the rules'
-/// order. A failed `required` stops that field's other rules, as an implicit rule does.
+/// What is wrong with the input, in the validator's words and the rules' order. A failed `required`
+/// stops that field's other rules.
 fn validate(input: &Map<String, Value>) -> Vec<String> {
     let fields: [(&str, bool, usize); 6] = [
         ("subject_es", true, 255),
@@ -136,8 +134,7 @@ fn validate(input: &Map<String, Value>) -> Vec<String> {
     errors
 }
 
-/// `validateRequired`'s empty: null, a blank string, an empty array (`json_decode` makes `[]` and
-/// `{}` both one).
+/// What `required` takes as missing: null, a blank string, an empty array or object.
 fn is_empty(value: &Value) -> bool {
     match value {
         Value::Null => true,
@@ -148,7 +145,7 @@ fn is_empty(value: &Value) -> bool {
     }
 }
 
-/// `$validator->validated()`: the validated fields, a preheader only when the JSON has its key.
+/// The validated fields, a preheader only when the JSON has its key.
 fn validated(input: &Map<String, Value>) -> DraftFields {
     let text = |key: &str| input.get(key).and_then(Value::as_str).unwrap_or_default().to_owned();
     let preheader = |key: &str| input.get(key).map(|value| value.as_str().map(str::to_owned));
@@ -165,7 +162,6 @@ fn validated(input: &Map<String, Value>) -> DraftFields {
 }
 
 /// Send every scheduled newsletter whose time has come, and resume any stalled fan-out
-// @parity command:newsletters:send-scheduled
 #[command("newsletters:send-scheduled")]
 pub async fn send_scheduled(console: &mut Console) -> laravel::Result<u8> {
     let due = Newsletter::query()

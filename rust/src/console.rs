@@ -1,6 +1,5 @@
-//! The schedule of `routes/console.php`, which `schedule:work` (or `schedule:run` every minute)
-//! runs. A PHP entry is ported once the command it runs is: "Queue and scheduler" in
-//! `rust/README.md` lists the entries still to port and the task that ports each.
+//! The schedule `schedule:work` (or `schedule:run` every minute) runs. "Queue and scheduler" in
+//! `rust/README.md` lists its entries.
 
 pub mod achievements;
 pub mod agent_db;
@@ -49,120 +48,93 @@ use laravel::time::ToSpan;
 use laravel::time::civil::DateTime;
 use laravel::time::tz::TimeZone;
 
-/// The timezone of the PHP entries that call `->timezone('Europe/Madrid')`.
+/// The timezone of the entries that run at a local time.
 pub const MADRID: &str = "Europe/Madrid";
 
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule) {
-    // The locks need a store every `schedule:run` shares: PHP's `cache_locks` table.
+    // The locks need a store every `schedule:run` shares: the `cache_locks` table.
     schedule.use_cache("database");
 
-    // @parity schedule:budgets:generate-periods
     command(schedule, "budgets:generate-periods")
         .hourly()
         .without_overlapping_for(60.minutes());
 
-    // @parity schedule:savings-goals:generate-periods
     command(schedule, "savings-goals:generate-periods")
         .hourly()
         .without_overlapping_for(60.minutes());
 
-    // @parity schedule:forecast:refresh
     command(schedule, "forecast:refresh")
         .hourly()
         .without_overlapping_for(60.minutes());
 
-    // @parity schedule:email:inactive-no-bank
     in_timezone(command(schedule, "email:inactive-no-bank"), "45 9 * * *", MADRID);
 
-    // @parity schedule:email:inactive-banked
     in_timezone(command(schedule, "email:inactive-banked"), "47 9 * * *", MADRID);
 
-    // @parity schedule:banking:health --email
     in_timezone(command(schedule, "banking:health --email"), "30 9 * * *", MADRID);
 
-    // @parity schedule:email:connection-expiring
     in_timezone(command(schedule, "email:connection-expiring"), "50 9 * * *", MADRID);
 
-    // @parity schedule:email:bank-reconnect
     in_timezone(command(schedule, "email:bank-reconnect"), "52 9 * * *", MADRID);
 
-    // @parity schedule:email:subscription-resuming
     in_timezone(command(schedule, "email:subscription-resuming"), "55 9 * * *", MADRID);
 
-    // @parity schedule:email:paywall-follow-up
     in_timezone(command(schedule, "email:paywall-follow-up"), "0 10 * * *", MADRID);
 
-    // @parity schedule:email:payment-failed-reminders
     in_timezone(
         command(schedule, "email:payment-failed-reminders"),
         "5 10 * * *",
         MADRID,
     );
 
-    // @parity schedule:email:ai-consent-follow-up
     in_timezone(command(schedule, "email:ai-consent-follow-up"), "15 10 * * *", MADRID);
 
-    // @parity schedule:stats:daily-report
     in_timezone(command(schedule, "stats:daily-report"), "0 9 * * *", MADRID);
 
-    // @parity schedule:stats:ai-cohort-report
     in_timezone(command(schedule, "stats:ai-cohort-report"), "0 9 1 * *", MADRID);
 
-    // @parity schedule:email:user-emails-report
     in_timezone(command(schedule, "email:user-emails-report"), "5 9 1 * *", MADRID);
 
     // The press account keeps itself alive: every reset re-derives its year of data from today,
     // and provisions it on the first run, once its password is set.
-    // @parity schedule:demo:reset --press
     in_timezone(command(schedule, "demo:reset --press"), "0 4 * * *", MADRID).when(demo::press_account_configured);
 
     // The reviewer account needs the same refresh, once its password is set.
-    // @parity schedule:demo:reset --review
     in_timezone(command(schedule, "demo:reset --review"), "10 4 * * *", MADRID).when(demo::review_account_configured);
 
-    // @parity schedule:achievements:sweep
     in_timezone(command(schedule, "achievements:sweep"), "30 4 * * *", MADRID);
 
-    // @parity schedule:banking:sync
     command(schedule, "banking:sync").every_six_hours();
 
-    // @parity schedule:banks:check-logos
     command(schedule, "banks:check-logos").weekly();
 
-    // @parity schedule:banking:cancel-free-enablebanking
     command(schedule, "banking:cancel-free-enablebanking").last_day_of_month("18:00");
 
     // Hourly, because the send hour is each reader's own: a pass picks whoever it is now 9am for.
-    // @parity schedule:email:monthly-summary
     command(schedule, "email:monthly-summary").hourly();
 
-    // @parity schedule:newsletters:send-scheduled
     command(schedule, "newsletters:send-scheduled")
         .every_minute()
         .without_overlapping();
 
-    // @parity schedule:real-estate:apply-revaluation
     command(schedule, "real-estate:apply-revaluation").monthly_on(1, "00:00");
 
-    // @parity schedule:loans:generate-balances
     command(schedule, "loans:generate-balances").monthly_on(1, "00:00");
 
-    // @parity schedule:model:prune --model='App\Models\Import'
     in_timezone(
         command(schedule, r"model:prune --model='App\Models\Import'"),
         "45 4 * * *",
         MADRID,
     );
 
-    // @parity schedule:model:prune --model='App\Models\ApiRequest'
     in_timezone(
         command(schedule, r"model:prune --model='App\Models\ApiRequest'"),
         "50 4 * * *",
         MADRID,
     );
 
-    // Not in PHP's schedule: each claim of `command()` below is a row nothing else deletes.
+    // Each claim of `command()` below is a row nothing else deletes.
     command(schedule, "cache:prune database").daily_at("03:35");
 
     for (line, expression) in BLACK_FRIDAY_SENDS {
@@ -182,12 +154,10 @@ fn command<'a>(schedule: &'a mut Schedule, line: &str) -> &'a mut Task {
 /// a command line and the cron expression it runs at in Madrid.
 pub const BLACK_FRIDAY_SENDS: [(&str, &str); 2] = [
     (
-        // @parity schedule:email:update 'black-friday-2026' --audience='unsubscribed' --subject='40% off Whisper Money until 1 December' --exclude-demo --no-interaction
         "email:update 'black-friday-2026' --audience='unsubscribed' --subject='40% off Whisper Money until 1 December' --exclude-demo --no-interaction",
         "0 9 27 11 *",
     ),
     (
-        // @parity schedule:email:update 'black-friday-last-day-2026' --audience='unsubscribed' --subject='Last day: 40% off ends tonight' --exclude-demo --no-interaction
         "email:update 'black-friday-last-day-2026' --audience='unsubscribed' --subject='Last day: 40% off ends tonight' --exclude-demo --no-interaction",
         "0 9 1 12 *",
     ),
@@ -200,11 +170,11 @@ pub fn in_black_friday_year(now: Timestamp) -> bool {
     TimeZone::get(MADRID).is_ok_and(|zone| now.to_zoned_datetime(zone).year() == 2026)
 }
 
-/// Runs `task` when `expression`, a five-field cron expression, matches the time in `timezone`, as
-/// PHP's `->cron($expression)->timezone($timezone)` does. The framework evaluates schedules in UTC,
-/// so the task is due every UTC minute the expression's minute field allows, and a filter checks
-/// the other fields against the local time. That keeps it right across daylight saving changes,
-/// for zones whose offset is a whole number of hours, as Madrid's is.
+/// Runs `task` when `expression`, a five-field cron expression, matches the time in `timezone`. The
+/// framework evaluates schedules in UTC, so the task is due every UTC minute the expression's
+/// minute field allows, and a filter checks the other fields against the local time. That keeps it
+/// right across daylight saving changes, for zones whose offset is a whole number of hours, as
+/// Madrid's is.
 ///
 /// # Panics
 ///
@@ -225,8 +195,8 @@ pub fn in_timezone<'a>(task: &'a mut Task, expression: &str, timezone: &str) -> 
 }
 
 /// Whether the hour, day of month, month and day of week fields of a cron expression match `time`.
-/// Day of month and day of week combine as cron (and PHP's `cron-expression`) do: when both are
-/// restricted, either matching is enough.
+/// Day of month and day of week combine as in cron: when both are restricted, either matching is
+/// enough.
 #[must_use]
 pub fn local_time_matches(fields: &[String], time: DateTime) -> bool {
     let weekday = i64::from(time.weekday().to_sunday_zero_offset());

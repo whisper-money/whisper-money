@@ -1,5 +1,5 @@
-//! `EvaluateCategorizationCommand`: the categorization backends scored against the categories users
-//! picked by hand, as [`evaluation`] runs them, rendered for the console and a CSV.
+//! The categorization backends scored against the categories users picked by hand, as
+//! [`evaluation`] runs them, rendered for the console and a CSV.
 
 use std::collections::HashMap;
 
@@ -23,7 +23,6 @@ const CALIBRATION_BUCKETS: [(f64, f64); 5] = [(0.0, 0.5), (0.5, 0.7), (0.7, 0.85
 ///
 /// Compares them on the same sample: accuracy, calibration, latency and cost. Meant for a local
 /// copy of prod; nothing is written to the database.
-// @parity command:ai:categorization-eval
 #[command("ai:categorization-eval")]
 pub async fn categorization_eval(
     /// Backends to evaluate: gemini, jev (default: both)
@@ -56,8 +55,7 @@ pub async fn categorization_eval(
         return Ok(1);
     };
 
-    // Keyed by backend as PHP's `$runs[$name]`: a backend named twice runs twice, and its last run
-    // takes the first one's place.
+    // Keyed by backend: one named twice runs twice, and its last run takes the first one's place.
     let mut runs: IndexMap<&str, BackendRun> = IndexMap::new();
     for candidate in &candidates {
         console.info(format!("Running {}…", candidate.name()));
@@ -93,7 +91,7 @@ pub async fn categorization_eval(
     Ok(0)
 }
 
-/// `backends()`: the backends `--backend` names (both when none), or `None` after saying why not.
+/// The backends `--backend` names (both when none), or `None` after saying why not.
 async fn eval_candidates(
     names: &[String],
     gemini_model: &str,
@@ -122,7 +120,7 @@ async fn eval_candidates(
     Ok(Some(candidates))
 }
 
-/// `sample()`: the sample to send, or `None` when there is none or the person running it declines.
+/// The sample to send, or `None` when there is none or the person running it declines.
 async fn eval_sample(
     size: i64,
     per_user: i64,
@@ -165,7 +163,7 @@ async fn eval_sample(
         .then_some(groups))
 }
 
-/// `renderSummary()`: one column per backend.
+/// One column per backend.
 async fn render_eval_summary(
     runs: &[BackendRun],
     expected: &HashMap<Uuid, Uuid>,
@@ -240,8 +238,8 @@ async fn render_eval_summary(
     Ok(())
 }
 
-/// `renderCalibration()`: precision per confidence range. A well-calibrated model is right about
-/// 90 % of the time when it says 0.9, which is what makes the label bar meaningful.
+/// Precision per confidence range. A well-calibrated model is right about 90 % of the time when it
+/// says 0.9, which is what makes the label bar meaningful.
 fn render_calibration(runs: &[BackendRun], expected: &HashMap<Uuid, Uuid>, console: &mut Console) {
     let mut headers = vec!["Confidence".to_owned()];
     headers.extend(runs.iter().map(|run| format!("{} (n · precision)", run.backend)));
@@ -275,7 +273,7 @@ fn one_column_per_backend(console: &mut Console, headers: Vec<String>, rows: Vec
     }
 }
 
-/// `renderHeadToHead()`: with two backends, which got each transaction right.
+/// With two backends, which got each transaction right.
 fn render_head_to_head(runs: &[BackendRun], expected: &HashMap<Uuid, Uuid>, console: &mut Console) {
     let [first, second] = runs else {
         return;
@@ -309,8 +307,8 @@ fn render_head_to_head(runs: &[BackendRun], expected: &HashMap<Uuid, Uuid>, cons
     );
 }
 
-/// `writeCsv()`: one row per transaction with every backend's answer side by side, for reading the
-/// misses. It holds user data, so it stays on the local disk.
+/// One row per transaction with every backend's answer side by side, for reading the misses. It
+/// holds user data, so it stays on the local disk.
 async fn write_eval_csv(runs: &[BackendRun], groups: &[Group]) -> laravel::Result<String> {
     let mut header: Vec<String> = [
         "user_id",
@@ -367,8 +365,8 @@ async fn write_eval_csv(runs: &[BackendRun], groups: &[Group]) -> laravel::Resul
     Ok(disk.path(&file)?.map_or(file, |path| path.display().to_string()))
 }
 
-/// A row as PHP's `fputcsv()` writes it: a field holding a delimiter, quote, space, tab, line break
-/// or backslash is quoted, its quotes doubled.
+/// A CSV row: a field holding a delimiter, quote, space, tab, line break or backslash is quoted,
+/// its quotes doubled.
 fn csv_line(fields: &[String]) -> String {
     let quoted: Vec<String> = fields
         .iter()
@@ -384,7 +382,7 @@ fn csv_line(fields: &[String]) -> String {
     format!("{}\n", quoted.join(","))
 }
 
-/// `random_int(1, PHP_INT_MAX)`.
+/// A random positive integer.
 fn random_seed() -> i64 {
     let bytes = laravel::str::uuid().into_bytes();
     let mut first = [0; 8];
@@ -393,7 +391,7 @@ fn random_seed() -> i64 {
     (i64::from_le_bytes(first) & i64::MAX).max(1)
 }
 
-/// `rate()`: `12.5% (1/8)`, or `—` out of nothing.
+/// `12.5% (1/8)`, or `—` out of nothing.
 fn share(part: usize, whole: usize) -> String {
     if whole == 0 {
         return "—".to_owned();
@@ -404,7 +402,7 @@ fn share(part: usize, whole: usize) -> String {
     format!("{percent:.1}% ({part}/{whole})")
 }
 
-/// `number_format()` of a token count: `1,000,000`.
+/// A token count with its thousands grouped: `1,000,000`.
 fn tokens(count: i64) -> String {
     #[allow(clippy::cast_precision_loss, reason = "a token count, far below 2^53")]
     let count = count as f64;

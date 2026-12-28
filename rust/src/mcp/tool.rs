@@ -1,4 +1,4 @@
-//! What every tool shares: `App\Mcp\Tools\McpTool`.
+//! What every tool shares.
 
 use std::future::poll_fn;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -51,9 +51,9 @@ pub struct Tool {
     pub arguments: fn() -> Value,
     /// The arguments a call can't leave out.
     pub required: &'static [&'static str],
-    /// Neither listed nor callable without the `Forecast` flag (`shouldRegister`).
+    /// Neither listed nor callable without the `Forecast` flag.
     pub needs_forecast: bool,
-    /// Part of the custom dashboards, whose own gate comes first (`GuardsCustomDashboards`).
+    /// Part of the custom dashboards, whose own gate comes first.
     pub needs_dashboards: bool,
     pub respond: fn(ToolCall) -> Answer,
     /// In place of [`Self::respond`], for a tool the chat client draws the widget preview after
@@ -204,8 +204,7 @@ impl Tool {
     }
 }
 
-/// The outcome of `running`, with a panic as an error: PHP's server catches any `Throwable`, a broken
-/// assertion of a service included.
+/// The outcome of `running`, with a panic as an error, a broken assertion of a service included.
 async fn caught<T>(running: impl Future<Output = laravel::Result<T>>) -> laravel::Result<T> {
     let mut running = pin!(running);
 
@@ -297,7 +296,7 @@ pub fn refused(field: &str, message: impl Into<String>) -> laravel::Error {
 }
 
 impl ToolCall {
-    /// `$request->filled()`.
+    /// Whether the field was sent with a value: not null nor blank.
     #[must_use]
     pub fn filled(&self, field: &str) -> bool {
         match self.arguments.get(field) {
@@ -307,8 +306,8 @@ impl ToolCall {
         }
     }
 
-    /// `modelInSpace`: the caller's own live row whose id `field` holds. `hint` names the tool that
-    /// lists the valid ones.
+    /// The caller's own live row whose id `field` holds. `hint` names the tool that lists the valid
+    /// ones.
     async fn own_row<M>(
         &self,
         query: Builder<M>,
@@ -421,7 +420,7 @@ impl ToolCall {
         .await
     }
 
-    /// `$request->string()` of a list is an error of PHP's, not text.
+    /// Refuses a list or an object sent for a text field.
     ///
     /// # Errors
     ///
@@ -436,8 +435,8 @@ impl ToolCall {
         Ok(())
     }
 
-    /// Blank text passes the rules of a date, an enum and a boolean, but is none of them: PHP fails
-    /// on it later.
+    /// Refuses blank text, which passes the rules of a date, an enum and a boolean but is none of
+    /// them.
     ///
     /// # Errors
     ///
@@ -450,7 +449,7 @@ impl ToolCall {
         Ok(())
     }
 
-    /// `(array) $value`, each item as text: none for a field that is missing or null.
+    /// The field's value or values as text: none for a field that is missing or null.
     ///
     /// # Errors
     ///
@@ -464,7 +463,7 @@ impl ToolCall {
         Ok(items.into_iter().map(cast_to_string).collect())
     }
 
-    /// `requestedIds`: the ids sent in `field`, each once, without the ones PHP takes for none.
+    /// The ids sent in `field`, each once, without the empty ones (`''` and `'0'`).
     ///
     /// # Errors
     ///
@@ -477,7 +476,7 @@ impl ToolCall {
             .collect())
     }
 
-    /// `ownRowsInSpace`: the ids sent in `field`, all of which must name the caller's own live rows
+    /// The ids sent in `field`, all of which must name the caller's own live rows
     /// of this kind in the space.
     ///
     /// # Errors

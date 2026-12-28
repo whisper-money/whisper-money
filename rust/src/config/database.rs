@@ -3,13 +3,12 @@ use std::str::FromStr;
 use laravel::config::database::{ConnectionConfig, Database, MySqlOptions};
 use laravel::config::{self, Env};
 
-/// The connection the PHP app uses, named after its schema dump (`rust/database/schema/mysql-schema.sql`).
+/// The app's connection, named after its schema dump (`rust/database/schema/mysql-schema.sql`).
 const CONNECTION: &str = "mysql";
 
-/// `DB_CONNECTION`, PHP's `database.default`: the connection `agent:db` and `forecast:backtest`
-/// read without `--prod` or `--connection`. It is `mysql` wherever the app runs, and the only one
-/// Rust has, so naming another refuses to start where PHP would have switched to it. Left unset it
-/// is `mysql` too, where PHP falls back to a `sqlite` file that no environment of the app uses.
+/// `DB_CONNECTION`: the connection `agent:db` and `forecast:backtest` read without `--prod` or
+/// `--connection`. `mysql` is the default and the only one there is, so naming another refuses to
+/// start.
 struct DefaultConnection;
 
 impl FromStr for DefaultConnection {
@@ -24,12 +23,10 @@ impl FromStr for DefaultConnection {
     }
 }
 
-/// Reads the same `DB_*` variables as the PHP app, so both connect to the same MySQL database.
-/// `DATABASE_URL`, when set, replaces them. `PROD_DB_URL` is the read-only `prod` connection of
-/// `agent:db --prod`.
+/// The connections, from the `DB_*` variables. `DATABASE_URL`, when set, replaces them.
+/// `PROD_DB_URL` is the read-only `prod` connection of `agent:db --prod`.
 #[config::section]
 fn database(env: &Env) -> Database {
-    // @parity config:database.default
     env.get::<DefaultConnection>("DB_CONNECTION");
     let mut database = Database {
         default: CONNECTION.to_owned(),

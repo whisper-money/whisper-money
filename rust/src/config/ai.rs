@@ -1,48 +1,36 @@
-//! The AI settings: `config/ai_categorization.php`, the consent half of `config/ai_suggestions.php`
-//! and the provider credentials laravel/ai reads from its own `config/ai.php` (the package default:
-//! the app doesn't publish one).
+//! The AI settings: categorization, rule suggestions and their consent, the summary of the stats
+//! reports, and the providers' credentials.
 
 use crate::config::env_values::EnvValues;
 use crate::parity;
 
-/// `config/ai_categorization.php`: who gets their transactions categorized by the model, with which
-/// provider and model, and how sure it must be.
+/// Who gets their transactions categorized by the model, with which provider and model, and how
+/// sure it must be.
 #[derive(Clone, Debug)]
 pub struct AiCategorization {
     /// `ai_categorization.enabled`: the kill switch, independent of plans and consents.
-    // @parity config:ai_categorization.enabled
     pub enabled: bool,
-    /// `ai_categorization.provider`: a laravel/ai provider name. `AI_PROVIDER` is the shared fallback.
-    // @parity config:ai_categorization.provider
+    /// `ai_categorization.provider`: the provider's name, such as `gemini`. `AI_PROVIDER` is the
+    /// shared fallback.
     pub provider: String,
-    // @parity config:ai_categorization.model
     pub model: String,
     /// `ai_categorization.jev_ratio`: the share of transactions sent to TypeSafe AI's Jev instead.
-    // @parity config:ai_categorization.jev_ratio
     pub jev_ratio: f64,
-    // @parity config:ai_categorization.jev_unambiguous_threshold
     pub jev_unambiguous_threshold: f64,
     /// The confidence a category needs to be applied to one transaction.
-    // @parity config:ai_categorization.label_confidence
     pub label_confidence: f64,
     /// The higher confidence it needs to become an automation rule.
-    // @parity config:ai_categorization.rule_confidence
     pub rule_confidence: f64,
-    // @parity config:ai_categorization.recurring_kind_confidence
     pub recurring_kind_confidence: f64,
     /// How many transactions go to the model in one request.
-    // @parity config:ai_categorization.group_batch_size
     pub group_batch_size: i64,
     /// The queue the categorization jobs run on.
-    // @parity config:ai_categorization.queue
     pub queue: String,
     /// Minutes before a categorization the provider turned away is tried again.
-    // @parity config:ai_categorization.retry_delay
     pub retry_delay: i64,
 }
 
 impl AiCategorization {
-    /// `config/ai_categorization.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -66,7 +54,7 @@ impl AiCategorization {
         }
     }
 
-    /// `ai_categorization.enabled`, with a PHP test's override when the test hooks are on.
+    /// `ai_categorization.enabled`, with a test's override when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -77,9 +65,9 @@ impl AiCategorization {
         parity::config("ai_categorization.enabled", || enabled).await
     }
 
-    /// `ai_categorization.queue`, with a PHP test's override when the test hooks are on.
+    /// `ai_categorization.queue`, with a test's override when the test hooks are on.
     ///
-    /// A falsy queue (`''`, `'0'`) is the connection's own, as `DatabaseQueue::getQueue()` takes it.
+    /// A falsy queue (`''`, `'0'`) is the connection's own.
     ///
     /// # Errors
     ///
@@ -102,7 +90,7 @@ impl AiCategorization {
         Ok(queue)
     }
 
-    /// `ai_categorization.recurring_kind_confidence`, with a PHP test's override when the test hooks
+    /// `ai_categorization.recurring_kind_confidence`, with a test's override when the test hooks
     /// are on.
     ///
     /// # Errors
@@ -115,66 +103,49 @@ impl AiCategorization {
     }
 }
 
-/// `config/ai_suggestions.php`: the consent version, how rule suggestions are drafted and how the
-/// review screen shows them.
+/// The consent version, how rule suggestions are drafted and how the review screen shows them.
 #[derive(Clone, Debug)]
 pub struct AiSuggestions {
     /// `ai_suggestions.consent_version`: the version of the consent copy. Bumping it retires every
     /// consent given to an older one, so users are asked again.
-    // @parity config:ai_suggestions.consent_version
     pub consent_version: String,
     /// `ai_suggestions.noise_token_fraction`: a token in more than this share of a user's
     /// descriptions is noise, too common to key a rule on.
-    // @parity config:ai_suggestions.noise_token_fraction
     pub noise_token_fraction: f64,
     /// `ai_suggestions.overbroad_fraction`: a description rule matching more than this share of
     /// the user's uncategorized transactions is too broad to learn.
-    // @parity config:ai_suggestions.overbroad_fraction
     pub overbroad_fraction: f64,
-    /// `ai_suggestions.provider`: the laravel/ai provider the suggestions are drafted by.
-    /// `AI_PROVIDER` is the shared fallback.
-    // @parity config:ai_suggestions.provider
+    /// `ai_suggestions.provider`: the provider the suggestions are drafted by. `AI_PROVIDER` is the
+    /// shared fallback.
     pub provider: String,
-    // @parity config:ai_suggestions.model
     pub model: String,
     /// `ai_suggestions.min_group_count`: how many transactions a group, and a suggested rule's
     /// matches, need at least.
-    // @parity config:ai_suggestions.min_group_count
     pub min_group_count: i64,
     /// `ai_suggestions.max_groups_sent`: the largest groups sent to the model, at most.
-    // @parity config:ai_suggestions.max_groups_sent
     pub max_groups_sent: i64,
     /// `ai_suggestions.group_batch_size`: the groups sent in one prompt.
-    // @parity config:ai_suggestions.group_batch_size
     pub group_batch_size: i64,
     /// `ai_suggestions.confidence_floor`: a suggestion the model is less sure of is dropped.
-    // @parity config:ai_suggestions.confidence_floor
     pub confidence_floor: f64,
     /// `ai_suggestions.auto_select_confidence`: a shown suggestion this sure is pre-selected.
-    // @parity config:ai_suggestions.auto_select_confidence
     pub auto_select_confidence: f64,
     /// `ai_suggestions.min_match_count`: a suggestion card whose rule would match fewer of the
     /// user's uncategorized transactions is hidden.
-    // @parity config:ai_suggestions.min_match_count
     pub min_match_count: i64,
     /// `ai_suggestions.eligibility_min_transactions`: the transactions a user needs before
     /// suggestions are offered.
-    // @parity config:ai_suggestions.eligibility_min_transactions
     pub eligibility_min_transactions: i64,
     /// `ai_suggestions.throttle_days`: how long a completed run holds off the next one.
-    // @parity config:ai_suggestions.throttle_days
     pub throttle_days: i64,
     /// `ai_suggestions.report.weeks`: the weekly cohorts the AI cohort report shows.
-    // @parity config:ai_suggestions.report.weeks
     pub report_weeks: i64,
     /// `ai_suggestions.report.excluded_emails`: accounts left out of the cohort report's figures,
     /// such as staff testing the feature.
-    // @parity config:ai_suggestions.report.excluded_emails
     pub report_excluded_emails: Vec<String>,
 }
 
 impl AiSuggestions {
-    /// `config/ai_suggestions.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -196,7 +167,7 @@ impl AiSuggestions {
         }
     }
 
-    /// `ai_suggestions.consent_version`, with a PHP test's override when the test hooks are on.
+    /// `ai_suggestions.consent_version`, with a test's override when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -208,7 +179,7 @@ impl AiSuggestions {
         .await
     }
 
-    /// `ai_suggestions.eligibility_min_transactions`, with a PHP test's override.
+    /// `ai_suggestions.eligibility_min_transactions`, with a test's override.
     ///
     /// # Errors
     ///
@@ -220,7 +191,7 @@ impl AiSuggestions {
         .await
     }
 
-    /// `ai_suggestions.min_match_count`, with a PHP test's override.
+    /// `ai_suggestions.min_match_count`, with a test's override.
     ///
     /// # Errors
     ///
@@ -229,7 +200,7 @@ impl AiSuggestions {
         Self::overridable("ai_suggestions.min_match_count", |config| config.min_match_count).await
     }
 
-    /// `ai_suggestions.auto_select_confidence`, with a PHP test's override.
+    /// `ai_suggestions.auto_select_confidence`, with a test's override.
     ///
     /// # Errors
     ///
@@ -241,7 +212,7 @@ impl AiSuggestions {
         .await
     }
 
-    /// `ai_suggestions.report.weeks`, with a PHP test's override.
+    /// `ai_suggestions.report.weeks`, with a test's override.
     ///
     /// # Errors
     ///
@@ -250,7 +221,7 @@ impl AiSuggestions {
         Self::overridable("ai_suggestions.report.weeks", |config| config.report_weeks).await
     }
 
-    /// `ai_suggestions.report.excluded_emails`, with a PHP test's override.
+    /// `ai_suggestions.report.excluded_emails`, with a test's override.
     ///
     /// # Errors
     ///
@@ -272,21 +243,17 @@ impl AiSuggestions {
     }
 }
 
-/// `config/ai_reports.php`: the model that writes the summary opening the scheduled stats reports.
+/// The model that writes the summary opening the scheduled stats reports.
 #[derive(Clone, Debug)]
 pub struct AiReports {
-    /// `ai_reports.provider`: a laravel/ai provider name. `AI_PROVIDER` is the shared fallback.
-    // @parity config:ai_reports.provider
+    /// `ai_reports.provider`: the provider's name. `AI_PROVIDER` is the shared fallback.
     pub provider: String,
-    // @parity config:ai_reports.model
     pub model: String,
     /// Seconds the summary may take before the report goes out without it.
-    // @parity config:ai_reports.timeout
     pub timeout: i64,
 }
 
 impl AiReports {
-    /// `config/ai_reports.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -297,9 +264,9 @@ impl AiReports {
     }
 }
 
-/// `ai.providers.*`: where each model provider is reached and with which key, as laravel/ai's
-/// default `config/ai.php` reads them, for the providers [`crate::services::ai::client`] speaks:
-/// Gemini, the default, and Ollama and an OpenAI-compatible endpoint for local or self-chosen models.
+/// `ai.providers.*`: where each model provider is reached and with which key, for the providers
+/// [`crate::services::ai::client`] speaks: Gemini, the default, and Ollama and an OpenAI-compatible
+/// endpoint for local or self-chosen models.
 #[derive(Clone, Debug)]
 pub struct AiProviders {
     pub gemini_key: Option<String>,
@@ -315,12 +282,11 @@ pub struct AiProviders {
 }
 
 impl AiProviders {
-    /// laravel/ai's `config/ai.php`. Ollama's key defaults to `''`, which, as any key that isn't
-    /// `filled()`, sends no token.
+    /// Ollama's key defaults to `''`, which, like any blank key, sends no token.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         let optional = |key| env.get(key).and_then(|value| value.to_optional_text());
-        // A null URL falls back to the gateway's own, as `$config['url'] ?? …` does.
+        // A null URL falls back to the gateway's own.
         let url = |key, default: &str| {
             env.value(key, default)
                 .to_optional_text()
@@ -342,15 +308,12 @@ impl AiProviders {
 /// of transactions `ai_categorization.jev_ratio` sets once there is a key.
 #[derive(Clone, Debug)]
 pub struct TypeSafe {
-    // @parity config:services.typesafe.key
     pub key: Option<String>,
-    // @parity config:services.typesafe.model
     pub model: String,
     /// `services.typesafe.concurrency`: requests in flight at once. Jev allows 40 a second and
     /// answers in ~0.3s, so 20 keeps a large batch under the limit.
-    // @parity config:services.typesafe.concurrency
     pub concurrency: i64,
-    /// `filled(env('TYPESAFE_API_KEY'))`.
+    /// Whether `TYPESAFE_API_KEY` holds more than whitespace.
     pub has_key: bool,
 }
 
@@ -366,7 +329,7 @@ impl TypeSafe {
         }
     }
 
-    /// `services.typesafe.key`, with a PHP test's override when the test hooks are on.
+    /// `services.typesafe.key`, with a test's override when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -377,13 +340,12 @@ impl TypeSafe {
         parity::config("services.typesafe.key", || key).await
     }
 
-    /// `services.typesafe.enabled`: TypeSafe AI is reachable only with a key. With a PHP test's
+    /// `services.typesafe.enabled`: TypeSafe AI is reachable only with a key. With a test's
     /// override when the test hooks are on.
     ///
     /// # Errors
     ///
     /// Fails when an override doesn't deserialize.
-    // @parity config:services.typesafe.enabled
     pub async fn enabled() -> laravel::Result<bool> {
         let has_key = laravel::config().section::<Self>().has_key;
 

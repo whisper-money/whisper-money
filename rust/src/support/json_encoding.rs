@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 
 use serde_json::Value;
 
-/// The `json_encode()` flags this module writes.
+/// How [`encode_with`] departs from the default.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Flags {
     /// `JSON_UNESCAPED_SLASHES`.
@@ -21,14 +21,14 @@ pub struct Flags {
     pub pretty_print: bool,
 }
 
-/// `json_encode($value)`.
+/// Writes `value` as JSON with slashes and every character outside ASCII escaped.
 #[must_use]
 pub fn encode(value: &Value) -> String {
     encode_with(value, Flags::default())
 }
 
-/// `json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)`: still escaping U+2028
-/// and U+2029, which only `JSON_UNESCAPED_LINE_TERMINATORS` leaves alone.
+/// Writes `value` as JSON with slashes and characters outside ASCII as they are, but for U+2028 and
+/// U+2029, which are still escaped.
 #[must_use]
 pub fn encode_unescaped(value: &Value) -> String {
     encode_with(
@@ -41,7 +41,7 @@ pub fn encode_unescaped(value: &Value) -> String {
     )
 }
 
-/// `json_encode($value, $flags)`.
+/// Writes `value` as JSON with any mix of [`Flags`].
 #[must_use]
 pub fn encode_with(value: &Value, flags: Flags) -> String {
     let mut out = String::new();
@@ -99,9 +99,8 @@ fn write_container<'a>(
     out.push(close);
 }
 
-/// PHP's `smart_str_append_double()` at precision 17 in mode 0: the shortest digits that read back
-/// as the same float, in exponent form when the decimal point falls more than four places before
-/// them or past the seventeenth digit.
+/// The shortest digits that read back as the same float, in exponent form when the decimal point
+/// falls more than four places before them or past the seventeenth digit.
 fn write_float(out: &mut String, float: f64) {
     if float == 0.0 {
         out.push_str(if float.is_sign_negative() { "-0" } else { "0" });
@@ -162,7 +161,8 @@ fn write_string(out: &mut String, text: &str, flags: Flags) {
     out.push('"');
 }
 
-/// PHP's `json_last_error_msg()` for the failures a hand-edited file or a broken answer runs into.
+/// The message, in `json_encode()`'s words, of the failures a hand-edited file or a broken answer
+/// runs into.
 pub fn last_error_msg(bytes: &[u8], error: &serde_json::Error) -> &'static str {
     if std::str::from_utf8(bytes).is_err() {
         "Malformed UTF-8 characters, possibly incorrectly encoded"
@@ -173,7 +173,7 @@ pub fn last_error_msg(bytes: &[u8], error: &serde_json::Error) -> &'static str {
     }
 }
 
-/// `value` as it reads once PHP's `json_encode` has saved it: `12.0` is stored as `12`.
+/// `value` as it reads once stored: `12.0` is stored as `12`.
 #[must_use]
 pub fn stored(value: &Value) -> Value {
     serde_json::from_str(&encode(value)).unwrap_or_else(|_| value.clone())

@@ -18,7 +18,6 @@ use crate::support::json_encoding;
 const IMPORT_ORDER: [&str; 2] = ["categories.json", "automated_rules.json"];
 
 /// Import user data from JSON files in the .local directory (or --path)
-// @parity command:user:setup-main
 #[command("user:setup-main")]
 pub async fn setup_main_user(
     /// The UUID or email of the user
@@ -43,10 +42,10 @@ pub async fn setup_main_user(
     console_output::info(console, &format!("Found user: {} ({})", user.name, user.email));
     console.new_line();
 
-    // PHP's `?:`: an empty path and "0" are both falsy.
+    // An empty path and "0" both count as none.
     let local_path = match path.filter(|path| !path.is_empty() && path != "0") {
         Some(path) => PathBuf::from(path),
-        // Absolute, as PHP's `base_path()` is: the configured base path is relative to `rust/`.
+        // Absolute: the configured base path is relative to `rust/`.
         None => project_root().join(".local"),
     };
     let shown = local_path.to_string_lossy().into_owned();
@@ -93,13 +92,13 @@ pub async fn setup_main_user(
     Ok(0)
 }
 
-/// The project root `base_path()` names, absolute.
+/// The project root, absolute.
 pub fn project_root() -> PathBuf {
     let base = &laravel::config().app.base_path;
     std::fs::canonicalize(base).unwrap_or_else(|_| base.clone())
 }
 
-/// `findUser()`: by ID when the identifier is shaped like a UUID, by email otherwise.
+/// By ID when the identifier is shaped like a UUID, by email otherwise.
 async fn find_user(identifier: &str) -> laravel::Result<Option<User>> {
     let column = if is_uuid_shaped(identifier) {
         col("id")
@@ -113,8 +112,7 @@ async fn find_user(identifier: &str) -> laravel::Result<Option<User>> {
         .await
 }
 
-/// PHP's `/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i`, where `$` also
-/// matches before a final newline.
+/// 8-4-4-4-12 hex digits, in any case. A final newline is accepted too.
 fn is_uuid_shaped(identifier: &str) -> bool {
     let identifier = identifier.strip_suffix('\n').unwrap_or(identifier);
     let groups: Vec<&str> = identifier.split('-').collect();
@@ -126,7 +124,7 @@ fn is_uuid_shaped(identifier: &str) -> bool {
             .all(|(group, length)| group.len() == length && group.bytes().all(|byte| byte.is_ascii_hexdigit()))
 }
 
-/// `File::glob("{$path}/*.json")`: the names, sorted, of the entries ending in `.json` that don't
+/// The names, sorted, of the entries ending in `.json` that don't
 /// start with a dot.
 fn json_files(directory: &Path) -> laravel::Result<Vec<String>> {
     let mut files: Vec<String> = std::fs::read_dir(directory)?
@@ -139,8 +137,8 @@ fn json_files(directory: &Path) -> laravel::Result<Vec<String>> {
     Ok(files)
 }
 
-/// `readJsonFile()`: the decoded file when it holds a JSON array or object, or `None` after
-/// saying why it can't be imported.
+/// The decoded file when it holds a JSON array or object, or `None` after saying why it can't be
+/// imported.
 fn read_json_file(console: &mut Console, path: &Path, file: &str) -> laravel::Result<Option<Value>> {
     console_output::info(console, &format!("Processing {file}..."));
 
@@ -167,8 +165,7 @@ fn read_json_file(console: &mut Console, path: &Path, file: &str) -> laravel::Re
     Ok(Some(data))
 }
 
-/// The entries of a decoded JSON array, or the values of a JSON object, as PHP's `foreach` walks
-/// an associative array.
+/// The entries of a JSON array, or the values of a JSON object.
 fn entries(data: &Value) -> Vec<&Value> {
     match data {
         Value::Array(items) => items.iter().collect(),
@@ -177,7 +174,7 @@ fn entries(data: &Value) -> Vec<&Value> {
     }
 }
 
-/// `$data['key']` on an entry: PHP throws on a missing key, or on an entry that isn't an array.
+/// A field of an entry, or an error when the key is missing or the entry isn't an object.
 fn required<'a>(entry: &'a Value, key: &str) -> laravel::Result<&'a Value> {
     entry
         .as_object()
@@ -185,7 +182,7 @@ fn required<'a>(entry: &'a Value, key: &str) -> laravel::Result<&'a Value> {
         .ok_or_else(|| laravel::Error::msg(format!("Undefined array key \"{key}\"")))
 }
 
-/// `$data['key'] ?? null`.
+/// A field of an entry, none when it is missing or null.
 fn optional<'a>(entry: &'a Value, key: &str) -> Option<&'a Value> {
     entry
         .as_object()
@@ -193,8 +190,8 @@ fn optional<'a>(entry: &'a Value, key: &str) -> Option<&'a Value> {
         .filter(|value| !value.is_null())
 }
 
-/// A JSON scalar as PHP writes it to a string column: `null` stays null, and strings and whole
-/// numbers as they read. Anything else isn't something an export holds.
+/// A JSON scalar as text: `null` stays null, and strings and whole numbers as they read. Anything
+/// else isn't something an export holds.
 fn cast_to_string(value: &Value) -> laravel::Result<Option<String>> {
     match value {
         Value::Null => Ok(None),
@@ -226,7 +223,7 @@ async fn import_categories(console: &mut Console, user: &User, data: &Value) -> 
         };
         let name = name.ok_or_else(|| laravel::Error::msg("Column 'name' cannot be null"))?;
 
-        // The export's timestamps aren't fillable, so PHP drops them and stamps the row now.
+        // The export's timestamps are ignored: the row is stamped now.
         create!(Category {
             user_id: user.id,
             name: name,
@@ -308,8 +305,7 @@ async fn import_automation_rules(console: &mut Console, user: &User, data: &Valu
     Ok(())
 }
 
-/// A value as `json_encode(json_decode($json, true))` gives it back: every object was decoded to
-/// an array, so an empty one or one keyed `0`, `1`… in order comes back as a list.
+/// A value with each empty object, and each object keyed `0`, `1`… in order, turned into a list.
 fn decoded_as_arrays(value: &Value) -> Value {
     match value {
         Value::Array(items) => Value::Array(items.iter().map(decoded_as_arrays).collect()),
@@ -339,7 +335,8 @@ fn priority(value: &Value) -> laravel::Result<i32> {
         .ok_or_else(|| laravel::Error::msg(format!("Incorrect integer value for 'priority': {value}")))
 }
 
-/// PHP's truthiness of a decoded JSON value: `!$value`.
+/// Whether a JSON value is truthy: null, `false`, `0`, `""`, `"0"` and empty lists and objects
+/// aren't.
 fn is_truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,

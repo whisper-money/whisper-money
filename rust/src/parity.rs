@@ -1,20 +1,18 @@
-//! What the PHP parity driver needs from the application code itself: which PHP class a Rust type
-//! ports, and the PHP config keys a test may change. See "Test hooks" in `README.md`.
+//! The config keys a test may change, and the class name a Rust type is stored and captured under.
+//! See "Test hooks" in `README.md`.
 
 use serde::de::DeserializeOwned;
 
-/// A Rust type that ports a PHP class the PHP suite asserts on: a mailable, a notification, a job
-/// or an event.
+/// A mailable, a notification, a job or an event, with the class name the PHP app gave it.
 ///
-/// The `/_test/captured/*` hooks report what the application sent under this name, so a PHP test's
-/// `Mail::assertSent(WelcomeMail::class)` matches the Rust `WelcomeMail` that ports it. Register
-/// the type in `test_hooks::captured` too.
+/// The `/_test/captured/*` hooks report what the application sent under this name. Register the
+/// type in `test_hooks::captured` too.
 pub trait PortOf {
     /// The PHP class's fully qualified name, such as `App\Mail\WelcomeMail`.
     const STORED_CLASS: &'static str;
 }
 
-/// The PHP config keys the Rust code reads with [`config`]: the only ones `/_test/config` applies.
+/// The config keys the code reads with [`config`]: the only ones `/_test/config` applies.
 pub const CONFIG_KEYS: &[&str] = &[
     "achievements.rarity_floor",
     "achievements.rates_from",
@@ -96,10 +94,10 @@ pub const CONFIG_KEYS: &[&str] = &[
     "widgets.gateway.max_rows",
 ];
 
-/// A PHP config key's value as the Rust code should see it: a test's override (sent to
-/// `/_test/config`) when the test hooks are on and the test set one, `default` otherwise.
+/// A config key's value as the code should see it: a test's override (sent to `/_test/config`) when
+/// the test hooks are on and the test set one, `default` otherwise.
 ///
-/// Read a setting a PHP test may change through this, and list its key in [`CONFIG_KEYS`].
+/// Read a setting a test may change through this, and list its key in [`CONFIG_KEYS`].
 ///
 /// # Errors
 ///

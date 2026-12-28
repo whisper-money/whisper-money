@@ -19,7 +19,6 @@ use crate::rules::laravel_uuid;
 use crate::support::strings;
 
 /// Sync transactions and balances for all active banking connections
-// @parity command:banking:sync
 #[command("banking:sync")]
 pub async fn sync_banking_connections(
     /// Filter by user email address
@@ -51,7 +50,7 @@ pub async fn sync_banking_connections(
 
     let mut filter = BankingConnection::eligible_for_scheduled_sync() & BankingConnection::not_deleted();
     if let Some(id) = &connection_id {
-        // An id that isn't a UUID matches no connection, as PHP's `where('id', …)` finds none.
+        // An id that isn't a UUID matches no connection.
         filter &= match id.parse::<Uuid>() {
             Ok(id) => BankingConnection::id.eq(id),
             Err(_) => BankingConnection::id.is_in(Vec::<Uuid>::new()),
@@ -104,7 +103,6 @@ pub async fn sync_banking_connections(
 }
 
 /// Close Enable Banking connections for free users at month end
-// @parity command:banking:cancel-free-enablebanking
 #[command("banking:cancel-free-enablebanking")]
 pub async fn cancel_free_enable_banking_connections(console: &mut Console) -> laravel::Result<u8> {
     let cutoff = laravel::now().timestamp() - 6.hours();
@@ -164,7 +162,6 @@ pub async fn cancel_free_enable_banking_connections(console: &mut Console) -> la
 }
 
 /// Disconnect (soft-delete) banking connections and revoke their session on the provider
-// @parity command:banking:disconnect
 #[command("banking:disconnect")]
 pub async fn disconnect_banking_connections(
     /// One or more banking connection IDs, comma-separated
@@ -192,7 +189,7 @@ pub async fn disconnect_banking_connections(
         .get()
         .await?;
 
-    // As text, like PHP: an id typed in uppercase is found by the database and still reported.
+    // As text: an id typed in uppercase is found by the database and still reported.
     let found: Vec<String> = connections.iter().map(|connection| connection.id.to_string()).collect();
     let missing: Vec<&str> = ids
         .into_iter()

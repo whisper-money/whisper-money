@@ -1,5 +1,3 @@
-//! `App\Console\Commands\ForecastBacktest`.
-
 use laravel::console::{Console, command};
 use laravel::db;
 
@@ -14,7 +12,6 @@ use crate::services::forecast::backtest::{percent, ratio, series};
 /// happened 1, 3 and 6 months later, next to two baselines (a flat balance and the 3-month
 /// average net flow). It only reads, so it can run against production, and prints aggregate
 /// figures only: a row with fewer than `--min-count` observations is left out.
-// @parity command:forecast:backtest
 #[command("forecast:backtest")]
 pub async fn backtest_forecast(
     /// The database connection to read; the default one when left out
@@ -71,7 +68,7 @@ pub async fn backtest_forecast(
             || progress.advance(1),
         )
         .await;
-    // A refused write stops the run: the bar is closed first, as PHP's is left at its last step.
+    // A refused write stops the run: the bar is closed first.
     progress.finish("")?;
     let outcome = outcome?;
     console.new_line();

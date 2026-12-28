@@ -52,7 +52,6 @@ impl Row {
 }
 
 /// Review integration requests and change their status
-// @parity command:integration-requests:review
 #[command("integration-requests:review")]
 pub async fn review_integration_requests(
     /// Pick any request from the full list and change its status
@@ -199,7 +198,7 @@ async fn rows(pending_only: bool) -> laravel::Result<Vec<Row>> {
     .await
 }
 
-/// PHP's `(int)` on an answer: its leading digits, `0` when there are none.
+/// An answer as a number: its leading digits, `0` when there are none.
 fn cast_to_int(answer: &str) -> i64 {
     let trimmed = answer.trim_start();
     let (sign, digits) = match trimmed.strip_prefix('-') {

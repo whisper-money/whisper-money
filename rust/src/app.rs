@@ -42,10 +42,10 @@ pub fn configure() -> ApplicationBuilder {
     let (starting, reporting, logging_to) = (tracker.clone(), tracker.clone(), tracker);
 
     Application::configure()
-        // Rust's own baseline schema, a copy of the PHP app's dump (rust/README.md, "The database
-        // schema"). `migrate` loads it into a new database; the migrations it records are squashed.
+        // The baseline schema, the PHP app's last dump (rust/README.md, "The database schema").
+        // `migrate` loads it into a new database; the migrations it records are squashed.
         .with_schema(laravel::db::schema!("database/schema"))
-        // The sections that mirror `config/*.php`, read as PHP's `env()` reads the same environment.
+        // The app's own sections, which read the environment their own way (`config::env_values`).
         .with_config(crate::config::env_values::apply)
         .with_logging(move |logging, config| {
             let sentry = config.section::<Sentry>();
@@ -62,7 +62,8 @@ pub fn configure() -> ApplicationBuilder {
                 let starting = starting.clone();
                 async move { Ok(SentryConnection(starting.start(laravel::config().section::<Sentry>()))) }
             });
-            // Pennant's rows: the built-in `database` store would file users under `User|<id>`.
+            // The stored rows name a user by PHP class (`App\Models\User|<id>`), where the built-in
+            // `database` store would file them under `User|<id>`.
             app.features().extend("database", |app| async move {
                 let config = &app.config().features;
 
@@ -71,7 +72,8 @@ pub fn configure() -> ApplicationBuilder {
                     table: config.table.clone(),
                 })
             });
-            // The queue and cache keep PHP's tables (`rust/README.md`, "Queue and scheduler").
+            // The queue and cache tables have other columns than the framework's drivers expect
+            // (`rust/README.md`, "Queue and scheduler").
             app.queue()
                 .extend(config::queue::DATABASE_DRIVER, |_app, connection| async move {
                     Ok(DatabaseQueue {
@@ -85,16 +87,16 @@ pub fn configure() -> ApplicationBuilder {
                         settings: store.settings::<cache_store::Settings>()?.clone(),
                     })
                 });
-            // In the place of the framework's driver, which can't write PHP's table.
+            // In the place of the framework's driver, which expects other columns.
             app.sessions().extend("database", |app| async move {
                 Ok(DatabaseSessions::new(&app.config().session))
             });
-            // Under keys of Rust's own, beside PHP's (`src/support/redis_sessions.rs`).
+            // Under keys of the app's own (`src/support/redis_sessions.rs`).
             app.sessions().extend("redis", |app| async move {
                 let config = app.config();
                 Ok(RedisSessions::new(&config.session, config.section::<RedisKeys>()))
             });
-            // `config/mail.php`'s mailers the framework lacks, and the checks every send passes.
+            // The mailers the framework lacks, and the checks every send passes.
             app.mail()
                 .extend(config::mail::SMTP, |_app, mailer| async move {
                     Ok(mailer.settings::<transport::Smtp>()?.clone())
@@ -114,8 +116,8 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_views(|views, _| {
             views.namespace("rust", "rust/resources/views");
-            // Replaces the framework's `vite()` with PHP's `@vite` order, which preloads the
-            // entries before anything else (`support::vite`).
+            // Replaces the framework's `vite()`, to preload the entries before anything else
+            // (`support::vite`).
             views.minijinja(|environment| {
                 environment.add_function("vite", |entries: Rest<String>| {
                     Value::from_safe_string(vite::tags(&entries))
@@ -130,8 +132,8 @@ pub fn configure() -> ApplicationBuilder {
                     .report_all(move |error| reporting.report(error));
             }
 
-            // Laravel answers a CSRF failure with 419 (`TokenMismatchException`), which the frontend
-            // reads as an expired session (`session-expiry-recovery.ts`).
+            // A CSRF failure is a 419, which the frontend reads as an expired session
+            // (`session-expiry-recovery.ts`).
             errors.status::<TokenMismatch>(419);
             crate::http::error_pages::register(errors, config.app.debug);
             crate::http::validation_errors::register(errors);
@@ -141,7 +143,6 @@ pub fn configure() -> ApplicationBuilder {
             auth.session::<SessionUsers>();
         })
         .with_routing(|routing, _| {
-            // @parity route:GET /up
             routing
                 .web(routes::web::routes)
                 .api(routes::api::routes)
@@ -154,11 +155,12 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, config| {
             middleware.prepend(normalize_api_responses);
             middleware.prepend(set_sentry_request);
-            // PHP's `post_max_size` and nginx's timeout: the framework's defaults are 2 MB and 30 seconds.
+            // Above the framework's defaults of 2 MB and 30 seconds (`docker/rust/README.md`).
             middleware.append(LimitBody::megabytes(8));
             middleware.append(Timeout::after(60.seconds()));
             middleware.append(default_cache_control);
-            // What nginx does in front of the PHP app; in Rust's image nothing sits in front.
+            // Nothing sits in front of the app in its image, so it sets the assets' cache headers
+            // and compresses itself.
             middleware.append(cache_fingerprinted_assets);
             middleware.append(layer(gzip()));
             middleware.append(reject_unreadable_paths);
@@ -172,9 +174,8 @@ pub fn configure() -> ApplicationBuilder {
             ]));
 
             // The middleware that writes to the user runs before the shared props are read, so the
-            // page shows the user as they leave it, as in PHP, where the props are read after them.
-            // The shared-account block runs inside Inertia, as in PHP, so its redirect becomes a 303.
-            // @parity middleware:group:web
+            // page shows the user as they leave it. The shared-account block runs inside Inertia,
+            // so its redirect becomes a 303.
             middleware.web(|web| {
                 web.prepend(reject_unrouted_paths)
                     .prepend(set_sentry_route)

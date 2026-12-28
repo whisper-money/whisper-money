@@ -5,10 +5,10 @@ use laravel::config::{self, Env};
 use crate::config::env_values::EnvValues;
 use crate::support::strings::slug;
 
-/// `config/database.php`'s `redis` connections, from the same variables as PHP: `REDIS_URL` as the
-/// framework reads it, or else `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME` and `REDIS_PASSWORD`,
-/// with `REDIS_DB` for `default` and `REDIS_CACHE_DB` for `cache`. As in PHP, `null` and an empty
-/// value are unset: `REDIS_PASSWORD=null` connects without a password.
+/// The `default` and `cache` connections: `REDIS_URL` as the framework reads it, or else
+/// `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME` and `REDIS_PASSWORD`, with `REDIS_DB` for `default`
+/// and `REDIS_CACHE_DB` for `cache`. A host, port or credential that is `null` or empty is unset:
+/// `REDIS_PASSWORD=null` connects without a password. A blank database number is 0.
 #[config::section]
 fn redis(env: &Env) -> Redis {
     let values = EnvValues::new(env);
@@ -44,8 +44,8 @@ fn redis(env: &Env) -> Redis {
     redis
 }
 
-/// The URL of phpredis's host, port and credentials. A `tls://` host connects over TLS, as phpredis
-/// does, and an IPv6 address is bracketed. The credentials are taken as they are: `%` is no escape.
+/// The URL of a host, port and credentials. A `tls://` host connects over TLS, and an IPv6 address
+/// is bracketed. The credentials are taken as they are: `%` is no escape.
 ///
 /// # Panics
 ///
@@ -75,8 +75,8 @@ fn server_url(host: &str, port: &str, username: Option<&str>, password: Option<&
     url.as_str().trim_end_matches('/').to_owned()
 }
 
-/// `database.redis.options.prefix`: what phpredis puts before every key of PHP's,
-/// `Str::slug(APP_NAME).'-database-'` unless `REDIS_PREFIX` says otherwise.
+/// `database.redis.options.prefix`: what the session keys start with,
+/// `<slug of APP_NAME>-database-` unless `REDIS_PREFIX` says otherwise.
 #[derive(Clone, Debug, Section)]
 pub struct RedisKeys {
     pub prefix: String,

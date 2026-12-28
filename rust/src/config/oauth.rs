@@ -1,13 +1,12 @@
 use crate::config::env_values::{EnvValues, Value};
 use crate::parity;
 
-/// `config/passport.php` and the OAuth half of `config/mcp.php`: the keys access tokens are signed
-/// and verified with, and where the authorization server lives.
+/// The keys access tokens are signed and verified with, and where the authorization server lives.
 #[derive(Clone, Debug)]
 pub struct OAuth {
-    /// `passport.public_key`: the key itself, in PEM, its line breaks maybe written as `\n` (a path,
-    /// which PHP takes too, isn't supported). Unset, it is read from
-    /// `storage/oauth-public.key`, where `passport:keys` writes it.
+    /// `passport.public_key`: the key itself, in PEM, its line breaks maybe written as `\n` (a path
+    /// isn't supported). Unset, it is read from `storage/oauth-public.key`, where `passport:keys`
+    /// writes it.
     pub public_key: Option<String>,
     /// `passport.private_key`, given as the public one is, or read from `storage/oauth-private.key`.
     pub private_key: Option<String>,
@@ -16,8 +15,7 @@ pub struct OAuth {
 }
 
 impl OAuth {
-    /// `config/passport.php`'s keys and `mcp.authorization_server`. A falsy key (`''`, `'0'`) is
-    /// read from its file, as `makeCryptKey()` does.
+    /// A falsy key (`''`, `'0'`) is read from its file.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         let key = |name: &str| env.value(name, Value::Null).to_truthy_text();
@@ -29,7 +27,7 @@ impl OAuth {
         }
     }
 
-    /// `mcp.authorization_server`, with a PHP test's override when the test hooks are on.
+    /// `mcp.authorization_server`, with a test's override when the test hooks are on.
     ///
     /// # Errors
     ///

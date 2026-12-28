@@ -1,5 +1,5 @@
-//! One of each thing the hooks record, sent by `/_test/probe` so the driver's own tests can check
-//! the hooks end to end before the application ports anything of the kind.
+//! One of each thing the hooks record, sent by `/_test/probe` so the hooks' own tests can check
+//! them end to end.
 
 use laravel::event::Event;
 use laravel::mail::{Mailable, Message};

@@ -9,7 +9,6 @@ use crate::http::handlers::api_v1::input::Validator;
 use crate::mcp::tool::{DESTRUCTIVE, Tool, ToolCall, WRITE};
 use crate::models::{Category, Space};
 
-// @parity mcp:tool:create_category
 pub static CREATE_CATEGORY: Tool = Tool {
     name: "create_category",
     description: "Create a category. A child (parent_id set) inherits its parent type and cashflow direction; a root follows its own type. Categories can be nested up to 3 levels deep.",
@@ -38,7 +37,6 @@ async fn create_category(mut call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "category": category_row(&category) }))
 }
 
-// @parity mcp:tool:update_category
 pub static UPDATE_CATEGORY: Tool = Tool {
     name: "update_category",
     description: "Edit a category. Only the fields you pass are changed. Moving it under a parent (or clearing parent_id to make it a root) re-derives its type/cashflow and cascades the type to its descendants.",
@@ -97,7 +95,6 @@ fn category_row(category: &Category) -> Value {
     })
 }
 
-// @parity mcp:tool:delete_category
 pub static DELETE_CATEGORY: Tool = Tool {
     name: "delete_category",
     description: "Delete a category, uncategorizing its transactions. strategy decides its children: \"reparent\" (default) lifts them to its parent, \"promote\" makes them roots, \"cascade\" deletes the subtree too.",

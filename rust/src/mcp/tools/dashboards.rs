@@ -15,7 +15,6 @@ use crate::services::widgets::definitions;
 pub const WIDTHS: [&str; 3] = ["1/3", "1/2", "1/1"];
 pub const HEIGHTS: [&str; 3] = ["m", "l", "a"];
 
-// @parity mcp:tool:list_dashboards
 pub static DASHBOARDS: Tool = Tool {
     name: "list_dashboards",
     description: "List the user's custom dashboards with the widgets placed on each, and every widget the user has. Use the ids with place_widget, remove_widget and get_widget.",
@@ -24,7 +23,6 @@ pub static DASHBOARDS: Tool = Tool {
     ..READ
 };
 
-// @parity mcp:tool:create_dashboard
 pub static CREATE_DASHBOARD: Tool = Tool {
     name: "create_dashboard",
     description: "Create an empty custom dashboard for the user. Place widgets on it with place_widget.",
@@ -42,7 +40,6 @@ pub static CREATE_DASHBOARD: Tool = Tool {
     ..WRITE
 };
 
-// @parity mcp:tool:place_widget
 pub static PLACE_WIDGET: Tool = Tool {
     name: "place_widget",
     description: "Place one of the user's widgets at the end of a dashboard, at its default size or one its manifest allows. The same widget can be on several dashboards.",
@@ -74,7 +71,6 @@ pub static PLACE_WIDGET: Tool = Tool {
     ..WRITE
 };
 
-// @parity mcp:tool:remove_widget
 pub static REMOVE_WIDGET: Tool = Tool {
     name: "remove_widget",
     description: "Take a widget off a dashboard by its placement_id. A widget of the user's is kept and can be placed again; a built-in one can be put back from the app.",

@@ -1,6 +1,7 @@
-//! Generated from PHP: the identifiers of `DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC)`
-//! that `timezone_identifiers_list()` leaves out, the backward-compatible aliases (`US/Eastern`,
-//! `Asia/Calcutta`). Regenerate it with the PHP build the app runs on when its timezone database
+//! The backward-compatible aliases of the timezone database (`US/Eastern`, `Asia/Calcutta`).
+//!
+//! Generated with PHP: what `DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC)` lists and
+//! `timezone_identifiers_list()` leaves out. Regenerate it with PHP when the timezone database
 //! changes; do not edit by hand.
 
 /// Sorted.

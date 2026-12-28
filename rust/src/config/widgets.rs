@@ -1,35 +1,27 @@
 use crate::config::env_values::EnvValues;
 
-/// `config/widgets.php`: how the user widgets the agent writes are compiled and served.
+/// How the user widgets the agent writes are compiled and served.
 #[derive(Clone, Debug)]
 pub struct Widgets {
     /// `widgets.errors.reports_per_minute`: the runtime errors the dashboard may report for one
     /// widget a minute. Only the latest is kept.
-    // @parity config:widgets.errors.reports_per_minute
     pub error_reports_per_minute: u32,
     /// `widgets.compiler.bun_binary`: the Bun that validates and compiles a widget's TSX.
-    // @parity config:widgets.compiler.bun_binary
     pub bun_binary: String,
     /// `widgets.compiler.timeout`, in seconds: only so a stuck compile can't hold a request.
-    // @parity config:widgets.compiler.timeout
     pub compile_timeout: i64,
     /// `widgets.gateway.calls_per_minute`: the internal API calls one user's widgets may make a
     /// minute, apart from the public API's limit.
-    // @parity config:widgets.gateway.calls_per_minute
     pub gateway_calls_per_minute: u32,
     /// `widgets.gateway.max_rows`: the most rows a call with `paginate: "all"` reads.
-    // @parity config:widgets.gateway.max_rows
     pub gateway_max_rows: u32,
     /// `widgets.renderer.timeout`, in seconds: past it the browser answers with what it has.
-    // @parity config:widgets.renderer.timeout
     pub render_timeout: i64,
     /// `widgets.renderer.concurrency`: how many widgets the server draws at once.
-    // @parity config:widgets.renderer.concurrency
     pub render_concurrency: u32,
 }
 
 impl Widgets {
-    /// `config/widgets.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         let count = |key, default| env.value(key, default).to_int_as(0, u32::MAX);

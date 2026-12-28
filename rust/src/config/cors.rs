@@ -3,9 +3,8 @@ use laravel::config::cors::{Allowed, Cors};
 use laravel::http::header::HeaderName;
 use laravel::time::ToSpan;
 
-/// The response headers a browser client may read, lowercase as header names are stored: PHP
-/// writes them as configured (`X-RateLimit-Limit, …`), which [`EXPOSED_HEADERS_AS_CONFIGURED`]
-/// restores.
+/// The response headers a browser client may read, lowercase as header names are stored.
+/// [`EXPOSED_HEADERS_AS_CONFIGURED`] is how the response lists them.
 const EXPOSED_HEADERS: [&str; 5] = [
     "x-ratelimit-limit",
     "x-ratelimit-remaining",
@@ -14,13 +13,12 @@ const EXPOSED_HEADERS: [&str; 5] = [
     "idempotent-replayed",
 ];
 
-/// `Access-Control-Expose-Headers` as PHP sends it.
+/// `Access-Control-Expose-Headers` as it is sent.
 pub const EXPOSED_HEADERS_AS_CONFIGURED: &str =
     "X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After, Idempotent-Replayed";
 
-/// `config/cors.php`: only the public API is open cross-origin, to any origin, without
-/// credentials (it authenticates with bearer tokens alone); the internal session API stays
-/// same-origin.
+/// Only the public API is open cross-origin, to any origin, without credentials (it authenticates
+/// with bearer tokens alone); the internal session API stays same-origin.
 #[config::section]
 fn cors() -> Cors {
     Cors {

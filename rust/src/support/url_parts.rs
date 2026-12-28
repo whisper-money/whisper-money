@@ -16,7 +16,7 @@ pub struct UrlParts<'a> {
 }
 
 impl<'a> UrlParts<'a> {
-    /// `php_url_parse_ex2()` of `ext/standard/url.c`, or none where it answers `false`.
+    /// The URL's parts, or none when it can't be split.
     #[must_use]
     pub fn parse(url: &'a str) -> Option<Self> {
         let hostless = Some(Self::default());
@@ -106,7 +106,7 @@ impl<'a> UrlParts<'a> {
         let is_ipv6 = address.starts_with('[') && address.ends_with(']');
         let host = match address.rsplit_once(':').filter(|_| !is_ipv6) {
             Some((host, port)) => {
-                // PHP takes a port of 0 for none read yet.
+                // A port of 0 counts as none read yet.
                 if self.port.is_none_or(|port| port == 0) && !port.is_empty() {
                     self.port = Some(port_of(port)?);
                 }
@@ -128,7 +128,8 @@ fn digits_at(text: &str, most: usize) -> usize {
     text.bytes().take(most).take_while(u8::is_ascii_digit).count()
 }
 
-/// `strtol()` of a port of 5 characters at most, which reads the number a text starts with.
+/// The port `text` starts with, after any whitespace and sign; none when `text` is longer than 5
+/// characters, or the number is missing, negative or over 65535.
 fn port_of(text: &str) -> Option<u16> {
     if text.len() > 5 {
         return None;
@@ -143,12 +144,11 @@ fn port_of(text: &str) -> Option<u16> {
     (!negative || port == 0).then_some(port)
 }
 
-/// `filter_var($url, FILTER_VALIDATE_URL)`: `php_filter_validate_url()` over what `parse_url()`
-/// splits. Looser than Laravel's `url` rule ([`crate::rules::is_url`]), which knows the protocols by
-/// name.
+/// Whether the URL is valid. Looser than the `url` rule ([`crate::rules::is_url`]), which knows the
+/// protocols by name.
 #[must_use]
 pub fn is_valid(url: &str) -> bool {
-    // The filter first drops what a URL can't hold, and rejects a URL that lost anything.
+    // A URL holds printable ASCII only, with no spaces.
     if !url.bytes().all(|byte| byte.is_ascii_graphic()) {
         return false;
     }
@@ -195,14 +195,14 @@ fn needs_no_host(scheme: &str) -> bool {
     matches!(scheme, "mailto" | "news" | "file")
 }
 
-/// `a.com:80` and `a.com:80/x`: `parse_url()` reads a host and a port, so there is no scheme.
+/// `a.com:80` and `a.com:80/x` are a host and a port, so there is no scheme.
 fn reads_as_port(rest: &str) -> bool {
     let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
 
     !rest.is_empty() && digits < 6 && matches!(rest.as_bytes().get(digits), None | Some(b'/')) && digits > 0
 }
 
-/// At most five characters that `strtol()` starts reading as 0 to 65535, or nothing.
+/// At most five characters that start with a number from 0 to 65535, or nothing.
 fn is_port(port: &str) -> bool {
     if port.is_empty() {
         return true;
@@ -234,8 +234,8 @@ fn is_hostname(host: &str) -> bool {
 
     labels.len() <= 253
         && labels.split('.').enumerate().all(|(index, label)| {
-            // PHP looks for the last label's closing hyphen at the end of the string, so the
-            // root's dot hides it.
+            // The last label's closing hyphen is looked for at the end of the string, so the root's
+            // dot hides it.
             let hyphen_ends = !(rooted && index + 1 == count) && label.ends_with('-');
             label.len() <= 63
                 && label.bytes().next().is_some_and(|byte| byte.is_ascii_alphanumeric())

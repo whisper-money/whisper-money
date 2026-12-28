@@ -21,13 +21,13 @@ use crate::support::serialization::{
     unserialize_value,
 };
 
-/// The latest expiry PHP's signed `int` column holds (2038), where a longer lifetime is cut.
+/// The latest expiry the signed `int` column holds (2038), where a longer lifetime is cut.
 const MAX_EXPIRATION: i64 = i32::MAX as i64;
 
 /// How many times `add`, `increment` and `acquire_lock` try their write when MySQL cancels it for a deadlock.
 const ATTEMPTS: u32 = 3;
 
-/// Where the store keeps values and locks, as `config/cache.php` reads it.
+/// Where the store keeps values and locks.
 #[derive(Debug, Clone)]
 pub struct Settings {
     /// `DB_CACHE_CONNECTION`, or `None` for the default connection.
@@ -74,16 +74,15 @@ impl DatabaseCache {
     }
 }
 
-/// PHP's `database` store read and written in PHP's own format, for the keys both backends share
-/// a value under (a Stripe price id checkout reads), where a JSON value would make PHP's
-/// `unserialize()` warn.
+/// The `database` store read and written in PHP's `serialize()` format, which the rows of these
+/// keys are stored in.
 pub struct SerializedValues {
     store: DatabaseCache,
     prefix: String,
 }
 
 impl SerializedValues {
-    /// The `database` store of `config/cache.php`, with the cache's prefix.
+    /// The config's `database` store, with the cache's prefix.
     ///
     /// # Errors
     ///
@@ -107,8 +106,8 @@ impl SerializedValues {
         })
     }
 
-    /// `Cache::get($key)` of a string: none when the key is missing, expired, or holds anything
-    /// but a string (PHP's `remember()` stores a `null` it computed as `N;`, which reads as a miss).
+    /// The string stored under `key`: none when it is missing, expired, or holds anything but a
+    /// string (a stored `null`, `N;`, reads as a miss).
     ///
     /// # Errors
     ///
@@ -122,7 +121,7 @@ impl SerializedValues {
             .and_then(unserialize_string))
     }
 
-    /// `Cache::put($key, $value, $ttl)`, storing `null` as PHP does.
+    /// Stores a string, or `null` for none.
     ///
     /// # Errors
     ///
@@ -132,7 +131,7 @@ impl SerializedValues {
         self.store.put(&self.key(key), serialized, ttl).await
     }
 
-    /// `Cache::get($key)` of an array of strings by string key: none as in [`Self::string`].
+    /// The strings by string key stored under `key`: none as in [`Self::string`].
     ///
     /// # Errors
     ///
@@ -146,7 +145,7 @@ impl SerializedValues {
             .and_then(unserialize_string_map))
     }
 
-    /// `Cache::put($key, $values, $ttl)` of an array of strings by string key.
+    /// Stores strings by string key.
     ///
     /// # Errors
     ///
@@ -155,7 +154,7 @@ impl SerializedValues {
         self.store.put(&self.key(key), serialize_string_map(values), ttl).await
     }
 
-    /// `Cache::get($key)` of an array by string key, whatever it nests: none as in [`Self::string`].
+    /// The array by string key stored under `key`, whatever it nests: none as in [`Self::string`].
     ///
     /// # Errors
     ///
@@ -170,7 +169,7 @@ impl SerializedValues {
             .filter(Value::is_object))
     }
 
-    /// `Cache::get($key)` of a list, whatever it nests: none as in [`Self::string`].
+    /// The list stored under `key`, whatever it nests: none as in [`Self::string`].
     ///
     /// # Errors
     ///
@@ -185,13 +184,13 @@ impl SerializedValues {
 
         Ok(match value {
             Some(Value::Array(values)) => Some(values),
-            // How an empty list reads: PHP writes it as it writes an empty array by string key.
+            // An empty list is stored exactly as an empty array by string key, and reads as one.
             Some(Value::Object(values)) if values.is_empty() => Some(Vec::new()),
             _ => None,
         })
     }
 
-    /// `Cache::put($key, $value, $ttl)` of a list or an array by string key.
+    /// Stores a list or an array by string key.
     ///
     /// # Errors
     ///
@@ -202,7 +201,8 @@ impl SerializedValues {
         self.store.put(&self.key(key), serialized, ttl).await
     }
 
-    /// `Cache::add($key, true, $ttl)`: whether this is the first to claim `key`, in either backend.
+    /// Claims `key` for `ttl`, and returns whether it was free: only the first of several callers
+    /// gets `true`.
     ///
     /// # Errors
     ///
@@ -211,7 +211,7 @@ impl SerializedValues {
         self.store.add(&self.key(key), "b:1;".to_owned(), ttl).await
     }
 
-    /// `Cache::forget($key)` of a claim, so that `key` can be claimed again.
+    /// Gives up a claim, so that `key` can be claimed again.
     ///
     /// # Errors
     ///
@@ -241,10 +241,10 @@ impl Store for DatabaseCache {
         self.put_many(vec![(key.to_owned(), value)], ttl).await
     }
 
-    /// `DatabaseStore::add`, but an expired row is taken over as PHP's `DatabaseLock` does, in one
-    /// statement that only the first of several requests matches. PHP deletes it and inserts
-    /// another, which MySQL ends in a deadlock when a burst finds a rate limit expired. An insert can
-    /// still meet a delete or a rollback of the same key, and is tried again as that lock's is.
+    /// Inserts a value, or takes over an expired row in one statement that only the first of
+    /// several requests matches. Deleting the row and inserting another ends in a MySQL deadlock
+    /// when a burst finds a rate limit expired. An insert can still meet a delete or a rollback of
+    /// the same key, and is tried again as [`Self::acquire_lock`]'s is.
     async fn add(&self, key: &str, value: String, ttl: Duration) -> laravel::Result<bool> {
         let values = self.values();
         let expires: Option<i64> = values.clone().filter(col("key").eq(key)).value("expiration").await?;
@@ -386,10 +386,10 @@ impl Store for DatabaseCache {
         Ok(true)
     }
 
-    /// `DatabaseLock::acquire`: insert the lock, or take it over once it has expired. As in PHP, an
-    /// insert that fails has not acquired it: MySQL ends all but one of the inserts that meet over a
-    /// lock being released in a deadlock, and the request they come from has to go on. Unlike PHP, it
-    /// tries again first: to the scheduler, a lock not acquired is a task another worker runs.
+    /// Inserts the lock, or takes it over once it has expired. An insert that fails is tried again,
+    /// because to the scheduler a lock not acquired is a task another worker runs. One that keeps
+    /// failing has not acquired it: MySQL ends all but one of the inserts that meet over a lock
+    /// being released in a deadlock, and the request they come from has to go on.
     async fn acquire_lock(&self, name: &str, owner: &str, ttl: Duration) -> laravel::Result<bool> {
         let locks = self.locks()?;
         let expiration = expiration(ttl);

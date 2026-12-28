@@ -1,6 +1,6 @@
-//! `Str::markdown()` and `Str::inlineMarkdown()` as the PHP app calls them, with
-//! `['html_input' => 'strip', 'allow_unsafe_links' => false]`: league/commonmark's GitHub flavoured
-//! converter (tables, strikethrough, task lists, autolinks) and its HTML renderer, byte for byte.
+//! Markdown as league/commonmark, the PHP library the app's HTML was first written with, renders
+//! it: its GitHub flavoured converter (tables, strikethrough, task lists, autolinks) and its HTML
+//! renderer, byte for byte. HTML in the input is stripped and unsafe links lose their destination.
 //!
 //! `pulldown-cmark` parses (both follow the CommonMark spec); the HTML is written here the way
 //! league/commonmark writes it, because the two disagree on layout: a newline between every pair
@@ -27,7 +27,7 @@ pub fn markdown(markdown: &str) -> String {
     if html.is_empty() { html } else { html + "\n" }
 }
 
-/// `Str::inlineMarkdown()`: the text's inline content only, without the paragraph around it.
+/// The text's inline content only, without the paragraph around it.
 ///
 /// league/commonmark reads it with no block syntax at all, so a leading `1. `, `- `, `> ` or
 /// `<div>` stays text. `pulldown-cmark` always reads blocks, so the text is led by an ideographic
@@ -62,7 +62,7 @@ fn collect_inline(nodes: &[Node], html: &mut String) {
     }
 }
 
-/// `Xml::escape()`.
+/// Escapes text for HTML.
 pub(crate) fn escape(text: &str) -> String {
     let mut escaped = String::with_capacity(text.len());
     for character in text.chars() {
@@ -337,7 +337,7 @@ fn wrap_inlines(children: Vec<Node>) -> Vec<Node> {
     wrapped
 }
 
-/// `HtmlRenderer::renderNodes()` over blocks: a newline between every two of them.
+/// Blocks, with a newline between every two of them.
 fn render_blocks(nodes: &[Node], tight: bool) -> String {
     nodes
         .iter()
@@ -556,7 +556,7 @@ fn attributes_html(attributes: &[(&str, String)]) -> String {
         .collect()
 }
 
-/// `RegexHelper::isLinkPotentiallyUnsafe()`.
+/// Whether a link's destination could run code or read a file.
 pub(crate) fn is_unsafe(url: &str) -> bool {
     static UNSAFE: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"(?i-u)^(?:javascript|vbscript|file|data):").expect("valid"));
@@ -570,8 +570,7 @@ pub(crate) fn is_unsafe(url: &str) -> bool {
     UNSAFE.is_match(url) && !SAFE_DATA.is_match(url)
 }
 
-/// `UrlEncoder::unescapeAndEncode()`: a link's destination, percent-encoded where it needs to be
-/// and kept where it already is.
+/// A link's destination, percent-encoded where it needs to be and kept where it already is.
 fn encode_url(url: &str) -> String {
     let bytes = url.as_bytes();
     let mut encoded = String::with_capacity(url.len());

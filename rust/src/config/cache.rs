@@ -3,11 +3,11 @@ use laravel::config::{self, Env};
 
 use crate::support::cache_store::Settings;
 
-/// The driver of the `database` store: PHP's `cache` and `cache_locks` tables.
+/// The driver of the `database` store ([`crate::support::cache_store`]).
 pub const DATABASE_DRIVER: &str = "php-database";
 
-/// `config/cache.php`: the `database` store keeps PHP's tables and variables, and keys carry PHP's
-/// prefix (`Str::slug(APP_NAME).'-cache-'`), so a lock one backend holds is the one the other sees.
+/// The `database` store takes its connections and tables from variables of its own, and keys start
+/// with `<slug of APP_NAME>-cache-` unless `CACHE_PREFIX` says otherwise.
 #[config::section]
 fn cache(env: &Env) -> Cache {
     let mut cache = Cache::from_env(env);
@@ -30,7 +30,7 @@ fn cache(env: &Env) -> Cache {
     cache
 }
 
-/// `Str::slug` for an app name: lowercase letters and digits, every run of spaces, dashes and
+/// The slug of an app name: lowercase letters and digits, every run of spaces, dashes and
 /// underscores one `-`, anything else dropped.
 fn slug(name: &str) -> String {
     let words: Vec<String> = name

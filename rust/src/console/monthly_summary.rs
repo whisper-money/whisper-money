@@ -1,4 +1,4 @@
-//! `App\Console\Commands\SendMonthlySummariesCommand` and `PreviewMonthlySummaryCommand`.
+//! `email:monthly-summary`, and its preview command.
 
 mod preview;
 
@@ -29,7 +29,6 @@ use crate::support::timezone;
 /// whose whole point is that it gets opened. Each pass picks the readers for whom it is now the
 /// send hour, locally. The report goes out on the 3rd; a month still moving is retried daily, and
 /// on the last day it goes out with whatever is there, saying so.
-// @parity command:email:monthly-summary
 #[command("email:monthly-summary")]
 pub async fn send_monthly_summaries(
     /// Only this user, ignoring the send hour
@@ -117,10 +116,10 @@ impl Pass {
             && local.day() <= self.window.last_day
     }
 
-    /// Pages through the zone's candidates by id, as PHP's `chunkById()` does: a page by offset
-    /// would skip readers once the queued sends log the ones before them out of the candidates.
+    /// Pages through the zone's candidates by id: a page by offset would skip readers once the
+    /// queued sends log the ones before them out of the candidates.
     async fn process_timezone(&self, zone: &str, console: &mut Console) -> laravel::Result<usize> {
-        // `--user` is a key, as PHP's `whereKey()` reads it: anything else matches nobody.
+        // `--user` is an id: anything else matches nobody.
         let Some(candidates) = self.candidates(zone) else {
             return Ok(0);
         };
@@ -282,7 +281,7 @@ pub(crate) fn deadline(month: Date, last_day: i8) -> Date {
 /// Fails when `month` isn't `YYYY-MM`.
 pub fn closed_month(month: Option<&str>) -> laravel::Result<Date> {
     match month {
-        // Carbon's `subMonth()` overflows: on 31 March it lands on 3 March, so the month is March.
+        // A month back overflows: on 31 March it lands on 3 March, so the month is March.
         None => Ok(add_months_overflowing(laravel::now().date(), -1).first_of_month()),
         Some(month) => Date::strptime("%Y-%m-%d", format!("{month}-01"))
             .map_err(|_| laravel::Error::msg(format!("The month {month} isn't YYYY-MM."))),

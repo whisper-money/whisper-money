@@ -1,15 +1,15 @@
-//! `App\Support\Money`'s conversions between a currency's stored minor units and major units.
+//! Conversions between a currency's stored minor units and major units.
 
 use crate::currencies;
 
-/// A stored amount in major units: `Money::toMajor()`.
+/// A stored amount in major units.
 #[allow(clippy::cast_precision_loss, reason = "minor units fit an f64")]
 pub fn to_major(amount: i64, currency: &str) -> f64 {
     amount as f64 / 10_f64.powi(i32::from(currencies::decimals_of(currency)))
 }
 
-/// A stored amount with its currency's symbol (or code) and its own decimals, locale-blind:
-/// `Money::format()`, as the budget emails write it (`€1,234.50`, `COP 1,500`, `R$-23.99`).
+/// A stored amount with its currency's symbol (or code) and its own decimals, whatever the locale,
+/// as the budget emails write it (`€1,234.50`, `COP 1,500`, `R$-23.99`).
 pub fn format(amount: i64, currency: &str) -> String {
     let symbol = match currency.to_ascii_lowercase().as_str() {
         "eur" => "€".to_owned(),
@@ -23,8 +23,8 @@ pub fn format(amount: i64, currency: &str) -> String {
     symbol + &number_format(to_major(amount, currency), currencies::decimals_of(currency))
 }
 
-/// PHP's `number_format($value, $decimals)`: rounded as `round()` rounds, thousands grouped with
-/// commas, never `-0`.
+/// `value` with `decimals` decimals, rounded as [`round_half_away_to`] rounds, thousands grouped
+/// with commas, never `-0`.
 pub fn number_format(value: f64, decimals: u8) -> String {
     let rounded = round_half_away_to(value, i32::from(decimals));
     let digits = format!("{:.*}", usize::from(decimals), rounded.abs());
@@ -52,7 +52,7 @@ pub fn number_format(value: f64, decimals: u8) -> String {
     }
 }
 
-/// Major units as a stored amount, rounded as PHP rounds: `Money::toMinor()`.
+/// Major units as a stored amount, rounded as [`round_half_away`] rounds.
 #[allow(clippy::cast_possible_truncation, reason = "minor units fit an i64")]
 pub fn to_minor(major: f64, currency: &str) -> i64 {
     round_half_away(major * 10_f64.powi(i32::from(currencies::decimals_of(currency)))) as i64
@@ -109,8 +109,7 @@ pub fn round_half_away_to(value: f64, places: i32) -> f64 {
     unscale(rounded)
 }
 
-/// A float as PHP's `json_encode()` writes it without `JSON_PRESERVE_ZERO_FRACTION`: a whole
-/// value has no fraction, so `round(50.0, 1)` goes out as `50`.
+/// A float as JSON without a zero fraction: a whole value has none, so `50.0` goes out as `50`.
 #[must_use]
 #[allow(
     clippy::cast_possible_truncation,
@@ -124,8 +123,8 @@ pub fn json_float(value: f64) -> serde_json::Value {
     serde_json::Value::from(value)
 }
 
-/// A float as PHP writes it into a string (`echo`, Blade's `{{ }}`): 14 significant digits with
-/// the trailing zeros dropped, so `125.0` reads `125` and `25 / 5.2` reads `4.8076923076923`.
+/// A float as text: 14 significant digits with the trailing zeros dropped, so `125.0` reads `125`
+/// and `25 / 5.2` reads `4.8076923076923`.
 #[must_use]
 pub fn float_text(value: f64) -> String {
     if value == 0.0 {

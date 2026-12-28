@@ -1,5 +1,3 @@
-//! `App\Console\Commands\SendUserEmailsReportCommand`.
-
 use laravel::console::{Console, command};
 use laravel::mail;
 
@@ -9,7 +7,6 @@ use crate::models::User;
 use crate::models::concerns::SoftDeletes;
 
 /// Email a CSV with every active user's email address to the owners.
-// @parity command:email:user-emails-report
 #[command("email:user-emails-report")]
 pub async fn send_user_emails_report(console: &mut Console) -> laravel::Result<u8> {
     let recipients = ReportRecipients::all().await?;
@@ -40,8 +37,8 @@ pub async fn send_user_emails_report(console: &mut Console) -> laravel::Result<u
     Ok(0)
 }
 
-/// One `email` column, as `fputcsv(…, escape: '')` writes it: a field holding a delimiter, a quote,
-/// a line break, a tab or a space is quoted, its quotes doubled.
+/// One `email` column as CSV: a field holding a delimiter, a quote, a line break, a tab or a space
+/// is quoted, its quotes doubled.
 fn to_csv(emails: &[String]) -> String {
     std::iter::once("email")
         .chain(emails.iter().map(String::as_str))

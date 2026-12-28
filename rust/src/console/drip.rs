@@ -36,8 +36,8 @@ const ONBOARDING_EMAILS: [DripEmailType; 5] = [
     DripEmailType::Feedback,
 ];
 
-/// The next 100 users of `audience` after the last one read: `chunkById(100)` by hand, since the
-/// framework's `chunk_by_id` pages integer keys only and these are UUIDs. Nothing once they run out.
+/// The next 100 users of `audience` after the last one read, paged by hand since the framework's
+/// `chunk_by_id` pages integer keys only and these are UUIDs. Nothing once they run out.
 async fn next_users(audience: &Condition, after: &mut Option<Uuid>) -> laravel::Result<Option<Vec<User>>> {
     let page = after.map_or_else(|| audience.clone(), |id| audience.clone() & User::id.gt(id));
     let users = User::query().filter(page).order_by(User::id).limit(100).get().await?;
@@ -47,7 +47,6 @@ async fn next_users(audience: &Condition, after: &mut Option<Uuid>) -> laravel::
 }
 
 /// Queue the paywall follow-up email for users who completed onboarding yesterday, saw the paywall and did not subscribe
-// @parity command:email:paywall-follow-up
 #[command("email:paywall-follow-up")]
 pub async fn send_paywall_follow_up_emails(console: &mut Console) -> laravel::Result<()> {
     if !DripEmails::enabled().await? {
@@ -80,7 +79,6 @@ pub async fn send_paywall_follow_up_emails(console: &mut Console) -> laravel::Re
 }
 
 /// Test the scheduled drip email campaign for a specific user
-// @parity command:email:test-scheduled-drip
 #[command("email:test-scheduled-drip")]
 pub async fn test_scheduled_drip_email(
     email: String,
@@ -146,7 +144,7 @@ pub async fn test_scheduled_drip_email(
     Ok(0)
 }
 
-/// Which inactive readers an `email:inactive-*` command writes to (`SendInactiveUserEmailsCommand`).
+/// Which inactive readers an `email:inactive-*` command writes to.
 #[derive(Clone, Copy)]
 enum Dormancy {
     /// A week since the last visit, with no bank connected.
@@ -197,9 +195,9 @@ impl Dormancy {
     }
 }
 
-/// `SendInactiveUserEmailsCommand::handle()`: onboarded readers whose last visit was exactly the
-/// dormancy's days ago and who haven't had its email for that episode. Matching the exact day
-/// means each episode triggers a single email.
+/// Writes to onboarded readers whose last visit was exactly the dormancy's days ago and who haven't
+/// had its email for that episode. Matching the exact day means each episode triggers a single
+/// email.
 async fn send_inactive_user_emails(dormancy: Dormancy, console: &mut Console) -> laravel::Result<()> {
     if !DripEmails::enabled().await? {
         console.info("Drip emails are disabled. Nothing to do.");
@@ -236,14 +234,12 @@ async fn send_inactive_user_emails(dormancy: Dormancy, console: &mut Console) ->
 }
 
 /// Queue the re-engagement email for onboarded users with no bank connected who last used the app a week ago
-// @parity command:email:inactive-no-bank
 #[command("email:inactive-no-bank")]
 pub async fn send_inactive_no_bank_emails(console: &mut Console) -> laravel::Result<()> {
     send_inactive_user_emails(Dormancy::NoBank, console).await
 }
 
 /// Queue the "while you were away" recap for Standard users with a bank connected who last used the app two weeks ago
-// @parity command:email:inactive-banked
 #[command("email:inactive-banked")]
 pub async fn send_inactive_banked_emails(console: &mut Console) -> laravel::Result<()> {
     send_inactive_user_emails(Dormancy::Banked, console).await
@@ -254,7 +250,6 @@ pub async fn send_inactive_banked_emails(console: &mut Console) -> laravel::Resu
 /// The whole window rather than the day exactly a week out: a missed run must not cost the reader
 /// their warning, and the job keys its log on the consent window, so queueing it again every day is
 /// free. Consents already expired are left to the sync, which marks and emails them itself.
-// @parity command:email:connection-expiring
 #[command("email:connection-expiring")]
 pub async fn send_connection_expiring_emails(console: &mut Console) -> laravel::Result<()> {
     if !DripEmails::enabled().await? {
@@ -317,7 +312,6 @@ const RECONNECT_CATCH_UP_DAYS: i64 = 7;
 /// Remind users whose bank connection broke 3 and 10 days ago, and is still broken, to reconnect it
 ///
 /// It queues the same connections every day of the catch-up window: the job drops what it already sent.
-// @parity command:email:bank-reconnect
 #[command("email:bank-reconnect")]
 pub async fn send_bank_reconnect_emails(console: &mut Console) -> laravel::Result<()> {
     if !DripEmails::enabled().await? {
@@ -355,7 +349,6 @@ pub async fn send_bank_reconnect_emails(console: &mut Console) -> laravel::Resul
 /// Run by hand and never scheduled: these were already broken for longer than the last step when the
 /// reminders shipped, so the daily run never reaches them. It sends the last step's email, so running
 /// it twice sends nothing new.
-// @parity command:email:bank-reconnect-backfill
 #[command("email:bank-reconnect-backfill")]
 pub async fn send_bank_reconnect_backfill(
     /// Print how many emails would go out without sending any
@@ -406,7 +399,6 @@ const DUNNING_GIVES_UP_AFTER_DAYS: i32 = 30;
 ///
 /// Everything comes from the rows the webhooks keep up to date, so the run never asks Stripe. The
 /// job checks the invoice and subscription again and drops a step it already sent.
-// @parity command:email:payment-failed-reminders
 #[command("email:payment-failed-reminders")]
 pub async fn send_payment_failed_reminders(console: &mut Console) -> laravel::Result<()> {
     if !DripEmails::enabled().await? {
@@ -461,7 +453,6 @@ const RESUMING_WARNING_DAYS: i32 = 3;
 ///
 /// The whole window rather than the one day three days out, so that a missed run never costs the
 /// warning: the job sends one per pause. A plan set to cancel is left out, as nothing will be charged.
-// @parity command:email:subscription-resuming
 #[command("email:subscription-resuming")]
 pub async fn send_subscription_resuming_emails(console: &mut Console) -> laravel::Result<()> {
     if !DripEmails::enabled().await? {
@@ -512,7 +503,6 @@ pub async fn send_subscription_resuming_emails(console: &mut Console) -> laravel
 }
 
 /// Send the subscription cancellation email to one or more users (the win-back offer if they ever paid, the no-discount note otherwise)
-// @parity command:email:subscription-cancelled
 #[command("email:subscription-cancelled")]
 pub async fn send_subscription_cancelled_emails(
     /// Comma-separated list of user emails

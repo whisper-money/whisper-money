@@ -8,8 +8,8 @@ use regex::Regex;
 
 use super::transliterations::TRANSLITERATIONS;
 
-/// PHP's `urlencode()`, as `http_build_query()` writes a key or a value: a space is `+`, and
-/// everything but letters, digits and `-_.` is percent-encoded.
+/// A key or a value of a query string: a space is `+`, and everything but letters, digits and `-_.`
+/// is percent-encoded.
 #[must_use]
 pub fn urlencode(value: &str) -> String {
     value
@@ -22,7 +22,7 @@ pub fn urlencode(value: &str) -> String {
         .collect()
 }
 
-/// PHP's `rawurlencode()`: everything but letters, digits and `-_.~` is percent-encoded.
+/// Everything but letters, digits and `-_.~` percent-encoded.
 #[must_use]
 pub fn rawurlencode(value: &str) -> String {
     value
@@ -34,8 +34,7 @@ pub fn rawurlencode(value: &str) -> String {
         .collect()
 }
 
-/// PHP's `rawurldecode()`: each `%XX` as its byte, a `+` kept. Bytes that don't make UTF-8 come
-/// out as U+FFFD.
+/// Each `%XX` as its byte, a `+` kept. Bytes that don't make UTF-8 come out as U+FFFD.
 #[must_use]
 pub fn rawurldecode(value: &str) -> String {
     let bytes = value.as_bytes();
@@ -60,20 +59,20 @@ pub fn rawurldecode(value: &str) -> String {
     String::from_utf8_lossy(&decoded).into_owned()
 }
 
-/// `trim()` with its default characters, narrower than Rust's Unicode whitespace.
+/// Trims spaces, tabs, line breaks, vertical tabs and NUL bytes: fewer characters than Rust's
+/// Unicode whitespace.
 #[must_use]
 pub fn trim(value: &str) -> &str {
     value.trim_matches(TRIMMED_CHARACTERS)
 }
 
-/// `ltrim()` with its default characters.
+/// As [`trim`], at the start only.
 #[must_use]
 pub fn trim_start(value: &str) -> &str {
     value.trim_start_matches(TRIMMED_CHARACTERS)
 }
 
-/// `trim(preg_replace('/\s+/', ' ', $value))`: runs of whitespace as one space, trimmed. Without `/u`
-/// the pattern's `\s` is ASCII whitespace.
+/// Runs of ASCII whitespace as one space, trimmed.
 #[must_use]
 pub fn collapse_whitespace(value: &str) -> String {
     let mut collapsed = String::with_capacity(value.len());
@@ -93,9 +92,9 @@ pub fn collapse_whitespace(value: &str) -> String {
     trim(&collapsed).to_owned()
 }
 
-/// `Str::slug($title)`: the title transliterated to ASCII (`Str::ascii`), lowercased, `@` spelt out,
-/// anything but letters, digits, dashes and spaces dropped, and each run of dashes and spaces one
-/// dash, trimmed of them at either end.
+/// The title transliterated to ASCII, lowercased, `@` spelt out, anything but letters, digits,
+/// dashes and spaces dropped, and each run of dashes and spaces one dash, trimmed of them at either
+/// end.
 #[must_use]
 pub fn slug(title: &str) -> String {
     let mut ascii = String::with_capacity(title.len());
@@ -125,9 +124,9 @@ pub fn slug(title: &str) -> String {
     slug
 }
 
-/// `strip_tags($value)`: PHP's state machine without allowed tags. A `<` followed by whitespace is
-/// text; a tag runs to the `>` that isn't inside quotes or a nested `<`; `<!--` comments run to
-/// `-->`, other `<!` declarations and `<?` instructions to their `>`; NUL bytes go.
+/// The text without its tags. A `<` followed by whitespace is text; a tag runs to the `>` that
+/// isn't inside quotes or a nested `<`; `<!--` comments run to `-->`, other `<!` declarations and
+/// `<?` instructions to their `>`; NUL bytes go.
 #[must_use]
 pub fn strip_tags(value: &str) -> String {
     #[derive(PartialEq)]
@@ -199,9 +198,8 @@ pub fn strip_tags(value: &str) -> String {
 
 const TRIMMED_CHARACTERS: [char; 6] = [' ', '\t', '\n', '\r', '\0', '\x0B'];
 
-/// `Str::limit($value, $limit, $end)`: the text cut to `limit` display columns (`mb_strwidth`, a wide
-/// East Asian character counting two), trailing whitespace dropped and `end` appended, or the text
-/// itself when it fits.
+/// The text cut to `limit` display columns ([`mb_strwidth`]), trailing whitespace dropped and `end`
+/// appended, or the text itself when it fits.
 #[must_use]
 pub fn limit(value: &str, limit: usize, end: &str) -> String {
     if mb_strwidth(value) <= limit {
@@ -221,9 +219,9 @@ pub fn limit(value: &str, limit: usize, end: &str) -> String {
     format!("{}{end}", cut.trim_end_matches(TRIMMED_CHARACTERS))
 }
 
-/// `Str::title()`, `mb_convert_case($value, MB_CASE_TITLE)`: a character after a cased letter is
-/// lowercased, any other title-cased; a case-ignorable character (an apostrophe, a dot, a colon, a
-/// combining mark…) keeps the word going, and an uncased one ends it.
+/// Title case: a character after a cased letter is lowercased, any other title-cased; a
+/// case-ignorable character (an apostrophe, a dot, a colon, a combining mark…) keeps the word
+/// going, and an uncased one ends it.
 #[must_use]
 pub fn title(value: &str) -> String {
     static CASED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\p{Cased}$").expect("a valid pattern"));
@@ -273,14 +271,14 @@ fn push_titlecase(titled: &mut String, character: char) {
     }
 }
 
-/// `mb_strwidth()`: the text's display columns, a wide East Asian character counting two.
+/// The text's display columns, a wide East Asian character counting two.
 #[must_use]
 pub fn mb_strwidth(value: &str) -> usize {
     value.chars().map(width).sum()
 }
 
-/// The columns `mb_strwidth` gives a character: two for the East Asian wide and fullwidth ones and
-/// the emoji mbstring lists, one for any other.
+/// The columns a character takes: two for the East Asian wide and fullwidth ones and the emoji in
+/// [`WIDE`], one for any other.
 fn width(character: char) -> usize {
     let code = u32::from(character);
 
@@ -291,7 +289,7 @@ fn width(character: char) -> usize {
     }
 }
 
-/// The code points `mb_strwidth` counts as two columns (PHP 8.5's mbstring), as inclusive ranges.
+/// The code points that take two columns (from PHP 8.5's mbstring), as inclusive ranges.
 const WIDE: [(u32, u32); 123] = [
     (0x1100, 0x115F),
     (0x231A, 0x231B),
@@ -418,8 +416,8 @@ const WIDE: [(u32, u32); 123] = [
     (0x30000, 0x3FFFD),
 ];
 
-/// `strnatcasecmp()`: runs of digits compare as numbers, whitespace is skipped and ASCII letters
-/// compare without case, byte by byte. What `sortBy(…, SORT_NATURAL | SORT_FLAG_CASE)` orders with.
+/// Natural order: runs of digits compare as numbers, whitespace is skipped and ASCII letters
+/// compare without case, byte by byte.
 #[must_use]
 pub fn natural_case_cmp(left: &str, right: &str) -> Ordering {
     let (left, right) = (left.as_bytes(), right.as_bytes());

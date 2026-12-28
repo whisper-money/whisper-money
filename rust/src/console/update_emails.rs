@@ -20,7 +20,6 @@ use crate::rules::cast_to_int;
 use crate::services::stripe_prices;
 
 /// Send update emails to all users using a markdown view template
-// @parity command:email:update
 #[allow(clippy::too_many_arguments, reason = "one argument per option of the command")]
 #[command("email:update")]
 pub async fn send_update_email(
@@ -183,9 +182,9 @@ async fn audience_of(console: &mut Console, audience: &str, exclude_demo: bool) 
 
 /// The users of one of the price increase audiences, among those `never_on_the_high_price` lets in:
 /// - `unsubscribed`: nothing Stripe can still collect on, no trial running, and no cancelled
-///   subscription still running either (`subscribed()`): the subscribe page sends those back to
-///   the dashboard, and the `cancelling-low-price` email is the one that fits them.
-/// - `active-low-price`: a subscription Stripe still collects on (`collectableSubscription()`).
+///   subscription still running either: the subscribe page sends those back to the dashboard, and
+///   the `cancelling-low-price` email is the one that fits them.
+/// - `active-low-price`: a subscription Stripe still collects on.
 /// - `cancelling-low-price`: a subscription cancelled but still running.
 async fn price_increase_audience(audience: &str, never_on_the_high_price: Condition) -> laravel::Result<Vec<User>> {
     if audience == "cancelling-low-price" {
@@ -217,8 +216,7 @@ async fn price_increase_audience(audience: &str, never_on_the_high_price: Condit
         .collect())
 }
 
-/// Each user's `default` subscription, the latest one, as `subscription('default')` picks it: read
-/// in one query rather than one per user.
+/// Each user's `default` subscription, the latest one, read in one query rather than one per user.
 async fn default_subscriptions(users: &[User]) -> laravel::Result<HashMap<Uuid, Subscription>> {
     let ids: Vec<Uuid> = users.iter().map(|user| user.id).collect();
     let mut latest = HashMap::new();

@@ -2,8 +2,9 @@
 //!
 //! It accepts and rejects what PHP's `strtotime` and `date_parse` do (timelib, ported in
 //! [`scanner`]), so a date a form or an import took before still reads as the same day. On top are
-//! the layers the app reads dates through: `Carbon::parse`, Eloquent's date casts and Laravel's
-//! `date` and date comparison rules. The default timezone is UTC, and "now" is the app's clock.
+//! the readings the app takes dates through: [`carbon_parse`], [`eloquent_date`] and the date rules
+//! ([`is_date`], [`comparison_timestamp`]). The default timezone is UTC, and "now" is the app's
+//! clock.
 
 mod scanner;
 mod zones;
@@ -15,8 +16,7 @@ use laravel::time::tz::TimeZone;
 use scanner::{FirstLast, Parsed, Special, UNSET, Zone, day_of_week};
 pub use scanner::{civil_from_days, days_from_civil, days_in_month};
 
-/// A point in time as PHP's `DateTime` holds it: the wall clock where it was written, and that
-/// place's offset from UTC.
+/// A point in time: the wall clock where it was written, and that place's offset from UTC.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Moment {
     pub year: i64,
@@ -31,7 +31,7 @@ pub struct Moment {
 }
 
 impl Moment {
-    /// Midnight of `day` at `offset` seconds east of UTC: `Carbon::parse('Y-m-d')` in UTC.
+    /// Midnight of `day` at `offset` seconds east of UTC.
     #[must_use]
     pub fn midnight(day: laravel::time::civil::Date, offset: i64) -> Self {
         Self {
@@ -52,10 +52,10 @@ impl Moment {
         self.timestamp() * 1_000_000 + self.micros
     }
 
-    /// `diffInDays($other)` as Carbon computes it: whole days and the fraction of the next one,
-    /// negative when `other` is earlier. Offsets are fixed, so a day is always 24 hours.
+    /// How many days `other` is later: whole days and the fraction of the next one, negative when
+    /// `other` is earlier. Offsets are fixed, so a day is always 24 hours.
     #[must_use]
-    #[allow(clippy::cast_precision_loss, reason = "Carbon divides in floats too")]
+    #[allow(clippy::cast_precision_loss, reason = "the fraction of a day needs no more")]
     pub fn days_until(&self, other: &Self) -> f64 {
         const DAY: i64 = 86_400_000_000;
         let span = other.instant() - self.instant();
@@ -65,13 +65,13 @@ impl Moment {
         if span < 0 { -days } else { days }
     }
 
-    /// `getTimestamp()`.
+    /// Whole seconds since 1970.
     pub fn timestamp(&self) -> i64 {
         days_from_civil(self.year, self.month, self.day) * 86_400 + self.hour * 3600 + self.minute * 60 + self.second
             - self.offset
     }
 
-    /// `toDateString()`, or `None` for a year MySQL's `DATE` can't hold.
+    /// The day, or `None` for a year MySQL's `DATE` can't hold.
     pub fn date(&self) -> Option<laravel::time::civil::Date> {
         let year = i16::try_from(self.year).ok()?;
         laravel::time::civil::Date::new(year, i8::try_from(self.month).ok()?, i8::try_from(self.day).ok()?).ok()
@@ -89,7 +89,7 @@ impl Moment {
         Some(self.date()?.to_datetime(time.ok()?))
     }
 
-    /// `format('Y-m-d H:i:s')`.
+    /// As `Y-m-d H:i:s`.
     pub fn date_time_string(&self) -> String {
         format!(
             "{} {:02}:{:02}:{:02}",
@@ -100,7 +100,7 @@ impl Moment {
         )
     }
 
-    /// `format('P')`.
+    /// The offset as `+02:00`.
     pub fn offset_string(&self) -> String {
         let sign = if self.offset < 0 { '-' } else { '+' };
         let offset = self.offset.abs();
@@ -108,7 +108,7 @@ impl Moment {
         format!("{sign}{:02}:{:02}", offset / 3600, offset % 3600 / 60)
     }
 
-    /// `format('Y-m-d')`, any year written as PHP writes it.
+    /// As `Y-m-d`, any year with at least four digits, after a `-` before year 0.
     pub fn date_string(&self) -> String {
         let sign = if self.year < 0 { "-" } else { "" };
         format!("{sign}{:04}-{:02}-{:02}", self.year.abs(), self.month, self.day)
@@ -132,8 +132,8 @@ impl Moment {
     }
 }
 
-/// What `date_parse()` reports of a string: its date fields (`false` when absent) and whether it
-/// had errors.
+/// What a string says of a date: its fields (none when absent) and how many errors and warnings
+/// reading it gave.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DateParts {
     pub year: Option<i64>,
@@ -146,7 +146,9 @@ pub struct DateParts {
     pub warning_count: usize,
 }
 
-/// `date_parse($text)`.
+/// The fields a string gives, before they are checked or completed from the current date:
+/// `2026-02-31` keeps its day 31. A two-digit year is already a full one, and an hour with `pm` is
+/// on the 24-hour clock.
 pub fn date_parse(text: &str) -> DateParts {
     let parsed = scanner::parse(text.as_bytes());
     let field = |value: i64| (value != UNSET).then_some(value);
@@ -163,19 +165,19 @@ pub fn date_parse(text: &str) -> DateParts {
     }
 }
 
-/// `strtotime($text) !== false`.
+/// Whether the text reads as a date at all.
 pub fn strtotime_reads(text: &str) -> bool {
     scanner::parse(text.as_bytes()).errors == 0
 }
 
-/// `checkdate($month, $day, $year)`, `false` read as 0.
+/// Whether the day exists, a missing field read as 0.
 pub fn checkdate(month: Option<i64>, day: Option<i64>, year: Option<i64>) -> bool {
     let (month, day, year) = (month.unwrap_or(0), day.unwrap_or(0), year.unwrap_or(0));
 
     (1..=12).contains(&month) && (1..=32_767).contains(&year) && day >= 1 && day <= days_in_month(year, month)
 }
 
-/// `new DateTime($text)` at `now`, in the default timezone, or `None` where it throws.
+/// The moment a text names at `now`, in UTC unless it says otherwise, or `None` when it names none.
 pub fn date_time(text: &str, now: Timestamp) -> Option<Moment> {
     let parsed = scanner::parse(text.as_bytes());
     if parsed.errors > 0 {
@@ -185,9 +187,8 @@ pub fn date_time(text: &str, now: Timestamp) -> Option<Moment> {
     resolve(parsed, now)
 }
 
-/// `Carbon::parse($text)`: a timestamp after `@` (every run of digits in it summed, as Carbon
-/// reads one), a number that isn't 1 to 14 plain digits as a timestamp, anything else as
-/// `new DateTime()` reads it.
+/// As [`date_time`], but for numbers: a timestamp after `@` (every run of digits in it summed), and
+/// a number that isn't 1 to 14 plain digits, which is a timestamp too.
 pub fn carbon_parse(text: &str, now: Timestamp) -> Option<Moment> {
     if let Some(timestamp) = text.strip_prefix('@') {
         return Some(carbon_timestamp(timestamp));
@@ -200,13 +201,13 @@ pub fn carbon_parse(text: &str, now: Timestamp) -> Option<Moment> {
     date_time(text, now)
 }
 
-/// Eloquent's `asDateTime()` on a string, as a date cast writes it: a number is a timestamp,
-/// `Y-m-d` is that day, `Y-m-d H:i:s` that moment, anything else `Carbon::parse`.
+/// A string as a model's date column takes it: a number is a timestamp, `Y-m-d` is that day,
+/// `Y-m-d H:i:s` that moment, anything else as [`carbon_parse`] reads it.
 pub fn eloquent_date(text: &str, now: Timestamp) -> Option<Moment> {
     if is_numeric(text) {
         return Some(carbon_timestamp(text));
     }
-    // PCRE's `$` lets `Y-m-d` end in a newline, which `createFromFormat('Y-m-d')` then refuses.
+    // A `Y-m-d` that ends in a newline is refused.
     if text
         .strip_suffix('\n')
         .is_some_and(|date| standard_date(date).is_some())
@@ -233,7 +234,7 @@ pub fn eloquent_date(text: &str, now: Timestamp) -> Option<Moment> {
     carbon_parse(text, now)
 }
 
-/// Laravel's `date` rule on a string or a number as PHP prints it.
+/// Whether the `date` rule accepts a string, or a number as text.
 pub fn is_date(text: &str) -> bool {
     if !strtotime_reads(text) {
         return false;
@@ -243,14 +244,13 @@ pub fn is_date(text: &str) -> bool {
     checkdate(parts.month, parts.day, parts.year)
 }
 
-/// The timestamp Laravel's date comparison rules read a value as (`Date::parse`), or `None`
-/// where Carbon throws.
+/// The timestamp the date comparison rules read a value as, or `None` when it names no moment.
 pub fn comparison_timestamp(text: &str, now: Timestamp) -> Option<i64> {
     carbon_parse(text, now).map(|moment| moment.timestamp())
 }
 
-/// PHP's `<=>` on two `getDateTimestamp()` results, `null` where Carbon read nothing: `null`
-/// compares as `false`, and against it a timestamp as whether it is non-zero.
+/// Orders two timestamps, `None` for a value that named no moment. `None` compares as `false`, and
+/// against it a timestamp as whether it is non-zero.
 pub fn compare_timestamps(value: Option<i64>, other: Option<i64>) -> std::cmp::Ordering {
     match (value, other) {
         (Some(value), Some(other)) => value.cmp(&other),
@@ -258,8 +258,8 @@ pub fn compare_timestamps(value: Option<i64>, other: Option<i64>) -> std::cmp::O
     }
 }
 
-/// `App\Rules\StorableDate`'s year: a leading run of four or more digits before `-`, `/` or `.`
-/// as written, or else the year `date_parse()` reads when it reads one without errors.
+/// The year the storable date rule checks: a leading run of four or more digits before `-`, `/` or
+/// `.` as written, or else the year [`date_parse`] reads when it reads one without errors.
 pub fn storable_year(text: &str) -> Option<i64> {
     let written = text.trim_start_matches([' ', '\t', '\n', '\r', '\x0b', '\x0c']);
     let digits = written.bytes().take_while(u8::is_ascii_digit).count();
@@ -271,8 +271,8 @@ pub fn storable_year(text: &str) -> Option<i64> {
     if parts.error_count == 0 { parts.year } else { None }
 }
 
-/// PHP's `is_numeric` on a string: an optionally signed decimal, with an optional exponent,
-/// between whitespace.
+/// Whether the text is a number: an optionally signed decimal, with an optional exponent, between
+/// whitespace.
 pub fn is_numeric(text: &str) -> bool {
     const WHITESPACE: [char; 6] = [' ', '\t', '\n', '\r', '\x0b', '\x0c'];
     let body = text.trim_matches(WHITESPACE);
@@ -291,8 +291,8 @@ pub fn is_numeric(text: &str) -> bool {
     digits(whole) && digits(fraction) && !(whole.is_empty() && fraction.is_empty()) && exponent_is_number
 }
 
-/// `Carbon::createFromTimestampUTC()` on a string, after `getIntegerAndDecimalParts()`: the
-/// sign of its first character, and the sum of every chunk of digits and dots in it.
+/// A timestamp as text, in UTC: the sign of its first character, and the sum of every chunk of
+/// digits and dots in it.
 pub fn carbon_timestamp(text: &str) -> Moment {
     let negative = text.starts_with('-');
     let (mut integer, mut decimal) = (0_i64, 0_f64);
@@ -323,7 +323,7 @@ fn cast_to_int(text: &str) -> i64 {
     digits.parse().unwrap_or(i64::MAX)
 }
 
-/// `isStandardDateFormat()`: `^(\d{4})-(\d{1,2})-(\d{1,2})$`.
+/// Matches `^(\d{4})-(\d{1,2})-(\d{1,2})$`.
 fn standard_date(text: &str) -> Option<(i64, i64, i64)> {
     let mut parts = text.splitn(3, '-');
     let (year, month, day) = (parts.next()?, parts.next()?, parts.next()?);
@@ -337,7 +337,7 @@ fn standard_date(text: &str) -> Option<(i64, i64, i64)> {
     Some((year.parse().ok()?, month.parse().ok()?, day.parse().ok()?))
 }
 
-/// `Date::createFromFormat('Y-m-d H:i:s', $text)`, its fields overflowing into the next ones.
+/// Reads `Y-m-d H:i:s`, its fields overflowing into the next ones.
 fn storage_format(text: &str) -> Option<Moment> {
     let (date, time) = text.split_once(' ')?;
     let mut date_parts = date.splitn(3, '-');
@@ -405,10 +405,10 @@ impl Time {
     }
 }
 
-/// `php_date_initialize()`: fills what the string left out from `now` in the string's zone (or
-/// UTC), then runs `timelib_update_ts` and reads the result back in that zone.
+/// Fills what the string left out from `now` in the string's zone (or UTC), then runs
+/// `timelib_update_ts` and reads the result back in that zone.
 fn resolve(parsed: Parsed, now: Timestamp) -> Option<Moment> {
-    // Beyond this, PHP's arithmetic overflows into nonsense nobody sends a date as.
+    // Beyond this the arithmetic would overflow, and nobody sends such a date.
     const LIMIT: i64 = 100_000_000;
     let zone = ResolvedZone::of(&parsed);
     let now = zone.local(now.as_second(), i64::from(now.subsec_microsecond()));

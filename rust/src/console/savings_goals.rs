@@ -1,4 +1,4 @@
-//! The savings goal commands of `app/Console/Commands`.
+//! The savings goal commands.
 
 use laravel::console::{Console, command};
 use laravel::db;
@@ -9,16 +9,15 @@ use crate::models::{SavingsGoal, User};
 use crate::services::savings_goals::notifier;
 use crate::services::savings_goals::periods::{self, Targets};
 
-/// Opens the current month of every monthly savings goal, closes the months that are over and
-/// sends their notices (`GenerateSavingsGoalPeriods`). A goal or a user that fails is reported and
-/// holds back nobody else; a notice that fails is retried on the next run.
-// @parity command:savings-goals:generate-periods
+/// Opens the current month of every monthly savings goal, closes the months that are over and sends
+/// their notices. A goal or a user that fails is reported and holds back nobody else; a notice that
+/// fails is retried on the next run.
 #[command("savings-goals:generate-periods")]
 pub async fn generate_savings_goal_periods(console: &mut Console) -> laravel::Result<()> {
     let mut closed = 0;
 
-    // Archived goals stopped counting, so they get no further months. Paged by key, as PHP's
-    // `lazyById`: a goal archived during the run doesn't shift the next page.
+    // Archived goals stopped counting, so they get no further months. Paged by key: a goal archived
+    // during the run doesn't shift the next page.
     let mut pages = SavingsGoal::query()
         .filter(SavingsGoal::running_monthly())
         .with(SavingsGoal::user)

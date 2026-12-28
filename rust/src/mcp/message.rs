@@ -1,5 +1,4 @@
-//! A JSON-RPC message as laravel/mcp reads it (`JsonRpcRequest`, `JsonRpcNotification`,
-//! `JsonRpcException`), refusals word for word.
+//! A JSON-RPC message, and the refusals it may get.
 
 use laravel::http::StatusCode;
 use serde_json::{Map, Value, json};
@@ -101,7 +100,7 @@ pub fn parse(raw: &[u8]) -> Result<Message, RpcError> {
     Ok(Message::Call(Call { id, method, params }))
 }
 
-/// `json_decode($raw, true)`, where an empty object is a list too.
+/// A decoded message, where an empty object is a list too.
 #[must_use]
 pub fn decode(raw: &[u8]) -> Option<Value> {
     serde_json::from_slice(raw)

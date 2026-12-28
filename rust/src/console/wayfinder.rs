@@ -1,5 +1,5 @@
 //! `wayfinder:generate`: the TypeScript the frontend imports its routes from, which Vite runs this
-//! for when `WAYFINDER_COMMAND` names it (`rust/README.md`, "Building the frontend without PHP").
+//! for when `WAYFINDER_COMMAND` names it (`rust/README.md`, "Building the frontend").
 
 use std::path::PathBuf;
 

@@ -23,7 +23,6 @@ use crate::support::money::{self, number_format};
 const EMBED_COLOR: i64 = 0x0058_65F2;
 
 /// Post yesterday's user and Stripe subscription stats to the Discord admin channel
-// @parity command:stats:daily-report
 #[command("stats:daily-report")]
 pub async fn send_daily_stats_report(
     /// Print the report to the console only, without posting to Discord
@@ -72,7 +71,6 @@ pub async fn send_daily_stats_report(
     Ok(0)
 }
 
-/// `SendDailyStatsReportCommand::buildEmbed()`.
 fn daily_embed(stats: &Stats, new_users: u64, total_users: u64, day: Date) -> Value {
     let mut fields = vec![json!({
         "name": "👥 Usuarios",
@@ -119,7 +117,6 @@ fn daily_embed(stats: &Stats, new_users: u64, total_users: u64, day: Date) -> Va
 }
 
 /// Post the weekly AI-suggestions cohort retention/conversion report to Discord
-// @parity command:stats:ai-cohort-report
 #[command("stats:ai-cohort-report")]
 pub async fn ai_cohort_report(
     /// Number of weekly cohorts to include
@@ -158,7 +155,6 @@ pub async fn ai_cohort_report(
 }
 
 /// Post the weekly paywall stuck-cohort report (banked users without a valid subscription) to Discord
-// @parity command:stats:stuck-cohort-report
 #[command("stats:stuck-cohort-report")]
 pub async fn send_stuck_cohort_report(
     /// Print the report to the console only, without posting to Discord
@@ -191,7 +187,6 @@ pub(super) async fn report_webhook_url() -> laravel::Result<Option<String>> {
         .or(services.discord_webhook_url))
 }
 
-/// `SendStuckCohortReportCommand::buildEmbed()`.
 fn stuck_cohort_embed(report: &stuck_cohort_report::Report) -> Value {
     let snapshot = &report.snapshot;
     let mut lines = vec![
@@ -230,14 +225,14 @@ fn stuck_cohort_embed(report: &stuck_cohort_report::Report) -> Value {
     })
 }
 
-/// `formatPct()`: two places, trailing zeros and point dropped.
+/// Two places, trailing zeros and point dropped.
 fn short_pct(value: f64) -> String {
-    // `number_format($value, 2, '.', '')`: no thousands separator.
+    // No thousands separator.
     let text = number_format(value, 2).replace(',', "");
     text.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
-/// `summaryPayload()`: the figures the AI summary may talk about, the same ones the table shows.
+/// The figures the AI summary may talk about, the same ones the table shows.
 fn summary_payload(report: &Report) -> Value {
     let weeks: Vec<Value> = report
         .weeks
@@ -261,8 +256,7 @@ fn summary_payload(report: &Report) -> Value {
     json!({ "release_week": report.release_week, "weeks": weeks })
 }
 
-/// A rate as PHP's `$count / $eligible` gives it: an integer when the division is exact (`1`, not
-/// `1.0`), which is how the model sees it.
+/// A rate as the model sees it: an integer when the division is exact (`1`, not `1.0`).
 pub(super) fn rate_json(rate: Option<f64>, count: i64, eligible: i64) -> Value {
     match rate {
         Some(_) if eligible != 0 && count % eligible == 0 => json!(count / eligible),
@@ -271,7 +265,7 @@ pub(super) fn rate_json(rate: Option<f64>, count: i64, eligible: i64) -> Value {
     }
 }
 
-/// `buildEmbed()`: the Spanish table of cohorts, opened by the summary when there is one.
+/// The Spanish table of cohorts, opened by the summary when there is one.
 fn cohort_embed(report: &Report, summary: Option<&str>) -> Value {
     let mut lines = vec![format!(
         "{} {} {} {} {} {}",
@@ -352,14 +346,14 @@ fn ai_cell(row: &Week) -> String {
     }
 }
 
-/// `((int) round($rate * 100)).'%'`: PHP rounds half away from zero, as `f64::round` does.
+/// A share as a whole percentage, rounded half away from zero.
 pub(super) fn percent(rate: f64) -> String {
     #[allow(clippy::cast_possible_truncation, reason = "a share between 0 and 100")]
     let percent = (rate * 100.0).round() as i64;
     format!("{percent}%")
 }
 
-/// Carbon's `translatedFormat('D, d M Y')` in Spanish: `mié., 17 jun. 2026`.
+/// A day in Spanish: `mié., 17 jun. 2026`.
 fn spanish_day(day: Date) -> String {
     const WEEKDAYS: [&str; 7] = ["dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb."];
 
@@ -372,18 +366,17 @@ fn spanish_day(day: Date) -> String {
     )
 }
 
-/// `sprintf('%5s')`, which pads to a width in bytes, not characters: `—` takes three of them, so
-/// the columns line up as PHP's do.
+/// Pads to a width in bytes, not characters: `—` takes three of them.
 pub(super) fn pad_left(text: &str, width: usize) -> String {
     format!("{}{text}", " ".repeat(width.saturating_sub(text.len())))
 }
 
-/// `sprintf('%-9s')`, in bytes as [`pad_left`].
+/// Pads on the right, in bytes as [`pad_left`].
 pub(super) fn pad_right(text: &str, width: usize) -> String {
     format!("{text}{}", " ".repeat(width.saturating_sub(text.len())))
 }
 
-/// `RendersReportToConsole::printEmbeds()`: the embeds as plain console output, titles in bold.
+/// The embeds as plain console output, titles in bold.
 fn print_embeds(console: &mut Console, embeds: &[Value]) {
     let text = |value: &Value| plain_text(value.as_str().unwrap_or_default());
     for embed in embeds {

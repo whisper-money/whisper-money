@@ -1,5 +1,4 @@
-//! Helpers the PHP app gets from PHP or Laravel's own support code, ported where `laravel-rust`
-//! has no equivalent.
+//! Helpers the framework and the crates have no equivalent for.
 
 pub mod cache_store;
 pub mod commonmark;
@@ -37,7 +36,7 @@ pub mod vite;
 
 use sha2::{Digest, Sha256};
 
-/// PHP's `hash('sha256', $bytes)`: the lowercase hex digest.
+/// The lowercase hex SHA-256 digest.
 #[must_use]
 pub fn sha256(bytes: impl AsRef<[u8]>) -> String {
     hex::encode(Sha256::digest(bytes))

@@ -1,12 +1,10 @@
-//! `Illuminate\Cache\RateLimiter`'s fixed window: a counter that lives `decay` from its first hit,
-//! next to a `:timer` key holding when the window ends. The framework's limiter refills a token
-//! bucket instead, so its budget and `Retry-After` drift from PHP's.
+//! A fixed window: a counter that lives `decay` from its first hit, next to a `:timer` key holding
+//! when the window ends. The framework's limiter refills a token bucket instead, which gives
+//! another budget and `Retry-After`.
 //!
-//! PHP keeps it in the `failover` store (`cache.limiter`), which turns to the memory of the request
-//! when the database fails. Here a hit the cache can't count is let through and logged, which
-//! comes to the same: concurrent requests that deadlock are answered instead of failing. The
-//! framework's own `failover` store isn't used because it would skip the database for ten seconds
-//! after each failure, and every limit with it.
+//! A hit the cache can't count is let through and logged, so concurrent requests that deadlock are
+//! answered instead of failing. The framework's own `failover` store isn't used because it would
+//! skip the database for ten seconds after each failure, and every limit with it.
 
 use std::time::Duration;
 
@@ -22,8 +20,7 @@ pub enum Hit {
     Throttled { retry_after: u64, reset_at: i64 },
 }
 
-/// `tooManyAttempts()` then `hit()`, as `ThrottleRequests` runs them. A hit the cache fails to
-/// count is allowed.
+/// Counts a hit unless the limit is reached. A hit the cache fails to count is allowed.
 pub async fn attempt(key: &str, max_attempts: u64, decay: Duration) -> Hit {
     let timer = format!("{key}:timer");
     let now = laravel::now().timestamp().as_second();
@@ -91,7 +88,6 @@ pub async fn take_slot(key: &str, limit: Limit) -> Result<Option<Quota>, TooMany
 }
 
 /// Without this line, a store that keeps failing would go unnoticed.
-// @parity listener:App\Listeners\LogCacheFailover@handle
 fn log_failover(error: &laravel::Error) {
     tracing::warn!(store = "database", %error, "Cache store failed over");
 }

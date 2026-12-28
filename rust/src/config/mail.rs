@@ -19,18 +19,15 @@ pub const ARRAY: &str = "array";
 #[must_use]
 pub fn sender(env: &EnvValues) -> (String, String) {
     (
-        // @parity config:mail.from.address
         env.value("MAIL_FROM_ADDRESS", "no-reply@whisper.money").to_text(),
-        // @parity config:mail.from.name
         env.value("MAIL_FROM_NAME", "Whisper Money").to_text(),
     )
 }
 
-/// `config/mail.php`: its mailers by the same names (`ses`, `resend`, `smtp`, `log`, `array`,
-/// `failover` over `smtp` then `log`), `ses` by default, and its sender, with `config/services.php`'s
-/// SES and Resend keys, all read as PHP reads them. What PHP doesn't read is left to the framework:
-/// `MAIL_QUEUE`, `MAIL_QUEUE_CONNECTION`, `MAIL_LOGO_URL`, `SES_CONFIGURATION_SET` and the SES
-/// stand-in's `AWS_ENDPOINT_URL_SESV2`.
+/// The mailers (`ses`, `resend`, `smtp`, `log`, `array`, `failover` over `smtp` then `log`), `ses`
+/// by default, and the sender, with the SES and Resend keys, all read through [`EnvValues`]. The
+/// framework reads the rest: `MAIL_QUEUE`, `MAIL_QUEUE_CONNECTION`, `MAIL_LOGO_URL`,
+/// `SES_CONFIGURATION_SET` and the SES stand-in's `AWS_ENDPOINT_URL_SESV2`.
 ///
 /// Partial: no `postmark`, `sendmail` or `roundrobin` mailer (none is used), and no `MAIL_URL`.
 #[config::section]
@@ -61,8 +58,8 @@ fn mail(env: &Env) -> Mail {
 }
 
 /// The mailer `MAIL_MAILER` names, `ses` unless set. A blank or null one names no mailer, so
-/// sending fails as in PHP. Naming the guarded mailer itself would make every send hand the
-/// message back to itself.
+/// sending fails. Naming the guarded mailer itself would make every send hand the message back to
+/// itself.
 #[must_use]
 pub fn delivery(env: &EnvValues) -> String {
     Some(env.value("MAIL_MAILER", SES).to_text())
@@ -76,9 +73,9 @@ pub fn resend_key(env: &EnvValues) -> String {
     env.value("RESEND_API_KEY", Value::Null).to_text()
 }
 
-/// `mail.mailers.smtp`, with what Symfony makes of falsy parts: no scheme picks `smtps` on port
-/// 465, and no username (or password) means no authentication. PHP hands a port that isn't a number to Symfony, which fails to send; Rust
-/// reads its leading number, and 0 fails to connect.
+/// `mail.mailers.smtp`: no scheme picks `smtps` on port 465, and no username (or password) means no
+/// authentication. A port that isn't a number is read by its leading number, and 0 fails to
+/// connect.
 #[must_use]
 pub fn smtp(env: &EnvValues) -> Smtp {
     Smtp {
@@ -94,9 +91,8 @@ pub fn smtp(env: &EnvValues) -> Smtp {
     }
 }
 
-/// `services.ses` as `MailManager::addSesCredentials()` takes it: the key and secret only when
-/// neither is empty (`''`, `'0'`), else the credentials the AWS SDK finds, and the token only
-/// when it isn't empty either.
+/// `services.ses`: the key and secret only when neither is empty (`''`, `'0'`), else the
+/// credentials the AWS SDK finds, and the token only when it isn't empty either.
 pub fn configure_ses(ses: &mut Ses, env: &EnvValues) {
     let filled = |name: &str| env.value(name, Value::Null).to_truthy_text();
 
@@ -110,7 +106,7 @@ pub fn configure_ses(ses: &mut Ses, env: &EnvValues) {
         });
 }
 
-/// `parse_url($url, PHP_URL_HOST)`.
+/// The host of the app's URL.
 fn app_host(url: &str) -> Option<String> {
     crate::support::url_parts::UrlParts::parse(url)?.host.map(str::to_owned)
 }
@@ -118,9 +114,7 @@ fn app_host(url: &str) -> Option<String> {
 /// `mail.drip_from`: the drip emails come from the two of us, not from the app's no-reply address.
 #[derive(Clone, Debug)]
 pub struct DripFrom {
-    // @parity config:mail.drip_from.address
     pub address: String,
-    // @parity config:mail.drip_from.name
     pub name: String,
 }
 
@@ -147,12 +141,11 @@ impl DripFrom {
 /// `mail.drip_emails_enabled`: the switch for every lifecycle email the scheduled commands send.
 #[derive(Clone, Debug)]
 pub struct DripEmails {
-    // @parity config:mail.drip_emails_enabled
     pub enabled: bool,
 }
 
 impl DripEmails {
-    /// `env('DRIP_EMAILS_ENABLED', true)`, read for its truth as PHP tests it.
+    /// `DRIP_EMAILS_ENABLED`: on when unset, and for any value but a falsy one.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -160,7 +153,7 @@ impl DripEmails {
         }
     }
 
-    /// `mail.drip_emails_enabled`, with a PHP test's override when the test hooks are on.
+    /// `mail.drip_emails_enabled`, with a test's override when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -175,7 +168,6 @@ impl DripEmails {
 /// `mail.report_recipients`: who the internal owner reports go to, a comma-separated list.
 #[derive(Clone, Debug)]
 pub struct ReportRecipients {
-    // @parity config:mail.report_recipients
     pub recipients: Vec<String>,
 }
 
@@ -188,7 +180,7 @@ impl ReportRecipients {
         }
     }
 
-    /// The addresses, with a PHP test's override when the test hooks are on.
+    /// The addresses, with a test's override when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -201,7 +193,6 @@ impl ReportRecipients {
 }
 
 /// `mail.newsletter_default_sender`: who a newsletter is from unless the admin picks another.
-// @parity config:mail.newsletter_default_sender
 pub const DEFAULT_NEWSLETTER_SENDER: &str = "hi";
 
 /// One identity a newsletter can be sent from: its key in `newsletters.sender`, its address and
@@ -216,7 +207,6 @@ pub struct NewsletterSender {
 
 /// `mail.newsletter_senders`: the closed list of identities a newsletter can be sent from. Nobody
 /// reads no-reply@, so replies to it land in the shared hi@ inbox.
-// @parity config:mail.newsletter_senders
 #[derive(Clone, Debug)]
 pub struct NewsletterSenders {
     pub hi_address: String,
@@ -272,7 +262,7 @@ impl NewsletterSenders {
         ]
     }
 
-    /// The keys `newsletters.sender` may hold (`Newsletter::senderKeys()`).
+    /// The keys `newsletters.sender` may hold.
     #[must_use]
     pub fn keys() -> Vec<&'static str> {
         Self::all().into_iter().map(|sender| sender.key).collect()

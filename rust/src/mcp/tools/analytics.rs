@@ -15,8 +15,8 @@ use crate::services::{cashflow_analytics, category_spending, label_spending, net
 use crate::support::date_parsing::Moment;
 use crate::support::money;
 
-/// `PeriodComparator::rules` and `fromRequest`, with the tool's own `rules`: any text `strtotime`
-/// reads as a day will do, and it keeps the time of day in it.
+/// The period a call asks for, with the tool's own `rules`: any text that reads as a day will do,
+/// and it keeps the time of day in it.
 fn period_of(
     call: &ToolCall,
     rules: impl FnOnce(&mut Validator<'_>),
@@ -47,7 +47,6 @@ fn with_currency(call: &ToolCall, figures: Value) -> Value {
     Value::Object(answer)
 }
 
-// @parity mcp:tool:spending_by_category
 pub static SPENDING_BY_CATEGORY: Tool = Tool {
     name: "spending_by_category",
     description: "Expense spending rolled up by category for a date range, across the user's whole account. Without parent_category_id it returns root categories; pass one to drill into its children.",
@@ -98,7 +97,6 @@ async fn spending_by_category(call: ToolCall) -> laravel::Result<Value> {
     Ok(with_currency(&call, json!({ "categories": categories })))
 }
 
-// @parity mcp:tool:spending_by_label
 pub static SPENDING_BY_LABEL: Tool = Tool {
     name: "spending_by_label",
     description: "Expense spending by label for a date range, largest first, each against the previous period. Whole account; savings goal labels are left out.",
@@ -148,7 +146,6 @@ async fn spending_by_label(call: ToolCall) -> laravel::Result<Value> {
     ))
 }
 
-// @parity mcp:tool:get_cashflow
 pub static CASHFLOW: Tool = Tool {
     name: "get_cashflow",
     description: "Full cashflow for a date range: income/expense/savings/investment summary (current vs previous, both with expense split fixed/variable/general), category sankey and monthly trend. Whole account.",
@@ -170,7 +167,6 @@ async fn cashflow(call: ToolCall) -> laravel::Result<Value> {
     Ok(with_currency(&call, figures))
 }
 
-// @parity mcp:tool:get_net_worth
 pub static NET_WORTH: Tool = Tool {
     name: "get_net_worth",
     description: "Net worth for a date range: the current total vs the previous period, plus each account's balance evolution. Set granularity to \"monthly\" (default) or \"daily\". Covers the whole account.",
@@ -200,7 +196,6 @@ async fn net_worth_over_time(call: ToolCall) -> laravel::Result<Value> {
     Ok(with_currency(&call, figures))
 }
 
-// @parity mcp:tool:get_credit_card_usage
 pub static CREDIT_CARD_USAGE: Tool = Tool {
     name: "get_credit_card_usage",
     description: "How much of each live credit card is in use: still to be charged, what is left of the limit, and day by day since the window opened. Whole account.",
@@ -231,7 +226,6 @@ async fn credit_card_usage(call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "credit_cards": cards }))
 }
 
-// @parity mcp:tool:get_monthly_savings
 pub static MONTHLY_SAVINGS: Tool = Tool {
     name: "get_monthly_savings",
     description: "This month across the running monthly savings goals: saved against target, each goal's month and how many goals met their target last month. Whole account.",

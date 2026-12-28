@@ -1,6 +1,5 @@
-//! `feature:enable` and `feature:disable`: switch a Pennant feature of `app/Features` on or off for
-//! one user, a random share of them, or every stored scope. Operators run them by name, so the
-//! arguments, the output and the exit codes are PHP's.
+//! `feature:enable` and `feature:disable`: switch a feature flag on or off for one user, a random
+//! share of them, or every stored scope.
 
 use laravel::console::{Console, command};
 use laravel::db;
@@ -12,17 +11,16 @@ use crate::console::console_output;
 use crate::models::User;
 use crate::models::concerns::SoftDeletes;
 
-/// The namespace `ResolvesFeatures` looks a feature's name up in.
+/// The namespace every stored feature name starts with.
 const NAMESPACE: &str = "App\\Features\\";
 
-/// What enabling stores, as Pennant's `activate()` does: `true`, a rich feature's included.
+/// What enabling stores: `true`, a rich feature's included.
 const ON: serde_json::Value = serde_json::Value::Bool(true);
 
-/// A rollout share, `40%`. PCRE's `$` also matches before a final newline.
+/// A rollout share, `40%`. A final newline is accepted too.
 static PERCENTAGE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([0-9]{1,3})%\n?$").expect("a pattern"));
 
 /// Enable a feature for a specific user or all users
-// @parity command:feature:enable
 #[command("feature:enable")]
 pub async fn enable(
     /// The feature name (class name or string-based feature)
@@ -44,7 +42,6 @@ pub async fn enable(
 }
 
 /// Disable a feature for a specific user or all users
-// @parity command:feature:disable
 #[command("feature:disable")]
 pub async fn disable(
     /// The feature name (class name or string-based feature)
@@ -75,9 +72,8 @@ impl Switch {
         }
     }
 
-    /// For every stored scope when `target` is `all` (Pennant's `activateForEveryone` and
-    /// `deactivateForEveryone` only rewrite the rows already there), otherwise for the user with
-    /// that address.
+    /// For every stored scope when `target` is `all` (only the rows already there are rewritten),
+    /// otherwise for the user with that address.
     async fn apply(self, flag: &AnyFlag, name: &str, target: &str, console: &mut Console) -> laravel::Result<u8> {
         if target == "all" {
             match self {
@@ -104,8 +100,8 @@ impl Switch {
     }
 }
 
-/// `resolveFeatureClass()`: the feature `App\Features\<name>`, the only kind the app defines (it
-/// has no string-based ones). Reports the available ones when there is no such feature.
+/// The feature `App\Features\<name>`, the only kind the app defines. Reports the available ones
+/// when there is no such feature.
 fn resolve(name: &str, console: &mut Console) -> Option<AnyFlag> {
     let flag = feature::find(&format!("{NAMESPACE}{name}"));
     if flag.is_none() {
@@ -116,8 +112,7 @@ fn resolve(name: &str, console: &mut Console) -> Option<AnyFlag> {
     flag
 }
 
-/// `getAvailableFeatures()`: the class names under `app/Features`, sorted as the directory lists
-/// them.
+/// The names of the defined features, sorted.
 fn available() -> String {
     let mut names: Vec<String> = feature::defined()
         .filter_map(|flag| flag.name().strip_prefix(NAMESPACE).map(str::to_owned))
@@ -131,7 +126,7 @@ fn available() -> String {
     }
 }
 
-/// The user with this address, deleted ones left out, or the error PHP prints without one.
+/// The user with this address, deleted ones left out, or none once the error is printed.
 async fn user(email: &str, console: &mut Console) -> laravel::Result<Option<User>> {
     let user = User::query()
         .filter(User::email.eq(email) & User::not_deleted())
@@ -144,8 +139,7 @@ async fn user(email: &str, console: &mut Console) -> laravel::Result<Option<User
     Ok(user)
 }
 
-/// `enableForPercentage()`: the feature on for that share of the current users, rounded up, drawn
-/// at random.
+/// Turns the feature on for that share of the current users, rounded up, drawn at random.
 async fn enable_for_percentage(
     flag: &AnyFlag,
     name: &str,
@@ -160,8 +154,7 @@ async fn enable_for_percentage(
     let users = User::query().filter(User::not_deleted()).count().await?;
     let count = (users * percentage).div_ceil(100);
 
-    // One random draw of exactly `count` users. PHP's `inRandomOrder()->take()->each()` pages by
-    // 1000 with a new random order each page, so past 1000 users it may pick some twice.
+    // One random draw of exactly `count` users.
     let drawn = User::query()
         .filter(User::not_deleted())
         .order_by(db::random())

@@ -1,5 +1,4 @@
-//! The user's slice of an amount: `App\Support\OwnershipShare` and its SQL twin on
-//! `App\Models\Transaction`.
+//! The user's slice of an amount, and its SQL twin, [`OWNED_AMOUNT_SQL`].
 //!
 //! Worked out in integers, in hundredths of a percent, so a two-decimal share such as 35.71 %
 //! rounds exactly like `MySQL`'s decimal arithmetic does: per amount, half away from zero.

@@ -1,5 +1,3 @@
-//! `App\Console\Commands\PreviewMonthlySummaryCommand`.
-
 use laravel::console::{Console, command};
 use laravel::mail;
 use laravel::model::{Relation, create};
@@ -84,7 +82,6 @@ Al ritmo de los últimos tres meses, tu objetivo llega a la meta en septiembre d
 /// differ in ways a real mail client shows. Built from a real account's figures, because the point
 /// of looking is to catch what invented data hides. Nothing here logs a send or marks a summary
 /// sent: it hands the mail straight to the mailer, so a preview never stops the real send.
-// @parity command:email:monthly-summary-preview
 #[command("email:monthly-summary-preview")]
 pub async fn preview_monthly_summary(
     /// Where to send the previews

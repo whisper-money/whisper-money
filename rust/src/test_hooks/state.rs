@@ -59,7 +59,7 @@ pub struct ConfigChange {
 }
 
 impl TestState {
-    /// The value a test set for this PHP config key, if any.
+    /// The value a test set for this config key, if any.
     pub fn config(&self, key: &str) -> Option<Value> {
         lock(&self.config).get(key).cloned()
     }
@@ -91,7 +91,7 @@ impl TestState {
     }
 
     /// Starts recording these kinds instead of sending them, from scratch: faking a kind again
-    /// forgets what it recorded, as a second `Mail::fake()` does in PHP.
+    /// forgets what it recorded.
     ///
     /// # Panics
     ///

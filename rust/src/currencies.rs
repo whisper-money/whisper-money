@@ -1,5 +1,4 @@
-//! The currencies the app holds money in: the PHP app's `config/currencies.php` options and
-//! `App\Services\CurrencyOptions`.
+//! The currencies the app holds money in.
 
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -23,7 +22,6 @@ pub struct CurrencyOption {
     pub name: String,
 }
 
-// @parity config:currencies.options
 pub const CURRENCIES: &[Currency] = &[
     Currency {
         code: "USD",
@@ -279,8 +277,7 @@ pub const CURRENCIES: &[Currency] = &[
     },
 ];
 
-/// The currency each two-letter region keeps its money in: `config/currencies.php`'s `by_region`.
-// @parity config:currencies.by_region
+/// The currency each two-letter region keeps its money in.
 const BY_REGION: &[(&str, &str)] = &[
     ("AD", "EUR"),
     ("AR", "ARS"),
@@ -346,7 +343,7 @@ const BY_REGION: &[(&str, &str)] = &[
     ("XK", "EUR"),
 ];
 
-/// The currency `by_region` maps a two-letter region to: `CurrencyOptions::forRegion()`.
+/// The currency a two-letter region keeps its money in, or none for one not listed.
 pub fn for_region(region: &str) -> Option<&'static str> {
     BY_REGION
         .iter()
@@ -355,12 +352,12 @@ pub fn for_region(region: &str) -> Option<&'static str> {
 }
 
 /// The currency of the country a timezone sits in, or `None` for a zone with no country or one we
-/// map no currency for: `CurrencyOptions::forTimezone()`.
+/// map no currency for.
 pub fn for_timezone(timezone: Option<&str>) -> Option<&'static str> {
     for_region(crate::support::timezone::country_of(timezone?)?)
 }
 
-/// The currency of a format locale's region, or the dollar: `CurrencyOptions::forFormatLocale()`.
+/// The currency of a format locale's region, or the dollar.
 pub fn for_format_locale(format_locale: &str) -> &'static str {
     let region = format_locale
         .get(format_locale.len().saturating_sub(2)..)

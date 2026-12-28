@@ -1,20 +1,18 @@
-//! Symfony's `StringInput`: a console command line split into arguments as PHP's console splits
-//! it, never by a shell.
+//! Splits a typed console command line into arguments, never through a shell.
 
 use std::sync::LazyLock;
 
 use regex::bytes::Regex;
 
-/// PHP's `\s` without the `u` flag: ASCII whitespace only.
+/// ASCII whitespace only.
 const SPACE_CHARS: &str = r"\t\n\x0B\x0C\r ";
 
-/// A double- or single-quoted string, with backslash escapes inside: `REGEX_QUOTED_STRING`.
+/// A double- or single-quoted string, with backslash escapes inside.
 const QUOTED: &str = r#"(?:"([^"\\]*(?:\\.[^"\\]*)*)"|'([^'\\]*(?:\\.[^'\\]*)*)')"#;
 
-/// `StringInput::tokenize()`, step for step, over bytes as PHP works: whitespace separates the
-/// arguments, a backslash outside quotes takes the next byte as it is (so `App\Features\Flag`
-/// arrives as `AppFeaturesFlag`, in PHP too), quotes keep spaces in, C escapes inside them are
-/// decoded and an `--option="a b"` is one argument.
+/// Splits a line over its bytes: whitespace separates the arguments, a backslash outside quotes
+/// takes the next byte as it is (so `App\Features\Flag` arrives as `AppFeaturesFlag`), quotes keep
+/// spaces in, C escapes inside them are decoded and an `--option="a b"` is one argument.
 pub fn tokenize(line: &str) -> Vec<Vec<u8>> {
     static SPACES: LazyLock<Regex> = LazyLock::new(|| anchored(&format!("[{SPACE_CHARS}]+")));
     static GLUED: LazyLock<Regex> =
@@ -55,8 +53,7 @@ pub fn tokenize(line: &str) -> Vec<Vec<u8>> {
                 .extend(stripcslashes(&quoted[1..quoted.len() - 1]));
             found.end()
         } else {
-            // Symfony's last pattern takes one byte of anything but whitespace or a backslash,
-            // both handled above.
+            // Any other byte: whitespace and a backslash are both handled above.
             token.get_or_insert_default().push(first);
             1
         };
@@ -71,8 +68,8 @@ fn anchored(pattern: &str) -> Regex {
     Regex::new(&format!("(?-u)^(?:{pattern})")).expect("a valid pattern")
 }
 
-/// PHP's `stripcslashes()`: C-style escapes (`\n`, `\x41`, `\101`…) become their bytes, a
-/// backslash before anything else is dropped and a lone one at the end is kept.
+/// Turns C-style escapes (`\n`, `\x41`, `\101`…) into their bytes; a backslash before anything else
+/// is dropped and a lone one at the end is kept.
 fn stripcslashes(text: &[u8]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(text.len());
     let mut rest = text;
@@ -122,7 +119,7 @@ fn stripcslashes(text: &[u8]) -> Vec<u8> {
     bytes
 }
 
-/// The low byte of the digits read in `radix`, as PHP keeps it.
+/// The low byte of the digits read in `radix`.
 fn number(digits: &[u8], radix: u32) -> u8 {
     let value = digits
         .iter()

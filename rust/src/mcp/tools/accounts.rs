@@ -13,7 +13,7 @@ use crate::http::handlers::api_v1::{balances, enum_values};
 use crate::mcp::tool::{DESTRUCTIVE, Tool, ToolCall, WRITE, refused};
 use crate::models::User;
 
-/// `sharedSchema`: the arguments of a property, a loan and a credit card, which both tools take so
+/// The arguments of a property, a loan and a credit card, which both tools take so
 /// one call describes an account of any type, and the space.
 fn with_details(mut own: Value) -> Value {
     let details = json!({
@@ -43,7 +43,6 @@ fn with_details(mut own: Value) -> Value {
     own
 }
 
-// @parity mcp:tool:create_account
 pub static CREATE_ACCOUNT: Tool = Tool {
     name: "create_account",
     description: "Create a manual account of any type, optionally with today's balance. Loans and properties take their own details. Bank-connected accounts cannot be created here: the user connects those in the app.",
@@ -71,13 +70,13 @@ async fn create_account(mut call: ToolCall) -> laravel::Result<Value> {
     let user = User::find_or_fail(call.user.id).await?;
 
     let mut shown = account_row(&reload(account.id).await?, &user).await?;
-    // PHP answers without reading the column's default back.
+    // `create_account` takes no share, so its answer gives none, where the row holds the column's
+    // default.
     shown["ownership_percentage"] = Value::Null;
 
     Ok(json!({ "account": shown }))
 }
 
-// @parity mcp:tool:update_account
 pub static UPDATE_ACCOUNT: Tool = Tool {
     name: "update_account",
     description: "Edit an account: name, type, currency, bank, ownership share and the loan/property details. Only the fields you pass change. On a bank-connected account only the name and ownership can change.",
@@ -118,7 +117,6 @@ async fn update_account(mut call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "account": account_row(&reload(account.id).await?, &call.user).await? }))
 }
 
-// @parity mcp:tool:create_balance
 pub static CREATE_BALANCE: Tool = Tool {
     name: "create_balance",
     description: "Record a balance snapshot on a non-connected (manual) account, replacing any snapshot for that date. Connected accounts are rejected: their balances come from the bank sync.",

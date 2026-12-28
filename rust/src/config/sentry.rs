@@ -2,28 +2,26 @@ use sentry::types::Dsn;
 
 use crate::config::env_values::{EnvValues, Value};
 
-/// The PHP app's `config/sentry.php`, as far as the Rust SDK has the option. It has no profiler
-/// (`SENTRY_PROFILES_SAMPLE_RATE`), and `SENTRY_SEND_DEFAULT_PII`, which production leaves off, is
-/// not read: what PHP only sends with it on is never sent.
+/// The Sentry settings. The SDK has no profiler, so `SENTRY_PROFILES_SAMPLE_RATE` isn't read. Nor
+/// is `SENTRY_SEND_DEFAULT_PII`: what it would add is never sent.
 #[derive(Clone, Debug)]
 pub struct Sentry {
     /// Set in production only: without one nothing is recorded or sent.
     pub dsn: Option<Dsn>,
     pub release: Option<String>,
-    /// `SENTRY_ENVIRONMENT`, or the app's environment when that is empty (`app()->environment()`).
+    /// `SENTRY_ENVIRONMENT`, or the app's environment when that is empty.
     pub environment: String,
     /// The share of errors sent, from 0 to 1.
     pub sample_rate: f32,
     /// The share of requests and jobs traced, from 0 to 1.
     pub traces_sample_rate: f32,
-    /// Sends the log lines too: PHP's `sentry_logs` channel, which it also lists in `LOG_STACK`.
-    /// Only a boolean `true` turns it on, as the SDK takes no other type.
+    /// Sends the log lines too. Only a boolean `true` turns it on.
     pub enable_logs: bool,
 }
 
 impl Sentry {
-    /// `sentry.dsn`: in production only, and none when empty. PHP's SDK refuses to start on one it
-    /// can't parse, which [`crate::config::env_values::apply`] answers by stopping the app.
+    /// `sentry.dsn`: in production only, and none when empty. One that can't be parsed stops the
+    /// app, in [`crate::config::env_values::apply`].
     ///
     /// # Errors
     ///
@@ -42,7 +40,6 @@ impl Sentry {
         }
     }
 
-    /// `config/sentry.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         let rate = |name: &str, unset: f32| match env.value(name, Value::Null) {
@@ -93,7 +90,7 @@ mod tests {
         assert!(dsn("production", "ANOTHER").is_none());
         assert!(dsn("staging", "SENTRY_LARAVEL_DSN").is_none());
         assert!(dsn("local", "SENTRY_DSN").is_none());
-        // `env('SENTRY_LARAVEL_DSN', env('SENTRY_DSN'))`: a blank first one is the one used.
+        // A blank `SENTRY_LARAVEL_DSN` is still the one used, not `SENTRY_DSN`.
         assert!(
             read(&[
                 ("APP_ENV", "production"),

@@ -1,11 +1,11 @@
-//! The order of Laravel PHP's `@vite` tags, over the tags `laravel::view::vite()` renders.
+//! Reorders the tags `laravel::view::vite()` renders, so the browser asks for every asset at once.
 //!
-//! PHP's `Vite` preloads every asset it is about to load, the entries themselves included, and
-//! puts all the preloads first: the stylesheets' (`rel="preload" as="style"`), then the scripts'
-//! (`rel="modulepreload"`), then the stylesheets and the entry scripts. `laravel-rust` renders
-//! the stylesheets first and never preloads an entry, so the 1 MB `app` bundle is the last file
-//! the browser asks for. The page then mounts later than on PHP, and a screen the onboarding
-//! picks from the viewport width once mounted can be picked after the window was resized.
+//! Every asset is preloaded, the entries themselves included, and all the preloads go first: the
+//! stylesheets' (`rel="preload" as="style"`), then the scripts' (`rel="modulepreload"`), then the
+//! stylesheets and the entry scripts. `laravel-rust` renders the stylesheets first and never
+//! preloads an entry, which makes the 1 MB `app` bundle the last file the browser asks for. The
+//! page would then mount later, and a screen the onboarding picks from the viewport width once
+//! mounted could be picked after the window was resized.
 
 use std::collections::HashSet;
 
@@ -13,8 +13,8 @@ use laravel::context;
 
 const LINK_HEADER: &str = "vite.link_header";
 
-/// PHP's `@vite` tags for `entries`, whose preloads [`take_link_header`] then gives as a header. The
-/// dev server's tags are left alone, as PHP preloads nothing while it runs.
+/// The tags for `entries`, whose preloads [`take_link_header`] then gives as a header. The dev
+/// server's tags are left alone: nothing is preloaded while it runs.
 #[must_use]
 pub fn tags(entries: &[String]) -> String {
     let tags = laravel::view::vite(entries);
@@ -44,7 +44,8 @@ pub fn take_link_header() -> Option<String> {
 }
 
 /// The tags that preload and those that load, each once, from what `laravel::view::vite()` renders
-/// for each entry. PHP preloads the stylesheets, then every entry followed by what it imports.
+/// for each entry. The stylesheets are preloaded first, then every entry followed by what it
+/// imports.
 #[must_use]
 pub fn in_preload_order(tags_of_each_entry: &[String]) -> (Vec<String>, Vec<String>) {
     let mut style_preloads = Vec::new();

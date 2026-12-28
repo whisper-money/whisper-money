@@ -3,16 +3,15 @@
 //! It is PHP's Mersenne Twister (`mt_srand()`, `mt_rand()`, `rand()`, `array_rand()`) draw for draw:
 //! the fixtures hold the rows a seed gives, so another generator or order of draws changes them.
 
-/// PHP's global generator as a service. Unseeded, as in production, a command draws from fresh
-/// randomness, as PHP's first `rand()` does; a test swaps in [`RandomSource::seeded`] to draw what PHP
-/// drew after `mt_srand($seed)`.
+/// The generator as a service. Unseeded, as in production, a command draws from fresh randomness; a
+/// test swaps in [`RandomSource::seeded`] to draw what `mt_srand($seed)` leads to.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct RandomSource {
     seed: Option<u32>,
 }
 
 impl RandomSource {
-    /// What `mt_srand($seed)` leaves.
+    /// A source that always starts at `seed`.
     #[must_use]
     pub const fn seeded(seed: u32) -> Self {
         Self { seed: Some(seed) }
@@ -36,8 +35,7 @@ async fn random_source() -> laravel::Result<RandomSource> {
     Ok(RandomSource::default())
 }
 
-/// The generator's state: `ext/random`'s `php_random_status_state_mt19937` in `MT_RAND_MT19937`
-/// mode, which is the reference MT19937.
+/// The generator's state: the reference MT19937.
 pub struct MtRand {
     state: [u32; 624],
     next: usize,
@@ -47,7 +45,7 @@ const N: usize = 624;
 const M: usize = 397;
 
 impl MtRand {
-    /// `mt_srand($seed)`.
+    /// Seeds the generator, as `mt_srand()` does.
     #[must_use]
     pub fn seeded(seed: u32) -> Self {
         let mut state = [0_u32; N];
@@ -66,8 +64,7 @@ impl MtRand {
         generator
     }
 
-    /// A generator seeded the way PHP seeds one nobody called `mt_srand()` on: from the system's
-    /// randomness.
+    /// A generator seeded from the system's randomness.
     ///
     /// # Errors
     ///
@@ -89,7 +86,7 @@ impl MtRand {
         self.next = 0;
     }
 
-    /// `php_mt_rand()`: the next 32 tempered bits.
+    /// The next 32 tempered bits.
     fn next_u32(&mut self) -> u32 {
         if self.next == N {
             self.reload();
@@ -102,16 +99,16 @@ impl MtRand {
         value ^ (value >> 18)
     }
 
-    /// `mt_rand()` with no bounds: 31 random bits.
+    /// 31 random bits.
     pub fn mt_rand(&mut self) -> i64 {
         i64::from(self.next_u32() >> 1)
     }
 
-    /// `rand($min, $max)`: a uniform integer between both, either way round, drawn as
-    /// `php_random_range()` draws it (one draw even when they are equal).
+    /// A uniform integer from `min` to `max`, both included and in either order. It takes one draw
+    /// even when they are equal.
     pub fn rand(&mut self, min: i64, max: i64) -> i64 {
         let (min, max) = if max < min { (max, min) } else { (min, max) };
-        // Two's complement, as PHP subtracts them as unsigned longs.
+        // In two's complement: the span of the whole range fits only unsigned.
         #[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
         let spread = (max as u64).wrapping_sub(min as u64);
         let offset = match u32::try_from(spread) {
@@ -122,11 +119,11 @@ impl MtRand {
         min.wrapping_add(offset as i64)
     }
 
-    /// `array_rand($list)` over a list without holes: the index of one of its `len` items.
+    /// The index of one of a list's `len` items.
     ///
     /// # Panics
     ///
-    /// When the list is empty, where PHP throws.
+    /// When the list is empty.
     pub fn pick(&mut self, len: usize) -> usize {
         assert!(len > 0, "array_rand() needs a non-empty array");
         let last = i64::try_from(len - 1).expect("a list's length fits an i64");

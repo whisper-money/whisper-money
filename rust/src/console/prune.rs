@@ -1,7 +1,6 @@
 //! `model:prune` for the app's two prunable models, which the schedule runs every night: the API
-//! request log past its retention window (`MassPrunable`, a query delete) and abandoned import
-//! drafts (`Prunable`, one model at a time, so the `deleting` hook unlinks what it wrote). The output
-//! is Laravel's `PruneCommand`'s, byte for byte.
+//! request log past its retention window (a query delete) and abandoned import drafts (one model at
+//! a time, so the `deleting` hook unlinks what it wrote).
 
 use laravel::console::{Console, command};
 use laravel::str::Uuid;
@@ -10,7 +9,7 @@ use laravel::stream::TryStreamExt;
 use crate::console::console_output::Components;
 use crate::models::{ApiRequest, Import};
 
-/// The prunable models, in the order PHP's model discovery finds them when `--model` is left out.
+/// The prunable models, in the order they go when `--model` is left out.
 const PRUNABLE: [Prunable; 2] = [Prunable::ApiRequest, Prunable::Import];
 
 #[derive(Clone, Copy)]
@@ -20,8 +19,7 @@ enum Prunable {
 }
 
 impl Prunable {
-    /// The model a `--model` class name names, with or without its leading backslash, as
-    /// `class_exists()` reads it.
+    /// The model a `--model` class name names, with or without its leading backslash.
     fn named(class: &str) -> Option<Self> {
         PRUNABLE
             .into_iter()
@@ -42,8 +40,8 @@ impl Prunable {
         }
     }
 
-    /// Deletes the prunable rows `chunk` at a time, reporting the running total after each chunk
-    /// as the `ModelsPruned` event does, and returns the total.
+    /// Deletes the prunable rows `chunk` at a time, reporting the running total after each chunk,
+    /// and returns the total.
     async fn prune(self, chunk: u64, mut pruned: impl FnMut(u64)) -> laravel::Result<u64> {
         let mut total = 0;
         match self {
@@ -77,9 +75,7 @@ impl Prunable {
 
 /// Prune models that are no longer needed
 ///
-/// Laravel's own command, so it has no inventory item: the schedule entries that run it do.
-/// `--except` and `--path` aren't ported: the schedule names its model, and the app has no
-/// models outside `app/Models`.
+/// There is no `--except` nor `--path`: the schedule names its model.
 #[command("model:prune")]
 pub async fn prune_models(
     /// Class names of the models to be pruned
@@ -93,8 +89,7 @@ pub async fn prune_models(
     pretend: bool,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    // A chunk of 0 deletes nothing, as PHP's `limit(0)` and `chunkById(0)` take no rows; a negative
-    // one sets no limit, so everything goes in one chunk.
+    // A chunk of 0 deletes nothing; a negative one sets no limit, so everything goes in one chunk.
     let chunk = u64::try_from(chunk).unwrap_or(u64::from(u32::MAX));
     let models: Vec<(String, Prunable)> = if model.is_empty() {
         PRUNABLE
@@ -129,8 +124,8 @@ pub async fn prune_models(
     Ok(0)
 }
 
-/// Prunes `model`, announcing it before its first chunk as PHP's `ModelsPruned` listener does,
-/// under the model's own class name (`static::class`) rather than the one `--model` gave.
+/// Prunes `model`, announcing it before its first chunk, under the model's own class name rather
+/// than the one `--model` gave.
 async fn prune(output: &mut Components<'_>, model: Prunable, chunk: u64) -> laravel::Result<u64> {
     if chunk == 0 {
         return Ok(0);

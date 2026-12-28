@@ -10,7 +10,6 @@ use crate::services::widgets::preview;
 
 const MIME_TYPE: &str = "text/html;profile=mcp-app";
 
-// @parity mcp:resource:ui://whisper-money/widget-preview
 pub fn definition(caller: &Caller) -> Value {
     json!({
         "name": "widget-preview",

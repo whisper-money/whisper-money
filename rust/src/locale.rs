@@ -1,6 +1,5 @@
-//! The two locales a request has, as the PHP app keeps them apart: the language the app is
-//! translated into (`App\Enums\Locale`, two letters, `lang/<language>.json`), and the region
-//! amounts and dates are written in (`App\Services\FormatLocaleOptions`, such as `es-MX`).
+//! The two locales a request has: the language the app is translated into (two letters,
+//! `lang/<language>.json`), and the region amounts and dates are written in (such as `es-MX`).
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
@@ -12,15 +11,13 @@ use serde_json::{Map, Value};
 
 use crate::rules::cast_to_float;
 
-/// The languages the app is translated into, as `App\Enums\Locale` lists them.
-// @parity enum:App\Enums\Locale
+/// The languages the app is translated into.
 pub const LANGUAGES: &[&str] = &["en", "es", "fr"];
 
 /// The language nothing else names: `app.locale` and `app.fallback_locale`.
 pub const DEFAULT_LANGUAGE: &str = "en";
 
-/// The regions amounts and dates may be written in: `config/format_locales.php`'s `options`.
-// @parity config:format_locales.options
+/// The regions amounts and dates may be written in.
 pub const FORMAT_LOCALES: &[&str] = &[
     "ar-KW", "ar-SA", "cs-CZ", "da-DK", "de-CH", "de-DE", "en-AU", "en-CA", "en-GB", "en-GH", "en-IE", "en-IN",
     "en-NG", "en-NZ", "en-PK", "en-SG", "en-US", "es-419", "es-AR", "es-BO", "es-CL", "es-CO", "es-DO", "es-ES",
@@ -33,8 +30,8 @@ pub fn is_language(language: &str) -> bool {
     LANGUAGES.contains(&language)
 }
 
-/// The language an `Accept-Language` header asks for, as `Locale::detectFromHeader()` reads it:
-/// only the header's first tag counts, and anything but Spanish or French is English.
+/// The language an `Accept-Language` header asks for: only the header's first tag counts, and
+/// anything but Spanish or French is English.
 pub fn language_from_header(accept_language: Option<&str>) -> &'static str {
     let header = accept_language.unwrap_or_default();
 
@@ -50,15 +47,12 @@ pub fn language_from_header(accept_language: Option<&str>) -> &'static str {
         .unwrap_or(DEFAULT_LANGUAGE)
 }
 
-/// The region a browser asks for, or the language's own default when it names none the app
-/// offers: `FormatLocaleOptions::detectFromHeader()`.
+/// The region a browser asks for, or the language's own default when it names none the app offers.
 pub fn format_locale_from_header(accept_language: Option<&str>, language: Option<&str>) -> String {
     requested_format_locale(accept_language).map_or_else(|| fallback_format_locale(language).to_owned(), str::to_owned)
 }
 
-/// What a language formatted like before regions existed: `FormatLocaleOptions::fallbackFor()`.
-// @parity config:format_locales.fallbacks
-// @parity config:format_locales.default
+/// What a language formatted like before regions existed.
 pub fn fallback_format_locale(language: Option<&str>) -> &'static str {
     match language.and_then(|language| language.get(..2)) {
         Some("es") => "es-ES",
@@ -67,8 +61,7 @@ pub fn fallback_format_locale(language: Option<&str>) -> &'static str {
     }
 }
 
-/// The first tag the header lists, in its order of preference, that the app offers:
-/// `FormatLocaleOptions::requestedInHeader()`.
+/// The first tag the header lists, in its order of preference, that the app offers.
 pub fn requested_format_locale(accept_language: Option<&str>) -> Option<&'static str> {
     preferred_tags(accept_language.unwrap_or_default())
         .into_iter()
@@ -82,10 +75,10 @@ pub fn requested_format_locale(accept_language: Option<&str>) -> Option<&'static
         })
 }
 
-/// The header's tags sorted by quality, highest first, keeping their order on ties: the keys of
-/// Symfony's `AcceptHeader::all()`. Its quality is PHP's `(float)` of the last `q` (`q=abc` is 0);
-/// a tag with any other parameter (`es-GT;level=1`) keeps it in its key and names no region, and a
-/// repeated tag takes the place and quality of its last copy. Quoted values aren't read.
+/// The header's tags sorted by quality, highest first, keeping their order on ties. A tag's quality
+/// is the number its last `q` starts with, 0 when it starts with none (`q=abc`), and 1 for a tag
+/// without `q`. A tag with any other parameter (`es-GT;level=1`) names no region, and a repeated
+/// tag takes the place and quality of its last copy. Quoted values aren't read.
 fn preferred_tags(header: &str) -> Vec<&str> {
     let mut tags: Vec<(&str, f64)> = Vec::new();
 
@@ -110,12 +103,12 @@ fn preferred_tags(header: &str) -> Vec<&str> {
             continue;
         }
 
-        // A repeated tag moves to its last copy, so the list stays in the order PHP ties on.
+        // A repeated tag moves to its last copy, whose place decides a tie.
         tags.retain(|(seen, _)| *seen != tag);
         tags.push((tag, quality));
     }
 
-    // PHP's `<=>`: -0 and 0 tie. `cast_to_float` never gives NaN.
+    // -0 and 0 tie. `cast_to_float` never gives NaN.
     tags.sort_by(|(_, first), (_, second)| second.partial_cmp(first).unwrap_or(Ordering::Equal));
 
     tags.into_iter().map(|(tag, _)| tag).collect()
@@ -124,8 +117,8 @@ fn preferred_tags(header: &str) -> Vec<&str> {
 /// The lines of `lang/<language>/<file>.php`, nested keys joined with a dot (`min.string`).
 pub type LanguageLines = HashMap<String, String>;
 
-/// `trans('<file>.<key>')` for the lines Laravel keeps in PHP files (`auth`, `pagination`,
-/// `passwords`, `validation`): the language's own, else English's, else the key itself.
+/// A line of the `lang/<language>/*.php` files (`auth`, `pagination`, `passwords`, `validation`):
+/// the language's own, else English's, else the key itself.
 #[must_use]
 pub fn language_line(language: &str, key: &str) -> String {
     let (file, line) = key.split_once('.').unwrap_or((key, ""));
@@ -162,8 +155,8 @@ pub fn language_lines(language: &str, file: &str) -> Arc<LanguageLines> {
     }))
 }
 
-/// The strings of a file that returns an array of strings and arrays of them, all Laravel's
-/// language files are.
+/// The strings of a file that returns an array of strings and arrays of them, which is all these
+/// files are.
 fn parse_language_lines(source: &str) -> LanguageLines {
     let mut lines = LanguageLines::new();
     let mut path: Vec<String> = Vec::new();
@@ -252,8 +245,7 @@ impl Translations {
         }
     }
 
-    /// The line for `key`, as `__($key)` translates it: the language's own, else English's,
-    /// else the key itself.
+    /// The line for `key`: the language's own, else English's, else the key itself.
     pub fn get(&self, key: &str) -> String {
         self.lines
             .get(key)
@@ -263,18 +255,17 @@ impl Translations {
             .to_owned()
     }
 
-    /// `__($key, $replace)`: the line with each `:name` replaced, and `:Name` and `:NAME` by the
-    /// value capitalised and upper-cased, as Laravel's `makeReplacements()` does with `strtr`.
+    /// The line with each `:name` replaced, and `:Name` and `:NAME` by the value capitalised and
+    /// upper-cased.
     pub fn line_with(&self, key: &str, replace: &[(&str, &str)]) -> String {
         strtr(&self.get(key), &replacements(replace))
     }
 
-    /// `trans_choice($key, $number, $replace)`: a line of forms led by an interval, `{n}` or
-    /// `[from,to]` (`*` for no upper bound), gives the first form whose interval holds `number`.
-    /// Otherwise (no interval, or none that holds) it is a two-form line (`one|many`): the first
-    /// form for exactly one, the second otherwise. `:count` is the bare number unless `replace`
-    /// names it. Not for zero in a plain two-form line: French, where Laravel reads 0 as singular,
-    /// would come out plural.
+    /// A line of forms led by an interval, `{n}` or `[from,to]` (`*` for no upper bound), gives the
+    /// first form whose interval holds `number`. Otherwise (no interval, or none that holds) it is
+    /// a two-form line (`one|many`): the first form for exactly one, the second otherwise. `:count`
+    /// is the bare number unless `replace` names it. Not for zero in a plain two-form line: in
+    /// French, where zero is singular, it would come out plural.
     pub fn choice(&self, key: &str, number: i64, replace: &[(&str, &str)]) -> String {
         let line = self.get(key);
         let mut forms = line.split('|').map(|form| {
@@ -283,7 +274,7 @@ impl Translations {
                 .map_or(form, |(_, text)| text)
         });
         let one = forms.next().unwrap_or_default();
-        // `MessageSelector::choose()` trims the form an interval picks, and only that one.
+        // Only the form an interval picks is trimmed.
         let by_interval = line
             .split('|')
             .find_map(|form| interval_form(form, number))
@@ -314,7 +305,7 @@ fn replacements(replace: &[(&str, &str)]) -> Vec<(String, String)> {
 /// A language's translation file and when it last changed.
 pub struct TranslationFile {
     pub language: String,
-    /// Seconds since the epoch, `0` when the file doesn't exist: PHP's `filemtime()`.
+    /// Seconds since the epoch, `0` when the file doesn't exist.
     pub modified_at: u64,
     path: PathBuf,
 }
@@ -357,7 +348,7 @@ impl TranslationFile {
     }
 }
 
-/// `Str::ucfirst()`.
+/// The value with its first letter upper-cased.
 pub fn ucfirst(value: &str) -> String {
     let mut characters = value.chars();
     characters
@@ -365,8 +356,8 @@ pub fn ucfirst(value: &str) -> String {
         .map_or_else(String::new, |first| first.to_uppercase().chain(characters).collect())
 }
 
-/// PHP's `strtr($subject, $pairs)`: the longest key wins at each position, later pairs win over
-/// earlier ones with the same key, and what was put in is never searched again.
+/// Replaces every key of `pairs` in `subject`: the longest key wins at each position, later pairs
+/// win over earlier ones with the same key, and what was put in is never searched again.
 fn strtr(subject: &str, pairs: &[(String, String)]) -> String {
     let mut by_key: Vec<(&str, &str)> = Vec::new();
     for (key, value) in pairs {
@@ -400,7 +391,7 @@ fn strtr(subject: &str, pairs: &[(String, String)]) -> String {
     out
 }
 
-/// `__($key)` in the request's language. No test looks for the keys the backend passes, so add the
+/// `key` in the request's language. No test looks for the keys the backend passes, so add the
 /// Spanish line to `lang/es.json` with the call.
 #[must_use]
 pub fn translate(key: &str) -> String {

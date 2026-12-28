@@ -1,5 +1,3 @@
-//! `App\Console\Commands\SweepAchievementsCommand`.
-
 use laravel::console::{Console, command};
 use laravel::str::Uuid;
 use laravel::stream::TryStreamExt;
@@ -13,7 +11,6 @@ use crate::services::achievements::awarder;
 /// Looks through everyone who finished onboarding (the seeded accounts included) once a day. A
 /// reader whose sweep fails is reported and skipped: one broken history must not cost everybody
 /// else their medals.
-// @parity command:achievements:sweep
 #[command("achievements:sweep")]
 pub async fn sweep_achievements(
     /// Only this user, by id or email.
