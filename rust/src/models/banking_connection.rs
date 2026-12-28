@@ -478,9 +478,9 @@ impl BankingConnection {
         .await
     }
 
-    /// Cleans up after an authorization the bank didn't complete, unless another callback completed it
-    /// since this copy was loaded, which burns the state token. The token survives here, so that
-    /// callback can still come.
+    /// Cleans up after an authorization the bank didn't complete, unless its state token was used up or
+    /// replaced since this copy was loaded: another callback answered it, or the user started again.
+    /// The token survives here, so a callback that completes it can still come.
     ///
     /// An Active connection is here only because the user backed out of an early renewal: its consent
     /// is untouched, so it keeps syncing. A failed reconnect fixed nothing: the connection goes back to
