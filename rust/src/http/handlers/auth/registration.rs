@@ -1,5 +1,4 @@
-//! Signing up: Fortify's `RegisteredUserController`, with the PHP app's register view and
-//! `RegisterResponse`.
+//! Signing up.
 
 use laravel::auth::Auth;
 use laravel::inertia::{self, Page, props};
@@ -18,8 +17,6 @@ pub struct SignupLink {
     plan: Option<Value>,
 }
 
-// @parity route:GET /register
-// @parity inertia:auth/register
 pub async fn create(Query(link): Query<SignupLink>) -> laravel::Result<Page> {
     ensure_registration_is_enabled().await?;
 
@@ -30,7 +27,6 @@ pub async fn create(Query(link): Query<SignupLink>) -> laravel::Result<Page> {
 
 /// Creates the user, signs them in and sends them to onboarding. `Registered`'s listeners send the
 /// verification email, create the default categories and queue the onboarding emails.
-// @parity route:POST /register
 pub async fn store(auth: Auth<User>, request: Request) -> laravel::Result<Response> {
     ensure_registration_is_enabled().await?;
 

@@ -26,7 +26,6 @@ const BALANCE_FIELDS: [&str; 3] = ["account_key", "date", "balance"];
 
 /// Stores a chunk, keyed on its position: a chunk the browser re-sends after a dropped response
 /// replaces itself instead of doubling up.
-// @parity route:POST /api/full-imports/{import}/chunks
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     import: Import,
@@ -64,7 +63,6 @@ pub async fn store(
     Ok(Json(json!({ "received": import.staged_row_count(kind).await? })))
 }
 
-// @parity form-request:App\Http\Requests\Api\StoreFullImportChunkRequest
 async fn validate(import: &Import, body: &Value) -> laravel::Result<(ImportChunkKind, u32, Vec<Value>)> {
     let mut input = RawInput::default();
     let kind = input.required("kind", body.get("kind")).and_then(|value| {
@@ -122,8 +120,8 @@ async fn validate(import: &Import, body: &Value) -> laravel::Result<(ImportChunk
     Ok(input.validated(checked)?)
 }
 
-/// The rules on one row, after `prepareForValidation` upper-cased and trimmed its currency. Gives
-/// back the keys a rule names.
+/// The rules on one row, after its currency was upper-cased and trimmed. Gives back the keys a rule
+/// names.
 fn validate_row(
     input: &mut RawInput,
     (account_keys, category_keys): &(Vec<String>, Vec<String>),
@@ -145,7 +143,7 @@ fn validate_row(
             &format!("The selected {} is invalid.", attribute(&path("account_key"))),
         );
     }
-    // `date_format:Y-m-d` and `StorableDate`, without `bail`.
+    // A real `Y-m-d` day, and one the database can store: both are checked.
     if let Some(date) = row.get("date").filter(|date| !date.is_null()) {
         input.day(&path("date"), Some(date));
         input.storable_date(&path("date"), date);

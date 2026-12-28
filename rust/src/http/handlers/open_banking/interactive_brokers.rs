@@ -1,4 +1,4 @@
-//! `InteractiveBrokersController`: connecting Interactive Brokers with a Flex token and query.
+//! Connecting Interactive Brokers with a Flex token and query.
 
 use laravel::prelude::*;
 use serde_json::{Value, json};
@@ -18,10 +18,8 @@ const INTERACTIVE_BROKERS: Provider = Provider {
     credential_error,
 };
 
-/// Validates the Flex credentials (`ConnectInteractiveBrokersRequest`) and creates the connection
-/// awaiting mapping, with a pending account for every account of the statement.
-// @parity route:POST /open-banking/interactive-brokers/connect
-// @parity form-request:App\Http\Requests\OpenBanking\ConnectInteractiveBrokersRequest
+/// Validates the Flex credentials and creates the connection awaiting mapping, with a pending
+/// account for every account of the statement.
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input = trimmed_object(request.parse()?);
     let credentials = connect::validated_credentials(BankingProvider::InteractiveBrokers, &input)?;

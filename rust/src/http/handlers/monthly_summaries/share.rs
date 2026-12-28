@@ -1,4 +1,4 @@
-//! A summary's public link (`MonthlySummaryController::share` and `revoke`).
+//! A summary's public link.
 
 use laravel::prelude::*;
 
@@ -8,7 +8,6 @@ use crate::models::{MonthlySummary, User};
 
 /// Mints the public link: until the owner asks, the summary has no URL anybody outside the
 /// account could open.
-// @parity route:POST /summaries/{summary}/share
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     mut monthly_summary: MonthlySummary,
@@ -20,7 +19,6 @@ pub async fn store(
     Ok(back(&request))
 }
 
-// @parity route:DELETE /summaries/{summary}/share
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     mut monthly_summary: MonthlySummary,

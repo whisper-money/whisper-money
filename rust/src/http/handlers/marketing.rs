@@ -1,5 +1,4 @@
-//! The public marketing pages, one URL per language, each with a Markdown twin for agents:
-//! `ComparisonController`, `IntegrationsController` and `AgentDocsController`.
+//! The public marketing pages, one URL per language, each with a Markdown twin for agents.
 //!
 //! The language is the URL's, not the visitor's, so the page a crawler indexes is the page it was
 //! served.
@@ -14,50 +13,38 @@ use crate::http::seo;
 use crate::services::documentation::Config;
 use crate::services::marketing::{agent_markdown, comparison_pages, content, integrations_page};
 
-// @parity route:GET /compare/{slug}
-// @parity route:GET /compare/{slug}.md
 pub async fn compare(Params(path): Params<String>) -> laravel::Result<Response> {
     comparison("en", &path).await
 }
 
-// @parity route:GET /comparativa/{slug}
-// @parity route:GET /comparativa/{slug}.md
 pub async fn comparativa(Params(path): Params<String>) -> laravel::Result<Response> {
     comparison("es", &path).await
 }
 
-// @parity route:GET /integrations
 pub async fn integrations() -> laravel::Result<Response> {
     integrations_page("en").await
 }
 
-// @parity route:GET /integraciones
 pub async fn integraciones() -> laravel::Result<Response> {
     integrations_page("es").await
 }
 
-// @parity route:GET /integrations.md
 pub async fn integrations_markdown() -> laravel::Result<Response> {
     integrations_page_markdown("en").await
 }
 
-// @parity route:GET /integraciones.md
 pub async fn integraciones_markdown() -> laravel::Result<Response> {
     integrations_page_markdown("es").await
 }
 
-// @parity route:GET /index.md
 pub async fn landing_markdown() -> laravel::Result<Response> {
     landing("en").await
 }
 
-// @parity route:GET /index.es.md
 pub async fn landing_markdown_es() -> laravel::Result<Response> {
     landing("es").await
 }
 
-/// `AgentDocsController::llms()`.
-// @parity route:GET /llms.txt
 pub async fn llms() -> laravel::Result<Response> {
     let root = crate::http::app_url("").await?;
     let documentation = Config::load().await?;
@@ -67,8 +54,7 @@ pub async fn llms() -> laravel::Result<Response> {
         .with_header("content-type", HeaderValue::from_static("text/plain; charset=UTF-8")))
 }
 
-/// `ComparisonController::show()` and `markdown()`, told apart by the `.md` suffix.
-// @parity inertia:comparison
+/// A comparison page or its Markdown twin, told apart by the `.md` suffix.
 async fn comparison(locale: &str, path: &str) -> laravel::Result<Response> {
     let Some((slug, markdown)) = comparison_pages::route_slug(locale, path) else {
         laravel::abort!(404);
@@ -99,8 +85,6 @@ async fn comparison(locale: &str, path: &str) -> laravel::Result<Response> {
     seo::with_links(response, &seo::page_links(&url, &alternates))
 }
 
-/// `IntegrationsController::show()`.
-// @parity inertia:integrations
 async fn integrations_page(locale: &str) -> laravel::Result<Response> {
     pin_language(locale)?;
     let root = crate::http::app_url("").await?;
@@ -123,7 +107,6 @@ async fn integrations_page(locale: &str) -> laravel::Result<Response> {
     seo::with_links(response, &seo::page_links(&url, &alternates))
 }
 
-/// `IntegrationsController::markdown()`.
 async fn integrations_page_markdown(locale: &str) -> laravel::Result<Response> {
     let root = crate::http::app_url("").await?;
 
@@ -133,8 +116,7 @@ async fn integrations_page_markdown(locale: &str) -> laravel::Result<Response> {
     )
 }
 
-/// `AgentDocsController::landing()`: the product summary, canonical to the landing page in its
-/// language.
+/// The product summary, canonical to the landing page in its language.
 async fn landing(locale: &str) -> laravel::Result<Response> {
     let root = crate::http::app_url("").await?;
     let canonical = if locale == "en" {

@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\OpenBanking`: connecting a bank through Enable Banking or a provider with
-//! an API key, the connections page and choosing which of a connection's accounts sync.
+//! Connecting a bank through Enable Banking or a provider with an API key, the connections page and
+//! choosing which of a connection's accounts sync.
 
 pub mod account_mapping;
 pub mod app_open_sync;
@@ -36,17 +36,16 @@ fn unavailable(key: &str) -> laravel::http::Response {
         .into_response()
 }
 
-/// A 403 for someone else's connection.
+/// A 403 for someone else's connection, without the message [`authorized_request`]'s has.
 pub(super) fn owned(user: &User, connection: &BankingConnection) -> laravel::Result<()> {
     if connection.user_id != user.id {
-        // PHP's bare `abort(403)`: no message.
         return Err(laravel::abort_with(403, ""));
     }
 
     Ok(())
 }
 
-/// The 403 of a form request whose `authorize()` refuses someone else's connection.
+/// The 403, with its message, of a write to someone else's connection.
 pub(super) fn authorized_request(user: &User, connection: &BankingConnection) -> laravel::Result<()> {
     if connection.user_id != user.id {
         return Err(laravel::abort_with(403, "This action is unauthorized."));
@@ -71,7 +70,7 @@ async fn existing_account(
     (field, name): (&str, &str),
     value: &Value,
 ) -> laravel::Result<Option<Uuid>> {
-    // Laravel skips `exists` on a field that already failed a rule.
+    // `exists` is skipped on a field that already failed a rule.
     let Some(id) = value.as_str().and_then(laravel_uuid) else {
         checks.reject(field, &format!("The {name} field must be a valid UUID."));
         return Ok(None);
@@ -84,7 +83,7 @@ async fn existing_account(
     Ok(Some(id))
 }
 
-/// `Rule::exists('accounts', 'id')->where('user_id', …)`: any row of theirs, trashed included.
+/// Any row of theirs, trashed included.
 async fn owns_account(user: &User, id: Uuid) -> laravel::Result<bool> {
     db::table("accounts")
         .filter(db::col("id").eq(id) & db::col("user_id").eq(user.id))
@@ -92,7 +91,7 @@ async fn owns_account(user: &User, id: Uuid) -> laravel::Result<bool> {
         .await
 }
 
-/// One of the user's live accounts: `$user->accounts()->find($id)`.
+/// One of the user's live accounts.
 async fn users_account(user: &User, id: Uuid) -> laravel::Result<Option<Account>> {
     Account::query()
         .filter(Account::id.eq(id) & Account::user_id.eq(user.id) & Account::not_deleted())

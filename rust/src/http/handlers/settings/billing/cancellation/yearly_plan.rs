@@ -15,7 +15,6 @@ use crate::services::cancellation_offers::CancellationOffers;
 use crate::services::stripe_payment::billing_payment_url;
 use crate::services::stripe_prices::price_id_or_fail;
 
-// @parity route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/switch-to-yearly
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Params(answer): Params<String>,
@@ -31,7 +30,7 @@ pub async fn store(
         };
         response.mark_saved(CancellationOffer::SwitchToYearly).await?;
 
-        // The invoice waits on the card (3D Secure), which Cashier's page confirms. It isn't an
+        // The invoice waits on the card (3D Secure), which the payment page confirms. It isn't an
         // Inertia page, so the browser leaves the app for it.
         if let Some(payment) = payment {
             return Ok(inertia::location(billing_payment_url(&payment))?.into_response());
@@ -44,7 +43,6 @@ pub async fn store(
     .await
 }
 
-/// `SwitchToYearly`.
 async fn switch(subscription: &mut Subscription, tier: &str) -> laravel::Result<Option<String>> {
     let price_id = price_id_or_fail(pricing::lookup_key(YEARLY, tier)).await?;
 

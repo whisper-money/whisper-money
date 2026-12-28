@@ -1,6 +1,6 @@
-//! `OnboardingController::quickExpenses`: the import step's way out for someone with no file at
-//! hand, their main monthly expenses typed in as rough figures and stored as last month's
-//! transactions on the account they just created, so the reveal has a month of spending to show.
+//! The import step's way out for someone with no file at hand, their main monthly expenses typed in
+//! as rough figures and stored as last month's transactions on the account they just created, so
+//! the reveal has a month of spending to show.
 
 use laravel::prelude::*;
 use laravel::validation::{InvalidInput, Valid};
@@ -13,8 +13,6 @@ use crate::http::middleware::current_language;
 use crate::models::User;
 use crate::services::estimate_transactions;
 
-/// `StoreOnboardingQuickExpensesRequest`.
-// @parity form-request:App\Http\Requests\StoreOnboardingQuickExpensesRequest
 #[laravel::input]
 #[validate(anyone)]
 pub struct QuickExpenses {
@@ -35,8 +33,8 @@ pub struct QuickExpenseAmount {
 }
 
 impl QuickExpenses {
-    /// The amounts by kind, once each kind is known to be sent once (`distinct`, which PHP reports
-    /// on every repeated item).
+    /// The amounts by kind, once each kind is known to be sent once (`distinct`, reported on every
+    /// repeated item).
     fn amounts(&self) -> laravel::Result<Vec<(QuickExpense, i64)>> {
         let mut errors = InvalidInput::new();
         for (index, expense) in self.expenses.iter().enumerate() {
@@ -67,7 +65,6 @@ impl QuickExpenses {
 
 /// Only on an account that takes movements by hand: a connected one gets its history from the
 /// bank, and an estimate there would sit beside it.
-// @parity route:POST /onboarding/quick-expenses
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(form): Valid<QuickExpenses>,

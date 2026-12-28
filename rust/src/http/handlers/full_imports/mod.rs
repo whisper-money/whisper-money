@@ -1,6 +1,6 @@
-//! `App\Http\Controllers\Api\FullImportController`: the wizard that imports everything from
-//! another app. The browser reads the file, sends the plan (what to do with each account and
-//! category), stages the rows in chunks and starts the import, which a job then writes.
+//! The wizard that imports everything from another app. The browser reads the file, sends the plan
+//! (what to do with each account and category), stages the rows in chunks and starts the import,
+//! which a job then writes.
 
 mod chunks;
 mod plan;
@@ -19,7 +19,6 @@ use crate::services::imports::{banks, presenter};
 
 pub use chunks::store as store_chunk;
 
-// @parity route:GET /api/full-imports/context
 pub async fn context(Authenticated(mut user): Authenticated<User>) -> laravel::Result<Json<Value>> {
     forbid_unless_can_use(&user, None).await?;
 
@@ -27,8 +26,6 @@ pub async fn context(Authenticated(mut user): Authenticated<User>) -> laravel::R
 }
 
 /// The bank behind each account name of the file, from the catalog or the user's own.
-// @parity route:POST /api/full-imports/bank-matches
-// @parity form-request:App\Http\Requests\Api\MatchFullImportBanksRequest
 pub async fn bank_matches(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     forbid_unless_can_use(&user, Some("This action is unauthorized.")).await?;
     let body = trimmed_input(request.parse()?);
@@ -68,7 +65,6 @@ pub async fn bank_matches(Authenticated(user): Authenticated<User>, request: Req
 }
 
 /// Creates the draft the rows are staged on, replacing any draft an abandoned upload left.
-// @parity route:POST /api/full-imports
 pub async fn store(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     forbid_unless_can_use(&user, Some("This action is unauthorized.")).await?;
     let body = trimmed_input(request.parse()?);
@@ -123,7 +119,6 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, request: Reques
 /// Queues the import once every row it expects is staged. Two starts sent at once (a double
 /// click, a retried request, two tabs) must not both queue a job, or the new accounts would be
 /// written twice: the draft is claimed with a conditional update, under the user's row lock.
-// @parity route:POST /api/full-imports/{import}/start
 pub async fn start(Authenticated(user): Authenticated<User>, mut import: Import) -> laravel::Result<Response> {
     authorize_draft(&user, &import).await?;
 
@@ -184,7 +179,6 @@ async fn queue(import: &mut Import) -> laravel::Result<()> {
     Ok(())
 }
 
-// @parity route:GET /api/full-imports/{import}
 pub async fn show(Authenticated(user): Authenticated<User>, import: Import) -> laravel::Result<Json<Value>> {
     user.authorize(ImportPolicy::view, &import).await?;
 

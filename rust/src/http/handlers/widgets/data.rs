@@ -1,8 +1,8 @@
-//! `WidgetDataController`: the data user widgets read, resolved server side from their saved
-//! manifests as the signed-in user. Each call answers with the status and body `/api/v1` would give
-//! it, so one failing call does not take the others down. Off the paid plan nothing is served
-//! (403): the dashboard draws placeholders instead. Lazy calls are left out, and read one at a time
-//! when the widget loads them.
+//! The data user widgets read, resolved server side from their saved manifests as the signed-in
+//! user. Each call answers with the status and body `/api/v1` would give it, so one failing call
+//! does not take the others down. Off the paid plan nothing is served (403): the dashboard draws
+//! placeholders instead. Lazy calls are left out, and read one at a time when the widget loads
+//! them.
 
 use laravel::prelude::*;
 use laravel::time::ToSpan;
@@ -31,7 +31,6 @@ async fn visitor(request: &Request) -> laravel::Result<User> {
 }
 
 /// One widget's data, by the keys of its manifest's `data`.
-// @parity route:GET /widgets/{widget}/data
 pub async fn show(request: Request) -> laravel::Result<Json<Value>> {
     let user = visitor(&request).await?;
     let widget: WidgetDefinition = request.model("widget").await?;
@@ -47,7 +46,6 @@ pub async fn show(request: Request) -> laravel::Result<Json<Value>> {
 }
 
 /// The data of every user widget on the dashboard, by widget id, in one go.
-// @parity route:GET /dashboards/{dashboard}/widgets/data
 pub async fn dashboard(request: Request) -> laravel::Result<Json<Value>> {
     let user = visitor(&request).await?;
     let dashboard: Dashboard = request.model("dashboard").await?;
@@ -83,8 +81,6 @@ pub async fn dashboard(request: Request) -> laravel::Result<Json<Value>> {
 
 /// One lazy call of a widget, loaded by the widget itself, with the params it passes merged over
 /// the manifest's. Params the endpoint does not take are refused (`422`).
-// @parity route:GET /widgets/{widget}/data/{key}
-// @parity form-request:App\Http\Requests\Widgets\LoadLazyWidgetDataRequest
 pub async fn lazy(Params((_, key)): Params<(String, String)>, request: Request) -> laravel::Result<Json<Value>> {
     let user = visitor(&request).await?;
     let widget: WidgetDefinition = request.model("widget").await?;
@@ -102,8 +98,8 @@ pub async fn lazy(Params((_, key)): Params<(String, String)>, request: Request) 
     })))
 }
 
-/// The fields these requests read from the query string, as PHP parses it (`range[from]=…`),
-/// trimmed and with blanks as `null`.
+/// The fields these requests read from the query string (`range[from]=…`), trimmed and with blanks
+/// as `null`.
 fn query(request: &Request) -> Value {
     let query = ApiInput::query(request);
     let mut input = Map::new();
@@ -116,8 +112,7 @@ fn query(request: &Request) -> Value {
     Value::Object(input)
 }
 
-/// `WidgetDataRequest`: the dashboard's range, or the user's current month without one.
-// @parity form-request:App\Http\Requests\Widgets\WidgetDataRequest
+/// The dashboard's range, or the user's current month without one.
 fn validated_range(input: &Value, user: &User) -> laravel::Result<DashboardVariables> {
     let mut errors = RawInput::default();
     let range = range(&mut errors, input);
@@ -126,7 +121,7 @@ fn validated_range(input: &Value, user: &User) -> laravel::Result<DashboardVaria
     Ok(variables_or_month(range, user))
 }
 
-/// `LoadLazyWidgetDataRequest`: the range, and the params the widget passes as a JSON object.
+/// The range, and the params the widget passes as a JSON object.
 fn validated_lazy(input: &Value, user: &User) -> laravel::Result<(DashboardVariables, Map<String, Value>)> {
     let mut errors = RawInput::default();
     let range = range(&mut errors, input);
@@ -199,9 +194,8 @@ fn day(errors: &mut RawInput, field: &str, value: Option<&Value>) -> Option<Date
     day
 }
 
-/// `after_or_equal:range.from` on a field with `date_format:Y-m-d`: both read as
-/// `DateTime::createFromFormat('!Y-m-d')` reads them, whose days and months may overflow; a `from`
-/// that is missing passes.
+/// `after_or_equal:range.from` on a field with `date_format:Y-m-d`: both are read by
+/// [`overflowing_day`]; a `from` that is missing passes.
 fn after_or_equal(to: &str, from: Option<&Value>) -> bool {
     let Some(from) = from.filter(|from| !from.is_null()) else {
         return true;
@@ -213,8 +207,8 @@ fn after_or_equal(to: &str, from: Option<&Value>) -> bool {
     }
 }
 
-/// `DateTime::createFromFormat('!Y-m-d', $text)`: one to four digits of year, one or two of month
-/// and day, which roll over into the next month or year (`2026-02-30` is March 2nd).
+/// A `Y-m-d` day: one to four digits of year, one or two of month and day, which roll over into the
+/// next month or year (`2026-02-30` is March 2nd).
 fn overflowing_day(text: &str) -> Option<Date> {
     let mut parts = text.splitn(3, '-');
     let (year, month, day) = (parts.next()?, parts.next()?, parts.next()?);
@@ -233,9 +227,8 @@ fn overflowing_day(text: &str) -> Option<Date> {
         .ok()
 }
 
-/// Carbon's `addYears()`, which rolls February 29th over into March 1st on a common year. `None`
-/// past the last year a `Date` holds, which no `Y-m-d` range reaches: PHP's limit is then out of
-/// reach too.
+/// The day so many years later, which rolls February 29th over into March 1st on a common year.
+/// `None` past the last year a `Date` holds, which no `Y-m-d` range reaches.
 fn add_years_with_overflow(day: Date, years: i16) -> Option<Date> {
     let year = day.year().checked_add(years)?;
 
@@ -268,12 +261,12 @@ fn params(errors: &mut RawInput, value: &Value) -> Option<Map<String, Value>> {
     }
 }
 
-/// Whether `json_decode($text, true)` makes a list of the object: keys `0`, `1`, `2`… in order.
+/// Whether the object is a list: keys `0`, `1`, `2`… in order.
 fn is_list(entries: &Map<String, Value>) -> bool {
     !entries.is_empty() && entries.keys().enumerate().all(|(index, key)| *key == index.to_string())
 }
 
-/// The answers by key, as PHP's array of them encodes: an object, or `[]` with none.
+/// The answers by key: an object, or `[]` with none.
 fn by_key(answers: Vec<(String, Answer)>) -> Value {
     object_or_empty_list(
         answers
@@ -283,7 +276,7 @@ fn by_key(answers: Vec<(String, Answer)>) -> Value {
     )
 }
 
-/// The entries as PHP encodes an array of them: an object, or `[]` when there are none.
+/// The entries as JSON: an object, or `[]` when there are none.
 fn object_or_empty_list(entries: Map<String, Value>) -> Value {
     if entries.is_empty() {
         json!([])

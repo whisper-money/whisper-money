@@ -15,7 +15,6 @@ pub struct PortalQuery {
 
 /// Sends the user to the portal, or with `?flow=payment_method_update` straight to its page to
 /// change the card, which the failed-payment emails and banner link to.
-// @parity route:GET /settings/billing/portal
 pub async fn show(
     Authenticated(mut user): Authenticated<User>,
     Query(query): Query<PortalQuery>,

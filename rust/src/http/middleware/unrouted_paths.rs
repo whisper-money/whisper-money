@@ -5,11 +5,10 @@ use crate::services::documentation;
 use crate::services::marketing::{comparison_pages, content};
 use crate::support::strings;
 
-/// A path that matches no route in PHP: one only the web fallback takes here, or one Rust's
-/// wildcard routes would take where PHP's router refuses it, a documentation slug
-/// `->where('slug', '[A-Za-z0-9_/-]+')` turns down or a comparison slug that is not one of the
-/// pages published in that language (`->whereIn('slug', …)`), the path read decoded as PHP matches
-/// it. PHP answers it `404` before any of the `web` group runs: no session, so a `?lang=` on it is
+/// A path that must match no route: one only the web fallback takes here, or one a wildcard route
+/// would take though it names no page, a documentation slug with anything but `[A-Za-z0-9_/-]` or a
+/// comparison slug that is not one of the pages published in that language. The path is read
+/// decoded. It is a `404` before any of the `web` group runs: no session, so a `?lang=` on it is
 /// not remembered. Hence this check, first in the group.
 #[middleware]
 pub async fn reject_unrouted_paths(request: Request, next: Next) -> laravel::Result<Response> {
@@ -29,7 +28,7 @@ pub async fn reject_unrouted_paths(request: Request, next: Next) -> laravel::Res
 const LONGEST_NAME: usize = 255;
 
 /// A path that no route takes and is too long to look up in `public/`. The file server answers it a
-/// bare `500`, with no body, and PHP a `404`: a file that can't be named isn't there.
+/// bare `500`, with no body. This makes it a `404`: a file that can't be named isn't there.
 #[middleware]
 pub async fn reject_unreadable_paths(request: Request, next: Next) -> laravel::Result<Response> {
     let too_long = request.path().len() > LONGEST_NAME;

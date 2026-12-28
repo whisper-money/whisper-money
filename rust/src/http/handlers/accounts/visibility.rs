@@ -1,4 +1,4 @@
-//! Whether an account shows on the dashboard (`AccountController::updateVisibility`).
+//! Whether an account shows on the dashboard.
 
 use laravel::model::update;
 use laravel::prelude::*;
@@ -8,8 +8,7 @@ use super::owns_routed_account;
 use crate::http::redirects::back;
 use crate::models::Account;
 
-/// `UpdateAccountVisibilityRequest`: only the account's owner may hide it.
-// @parity form-request:App\Http\Requests\UpdateAccountVisibilityRequest
+/// Only the account's owner may hide it.
 #[laravel::input]
 pub struct UpdateVisibility {
     #[validate(required, invalid = "The hidden field must be true or false.")]
@@ -22,7 +21,6 @@ impl ValidatesRequest for UpdateVisibility {
     }
 }
 
-// @parity route:PATCH /accounts/{account}/visibility
 pub async fn update(mut account: Account, input: ValidRequest<UpdateVisibility>) -> laravel::Result<Redirect> {
     let (form, request) = input.into_parts();
     update!(account {

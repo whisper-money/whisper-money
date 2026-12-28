@@ -13,7 +13,6 @@ use crate::pricing::{self, MONTHLY};
 use crate::services::cancellation_offers::CancellationOffers;
 use crate::services::stripe_prices::price_id_or_fail;
 
-// @parity route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/switch-to-monthly
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Params(answer): Params<String>,

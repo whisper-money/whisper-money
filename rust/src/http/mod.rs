@@ -27,13 +27,11 @@ pub async fn current_user(request: &Request) -> laravel::Result<Option<User>> {
     request.user().await
 }
 
-/// An absolute URL on the app's own address (`APP_URL`), as `url()` gives it in PHP, where the
-/// request's host is the app's.
+/// An absolute URL on the app's own address (`APP_URL`), whatever host the request was made to.
 ///
 /// # Errors
 ///
-/// Fails when a parity test's config can't be read.
-// @parity config:app.url
+/// Fails when a test's config can't be read.
 pub async fn app_url(path: &str) -> laravel::Result<String> {
     let root: String = crate::parity::config("app.url", || laravel::config().app.url.clone()).await?;
 

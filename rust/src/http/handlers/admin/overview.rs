@@ -1,5 +1,5 @@
-//! `AdminController::index`: the admin's front page. The sign-up chart, the newest users, the
-//! sign-up counts, the next newsletter and the integration requests most voted for.
+//! The admin's front page. The sign-up chart, the newest users, the sign-up counts, the next
+//! newsletter and the integration requests most voted for.
 
 use laravel::db::col;
 use laravel::inertia::{self, Page, props};
@@ -28,8 +28,6 @@ const SIGNUP_WINDOW_DAYS: i64 = 7;
 
 /// Every prop is lazy: moving the chart to another period reloads `signupChart` alone, and the
 /// rest is then not computed at all.
-// @parity route:GET /admin
-// @parity inertia:admin/index
 pub async fn index(Authenticated(admin): Authenticated<User>, request: Request) -> laravel::Result<Page> {
     let selection = PeriodSelection::from_request(&request);
     let locale = admin.locale.unwrap_or_default();

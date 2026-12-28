@@ -11,14 +11,13 @@ use crate::support::rate_limiter::{self, Hit};
 
 const REMAINING: &str = "x-ratelimit-remaining";
 
-/// Laravel's `throttle` middleware (`ThrottleRequests`), counting in PHP's fixed window under PHP's
-/// keys. The framework's own refills a token bucket, and answers a `500` when the cache fails, where
-/// this lets the request through ([`rate_limiter`]).
+/// Limits how many requests are let through in a fixed window. The framework's own refills a token
+/// bucket, and answers a `500` when the cache fails, where this lets the request through
+/// ([`rate_limiter`]).
 ///
-/// Without a [`name`](Self::named) it is a `throttle:<max>,<minutes>`: as in PHP, all of those add to
-/// one count for each signed-in user, or each IP address for a guest, whatever the route and the
+/// Without a [`name`](Self::named) it is a `throttle:<max>,<minutes>`: all of those add to one
+/// count for each signed-in user, or each IP address for a guest, whatever the route and the
 /// maximum. A named one has a count of its own for each key.
-// @parity middleware:alias:throttle
 #[derive(Debug, Clone)]
 pub struct Throttle {
     max: u32,
@@ -45,7 +44,7 @@ impl Throttle {
         }
     }
 
-    /// `RateLimiter::for($name, …->by($key))`.
+    /// A limit with a count of its own for each `key` under `name`.
     #[must_use]
     pub fn named(mut self, name: &str, key: &str) -> Self {
         self.key = Some(hex::encode(Md5::digest(format!("{name}{key}"))));
@@ -93,8 +92,8 @@ impl Middleware for Throttle {
     }
 }
 
-/// Who an unnamed limit counts for (`resolveRequestSignature`): the signed-in user, or the IP address
-/// of a guest, after the domain no route has.
+/// Who an unnamed limit counts for: the signed-in user, or the IP address of a guest, after the
+/// domain no route has.
 async fn request_signature(request: &Request) -> laravel::Result<String> {
     let client = match current_user(request).await? {
         Some(user) => user.id.to_string(),

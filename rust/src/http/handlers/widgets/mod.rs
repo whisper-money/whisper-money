@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\Widgets`: what the dashboard sends back about the user widgets it draws,
-//! the runtime errors they raise and the state the user writes from them.
+//! What the dashboard sends back about the user widgets it draws, the runtime errors they raise and
+//! the state the user writes from them.
 
 pub mod data;
 pub mod errors;
@@ -14,7 +14,7 @@ use crate::rules::{RawInput, filled, numeric_value};
 /// once valid.
 fn revision(input: &mut RawInput, body: &Value) -> Option<i64> {
     let revision = input.integer("revision", body.get("revision"));
-    // `min:1` runs even after `integer` fails, measuring the value as Laravel's `getSize()` does.
+    // `min:1` runs even after `integer` fails, measuring the value by its size.
     if filled(body.get("revision")) && body.get("revision").is_some_and(|value| numeric_size(value) < 1.0) {
         input.reject("revision", "The revision field must be at least 1.");
     }

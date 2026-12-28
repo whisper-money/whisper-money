@@ -1,4 +1,4 @@
-//! `SpaceController` and `SpaceResource`.
+//! The spaces the user can access, over the public API.
 
 use laravel::prelude::*;
 use serde_json::{Value, json};
@@ -6,7 +6,6 @@ use serde_json::{Value, json};
 use crate::models::{Space, User, model_date};
 
 /// Every space the user can access, personal first, unpaginated: a user belongs to a handful.
-// @parity route:GET /api/v1/spaces
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
     let spaces = user.accessible_spaces().await?;
 
@@ -15,8 +14,6 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     })))
 }
 
-/// `SpaceResource`.
-// @parity api-resource:App\Http\Resources\V1\SpaceResource
 fn resource(space: &Space, user: &User) -> Value {
     json!({
         "id": space.id,

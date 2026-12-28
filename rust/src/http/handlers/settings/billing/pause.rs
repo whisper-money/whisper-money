@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\SubscriptionPauseController`: "Resume now" on a paused plan, from the billing
-//! page and from the paused screen every gated page leads to.
+//! "Resume now" on a paused plan, from the billing page and from the paused screen every gated page
+//! leads to.
 
 use laravel::prelude::*;
 use laravel::validation::InvalidInput;
@@ -11,7 +11,6 @@ use crate::services::stripe::StripeError;
 
 /// Takes the pause back, and the user to the page it was pressed on: from the paused screen, a plan
 /// that is on again moves on to the dashboard by itself.
-// @parity route:POST /settings/billing/pause/resume
 pub async fn destroy(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     let subscription = user
         .default_subscription()

@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\TransactionExportController` and `App\Services\TransactionCsvExporter`:
-//! the user's transactions as a CSV download, byte for byte what PHP's `fputcsv` writes.
+//! The user's transactions as a CSV download.
 
 use laravel::http::Download;
 use laravel::http::header::{self, HeaderValue};
@@ -13,8 +12,8 @@ use crate::currencies;
 use crate::models::{Account, Transaction, User};
 use crate::services::transaction_filters::{Checker, ListQuery, Source};
 
-/// `TransactionCsvExporter::HEADER`: English whatever the user's language, so the file reads the
-/// same in every spreadsheet and imports back.
+/// English whatever the user's language, so the file reads the same in every spreadsheet and
+/// imports back.
 const HEADER: [&str; 11] = [
     "Date",
     "Description",
@@ -33,9 +32,7 @@ const HEADER: [&str; 11] = [
 const CHUNK: u64 = 500;
 
 /// Streams the user's transactions as CSV, narrowed by the transactions page's filters and in its
-/// order, or only the rows the page has loaded when `ids` names them (`ExportTransactionsRequest`).
-// @parity route:POST /transactions/export
-// @parity form-request:App\Http\Requests\ExportTransactionsRequest
+/// order, or only the rows the page has loaded when `ids` names them.
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input: Map<String, Value> = request.parse()?;
     let mut errors = InvalidInput::new();
@@ -70,7 +67,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
         .content_type("text/csv; charset=UTF-8")
         .into_response();
     let headers = response.headers_mut();
-    // Symfony's disposition: the name unquoted, as it needs no quoting.
+    // The name goes unquoted, as it needs no quoting.
     headers.insert(
         header::CONTENT_DISPOSITION,
         HeaderValue::try_from(format!("attachment; filename={filename}"))?,
@@ -98,7 +95,7 @@ fn check_ids(errors: &mut InvalidInput, value: Option<&Value>) -> Option<Vec<Uui
     )
 }
 
-/// `TransactionCsvExporter::row()` as one CSV line.
+/// A transaction as one CSV line.
 fn row(transaction: &Transaction) -> String {
     let account = transaction
         .account
@@ -127,8 +124,7 @@ fn row(transaction: &Transaction) -> String {
     ])
 }
 
-/// A plain decimal at the currency's own scale, no symbol and no grouping, as PHP's
-/// `number_format(Money::toMajor(...), decimals, '.', '')` writes it.
+/// A plain decimal at the currency's own scale, no symbol and no grouping.
 fn amount(minor_units: i64, currency: &str) -> String {
     let decimals = u32::from(currencies::decimals_of(currency));
     let factor = 10_u64.pow(decimals);
@@ -152,8 +148,9 @@ fn text(value: Option<&str>) -> String {
     value.to_owned()
 }
 
-/// PHP's `fputcsv($output, $cells, escape: '')`: a cell holding the separator, a quote, a line
-/// break, a tab or a space is quoted, with its quotes doubled; lines end in `\n`.
+/// One line, byte for byte what PHP's `fputcsv` writes with `escape: ''`: a cell holding the
+/// separator, a quote, a line break, a tab or a space is quoted, with its quotes doubled; lines end
+/// in `\n`.
 fn csv_line(cells: impl IntoIterator<Item = String>) -> String {
     let mut line = cells
         .into_iter()

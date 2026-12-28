@@ -1,6 +1,5 @@
-//! `App\Http\Controllers\DashboardController`: the dashboard, where signing in lands. The dashboard
-//! on screen (the system one, or one of the user's own on the paid plan) and, deferred in one
-//! follow-up request, every card's figures.
+//! The dashboard, where signing in lands. The dashboard on screen (the system one, or one of the
+//! user's own on the paid plan) and, deferred in one follow-up request, every card's figures.
 
 use laravel::inertia::{self, Page, Prop, props};
 use laravel::prelude::*;
@@ -23,9 +22,7 @@ pub struct Selection {
     dashboard: Option<String>,
 }
 
-/// The page and every prop PHP sends, deferred or lazy as PHP's are.
-// @parity route:GET /dashboard
-// @parity inertia:dashboard
+/// The page and all its props, some of them deferred or lazy.
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     Query(selection): Query<Selection>,

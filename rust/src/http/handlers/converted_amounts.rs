@@ -1,6 +1,6 @@
-//! `App\Http\Controllers\Api\ConvertedAmountsController`: many amounts converted into the user's
-//! currency, each at its own date, for the day totals of the transactions table. The table asks
-//! for all its foreign rows at once, so a page of them never turns into a request per row.
+//! Many amounts converted into the user's currency, each at its own date, for the day totals of the
+//! transactions table. The table asks for all its foreign rows at once, so a page of them never
+//! turns into a request per row.
 
 use laravel::prelude::*;
 use laravel::time::civil::Date;
@@ -21,7 +21,6 @@ struct Item<'a> {
 
 /// The amounts in the user's currency, in the order asked, `null` where the day holds no rate:
 /// the table leaves that day's total out rather than print a wrong figure.
-// @parity route:POST /api/converted-amounts
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let body: Value = request.parse()?;
     let items = validated(&body)?;
@@ -42,10 +41,9 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
     Ok(Json(json!({ "amounts": amounts })))
 }
 
-/// `ConvertedAmountsRequest`: `items` required, a list of at most 500, each with a three-letter
-/// `from`, an integer `amount` and a `Y-m-d` `date`. Like Laravel, the errors come rule by rule:
-/// every item's `from`, then every `amount`, then every `date`.
-// @parity form-request:App\Http\Requests\Api\ConvertedAmountsRequest
+/// `items` required, a list of at most 500, each with a three-letter `from`, an integer `amount`
+/// and a `Y-m-d` `date`. The errors come rule by rule: every item's `from`, then every `amount`,
+/// then every `date`.
 fn validated(body: &Value) -> laravel::Result<Vec<Item<'_>>> {
     let mut input = RawInput::default();
     let items: Vec<(String, &Value)> = match input.required("items", body.get("items")) {

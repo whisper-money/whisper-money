@@ -1,7 +1,6 @@
-//! `App\Http\Controllers\Admin\NewsletterDeliveryController`: everything that gets a newsletter
-//! out of the editor. The live preview, the test send, sending or scheduling it, and taking a
-//! schedule back. The rules on who can move where are [`newsletters`]'; this only turns their
-//! refusals into messages.
+//! Everything that gets a newsletter out of the editor. The live preview, the test send, sending or
+//! scheduling it, and taking a schedule back. The rules on who can move where are [`newsletters`]';
+//! this only turns their refusals into messages.
 
 use laravel::prelude::*;
 use laravel::time::Timestamp;
@@ -21,7 +20,7 @@ use crate::support::strings;
 /// The zone the admin picks a send time in.
 pub const TIMEZONE: &str = "Europe/Madrid";
 
-/// What an `<input type="datetime-local">` sends: PHP's `Y-m-d\TH:i`.
+/// What an `<input type="datetime-local">` sends.
 const DATETIME_FORMAT: &str = "%Y-%m-%dT%H:%M";
 
 /// The word the admin types to confirm a send, in their language: a deliberate act.
@@ -29,9 +28,7 @@ pub fn confirmation_word() -> String {
     translate("SEND")
 }
 
-/// `PreviewNewsletterRequest`: the draft as the editor holds it, every field optional but the
-/// sender.
-// @parity form-request:App\Http\Requests\PreviewNewsletterRequest
+/// The draft as the editor holds it, every field optional but the sender.
 #[laravel::input]
 pub struct PreviewNewsletter {
     #[validate(max_length(255))]
@@ -60,8 +57,7 @@ impl ValidatesRequest for PreviewNewsletter {
     }
 }
 
-/// `SendNewsletterRequest`'s rules; [`send`] runs its `after` hook.
-// @parity form-request:App\Http\Requests\SendNewsletterRequest
+/// What a send takes. [`confirmed`] checks the confirmation word and the time.
 #[laravel::input]
 #[validate(anyone)]
 pub struct SendNewsletter {
@@ -77,9 +73,8 @@ pub struct SendNewsletter {
 }
 
 /// Both language versions of the unsaved draft, as the editor has it now.
-// @parity route:POST /admin/newsletters/preview
 pub async fn preview(Valid(form): Valid<PreviewNewsletter>) -> laravel::Result<Json<Map<String, Value>>> {
-    // `new Newsletter($request->validated())`: every text the form left out reads as empty.
+    // Every text the form left out reads as empty.
     let draft = Newsletter::unsaved(NewsletterTexts {
         subject_es: form.subject_es.unwrap_or_default(),
         subject_en: form.subject_en.unwrap_or_default(),
@@ -95,7 +90,6 @@ pub async fn preview(Valid(form): Valid<PreviewNewsletter>) -> laravel::Result<J
 
 /// The saved version, both languages, to the admin's own inbox. The mailer is called in the
 /// request: a refusal from it is a message for the admin, not a 500 page.
-// @parity route:POST /admin/newsletters/{newsletter}/test
 pub async fn test(
     Authenticated(user): Authenticated<User>,
     newsletter: Newsletter,
@@ -114,7 +108,6 @@ pub async fn test(
     ))
 }
 
-// @parity route:POST /admin/newsletters/{newsletter}/send
 pub async fn send(newsletter: Newsletter, request: Request) -> laravel::Result<Redirect> {
     let form = request.validate::<SendNewsletter>().await?;
     let scheduled_at = confirmed(&form)?;
@@ -147,7 +140,6 @@ fn refused(error: laravel::Error) -> laravel::Result<String> {
     }
 }
 
-// @parity route:POST /admin/newsletters/{newsletter}/unschedule
 pub async fn unschedule(newsletter: Newsletter, request: Request) -> laravel::Result<Redirect> {
     if let Err(error) = newsletters::unschedule(&newsletter).await {
         if !matches!(error.downcast_ref::<Refusal>(), Some(Refusal::WrongStatus { .. })) {
@@ -162,8 +154,8 @@ pub async fn unschedule(newsletter: Newsletter, request: Request) -> laravel::Re
     Ok(back(&request).with("success", translate("Back to draft.")))
 }
 
-/// `SendNewsletterRequest::after()`: the confirmation word, and a send time that exists in
-/// Madrid and is still ahead. The time to schedule for, or `None` to send now.
+/// The confirmation word, and a send time that exists in Madrid and is still ahead. The time to
+/// schedule for, or `None` to send now.
 fn confirmed(form: &SendNewsletter) -> laravel::Result<Option<Timestamp>> {
     let mut errors = InvalidInput::new();
     let word = confirmation_word();
@@ -198,9 +190,8 @@ fn confirmed(form: &SendNewsletter) -> laravel::Result<Option<Timestamp>> {
     }
 }
 
-/// The instant a validated `Y-m-d\TH:i` names in Madrid, or `None` for a time the change to
-/// summer time skips: PHP shifts that one forward, which the request reads as a time that does
-/// not exist. A time the change back repeats is the first of the two, as PHP reads it.
+/// The instant a validated `Y-m-d\TH:i` names in Madrid, or `None` for a time the change to summer
+/// time skips, which doesn't exist. A time the change back repeats is the first of the two.
 fn madrid_time(input: &str) -> Option<Timestamp> {
     let local = DateTime::strptime(DATETIME_FORMAT, input).ok()?;
     let zone = TimeZone::get(TIMEZONE).ok()?;

@@ -1,7 +1,5 @@
-//! `Api\V1\SavingsGoalController` with `SavingsGoalResource`, `SavingsGoalPresenter` and its form
-//! requests (`StoreSavingsGoalRequest`, `UpdateSavingsGoalRequest` and the rules they share with
-//! the MCP tools, `SavingsGoalWriteRules`): the caller's own goals in a space, written through
-//! [`savings_goals`]. Archiving and deleting a goal happen in the app.
+//! The caller's own goals in a space, written through [`savings_goals`]. Archiving and deleting a
+//! goal happen in the app.
 
 use std::collections::HashMap;
 
@@ -27,8 +25,8 @@ use crate::support::money;
 pub(crate) const KINDS: [&str; 2] = ["one_off", "monthly"];
 pub(crate) const TARGET_TYPES: [&str; 2] = ["amount", "income_rate"];
 
-/// The fields only one kind of goal takes (`SavingsGoalWriteRules::KIND_ONLY_FIELDS`): sent for
-/// the other kind, they are refused rather than dropped.
+/// The fields only one kind of goal takes: sent for the other kind, they are refused rather than
+/// dropped.
 pub(crate) const ONE_OFF_FIELDS: [&str; 3] = ["target_amount", "initial_amount", "target_date"];
 pub(crate) const MONTHLY_FIELDS: [&str; 4] = [
     "monthly_target_type",
@@ -40,7 +38,6 @@ pub(crate) const MONTHLY_FIELDS: [&str; 4] = [
 pub(crate) const AUTO_TAG: &str = "auto_tag_account_id";
 
 /// The caller's goals in the space, newest first, archived ones included.
-// @parity route:GET /api/v1/savings-goals
 pub async fn index(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let space = space_of(&mut user, &ApiInput::query(&request)).await?;
     let query = SavingsGoal::query().filter(owned_in_space::<SavingsGoal>(&user, &space) & SavingsGoal::not_deleted());
@@ -49,7 +46,6 @@ pub async fn index(Authenticated(mut user): Authenticated<User>, request: Reques
     Ok(cursor::answer(shown(&user, rows).await?, has_more))
 }
 
-// @parity route:GET /api/v1/savings-goals/{savings_goal}
 pub async fn show(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -63,15 +59,13 @@ pub async fn show(
 
 /// Creates the goal in the space with its label; a monthly goal opens its first month, and with
 /// `auto_tag_account_id` gets the rule that tags the transfers into that savings account.
-// @parity route:POST /api/v1/savings-goals
-// @parity form-request:App\Http\Requests\Api\V1\StoreSavingsGoalRequest
 pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
     let kind = sent_kind(&input);
     let name_taken = name_taken(&user, &input, None).await?;
 
-    // The account is looked up in the space inside its rule, so a bad `space` answers alone once
-    // an id is sent to look up (`ChecksIdsInSpace`).
+    // The account is looked up in the space inside its rule, so a bad `space` answers alone once an
+    // id is sent to look up.
     let auto_tag = input.get("auto_tag_account_id");
     let looks_up_account = kind == Some(SavingsGoalKind::Monthly)
         && auto_tag.is_some_and(Value::is_string)
@@ -125,8 +119,6 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
 
 /// Changes the fields sent, of the goal's own kind. A new name renames its label; a new monthly
 /// target applies from the month in progress on.
-// @parity route:PATCH /api/v1/savings-goals/{savings_goal}
-// @parity form-request:App\Http\Requests\Api\V1\UpdateSavingsGoalRequest
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -156,8 +148,8 @@ pub(crate) fn sent_kind(input: &ApiInput) -> Option<SavingsGoalKind> {
     input.get("kind").and_then(|value| enum_from(&cast_to_string(value)))
 }
 
-/// `ValidatesSavingsGoalName`'s `unique` rule: a live label of the user's, in any space, already
-/// has the name sent (the goal's own label aside).
+/// The `unique` rule of a goal's name: a live label of the user's, in any space, already has the
+/// name sent (the goal's own label aside).
 pub(crate) async fn name_taken(user: &User, input: &ApiInput, own_label: Option<Uuid>) -> laravel::Result<bool> {
     let Some(name) = input.text("name") else {
         return Ok(false);
@@ -170,8 +162,8 @@ pub(crate) async fn name_taken(user: &User, input: &ApiInput, own_label: Option<
     Label::query().filter(taken).exists().await
 }
 
-/// `SavingsGoalWriteRules::autoTagAccountRefusal`: only a savings account no other running goal
-/// already feeds, since rules stop at their first match.
+/// Only a savings account no other running goal already feeds, since rules stop at their first
+/// match.
 pub(crate) async fn feed_refusal(
     account: &Account,
     pick_hint: &str,
@@ -193,8 +185,8 @@ pub(crate) async fn feed_refusal(
     )))
 }
 
-/// `StoreSavingsGoalRequest`: the rules of the kind sent, or while it isn't a valid one the
-/// one-off target's and each other field's type alone, then the unknown fields.
+/// The rules of the kind sent, or while it isn't a valid one the one-off target's and each other
+/// field's type alone, then the unknown fields.
 fn validate_new(
     input: &ApiInput,
     kind: Option<SavingsGoalKind>,
@@ -255,8 +247,8 @@ fn validate_new(
     validator.add_refusals(unknown).finish()
 }
 
-/// `UpdateSavingsGoalRequest`: the rules of the goal's kind, then the unknown fields with `kind`
-/// refused in their place, saying how to switch.
+/// The rules of the goal's kind, then the unknown fields with `kind` refused in their place, saying
+/// how to switch.
 fn validate_edit(input: &ApiInput, goal: &SavingsGoal, user: &User, name_taken: bool) -> laravel::Result<()> {
     let unique = |value: &Value| name_taken.then(|| name_unique_message(true, value));
 
@@ -294,8 +286,8 @@ fn validate_edit(input: &ApiInput, goal: &SavingsGoal, user: &User, name_taken: 
     validator.add_refusals(refusals).finish()
 }
 
-/// `ValidatesMonthlySavingsTarget::monthlyTargetRules`, the type `required` on a new goal and
-/// `required_with` either value on an edit.
+/// The rules of a monthly target: the type is `required` on a new goal and `required_with` either
+/// value on an edit.
 pub(crate) fn monthly_target_rules<'a>(validator: &mut Validator<'a>, type_presence: Rule<'a>) {
     validator
         .field("monthly_target_type", &[type_presence, Rule::OneOf(&TARGET_TYPES)])
@@ -323,8 +315,8 @@ pub(crate) fn monthly_target_rules<'a>(validator: &mut Validator<'a>, type_prese
         .field("notify_on_month_end_reminder", &[Rule::Sometimes, Rule::Boolean]);
 }
 
-/// `ValidatesOneOffSavingsTarget::oneOffTargetRules`: a new goal needs a total and a date ahead;
-/// an edit changes only what it sends, and keeps a passed date editable from 1900 on.
+/// A new goal needs a total and a date ahead; an edit changes only what it sends, and keeps a
+/// passed date editable from 1900 on.
 pub(crate) fn one_off_target_rules(validator: &mut Validator<'_>, creating: bool) {
     let after_today = date_compare(laravel::now().date(), "after today", |day, today| day > today);
     let from_1900 = date_compare(date(1900, 1, 1), "after or equal to 1900-01-01", |day, floor| {
@@ -372,8 +364,8 @@ pub(crate) fn prohibit(validator: &mut Validator<'_>, fields: &[&'static str]) {
     }
 }
 
-/// The web forms' `unique` message worded for a program, which a new goal of no valid kind
-/// doesn't get (`SavingsGoalWriteRules::otherKindFieldRules`).
+/// The web forms' `unique` message worded for a program, which a new goal of no valid kind doesn't
+/// get.
 pub(crate) fn name_unique_message(reworded: bool, name: &Value) -> String {
     if reworded {
         format!(
@@ -385,7 +377,7 @@ pub(crate) fn name_unique_message(reworded: bool, name: &Value) -> String {
     }
 }
 
-/// `otherKindFieldRules`' messages: a field of the other kind names the kind it belongs to.
+/// The messages of the fields of the other kind: each names the kind it belongs to.
 pub(crate) fn other_kind_messages(validator: &mut Validator<'_>, kind: SavingsGoalKind) {
     let (fields, other): (&[&str], &str) = match kind {
         SavingsGoalKind::Monthly => (&ONE_OFF_FIELDS, "one_off"),
@@ -405,7 +397,7 @@ pub(crate) fn other_kind_messages(validator: &mut Validator<'_>, kind: SavingsGo
     }
 }
 
-/// `amountLimitMessages`: the bounds with the figure in the user's money next to the minor units.
+/// The bounds with the figure in the user's money next to the minor units.
 pub(crate) fn amount_limit_messages(validator: &mut Validator<'_>, user: &User) {
     let currency = &user.currency_code;
     for (field, min) in [
@@ -432,8 +424,7 @@ pub(crate) fn amount_limit_messages(validator: &mut Validator<'_>, user: &User) 
 }
 
 /// A date rule (`after:today`, `after_or_equal:…`) on a field that also has `date_format`: the
-/// value read with the format, or else as `Carbon::parse` reads it; one that reads as no day
-/// fails.
+/// value is read by [`formatted_day`]; one that reads as no day fails.
 fn date_compare(
     bound: Date,
     written: &'static str,
@@ -445,7 +436,7 @@ fn date_compare(
     }
 }
 
-/// The goal a valid create input describes (`createFromInput`'s reading of it).
+/// The goal a valid create input describes.
 pub(crate) fn new_goal(input: &ApiInput, kind: Option<SavingsGoalKind>, account: Option<Account>) -> NewGoal {
     let monthly = kind == Some(SavingsGoalKind::Monthly);
 
@@ -509,7 +500,7 @@ fn monthly_target(input: &ApiInput) -> Option<MonthlyTarget> {
     })
 }
 
-/// `(float) $rate`, as the two-decimal column stores it.
+/// The rate, as the two-decimal column stores it.
 fn rate_value(value: &Value) -> Option<Decimal> {
     let text = cast_to_string(value);
     let text = text.trim();
@@ -529,8 +520,8 @@ async fn answer(user: &User, goal: SavingsGoal) -> laravel::Result<Json<Value>> 
     Ok(Json(json!({ "data": shown.into_iter().next() })))
 }
 
-/// The goals as `SavingsGoalResource` shows them, in order: the progress of the one-off ones and
-/// the months of the monthly ones each read in one batch (`SavingsGoalPresenter::many`).
+/// The goals as the API shows them, in order: the progress of the one-off ones and the months of
+/// the monthly ones each read in one batch.
 async fn shown(user: &User, mut goals: Vec<SavingsGoal>) -> laravel::Result<Vec<Value>> {
     goals.load(SavingsGoal::user).await?;
     let mut rows = figures(&goals).await?;
@@ -541,8 +532,8 @@ async fn shown(user: &User, mut goals: Vec<SavingsGoal>) -> laravel::Result<Vec<
         .collect())
 }
 
-/// What `SavingsGoalPresenter` works out for each goal, by its id: the target and the progress of a
-/// one-off goal, the target and the months of a monthly one. Reads each goal's loaded `user`.
+/// What is worked out for each goal, by its id: the target and the progress of a one-off goal, the
+/// target and the months of a monthly one. Reads each goal's loaded `user`.
 pub(crate) async fn figures(goals: &[SavingsGoal]) -> laravel::Result<HashMap<Uuid, Value>> {
     let (monthly, one_off): (Vec<SavingsGoal>, Vec<SavingsGoal>) =
         goals.iter().cloned().partition(SavingsGoal::is_monthly);
@@ -564,7 +555,7 @@ pub(crate) async fn figures(goals: &[SavingsGoal]) -> laravel::Result<HashMap<Uu
     let mut stats = monthly::for_goals(&monthly).await?;
     for goal in &monthly {
         let stats = stats.remove(&goal.id).or_abort(500)?;
-        // Serialized as the model's `toArray()`, the rate as PHP writes a float.
+        // Through the model's serializer, which writes the rate as a JSON number.
         let attributes = serde_json::to_value(goal)?;
         rows.insert(
             goal.id,
@@ -581,7 +572,6 @@ pub(crate) async fn figures(goals: &[SavingsGoal]) -> laravel::Result<HashMap<Uu
     Ok(rows)
 }
 
-/// `SavingsGoalPresenter::monthlyBlock`.
 fn monthly_block(stats: &Value) -> Value {
     let current = &stats["current"];
 
@@ -596,7 +586,7 @@ fn monthly_block(stats: &Value) -> Value {
     })
 }
 
-/// `SavingsGoalPresenter::currentMonth`: the month in progress with what is left, or null.
+/// The month in progress with what is left, or null.
 pub(super) fn current_month(current: &Value) -> Value {
     if current.is_null() {
         return Value::Null;
@@ -608,7 +598,6 @@ pub(super) fn current_month(current: &Value) -> Value {
     shown
 }
 
-/// `SavingsGoalPresenter::month`.
 fn month(entry: &Value) -> Value {
     json!({
         "month": entry["month"],
@@ -620,8 +609,7 @@ fn month(entry: &Value) -> Value {
     })
 }
 
-/// `SavingsGoalResource`, from the goal and the presenter's figures for it.
-// @parity api-resource:App\Http\Resources\V1\SavingsGoalResource
+/// A goal as the API shows it, from the goal and its [`figures`].
 fn resource(user: &User, goal: &SavingsGoal, row: Value) -> Value {
     json!({
         "id": goal.id,

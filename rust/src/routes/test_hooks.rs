@@ -5,9 +5,8 @@ use crate::http::handlers::test_hooks;
 use crate::http::middleware::{authenticate, set_locale, sync_banks_on_app_open, track_last_active_at};
 
 /// The routes are in the `web` group, so `login-as` starts the same session as a real login. The
-/// parity driver isn't a browser and has no CSRF token, so they skip the CSRF check. Nor are they
-/// a visit: the driver calls them with the test's session before it stops the clock, which would
-/// count a visit on the real day.
+/// tests' own client has no CSRF token, so they skip the CSRF check. Nor are they a visit: a test
+/// calls them before it stops the clock, which would count a visit on the real day.
 pub fn routes(route: &mut Router) {
     route
         .prefix("/_test")

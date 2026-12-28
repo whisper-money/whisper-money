@@ -1,4 +1,4 @@
-//! `App\Http\Controllers\Settings\ChartColorSchemeController`: the palette the charts are drawn in.
+//! The palette the charts are drawn in.
 
 use laravel::prelude::*;
 use laravel::validation::ValidRequest;
@@ -7,7 +7,6 @@ use crate::enums::ChartColorScheme;
 use crate::http::redirects::back;
 use crate::models::{User, UserSetting};
 
-// @parity form-request:App\Http\Requests\Settings\UpdateChartColorSchemeRequest
 #[laravel::input(fills = UserSetting)]
 #[validate(anyone)]
 pub struct ChartColorSchemeUpdate {
@@ -15,7 +14,6 @@ pub struct ChartColorSchemeUpdate {
     chart_color_scheme: ChartColorScheme,
 }
 
-// @parity route:PATCH /settings/chart-color-scheme
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     input: ValidRequest<ChartColorSchemeUpdate>,

@@ -1,7 +1,5 @@
-//! `Api\V1\CategoryController` with `CategoryResource`, its form requests and
-//! `App\Services\Categories\CategoryWriter`: the caller's own categories in a space, a tree at
-//! most [`Category::MAX_DEPTH`] levels deep whose children take their root's type and cashflow
-//! direction.
+//! The caller's own categories in a space, a tree at most [`Category::MAX_DEPTH`] levels deep whose
+//! children take their root's type and cashflow direction.
 
 use laravel::db;
 use laravel::model::{create, update};
@@ -26,7 +24,6 @@ pub(crate) const STRATEGIES: &[&str] = &["reparent", "promote", "cascade"];
 const NAME_TAKEN: &str = "A category with that name already exists at this level.";
 
 /// The caller's categories in the space, newest first.
-// @parity route:GET /api/v1/categories
 pub async fn index(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let space = space_of(&mut user, &ApiInput::query(&request)).await?;
     let query = Category::query().filter(owned_in_space::<Category>(&user, &space) & Category::not_deleted());
@@ -34,7 +31,6 @@ pub async fn index(Authenticated(mut user): Authenticated<User>, request: Reques
     cursor::paginate(&request, "categories", query, NEWEST_FIRST, resource).await
 }
 
-// @parity route:GET /api/v1/categories/{category}
 pub async fn show(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -49,8 +45,6 @@ pub async fn show(
 
 /// Creates a category: a root of the given type, or a child that takes its parent's type and
 /// cashflow direction whatever the request says.
-// @parity route:POST /api/v1/categories
-// @parity form-request:App\Http\Requests\Api\V1\StoreCategoryRequest
 pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
     let parent_in_space = ParentInSpace::look_up(&mut user, &input).await?;
@@ -80,8 +74,6 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
 
 /// Changes the fields sent. A `parent_id` moves the category (`null` to the root level); a child
 /// keeps its parent's type and direction, and the subtree follows the category's type.
-// @parity route:PATCH /api/v1/categories/{category}
-// @parity form-request:App\Http\Requests\Api\V1\UpdateCategoryRequest
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -117,8 +109,6 @@ pub async fn update(
 /// Deletes the category, uncategorizing its transactions. Its children are moved up to its own
 /// parent (`reparent`, the default), to the root level (`promote`), or deleted with it
 /// (`cascade`).
-// @parity route:DELETE /api/v1/categories/{category}
-// @parity form-request:App\Http\Requests\Api\V1\DeleteCategoryRequest
 pub async fn destroy(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -140,7 +130,6 @@ pub async fn destroy(
     })))
 }
 
-/// `CategoryWriter::createRules` and `updateRules`.
 pub(crate) fn field_rules(validator: &mut Validator<'_>, creating: bool) {
     let presence = || if creating { Rule::Required } else { Rule::Sometimes };
     validator
@@ -151,7 +140,7 @@ pub(crate) fn field_rules(validator: &mut Validator<'_>, creating: bool) {
         .field("cashflow_direction", &[Rule::Sometimes, Rule::OneOf(DIRECTIONS)]);
 }
 
-/// Creates the validated category under `parent`, or as a root: `CategoryWriter::create`.
+/// Creates the validated category under `parent`, or as a root.
 ///
 /// # Errors
 ///
@@ -188,7 +177,7 @@ pub(crate) async fn create(
 }
 
 /// Writes the validated edit. `parent` is where a `parent_id` sent moves the category, `None` for
-/// the root level: `CategoryWriter::update`.
+/// the root level.
 ///
 /// # Errors
 ///
@@ -272,8 +261,6 @@ pub(crate) async fn delete(category: &Category, input: &ApiInput) -> laravel::Re
     Ok(strategy)
 }
 
-/// `CategoryResource`.
-// @parity api-resource:App\Http\Resources\V1\CategoryResource
 fn resource(category: &Category) -> Value {
     json!({
         "id": category.id,
@@ -288,9 +275,8 @@ fn resource(category: &Category) -> Value {
     })
 }
 
-/// The `parent_id` rule (`ChecksIdsInSpace::inSpace`): one of the caller's categories in the
-/// request's space. Looking it up resolves the space, so an inaccessible `space` fails the whole
-/// request with its own error, as PHP's rule throws it mid-validation.
+/// The `parent_id` rule: one of the caller's categories in the request's space. Looking it up
+/// resolves the space, so an inaccessible `space` fails the whole request with its own error.
 struct ParentInSpace {
     found: Vec<String>,
 }
@@ -327,7 +313,7 @@ async fn parent_of(user: &User, space: &Space, input: &ApiInput) -> laravel::Res
     }
 }
 
-/// The category's parent, when it is still in the space (`CategoryWriter::currentParent`).
+/// The category's parent, when it is still in the space.
 async fn current_parent(category: &Category, space: &Space) -> laravel::Result<Option<Category>> {
     let Some(parent_id) = category.parent_id else {
         return Ok(None);
@@ -336,7 +322,7 @@ async fn current_parent(category: &Category, space: &Space) -> laravel::Result<O
     Category::first_where(Category::space_id.eq(space.id) & Category::id.eq(parent_id) & Category::not_deleted()).await
 }
 
-/// `CategoryWriter::assertPlacement`: no cycle, and the moved subtree within the depth limit.
+/// Refuses a cycle, or a moved subtree past the depth limit.
 async fn assert_placement(parent: &Category, moving: Option<&Category>) -> laravel::Result<()> {
     match parent.misplacement(moving).await? {
         Some(Misplacement::Cycle) => {
@@ -349,8 +335,7 @@ async fn assert_placement(parent: &Category, moving: Option<&Category>) -> larav
     }
 }
 
-/// `CategoryWriter::assertNameFree`: no other live category of the user at the same level of the
-/// space has the name.
+/// Checks that no other live category of the user at the same level of the space has the name.
 async fn assert_name_free(
     user_id: Uuid,
     space: &Space,
@@ -383,8 +368,8 @@ fn refuse_name_taken_elsewhere<T>(result: laravel::Result<T>) -> laravel::Result
     }
 }
 
-/// `CategoryWriter::cashflowDirectionFor`: a child's is its parent's, a set-aside root's is an
-/// outflow, a transfer root's is the requested one, anything else is hidden.
+/// The cashflow direction: a child's is its parent's, a set-aside root's is an outflow, a transfer
+/// root's is the requested one, anything else is hidden.
 fn cashflow_direction_for(
     kind: CategoryType,
     parent: Option<&Category>,

@@ -16,8 +16,7 @@ const HIJACK_ROUTES: &[&str] = &[
 const MESSAGE: &str = "This action is not available on a shared account.";
 
 /// Keeps the accounts whose credentials are public (demo, press) away from the routes that would
-/// lock everybody else out of the login, on every web request: the `auto` mode of
-/// `App\Http\Middleware\BlockSharedAccountActions`.
+/// lock everybody else out of the login, on every web request.
 #[middleware]
 pub async fn block_shared_account_hijacks(request: Request, next: Next) -> laravel::Result<Response> {
     if is_write(&request) && HIJACK_ROUTES.contains(&request.path()) && is_shared_account(&request).await? {
@@ -27,9 +26,7 @@ pub async fn block_shared_account_hijacks(request: Request, next: Next) -> larav
     Ok(next.run(request).await)
 }
 
-/// Keeps the accounts whose credentials are public away from a route's writes: the
-/// `block-shared` alias of `BlockSharedAccountActions`.
-// @parity middleware:alias:block-shared
+/// Keeps the accounts whose credentials are public away from a route's writes.
 #[middleware]
 pub async fn block_shared(request: Request, next: Next) -> laravel::Result<Response> {
     if is_write(&request) && is_shared_account(&request).await? {
@@ -39,9 +36,8 @@ pub async fn block_shared(request: Request, next: Next) -> laravel::Result<Respo
     Ok(next.run(request).await)
 }
 
-/// Keeps the demo account alone away from a route's writes: the `block-demo` alias of
-/// `BlockSharedAccountActions`. The press account keeps what it needs, such as creating MCP tokens.
-// @parity middleware:alias:block-demo
+/// Keeps the demo account alone away from a route's writes. The press account keeps what it needs,
+/// such as creating MCP tokens.
 #[middleware]
 pub async fn block_demo(request: Request, next: Next) -> laravel::Result<Response> {
     if is_write(&request)

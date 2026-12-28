@@ -10,7 +10,6 @@ use crate::http::handlers::translate;
 use crate::models::User;
 use crate::services::cancellation_offers::CancellationOffers;
 
-// @parity route:POST /settings/billing/cancellation/{cancellationSurveyResponse}/extend-trial
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Params(answer): Params<String>,

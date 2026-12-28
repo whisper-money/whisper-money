@@ -1,6 +1,6 @@
-//! `App\Http\Controllers\SubscriptionCancellationController`: the in-app cancel flow on the billing
-//! page. Why the user is leaving, one offer matched to that (and at most one to fall back on), then a
-//! cancellation at the end of the period. Every run is kept as a `CancellationSurveyResponse`.
+//! The in-app cancel flow on the billing page. Why the user is leaving, one offer matched to that
+//! (and at most one to fall back on), then a cancellation at the end of the period. Every run is
+//! kept as a `CancellationSurveyResponse`.
 
 pub mod confirmation;
 pub mod monthly_plan;
@@ -29,11 +29,10 @@ use crate::services::cancellation_offers::{CancellationOffers, cancellable_subsc
 
 const MAX_DETAILS_LENGTH: usize = 1000;
 
-/// PHP's figure: a lock that outlives a crash is gone soon. A step Stripe keeps waiting for longer loses
-/// it, and another could then start.
+/// A lock that outlives a crash is gone soon. A step Stripe keeps waiting for longer loses it, and
+/// another could then start.
 const STEP_LOCK_SECONDS: i64 = 30;
 
-// @parity form-request:App\Http\Requests\StoreCancellationSurveyResponseRequest
 #[laravel::input]
 pub struct CancellationSurvey {
     reason: Option<Value>,
@@ -57,7 +56,6 @@ impl ValidatesRequest for CancellationSurvey {
 
 /// Stores the reason and answers with what comes next: the offers for it and the day the plan would
 /// stop. JSON rather than a redirect, as the flow stays open in its dialog.
-// @parity route:POST /settings/billing/cancellation
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     input: ValidRequest<CancellationSurvey>,
@@ -104,9 +102,9 @@ pub async fn store(
     ))
 }
 
-/// Runs one step that ends the flow, on the open answer in the URL and the subscription it was given
-/// for, and never twice at once: two tabs must not both reach Stripe (a yearly switch and a
-/// cancellation, say), so the answer is locked and read once the lock is held: `takeStep()`.
+/// Runs one step that ends the flow, on the open answer in the URL and the subscription it was
+/// given for, and never twice at once: two tabs must not both reach Stripe (a yearly switch and a
+/// cancellation, say), so the answer is locked and read once the lock is held.
 ///
 /// Someone else's answer is not found. A subscription that has changed since the answer isn't the one
 /// the user was answering about.

@@ -1,6 +1,5 @@
-//! `AutomationRuleController::apply` with `ApplyAutomationRuleRequest` and
-//! `RuleApplicationResource`: runs one of the caller's rules over the transactions already in the
-//! space, as a preview by default.
+//! Runs one of the caller's rules over the transactions already in the space, as a preview by
+//! default.
 
 use laravel::prelude::*;
 use serde_json::{Value, json};
@@ -14,8 +13,6 @@ use crate::services::automation_rules::applier::{self, RuleApplication};
 
 /// Previews (`dry_run`, the default) or applies the rule over the caller's transactions of the
 /// space: inline up to a hundred matches (`200`), in the background past that (`202`).
-// @parity route:POST /api/v1/automation-rules/{automation_rule}/apply
-// @parity form-request:App\Http\Requests\Api\V1\ApplyAutomationRuleRequest
 pub async fn store(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -46,8 +43,6 @@ pub async fn store(
         .into_response())
 }
 
-/// `RuleApplicationResource`.
-// @parity api-resource:App\Http\Resources\V1\RuleApplicationResource
 async fn resource(rule: &AutomationRule, application: RuleApplication) -> laravel::Result<Value> {
     let (status, total, sample, applied, updated) = match application {
         RuleApplication::Preview { total, sample } => ("preview", total, shown_all(&sample).await?, None, None),

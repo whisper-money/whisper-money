@@ -1,6 +1,5 @@
-//! `App\Http\Controllers\Api\CategoryMonthlyBreakdownController`: what a category and everything
-//! under it took in over the last twelve months, stacked by its richest children, for the
-//! category analysis drawer.
+//! What a category and everything under it took in over the last twelve months, stacked by its
+//! richest children, for the category analysis drawer.
 
 use std::collections::HashMap;
 
@@ -53,7 +52,6 @@ struct Month {
     total: i64,
 }
 
-// @parity route:GET /api/categories/{category}/monthly-breakdown
 pub async fn show(Authenticated(user): Authenticated<User>, category: Category) -> laravel::Result<Response> {
     if category.user_id != user.id {
         return Err(laravel::abort(403));
@@ -71,7 +69,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, category: Category) 
         .filter(|id| tree.child_under(*id, category.id).is_some())
         .collect();
 
-    // PHP reads the rows unordered; the primary key is the order MySQL hands them over in.
+    // By primary key, so that the order never depends on the plan MySQL picks.
     let transactions = Transaction::query()
         .filter(
             Transaction::user_id.eq(user.id)

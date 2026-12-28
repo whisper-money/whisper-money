@@ -1,5 +1,4 @@
-//! `TransactionController::categorize`: the page that walks the user through the transactions
-//! still without a category.
+//! The page that walks the user through the transactions still without a category.
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -9,8 +8,6 @@ use super::Lists;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Transaction, User};
 
-// @parity route:GET /transactions/categorize
-// @parity inertia:transactions/categorize
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let lists = Lists::of(&user).await?;
     let transactions = uncategorized(&user).await?;

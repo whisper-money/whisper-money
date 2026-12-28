@@ -6,7 +6,6 @@ use laravel::prelude::*;
 use crate::models::User;
 use crate::services::ai_connector;
 
-// @parity route:POST /dashboard/ai-connector/dismiss
 pub async fn store(Authenticated(mut user): Authenticated<User>) -> laravel::Result<StatusCode> {
     ai_connector::dismiss(&mut user).await?;
 

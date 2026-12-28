@@ -59,7 +59,8 @@ pub(crate) fn list_items(list: &serde_json::Value) -> Vec<&serde_json::Value> {
     }
 }
 
-/// PHP's `empty()` of an input value.
+/// Whether an input value is empty: `null`, `false`, `0`, `""`, `"0"` and an empty list or object
+/// are.
 pub(crate) fn is_empty_value(value: &serde_json::Value) -> bool {
     match value {
         serde_json::Value::Null => true,
@@ -71,7 +72,7 @@ pub(crate) fn is_empty_value(value: &serde_json::Value) -> bool {
     }
 }
 
-/// `$request->boolean()`: `FILTER_VALIDATE_BOOLEAN` of the value.
+/// Whether an input value is a yes: `true`, `1`, or the text `1`, `true`, `on` or `yes`.
 pub(crate) fn boolean_input(value: &serde_json::Value) -> bool {
     match value {
         serde_json::Value::Bool(flag) => *flag,
@@ -83,7 +84,7 @@ pub(crate) fn boolean_input(value: &serde_json::Value) -> bool {
 
 pub use crate::locale::translate;
 
-/// Laravel's `required` error on each of `fields`, for a check a controller runs after validation.
+/// The `required` error on each of `fields`, for a check a controller runs after validation.
 #[must_use]
 pub fn required_errors(fields: &[&str]) -> laravel::validation::InvalidInput {
     let mut errors = laravel::validation::InvalidInput::new();
@@ -93,7 +94,7 @@ pub fn required_errors(fields: &[&str]) -> laravel::validation::InvalidInput {
     errors
 }
 
-/// A path segment as one of an enum's values, or a 404 (`tryFrom()` then `abort_if`).
+/// A path segment as one of an enum's values, or a 404.
 pub(crate) fn enum_segment<T: serde::de::DeserializeOwned>(value: &str) -> laravel::Result<T> {
     serde_json::from_value(serde_json::Value::from(value)).map_err(|_| laravel::abort(404))
 }

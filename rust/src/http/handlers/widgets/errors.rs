@@ -1,5 +1,5 @@
-//! `WidgetErrorController`: keeps the runtime error a user widget raised on the dashboard, so the
-//! agent that wrote it can read it and fix it without the user copying it.
+//! Keeps the runtime error a user widget raised on the dashboard, so the agent that wrote it can
+//! read it and fix it without the user copying it.
 
 use laravel::prelude::*;
 use serde_json::{Map, Value};
@@ -8,9 +8,8 @@ use crate::models::{User, WidgetDefinition, WidgetDefinitionPolicy};
 use crate::rules::{RawInput, trimmed_input};
 use crate::services::widgets::definitions;
 
-/// `StoreWidgetErrorRequest`: the error as the runtime's error boundary reports it, with the
-/// revision that ran, and the error to keep.
-// @parity form-request:App\Http\Requests\Widgets\StoreWidgetErrorRequest
+/// The error as the runtime's error boundary reports it, with the revision that ran, and the error
+/// to keep.
 fn validated_error(body: &Value) -> laravel::Result<(u32, Map<String, Value>)> {
     let mut input = RawInput::default();
     let revision = super::revision(&mut input, body);
@@ -44,7 +43,6 @@ fn validated_error(body: &Value) -> laravel::Result<(u32, Map<String, Value>)> {
 }
 
 /// `204` whether the error was kept or dropped as stale: the page has nothing to do either way.
-// @parity route:POST /widgets/{widget}/errors
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<StatusCode> {
     let widget: WidgetDefinition = request.model("widget").await?;
     let (revision, error) = validated_error(&trimmed_input(request.parse()?))?;

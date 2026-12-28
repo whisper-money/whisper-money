@@ -1,7 +1,5 @@
-//! The Transactions page's "Recurring charges" panel:
-//! one charge's last 12 months (`ForecastRecurringChargeController`), what the user says it is
-//! (`ForecastRecurringKindController`) and the charges they have seen
-//! (`ForecastRecurringViewController`).
+//! The Transactions page's "Recurring charges" panel: one charge's last 12 months, what the user
+//! says it is and the charges they have seen.
 
 use laravel::db;
 use laravel::model::{create, update};
@@ -28,7 +26,7 @@ impl ValidationRule for ChargeKey {
 }
 
 /// The charge with `key`, worked out again from the history: a 404 when the user doesn't pay it
-/// (any more) in their space (`RecurringChargeRequest::charge()`).
+/// (any more) in their space.
 async fn charge(user: &User, space_id: Uuid, key: &str) -> laravel::Result<RecurringCharge> {
     recurring::find(user, space_id, key)
         .await?
@@ -44,22 +42,19 @@ fn is_charge_key(key: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
-/// Another method on a charge's path: a `405`, as for any route, when the segment is a charge
-/// key, and otherwise a `404`, as PHP finds no route there (`/forecast/recurring-charges/drops`).
+/// Another method on a charge's path: a `405`, as for any route, when the segment is a charge key,
+/// and otherwise a `404`, as there is no route there (`/forecast/recurring-charges/drops`).
 pub async fn other_method(Params(key): Params<String>) -> laravel::Result<Response> {
     Err(laravel::abort(if is_charge_key(&key) { 405 } else { 404 }))
 }
 
-/// Another method on `/forecast/recurring-charges/kinds` or `…/views`: a `405`, as PHP answers
-/// for a path a route of another method takes.
+/// Another method on `/forecast/recurring-charges/kinds` or `…/views`: a `405`, as for any path a
+/// route of another method takes.
 pub async fn method_not_allowed() -> laravel::Result<Response> {
     Err(laravel::abort(405))
 }
 
 /// One charge's last 12 months: what it took each month and the transactions it was detected from.
-// @parity route:GET /forecast/recurring-charges/{key}
-// @parity form-request:App\Http\Requests\Forecast\ShowRecurringChargeRequest
-// @parity form-request:App\Http\Requests\Forecast\RecurringChargeRequest
 pub async fn show(
     Authenticated(mut user): Authenticated<User>,
     Params(key): Params<String>,
@@ -73,8 +68,6 @@ pub async fn show(
     Ok(Json(recurring::history_of(&user, &charge).await?))
 }
 
-/// `UpdateRecurringChargeKindRequest`.
-// @parity form-request:App\Http\Requests\Forecast\UpdateRecurringChargeKindRequest
 #[laravel::input]
 #[validate(authenticated)]
 pub struct UpdateRecurringChargeKind {
@@ -87,7 +80,6 @@ pub struct UpdateRecurringChargeKind {
 
 /// Says a charge is a subscription, a fixed cost or not recurring, over whatever the AI said, or
 /// puts it back to unclassified without sending it to the AI again.
-// @parity route:PUT /forecast/recurring-charges/kinds
 pub async fn update_kind(
     Authenticated(mut user): Authenticated<User>,
     input: ValidRequest<UpdateRecurringChargeKind>,
@@ -127,8 +119,6 @@ pub async fn update_kind(
     Ok(back(&request))
 }
 
-/// `MarkRecurringChargesSeenRequest`.
-// @parity form-request:App\Http\Requests\Forecast\MarkRecurringChargesSeenRequest
 #[laravel::input]
 pub struct MarkRecurringChargesSeen {
     /// At most 500: more than any space has charges, a bound on what one request writes.
@@ -141,8 +131,7 @@ impl ValidatesRequest for MarkRecurringChargesSeen {
         request.authenticated().await
     }
 
-    /// `distinct` on `keys.*`: every key another one repeats fails under its own index, as PHP
-    /// reports it.
+    /// `distinct` on `keys.*`: every key another one repeats fails under its own index.
     async fn rules(&self, _request: &Request, mut rules: Rules) -> laravel::Result<Rules> {
         for (index, key) in self.keys.iter().enumerate() {
             if self.keys.iter().filter(|other| *other == key).count() > 1 {
@@ -164,7 +153,6 @@ impl ValidationRule for Repeated {
 
 /// The charges the panel showed are seen: none of them is new any more. A key already seen keeps
 /// the first time.
-// @parity route:POST /forecast/recurring-charges/views
 pub async fn mark_seen(
     Authenticated(mut user): Authenticated<User>,
     input: ValidRequest<MarkRecurringChargesSeen>,

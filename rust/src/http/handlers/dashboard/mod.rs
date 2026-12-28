@@ -1,7 +1,5 @@
-//! The dashboard page (`DashboardController`), its AI Connector notice's status and dismissal
-//! (`AiConnectorNoticeController`), "Hide" on its setup card
-//! (`DashboardSetupDismissalController`), and `App\Http\Controllers\Api\DashboardAnalyticsController`
-//! under `/api/dashboard`: the net worth, the balance evolutions and the spending figures.
+//! The dashboard page, its AI Connector notice's status and dismissal, "Hide" on its setup card,
+//! and, under `/api/dashboard`, the net worth, the balance evolutions and the spending figures.
 
 pub mod ai_connector_dismissal;
 pub mod ai_connector_status;
@@ -21,8 +19,8 @@ use laravel::str::Uuid;
 use super::api_v1::input::{ApiInput, Rule, Validator, carbon_moment, date, uuid_value};
 use crate::services::period::Period;
 
-/// `PeriodComparator::rules()` with the action's own `rules`, then `fromRequest()`: any text
-/// `strtotime` reads as a day will do, and its time of day and timezone count.
+/// The period asked for, validated with the action's own `rules`: any text that reads as a day will
+/// do, and its time of day and timezone count.
 ///
 /// # Errors
 ///
@@ -43,9 +41,9 @@ pub(crate) fn validated_period(input: &ApiInput, rules: impl FnOnce(&mut Validat
         .ok_or_else(|| laravel::abort(422))
 }
 
-/// The category an action drills into, once validated. PHP looks it up among the category ids as a
-/// string, so an id not written as PHP stores ids (lower case) matches no category: the nil id, which
-/// no category has, stands in for it.
+/// The category an action drills into, once validated. The id is compared as text, so one not
+/// written as ids are stored (lower case) matches no category: the nil id, which no category has,
+/// stands in for it.
 pub(crate) fn drill_parent(input: &ApiInput) -> Option<Uuid> {
     let id = input.get("parent").and_then(uuid_value)?;
 

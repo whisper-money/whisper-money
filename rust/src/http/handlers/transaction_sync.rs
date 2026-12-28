@@ -1,7 +1,6 @@
-//! `App\Http\Controllers\Sync\TransactionSyncController`: the user's transactions with their
-//! labels, for the client's IndexedDB copy. `since` narrows them to the rows changed after it, for
-//! a delta sync; deleted rows are never sent, so a client only learns of a deletion by syncing in
-//! full.
+//! The user's transactions with their labels, for the client's IndexedDB copy. `since` narrows them
+//! to the rows changed after it, for a delta sync; deleted rows are never sent, so a client only
+//! learns of a deletion by syncing in full.
 
 use laravel::db;
 use laravel::prelude::*;
@@ -15,9 +14,8 @@ pub struct SyncQuery {
     since: Option<Value>,
 }
 
-/// Newest day first, the latest change first within a day. `since` is bound as written, as PHP
-/// binds it, so MySQL reads the client's ISO 8601 cursor (`…T10:00:00.123Z`) the same way.
-// @parity route:GET /api/sync/transactions
+/// Newest day first, the latest change first within a day. `since` is bound as written, so MySQL
+/// reads the client's ISO 8601 cursor (`…T10:00:00.123Z`) itself.
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(query): Query<SyncQuery>,
@@ -37,11 +35,9 @@ pub async fn index(
     Ok(Json(json!({ "data": transactions })))
 }
 
-/// The value `where('updated_at', '>', $since)` binds: an array's first item, any other value as
-/// text.
+/// The value `updated_at` is compared with: an array's first item, any other value as text.
 ///
-/// Unlike PHP: a blank `since=` reaches PHP as `null`, which `where()` refuses with a server error
-/// (a PHP bug); the query string drops it here, so every row is sent.
+/// The query string drops a blank `since=`, so every row is sent.
 fn bound(since: Value) -> Option<String> {
     match since {
         Value::Array(values) => values.into_iter().next().and_then(bound),

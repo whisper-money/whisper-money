@@ -1,5 +1,4 @@
-//! `AuthorizationController`'s `store`, `reauthorize` and `reconnect`: sending the user to their
-//! bank to authorize a connection, or to renew its consent.
+//! Sending the user to their bank to authorize a connection, or to renew its consent.
 
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -14,9 +13,8 @@ use crate::rules::{RawInput, trimmed_object};
 use crate::services::banking::enable_banking::{Authorization, EnableBankingProvider};
 use crate::services::banking::{BankingError, TransientFailure, bank_logo};
 
-/// `StartAuthorizationRequest`: `aspsp_name` `required|string`, `country` `required|string|size:2`,
-/// `logo` `nullable|string|url`.
-// @parity form-request:App\Http\Requests\OpenBanking\StartAuthorizationRequest
+/// `aspsp_name` `required|string`, `country` `required|string|size:2`, `logo`
+/// `nullable|string|url`.
 fn validated_start(input: &Map<String, Value>) -> laravel::Result<(String, String, Option<String>)> {
     let mut checks = RawInput::default();
     let aspsp_name = checks
@@ -41,7 +39,6 @@ fn validated_start(input: &Map<String, Value>) -> laravel::Result<(String, Strin
 
 /// Starts a new connection: the bank's authorization page to send the user to, and the pending
 /// connection the callback will complete.
-// @parity route:POST /open-banking/authorize
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input = trimmed_object(request.parse()?);
     let (aspsp_name, country, logo) = validated_start(&input)?;
@@ -75,7 +72,6 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
 
 /// Renews the consent of one of the user's Enable Banking connections, answering where to send
 /// them.
-// @parity route:POST /open-banking/connections/{connection}/reauthorize
 pub async fn reauthorize(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let mut connection: BankingConnection = request.model("connection").await?;
     owned(&user, &connection)?;
@@ -98,7 +94,6 @@ pub async fn reauthorize(Authenticated(user): Authenticated<User>, request: Requ
 
 /// The same renewal from an email or a link: straight to the bank, or back to the connections page
 /// with what went wrong.
-// @parity route:GET /open-banking/connections/{connection}/reconnect
 pub async fn reconnect(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let mut connection: BankingConnection = request.model("connection").await?;
     owned(&user, &connection)?;
@@ -119,7 +114,7 @@ pub async fn reconnect(Authenticated(user): Authenticated<User>, request: Reques
 
 /// Why a connection's consent can't be renewed right now.
 enum Refusal {
-    /// The connection isn't one that can be renewed: the message, which PHP leaves untranslated.
+    /// The connection isn't one that can be renewed: the message, which stays untranslated.
     Ineligible(&'static str),
     /// The provider is down.
     Unavailable,

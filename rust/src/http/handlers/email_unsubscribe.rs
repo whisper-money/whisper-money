@@ -1,4 +1,4 @@
-//! `App\Http\Controllers\EmailUnsubscribeController`: one-click unsubscribe from a recurring email.
+//! One-click unsubscribe from a recurring email.
 //!
 //! Reached from a signed link in a mail's footer and from its `List-Unsubscribe` header, so it
 //! answers POST as well as GET: RFC 8058 clients (Gmail, Apple Mail) post to it without a browser.
@@ -50,14 +50,12 @@ pub struct NewsletterCopy {
     recipient: Option<String>,
 }
 
-// @parity route:GET|POST /unsubscribe/monthly-summary/{user}
 pub async fn monthly_summary(user: User, request: Request) -> laravel::Result<Response> {
     switch_off(&user, &MONTHLY_SUMMARY).await?;
 
     answer(&request, &MONTHLY_SUMMARY)
 }
 
-// @parity route:GET|POST /unsubscribe/achievements/{user}
 pub async fn achievements(user: User, request: Request) -> laravel::Result<Response> {
     switch_off(&user, &ACHIEVEMENTS).await?;
 
@@ -66,7 +64,6 @@ pub async fn achievements(user: User, request: Request) -> laravel::Result<Respo
 
 /// A newsletter's link also names the copy it came in, so the unsubscribe is put down to that
 /// newsletter. Any other marketing link records nothing more.
-// @parity route:GET|POST /unsubscribe/marketing/{user}
 pub async fn marketing(user: User, Query(copy): Query<NewsletterCopy>, request: Request) -> laravel::Result<Response> {
     switch_off(&user, &MARKETING).await?;
     if let Some(recipient) = copy.recipient.filter(|recipient| !recipient.is_empty()) {

@@ -1,4 +1,4 @@
-//! `AuthorizationController::callback`: where the bank sends the user back.
+//! Where the bank sends the user back.
 //!
 //! Deliberately unauthenticated: an iOS PWA hands the bank's redirect to Safari, where the app's
 //! session does not exist, so the connection is resolved from the state token Enable Banking echoes
@@ -33,8 +33,6 @@ struct Finish {
     bank: Option<String>,
 }
 
-// @parity route:GET /open-banking/callback
-// @parity inertia:open-banking/connection-complete
 pub async fn show(auth: Auth<User>, request: Request) -> laravel::Result<Response> {
     let query = query_input(&request);
     let mut connection = connection_from_state(query.get("state")).await?;
@@ -163,7 +161,7 @@ async fn connection_from_state(state: Option<&Value>) -> laravel::Result<Option<
 /// token with it.
 async fn create_session(code: &str, connection: Option<&mut BankingConnection>) -> laravel::Result<Option<Value>> {
     let created = match EnableBankingProvider::configured().await?.create_session(code).await {
-        // PHP takes any JSON array or object, `[]` included, as the session.
+        // Any JSON array or object, `[]` included, counts as the session.
         Ok(session) if session.is_object() || session.is_array() => return Ok(Some(session)),
         Ok(_) => "the session is not an array".to_owned(),
         Err(error) => error.to_string(),
@@ -440,8 +438,8 @@ async fn refresh_account_ids(
     Ok(())
 }
 
-/// A session account's uid. One without any fails the reconnect where it is reached, as PHP's
-/// `$account['uid']` does, leaving the accounts before it updated: Enable Banking always sends one.
+/// A session account's uid. One without any fails the reconnect where it is reached, leaving the
+/// accounts before it updated: Enable Banking always sends one.
 fn uid_of(account: &Value) -> laravel::Result<Option<String>> {
     match account.get("uid") {
         Some(uid) => Ok(text(uid)),
@@ -449,7 +447,7 @@ fn uid_of(account: &Value) -> laravel::Result<Option<String>> {
     }
 }
 
-/// A JSON scalar as the text column stores it, `(string)` as PHP casts it; `null` as `NULL`.
+/// A JSON scalar as the text column stores it; `null` as `NULL`.
 fn text(value: &Value) -> Option<String> {
     if value.is_null() {
         None
@@ -458,7 +456,7 @@ fn text(value: &Value) -> Option<String> {
     }
 }
 
-/// PHP's truthiness of a string: neither empty nor `"0"`.
+/// Whether a string is neither empty nor `"0"`.
 fn is_truthy(text: &str) -> bool {
     loose_casts::bool(&Value::from(text))
 }

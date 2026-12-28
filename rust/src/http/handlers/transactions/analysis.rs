@@ -1,6 +1,5 @@
-//! `App\Http\Controllers\Api\TransactionAnalysisController`: the analysis drawer of the
-//! transactions page, over the rows the page's filters match. Every figure is in the user's
-//! currency at the owner's share, refunds netted against their own side.
+//! The analysis drawer of the transactions page, over the rows the page's filters match. Every
+//! figure is in the user's currency at the owner's share, refunds netted against their own side.
 
 use std::collections::HashMap;
 use std::hash::Hash;
@@ -30,13 +29,12 @@ struct Row {
     amount: i64,
 }
 
-// @parity route:GET /api/transactions/analysis
 pub async fn summary(request: Request) -> laravel::Result<Response> {
     let user: User = request.user().await?.or_abort(401)?;
     let ListQuery { filters, .. } = ListQuery::from_request(&request, user.id).await?;
     let currency = user.currency_code.as_str();
 
-    // PHP reads the rows unordered; the primary key is the order MySQL hands them over in.
+    // By primary key, so that the order never depends on the plan MySQL picks.
     let mut transactions = Transaction::query()
         .filter(filters.matching().await?)
         .with((Transaction::account.with(Account::bank), Transaction::category))
@@ -118,7 +116,7 @@ fn drill_parent_id(filters: &TransactionFilters) -> Option<Uuid> {
         return None;
     };
 
-    // PHP compares the id as written: one that isn't a stored id drills into nothing.
+    // The id is compared as written: one that isn't a stored id drills into nothing.
     Some(
         Uuid::parse_str(id)
             .ok()
@@ -218,7 +216,7 @@ fn payee_breakdown(rows: &[Row]) -> Vec<Value> {
 fn account_breakdown(rows: &[Row]) -> Vec<Value> {
     let mut totals = Tally::default();
     for row in expense_side(rows) {
-        // PHP fails on a row whose account was deleted; a live row never has one.
+        // A row whose account was deleted is left out; a live row never has one.
         let Some(account) = live_account(&row.transaction) else {
             continue;
         };
@@ -232,8 +230,8 @@ fn account_breakdown(rows: &[Row]) -> Vec<Value> {
     positive(totals)
 }
 
-/// Totals by key, in the order the keys first came: that order breaks `sortByDesc`'s ties as
-/// PHP's arrays do.
+/// Totals by key, in the order the keys first came: that order breaks the ties once they are
+/// sorted.
 struct Tally<K, T> {
     groups: Vec<(i64, T)>,
     positions: HashMap<K, usize>,
@@ -279,7 +277,7 @@ fn positive<K>(totals: Tally<K, Value>) -> Vec<Value> {
     )
 }
 
-/// Richest first, ties in the order they came (`sortByDesc`).
+/// Richest first, ties in the order they came.
 fn ranked(rows: impl Iterator<Item = (i64, Value)>) -> Vec<Value> {
     let mut rows: Vec<(i64, Value)> = rows.collect();
     rows.sort_by_key(|(amount, _)| std::cmp::Reverse(*amount));

@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\OnboardingImportLinkController`: "send me a link to import from my
-//! computer", the way out of the import step for someone on a phone.
+//! "send me a link to import from my computer", the way out of the import step for someone on a
+//! phone.
 
 use laravel::mail;
 use laravel::prelude::*;
@@ -13,8 +13,6 @@ use crate::models::{Account, User};
 /// The flash key the landing leaves for the page it redirects to.
 pub const FLASH_KEY: &str = "import_link_account_id";
 
-/// `SendOnboardingImportLinkRequest`.
-// @parity form-request:App\Http\Requests\SendOnboardingImportLinkRequest
 #[laravel::input]
 #[validate(anyone)]
 pub struct ImportLinkRequest {
@@ -23,7 +21,6 @@ pub struct ImportLinkRequest {
 }
 
 /// Emails the user a link back to the import for one of their accounts.
-// @parity route:POST /onboarding/import-link
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(form): Valid<ImportLinkRequest>,
@@ -42,7 +39,6 @@ pub async fn store(
 /// the app's importer once it is. The account travels in the session, not in the URL of the page
 /// the user ends up on, and only while it can still take a file: archived or connected to a bank
 /// since, the import asks which account instead.
-// @parity route:GET /onboarding/import-link/{account}
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     session: Session,

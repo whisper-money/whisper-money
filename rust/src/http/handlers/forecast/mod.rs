@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\ForecastController`: the cash-flow forecast page, behind the Forecast
-//! flag.
+//! The cash-flow forecast page, behind the Forecast flag.
 
 pub mod account_settings;
 pub mod alert_snoozes;
@@ -27,9 +26,8 @@ use crate::services::forecast::{review, suggestions};
 const HORIZONS: [i32; 3] = [3, 6, 12];
 const DEFAULT_HORIZON: i32 = 12;
 
-/// `ShowForecastRequest`: the account asked for (an id, `all`, `mine` or nothing) and the months
-/// shown. An account of someone else's is a 404.
-// @parity form-request:App\Http\Requests\Forecast\ShowForecastRequest
+/// The account asked for (an id, `all`, `mine` or nothing) and the months shown. An account of
+/// someone else's is a 404.
 #[laravel::query]
 pub struct ShowForecast {
     account: Option<String>,
@@ -37,7 +35,7 @@ pub struct ShowForecast {
 }
 
 impl ShowForecast {
-    /// The account asked for, after `TrimStrings` and `ConvertEmptyStringsToNull`.
+    /// The account asked for, trimmed; a blank one is none.
     fn account(&self) -> Option<&str> {
         self.account
             .as_deref()
@@ -65,8 +63,6 @@ impl ShowForecast {
 /// The forecast of the account asked for, worked out with what the user is simulating, the review's
 /// prompt, and, deferred, how many yearly lines the history suggests; the review itself only when
 /// the page asks for it.
-// @parity route:GET /forecast
-// @parity inertia:forecast/index
 pub async fn index(
     Authenticated(mut user): Authenticated<User>,
     Query(query): Query<ShowForecast>,
@@ -114,7 +110,7 @@ pub async fn index(
 }
 
 /// The live account the query names, whoever's it is. Only a hyphenated id can name one, as the
-/// `char(36)` column PHP compares it with.
+/// column stores them.
 async fn viewed_account(query: &ShowForecast) -> laravel::Result<Option<Account>> {
     let Some(id) = query.account_id().and_then(laravel_uuid) else {
         return Ok(None);

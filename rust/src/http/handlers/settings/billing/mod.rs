@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\SubscriptionController`, the billing settings: the plan the user is on, and
-//! what they can do about it.
+//! The billing settings: the plan the user is on, and what they can do about it.
 
 pub mod cancellation;
 pub mod monthly_switch;
@@ -20,8 +19,6 @@ use crate::models::{Subscription, User, model_date};
 use crate::pricing;
 use crate::services::{cancellation_offers, subscribed_plan};
 
-// @parity route:GET /settings/billing
-// @parity inertia:settings/billing
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     if !Subscriptions::current().await?.enabled {
         return Ok(Redirect::to(laravel::url::to("/dashboard")).into_response());

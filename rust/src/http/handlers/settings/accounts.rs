@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\Settings\AccountController`: creating, editing and deleting an account
-//! from the accounts page. The old "Manage accounts" page it replaced is a redirect now.
+//! Creating, editing and deleting an account from the accounts page. The old "Manage accounts" page
+//! it replaced is a redirect now.
 
 use laravel::db;
 use laravel::model::update;
@@ -15,15 +15,12 @@ use crate::http::redirects::{back, previous_path};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountPolicy, Transaction, User};
 
-// @parity route:GET /settings/accounts
 pub async fn index() -> Redirect {
     Redirect::to(laravel::url::to("/accounts")).permanent()
 }
 
-/// Creates the account and sends the user back to the page they were on, or answers a JSON
-/// request (the onboarding form) with the account, without the `user` PHP leaves loaded in it, which
-/// no client reads.
-// @parity route:POST /settings/accounts
+/// Creates the account and sends the user back to the page they were on, or answers a JSON request
+/// (the onboarding form) with the account.
 pub async fn store(Authenticated(user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
     let kind = account_input::validate_settings_store(&user, &input).await?;
@@ -57,7 +54,6 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut request: Reques
 }
 
 /// Edits the account and the detail of its type. A credit card's is edited from the card's page.
-// @parity route:PATCH /settings/accounts/{account}
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut account: Account,
@@ -81,7 +77,6 @@ pub async fn update(
 
 /// Deletes the account and its transactions. A connected account has to be archived first:
 /// archiving detaches it from the bank, which deleting doesn't do.
-// @parity route:DELETE /settings/accounts/{account}
 pub async fn destroy(Authenticated(user): Authenticated<User>, mut account: Account) -> laravel::Result<Redirect> {
     user.authorize(AccountPolicy::delete, &account).await?;
 

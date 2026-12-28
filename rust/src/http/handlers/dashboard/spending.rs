@@ -8,9 +8,8 @@ use crate::http::handlers::api_v1::input::{ApiInput, Rule, uuid};
 use crate::models::User;
 use crate::services::category_spending;
 
-/// What was spent on expense categories in the range and in the period before
-/// (`monthlySpending`): `{current, previous}`, never below 0.
-// @parity route:GET /api/dashboard/monthly-spending
+/// What was spent on expense categories in the range and in the period before:
+/// `{current, previous}`, never below 0.
 pub async fn monthly(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let period = validated_period(&ApiInput::query(&request), |_| {})?;
 
@@ -22,7 +21,6 @@ pub async fn monthly(Authenticated(user): Authenticated<User>, request: Request)
 
 /// The range's ten top spending categories up the tree, each against the period before
 /// (`topCategories`): with `parent`, that category's children and what sits on it directly.
-// @parity route:GET /api/dashboard/top-categories
 pub async fn categories(
     Authenticated(user): Authenticated<User>,
     request: Request,

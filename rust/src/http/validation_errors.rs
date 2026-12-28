@@ -1,12 +1,11 @@
-//! Laravel's own validation messages in the reader's language, from the `lang/<language>/validation.php`
-//! the PHP app reads.
+//! The default validation messages in the reader's language, from `lang/<language>/validation.php`.
 //!
-//! The rules word their refusals in English, the framework's as much as the app's own, and a refusal
-//! is translated once, as it is rendered: the English template it was written from is its key, as an
-//! English text is the key of `__()`. A text that no template gives (a PHP `messages()` of its own, or
-//! one `translate()` already put in the reader's language) is left as it is.
+//! The rules word their refusals in English, the framework's as much as the app's own, and a
+//! refusal is translated once, as it is rendered: the English template it was written from is its
+//! key. A text that no template gives (a request's own message, or one `translate()` already put in
+//! the reader's language) is left as it is.
 //!
-//! Only the `web` group has a language, as in PHP: `/api/v1` and the MCP server answer in English.
+//! Only the `web` group has a language: `/api/v1` and the MCP server answer in English.
 
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
@@ -42,7 +41,7 @@ pub fn register(errors: &mut Errors) {
     });
 }
 
-/// The same errors, each in `language` when Laravel has a line for it.
+/// The same errors, each in `language` when that language has a line for it.
 #[must_use]
 pub fn translated(invalid: &InvalidInput, language: &str) -> InvalidInput {
     if language == DEFAULT_LANGUAGE {
@@ -129,11 +128,11 @@ fn template(key: &str, line: &str) -> Template {
 /// The rules whose `:values` are other fields' names, their longer variants included.
 const LISTING_FIELDS: [&str; 3] = ["required_with", "present_with", "missing_with"];
 
-/// The app's own refusals that read like one of Laravel's: no language has a line for them, so PHP
-/// leaves them in English.
+/// The app's own refusals that read like a default message: no language has a line for them, so
+/// they stay in English.
 const LEFT_IN_ENGLISH: [&str; 1] = ["The selected parent category is invalid."];
 
-/// The message in the language of `lines`, if one of Laravel's templates gave it.
+/// The message in the language of `lines`, if one of the templates gave it.
 fn translated_message(message: &str, lines: &LanguageLines) -> Option<String> {
     if LEFT_IN_ENGLISH.contains(&message) {
         return None;

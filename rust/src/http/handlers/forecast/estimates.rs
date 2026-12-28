@@ -1,8 +1,7 @@
-//! `App\Http\Controllers\Forecast\ForecastEstimateController`: adjusts the estimate of a category
-//! (or of "Other income" / "Other spending") on one account, for one month or from it on, on its
-//! side. It only changes the forecast: the budget stays as it is. Setting the same month again
-//! replaces the earlier figure, and "from this month on" replaces the adjustments that started
-//! later too.
+//! Adjusts the estimate of a category (or of "Other income" / "Other spending") on one account, for
+//! one month or from it on, on its side. It only changes the forecast: the budget stays as it is.
+//! Setting the same month again replaces the earlier figure, and "from this month on" replaces the
+//! adjustments that started later too.
 
 use laravel::db;
 use laravel::model::create;
@@ -21,11 +20,10 @@ use crate::rules::RawInput;
 use crate::services::forecast::calendar::{horizon_end, month_from_key};
 use crate::services::forecast::edit_window;
 
-/// What `StoreForecastEstimateRequest` validates: the user's own figure for a parent category on
-/// one account, for one month or from it on, on its side: income or spend. Without a category it
-/// is "Other income" or "Other spending", told apart by `kind`; with one, the side is the
-/// category's (a `kind` sent along must agree with it). The amount is what they expect to receive
-/// or spend, positive.
+/// The user's own figure for a parent category on one account, for one month or from it on, on its
+/// side: income or spend. Without a category it is "Other income" or "Other spending", told apart
+/// by `kind`; with one, the side is the category's (a `kind` sent along must agree with it). The
+/// amount is what they expect to receive or spend, positive.
 struct Estimate {
     account_id: Uuid,
     category_id: Option<Uuid>,
@@ -35,7 +33,6 @@ struct Estimate {
     amount: i64,
 }
 
-// @parity form-request:App\Http\Requests\Forecast\StoreForecastEstimateRequest
 async fn validated(user: &User, space_id: Uuid, body: &Value) -> laravel::Result<Estimate> {
     let included = scope::included_accounts(user.id, space_id).await?;
     let mut input = RawInput::default();
@@ -116,7 +113,6 @@ async fn validated(user: &User, space_id: Uuid, body: &Value) -> laravel::Result
 }
 
 /// Sets the estimate of a category, or of "Other", for a month or from it on.
-// @parity route:POST /forecast/estimates
 pub async fn store(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let body = scope::body(&request)?;
     let space_id = user.active_space().await?.id;

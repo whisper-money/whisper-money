@@ -42,9 +42,7 @@ pub fn routes(route: &mut Router) {
     route.get("/", pages::home);
     route.get("/.well-known/openai-apps-challenge", pages::openai_apps_challenge);
     route.get("/design-system", pages::design_system);
-    // @parity route:GET /privacy
     route.get("/privacy", pages::privacy);
-    // @parity route:GET /terms
     route.get("/terms", pages::terms);
     route.get("/robots.txt", pages::robots);
     route.get("/documentation.md", documentation::index_markdown);
@@ -60,15 +58,15 @@ pub fn routes(route: &mut Router) {
     route.get("/integrations.md", marketing::integrations_markdown);
     route.get("/integraciones", marketing::integraciones);
     route.get("/integraciones.md", marketing::integraciones_markdown);
-    // Answered at routing in PHP, before any gate: see `other_method`.
+    // Outside the gates below, so a guest gets the `405` or the `404` too: see `other_method`.
     route.on(
         &[Method::POST, Method::PUT, Method::PATCH, Method::DELETE],
         "/forecast/recurring-charges/{key}",
         forecast::recurring_charges::other_method,
     );
     // The other methods on the two fixed paths beside `{key}`: since 0.4 the router matches by
-    // method, so without these a `GET …/kinds` would reach the `{key}` route instead of the `405`
-    // PHP answers.
+    // method, so without these a `GET …/kinds` would reach the `{key}` route instead of getting a
+    // `405`.
     route.on(
         &[Method::GET, Method::POST, Method::PATCH, Method::DELETE],
         "/forecast/recurring-charges/kinds",
@@ -584,7 +582,7 @@ pub fn routes(route: &mut Router) {
             route.get("/admin", overview::index);
             route.get("/admin/users", users::index);
             route.get("/admin/commands", commands::index);
-            // As long as the command takes: `commands::run` limits it as PHP does.
+            // As long as the command takes: `commands::run` limits it.
             route
                 .post("/admin/run", commands::run)
                 .middleware(Timeout::none())
@@ -677,10 +675,10 @@ pub fn routes(route: &mut Router) {
         .middleware(ensure_open_banking_configured);
 
     // Outside the onboarding and the paywall, so a bank can be connected during the onboarding.
-    // `block_shared` keeps a real bank off an account whose credentials are public. It runs after the
-    // connection is bound, as PHP's `SubstituteBindings` does: a missing one is a 404 for everyone.
-    // Only Enable Banking serves these but `institutions`, which answers an empty catalogue instead
-    // and so keeps the brokers in the picker.
+    // `block_shared` keeps a real bank off an account whose credentials are public. It runs after
+    // the connection is bound: a missing one is a 404 for everyone. Only Enable Banking serves
+    // these but `institutions`, which answers an empty catalogue instead and so keeps the brokers
+    // in the picker.
     route
         .middleware(authenticate)
         .middleware(ensure_email_is_verified)
@@ -783,7 +781,7 @@ pub fn routes(route: &mut Router) {
         .middleware(ValidateSignature)
         .middleware(Throttle::per_minute(6));
 
-    // `routes/api.php`'s session-authenticated group: the `web` middleware, then `auth`.
+    // The session-authenticated routes under `/api`: the `web` middleware, then `auth`.
     route
         .prefix("/api")
         .middleware(authenticate)
@@ -900,7 +898,7 @@ pub fn routes(route: &mut Router) {
             route.on(&both, "/unsubscribe/marketing/{user}", email_unsubscribe::marketing);
         });
 
-    // Connecting an app: the consent screen, its two buttons and Passport's token for the app's own
+    // Connecting an app: the consent screen, its two buttons and the token for the app's own
     // JavaScript.
     route
         .get("/oauth/authorize", oauth::authorization::show)
@@ -927,9 +925,9 @@ pub fn routes(route: &mut Router) {
         .without_middleware::<block_shared_account_hijacks>()
         .without_middleware::<HandleInertiaRequests>();
 
-    // Cashier registers its routes outside every middleware group, so they run without the session, the
-    // CSRF check or the rest: the signature on each webhook is its authorisation, and a payment's id is
-    // the key to its page.
+    // These routes leave out the group's session, CSRF check and the rest one by one, so a
+    // middleware added to the `web` group has to be left out here too. The signature on each
+    // webhook is its authorisation, and a payment's id is the key to its page.
     route
         .prefix("/stripe")
         .without_middleware::<EncryptCookies>()
@@ -944,7 +942,7 @@ pub fn routes(route: &mut Router) {
         .without_middleware::<block_shared_account_hijacks>()
         .without_middleware::<HandleInertiaRequests>()
         .group(|route| {
-            // As long as it takes, as php-fpm does: a backup may lock the tables for minutes.
+            // As long as it takes: a backup may lock the tables for minutes.
             route
                 .post("/webhook", stripe_webhook::store)
                 .middleware(Timeout::none())

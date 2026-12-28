@@ -1,12 +1,11 @@
-//! What the public pages tell search engines and agents about themselves in their headers:
-//! `ComparisonController::seoLinks()` and `respondWithMarkdown()`, which the documentation and the
-//! marketing pages share.
+//! What the public pages tell search engines and agents about themselves in their headers, which
+//! the documentation and the marketing pages share.
 
 use laravel::http::HeaderValue;
 use laravel::prelude::*;
 
-/// `seoLinks()`: the canonical, the page in each language, the English one as the default, and
-/// its Markdown twin, as a `Link` header.
+/// The canonical, the page in each language, the English one as the default, and its Markdown twin,
+/// as a `Link` header.
 #[must_use]
 pub fn links(canonical: &str, alternates: &[(String, String)], markdown_url: &str) -> String {
     let mut links = vec![format!("<{canonical}>; rel=\"canonical\"")];
@@ -44,7 +43,7 @@ pub fn with_links(mut response: Response, links: &str) -> laravel::Result<Respon
     Ok(response)
 }
 
-/// `respondWithMarkdown()`: Markdown with a canonical pointing at the page it mirrors.
+/// Markdown with a canonical pointing at the page it mirrors.
 ///
 /// # Errors
 ///

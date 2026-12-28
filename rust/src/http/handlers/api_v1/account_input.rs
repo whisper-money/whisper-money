@@ -1,6 +1,6 @@
-//! What `/api/v1/accounts` takes: `StoreAccountRequest`, `UpdateAccountRequest`, the
-//! `AccountWriteRules` they share with the MCP tools and the settings form's
-//! `ValidatesAccountDetailRules`, then the validated input as the account writer's changes.
+//! What `/api/v1/accounts` takes: the rules of a new account and of an edit, with the ones they
+//! share with the MCP tools and the settings form, then the validated input as the account writer's
+//! changes.
 
 use laravel::numeric::Decimal;
 use laravel::prelude::*;
@@ -30,8 +30,8 @@ const CONNECTION_FIELDS: [&str; 3] = ["banking_connection_id", "external_account
 const SELECTION_INVALID: &str = "The selected :attribute is invalid.";
 const MISSING_LOAN_FIELDS: &str = "This account has no loan details yet, so annual_interest_rate, loan_term_months and original_amount are all needed to create them. The loan details were left alone; any other field in the same call was saved.";
 
-/// `StoreAccountRequest`: a new manual account, refused when it reaches for a bank connection or
-/// gives a credit card a balance. Gives back the type, valid once this passes.
+/// A new manual account, refused when it reaches for a bank connection or gives a credit card a
+/// balance. Gives back the type, valid once this passes.
 ///
 /// # Errors
 ///
@@ -68,8 +68,8 @@ pub async fn validate_store(user: &User, input: &ApiInput) -> laravel::Result<Ac
     kind.or_abort(422)
 }
 
-/// `UpdateAccountRequest`: an edit of `account`, whose detail is validated for the type it ends
-/// up with. On a bank-connected account what the sync owns is refused.
+/// An edit of `account`, whose detail is validated for the type it ends up with. On a
+/// bank-connected account what the sync owns is refused.
 ///
 /// # Errors
 ///
@@ -128,13 +128,12 @@ const SETTINGS_FIELDS: [&str; 22] = [
     "linked_real_estate_account_id",
 ];
 
-/// The settings form's `StoreAccountRequest`: a card has a limit instead of a balance, and a new
-/// loan takes its terms all together or not at all. Gives back the type, valid once this passes.
+/// A new account from the settings form: a card has a limit instead of a balance, and a new loan
+/// takes its terms all together or not at all. Gives back the type, valid once this passes.
 ///
 /// # Errors
 ///
 /// Fails with the `422` of every field refused, or when the lookups can't be read.
-// @parity form-request:App\Http\Requests\Settings\StoreAccountRequest
 pub async fn validate_settings_store(user: &User, input: &ApiInput) -> laravel::Result<AccountType> {
     let kind = requested_type(input);
     let codes = currency_codes(user).await?;
@@ -165,13 +164,12 @@ pub async fn validate_settings_store(user: &User, input: &ApiInput) -> laravel::
     kind.or_abort(422)
 }
 
-/// The settings form's `UpdateAccountRequest`: a connected account keeps the bank and the currency
-/// of its connection. What a loan without details still misses is told once the edit is written.
+/// An edit from the settings form: a connected account keeps the bank and the currency of its
+/// connection. What a loan without details still misses is told once the edit is written.
 ///
 /// # Errors
 ///
 /// Fails with the `422` of every field refused, or when the lookups can't be read.
-// @parity form-request:App\Http\Requests\Settings\UpdateAccountRequest
 pub async fn validate_settings_update(
     user: &User,
     account: &Account,
@@ -213,8 +211,8 @@ fn settings_rules(validator: &mut Validator<'_>, codes: &[&str]) {
         .field("type", &[Rule::Required, Rule::String, Rule::OneOf(&types)]);
 }
 
-/// What `CreateAccount` (the MCP tool) asks of the same input as [`validate_store`], one stage at a
-/// time: each of them answers alone. Gives back the type.
+/// What the MCP tool that creates an account asks of the same input as [`validate_store`], one
+/// stage at a time: each of them answers alone. Gives back the type.
 ///
 /// # Errors
 ///
@@ -245,9 +243,9 @@ pub(crate) async fn validate_tool_create(user: &User, input: &ApiInput) -> larav
     Ok(kind)
 }
 
-/// What `UpdateAccount` (the MCP tool) asks of the same input as [`validate_update`], one stage at
-/// a time. [`refuse_empty_details`] is left to the caller: PHP trips on those with the account
-/// already saved.
+/// What the MCP tool that edits an account asks of the same input as [`validate_update`], one stage
+/// at a time. [`refuse_empty_details`] is left to the caller, as those only fail once the account
+/// is saved.
 ///
 /// # Errors
 ///
@@ -280,7 +278,7 @@ pub(crate) async fn validate_tool_update(user: &User, account: &Account, input: 
 }
 
 /// Empty text passes the rules of an optional field, and no number, date or id column takes it: the
-/// write fails, as PHP's does. The API never sees one, its middleware reads it as null.
+/// write fails. The API never sees one, its middleware reads it as null.
 fn refuse_empty_text(input: &ApiInput, fields: &[&str]) -> laravel::Result<()> {
     let empty = |field: &&&str| input.text(field).is_some_and(|text| text.trim().is_empty());
 
@@ -320,7 +318,6 @@ pub(crate) fn refuse_empty_details(input: &ApiInput, kind: AccountType, has_loan
     refuse_empty_text(input, fields)
 }
 
-/// `typeRule()`.
 fn type_rule(input: &ApiInput, required: bool) -> laravel::Result<()> {
     let types = enum_values(&AccountType::ALL);
     let types: Vec<&str> = types.iter().map(String::as_str).collect();
@@ -340,7 +337,7 @@ fn ownership_rules(validator: &mut Validator<'_>) {
         .field("ownership_applies_to_balance", &[Rule::Sometimes, Rule::Boolean]);
 }
 
-/// `linkedRealEstateAccountRules()`: the property a new loan is the mortgage of.
+/// The property a new loan is the mortgage of.
 fn linked_property_rule(validator: &mut Validator<'_>, kind: Option<AccountType>, lookups: &Lookups) {
     let exists = exists_rule(lookups.property_exists);
     let linkable = |_: &Value| lookups.property_refusal.map(translate);
@@ -360,7 +357,6 @@ fn linked_property_rule(validator: &mut Validator<'_>, kind: Option<AccountType>
 /// A field refused, and why.
 type Refusal = (&'static str, String);
 
-/// `throwIfAny()`.
 fn refuse(refusal: Option<Refusal>) -> laravel::Result<()> {
     let Some((field, message)) = refusal else {
         return Ok(());
@@ -371,7 +367,8 @@ fn refuse(refusal: Option<Refusal>) -> laravel::Result<()> {
     Err(invalid.into())
 }
 
-/// `connectionFieldErrors()`: only the first field is reported.
+/// Refuses the fields that would tie the account to a bank connection. Only the first one sent is
+/// reported.
 fn connection_refusal(input: &ApiInput) -> Option<Refusal> {
     let field = CONNECTION_FIELDS.into_iter().find(|field| input.has(field))?;
 
@@ -381,7 +378,6 @@ fn connection_refusal(input: &ApiInput) -> Option<Refusal> {
     ))
 }
 
-/// `creditCardBalanceErrors()`.
 fn card_balance_refusal(input: &ApiInput, kind: Option<AccountType>) -> Option<Refusal> {
     (input.has("balance") && kind.is_some_and(|kind| !kind.has_balance())).then(|| {
         (
@@ -391,7 +387,7 @@ fn card_balance_refusal(input: &ApiInput, kind: Option<AccountType>) -> Option<R
     })
 }
 
-/// `requestedType()`: the type sent, when it is one.
+/// The type sent, when it is one.
 #[must_use]
 pub fn requested_type(input: &ApiInput) -> Option<AccountType> {
     input.get("type").and_then(Value::as_str).and_then(enum_from)
@@ -401,7 +397,7 @@ pub fn requested_type(input: &ApiInput) -> Option<AccountType> {
 ///
 /// # Errors
 ///
-/// Fails, as PHP's insert does, on a date the database can't store.
+/// Fails on a date the database can't store.
 pub fn new_account(input: &ApiInput, kind: AccountType, space_id: Option<Uuid>) -> laravel::Result<NewAccount> {
     let bank_id = sent_bank(input)?.present().copied().flatten();
     let real_estate = (kind == AccountType::RealEstate).then(|| real_estate_fields(input));
@@ -446,7 +442,7 @@ pub fn new_account(input: &ApiInput, kind: AccountType, space_id: Option<Uuid>) 
     })
 }
 
-/// The bank sent. An empty list passes `exists`, and PHP then fails to write it.
+/// The bank sent. An empty list passes the rules, but can't be written.
 fn sent_bank(input: &ApiInput) -> laravel::Result<Sometimes<Option<Uuid>>> {
     if input.get("bank_id").is_some_and(Value::is_array) {
         laravel::abort!(500);
@@ -459,7 +455,7 @@ fn sent_bank(input: &ApiInput) -> laravel::Result<Sometimes<Option<Uuid>>> {
 ///
 /// # Errors
 ///
-/// Fails, as PHP's update does, on a list for a bank.
+/// Fails on a list for a bank.
 pub fn account_changes(input: &ApiInput) -> laravel::Result<AccountChanges> {
     Ok(AccountChanges {
         name: input.filled("name", input::text_value),
@@ -491,8 +487,8 @@ pub fn detail_changes(input: &ApiInput, kind: AccountType) -> DetailChanges {
     }
 }
 
-/// How Eloquent reads a sent date (`fromDateTime()`), which decides whether an edit writes it. One it
-/// can't read is no stored day's reading, and can't be stored.
+/// How a sent date is read, which decides whether an edit writes it. A date that can't be read is
+/// no stored day's reading, and can't be stored.
 fn sent_date(input: &ApiInput, field: &str, storable: bool) -> Option<SentDate> {
     let value = input.get(field).filter(|value| !value.is_null())?;
     let moment = date_parsing::eloquent_date(&cast_to_string(value), laravel::now().timestamp());
@@ -503,7 +499,7 @@ fn sent_date(input: &ApiInput, field: &str, storable: bool) -> Option<SentDate> 
     })
 }
 
-/// `missingLoanFieldErrors()`: the loan terms an edit left a loan without, worded for the caller.
+/// The loan terms an edit left a loan without, worded for the caller.
 #[must_use]
 pub fn missing_loan_fields(missing: Vec<&'static str>) -> InvalidInput {
     let mut invalid = InvalidInput::new();
@@ -514,8 +510,8 @@ pub fn missing_loan_fields(missing: Vec<&'static str>) -> InvalidInput {
     invalid
 }
 
-/// `allowedCurrencyCodes()`: a user with no account yet is picking the currency their whole
-/// account is reported in, so only the primary ones.
+/// A user with no account yet is picking the currency their whole account is reported in, so only
+/// the primary ones.
 async fn currency_codes(user: &User) -> laravel::Result<Vec<&'static str>> {
     let has_accounts = Account::query()
         .filter(Account::user_id.eq(user.id) & Account::not_deleted())
@@ -535,7 +531,7 @@ struct Lookups {
     bank_exists: bool,
     loan_exists: bool,
     property_exists: bool,
-    /// `linkedRealEstateAccountRules()`'s closure: why the property named can't be linked.
+    /// Why the property named can't be linked.
     property_refusal: Option<&'static str>,
 }
 
@@ -609,8 +605,8 @@ async fn property_refusal(user: &User, input: &ApiInput) -> laravel::Result<Opti
     })
 }
 
-/// `detailFields()`: the fields of a property, a loan and a credit card, each validated when the
-/// type takes it, and let through unwritten when it doesn't. With no type yet, all of them are.
+/// The fields of a property, a loan and a credit card, each validated when the type takes it, and
+/// let through unwritten when it doesn't. With no type yet, all of them are.
 fn detail_rules(
     validator: &mut Validator<'_>,
     input: &ApiInput,
@@ -632,7 +628,6 @@ fn detail_rules(
     card_rules(validator, takes(AccountType::CreditCard), input, stored_card);
 }
 
-/// `realEstateDetailRules()`.
 fn real_estate_rules(validator: &mut Validator<'_>, applies: bool, property_type_demanded: bool, lookups: &Lookups) {
     let property_types = enum_values(&PropertyType::ALL);
     let property_types: Vec<&str> = property_types.iter().map(String::as_str).collect();
@@ -701,8 +696,8 @@ fn real_estate_rules(validator: &mut Validator<'_>, applies: bool, property_type
         );
 }
 
-/// `loanDetailRules()`. Only the settings form asks for a new loan's `complete_set`: elsewhere its
-/// terms are demanded together once its detail is created.
+/// Only the settings form asks for a new loan's `complete_set`: elsewhere its terms are demanded
+/// together once its detail is created.
 fn loan_rules(validator: &mut Validator<'_>, applies: bool, complete_set: bool) {
     let with = |others: &'static [&'static str]| Rule::RequiredWith(if complete_set { others } else { &[] });
     let since_1900 = input::on_or_after("1900-01-01");
@@ -747,8 +742,8 @@ fn loan_rules(validator: &mut Validator<'_>, applies: bool, complete_set: bool) 
         );
 }
 
-/// `creditCardDetailRules()`: the statement dates go together, and the cycle they make is checked
-/// against what the card already has.
+/// The statement dates go together, and the cycle they make is checked against what the card
+/// already has.
 fn card_rules(validator: &mut Validator<'_>, applies: bool, input: &ApiInput, stored: Option<&CreditCardDetail>) {
     let frequencies = enum_values(&StatementFrequency::ALL);
     let frequencies: Vec<&str> = frequencies.iter().map(String::as_str).collect();
@@ -788,7 +783,6 @@ fn card_rules(validator: &mut Validator<'_>, applies: bool, input: &ApiInput, st
     credit_limit_rule(validator, applies);
 }
 
-/// `creditLimitRules()`.
 fn credit_limit_rule(validator: &mut Validator<'_>, applies: bool) {
     validator.field_when(
         applies,
@@ -797,9 +791,10 @@ fn credit_limit_rule(validator: &mut Validator<'_>, applies: bool) {
     );
 }
 
-/// `PaymentDueAfterStatementClosing` over what the card ends up with: a field left out keeps its
-/// stored value, a sent one is read as `createFromFormat('!Y-m-d')` reads it. It sits on both the
-/// due date and the frequency, and reports once, on the due date when sent.
+/// The payment due date must come after the statement closing, over what the card ends up with: a
+/// field left out keeps its stored value, a sent one is read as a `Y-m-d` day
+/// ([`overflowing_ymd`]). It sits on both the due date and the frequency, and reports once, on the
+/// due date when sent.
 fn statement_cycle_refusal(input: &ApiInput, stored: Option<&CreditCardDetail>, attribute: &str) -> Option<String> {
     if attribute != "payment_due_date" && input.has("payment_due_date") {
         return None;
@@ -829,8 +824,8 @@ fn statement_cycle_refusal(input: &ApiInput, stored: Option<&CreditCardDetail>, 
     })
 }
 
-/// `syncOwnedFieldErrors()`: on a bank-connected account the currency, the bank and a type
-/// without a ledger are the sync's. Only the first offending field is reported.
+/// On a bank-connected account the currency, the bank and a type without a ledger are the sync's.
+/// Only the first offending field is reported.
 fn sync_owned_field_error(account: &Account, input: &ApiInput, requested: Option<AccountType>) -> Option<Refusal> {
     if !account.is_connected() {
         return None;
@@ -858,9 +853,8 @@ fn sync_owned_field_error(account: &Account, input: &ApiInput, requested: Option
     ))
 }
 
-/// `realEstateAttributes()`: what is sent filled in of a property's fields, with the purchase date
-/// as sent. Its `date:Y-m-d` cast hands that date to MySQL as sent, which reads it into the row or
-/// refuses it, failing the write: a refused one stands in as any day.
+/// What is sent filled in of a property's fields, with the purchase date as sent. MySQL reads that
+/// date into the row or refuses it, failing the write: a refused one stands in as any day.
 fn real_estate_fields(input: &ApiInput) -> (RealEstateDetailFields, Option<SentDate>) {
     let stored = input
         .get("purchase_date")
@@ -887,11 +881,11 @@ fn real_estate_fields(input: &ApiInput) -> (RealEstateDetailFields, Option<SentD
     (fields, purchase)
 }
 
-/// `loanAttributes()`: what is sent filled in of a loan's terms. Its `date` cast reads the start
-/// date as Eloquent does (a number is a Unix timestamp) and stores that moment's day.
+/// What is sent filled in of a loan's terms. The start date is stored as the day of the moment it
+/// names (a number is a Unix timestamp).
 fn loan_fields(input: &ApiInput) -> LoanInput {
     let mut start_refused = false;
-    // PHP reads an empty date (`if ($loanStartDate)`) as none sent.
+    // An empty date reads as none sent.
     let start_date = match input
         .get("loan_start_date")
         .filter(|value| !value.is_null() && *value != "")
@@ -918,9 +912,9 @@ fn loan_fields(input: &ApiInput) -> LoanInput {
     }
 }
 
-/// A loan's terms as sent, and whether its start date is one the write fails on (Eloquent can't
-/// read it or MySQL refuses it). PHP fails only once it writes the detail, so a request that
-/// writes none is answered as if it were fine.
+/// A loan's terms as sent, and whether its start date is one the write fails on (it can't be read,
+/// or MySQL refuses it). The write only fails once it reaches the detail, so a request that writes
+/// none is answered as if it were fine.
 struct LoanInput {
     fields: LoanDetailFields,
     start_refused: bool,

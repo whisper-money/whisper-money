@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\SavingsGoalController`: a savings goal's page and its writes. The goals
-//! are listed on the budgets page.
+//! A savings goal's page and its writes. The goals are listed on the budgets page.
 
 mod form;
 
@@ -32,8 +31,6 @@ pub struct Window {
     recent: Option<String>,
 }
 
-// @parity form-request:App\Http\Requests\StoreSavingsGoalRequest
-// @parity route:POST /savings-goals
 pub async fn store(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let space = user.active_space().await?;
     user.load(User::setting).await?;
@@ -79,8 +76,6 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, request: Reques
 
 /// The goal's page: its contributions, its progress (a one-off goal's projection, or a monthly
 /// goal's months), and the lists the link dialog and the transaction rows need.
-// @parity route:GET /savings-goals/{savingsGoal}
-// @parity inertia:savings-goals/show
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     mut savings_goal: SavingsGoal,
@@ -234,8 +229,7 @@ fn row(transaction: &Transaction) -> laravel::Result<Value> {
     Ok(serde_json::to_value(transaction)?)
 }
 
-/// The window the dialog asked for, clamped; anything unusable is the first page
-/// (`$request->integer('recent')`).
+/// The window the dialog asked for, clamped; anything unusable is the first page.
 fn recent_transactions_limit(recent: Option<&str>) -> i64 {
     let requested = recent.map_or(0, leading_integer);
     if requested < 1 {
@@ -245,7 +239,7 @@ fn recent_transactions_limit(recent: Option<&str>) -> i64 {
     }
 }
 
-/// PHP's `intval()` of a string: its leading integer, 0 without one.
+/// The leading integer of a string, 0 without one.
 fn leading_integer(text: &str) -> i64 {
     let text = text.trim_start();
     let (sign, digits) = match text.strip_prefix('-') {
@@ -257,15 +251,13 @@ fn leading_integer(text: &str) -> i64 {
     leading.parse::<i64>().map_or(0, |value| sign * value)
 }
 
-// @parity form-request:App\Http\Requests\SyncSavingsGoalTransactionsRequest
-// @parity route:PUT /savings-goals/{savingsGoal}/transactions
 pub async fn sync_transactions(
     Authenticated(user): Authenticated<User>,
     mut savings_goal: SavingsGoal,
     request: Request,
 ) -> laravel::Result<Redirect> {
     let input: Map<String, Value> = request.parse()?;
-    // A form body can't carry an empty list: `['transaction_ids' => []]` arrives as a form with no
+    // A form body can't carry an empty list: an empty `transaction_ids` arrives as a form with no
     // field at all, which is unlinking them all.
     let sent_as_form = !request.header("content-type").is_some_and(|kind| kind.contains("json"));
     let empty = Value::Array(Vec::new());
@@ -364,8 +356,6 @@ fn transaction_ids(value: Option<&Value>) -> laravel::Result<Vec<Uuid>> {
     if errors.is_empty() { Ok(ids) } else { Err(errors.into()) }
 }
 
-// @parity form-request:App\Http\Requests\UpdateSavingsGoalCountingRequest
-// @parity route:PUT /savings-goals/{savingsGoal}/counting
 pub async fn update_counting(
     Authenticated(user): Authenticated<User>,
     mut savings_goal: SavingsGoal,
@@ -393,8 +383,6 @@ pub async fn update_counting(
     Ok(to_show(savings_goal.id))
 }
 
-// @parity form-request:App\Http\Requests\UpdateSavingsGoalRequest
-// @parity route:PATCH /savings-goals/{savingsGoal}
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut savings_goal: SavingsGoal,
@@ -421,7 +409,6 @@ pub async fn update(
 }
 
 /// Archiving is one-way and freezes the goal.
-// @parity route:POST /savings-goals/{savingsGoal}/archive
 pub async fn archive(
     Authenticated(user): Authenticated<User>,
     mut savings_goal: SavingsGoal,
@@ -433,7 +420,6 @@ pub async fn archive(
     Ok(to_show(savings_goal.id))
 }
 
-// @parity route:DELETE /savings-goals/{savingsGoal}
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     mut savings_goal: SavingsGoal,
@@ -444,8 +430,8 @@ pub async fn destroy(
     Ok(Redirect::to(laravel::url::to("/budgets")))
 }
 
-/// The account the form named, as PHP's `findOrFail` reads it: one deleted since the form
-/// checked it is a 404, never a goal quietly left without its rule.
+/// The account the form named: one deleted since the form checked it is a 404, never a goal quietly
+/// left without its rule.
 async fn account_or_404(user: &User, space: &Space, account_id: Option<Uuid>) -> laravel::Result<Option<Account>> {
     match account_id {
         Some(_) => Ok(Some(

@@ -1,7 +1,6 @@
-//! `App\Http\Controllers\Forecast\ForecastSpikeController`: "was it a one-off or does it repeat?":
-//! a one-off leaves the charge out of the estimate, and one that repeats becomes a yearly line from
-//! it, unless the user already has that line. Without Pro a line only lands within the months the
-//! user sees, like any other.
+//! "was it a one-off or does it repeat?": a one-off leaves the charge out of the estimate, and one
+//! that repeats becomes a yearly line from it, unless the user already has that line. Without Pro a
+//! line only lands within the months the user sees, like any other.
 
 use laravel::prelude::*;
 use laravel::validation::invalid;
@@ -18,9 +17,7 @@ use crate::services::forecast::item_writer::{self, NewForecastLine};
 use crate::services::forecast::suggestions::ForecastCandidate;
 use crate::services::forecast::{edit_window, spike_answers};
 
-/// `StoreForecastSpikeAnswerRequest`: the answer about one of the user's transactions in the space
-/// they are in.
-// @parity form-request:App\Http\Requests\Forecast\StoreForecastSpikeAnswerRequest
+/// The answer about one of the user's transactions in the space they are in.
 fn validated(body: &Value) -> laravel::Result<ForecastSpikeAnswer> {
     let mut input = RawInput::default();
     let answer = input
@@ -31,7 +28,6 @@ fn validated(body: &Value) -> laravel::Result<ForecastSpikeAnswer> {
 }
 
 /// Answers whether a charge was a one-off.
-// @parity route:POST /forecast/spikes/{transaction}
 pub async fn store(
     Authenticated(mut user): Authenticated<User>,
     mut transaction: Transaction,

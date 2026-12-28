@@ -16,8 +16,6 @@ pub struct RawMessage(pub Bytes);
 #[derive(Clone, Copy)]
 pub struct WriteAccess(pub bool);
 
-// @parity route:POST /mcp
-// @parity route:POST /mcp/oauth
 pub async fn store(request: Request) -> laravel::Result<Response> {
     let user = current_user(&request).await?.or_abort(401)?;
     let RawMessage(raw) = request
@@ -46,10 +44,6 @@ pub async fn store(request: Request) -> laravel::Result<Response> {
 
 /// The server never sends a message of its own and keeps no session, so there is no stream to open
 /// and no session to end.
-// @parity route:GET /mcp
-// @parity route:DELETE /mcp
-// @parity route:GET /mcp/oauth
-// @parity route:DELETE /mcp/oauth
 pub async fn no_stream() -> Response {
     (StatusCode::METHOD_NOT_ALLOWED, "")
         .into_response()

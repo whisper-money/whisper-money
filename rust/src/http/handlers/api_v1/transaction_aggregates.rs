@@ -1,5 +1,4 @@
-//! `AnalyticsController::aggregate`, with `AggregateTransactionsRequest` and
-//! `TransactionAggregateResource`: the caller's own transactions of a space, added up per bucket.
+//! The caller's own transactions of a space, added up per bucket.
 
 use laravel::prelude::*;
 use serde_json::{Value, json};
@@ -23,7 +22,7 @@ const LIST_PARAMETERS: [&str; 6] = [
     "account_ids",
 ];
 
-/// The fields listing ids, looked up in the space as `ChecksIdsInSpace` does.
+/// The fields listing ids, looked up in the space.
 const LOOKUPS: [(&str, Owned); 3] = [
     ("category_ids", Owned::Categories),
     ("label_ids", Owned::Labels),
@@ -33,9 +32,6 @@ const LOOKUPS: [(&str, Owned); 3] = [
 /// The caller's own transactions of the space between two days, added up per currency, or per
 /// bucket of up to two dimensions (at most one a period), with the periods nothing was booked in
 /// as zeros.
-// @parity route:GET /api/v1/analytics/aggregate
-// @parity form-request:App\Http\Requests\Api\V1\AggregateTransactionsRequest
-// @parity api-resource:App\Http\Resources\V1\TransactionAggregateResource
 pub async fn index(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let mut input = ApiInput::query(&request);
     normalize(&mut input);
@@ -56,8 +52,7 @@ pub async fn index(Authenticated(mut user): Authenticated<User>, request: Reques
     Ok(Json(json!({ "data": aggregate })))
 }
 
-/// `AggregateBucketResource`: the columns the bucket has, in a fixed order.
-// @parity api-resource:App\Http\Resources\V1\AggregateBucketResource
+/// The columns the bucket has, in a fixed order.
 fn shown(bucket: &Value) -> Value {
     BUCKET_COLUMNS
         .iter()
@@ -66,8 +61,8 @@ fn shown(bucket: &Value) -> Value {
         .collect()
 }
 
-/// `TransactionAggregator::normalize`: a list sent as a comma-separated string split into one, and
-/// a `true` or `false` string read as the boolean.
+/// A list sent as a comma-separated string split into one, and a `true` or `false` string read as
+/// the boolean.
 pub(crate) fn normalize(input: &mut ApiInput) {
     for field in LIST_PARAMETERS {
         if let Some(Value::String(text)) = input.get(field) {
@@ -89,8 +84,8 @@ pub(crate) fn normalize(input: &mut ApiInput) {
     }
 }
 
-/// `TransactionAggregator::rules`, with the ids checked among the `found` ones of the space.
-/// Without them (the MCP tool, which checks its own) any text passes for an id.
+/// The rules, with the ids checked among the `found` ones of the space. Without them (the MCP tool,
+/// which checks its own) any text passes for an id.
 pub(crate) fn validate(input: &ApiInput, found: Option<&[Vec<String>; 3]>) -> laravel::Result<()> {
     let ids = [Rule::Sometimes, Rule::Array, Rule::Max(MAX_IDS)];
     let among = |position: usize, value: &Value| {
@@ -135,7 +130,7 @@ pub(crate) fn validate(input: &ApiInput, found: Option<&[Vec<String>; 3]>) -> la
         .field("account_ids", &ids)
         .field("types", &[Rule::Sometimes, Rule::Array])
         .field("query", &[Rule::Sometimes, Rule::String, Rule::Max(200)])
-        // Laravel validates the items a wildcard reaches after every plain field.
+        // The items a wildcard reaches are validated after every plain field.
         .items(
             "group_by",
             &[

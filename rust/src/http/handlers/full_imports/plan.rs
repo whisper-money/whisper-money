@@ -1,6 +1,5 @@
-//! `StoreFullImportRequest` and the `ImportPlanValidator` its `after` hook runs: what a new full
-//! import may ask for, checked rule by rule as Laravel would, with the wildcard rules applied to
-//! each account and category of the plan.
+//! What a new full import may ask for, checked rule by rule, with the wildcard rules applied to
+//! each account and category of the plan, then what the rules can't see on their own.
 
 use std::collections::{HashMap, HashSet};
 
@@ -42,7 +41,7 @@ const CATEGORY_FIELDS: [&str; 8] = [
 const IGNORED_ROWS_KEY: &str = "ignored";
 const PROFILE_FIELDS: [&str; 4] = ["columns", "date_format", "category_separator", "split_accounts"];
 
-/// The plan as `validated()` gives it back: only the keys a rule names.
+/// The validated plan: only the keys a rule names.
 pub struct ValidPlan {
     pub source: ImportSource,
     pub file_name: Option<String>,
@@ -54,7 +53,6 @@ pub struct ValidPlan {
     pub expected_balances: i64,
 }
 
-// @parity form-request:App\Http\Requests\Api\StoreFullImportRequest
 pub async fn validate(user: &User, space_id: Uuid, body: &Value) -> laravel::Result<ValidPlan> {
     let mut input = RawInput::default();
 
@@ -144,7 +142,7 @@ fn profile(input: &mut RawInput, value: Option<&Value>) -> Value {
         input.boolean("profile.split_accounts", flag);
     }
 
-    // An empty PHP array stays a list once stored.
+    // An empty profile is stored as a list.
     let kept = kept(&fields, &PROFILE_FIELDS);
     if kept.is_empty() {
         json!([])
@@ -270,7 +268,7 @@ fn categories(input: &mut RawInput, value: Option<&Value>) -> Option<Vec<Value>>
     Some(kept_entries)
 }
 
-/// `ImportPlanValidator::validate`: what the rules can't see on their own, run once they pass.
+/// What the rules can't see on their own, run once they pass.
 async fn validate_plan(input: &mut RawInput, user: &User, space_id: Uuid, body: &Value) -> laravel::Result<()> {
     let entries = |section: &str| -> Vec<Map<String, Value>> {
         body.get(section)
@@ -464,8 +462,8 @@ fn depth_of(
     depth
 }
 
-/// `CategoryTree::ancestorAndSelfIds` counted: the category and its ancestors, at most one level
-/// past the deepest a tree may go. An id the map doesn't know still counts as itself.
+/// How long the category's chain is: the category and its ancestors, at most one level past the
+/// deepest a tree may go. An id the map doesn't know still counts as itself.
 fn chain_length(id: Option<Uuid>, parent_map: &HashMap<Uuid, Option<Uuid>>) -> usize {
     let Some(mut current) = id else {
         return 1;
@@ -574,7 +572,7 @@ fn bounded_integer(input: &mut RawInput, field: &str, body: &Value, min: i64, ma
     Some(value)
 }
 
-/// `Rule::enum`: a value the enum has.
+/// A value the enum has.
 fn enum_value<T: serde::de::DeserializeOwned>(input: &mut RawInput, field: &str, value: &Value) -> Option<T> {
     let parsed = value
         .as_str()
@@ -586,8 +584,7 @@ fn enum_value<T: serde::de::DeserializeOwned>(input: &mut RawInput, field: &str,
     parsed
 }
 
-/// The `array` rule on a list: its entries, an entry that isn't an object read as empty, as
-/// `data_get` reads a wildcard rule's field on it.
+/// The `array` rule on a list: its entries, an entry that isn't an object read as empty.
 fn list_of(input: &mut RawInput, field: &str, value: &Value) -> Option<Vec<Map<String, Value>>> {
     let items: Vec<&Value> = match value {
         Value::Array(items) => items.iter().collect(),
@@ -633,7 +630,7 @@ pub(super) fn filled(value: Option<&Value>) -> Option<&Value> {
     })
 }
 
-/// A plan key as PHP compares one: a string as is, any other scalar as its text.
+/// A plan key as it is compared: a string as is, any other scalar as its text.
 fn as_key(value: Option<&Value>) -> String {
     match value {
         Some(Value::String(text)) => text.clone(),

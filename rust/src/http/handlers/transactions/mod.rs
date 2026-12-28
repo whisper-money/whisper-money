@@ -1,6 +1,5 @@
-//! `App\Http\Controllers\TransactionController`: the transactions page and the page that sorts the
-//! uncategorized ones, the single-row writes ([`writes`]), the bulk edits ([`bulk`]), splits
-//! ([`split`]) and the CSV export ([`export`]).
+//! The transactions page and the page that sorts the uncategorized ones, the single-row writes
+//! ([`writes`]), the bulk edits ([`bulk`]), splits ([`split`]) and the CSV export ([`export`]).
 
 pub mod analysis;
 pub mod api;
@@ -34,8 +33,6 @@ use crate::support::money::json_float;
 /// list, the deferred summary of every matching row. Serving rows newer than the last visit moves
 /// the visit's marker up to them. The "Recurring charges"
 /// panel, deferred once per visit, whose charges nobody classified yet go to the AI.
-// @parity route:GET /transactions
-// @parity inertia:transactions/index
 pub async fn index(request: Request) -> laravel::Result<Page> {
     let mut user: User = request.user().await?.or_abort(401)?;
     let ListQuery { filters, per_page } = ListQuery::from_request(&request, user.id).await?;
@@ -135,7 +132,7 @@ pub(crate) fn with_row_relations(query: laravel::db::Builder<Transaction>) -> la
 /// A row as the list holds it: the model's array with `ai_categorized` and the share that applies
 /// (`effective_ownership_percentage`) appended, the rule that
 /// categorized it as only its `id` and `origin`, and a split part's siblings as only what the table
-/// reads of them (`SPLIT_SIBLING_COLUMNS`).
+/// reads of them.
 pub(crate) fn row_json(transaction: &Transaction) -> laravel::Result<Value> {
     let mut row = serde_json::to_value(transaction)?;
     let Some(fields) = row.as_object_mut() else {
@@ -160,8 +157,7 @@ pub(crate) fn row_json(transaction: &Transaction) -> laravel::Result<Value> {
     Ok(row)
 }
 
-/// Narrows a split part's loaded siblings to the columns PHP selects of them
-/// (`SPLIT_SIBLING_COLUMNS`): all the table reads. They go last, as PHP loads them after the
+/// Narrows a split part's loaded siblings to the columns the table reads. They go last, after the
 /// row's other relations.
 pub(crate) fn with_split_sibling_columns(row: &mut serde_json::Map<String, Value>, transaction: &Transaction) {
     if let Some(siblings) = transaction.split_siblings.try_loaded() {

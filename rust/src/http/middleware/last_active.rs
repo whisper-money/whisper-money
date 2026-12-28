@@ -43,10 +43,10 @@ impl Span {
 }
 
 /// Records when the user was last active and carries their visit streaks forward, before the
-/// handler so the page is drawn with the day the user is on: `App\Http\Middleware\TrackLastActiveAt`.
+/// handler so the page is drawn with the day the user is on.
 ///
-/// A run that reaches a new length awards its visit medal on the spot, so the page is drawn with it
-/// (`Awarder::awardVisitRuns`).
+/// A run that reaches a new length awards its visit medal on the spot, so the page is drawn with
+/// it.
 #[middleware]
 pub async fn track_last_active_at(mut request: Request, next: Next) -> laravel::Result<Response> {
     if let Some(mut user) = current_user(&request).await? {

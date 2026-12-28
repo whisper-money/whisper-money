@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\AccountController`: the accounts page and what it changes in place (the
-//! order, the dashboard visibility and the archive), and each account's own page (`show`).
+//! The accounts page and what it changes in place (the order, the dashboard visibility and the
+//! archive), and each account's own page (`show`).
 
 pub mod archive;
 pub mod credit_card_detail;
@@ -23,8 +23,6 @@ use crate::services::credit_cards::CreditCardStatements;
 /// The live accounts in the order the user gave them, the archived ones apart so they can be
 /// brought back, and, deferred, each account's metrics and what is in use of each credit card,
 /// which it shows instead of a balance.
-// @parity route:GET /accounts
-// @parity inertia:Accounts/Index
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let accounts = Account::query()
         .filter(Account::user_id.eq(user.id) & Account::not_archived() & Account::not_deleted())
@@ -55,8 +53,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     ))
 }
 
-/// An account as PHP lists it. Load `real_estate_detail` with it: it is only there for the
-/// appended `linked_loan_account_id`, and PHP hides the relation itself.
+/// An account as the page lists it. Load `real_estate_detail` with it: it is only there for the
+/// appended `linked_loan_account_id`, and the relation itself is hidden.
 pub(crate) fn listed(account: &Account) -> laravel::Result<Value> {
     let mut listed = serde_json::to_value(account)?;
     if let Some(fields) = listed.as_object_mut() {
@@ -100,12 +98,11 @@ pub(super) async fn owns_routed_account(request: &Request) -> laravel::Result<bo
     Ok(user.is_some_and(|user| user.id == account.user_id))
 }
 
-/// The account's own page: `route('accounts.show', $account)`.
+/// The account's own page.
 fn show_url(account: &Account) -> String {
     laravel::url::to(&format!("/accounts/{}", account.id))
 }
 
-/// `to_route('accounts.show', $account)`.
 fn to_show(account: &Account) -> Redirect {
     Redirect::to(show_url(account))
 }

@@ -1,8 +1,7 @@
-//! `App\Http\Controllers\Forecast\ForecastItemController` and `ForecastItemDriftController`: the
-//! concrete lines of the forecast: add one, change one occurrence or every one from a month on,
+//! The concrete lines of the forecast: add one, change one occurrence or every one from a month on,
 //! stop forecasting it, or accept the update its last payments suggest. Each answers with the page
-//! the user came from, which the client reloads, so the recomputed forecast replaces its
-//! optimistic one.
+//! the user came from, which the client reloads, so the recomputed forecast replaces its optimistic
+//! one.
 
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -45,7 +44,7 @@ const LINE_FIELDS: [&str; 9] = [
 ];
 const CHANGE_FIELDS: [&str; 5] = ["scope", "occurrence_date", "amount", "frequency", "day"];
 
-/// The fields of the body named, those it has (`$this->safe()->only()`).
+/// The fields of the body named, those it has.
 fn only(body: &Value, names: &[&str]) -> Map<String, Value> {
     names
         .iter()
@@ -53,14 +52,12 @@ fn only(body: &Value, names: &[&str]) -> Map<String, Value> {
         .collect()
 }
 
-/// `StoreForecastItemRequest`: a concrete line the user adds: a one-off or yearly charge or income,
-/// or a transfer to another of their accounts or out of the app. What repeats every month or so is
-/// already in its category's estimate, so only a transfer takes those repetitions. The amount comes
-/// positive; its sign follows from the type. It starts today or later, and without Pro within the
-/// next month.
-// @parity form-request:App\Http\Requests\Forecast\StoreForecastItemRequest
+/// A concrete line the user adds: a one-off or yearly charge or income, or a transfer to another of
+/// their accounts or out of the app. What repeats every month or so is already in its category's
+/// estimate, so only a transfer takes those repetitions. The amount comes positive; its sign
+/// follows from the type. It starts today or later, and without Pro within the next month.
 ///
-/// Answers the fields that describe the line, as validated (`lineFields()`).
+/// Answers the fields that describe the line, as validated.
 pub async fn validated_line_fields(user: &User, space_id: Uuid, body: &Value) -> laravel::Result<Map<String, Value>> {
     let included = scope::included_accounts(user.id, space_id).await?;
     let is_transfer = body.get("type").and_then(Value::as_str) == Some("transfer");
@@ -155,8 +152,8 @@ pub async fn validated_line_fields(user: &User, space_id: Uuid, body: &Value) ->
     Ok(fields)
 }
 
-/// Whether the two accounts hold the same currency, whichever case each is stored in: PHP counts
-/// them in SQL, where the collation ignores it.
+/// Whether the two accounts hold the same currency, whichever case each is stored in, as the
+/// database compares them.
 async fn same_currency(account_id: Uuid, destination_id: Uuid) -> laravel::Result<bool> {
     let accounts = Account::query()
         .filter(Account::id.is_in(vec![account_id, destination_id]) & Account::not_deleted())
@@ -181,7 +178,6 @@ pub async fn add_line(user: &User, space_id: Uuid, body: &Value) -> laravel::Res
 }
 
 /// Adds a one-off or yearly line, or a transfer.
-// @parity route:POST /forecast/items
 pub async fn store(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let body = scope::body(&request)?;
     let space_id = user.active_space().await?.id;
@@ -190,11 +186,10 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, request: Reques
     Ok(back(&request))
 }
 
-/// `UpdateForecastItemRequest`: a change to one occurrence of a line ("only this month") or to it
-/// and every one after it ("from this month on"). `occurrence_date` is the date the schedule gives
-/// the occurrence. The amount comes positive and keeps the line's sign; a new repetition only
-/// applies from here on. Answers the fields that describe the change (`editFields()`).
-// @parity form-request:App\Http\Requests\Forecast\UpdateForecastItemRequest
+/// A change to one occurrence of a line ("only this month") or to it and every one after it ("from
+/// this month on"). `occurrence_date` is the date the schedule gives the occurrence. The amount
+/// comes positive and keeps the line's sign; a new repetition only applies from here on. Answers
+/// the fields that describe the change.
 pub async fn validated_change_fields(
     user: &User,
     item: &ForecastItem,
@@ -253,7 +248,6 @@ pub async fn change_line(user: &User, item: ForecastItem, body: &Value) -> larav
 }
 
 /// Changes one occurrence of a line, or it and every one after it.
-// @parity route:PATCH /forecast/items/{item}
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     item: ForecastItem,
@@ -267,8 +261,6 @@ pub async fn update(
 }
 
 /// Stops forecasting a line.
-// @parity route:DELETE /forecast/items/{item}
-// @parity form-request:App\Http\Requests\Forecast\ForecastItemActionRequest
 pub async fn destroy(
     Authenticated(mut user): Authenticated<User>,
     mut item: ForecastItem,
@@ -282,7 +274,6 @@ pub async fn destroy(
 }
 
 /// "Your rent is now 950. Update it?": accepts the update a line's last payments suggest.
-// @parity route:POST /forecast/items/{item}/drift
 pub async fn accept_drift(
     Authenticated(mut user): Authenticated<User>,
     item: ForecastItem,

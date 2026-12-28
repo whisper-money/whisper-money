@@ -1,7 +1,6 @@
-//! `TransactionController::split` and `mergeSplits` with `SplitTransactionRequest` and
-//! `MergeTransactionSplitsRequest`: the split of one of the caller's transactions as a
-//! sub-resource. `store` splits it into parts, each with its own amount, category and labels;
-//! `destroy` (`POST …/merge-splits`) merges them back from any part.
+//! The split of one of the caller's transactions as a sub-resource. `store` splits it into parts,
+//! each with its own amount, category and labels; `destroy` (`POST …/merge-splits`) merges them
+//! back from any part.
 
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -15,8 +14,6 @@ use crate::rules::laravel_uuid;
 use crate::services::transaction_splitter::{self, MAX_PARTS, Part};
 
 /// Replaces the transaction with its parts, which must add up to it and move money the same way.
-// @parity route:POST /api/v1/transactions/{transaction}/split
-// @parity form-request:App\Http\Requests\Api\V1\SplitTransactionRequest
 pub async fn store(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -63,8 +60,6 @@ pub async fn store(
 }
 
 /// Puts the original back, from any one of its parts, and answers with it.
-// @parity route:POST /api/v1/transactions/{transaction}/merge-splits
-// @parity form-request:App\Http\Requests\Api\V1\MergeTransactionSplitsRequest
 pub async fn destroy(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -88,7 +83,7 @@ pub async fn destroy(
     Ok(Json(json!({ "data": shown })))
 }
 
-/// `TransactionSplitter::partRules`, with what else is asked of each category and label.
+/// The rules of a part, with what else is asked of each category and label.
 pub(crate) fn part_rules(
     validator: &mut Validator<'_>,
     categories: &dyn Fn(&Value) -> Option<String>,
@@ -116,13 +111,13 @@ pub(crate) fn part_rules(
         );
 }
 
-/// The category a part names. Empty text or "0", which only an MCP tool lets through, names none that
-/// exists: writing the part fails, as PHP's does.
+/// The category a part names. Empty text or "0", which only an MCP tool lets through, names none
+/// that exists: writing the part fails.
 fn category_id(sent: &str) -> Uuid {
     laravel_uuid(sent).unwrap_or_else(Uuid::nil)
 }
 
-/// `SplitTransactionRequest::splits`: the parts sent, read once they passed the rules.
+/// The parts sent, read once they passed the rules.
 pub(crate) fn sent_parts(input: &ApiInput) -> Vec<Part> {
     let parts: Vec<&Value> = match input.get("splits") {
         Some(Value::Array(parts)) => parts.iter().collect(),

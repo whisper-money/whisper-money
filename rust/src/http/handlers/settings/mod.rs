@@ -1,4 +1,4 @@
-//! The settings routes of `routes/settings.php`.
+//! The settings pages and their writes.
 
 pub mod access_tokens;
 pub mod accounts;

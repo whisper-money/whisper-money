@@ -1,4 +1,4 @@
-//! `IndexaCapitalController`: connecting Indexa Capital with a personal API token.
+//! Connecting Indexa Capital with a personal API token.
 
 use laravel::prelude::*;
 use serde_json::{Value, json};
@@ -19,10 +19,8 @@ const INDEXA_CAPITAL: Provider<'static> = Provider {
     credential_error: |_| "Invalid API token or failed to connect to Indexa Capital.",
 };
 
-/// Validates an Indexa Capital API token (`ConnectIndexaCapitalRequest`) and creates the
-/// connection awaiting mapping, with a pending account for every portfolio of the token's user.
-// @parity route:POST /open-banking/indexa-capital/connect
-// @parity form-request:App\Http\Requests\OpenBanking\ConnectIndexaCapitalRequest
+/// Validates an Indexa Capital API token and creates the connection awaiting mapping, with a
+/// pending account for every portfolio of the token's user.
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input = trimmed_object(request.parse()?);
     let credentials = connect::validated_credentials(BankingProvider::IndexaCapital, &input)?;
@@ -44,7 +42,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
 ///
 /// # Errors
 ///
-/// PHP's warnings when the accounts aren't a list or a number isn't text.
+/// Fails when the accounts aren't a list or a number isn't text.
 fn pending_accounts(user: &Value) -> laravel::Result<Vec<Value>> {
     let accounts: Vec<&Value> = match &user["accounts"] {
         Value::Null => Vec::new(),

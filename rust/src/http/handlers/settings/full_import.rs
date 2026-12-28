@@ -1,5 +1,5 @@
-//! `App\Http\Controllers\Settings\FullImportController`: the import page in Settings, with the
-//! history of past imports and their undo, and the wizard's page.
+//! The import page in Settings, with the history of past imports and their undo, and the wizard's
+//! page.
 
 use laravel::db;
 use laravel::inertia::{self, Page, props};
@@ -17,8 +17,6 @@ use crate::services::imports::{self, presenter};
 /// Where both pages send the user back to.
 const INDEX: &str = "/settings/import";
 
-// @parity route:GET /settings/import
-// @parity inertia:settings/full-import
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let accounts = Accounts::current().await?;
     if !user.can_see_full_import_settings(&accounts).await? {
@@ -35,8 +33,6 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     ))
 }
 
-// @parity route:GET /settings/import/new
-// @parity inertia:settings/full-import-wizard
 pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     if !user.can_use_full_import(&Accounts::current().await?).await? {
         return Ok(Redirect::to(laravel::url::to(INDEX)).into_response());
@@ -46,7 +42,6 @@ pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result
 }
 
 /// Claims the import for its undo, so a second click or tab can't queue another, and queues it.
-// @parity route:DELETE /settings/import/{import}
 pub async fn destroy(Authenticated(user): Authenticated<User>, mut import: Import) -> laravel::Result<Redirect> {
     user.authorize(ImportPolicy::delete, &import).await?;
 

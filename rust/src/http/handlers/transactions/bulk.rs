@@ -1,5 +1,4 @@
-//! `TransactionController@bulkUpdate`: the table's bulk actions bar, over the ticked rows or every
-//! row the filters on screen match.
+//! The table's bulk actions bar, over the ticked rows or every row the filters on screen match.
 
 use std::collections::HashMap;
 
@@ -20,11 +19,11 @@ use crate::services::ai::override_handler::CategoryOverrideHandler;
 use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::transaction_filters::{Checker, Source, TransactionFilters};
 
-/// What `BulkUpdateTransactionsRequest` accepted: which rows, and what to write on them.
+/// What the request accepted: which rows, and what to write on them.
 struct BulkUpdate {
     transaction_ids: Option<Vec<Uuid>>,
     filters: Option<TransactionFilters>,
-    /// A `category_source` filter no row can hold: PHP applies it unvalidated, so it matches nothing.
+    /// A `category_source` filter no row can hold: it isn't validated, so it matches nothing.
     matches_nothing: bool,
     category_id: Option<Option<Uuid>>,
     notes: Option<Option<String>>,
@@ -36,19 +35,18 @@ struct BulkUpdate {
 /// Sets the category, the notes, the user's share or the labels of the ticked rows, or of every row the filters on
 /// screen match. Ids naming a row that isn't the user's refuse the whole batch.
 ///
-/// As in PHP, the category, the notes and the share go through one mass update (which bumps `updated_at`) and
-/// the labels through the pivot, so no `TransactionUpdated` is dispatched: the budget
-/// reassignment is queued instead. A new category over an AI or rule assignment is learned from
-/// first, row by row, while the rows still hold the old one, and a new share re-weighs the budget
-/// snapshots at once.
-// @parity route:PATCH /transactions/bulk
+/// The category, the notes and the share go through one mass update (which bumps `updated_at`) and
+/// the labels through the pivot, so no `TransactionUpdated` is dispatched: the budget reassignment
+/// is queued instead. A new category over an AI or rule assignment is learned from first, row by
+/// row, while the rows still hold the old one, and a new share re-weighs the budget snapshots at
+/// once.
 pub async fn update(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input: Map<String, Value> = request.parse()?;
     let mut errors = InvalidInput::new();
     let form = BulkUpdate::check(&mut errors, &input, &user).await?;
 
-    // Invalid filters select nothing PHP could read (a block needs both dates): the labels are then
-    // checked as if no row carried any.
+    // Invalid filters select nothing (a block needs both dates): the labels are then checked as if
+    // no row carried any.
     let (selection, rows) = if errors.is_empty() {
         let selection = form.selection(&user).await?;
         let mut rows = Transaction::query().filter(selection.clone());
@@ -127,10 +125,9 @@ pub async fn update(Authenticated(user): Authenticated<User>, request: Request) 
     .into_response())
 }
 
-// @parity form-request:App\Http\Requests\BulkUpdateTransactionsRequest
 impl BulkUpdate {
-    /// `BulkUpdateTransactionsRequest::rules()`, but for the labels, which need the selection
-    /// (an archived label may stay only when every selected row already carries it).
+    /// Checks every field but the labels, which need the selection (an archived label may stay only
+    /// when every selected row already carries it).
     async fn check(errors: &mut InvalidInput, input: &Map<String, Value>, user: &User) -> laravel::Result<Self> {
         let mut check = Checker::new(errors, Source::Json);
 
@@ -303,7 +300,7 @@ impl BulkUpdate {
             label_ids,
             creditor_name: check.string("filters.creditor_name", field("creditor_name"), None),
             debtor_name: check.string("filters.debtor_name", field("debtor_name"), None),
-            // Not validated in PHP either: applied as sent.
+            // Not validated: applied as sent.
             category_source: field("category_source").and_then(|value| serde_json::from_value(value.clone()).ok()),
             search: check.string("filters.search", field("search"), None),
             cashflow_block,
@@ -323,7 +320,7 @@ impl BulkUpdate {
     }
 }
 
-/// The opposite of PHP's `empty()`: `null`, `""`, `"0"`, `0`, `false` and `[]` are empty.
+/// Whether a value counts as filled in: `null`, `""`, `"0"`, `0`, `false` and `[]` are empty.
 fn is_filled(value: &Value) -> bool {
     match value {
         Value::Null => false,
@@ -385,9 +382,9 @@ fn labels_on_every_row(rows: &[Transaction]) -> Vec<Uuid> {
         .collect()
 }
 
-/// The labels `ids` name, refused one by one as PHP's `label_ids.*` rules do: each must be one of the
-/// user's (deleted ones included, as `exists` counts them), and not archived unless `carried`
-/// already holds it.
+/// The labels `ids` name, refused one by one, each under its own key: it must be one of the user's
+/// (deleted ones included, as `exists` counts them), and not archived unless `carried` already
+/// holds it.
 async fn check_labels(
     errors: &mut InvalidInput,
     user: &User,

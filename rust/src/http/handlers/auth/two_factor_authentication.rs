@@ -1,5 +1,4 @@
-//! Turning two-factor on and off from the settings page: Fortify's
-//! `TwoFactorAuthenticationController`, behind `auth` and `password.confirm`.
+//! Turning two-factor on and off from the settings page, behind `auth` and `password.confirm`.
 
 use laravel::prelude::*;
 use laravel::session::Session;
@@ -19,7 +18,6 @@ pub struct Enable {
 
 /// Gives the user a secret and recovery codes to confirm, keeping the ones they have unless
 /// `force` is set.
-// @parity route:POST /user/two-factor-authentication
 pub async fn store(
     Authenticated(mut user): Authenticated<User>,
     session: Session,
@@ -35,7 +33,6 @@ pub async fn store(
     Ok(done(&request, "two-factor-authentication-enabled"))
 }
 
-// @parity route:DELETE /user/two-factor-authentication
 pub async fn destroy(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     two_factor::disable(&mut user).await?;
 

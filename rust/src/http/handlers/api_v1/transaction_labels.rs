@@ -1,5 +1,4 @@
-//! `TransactionController::labels` with `ReplaceTransactionLabelsRequest` and
-//! `TransactionLabeler::replace`: the labels of one of the caller's transactions.
+//! The labels of one of the caller's transactions.
 
 use laravel::prelude::*;
 use laravel::validation::invalid;
@@ -13,8 +12,6 @@ use crate::models::{Label, Transaction, TransactionPolicy, User};
 
 /// Sets the transaction's labels to exactly those sent: an empty list clears them. An archived
 /// label it doesn't carry yet is refused.
-// @parity route:PUT /api/v1/transactions/{transaction}/labels
-// @parity form-request:App\Http\Requests\Api\V1\ReplaceTransactionLabelsRequest
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,

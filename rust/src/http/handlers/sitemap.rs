@@ -1,4 +1,4 @@
-//! `SitemapController`: every public page, in every language it is published in, for crawlers.
+//! Every public page, in every language it is published in, for crawlers.
 
 use laravel::http::HeaderValue;
 use laravel::prelude::*;
@@ -26,7 +26,6 @@ impl Url {
     }
 }
 
-// @parity route:GET /sitemap.xml
 pub async fn index() -> laravel::Result<Response> {
     let base_url = crate::http::app_url("").await?;
     let base_url = base_url.as_str();

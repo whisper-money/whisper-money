@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\Settings\CategoryController`: the category tree on the categories
-//! settings page.
+//! The category tree on the categories settings page.
 
 use laravel::db;
 use laravel::inertia::{self, Page, props};
@@ -20,14 +19,11 @@ use crate::models::{Category, CategoryPolicy, Misplacement, User};
 /// The unique index a duplicate name hits when two requests race past the `unique` rule.
 const UNIQUE_NAME_INDEX: &str = "categories_user_id_parent_name_active_unique";
 
-/// `StoreCategoryRequest` and `UpdateCategoryRequest`, which differ only in the category the
-/// name and the parent are checked against.
+/// The form of a new category and of an edit, which differ only in the category the name and the
+/// parent are checked against.
 ///
-/// A child takes its parent's type and cashflow direction whatever the form says
-/// (`PreparesCategoryAttributes`); a root's direction follows its type, except a transfer's,
-/// which the form picks (`ResolvesCategoryCashflowDirection`).
-// @parity form-request:App\Http\Requests\Settings\StoreCategoryRequest
-// @parity form-request:App\Http\Requests\Settings\UpdateCategoryRequest
+/// A child takes its parent's type and cashflow direction whatever the form says; a root's
+/// direction follows its type, except a transfer's, which the form picks.
 #[laravel::input]
 pub struct CategoryForm {
     #[validate(required, max_length(255))]
@@ -129,17 +125,14 @@ impl CategoryForm {
     }
 }
 
-/// `DeleteCategoryRequest`: what happens to the category's children, lifting them to its own
-/// parent unless the request says otherwise.
-// @parity form-request:App\Http\Requests\Settings\DeleteCategoryRequest
+/// What happens to the category's children, lifting them to its own parent unless the request says
+/// otherwise.
 #[laravel::input]
 #[validate(authenticated)]
 pub struct DeleteCategory {
     strategy: Option<CategoryDeletionStrategy>,
 }
 
-// @parity route:GET /settings/categories
-// @parity inertia:settings/categories
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let categories = Category::query()
         .filter(Category::user_id.eq(user.id) & Category::not_deleted())
@@ -153,7 +146,6 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     ))
 }
 
-// @parity route:POST /settings/categories
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(form): Valid<CategoryForm>,
@@ -177,7 +169,6 @@ pub async fn store(
 
 /// Saves the category, then gives its subtree its type. A form without `parent_id` leaves the
 /// category where it is.
-// @parity route:PATCH /settings/categories/{category}
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut category: Category,
@@ -204,7 +195,6 @@ pub async fn update(
 
 /// Soft-deletes the category and uncategorizes its transactions; its children follow the
 /// request's strategy.
-// @parity route:DELETE /settings/categories/{category}
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     category: Category,
@@ -240,7 +230,7 @@ fn to_index() -> Redirect {
 fn reject_duplicate_name<T>(result: laravel::Result<T>) -> laravel::Result<T> {
     match result {
         Err(error) if db::is_unique_violation(&error) && error.to_string().contains(UNIQUE_NAME_INDEX) => {
-            // PHP names the field itself here, so it stays `name` in every language.
+            // The message names the field itself, so it stays `name` in every language.
             invalid!(name => language_line(&current_language(), "validation.unique").replace(":attribute", "name"))
         }
         result => result,
@@ -257,9 +247,8 @@ fn type_name(kind: CategoryType) -> &'static str {
     }
 }
 
-/// `App\Rules\ValidCategoryParent`: the parent is one of the user's live categories, isn't the
-/// category itself or one of its descendants, and leaves the moved subtree within
-/// [`Category::MAX_DEPTH`] levels.
+/// The parent is one of the user's live categories, isn't the category itself or one of its
+/// descendants, and leaves the moved subtree within [`Category::MAX_DEPTH`] levels.
 struct ValidCategoryParent {
     user: User,
     category: Option<Category>,

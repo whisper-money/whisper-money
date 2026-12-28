@@ -1,4 +1,4 @@
-//! The `/_test/*` routes the PHP parity driver and the browser tests in `e2e/` call. `rust/README.md` documents the contract.
+//! The `/_test/*` routes the browser tests in `e2e/` call. `rust/README.md` documents the contract.
 
 use std::collections::BTreeMap;
 
@@ -75,8 +75,8 @@ pub async fn reset(clock: Inject<TestClock>, state: Inject<TestState>) -> larave
     Ok(Json(json!({ "now": now(), "health_check": crate::HEALTH_CHECK })))
 }
 
-/// Overrides PHP config keys, given as a flat `{ "app.name": "…" }` object, for the rest of the
-/// test. Only the keys the Rust code reads apply; the others are reported, and logged, as ignored.
+/// Overrides config keys, given as a flat `{ "app.name": "…" }` object, for the rest of the test.
+/// Only the keys the code reads apply; the others are reported, and logged, as ignored.
 pub async fn config(state: Inject<TestState>, request: Request) -> laravel::Result<Json<Value>> {
     let values: BTreeMap<String, Value> = request.json()?;
     let change = state.set_config(values);
@@ -92,8 +92,7 @@ pub async fn config(state: Inject<TestState>, request: Request) -> laravel::Resu
 }
 
 /// Puts these keys in the session (`{ "auth": { "password_confirmed_at": 1700000000 } }`), each
-/// whole and in the order given, as a test's `withSession()` or `session([...])` puts them in PHP's.
-/// A `null` takes the key out.
+/// whole and in the order given. A `null` takes the key out.
 pub async fn session(request: Request) -> laravel::Result<Json<Value>> {
     let body: Value = request.json()?;
     let values = body.as_object().cloned().unwrap_or_default();
@@ -138,8 +137,8 @@ pub async fn sql(Valid(input): Valid<Sql>) -> laravel::Result<Json<Value>> {
     Ok(Json(json!({ "rows": rows })))
 }
 
-/// A limiter counter as PHP's `RateLimiter` keeps it: the hits under `key`, and when the window
-/// ends under `<key>:timer`.
+/// A limiter counter as the rate limiter keeps it: the hits under `key`, and when the window ends
+/// under `<key>:timer`.
 #[derive(serde::Deserialize)]
 struct RateLimit {
     key: String,
@@ -152,8 +151,8 @@ struct RateLimits {
     limits: Vec<RateLimit>,
 }
 
-/// Sets these limiter counters, as a test's `RateLimiter::hit()` or `increment()` left them in PHP.
-/// What PHP's store no longer holds (no hits, a window over or cleared) is taken out here too.
+/// Sets these limiter counters. The hits are taken out when there are none, and the timer when its
+/// window is over.
 pub async fn rate_limits(request: Request) -> laravel::Result<Json<Value>> {
     let body: Value = request.json()?;
     let RateLimits { limits } = serde_json::from_value(body)?;
@@ -258,7 +257,7 @@ pub struct Probe {
 }
 
 /// Sends one of everything the hooks record (an email, a job, an event, a notification to the
-/// logged-in user, and a `GET` to `url` when given), so the driver's tests can check them end to end.
+/// logged-in user, and a `GET` to `url` when given), so the tests can check them end to end.
 pub async fn probe(auth: Auth<User>, Valid(input): Valid<Probe>) -> laravel::Result<Json<Value>> {
     mail::to("probe@example.com").send(ProbeMail { number: 42 }).await?;
     ProbeJob { number: 42 }.dispatch().await?;
@@ -279,8 +278,7 @@ pub async fn probe(auth: Auth<User>, Valid(input): Valid<Probe>) -> laravel::Res
     Ok(Json(json!({ "outbound": outbound })))
 }
 
-/// The application's time as Carbon's `toIso8601String()` writes it, with microseconds: PHP's
-/// `DateTime` reads no more than six fractional digits.
+/// The application's time in ISO 8601, with microseconds.
 fn now() -> String {
     laravel::now().strftime("%Y-%m-%dT%H:%M:%S%.6f%:z").to_string()
 }

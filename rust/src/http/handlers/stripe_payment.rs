@@ -1,6 +1,6 @@
-//! Cashier's `PaymentController`: the page where a payment Stripe holds is finished, with the bank's
-//! confirmation (3D Secure) or another card. The payment's id is the key to it, as in Stripe's own
-//! emails, so it asks for no login.
+//! The page where a payment Stripe holds is finished, with the bank's confirmation (3D Secure) or
+//! another card. The payment's id is the key to it, as in Stripe's own emails, so it asks for no
+//! login.
 
 use laravel::prelude::*;
 use laravel::time::tz;
@@ -20,7 +20,6 @@ pub struct PaymentQuery {
     source_type: Option<String>,
 }
 
-// @parity route:GET /stripe/payment/{id}
 pub async fn show(
     Params(id): Params<String>,
     Query(query): Query<PaymentQuery>,
@@ -68,12 +67,12 @@ pub async fn show(
         },
     )
     .into_response()
-    // The page holds the payment's secret and the customer's name: Symfony's default.
+    // The page holds the payment's secret and the customer's name, so no shared cache may keep it.
     .with_header("Cache-Control", "no-cache, private"))
 }
 
-/// `VerifyRedirectUrl`: the way back stays in the app. It is read as a browser reads it, so an
-/// address PHP's `parse_url()` can't make out (`https:///evil.com`) is refused here.
+/// The way back stays in the app. It is read as a browser reads it, so an address like
+/// `https:///evil.com` is refused.
 fn verify_redirect(request: &Request, redirect: &str) -> laravel::Result<()> {
     let url = url::Url::parse(&request.origin())?.join(redirect).ok();
     if url
@@ -89,7 +88,7 @@ fn verify_redirect(request: &Request, redirect: &str) -> laravel::Result<()> {
     Ok(())
 }
 
-/// `url($path)`.
+/// A path as an absolute URL of the app; an absolute one as it is.
 fn absolute(redirect: &str) -> String {
     if redirect.starts_with("http://") || redirect.starts_with("https://") {
         return redirect.to_owned();
@@ -101,7 +100,8 @@ fn absolute(redirect: &str) -> String {
     format!("{}{query}", url.trim_end_matches('/'))
 }
 
-/// `Payment::amount()`: `Cashier::formatAmount()`, whose space before the symbol is a wide one.
+/// The payment's amount in the reader's language, its narrow no-break spaces written as full-width
+/// ones.
 fn amount(payment: &Value, locale: &str) -> laravel::Result<String> {
     let (Some(amount), Some(currency)) = (payment["amount"].as_i64(), payment["currency"].as_str()) else {
         return Err(laravel::Error::msg("The Stripe payment has no amount."));

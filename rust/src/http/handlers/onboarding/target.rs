@@ -1,5 +1,4 @@
-//! `OnboardingController::target`: the number the target step landed on, turned into the budget
-//! that holds it.
+//! The number the target step landed on, turned into the budget that holds it.
 
 use laravel::model::update;
 use laravel::prelude::*;
@@ -13,10 +12,9 @@ use crate::models::User;
 use crate::services::budgets::{self, BudgetChanges, NewBudget};
 use crate::services::{onboarding_reveal, onboarding_summary};
 
-/// `StoreOnboardingTargetRequest`. The amount is in the minor units of the user's currency; the
-/// ceiling isn't the stepper's range, which derives from their spending, it only keeps a
-/// hand-rolled request from writing something absurd.
-// @parity form-request:App\Http\Requests\StoreOnboardingTargetRequest
+/// The amount is in the minor units of the user's currency; the ceiling isn't the stepper's range,
+/// which derives from their spending, it only keeps a hand-rolled request from writing something
+/// absurd.
 #[laravel::input]
 #[validate(anyone)]
 pub struct OnboardingTarget {
@@ -30,7 +28,6 @@ pub struct OnboardingTarget {
 /// actually spent once it is set aside. A catch-all, so every movement counts towards it. A user
 /// who already has one keeps it (a reload must not leave two budgets claiming the same movements),
 /// but its limit moves to the one the step just showed.
-// @parity route:POST /onboarding/target
 pub async fn store(
     Authenticated(mut user): Authenticated<User>,
     Valid(form): Valid<OnboardingTarget>,

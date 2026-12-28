@@ -1,4 +1,4 @@
-//! `CreditCardDetailController`: a credit card's limit and statement dates.
+//! A credit card's limit and statement dates.
 
 use laravel::prelude::*;
 use laravel::time::civil::Date;
@@ -11,10 +11,8 @@ use crate::actions::account_details::{self, CreditCardChanges, CycleRefusal};
 use crate::enums::{AccountType, StatementFrequency};
 use crate::models::{Account, AccountPolicy, CreditCardDetail, User};
 
-/// `UpdateCreditCardDetailRequest`: the limit and the statement dates, each optional and cleared by
-/// a null, the two dates together. Only the card's owner gets this far, since the rules read the
-/// card's stored detail.
-// @parity form-request:App\Http\Requests\UpdateCreditCardDetailRequest
+/// The limit and the statement dates, each optional and cleared by a null, the two dates together.
+/// Only the card's owner gets this far, since the rules read the card's stored detail.
 #[laravel::input]
 pub struct UpdateCreditCardDetail {
     #[validate(
@@ -47,7 +45,8 @@ impl ValidatesRequest for UpdateCreditCardDetail {
         let stored = account.credit_card_detail().first().await?;
         let due_within_cycle = || Rule::custom(PaymentDueAfterStatementClosing { stored: stored.clone() });
 
-        // `required_with` skips a field the request leaves out, which PHP checks all the same...
+        // `required_with` skips a field the request leaves out, so a date sent without the other is
+        // refused here.
         if self.statement_closing_date.is_missing() && self.payment_due_date.present().is_some_and(Option::is_some) {
             invalid!(statement_closing_date => "The statement closing date field is required when payment due date is present.");
         }
@@ -63,7 +62,6 @@ impl ValidatesRequest for UpdateCreditCardDetail {
 
 /// Sets the card's limit and statement dates. The dates become the anchor every later cycle is
 /// projected from.
-// @parity route:PATCH /accounts/{account}/credit-card-detail
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     account: Account,
@@ -84,7 +82,6 @@ pub async fn update(
 }
 
 /// Forgets the statement dates, which takes the estimate back to its empty state. The limit stays.
-// @parity route:DELETE /accounts/{account}/credit-card-detail
 pub async fn destroy(Authenticated(user): Authenticated<User>, account: Account) -> laravel::Result<Redirect> {
     ensure_credit_card(&user, &account).await?;
 
@@ -107,10 +104,10 @@ async fn ensure_credit_card(user: &User, account: &Account) -> laravel::Result<(
     Ok(())
 }
 
-/// `App\Rules\PaymentDueAfterStatementClosing`: a statement is charged on or after the day it
-/// closes, and within the days its frequency allows. What is checked is what the card ends up
-/// with: a field the request leaves out keeps its stored value, and so does a null frequency. It
-/// sits on both the due date and the frequency, and reports once, on the due date when sent.
+/// A statement is charged on or after the day it closes, and within the days its frequency allows.
+/// What is checked is what the card ends up with: a field the request leaves out keeps its stored
+/// value, and so does a null frequency. It sits on both the due date and the frequency, and reports
+/// once, on the due date when sent.
 struct PaymentDueAfterStatementClosing {
     stored: Option<CreditCardDetail>,
 }

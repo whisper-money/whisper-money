@@ -1,5 +1,4 @@
-//! The public API's handlers, `App\Http\Controllers\Api\V1`, with the resources they answer with
-//! (`App\Http\Resources\V1`) and the shared lookups of the base `Api\V1\Controller`.
+//! The public API's handlers, and the lookups they share.
 
 pub mod account_input;
 pub mod accounts;
@@ -36,7 +35,7 @@ use crate::models::{Account, Category, Label, Space, User};
 use crate::rules::laravel_uuid;
 use crate::space_resolver::{self, owned_in_space};
 
-/// `Controller::space`: the space the request's `space` input names, or the personal one.
+/// The space the request's `space` input names, or the personal one.
 ///
 /// # Errors
 ///
@@ -45,8 +44,8 @@ pub async fn space_of(user: &mut User, input: &ApiInput) -> laravel::Result<Spac
     space_resolver::for_api_request(user, Some(&input.space())).await
 }
 
-/// `SpaceResolver::ownedInSpaceOrFail`: the caller's own live row with this id in the space. Any
-/// other is a `404`, like one that doesn't exist.
+/// The caller's own live row with this id in the space. Any other is a `404`, like one that doesn't
+/// exist.
 ///
 /// # Errors
 ///
@@ -98,7 +97,7 @@ pub fn enum_from<T: DeserializeOwned>(text: &str) -> Option<T> {
     serde_json::from_value(Value::String(text.to_owned())).ok()
 }
 
-/// The kinds of row a field may name that `ChecksIdsInSpace` looks up in the request's space.
+/// The kinds of row a field may name that are looked up in the request's space.
 #[derive(Clone, Copy)]
 pub enum Owned {
     Accounts,
@@ -127,9 +126,8 @@ impl Owned {
         }
     }
 
-    /// `ChecksIdsInSpace::idsFoundInSpace`: which of the ids sent in `value` (the items of a list
-    /// field too) name the caller's own live rows of this kind in the space, lowercased. One query
-    /// for them all.
+    /// Which of the ids sent in `value` (the items of a list field too) name the caller's own live
+    /// rows of this kind in the space, lowercased. One query for them all.
     ///
     /// # Errors
     ///
@@ -149,9 +147,8 @@ impl Owned {
         Ok(found.iter().map(|id| id.to_string().to_lowercase()).collect())
     }
 
-    /// `Rule::exists($table)->where('user_id', …)`: which of the ids sent in `value` (the items of
-    /// a list field too) name a row of the caller's of this kind, in any space and deleted ones
-    /// included, lowercased. One query for them all.
+    /// Which of the ids sent in `value` (the items of a list field too) name a row of the caller's
+    /// of this kind, in any space and deleted ones included, lowercased. One query for them all.
     ///
     /// # Errors
     ///
@@ -213,8 +210,8 @@ pub(crate) fn id_values(value: Option<&Value>) -> Vec<&Value> {
     }
 }
 
-/// The space, resolved before validating when a field sends an id to look up there, as
-/// `ChecksIdsInSpace` resolves it inside its rule: a bad `space` then answers alone.
+/// The space, resolved before validating when a field sends an id to look up there: a bad `space`
+/// then answers alone.
 pub async fn space_for_lookups(
     lookups: &[(&str, Owned); 3],
     user: &mut User,
@@ -245,7 +242,7 @@ pub async fn found_in_space(
     Ok(found)
 }
 
-/// The ids among a field's value (or items) that are UUIDs, as `Str::isUuid` reads them.
+/// The ids among a field's value (or items) that are UUIDs.
 #[must_use]
 pub fn sent_ids(value: Option<&Value>) -> Vec<laravel::str::Uuid> {
     id_values(value)
@@ -254,7 +251,7 @@ pub fn sent_ids(value: Option<&Value>) -> Vec<laravel::str::Uuid> {
         .collect()
 }
 
-/// `ChecksIdsInSpace::inSpace`: the field's value must be one of `found`.
+/// The field's value must be one of `found`.
 pub fn in_space<'a>(found: &'a [String], noun: &'a str) -> impl Fn(&Value) -> Option<String> + 'a {
     found_among(found, move || {
         format!("The :attribute is not {noun} of yours in this space.")

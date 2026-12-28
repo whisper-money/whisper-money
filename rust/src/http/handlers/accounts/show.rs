@@ -1,6 +1,5 @@
-//! `AccountController::show`: an account's own page, with what its type adds to it (a property's
-//! equity and mortgage, a loan's amortization, a credit card's statement and usage) and, deferred,
-//! its whole ledger.
+//! An account's own page, with what its type adds to it (a property's equity and mortgage, a loan's
+//! amortization, a credit card's statement and usage) and, deferred, its whole ledger.
 
 use laravel::inertia::{self, Page, Prop, props};
 use laravel::model::ModelList;
@@ -16,16 +15,14 @@ use crate::models::{Account, AccountBalance, AccountPolicy, LoanDetail, Transact
 use crate::services::credit_cards::CreditCardStatements;
 use crate::services::loan_amortization::{self, LoanTerms};
 
-/// The account as `toArray()` writes it, merged with the details its type has, and its ledger,
+/// The account as the model serializes, merged with the details its type has, and its ledger,
 /// newest first, deferred so the page paints before it (an empty list for a type without one).
-// @parity route:GET /accounts/{account}
-// @parity inertia:Accounts/Show
 pub async fn show(Authenticated(user): Authenticated<User>, mut account: Account) -> laravel::Result<Page> {
     user.authorize(AccountPolicy::view, &account).await?;
 
     std::slice::from_mut(&mut account).load(Account::bank).await?;
-    // Serialized before any detail is loaded, as PHP's `toArray()` is: a property's own
-    // `linked_loan_account_id` reads null here, its detail carries the link.
+    // Serialized before any detail is loaded: a property's own `linked_loan_account_id` reads null
+    // here, its detail carries the link.
     let mut data = to_object(&account)?;
     let today = user.local_today();
 
@@ -107,9 +104,9 @@ async fn property_fields(user: &User, account: &Account, today: Date) -> laravel
     Ok(fields)
 }
 
-/// The loan's terms with the payment and the months left. The payment is worked out again from
-/// the latest balance over the months left, when there is one (any date, a zero reading as none),
-/// and from the original terms otherwise: `loanDetailData()`.
+/// The loan's terms with the payment and the months left. The payment is worked out again from the
+/// latest balance over the months left, when there is one (any date, a zero reading as none), and
+/// from the original terms otherwise.
 async fn loan_detail_data(detail: &LoanDetail, today: Date) -> laravel::Result<Value> {
     let remaining_months = loan_amortization::remaining_months(detail, today);
     let last_balance = AccountBalance::query()
@@ -169,7 +166,7 @@ async fn ledger(account: &Account) -> laravel::Result<Vec<Value>> {
         .collect()
 }
 
-/// A model's `toArray()`, to add fields to.
+/// A model as JSON, to add fields to.
 fn to_object(model: &impl serde::Serialize) -> laravel::Result<Map<String, Value>> {
     match serde_json::to_value(model)? {
         Value::Object(fields) => Ok(fields),

@@ -14,7 +14,7 @@ struct LanguageOverride {
 }
 
 /// Settles the language the request is translated into, and pins the region the browser asks for
-/// onto a user who has none yet: `App\Http\Middleware\SetLocale`.
+/// onto a user who has none yet.
 ///
 /// The writes are quiet: nothing listens for a user's updates, and a request shouldn't announce
 /// one to a test's event fake.

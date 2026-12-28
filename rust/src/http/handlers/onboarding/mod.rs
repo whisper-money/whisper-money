@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\OnboardingController` and `OnboardingImportLinkController`: the flow every
-//! new user goes through after signing up, from the first question to the dashboard.
+//! The flow every new user goes through after signing up, from the first question to the dashboard.
 
 pub mod answers;
 pub mod categorization;
@@ -51,8 +50,6 @@ pub struct StepQuery {
     step: Option<Value>,
 }
 
-// @parity route:GET /onboarding
-// @parity inertia:onboarding/index
 pub async fn index(Authenticated(user): Authenticated<User>, Query(query): Query<StepQuery>) -> laravel::Result<Page> {
     let banks = Bank::query()
         .filter(Bank::available_for(&user) & Bank::not_deleted())
@@ -144,7 +141,7 @@ async fn hub_accounts(user: &User) -> laravel::Result<Vec<Value>> {
         .map(|account| {
             let mut listed = serde_json::to_value(account)?;
             if let Some(fields) = listed.as_object_mut() {
-                // The appended attributes come before the relations, as in PHP's `toArray()`.
+                // The appended attributes come before the relations.
                 let bank = fields.shift_remove("bank");
                 fields.insert("iban_tail".to_owned(), json!(account.iban_tail()));
                 if let Some(bank) = bank {

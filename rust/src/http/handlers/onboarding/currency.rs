@@ -1,4 +1,4 @@
-//! `OnboardingController::currency`: the currency the user is quoted in, from the guess step.
+//! The currency the user is quoted in, from the guess step.
 
 use laravel::model::update;
 use laravel::prelude::*;
@@ -8,9 +8,7 @@ use super::answers::{answers_column, stored_answers};
 use crate::currencies;
 use crate::models::User;
 
-/// `UpdateOnboardingCurrencyRequest`: the same closed list the profile form offers, since this is
-/// the same column.
-// @parity form-request:App\Http\Requests\UpdateOnboardingCurrencyRequest
+/// The same closed list the profile form offers, since this is the same column.
 #[laravel::input]
 pub struct OnboardingCurrency {
     #[validate(required)]
@@ -33,7 +31,6 @@ impl ValidatesRequest for OnboardingCurrency {
 /// Like Settings, nothing else is rewritten with the currency, except the spending guess: it is
 /// stored in the minor units of the currency it was made in and would be read back in the new one,
 /// so it is forgotten and the step asks again.
-// @parity route:PATCH /onboarding/currency
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     Valid(form): Valid<OnboardingCurrency>,

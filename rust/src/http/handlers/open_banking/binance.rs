@@ -1,5 +1,5 @@
-//! `BinanceController`: connecting Binance with an API key and secret. Like every crypto exchange
-//! (`CryptoPortfolioConnectController`), it is one aggregated portfolio in the user's currency.
+//! Connecting Binance with an API key and secret. Like every crypto exchange, it is one aggregated
+//! portfolio in the user's currency.
 
 use serde_json::Value;
 
@@ -10,10 +10,8 @@ use crate::rules::trimmed_object;
 use crate::services::banking::binance::BinanceClient;
 use laravel::prelude::*;
 
-/// Checks the Binance key (`ConnectBinanceRequest`) reads the account, and creates the connection
-/// awaiting mapping with its one portfolio account.
-// @parity route:POST /open-banking/binance/connect
-// @parity form-request:App\Http\Requests\OpenBanking\ConnectBinanceRequest
+/// Checks the Binance key reads the account, and creates the connection awaiting mapping with its
+/// one portfolio account.
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input = trimmed_object(request.parse()?);
     let credentials = connect::validated_exchange_credentials(BankingProvider::Binance, &input)?;

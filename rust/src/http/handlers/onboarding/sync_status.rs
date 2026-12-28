@@ -1,5 +1,4 @@
-//! `OnboardingController::syncStatus`: whether the syncing step should keep waiting for the bank,
-//! and what the bank handed over so far.
+//! Whether the syncing step should keep waiting for the bank, and what the bank handed over so far.
 
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -12,7 +11,6 @@ use crate::services::onboarding_summary;
 /// A connection that already recorded an error never sets `last_synced_at` (a rate limit keeps it
 /// `Active` and only stores the message), so it must not hold the user on the step forever: it is
 /// reported as failed instead.
-// @parity route:GET /onboarding/sync-status
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
     let unsynced = user
         .banking_connections()

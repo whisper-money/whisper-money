@@ -1,4 +1,4 @@
-//! `WiseController`: connecting Wise with a personal API token.
+//! Connecting Wise with a personal API token.
 
 use laravel::model::create;
 use laravel::prelude::*;
@@ -14,8 +14,7 @@ use crate::rules::{RawInput, trimmed_object};
 use crate::services::banking::wise::{WiseClient, value_type};
 use crate::support::loose_casts;
 
-/// `ConnectWiseRequest`: `api_token` `required|string|min:10`, with its own messages.
-// @parity form-request:App\Http\Requests\OpenBanking\ConnectWiseRequest
+/// `api_token` `required|string|min:10`, with its own messages.
 fn validated_token(input: &Map<String, Value>) -> laravel::Result<String> {
     let mut checks = RawInput::default();
     let present = input.get("api_token").filter(|token| crate::rules::filled(Some(token)));
@@ -23,7 +22,7 @@ fn validated_token(input: &Map<String, Value>) -> laravel::Result<String> {
         checks.reject("api_token", "A Wise API token is required.");
     }
     let token = present.and_then(|token| {
-        // Laravel checks every rule: a value that isn't a string can still be too short.
+        // Every rule is checked: a value that isn't a string can still be too short.
         let text = token.as_str();
         if text.is_none() {
             checks.reject("api_token", "The api token field must be a string.");
@@ -38,7 +37,7 @@ fn validated_token(input: &Map<String, Value>) -> laravel::Result<String> {
 }
 
 /// The size `min` compares for a field without a numeric rule: a list's items, anything else's
-/// characters as PHP writes it.
+/// characters once written as text.
 fn laravel_length(value: &Value) -> usize {
     match value {
         Value::Array(items) => items.len(),
@@ -50,7 +49,6 @@ fn laravel_length(value: &Value) -> usize {
 /// Validates a Wise API token and creates the connection awaiting mapping, with a pending account
 /// for every currency wallet across the token's profiles, keyed `"{profileId}:{currency}"`. During
 /// the onboarding the accounts are created and synced straight away.
-// @parity route:POST /open-banking/wise/connect
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input = trimmed_object(request.parse()?);
     let api_token = validated_token(&input)?;
@@ -113,7 +111,7 @@ fn refusal(message: &str) -> Response {
 ///
 /// # Errors
 ///
-/// PHP's warning when a profile's balances aren't a list.
+/// Fails when a profile's balances aren't a list.
 async fn pending_accounts(client: &WiseClient, profiles: &Value) -> laravel::Result<Vec<Value>> {
     let mut pending = Vec::new();
 
@@ -168,7 +166,7 @@ async fn pending_accounts(client: &WiseClient, profiles: &Value) -> laravel::Res
     Ok(pending)
 }
 
-/// A PHP array's values, nothing for a scalar.
+/// The values of a list or an object, nothing for a scalar.
 fn array_items(value: &Value) -> Vec<&Value> {
     match value {
         Value::Array(items) => items.iter().collect(),
@@ -177,12 +175,12 @@ fn array_items(value: &Value) -> Vec<&Value> {
     }
 }
 
-/// The `int` a non-strict PHP call coerces an argument to, or `None` for its type error.
+/// The integer a value stands for, or `None` when it stands for none.
 fn int_argument(value: &Value) -> Option<i64> {
     match value {
         Value::Bool(flag) => Some(i64::from(*flag)),
         Value::Number(number) => number.as_i64().or_else(|| {
-            #[allow(clippy::cast_possible_truncation, reason = "PHP truncates the float too")]
+            #[allow(clippy::cast_possible_truncation, reason = "the fraction is meant to be dropped")]
             number
                 .as_f64()
                 .filter(|float| float.is_finite())

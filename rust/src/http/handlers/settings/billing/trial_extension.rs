@@ -1,6 +1,6 @@
-//! `App\Http\Controllers\TrialExtensionController`, where the email to someone who cancelled during their
-//! trial offers two more weeks: the page says what taking them does, and only its button changes anything,
-//! so a mail scanner opening the link is harmless.
+//! Where the email to someone who cancelled during their trial offers two more weeks: the page says
+//! what taking them does, and only its button changes anything, so a mail scanner opening the link
+//! is harmless.
 
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
@@ -16,7 +16,6 @@ use crate::services::cancellation_offers::{CancellationOffers, extendable_cancel
 use crate::services::subscribed_plan;
 
 /// There is nothing to choose: the length is fixed and the subscription is the user's own.
-// @parity form-request:App\Http\Requests\ExtendCanceledTrialRequest
 #[laravel::input]
 pub struct TakenExtension {}
 
@@ -32,8 +31,6 @@ impl ValidatesRequest for TakenExtension {
 
 /// Never asks Stripe about the subscription. Once the extension no longer applies the page says so, and
 /// offers to keep the plan while it is set to cancel.
-// @parity route:GET /settings/billing/extend-trial
-// @parity inertia:subscription/extend-trial
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     if !Subscriptions::current().await?.enabled {
         return Ok(Redirect::to(laravel::url::to("/dashboard")).into_response());
@@ -63,7 +60,6 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<R
 
 /// Extends the trial and takes back the cancellation, in one Stripe update. Stripe is asked first whether
 /// the subscription carries a discount or a pause.
-// @parity route:POST /settings/billing/extend-trial
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     _input: ValidRequest<TakenExtension>,

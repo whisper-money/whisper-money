@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\ReEvaluateTransactionRulesController`: running the automation rules again
-//! over one transaction now, or over many on the queue.
+//! Running the automation rules again over one transaction now, or over many on the queue.
 
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -13,7 +12,6 @@ use crate::services::transaction_filters::{Checker, Source, re_evaluation_filter
 
 /// Applies the user's rules to the transaction and answers with it as it is now, its category
 /// and labels loaded, and its account when there were rules to read it with.
-// @parity route:POST /transactions/{transaction}/re-evaluate-rules
 pub async fn single(
     Authenticated(user): Authenticated<User>,
     mut transaction: Transaction,
@@ -41,13 +39,12 @@ pub async fn single(
     Ok(Json(json!({ "data": fresh })))
 }
 
-/// What `BulkReEvaluateRulesRequest` accepted: the ticked rows, or the filters on screen, as sent.
+/// What the request accepted: the ticked rows, or the filters on screen, as sent.
 struct BulkInput {
     transaction_ids: Option<Vec<Uuid>>,
     filters: Option<Map<String, Value>>,
 }
 
-// @parity form-request:App\Http\Requests\BulkReEvaluateRulesRequest
 fn bulk_input(input: &Map<String, Value>, user: &User) -> Result<BulkInput, InvalidInput> {
     let mut errors = InvalidInput::new();
     let mut check = Checker::new(&mut errors, Source::Json);
@@ -97,7 +94,6 @@ fn bulk_input(input: &Map<String, Value>, user: &User) -> Result<BulkInput, Inva
 
 /// Queues the re-evaluation of the ticked rows, the filtered ones or all of them, answering with
 /// the job to poll.
-// @parity route:POST /transactions/re-evaluate-rules
 pub async fn bulk(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input: Map<String, Value> = request.parse()?;
     let BulkInput {
@@ -126,7 +122,6 @@ pub async fn bulk(Authenticated(user): Authenticated<User>, request: Request) ->
 }
 
 /// The progress of a re-evaluation.
-// @parity route:GET /transactions/re-evaluate-rules/status/{jobId}
 pub async fn status(Authenticated(user): Authenticated<User>, Params(job_id): Params<String>) -> Response {
     progress_response(Progress::get(&ReEvaluateTransactionRulesJob::cache_key(user.id, &job_id)).await)
 }

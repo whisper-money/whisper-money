@@ -1,6 +1,5 @@
-//! `Api\V1\LabelController` with `LabelResource`, its form requests and
-//! `App\Services\Labels\LabelWriter`: the caller's own labels in a space. A savings goal's label
-//! is renamed, archived and deleted with its goal, never on its own.
+//! The caller's own labels in a space. A savings goal's label is renamed, archived and deleted with
+//! its goal, never on its own.
 
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -20,7 +19,6 @@ use crate::space_resolver::owned_in_space;
 const NAME_TAKEN: &str = "A label with that name already exists.";
 
 /// The caller's labels in the space, newest first, archived ones included.
-// @parity route:GET /api/v1/labels
 pub async fn index(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let space = space_of(&mut user, &ApiInput::query(&request)).await?;
     let query = Label::query().filter(owned_in_space::<Label>(&user, &space) & Label::not_deleted());
@@ -28,7 +26,6 @@ pub async fn index(Authenticated(mut user): Authenticated<User>, request: Reques
     cursor::paginate(&request, "labels", query, NEWEST_FIRST, resource).await
 }
 
-// @parity route:GET /api/v1/labels/{label}
 pub async fn show(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -41,8 +38,6 @@ pub async fn show(
     ))
 }
 
-// @parity route:POST /api/v1/labels
-// @parity form-request:App\Http\Requests\Api\V1\StoreLabelRequest
 pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Request) -> laravel::Result<Response> {
     let input = ApiInput::read(&mut request).await?;
     let mut validator = Validator::new(&input);
@@ -57,8 +52,6 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
 
 /// Changes the fields sent: the name, the color, or whether the label is archived (an archived
 /// label stays on what carries it but can't be assigned anew).
-// @parity route:PATCH /api/v1/labels/{label}
-// @parity form-request:App\Http\Requests\Api\V1\UpdateLabelRequest
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -79,8 +72,6 @@ pub async fn update(
 }
 
 /// Deletes (soft-deletes) the label.
-// @parity route:DELETE /api/v1/labels/{label}
-// @parity form-request:App\Http\Requests\Api\V1\DeleteLabelRequest
 pub async fn destroy(
     Authenticated(mut user): Authenticated<User>,
     Params(id): Params<String>,
@@ -99,14 +90,12 @@ pub async fn destroy(
     Ok(Json(json!({ "id": label.id, "deleted": true })))
 }
 
-/// `LabelWriter::createRules`.
 pub(crate) fn create_rules(validator: &mut Validator<'_>) {
     validator
         .field("name", &[Rule::Required, Rule::String, Rule::Max(255)])
         .field("color", &[Rule::Required, Rule::OneOf(&PALETTE)]);
 }
 
-/// `LabelWriter::updateRules`.
 pub(crate) fn update_rules(validator: &mut Validator<'_>) {
     validator
         .field("name", &[Rule::Sometimes, Rule::String, Rule::Max(255)])
@@ -114,7 +103,7 @@ pub(crate) fn update_rules(validator: &mut Validator<'_>) {
         .field("archived", &[Rule::Sometimes, Rule::Boolean]);
 }
 
-/// `LabelWriter::savingsGoalLabelErrors` of an edit: a goal's label is renamed and archived with it.
+/// Refuses the edit of a goal's label, which is renamed and archived with it.
 pub(crate) fn refuse_goal_label_edit(validator: &mut Validator<'_>, label: &Label, input: &ApiInput) {
     if label.source != LabelSource::SavingsGoal {
         return;
@@ -133,7 +122,7 @@ pub(crate) fn refuse_goal_label_edit(validator: &mut Validator<'_>, label: &Labe
     }
 }
 
-/// `LabelWriter::savingsGoalLabelErrors` of a deletion.
+/// Refuses the deletion of a goal's label, which is deleted with its goal.
 pub(crate) fn refuse_goal_label_deletion(validator: &mut Validator<'_>, label: &Label) {
     if label.source == LabelSource::SavingsGoal {
         validator.add(
@@ -202,8 +191,6 @@ pub(crate) async fn delete(label: &mut Label) -> laravel::Result<()> {
     .await
 }
 
-/// `LabelResource`.
-// @parity api-resource:App\Http\Resources\V1\LabelResource
 fn resource(label: &Label) -> Value {
     json!({
         "id": label.id,
@@ -217,8 +204,8 @@ fn resource(label: &Label) -> Value {
     })
 }
 
-/// `LabelWriter::assertNameFree`: no other live label of the user in the space has the name. A
-/// clash with an archived one says so, since unarchiving it is most likely what the user wants.
+/// Checks that no other live label of the user in the space has the name. A clash with an archived
+/// one says so, since unarchiving it is most likely what the user wants.
 async fn assert_name_free(user_id: Uuid, space: &Space, name: &str, ignore: Option<Uuid>) -> laravel::Result<()> {
     let mut clash =
         Label::space_id.eq(space.id) & Label::user_id.eq(user_id) & Label::name.eq(name) & Label::not_deleted();

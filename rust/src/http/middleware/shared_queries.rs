@@ -12,12 +12,12 @@ use crate::models::{Account, Transaction};
 const MANUAL_ENTRY_WINDOW_DAYS: i64 = 30;
 
 /// Whether at least a quarter of the transactions the user added in the last 30 days were typed by
-/// hand: `User::addsTransactionsByHand`.
+/// hand.
 pub async fn adds_transactions_by_hand(user_id: Uuid) -> laravel::Result<bool> {
     let since = laravel::now().timestamp() - laravel::time::SignedDuration::from_hours(24 * MANUAL_ENTRY_WINDOW_DAYS);
     let manual = TransactionSource::ManuallyCreated;
     let (total, manual): (i64, i64) = db::table("transactions")
-        // Every source, as PHP lists them: the `(user_id, source, created_at)` index can then seek the
+        // Every source is listed so that the `(user_id, source, created_at)` index can seek the
         // last 30 days instead of walking all of the user's rows.
         .filter(
             Transaction::user_id.eq(user_id)

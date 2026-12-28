@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\Api\CashflowAnalyticsController`: the cashflow page's figures, never
-//! cached (`Cache-Control: no-store, private`).
+//! The cashflow page's figures, never cached (`Cache-Control: no-store, private`).
 
 use laravel::prelude::*;
 use laravel::time::ToSpan;
@@ -25,14 +24,12 @@ pub struct MonthQuery {
     month: Option<String>,
 }
 
-// @parity route:GET /api/cashflow/summary
 pub async fn summary(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let period = validated_period(&ApiInput::query(&request), |_| {})?;
 
     cashflow_json(cashflow_analytics::summary(&user, period).await?)
 }
 
-// @parity route:GET /api/cashflow/sankey
 pub async fn sankey(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input = ApiInput::query(&request);
     let period = validated_period(&input, |validator| {
@@ -45,7 +42,6 @@ pub async fn sankey(Authenticated(user): Authenticated<User>, request: Request) 
     cashflow_json(cashflow_analytics::sankey(&user, period, drill_parent(&input), isolated).await?)
 }
 
-// @parity route:GET /api/cashflow/trend
 pub async fn trend(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input = ApiInput::query(&request);
     let mut validator = Validator::new(&input);
@@ -82,7 +78,6 @@ pub async fn trend(Authenticated(user): Authenticated<User>, request: Request) -
     cashflow_json(json!({ "data": data }))
 }
 
-// @parity route:GET /api/cashflow/breakdown
 pub async fn breakdown(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input = ApiInput::query(&request);
     let period = validated_period(&input, |validator| {
@@ -102,8 +97,6 @@ pub async fn breakdown(Authenticated(user): Authenticated<User>, request: Reques
 }
 
 /// One category with its subcategories in the period against the one before it.
-// @parity form-request:App\Http\Requests\Api\CashflowCategoryComparisonRequest
-// @parity route:GET /api/cashflow/category
 pub async fn category(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let input = ApiInput::query(&request);
     let category = match input.get("category_id").and_then(uuid_value) {
@@ -133,8 +126,6 @@ pub async fn category(Authenticated(user): Authenticated<User>, request: Request
 
 /// Every monthly goal added up for one month, with the months before it; `data` is null when no
 /// monthly goal ran in any of them.
-// @parity form-request:App\Http\Requests\Api\MonthlySavingsTotalsRequest
-// @parity route:GET /api/cashflow/monthly-savings
 pub async fn monthly_savings(
     Authenticated(user): Authenticated<User>,
     Query(query): Query<MonthQuery>,

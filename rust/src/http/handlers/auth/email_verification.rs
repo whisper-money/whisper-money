@@ -1,6 +1,5 @@
-//! Verifying the email address: Fortify's `EmailVerificationPromptController`,
-//! `EmailVerificationNotificationController` and `VerifyEmailController`, and the PHP app's own
-//! `Auth\VerifyEmailController`, which the emailed link opens.
+//! Verifying the email address: the notice that asks for it, sending the link again, and the link
+//! itself.
 
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
@@ -19,15 +18,12 @@ use crate::models::User;
 use crate::models::concerns::SoftDeletes;
 use crate::notifications::{VerifyEmailNotification, email_hash};
 
-/// Where a verified link sends a signed-in user when nothing was intended: Fortify's
-/// `email-verification` redirect.
+/// Where a verified link sends a signed-in user when nothing was intended.
 const VERIFIED_HOME: &str = "/dashboard?verified=1";
 
-/// The status Fortify flashes once it sent a new link, which the page reads as a key.
+/// The status flashed once a new link was sent, which the page reads as a key.
 const LINK_SENT: &str = "verification-link-sent";
 
-// @parity route:GET /email/verify
-// @parity inertia:auth/verify-email
 pub async fn notice(user: Authenticated<User>, session: Session) -> laravel::Result<Response> {
     if user.email_verified_at.is_some() {
         return redirect_to_intended_or(&session, HOME);
@@ -42,7 +38,6 @@ pub async fn notice(user: Authenticated<User>, session: Session) -> laravel::Res
 }
 
 /// Sends a new link, unless the address is verified already.
-// @parity route:POST /email/verification-notification
 pub async fn store(user: Authenticated<User>, request: Request) -> laravel::Result<Response> {
     if user.email_verified_at.is_some() {
         if request.wants_json() {
@@ -61,9 +56,8 @@ pub async fn store(user: Authenticated<User>, request: Request) -> laravel::Resu
     Ok(back(&request).with("status", LINK_SENT).into_response())
 }
 
-/// Verifies the signed-in user's address with a link signed for them: Fortify's route, which the
-/// PHP app's emails no longer link to. A link for someone else, or for another address, is a `403`.
-// @parity route:GET /email/verify/{id}/{hash}
+/// Verifies the signed-in user's address with a link signed for them. The app's emails no longer
+/// link here. A link for someone else, or for another address, is a `403`.
 pub async fn verify(user: Authenticated<User>, request: Request) -> laravel::Result<Response> {
     let user = user.0;
     // `&`, not `&&`: both compares run, so the time taken says nothing about which failed...
@@ -86,7 +80,6 @@ pub async fn verify(user: Authenticated<User>, request: Request) -> laravel::Res
 /// Verifies the address the signed link names, signed in or not, so the link works in a browser
 /// the user never signed in on. The user it was for continues to the app; anyone else goes to the
 /// login form.
-// @parity route:GET /verify-email/{id}/{hash}
 pub async fn verify_public(request: Request) -> laravel::Result<Response> {
     let user = match request.route("id").and_then(|id| id.parse::<Uuid>().ok()) {
         Some(id) => {
@@ -118,7 +111,7 @@ pub async fn verify_public(request: Request) -> laravel::Result<Response> {
         .into_response())
 }
 
-/// Stamps `email_verified_at` and dispatches `Verified`, once: `markEmailAsVerified()`.
+/// Stamps `email_verified_at` and dispatches `Verified`, once.
 async fn mark_as_verified(mut user: User) -> laravel::Result<()> {
     if user.email_verified_at.is_some() {
         return Ok(());

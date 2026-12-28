@@ -1,5 +1,5 @@
-//! `RuleSuggestionController`: the review of the rules the AI suggests, during onboarding (where
-//! accepting files the transactions right away) and after.
+//! The review of the rules the AI suggests, during onboarding (where accepting files the
+//! transactions right away) and after.
 
 use std::collections::HashMap;
 
@@ -24,14 +24,12 @@ use crate::support::strings;
 const PREVIEW_LIMIT: u64 = 100;
 
 /// The suggestion state, which the screens poll while a run is in flight.
-// @parity route:GET /ai/rule-suggestions
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
     Ok(Json(state(&user).await?))
 }
 
 /// Starts a run, unless the latest one still holds the next off: the state either way, a `422`
 /// for a user with too few transactions.
-// @parity route:POST /ai/rule-suggestions/generate
 pub async fn generate(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     if !user.has_active_ai_consent().await? {
         return Err(aborted(403));
@@ -53,8 +51,6 @@ pub async fn generate(Authenticated(user): Authenticated<User>) -> laravel::Resu
 }
 
 /// The transactions a group of conditions, OR-ed, would file, recomputed as the user edits them.
-// @parity route:POST /ai/rule-suggestions/preview
-// @parity form-request:App\Http\Requests\Ai\PreviewRuleSuggestionRequest
 pub async fn preview(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let input = read_trimmed_body(&request)?;
     let mut checks = RawInput::naming_fields_as_written();
@@ -95,8 +91,6 @@ pub async fn preview(Authenticated(user): Authenticated<User>, request: Request)
 /// Accepts the reviewed groups, as the user may have edited them: one OR rule per group, applied
 /// to the uncategorized transactions while onboarding. The rest of the run's suggestions are
 /// dismissed.
-// @parity route:POST /ai/rule-suggestions/accept
-// @parity form-request:App\Http\Requests\Ai\AcceptRuleSuggestionsRequest
 pub async fn accept(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let input = read_trimmed_body(&request)?;
     check_accepted(&input, &user).await?;
@@ -114,8 +108,8 @@ pub async fn accept(Authenticated(user): Authenticated<User>, request: Request) 
         .flat_map(|(_, group)| array_entries(group.get("ids")))
         .filter_map(|(_, id)| id.as_str().and_then(laravel_uuid))
         .collect();
-    // Keyed as the table stores ids, lowercase: PHP's `keyBy('id')` misses an id sent in capitals,
-    // which the case-insensitive `whereIn` still matched (and so marks accepted).
+    // Keyed as the table stores ids, lowercase: an id sent in capitals is not found here, though
+    // the query, which gets it parsed, still matched it (and so marks it accepted).
     let pending: HashMap<String, RuleSuggestion> = RuleSuggestion::query()
         .filter(
             RuleSuggestion::suggestion_run_id.eq(run.id)
@@ -153,7 +147,7 @@ pub async fn accept(Authenticated(user): Authenticated<User>, request: Request) 
     })))
 }
 
-/// PHP's `abort()`: a JSON answer says nothing but the status.
+/// An error whose JSON answer says nothing but the status.
 fn aborted(status: u16) -> laravel::Error {
     laravel::abort_with(status, "")
 }
@@ -201,13 +195,12 @@ fn max_confidence<'a>(rows: impl Iterator<Item = &'a RuleSuggestion>) -> f64 {
         .fold(f64::NEG_INFINITY, f64::max)
 }
 
-/// The body as the `web` group's `TrimStrings` and `ConvertEmptyStringsToNull` leave it.
+/// The body with its strings trimmed and the blank ones read as null.
 fn read_trimmed_body(request: &Request) -> laravel::Result<Map<String, Value>> {
     Ok(trimmed_object(request.parse()?))
 }
 
-/// `AcceptRuleSuggestionsRequest`: its rules, in their order, then `withValidator`'s check that each
-/// group has a category to file into.
+/// The rules, in their order, then the check that each group has a category to file into.
 async fn check_accepted(input: &Map<String, Value>, user: &User) -> laravel::Result<()> {
     let mut checks = RawInput::naming_fields_as_written();
     let groups = if list(&mut checks, "suggestions", input.get("suggestions")) {
@@ -264,7 +257,7 @@ async fn check_accepted(input: &Map<String, Value>, user: &User) -> laravel::Res
         }
     }
 
-    // `(array) $this->input('suggestions', [])`: a scalar is a list of one.
+    // A scalar is a list of one.
     let cast = match non_null(input.get("suggestions")) {
         None => Vec::new(),
         Some(Value::Array(_) | Value::Object(_)) => array_entries(input.get("suggestions")),
@@ -299,7 +292,7 @@ fn list(checks: &mut RawInput, field: &str, value: Option<&Value>) -> bool {
 }
 
 /// The `.*.match_field`, `.*.match_operator` and `.*.match_token` rules, each over every condition
-/// before the next, as Laravel goes through them. Each condition comes with the name of its field.
+/// before the next. Each condition comes with the name of its field.
 fn check_conditions(checks: &mut RawInput, conditions: &[(String, &Value)]) {
     for (rule, choices) in [
         ("match_field", &Field::NAMES[..]),
@@ -321,8 +314,7 @@ fn check_conditions(checks: &mut RawInput, conditions: &[(String, &Value)]) {
     }
 }
 
-/// `userOwned('categories')`, Laravel's `exists` rule among the user's categories, deleted ones
-/// included.
+/// Whether the id is one of the user's categories, deleted ones included.
 async fn user_owns_category(user: &User, id: &str) -> laravel::Result<bool> {
     let Some(id) = laravel_uuid(id) else {
         return Ok(false);
@@ -400,8 +392,8 @@ async fn requires_upgrade(user: &User) -> laravel::Result<bool> {
     Ok(!user.banking_connections().exists().await?)
 }
 
-/// `serializeSuggestions()`: the run's pending suggestions as one card per target category, their
-/// values OR-ed, the cards whose rule would file too few transactions left out, the broadest first.
+/// The run's pending suggestions as one card per target category, their values OR-ed, the cards
+/// whose rule would file too few transactions left out, the broadest first.
 async fn suggestion_cards(user: &User, run: &SuggestionRun) -> laravel::Result<Vec<Value>> {
     let minimum = AiSuggestions::min_match_count().await?;
     let suggestions = RuleSuggestion::query()
@@ -464,7 +456,7 @@ fn suggestion_card(key: String, items: &[RuleSuggestion], group_size: u64) -> Va
     })
 }
 
-/// The first three samples of the card's suggestions, told apart as PHP's `unique()` does, loosely.
+/// The first three samples of the card's suggestions, told apart by a loose comparison.
 fn samples(items: &[RuleSuggestion]) -> Vec<Value> {
     let mut samples: Vec<Value> = Vec::new();
     for item in items {

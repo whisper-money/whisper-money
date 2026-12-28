@@ -1,6 +1,6 @@
-//! The `api-v1` middleware group (`bootstrap/app.php`): the per-IP throttle caps anonymous floods
-//! before any token lookup, then the bearer token authenticates the caller, so the usage metric,
-//! the per-user throttle, the plan gate and the per-user idempotency cache all know who it is.
+//! The `api-v1` middleware group: the per-IP throttle caps anonymous floods before any token
+//! lookup, then the bearer token authenticates the caller, so the usage metric, the per-user
+//! throttle, the plan gate and the per-user idempotency cache all know who it is.
 
 use laravel::auth::{Authenticate, RequestGuard};
 use laravel::axum::body::Body;
@@ -49,9 +49,9 @@ impl RequestGuard for ApiTokens {
     }
 }
 
-/// `ThrottleApiRequestsByIp` (the `api-v1-ip` limiter): 120 requests a minute per IP address,
-/// counted before authentication so a flood of bogus tokens is capped too. It only answers a `429`
-/// with `Retry-After`, leaving the `X-RateLimit-*` headers to the per-user budget.
+/// 120 requests a minute per IP address, counted before authentication so a flood of bogus tokens
+/// is capped too. It only answers a `429` with `Retry-After`, leaving the `X-RateLimit-*` headers
+/// to the per-user budget.
 #[middleware]
 pub async fn throttle_api_requests_by_ip(request: Request, next: Next) -> laravel::Result<Response> {
     let key = format!("api-v1-ip:{}", request.ip());
@@ -63,10 +63,10 @@ pub async fn throttle_api_requests_by_ip(request: Request, next: Next) -> larave
     Ok(next.run(request).await)
 }
 
-/// `AuthenticateApiRequest`: a bearer token, either a Sanctum personal access token carrying
-/// `api:read`, plus `api:write` for any method but `GET`, `HEAD` and `OPTIONS`, or an OAuth access
-/// token carrying `api:use`, which reads and writes. A session never authenticates here, nor does
-/// the `laravel_token` cookie, nor an MCP or wildcard token.
+/// A bearer token, either a personal access token carrying `api:read`, plus `api:write` for any
+/// method but `GET`, `HEAD` and `OPTIONS`, or an OAuth access token carrying `api:use`, which reads
+/// and writes. A session never authenticates here, nor does the `laravel_token` cookie, nor an MCP
+/// or wildcard token.
 #[middleware]
 pub async fn authenticate_api_request(mut request: Request, next: Next) -> laravel::Result<Response> {
     let Some(caller) = caller(&request).await? else {
@@ -151,9 +151,9 @@ fn authorize_personal_access_token(method: &Method, token: &PersonalAccessToken)
     Ok(())
 }
 
-/// `RecordApiRequest`: one `api_requests` row per authenticated request, whatever its outcome, so
-/// the gate's `403`s and the throttle's `429`s show up too. A failed insert is reported, never
-/// breaking a working request.
+/// One `api_requests` row per authenticated request, whatever its outcome, so the gate's `403`s and
+/// the throttle's `429`s show up too. A failed insert is reported, never breaking a working
+/// request.
 #[middleware]
 pub async fn record_api_request(request: Request, next: Next) -> laravel::Result<Response> {
     let caller = request.extension::<ApiCaller>().cloned();
@@ -185,7 +185,7 @@ pub async fn record_api_request(request: Request, next: Next) -> laravel::Result
 }
 
 /// `throttle:api-v1`: 60 requests a minute per user, answered with `X-RateLimit-Limit` and
-/// `X-RateLimit-Remaining`, plus `Retry-After` and `X-RateLimit-Reset` once exhausted, counted in PHP's
+/// `X-RateLimit-Remaining`, plus `Retry-After` and `X-RateLimit-Reset` once exhausted, counted in a
 /// fixed window.
 #[middleware]
 pub async fn throttle_api_v1(request: Request, next: Next) -> laravel::Result<Response> {
@@ -199,9 +199,8 @@ pub async fn throttle_api_v1(request: Request, next: Next) -> laravel::Result<Re
 }
 
 /// The `throttle:60,1` of the OpenAPI spec and the `throttle` of `/oauth/token`, which share their
-/// count: 60 requests a minute per IP address, keyed as Laravel keys
-/// an unnamed limit for a guest (`sha1("{domain}|{ip}")`, the route having no domain), counted in
-/// PHP's fixed window as [`throttle_api_v1`] is.
+/// count: 60 requests a minute per IP address, keyed `sha1("{domain}|{ip}")` with an empty domain,
+/// counted in a fixed window as [`throttle_api_v1`] is.
 #[middleware]
 pub async fn throttle_by_ip(request: Request, next: Next) -> laravel::Result<Response> {
     const LIMIT: u64 = 60;
@@ -210,8 +209,8 @@ pub async fn throttle_by_ip(request: Request, next: Next) -> laravel::Result<Res
     throttled(&key, LIMIT, request, next).await
 }
 
-/// A `throttle` of `limit` requests a minute on `key`, in PHP's fixed window: `X-RateLimit-Limit`
-/// and `X-RateLimit-Remaining` on the answer, plus `Retry-After` and `X-RateLimit-Reset` once
+/// A `throttle` of `limit` requests a minute on `key`, in a fixed window: `X-RateLimit-Limit` and
+/// `X-RateLimit-Remaining` on the answer, plus `Retry-After` and `X-RateLimit-Reset` once
 /// exhausted.
 pub(super) async fn throttled(key: &str, limit: u64, request: Request, next: Next) -> laravel::Result<Response> {
     match rate_limiter::attempt(key, limit, MINUTE).await {
@@ -228,13 +227,12 @@ pub(super) async fn throttled(key: &str, limit: u64, request: Request, next: Nex
     }
 }
 
-/// `ThrottleRequestsException`.
 fn too_many_attempts() -> laravel::Error {
     ApiV1Error::new(StatusCode::TOO_MANY_REQUESTS, "too_many_requests", TOO_MANY_ATTEMPTS).into_error()
 }
 
-/// `EnsureApiAccess`: the plan gate. A lapsed plan gets a `403` with the subscribe link, without
-/// revoking any token; the shared demo and press accounts are refused outright.
+/// The plan gate. A lapsed plan gets a `403` with the subscribe link, without revoking any token;
+/// the shared demo and press accounts are refused outright.
 #[middleware]
 pub async fn ensure_api_access(request: Request, next: Next) -> laravel::Result<Response> {
     let Some(user) = current_user(&request).await? else {
@@ -273,13 +271,9 @@ struct StoredResponse {
     body: String,
 }
 
-/// `HandleIdempotencyKey`: an optional `Idempotency-Key` on a `POST`. The first successful
-/// response for a (user, key) pair is kept for 24 hours and replayed verbatim with
-/// `Idempotent-Replayed: true`; reusing the key for another request is a `422`, and a retry racing
-/// the original still in flight a `409`.
-///
-/// Partial: PHP keeps the response `serialize()`d, so a key first used against one backend isn't
-/// replayed by the other (the lock is shared).
+/// An optional `Idempotency-Key` on a `POST`. The first successful response for a (user, key) pair
+/// is kept for 24 hours and replayed verbatim with `Idempotent-Replayed: true`; reusing the key for
+/// another request is a `422`, and a retry racing the original still in flight a `409`.
 #[middleware]
 pub async fn handle_idempotency_key(mut request: Request, next: Next) -> laravel::Result<Response> {
     let Some(key) = request.header("idempotency-key").map(str::to_owned) else {
@@ -331,9 +325,8 @@ async fn replay_or_store(
     request: Request,
     next: Next,
 ) -> laravel::Result<Response> {
-    // A value the other backend stored doesn't decode here and counts as none (`cache_store`). A
-    // cache that can't be read at all already failed the lock above, so this never runs a write
-    // twice because the cache is down.
+    // A value that doesn't decode counts as none. A cache that can't be read at all already failed
+    // the lock above, so this never runs a write twice because the cache is down.
     if let Some(stored) = cache::get::<StoredResponse>(cache_key).await.ok().flatten() {
         if stored.fingerprint != fingerprint {
             return Err(InvalidInput::new()
@@ -393,7 +386,7 @@ fn replay(stored: StoredResponse) -> Response {
     response
 }
 
-/// The resources whose routes take an id, which `routes/api-v1.php` constrains with `whereUuid`.
+/// The resources whose routes take an id, which must be a UUID.
 const UUID_ROUTES: &[&str] = &[
     "accounts",
     "transactions",
@@ -404,8 +397,9 @@ const UUID_ROUTES: &[&str] = &[
     "savings-goals",
 ];
 
-/// An id that isn't a UUID matches none of PHP's routes, so it is a `404` before any of the
-/// group's middleware runs: no throttling, no token check, no usage row. First in the group.
+/// An id that isn't a UUID must match no route, but the router takes any text for it. So this makes
+/// it a `404` before the rest of the group's middleware runs: no throttling, no token check, no
+/// usage row. First in the group.
 #[middleware]
 pub async fn reject_malformed_api_ids(request: Request, next: Next) -> laravel::Result<Response> {
     let path = request.path().trim_matches('/').to_owned();
@@ -416,7 +410,7 @@ pub async fn reject_malformed_api_ids(request: Request, next: Next) -> laravel::
     Ok(next.run(request).await)
 }
 
-/// `api/v1/<resource>/<id>[/...]` with an id `whereUuid` refuses.
+/// `api/v1/<resource>/<id>[/...]` with an id that isn't a UUID.
 fn names_a_malformed_id(path: &str) -> bool {
     let mut segments = path.split('/');
     let (Some("api"), Some("v1"), Some(resource), Some(id)) =
@@ -437,13 +431,12 @@ fn route_not_found(path: &str) -> laravel::Error {
     .into_error()
 }
 
-/// PHP's default `post_max_size`.
+/// The largest JSON body read, in bytes.
 pub(super) const MAX_JSON_BODY: usize = 8 * 1024 * 1024;
 
-/// A JSON body as PHP's `(array) json_decode($content, true)` reads it, which is what
-/// `$request->all()` sees: an object as sent, a list keyed by position, a scalar as field `0`, and
-/// nothing at all for `null` or a body that isn't JSON. Before the idempotency key, which reads
-/// the body and would refuse one that isn't JSON.
+/// A JSON body as the fields the handlers read: an object as sent, a list keyed by position, a
+/// scalar as field `0`, and nothing at all for `null` or a body that isn't JSON. Before the
+/// idempotency key, which reads the body and would refuse one that isn't JSON.
 #[middleware]
 pub async fn read_json_bodies_as_fields(request: Request, next: Next) -> laravel::Result<Response> {
     let is_json = request
@@ -474,8 +467,8 @@ pub async fn read_json_bodies_as_fields(request: Request, next: Next) -> laravel
         .await)
 }
 
-/// The fields of a JSON body that isn't an object, as PHP casts it to an array; `None` for an
-/// object (or no body), which reads the same on both sides.
+/// The fields of a JSON body that isn't an object; `None` for an object (or no body), which needs
+/// no change.
 fn fields_of_non_object(bytes: &[u8]) -> Option<indexmap::IndexMap<String, serde_json::Value>> {
     if bytes.is_empty() || serde_json::from_slice::<indexmap::IndexMap<String, serde_json::Value>>(bytes).is_ok() {
         return None;
@@ -492,12 +485,12 @@ fn fields_of_non_object(bytes: &[u8]) -> Option<indexmap::IndexMap<String, serde
     })
 }
 
-/// What the public API answers outside its routes as PHP answers it. A `405` lists the allowed
-/// methods in its message and `Allow` header, spaced as Symfony writes them (`GET, HEAD`); the
-/// router adds `Allow` (`GET,HEAD`) only after the error renderer ran. A CORS preflight is a `204`,
-/// and `Access-Control-Expose-Headers` lists the names cased as `config/cors.php` writes them,
-/// where the framework's CORS middleware answers `200` and lowercases them (`fruitcake/php-cors`).
-/// An empty answer (`OPTIONS`) is `text/html`, as a bare Laravel response is. Global and first, so it sees the router's and the CORS middleware's response.
+/// What the public API answers outside its routes. A `405` lists the allowed methods in its message
+/// and `Allow` header, spaced (`GET, HEAD`); the router adds `Allow` (`GET,HEAD`) only after the
+/// error renderer ran. A CORS preflight is a `204`, and `Access-Control-Expose-Headers` lists the
+/// names in their usual case, where the framework's CORS middleware answers `200` and lowercases
+/// them. An empty answer (`OPTIONS`) is `text/html`. Global and first, so it sees the router's and
+/// the CORS middleware's response.
 #[middleware]
 pub async fn normalize_api_responses(request: Request, next: Next) -> Response {
     if !crate::http::api_v1::handles(&request) {
@@ -510,8 +503,8 @@ pub async fn normalize_api_responses(request: Request, next: Next) -> Response {
     let path = request.path().trim_matches('/').to_owned();
     let mut response = next.run(request).await;
 
-    // The router answers another method, or a bare `OPTIONS`, on a path whose id PHP's
-    // `whereUuid` refuses, where PHP matched no route at all.
+    // The router answers another method, or a bare `OPTIONS`, on a path whose id isn't a UUID,
+    // which must match no route at all.
     let answered_by_router = response.status() == StatusCode::METHOD_NOT_ALLOWED
         || (method == "OPTIONS" && !is_preflight && response.status() == StatusCode::OK);
     if answered_by_router && names_a_malformed_id(&path) {
