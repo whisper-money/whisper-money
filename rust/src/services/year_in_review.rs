@@ -1,5 +1,5 @@
 //! What a subscriber has built in the app over a year of their plan, in the reader's own language and
-//! without a single amount: `App\Services\Subscriptions\YearInReview`.
+//! without a single amount.
 
 use laravel::time::Timestamp;
 

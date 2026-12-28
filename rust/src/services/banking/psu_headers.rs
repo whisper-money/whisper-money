@@ -1,5 +1,5 @@
-//! `App\Services\Banking\PsuHeaders` and `PsuHeaderRequirements`: the end user's own request headers,
-//! which tell a bank that a fetch is made while they are online, and the ones each bank asks for.
+//! The end user's own request headers, which tell a bank that a fetch is made while they are
+//! online, and the ones each bank asks for.
 
 use std::collections::{BTreeMap, HashMap};
 

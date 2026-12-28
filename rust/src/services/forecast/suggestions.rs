@@ -1,6 +1,4 @@
-//! The yearly lines the history suggests (`ForecastSuggestions`, `AnnualSuggester`,
-//! `CandidateBuilder`, `DescriptionFingerprint`, `Data/ForecastCandidate`) and how many are new
-//! (`ForecastSuggestionCount`).
+//! The yearly lines the history suggests and how many are new.
 
 use std::collections::{HashMap, HashSet};
 
@@ -81,7 +79,7 @@ impl ForecastCandidate {
     }
 }
 
-/// The yearly suggestions the user has neither dismissed nor planned (`ForecastSuggestions::for()`).
+/// The yearly suggestions the user has neither dismissed nor planned.
 ///
 /// # Errors
 ///
@@ -116,22 +114,21 @@ pub async fn for_user(user_id: Uuid, space_id: Uuid, today: Date) -> laravel::Re
         .collect())
 }
 
-/// How many new yearly suggestions there are, cached for a week and a day
-/// (`ForecastSuggestionCount::for()`).
+/// How many new yearly suggestions there are, cached for a week and a day.
 ///
 /// # Errors
 ///
 /// Fails when the suggestions can't be read or the count can't be cached.
 pub async fn count(user: &User, space_id: Uuid) -> laravel::Result<usize> {
     let key = count_key(user.id, space_id);
-    // A count PHP cached is `serialize()`d, which reads here as a miss.
+    // A cached count that can't be read is a miss.
     if let Some(count) = cache::get::<usize>(&key).await.ok().flatten() {
         return Ok(count);
     }
     refresh(user, space_id).await
 }
 
-/// Works the count out again and caches it (`ForecastSuggestionCount::refresh()`).
+/// Works the count out again and caches it.
 ///
 /// # Errors
 ///
@@ -143,7 +140,7 @@ pub async fn refresh(user: &User, space_id: Uuid) -> laravel::Result<usize> {
     Ok(count)
 }
 
-/// Forgets the cached count, so the next read counts again (`ForecastSuggestionCount::forget()`).
+/// Forgets the cached count, so the next read counts again.
 ///
 /// # Errors
 ///
@@ -199,8 +196,7 @@ async fn not_recurring_keys(user_id: Uuid, space_id: Uuid) -> laravel::Result<Ha
         .collect())
 }
 
-/// The words that name a charge's counterparty: its creditor's, else its description's
-/// (`DescriptionFingerprint::of()`).
+/// The words that name a charge's counterparty: its creditor's, else its description's.
 #[must_use]
 pub fn fingerprint(description: Option<&str>, creditor_name: Option<&str>) -> String {
     let from_creditor = normalized(creditor_name.unwrap_or_default());
@@ -216,8 +212,8 @@ fn normalized(value: &str) -> String {
 }
 
 /// The history by account, direction and fingerprint, in the order given; zero amounts move nothing
-/// and are left out (`DescriptionFingerprint::groups()`).
-/// Public because the recurring detector tests call it with the history they built.
+/// and are left out. Public because the recurring detector tests call it with the history they
+/// built.
 pub fn groups(transactions: &[Transaction]) -> Vec<(String, Vec<&Transaction>)> {
     let mut groups: Vec<(String, Vec<&Transaction>)> = Vec::new();
     let mut index: HashMap<(Uuid, bool, String), usize> = HashMap::new();
@@ -235,7 +231,7 @@ pub fn groups(transactions: &[Transaction]) -> Vec<(String, Vec<&Transaction>)> 
 }
 
 /// A line for every fingerprint charged exactly twice about a year apart, by about the same amount,
-/// that hasn't stopped (`AnnualSuggester::suggest()`).
+/// that hasn't stopped.
 pub(crate) fn annual(
     groups: &[(String, Vec<&Transaction>)],
     legs: &HashMap<Uuid, TransferLeg>,
@@ -258,10 +254,7 @@ pub(crate) fn annual(
         .collect()
 }
 
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "minor-unit amounts compared in floats, as PHP does"
-)]
+#[allow(clippy::cast_precision_loss, reason = "minor-unit amounts, far below 2^52")]
 fn is_year_apart(earlier: &Transaction, later: &Transaction, today: Date) -> bool {
     let gap = days_between(earlier.transaction_date, later.transaction_date);
     let larger = earlier.amount.abs().max(later.amount.abs());
@@ -273,7 +266,7 @@ fn is_year_apart(earlier: &Transaction, later: &Transaction, today: Date) -> boo
         && !has_stopped(later.transaction_date, 12, today)
 }
 
-/// Whether the charge after `last_charge` is more than a week overdue (`CandidateBuilder::hasStopped()`).
+/// Whether the charge after `last_charge` is more than a week overdue.
 #[must_use]
 pub fn has_stopped(last_charge: Date, step_months: i32, today: Date) -> bool {
     add_months(last_charge, step_months).saturating_add(OVERDUE_DAYS.days()) < today
@@ -290,7 +283,7 @@ pub(crate) fn days_between(from: Date, to: Date) -> i64 {
     i64::from((to - from).get_days().abs())
 }
 
-/// The candidate the charges (oldest first) make (`CandidateBuilder::build()`).
+/// The candidate the charges (oldest first) make.
 pub(crate) fn build(
     charges: &[&Transaction],
     frequency: ForecastFrequency,
@@ -344,7 +337,7 @@ pub(crate) fn build(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    reason = "minor-unit amounts averaged in floats, as PHP does"
+    reason = "minor-unit amounts averaged, far below 2^52"
 )]
 fn mean_amount(charges: &[&Transaction]) -> i64 {
     let sum: i64 = charges.iter().map(|charge| charge.amount).sum();
@@ -355,7 +348,7 @@ fn mean_amount(charges: &[&Transaction]) -> i64 {
 #[allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    reason = "a share of a minor-unit amount, as PHP rounds it"
+    reason = "a share of a minor-unit amount, far below 2^52"
 )]
 fn tolerance(charges: &[&Transaction], amount: i64) -> i64 {
     let observed = charges
@@ -410,7 +403,7 @@ fn on_day(month_index: i32, day: i8) -> Date {
     Date::new(year, month, day.min(first.days_in_month())).expect("a day of the month")
 }
 
-/// The creditor's name, else the description, trimmed of what PHP's `trim()` trims.
+/// The creditor's name, else the description, trimmed of ASCII white space and NUL.
 fn name(charge: &Transaction) -> String {
     let trimmed = |text: &str| text.trim_matches([' ', '\t', '\n', '\r', '\0', '\x0B']).to_owned();
     let creditor = trimmed(charge.creditor_name.as_deref().unwrap_or_default());

@@ -1,4 +1,4 @@
-//! The public product documentation: `App\Support\Documentation` and `config/documentation.php`.
+//! The public product documentation.
 //!
 //! The pages, their order and their nesting all come from the file layout under
 //! `resources/docs/documentation` ([`Tree`]), each page is turned into the HTML the page renders and
@@ -18,41 +18,34 @@ pub use tree::{Node, Page, Section, Tree, metadata};
 
 use crate::parity;
 
-/// `documentation.default`: the page `/documentation` shows.
-// @parity config:documentation.default
+/// The page `/documentation` shows.
 pub const DEFAULT_PAGE: &str = "getting-started";
 
-/// `documentation.fallback_locale`: the language every page is written in, and the one a page
-/// falls back to in a language it lacks.
-// @parity config:documentation.fallback_locale
+/// The language every page is written in, and the one a page falls back to in a language it lacks.
 pub const FALLBACK_LOCALE: &str = "en";
 
-/// `documentation.locales`: the languages the documentation is offered in, with their names.
-// @parity config:documentation.locales
+/// The languages the documentation is offered in, with their names.
 pub const LOCALES: [(&str, &str); 2] = [("en", "English"), ("es", "Español")];
 
-/// `documentation.toc.placeholder`: where a page asks for its contents, which the page draws
-/// itself rather than the Markdown.
-// @parity config:documentation.toc.placeholder
+/// Where a page asks for its contents, which the page draws itself rather than the Markdown.
 pub const TOC_PLACEHOLDER: &str = "{{TOC}}";
 
-/// What a request reads from `config/documentation.php` that a PHP test may change.
+/// The settings a request reads that a test may change.
 #[derive(Clone, Debug)]
 pub struct Config {
-    /// `documentation.root`: where the pages live.
+    /// Where the pages live.
     pub root: PathBuf,
-    /// `documentation.toc.levels`: the heading levels that make up a page's contents, sorted.
+    /// The heading levels that make up a page's contents, sorted.
     pub levels: Vec<usize>,
 }
 
 impl Config {
-    /// The configuration, with a PHP test's overrides when the test hooks are on.
+    /// The configuration, with a test's overrides when the test hooks are on.
     ///
     /// # Errors
     ///
     /// Fails when an override doesn't deserialize.
     pub async fn load() -> laravel::Result<Self> {
-        // @parity config:documentation.root
         let root: String = parity::config("documentation.root", || {
             laravel::config()
                 .app
@@ -62,7 +55,6 @@ impl Config {
                 .into_owned()
         })
         .await?;
-        // @parity config:documentation.toc.levels
         let levels: serde_json::Value =
             parity::config("documentation.toc.levels", || serde_json::json!([2, 3])).await?;
 
@@ -73,8 +65,8 @@ impl Config {
     }
 }
 
-/// `DocumentationController::tocLevels()`: the configured levels as whole numbers from 1 to 6,
-/// once each and in order, or 2 and 3 when the setting is not a list.
+/// The configured levels as whole numbers from 1 to 6, once each and in order, or 2 and 3 when the
+/// setting is not a list.
 fn toc_levels(levels: &serde_json::Value) -> Vec<usize> {
     let values: Vec<&serde_json::Value> = match levels {
         serde_json::Value::Array(levels) => levels.iter().collect(),
@@ -97,8 +89,7 @@ fn toc_levels(levels: &serde_json::Value) -> Vec<usize> {
     levels
 }
 
-/// `DocumentationController::locale()`: the request's language when the documentation is offered
-/// in it, else the fallback.
+/// The request's language when the documentation is offered in it, else the fallback.
 #[must_use]
 pub fn locale(language: &str) -> &'static str {
     LOCALES
@@ -107,10 +98,10 @@ pub fn locale(language: &str) -> &'static str {
         .map_or(FALLBACK_LOCALE, |(locale, _)| locale)
 }
 
-/// The slugs the routes accept: `->where('slug', '[A-Za-z0-9_/-]+')`.
+/// The slugs the routes accept.
 static SLUG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_/-]+$").expect("valid"));
 
-/// The page a path under `/documentation/` names, and whether it asks for its Markdown, as PHP's
+/// The page a path under `/documentation/` names, and whether it asks for its Markdown, as the
 /// `documentation/{slug}.md` and `documentation/{slug}` routes match it, a trailing slash trimmed;
 /// `None` when neither does.
 #[must_use]
@@ -123,7 +114,7 @@ pub fn route_slug(path: &str) -> Option<(&str, bool)> {
     SLUG.is_match(path).then_some((path, false))
 }
 
-/// `route('documentation.show' | 'documentation.markdown', ['slug' => $slug, 'lang' => $locale], false)`.
+/// The path of a page, or of its Markdown.
 #[must_use]
 pub fn page_path(slug: &str, locale: &str, markdown: bool) -> String {
     let suffix = if markdown { ".md" } else { "" };
@@ -136,7 +127,7 @@ pub fn page_url(slug: &str, locale: &str, markdown: bool, root: &str) -> String 
     format!("{}{}", root.trim_end_matches('/'), page_path(slug, locale, markdown))
 }
 
-/// `route('documentation.index.markdown', ['lang' => $locale])`.
+/// The URL of the Markdown index, on `root`.
 #[must_use]
 pub fn index_url(locale: &str, root: &str) -> String {
     format!("{}/documentation.md?lang={locale}", root.trim_end_matches('/'))

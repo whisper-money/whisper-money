@@ -1,5 +1,4 @@
-//! `App\Services\Banking\Concerns\TranslatesTransportFailures`: the transport handling of the
-//! API-key banking clients.
+//! The transport handling of the API-key banking clients.
 //!
 //! An unattended sync can do nothing about a provider being down or slow, so a timeout or a 5xx is
 //! [`BankingError::Transient`]: the job logs it as a warning and leaves the connection's budget of
@@ -13,18 +12,16 @@ use serde_json::Value;
 use super::{BankingError, TransientFailure};
 use crate::enums::BankingProvider;
 
-/// `transportClient()`: a request builder that can't outlive 15 seconds. PHP also connects within
-/// 5; the client's connect timeout is app-wide (10).
+/// A request builder that can't outlive 15 seconds. The connect timeout is app-wide, 10 seconds.
 pub fn client(base_url: &str) -> PendingRequest {
     client::base_url(base_url).timeout(15.seconds())
 }
 
-/// `translateTransportFailures()` around a request whose failed response `throw()`s: the response
-/// when it succeeded, the failure translated otherwise. `log` is the client's `throw` callback,
-/// which sees every failed response; `None` for a client built without one.
+/// Sends a request: the response when it succeeded, the failure translated otherwise. `log` sees
+/// every failed response; `None` for a client built without one.
 ///
-/// Retry a 429 around this call, on the error it returns, as `BitpandaClient::get()` does. Inside
-/// it, a later attempt's failure would escape untranslated.
+/// Retry a 429 around this call, on the error it returns, as Bitpanda's client does. Inside it, a
+/// later attempt's failure would escape untranslated.
 ///
 /// # Errors
 ///
@@ -46,7 +43,7 @@ pub async fn send(
     }
 }
 
-/// A failed response as `$response->throw()` raises it, translated.
+/// A failed response, translated.
 pub fn failed(provider: BankingProvider, response: Response) -> BankingError {
     if response.status().as_u16() >= 500 {
         return transient(
@@ -69,8 +66,8 @@ pub fn translated(provider: BankingProvider, error: client::Error) -> BankingErr
     }
 }
 
-/// The `throw` callback the clients log a failed response with: a warning for an outage, an error
-/// for anything else, under `"{label} API error"`.
+/// What the clients log a failed response with: a warning for an outage, an error for anything
+/// else, under `"{label} API error"`.
 pub fn log_failure(label: &str, response: &Response) {
     let status = response.status().as_u16();
     let body = response.json::<Value>().ok();
@@ -81,7 +78,7 @@ pub fn log_failure(label: &str, response: &Response) {
     }
 }
 
-/// `TransientBankingProviderException` as the trait raises it: no provider code, no operation.
+/// A transient failure with no provider code and no operation.
 fn transient(provider: BankingProvider, message: String, response: Option<&Response>) -> BankingError {
     BankingError::Transient(TransientFailure {
         message,

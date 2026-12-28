@@ -1,10 +1,9 @@
-//! A month's shareable cards as PNGs (`CardRenderer` and `CardPresenter` over the
-//! `cards.monthly-summary` view).
+//! A month's shareable cards as PNGs.
 //!
 //! Every card carries percentages, counts and month names, never an amount, so the pictures sit on
-//! the public disk where the email and the shared page can link to them. The HTML is the view's
-//! output byte for byte, photographed by the same script and browser as PHP's, and the cache key is
-//! PHP's, so both backends share the files.
+//! the public disk where the email and the shared page can link to them. [`cards::shoot`]
+//! photographs the HTML. The files keep the names PHP gave them, so the cards it drew are still
+//! served.
 
 use laravel::storage;
 use laravel::time::civil::Date;
@@ -46,7 +45,7 @@ pub struct Card<'a> {
 }
 
 impl Card<'_> {
-    /// The PNG's path on [`DISK`], drawing it first when it isn't there yet (`CardRenderer::path()`).
+    /// The PNG's path on [`DISK`], drawing it first when it isn't there yet.
     ///
     /// # Errors
     ///
@@ -61,7 +60,7 @@ impl Card<'_> {
         Ok(path)
     }
 
-    /// The picture's absolute URL, which the email and the shared page reference (`url()`).
+    /// The picture's absolute URL, which the email and the shared page reference.
     ///
     /// # Errors
     ///
@@ -85,7 +84,7 @@ impl Card<'_> {
     }
 
     /// Everything that changes the picture is in the key: kind, shape, skin, language and the badge,
-    /// whose `-standard` suffix names its wording (`pathFor()`).
+    /// whose `-standard` suffix names its wording.
     fn path_on_disk(&self) -> String {
         let badge = if self.pro { "-standard" } else { "" };
 
@@ -105,12 +104,12 @@ impl Card<'_> {
         Page::new(DISK, path, &self.html()?, width, height)
     }
 
-    /// The card as the `cards.monthly-summary` view renders it. Only the feed and story shapes are
-    /// ever drawn, so the wide layout's scale and side-by-side rules never apply.
+    /// The card's HTML. Only the feed and story shapes are ever drawn, so the wide layout's scale
+    /// and side-by-side rules never apply.
     ///
     /// # Errors
     ///
-    /// Fails, as the view does, on a chart with no months to label.
+    /// Fails on a chart with no months to label.
     pub fn html(&self) -> laravel::Result<String> {
         let lines = Translations::of(self.language);
         let content = self.content(&lines);
@@ -335,8 +334,8 @@ impl Colours {
     }
 }
 
-/// The copy and the chart of one card: `CardPresenter::viewData()`. The label and the chips carry
-/// markup of their own and go into the card as they are.
+/// The copy and the chart of one card. The label and the chips carry markup of their own and go
+/// into the card as they are.
 struct Content {
     kicker: String,
     hero: String,
@@ -346,7 +345,7 @@ struct Content {
 }
 
 impl Card<'_> {
-    /// The copy and the chart: `CardPresenter::viewData()`.
+    /// The copy and the chart.
     fn content(&self, lines: &Translations) -> Content {
         let summary = self.summary;
         let language = self.language;
@@ -491,7 +490,7 @@ struct Slice {
     colour: &'static str,
 }
 
-/// The chart under the figure, one per kind of card (the `cards.partials.viz-*` views).
+/// The chart under the figure, one per kind of card.
 enum Viz {
     Bars(Vec<Point>),
     Pills(Vec<Point>),
@@ -501,7 +500,7 @@ enum Viz {
 }
 
 impl Viz {
-    /// The chart as its partial renders it, starting on the line the include sits on.
+    /// The chart's markup. Its first line isn't indented: the card already did.
     fn html(&self, colours: &Colours) -> laravel::Result<String> {
         let html = match self {
             Self::Bars(series) => {
@@ -586,7 +585,7 @@ impl Viz {
     }
 }
 
-/// A row of blocks as a partial's `@foreach` writes it: each styled `div` on a line of its own.
+/// A row of blocks: each styled `div` on a line of its own.
 fn row(attributes: &str, styles: impl Iterator<Item = String>) -> String {
     let mut html = format!("<div {attributes}>\n    ");
     for style in styles {
@@ -597,8 +596,7 @@ fn row(attributes: &str, styles: impl Iterator<Item = String>) -> String {
     html
 }
 
-/// The first and last month under a bar chart. The view reads `$series[0]`, so a chart with no
-/// months fails to draw, as PHP's does.
+/// The first and last month under a bar chart. A chart with no months fails to draw.
 fn axis(series: &[Point]) -> laravel::Result<String> {
     let (Some(first), Some(last)) = (series.first(), series.last()) else {
         return Err(laravel::Error::msg("Undefined array key 0"));
@@ -635,7 +633,7 @@ fn rate_chips(payload: &Value, language: &str, lines: &Translations) -> Vec<Stri
     chips
 }
 
-/// A year of savings rates as bar heights, the last few months a step darker (`rateSeries()`).
+/// A year of savings rates as bar heights, the last few months a step darker.
 fn rate_series(payload: &Value, language: &str) -> Vec<Point> {
     let history = figure(payload, "savings_rate_history")
         .as_array()
@@ -703,7 +701,7 @@ fn spending_slices(payload: &Value, theme: CardTheme, language: &str, lines: &Tr
     slices
 }
 
-/// The net worth trend normalised into the viewbox: only the shape survives (`linePath()`).
+/// The net worth trend normalised into the viewbox: only the shape survives.
 #[allow(clippy::cast_precision_loss, reason = "net worth in minor units fits an f64's range")]
 fn line_path(history: &[Value]) -> String {
     let values: Vec<i64> = history.iter().map(|point| as_int(&point["value"])).collect();
@@ -732,7 +730,7 @@ fn line_path(history: &[Value]) -> String {
         .join(" ")
 }
 
-/// A `Y-m` period as `MMM YY`, or nothing when there isn't one (`shortMonth()`).
+/// A `Y-m` period as `MMM YY`, or nothing when there isn't one.
 fn short_month(period: &Value, language: &str) -> String {
     period
         .as_str()
@@ -746,7 +744,7 @@ fn directory(summary_id: &str) -> String {
 }
 
 /// Draws everything this month can show, in one browser, before anybody asks for it. Best-effort:
-/// a card that doesn't come out here is drawn the first time it is downloaded (`warm()`).
+/// a card that doesn't come out here is drawn the first time it is downloaded.
 pub async fn warm(summary: &MonthlySummary, kinds: &[MonthlySummaryCard], language: &str, pro: bool) {
     if let Err(error) = try_warm(summary, kinds, language, pro).await {
         tracing::error!(error = %error, summary = %summary.id, "monthly summary cards were not drawn");
@@ -784,7 +782,7 @@ async fn try_warm(
     cards::shoot(pages).await
 }
 
-/// Throws away every card drawn for `summary`, once its figures have changed (`forget()`).
+/// Throws away every card drawn for `summary`, once its figures have changed.
 ///
 /// # Errors
 ///
@@ -798,7 +796,7 @@ pub async fn forget(summary: &MonthlySummary) -> laravel::Result<()> {
 }
 
 /// Throws away the cards of this reader's earlier months in the same space; an old report draws
-/// them again on the spot (`forgetBefore()`).
+/// them again on the spot.
 ///
 /// # Errors
 ///
@@ -821,9 +819,9 @@ pub async fn forget_before(summary: &MonthlySummary) -> laravel::Result<()> {
     Ok(())
 }
 
-/// Every card the month can show, drawn ahead of the screen, and the earlier months' thrown away
-/// (`Summaries::prepareCards()`). The send queues it once the email is out (`WarmMonthlySummaryCardsJob`),
-/// so until then a card is drawn the first time the screen asks for it.
+/// Every card the month can show, drawn ahead of the screen, and the earlier months' thrown away.
+/// The send queues it once the email is out (`WarmMonthlySummaryCardsJob`), so until then a card is
+/// drawn the first time the screen asks for it.
 ///
 /// # Errors
 ///
@@ -836,8 +834,8 @@ pub async fn prepare(summary: &MonthlySummary, language: &str, pro: bool) -> lar
     forget_before(summary).await
 }
 
-/// The card that rides inside the email, drawn now (`Summaries::primaryCardUrl()`). Failing to draw
-/// it must not cost the reader their report, so a failure is logged and the email drops the image.
+/// The card that rides inside the email, drawn now. Failing to draw it must not cost the reader
+/// their report, so a failure is logged and the email drops the image.
 pub async fn primary_card_url(summary: &MonthlySummary, language: &str, pro: bool) -> Option<String> {
     let card = Card {
         summary,

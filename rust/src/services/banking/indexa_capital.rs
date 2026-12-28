@@ -1,6 +1,5 @@
-//! Indexa Capital: `App\Services\Banking\IndexaCapitalClient`, the daily portfolio values of one
-//! account (`IndexaCapitalBalanceSyncService`), and the run over a connection's accounts
-//! (`Sync\IndexaCapitalSyncer`). Indexa holds investments only: a sync records balances, never
+//! Indexa Capital: its client, the daily portfolio values of one account, and the run over a
+//! connection's accounts. Indexa holds investments only: a sync records balances, never
 //! transactions.
 
 use laravel::http::client::{PendingRequest, Response};
@@ -30,7 +29,7 @@ impl IndexaCapitalClient {
         }
     }
 
-    /// The token's user, with the list of its accounts: `getUser()`.
+    /// The token's user, with the list of its accounts.
     ///
     /// # Errors
     ///
@@ -39,8 +38,8 @@ impl IndexaCapitalClient {
         self.get("/users/me").await
     }
 
-    /// An account's performance, its daily portfolio values included: `getPerformance()`. Indexa
-    /// answers 404 for an account with no data yet, which is no performance rather than an error.
+    /// An account's performance, its daily portfolio values included. Indexa answers 404 for an
+    /// account with no data yet, which is no performance rather than an error.
     ///
     /// # Errors
     ///
@@ -73,7 +72,8 @@ impl IndexaCapitalClient {
     ///
     /// # Errors
     ///
-    /// The failure translated by [`transport::send`]; PHP's return type error for a scalar body.
+    /// The failure translated by [`transport::send`]; [`BankingError::Malformed`] for a scalar
+    /// body.
     async fn get(&self, path: &str) -> Result<Value, BankingError> {
         let response = transport::send(PROVIDER, self.client().get(path), Some(log_failure)).await?;
 
@@ -127,14 +127,14 @@ pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> larave
 ///
 /// # Errors
 ///
-/// The provider failing, or a payload PHP's types refuse.
+/// The provider failing, or a payload of an unexpected shape.
 pub async fn sync_balances(
     account: &Account,
     client: &IndexaCapitalClient,
     is_first_sync: bool,
     rates: &mut CurrencyApi,
 ) -> laravel::Result<()> {
-    // PHP's `! $account->external_account_id`: "0" is as good as none.
+    // "0" is as good as none.
     let Some(external_id) = account
         .external_account_id
         .as_deref()
@@ -189,8 +189,7 @@ pub async fn sync_balances(
     Ok(())
 }
 
-/// `BalanceSyncResumePoint::lastSyncedDate()`: the last balance date already recorded, or none on
-/// a first sync or with no balances yet.
+/// The last balance date already recorded, or none on a first sync or with no balances yet.
 pub(super) async fn last_synced_date(account: &Account, is_first_sync: bool) -> laravel::Result<Option<String>> {
     if is_first_sync {
         return Ok(None);
@@ -236,17 +235,17 @@ async fn invested_amount(
     Ok(Some(money::to_minor(amount, user_currency)))
 }
 
-/// `updateOrCreate` of the day's balance, the invested amount only when there is one.
+/// Creates or updates the day's balance, with the invested amount only when there is one.
 async fn write_balance(account: &Account, date: &str, balance: i64, invested: Option<i64>) -> laravel::Result<()> {
     write_balance_on(account, date.parse()?, balance, invested).await
 }
 
-/// `$entry[...] ?? null`: the value, unless it is missing or null.
+/// The value, unless it is missing or null.
 fn present(value: &Value) -> Option<&Value> {
     (!value.is_null()).then_some(value)
 }
 
-/// A present value as the text PHP compares and stores it as a date.
+/// A present value as text, which is how the dates are compared.
 fn present_text(value: &Value) -> Option<String> {
     present(value).and_then(loose_casts::string)
 }

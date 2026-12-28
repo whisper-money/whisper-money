@@ -1,7 +1,7 @@
-//! `App\Services\ConnectedApps`: the OAuth apps a user has connected to one surface (MCP or API),
-//! every client holding a live access token with that surface's scope. Settings → AI Connector
-//! lists `mcp:use` apps and Settings → API lists `api:use` ones, so revoking an app from one screen
-//! never disconnects it from the other.
+//! The OAuth apps a user has connected to one surface (MCP or API), every client holding a live
+//! access token with that surface's scope. Settings → AI Connector lists `mcp:use` apps and
+//! Settings → API lists `api:use` ones, so revoking an app from one screen never disconnects it
+//! from the other.
 
 use std::collections::HashMap;
 
@@ -132,8 +132,7 @@ pub async fn for_user(user: &User, scope: OAuthScope) -> laravel::Result<Vec<Con
     Ok(apps)
 }
 
-/// Whether the user ever connected an app to this surface, one revoked or expired since included
-/// (`hasEverConnected`).
+/// Whether the user ever connected an app to this surface, one revoked or expired since included.
 ///
 /// # Errors
 ///
@@ -232,7 +231,7 @@ fn redirect_uris_of(client: &Client) -> Vec<String> {
     stored_redirect_uris(&client.redirect_uris)
 }
 
-/// `VerifiedOAuthApps::nameFor`: the verified app every one of the redirect URIs belongs to.
+/// The verified app every one of the redirect URIs belongs to.
 #[must_use]
 pub fn verified_name_for(redirect_uris: &[String]) -> Option<&'static str> {
     if redirect_uris.is_empty() {
@@ -260,8 +259,8 @@ fn reaches_only(uri: &str, hosts: &[&str]) -> bool {
             .is_some_and(|host| hosts.contains(&host.to_ascii_lowercase().as_str()))
 }
 
-/// `RedirectTarget::display`: `scheme://host[:port]` for a URI with a host, or the whole URI when
-/// it has none (a custom scheme such as `myapp:callback`).
+/// Where a redirect URI leads, for the user to read: `scheme://host[:port]` for a URI with a host,
+/// or the whole URI when it has none (a custom scheme such as `myapp:callback`).
 #[must_use]
 pub fn redirect_target(uri: &str) -> String {
     let Some(UrlParts {

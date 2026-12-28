@@ -1,5 +1,5 @@
-//! `App\Services\Forecast\ForecastLineWriter`: the lines the review adds, from the yearly
-//! suggestions the user accepts and the payments they type in.
+//! The lines the review adds, from the yearly suggestions the user accepts and the payments they
+//! type in.
 
 use std::collections::{HashMap, HashSet};
 
@@ -25,8 +25,8 @@ const EARLY_DAYS: i64 = 7;
 const MANUAL_WINDOW_DAYS: u16 = 7;
 const MANUAL_TOLERANCE_SHARE: f64 = 0.10;
 
-/// A line from suggestions the user accepted: it starts as far back as its first charge reaches,
-/// so the charges it stands on are paired with its occurrences (`fromCandidates()`).
+/// A line from suggestions the user accepted: it starts as far back as its first charge reaches, so
+/// the charges it stands on are paired with its occurrences.
 ///
 /// # Errors
 ///
@@ -86,7 +86,7 @@ pub async fn from_candidates(
     Ok(item)
 }
 
-/// A line the user typed in, planned from the next day that falls in `month` (`manual()`).
+/// A line the user typed in, planned from the next day that falls in `month`.
 ///
 /// # Errors
 ///
@@ -162,7 +162,7 @@ fn tolerance(candidates: &[ForecastCandidate]) -> i64 {
     }
 }
 
-/// The name, trimmed and cut to the column (`name()`).
+/// The name, trimmed and cut to the column.
 fn name_of(name: &str) -> String {
     name.trim().chars().take(255).collect()
 }

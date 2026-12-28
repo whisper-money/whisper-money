@@ -1,26 +1,22 @@
-//! The Stripe price behind a lookup key, which is all the config knows a price by: a read-only
-//! `GET /v1/prices`, as `Cashier::stripe()->prices->all(['lookup_keys' => [$key], 'limit' => 1])`.
+//! The Stripe price behind a lookup key, which is all the config knows a price by: a read-only call
+//! to `/v1/prices`.
 //!
-//! The answer is cached for an hour under `stripe_price_id:{key}` in PHP's `database` store, which
-//! PHP's checkout and `email:update` read and write too. The value is stored as PHP serializes it,
-//! so either backend reads what the other wrote.
+//! The answer is cached for an hour under `stripe_price_id:{key}` in the `database` store, as a
+//! PHP-serialized value ([`SerializedValues`]).
 
 use std::time::Duration;
 
 use crate::services::stripe::Stripe;
 use crate::support::cache_store::SerializedValues;
 
-/// `now()->addHour()`.
 const CACHED_FOR: Duration = Duration::from_secs(60 * 60);
 
-/// The id of the price `lookup_key` names, or none when Stripe has no such price, as
-/// `Cache::remember("stripe_price_id:{$key}", now()->addHour(), ...)`: Stripe is asked only when
-/// the cache has no id, and a missing price is cached as PHP's `null`, which reads as a miss.
+/// The id of the price `lookup_key` names, or none when Stripe has no such price. Stripe is asked
+/// only when the cache has no id, and a missing price is cached as a `null`, which reads as a miss.
 ///
 /// # Errors
 ///
-/// Fails when the cache can't be read or written, or when Stripe is asked and fails, as the Stripe
-/// SDK throws.
+/// Fails when the cache can't be read or written, or when Stripe is asked and fails.
 pub async fn price_id(lookup_key: &str) -> laravel::Result<Option<String>> {
     let cache = SerializedValues::database()?;
     let key = format!("stripe_price_id:{lookup_key}");
@@ -49,7 +45,6 @@ pub async fn price_id_or_fail(lookup_key: &str) -> laravel::Result<String> {
     })
 }
 
-/// `Cashier::stripe()->prices->all(['lookup_keys' => [$key], 'limit' => 1])->data[0]->id ?? null`.
 async fn fetch_price_id(lookup_key: &str) -> laravel::Result<Option<String>> {
     let prices = Stripe::new()
         .get("/v1/prices", &[("lookup_keys[0]", lookup_key), ("limit", "1")])

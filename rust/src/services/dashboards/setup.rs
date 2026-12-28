@@ -1,6 +1,5 @@
-//! `App\Services\Dashboards\SetupChecklist` and `FirstDashboardState`: what the system dashboard
-//! opens with in the first days after onboarding, the "Finish setting up" card, or the state that
-//! replaces the spending cards while there is no real movement yet.
+//! What the system dashboard opens with in the first days after onboarding: the "Finish setting up"
+//! card, or the state that replaces the spending cards while there is no real movement yet.
 
 use laravel::db::{self, FromRow};
 use laravel::model::{ModelList, Relation, update};
@@ -17,9 +16,8 @@ use crate::services::onboarding_summary;
 /// How long after onboarding the card is offered.
 const WINDOW_DAYS: i64 = 14;
 
-/// The card's steps in order, or `None` when there is no card to draw: the window is over, the
-/// user hid it, every step is done, or the only movements are onboarding estimates
-/// (`SetupChecklist::for`).
+/// The card's steps in order, or `None` when there is no card to draw: the window is over, the user
+/// hid it, every step is done, or the only movements are onboarding estimates.
 ///
 /// # Errors
 ///
@@ -55,7 +53,7 @@ pub async fn setup_checklist(user: &User) -> laravel::Result<Option<Value>> {
 
 /// Whether the card is on screen asking for the same work as the "N uncategorized transactions"
 /// prompt, which then stays quiet: open, on the system dashboard Overview opens, and with movements
-/// left without a category (`SetupChecklist::takesOverUncategorizedPrompt`).
+/// left without a category.
 ///
 /// # Errors
 ///
@@ -69,13 +67,13 @@ pub async fn takes_over_uncategorized_prompt(user: &User) -> laravel::Result<boo
             .await?)
 }
 
-/// Hides the card for good, on every device (`SetupChecklist::dismiss`).
+/// Hides the card for good, on every device.
 ///
 /// # Errors
 ///
 /// Fails when the user can't be saved.
 pub async fn dismiss_setup_checklist(user: &mut User) -> laravel::Result<()> {
-    // Whole seconds, as PHP writes a timestamp column.
+    // Whole seconds, as the timestamp column stores them.
     let now = Timestamp::from_second(laravel::now().timestamp().as_second())?;
 
     update!(user {
@@ -85,7 +83,7 @@ pub async fn dismiss_setup_checklist(user: &mut User) -> laravel::Result<()> {
 }
 
 /// What the system dashboard has instead of real movements: only the onboarding estimates
-/// (`estimates`) or only balances (`balances`). `None` for everybody else (`FirstDashboardState::for`).
+/// (`estimates`) or only balances (`balances`). `None` for everybody else.
 ///
 /// # Errors
 ///

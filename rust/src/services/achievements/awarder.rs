@@ -1,4 +1,4 @@
-//! `App\Services\Achievements\Awarder`: records the medals a sweep found, and says so.
+//! Records the medals a sweep found, and says so.
 //!
 //! A reader's first sweep reads their whole history and can unlock twenty medals at once: those
 //! are recorded silently and one welcome row says how many. Every later medal gets its own row in
@@ -18,8 +18,8 @@ use crate::jobs::drip::SendAchievementsEmailJob;
 use crate::models::{Achievement, User};
 use crate::notifications::{AchievementUnlocked, AchievementsWelcome};
 
-/// Evaluates the user's history and records what is new, announcing it unless `notify` is off
-/// (`sweep()`). Returns the medals recorded.
+/// Evaluates the user's history and records what is new, announcing it unless `notify` is off.
+/// Returns the medals recorded.
 ///
 /// # Errors
 ///
@@ -48,9 +48,8 @@ pub async fn sweep(user: &mut User, notify: bool) -> laravel::Result<Vec<Achieve
     announce(user, recorded).await
 }
 
-/// The visit medals a run has just earned, recorded on the request that moved it
-/// (`awardVisitRuns()`). Skipped for a reader the sweep has never been through, whose first pass
-/// says it all with a single welcome row.
+/// The visit medals a run has just earned, recorded on the request that moved it. Skipped for a
+/// reader the sweep has never been through, whose first pass says it all with a single welcome row.
 ///
 /// # Errors
 ///
@@ -141,7 +140,8 @@ async fn record(user: &mut User, found: Unlocks) -> laravel::Result<Vec<Achievem
     Ok(recorded)
 }
 
-/// The rate as the `decimal(8, 2)` column takes PHP's float: written out as PHP writes it.
+/// The rate as the `decimal(8, 2)` column takes it, read from the float's shortest text so no
+/// binary noise gets in.
 fn percent_of(unlock: &Unlock) -> laravel::Result<Option<Decimal>> {
     unlock
         .percent

@@ -1,4 +1,4 @@
-//! `ImportUndoer`: takes an import's rows back out of the user's data.
+//! Takes an import's rows back out of the user's data.
 
 use std::collections::HashSet;
 
@@ -42,7 +42,7 @@ pub async fn undo(import: &mut Import) -> laravel::Result<()> {
     let categories = delete_created_categories(import).await?;
     let banks = delete_created_banks(import).await?;
 
-    // To the second, as PHP writes it: MySQL would round the fraction instead.
+    // To the second: MySQL would round the fraction instead.
     let now = Timestamp::from_second(laravel::now().timestamp().as_second())?;
     let status = previous_status(import);
     let undone = import

@@ -1,4 +1,4 @@
-//! The apps that sign users in (`oauth_clients`), as Passport's `ClientRepository` reads them.
+//! The apps that sign users in (`oauth_clients`).
 
 use std::sync::LazyLock;
 
@@ -28,7 +28,7 @@ struct Row {
 }
 
 impl Client {
-    /// `findActive()`.
+    /// The client with this ID, unless it was revoked.
     ///
     /// # Errors
     ///
@@ -70,8 +70,8 @@ impl Client {
         }
     }
 
-    /// `RedirectUriValidator`: exactly one of the client's URIs, or, on the loopback address of an
-    /// app running on the user's machine, one of them on any port (RFC 8252).
+    /// Exactly one of the client's URIs, or, on the loopback address of an app running on the
+    /// user's machine, one of them on any port (RFC 8252).
     #[must_use]
     pub fn may_redirect_to(&self, uri: &str) -> bool {
         match without_loopback_port(uri) {

@@ -8,9 +8,8 @@ use crate::support::json_encoding;
 use crate::support::ordered_uuid::ordered_uuid7;
 use crate::support::url_parts::UrlParts;
 
-/// `mcp.redirect_domains`, all `https`. Its `http://localhost` stands for the apps on the user's own
-/// machine, on any port: [`is_loopback`].
-// @parity config:mcp.redirect_domains
+/// The hosts a client may redirect to over `https`. The apps on the user's own machine use `http`,
+/// on any port: [`is_loopback`].
 const REDIRECT_HOSTS: [&str; 4] = [
     "claude.ai",
     "chatgpt.com",
@@ -64,9 +63,9 @@ fn may_be_used(uri: &Value) -> bool {
         .is_some_and(|uri| !leads_off_the_allowlist(uri) && is_allowed_redirect_uri(uri).is_ok())
 }
 
-/// The refusal of `RegisterController::isPermittedRedirectUri()`: a web address must name, with no
-/// credentials, a host of the allowlist on its default port, or this machine. Read from its parts,
-/// as a prefix such as `http://127.0.0.1:` also starts `http://127.0.0.1:x@evil.test`.
+/// Whether the redirect URI is one to refuse: a web address must name, with no credentials, a host
+/// of the allowlist on its default port, or this machine. Read from its parts, as a prefix such as
+/// `http://127.0.0.1:` also starts `http://127.0.0.1:x@evil.test`.
 #[must_use]
 pub fn leads_off_the_allowlist(uri: &str) -> bool {
     let Some(parts) = UrlParts::parse(uri).filter(|parts| parts.user.is_none()) else {
@@ -86,8 +85,8 @@ pub fn leads_off_the_allowlist(uri: &str) -> bool {
     }
 }
 
-/// laravel/mcp's own check, after [`leads_off_the_allowlist`]: a valid web address
-/// that starts as the allowlist writes it. No custom scheme is allowed (`mcp.custom_schemes`).
+/// The second check, after [`leads_off_the_allowlist`]: a valid web address that starts as the
+/// allowlist writes it. No custom scheme is allowed.
 ///
 /// # Errors
 ///

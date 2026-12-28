@@ -1,6 +1,6 @@
-//! `App\Services\OnboardingSummaryService`: what the user has to show for the onboarding. The
-//! target step and the closing screen are both written from it, and neither may invent anything:
-//! the target is built on real spending, and the closing screen lists what exists.
+//! What the user has to show for the onboarding. The target step and the closing screen are both
+//! written from it, and neither may invent anything: the target is built on real spending, and the
+//! closing screen lists what exists.
 
 use laravel::db::{self, FromRow};
 use laravel::str::Uuid;
@@ -11,8 +11,8 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Budget, Transaction, User};
 use crate::services::onboarding_reveal;
 
-/// What the closing screens report (`for`): the accounts, the ledger, the rules that filed part of
-/// it, the month the reveal was written about, and the target with the limit it became.
+/// What the closing screens report: the accounts, the ledger, the rules that filed part of it, the
+/// month the reveal was written about, and the target with the limit it became.
 ///
 /// # Errors
 ///
@@ -52,8 +52,8 @@ pub async fn summary(user: &User) -> laravel::Result<Value> {
     }))
 }
 
-/// The budget that absorbs everything no other one claims, which a target becomes (`catchAll`):
-/// the oldest live one, so a second catch-all made by hand never swaps in.
+/// The budget that absorbs everything no other one claims, which a target becomes: the oldest live
+/// one, so a second catch-all made by hand never swaps in.
 ///
 /// # Errors
 ///
@@ -77,14 +77,14 @@ async fn spending_limit(user: &User) -> laravel::Result<Option<i64>> {
 }
 
 /// The monthly target the user chose, read back from the answers rather than the budget's limit,
-/// which moves with the ledger. Only an integer, as PHP's `is_int()`.
+/// which moves with the ledger. Only an integer counts.
 fn target(user: &User) -> Option<i64> {
     user.onboarding_answers.as_ref()?.get("target")?.as_i64()
 }
 
-/// How much of a set of accounts' history is in: `OnboardingSummaryService::ledger()`. Merchants
-/// are counted off `creditor_name`, the one column that names a counterparty, and the months are
-/// inclusive: a January-to-January import covers one month.
+/// How much of a set of accounts' history is in. Merchants are counted off `creditor_name`, the one
+/// column that names a counterparty, and the months are inclusive: a January-to-January import
+/// covers one month.
 ///
 /// # Errors
 ///

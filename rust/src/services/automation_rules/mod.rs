@@ -1,5 +1,5 @@
-//! `App\Services\AutomationRuleService`: which of a user's rules matches a transaction, and what
-//! applying a rule writes on it (the category, the note, the labels).
+//! Which of a user's rules matches a transaction, and what applying a rule writes on it (the
+//! category, the note, the labels).
 
 pub mod applier;
 pub mod conditions;
@@ -20,7 +20,7 @@ use crate::models::{Account, AutomationRule, CategoryProvenance, Transaction};
 use crate::support::money;
 use crate::support::strings;
 
-/// The relations a rule's variables read: `eagerLoadsForRuleEvaluation`.
+/// The relations a rule's variables read.
 #[derive(Clone, Copy, Default)]
 pub struct EagerLoads {
     pub account: bool,
@@ -65,7 +65,7 @@ impl Rule {
     }
 
     /// The relations its variables read. A variable written as a `[name, default]` pair isn't one
-    /// of them, as in PHP, so it reads an empty bank, account or category.
+    /// of them, so it reads an empty bank, account or category.
     #[must_use]
     pub fn eager_loads(&self) -> EagerLoads {
         let mut variables = Vec::new();
@@ -79,8 +79,7 @@ impl Rule {
         }
     }
 
-    /// Whether the rule matches the transaction, reading only the relations it has loaded:
-    /// `ruleMatches`.
+    /// Whether the rule matches the transaction, reading only the relations it has loaded.
     #[must_use]
     pub fn matches(&self, transaction: &Transaction) -> bool {
         json_logic::holds(&self.conditions, &transaction_data(transaction))
@@ -102,8 +101,8 @@ impl Rule {
         !self.rule.labels.try_loaded().unwrap_or_default().is_empty()
     }
 
-    /// `shouldSkipForOnlyUncategorized`: a category rule skips a categorized transaction, a
-    /// labels-only rule one that already carries every label it would add.
+    /// Whether `only_uncategorized` skips the transaction: a category rule skips a categorized one,
+    /// a labels-only rule one that already carries every label it would add.
     #[must_use]
     pub fn skips_for_only_uncategorized(&self, transaction: &Transaction) -> bool {
         if self.rule.action_category_id.is_some() {
@@ -143,7 +142,7 @@ fn loaded_label_ids(transaction: &Transaction) -> Vec<Uuid> {
         .collect()
 }
 
-/// What a rule reads of a transaction, before `prepareTransactionData` shapes it.
+/// What a rule reads of a transaction, before its text is normalized.
 pub struct RuleInput<'a> {
     pub description: &'a str,
     pub amount: i64,
@@ -185,8 +184,8 @@ impl<'a> RuleInput<'a> {
         }
     }
 
-    /// `prepareTransactionData`: text lowercased with its runs of whitespace collapsed, the amount
-    /// in major units, an empty bank or account name when there is none.
+    /// The transaction as the conditions read it: text lowercased with its runs of whitespace
+    /// collapsed, the amount in major units, an empty bank or account name when there is none.
     #[must_use]
     pub fn data(&self) -> LooseValue {
         let text = |value: Option<&str>| match value {
@@ -229,8 +228,7 @@ impl<'a> RuleInput<'a> {
 }
 
 /// Whether a recognition rule in the format of `rules_json` matches the transaction, reading only
-/// the relations it has loaded: `ruleMatches(new AutomationRule(['rules_json' => …]))`, as the
-/// forecast matcher asks it.
+/// the relations it has loaded, as the forecast matcher asks it.
 #[must_use]
 pub fn conditions_hold(rules_json: &serde_json::Value, transaction: &Transaction) -> bool {
     json_logic::holds(
@@ -262,7 +260,7 @@ fn appended_note(notes: Option<&str>, note: &str) -> Option<String> {
     })
 }
 
-/// The rule's note, unless it is one PHP reads as false.
+/// The rule's note, unless it is empty or `"0"`.
 fn rule_note(rule: &AutomationRule) -> Option<&str> {
     rule.action_note
         .as_deref()
@@ -294,9 +292,9 @@ impl AutomationRuleService {
         Ok(rules)
     }
 
-    /// Applies the user's first matching rule, by priority, to the transaction: `applyRules`.
-    /// Returns whether it changed something budget membership depends on, after queueing the
-    /// budget reassignment unless `reassign_budgets` is off (a caller batching it itself).
+    /// Applies the user's first matching rule, by priority, to the transaction. Returns whether it
+    /// changed something budget membership depends on, after queueing the budget reassignment
+    /// unless `reassign_budgets` is off (a caller batching it itself).
     ///
     /// # Errors
     ///
@@ -331,7 +329,7 @@ impl AutomationRuleService {
     }
 }
 
-/// `loadMissing(['account.bank', 'category'])`.
+/// Loads the transaction's account with its bank, and its category, unless they already are.
 async fn load_missing(transaction: &mut Transaction) -> laravel::Result<()> {
     let rows = std::slice::from_mut(transaction);
     let bank_loaded = rows[0]
@@ -348,9 +346,8 @@ async fn load_missing(transaction: &mut Transaction) -> laravel::Result<()> {
     Ok(())
 }
 
-/// Writes a matched rule's actions on one transaction (`applyActions`), quietly: no
-/// `TransactionUpdated`. Returns whether the category or the labels changed; the note doesn't
-/// move a transaction between budgets.
+/// Writes a matched rule's actions on one transaction, quietly: no `TransactionUpdated`. Returns
+/// whether the category or the labels changed; the note doesn't move a transaction between budgets.
 async fn apply_actions(transaction: &mut Transaction, rule: &Rule) -> laravel::Result<bool> {
     let mut affects_budgets = false;
     let new_category = rule

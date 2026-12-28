@@ -1,5 +1,4 @@
-//! `App\Services\Ai\GeminiCategorizationBackend` and its `TransactionCategorizationAgent`: the whole
-//! chunk in one structured prompt to the configured laravel/ai provider.
+//! The Gemini backend: the whole chunk in one structured prompt to the configured AI provider.
 
 use serde_json::{Map, Value, json};
 
@@ -10,10 +9,10 @@ use crate::config::ai::AiCategorization;
 use crate::models::Transaction;
 use crate::support::json_encoding;
 
-/// `TransactionCategorizationAgent::instructions()`.
+/// The agent's system prompt.
 pub const INSTRUCTIONS: &str = include_str!("prompts/transaction_categorization.txt");
 
-/// `TransactionCategorizationAgent::schema()`, as laravel/ai's `ObjectSchema` writes it.
+/// The JSON schema of the agent's answer.
 #[must_use]
 pub fn schema() -> Value {
     json!({
@@ -39,7 +38,7 @@ pub fn schema() -> Value {
     })
 }
 
-/// `GeminiCategorizationBackend::categorize()`: the model's raw answers for the chunk.
+/// The model's raw answers for the chunk.
 ///
 /// # Errors
 ///

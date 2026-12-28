@@ -1,5 +1,5 @@
-//! `App\Services\Ai\Contracts\CategorizationBackend`: where a chunk of transactions goes to be
-//! categorized, Gemini (through laravel/ai) or TypeSafe AI's Jev.
+//! Where a chunk of transactions goes to be categorized, Gemini (through the configured AI
+//! provider) or TypeSafe AI's Jev.
 
 use laravel::Error;
 use serde_json::Value;
@@ -13,11 +13,10 @@ use crate::models::Transaction;
 /// Why a backend got no answer for a chunk.
 #[derive(Debug)]
 pub enum BackendError {
-    /// Some requests failed transiently after their last try: the answers that did come back
-    /// (`TransientCategorizationException`). Never tried again in place, as those were billed.
+    /// Some requests failed transiently after their last try: the answers that did come back. Never
+    /// tried again in place, as those were billed.
     Transient { message: String, results: Vec<Value> },
-    /// Any other failure: a provider down or busy (laravel/ai's `FailoverableException` and
-    /// `ConnectionException`) or a bug.
+    /// Any other failure: a provider down or busy, or a bug.
     Failed(Error),
 }
 

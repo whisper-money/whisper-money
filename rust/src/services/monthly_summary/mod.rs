@@ -1,9 +1,8 @@
-//! `App\Services\MonthlySummary`: the frozen report of a closed month.
+//! The frozen report of a closed month.
 //!
-//! Ported: `SummaryBuilder`, `CardPicker`, `ReportPresenter`, `AchievementsSection`, `EmailPresenter`
-//! ([`email`]), the card presenter and renderer ([`card`], with `Summaries::prepareCards` and
-//! `primaryCardUrl`), `Summaries` ([`summaries`]), `Readiness` ([`readiness`]) and `AnalysisWriter`
-//! ([`analysis`], with [`analysis_eligible`]).
+//! [`readiness`] says when a month can be reported, [`builder`] freezes its figures and
+//! [`summaries`] stores them. [`report`], [`achievements`] and [`email`] put them into words,
+//! [`analysis`] explains them, and [`card`] draws the picture [`card_picker`] chose.
 
 pub mod achievements;
 pub mod analysis;
@@ -22,9 +21,9 @@ use serde_json::{Value, json};
 use crate::http::middleware::current_language;
 use crate::models::{MonthlySummary, User};
 
-/// A payload figure as PHP's `(int)` reads it: `0` for `null` and anything without a number.
+/// A payload figure as an integer: `0` for `null` and anything without a number.
 #[must_use]
-#[allow(clippy::cast_possible_truncation, reason = "PHP's (int) cast truncates")]
+#[allow(clippy::cast_possible_truncation, reason = "the fraction of a figure is dropped")]
 pub fn as_int(value: &Value) -> i64 {
     match value {
         Value::Number(number) => number.as_i64().unwrap_or_else(|| number.as_f64().unwrap_or(0.0) as i64),
@@ -34,7 +33,7 @@ pub fn as_int(value: &Value) -> i64 {
     }
 }
 
-/// A payload figure as PHP's `(float)` reads it.
+/// A payload figure as a float: `0` for `null` and anything without a number.
 #[must_use]
 pub fn as_float(value: &Value) -> f64 {
     match value {
@@ -45,7 +44,7 @@ pub fn as_float(value: &Value) -> f64 {
     }
 }
 
-/// A payload value as PHP's `(string)` cast writes it.
+/// A payload value as text: `null` and `false` are empty, `true` is `1`.
 #[must_use]
 pub fn as_text(value: &Value) -> String {
     match value {
@@ -59,7 +58,7 @@ pub fn as_text(value: &Value) -> String {
     }
 }
 
-/// A payload figure as PHP's `(bool)` reads it.
+/// Whether a payload value counts as set: `null`, `0`, `"0"` and anything empty don't.
 #[must_use]
 pub fn as_bool(value: &Value) -> bool {
     match value {
@@ -73,7 +72,7 @@ pub fn as_bool(value: &Value) -> bool {
 }
 
 /// Whether the reader gets the Pro sections of the report, the analysis among them: the plan that
-/// carries AI suggestions, and a consent to them (`AnalysisWriter::eligible`).
+/// carries AI suggestions, and a consent to them.
 ///
 /// # Errors
 ///
@@ -86,9 +85,8 @@ pub async fn analysis_eligible(user: &User) -> laravel::Result<bool> {
     user.has_active_ai_consent().await
 }
 
-/// The dashboard notice: the newest summary sent, unless it was put away, with its headline
-/// (`DashboardController::latestSummary`). An older month never takes its place: "your February
-/// summary" in April reads as a bug.
+/// The dashboard notice: the newest summary sent, unless it was put away, with its headline. An
+/// older month never takes its place: "your February summary" in April reads as a bug.
 ///
 /// # Errors
 ///

@@ -1,5 +1,5 @@
-//! `App\Services\Widgets\WidgetDefinitionService`: the user widgets an agent writes, and where
-//! they are placed. Who may do what is the callers' job (`WidgetDefinitionPolicy`).
+//! The user widgets an agent writes, and where they are placed. Who may do what is the callers'
+//! job.
 
 use laravel::db;
 use laravel::model::{create, update};
@@ -115,7 +115,7 @@ pub async fn next_position(dashboard: &Dashboard) -> laravel::Result<u32> {
 }
 
 /// Keeps the runtime error `widget` raised on the dashboard, unless it came from another revision
-/// than the current one (`recordError()`): whether it was kept.
+/// than the current one: whether it was kept.
 ///
 /// # Errors
 ///
@@ -129,7 +129,7 @@ pub async fn record_error(
     last_error.extend(error);
     let now = laravel::now().timestamp();
 
-    // An Eloquent builder update, which stamps `updated_at` too.
+    // `updated_at` is stamped too.
     let updated = WidgetDefinition::query()
         .filter(WidgetDefinition::id.eq(widget.id) & WidgetDefinition::revision.eq(revision))
         .update()
@@ -154,8 +154,8 @@ impl WidgetContent {
     }
 }
 
-/// Goes back to revision `number` by saving its content as a new revision (`revert()`). It is
-/// validated and compiled again: a rule added since it was saved applies to it too.
+/// Goes back to revision `number` by saving its content as a new revision. It is validated and
+/// compiled again: a rule added since it was saved applies to it too.
 ///
 /// # Errors
 ///
@@ -199,7 +199,7 @@ pub async fn revert(
     save(widget.id, &content, origin, Some(revision.number)).await.map(Ok)
 }
 
-/// A new widget of the user's, at its first revision (`create()`).
+/// A new widget of the user's, at its first revision.
 ///
 /// # Errors
 ///
@@ -251,7 +251,7 @@ pub async fn create(
     Ok(Ok(WidgetDefinition::find(id).await?.or_abort(404)?))
 }
 
-/// Saves a new revision of `widget` (`update()`).
+/// Saves a new revision of `widget`.
 ///
 /// # Errors
 ///
@@ -282,7 +282,7 @@ async fn save(
     WidgetDefinition::find(widget_id).await?.or_abort(404)
 }
 
-/// The manifest once valid and the compiled module, or every reason why not (`check()`).
+/// The manifest once valid and the compiled module, or every reason why not.
 async fn check(manifest: &Value, source: &str) -> Result<WidgetContent, InvalidWidget> {
     if source.len() > MAX_SOURCE_BYTES {
         return Err(InvalidWidget::at(
@@ -334,7 +334,7 @@ async fn check(manifest: &Value, source: &str) -> Result<WidgetContent, InvalidW
 }
 
 /// Makes `content` the widget's next revision, the widget locked so two saves can't take the same
-/// number (`saveRevision()`), and gives back that number. Runs inside a transaction.
+/// number, and gives back that number. Runs inside a transaction.
 async fn save_revision(
     widget_id: Uuid,
     content: &WidgetContent,
@@ -402,7 +402,7 @@ async fn save_revision(
     Ok(number)
 }
 
-/// The save, once committed (`logSaved()`, which PHP defers with `DB::afterCommit`).
+/// Logs the save, once committed.
 fn log_saved(origin: WidgetOrigin, restored_from: Option<u32>, revision: u32) {
     let action = match (restored_from, revision) {
         (Some(_), _) => "reverted",
@@ -412,7 +412,7 @@ fn log_saved(origin: WidgetOrigin, restored_from: Option<u32>, revision: u32) {
     tracing::info!(source = origin.as_str(), action, revision, "User widget saved");
 }
 
-/// PHP's `number_format()` of a byte count.
+/// A byte count with its thousands set apart by commas.
 fn bytes(count: usize) -> String {
     number_format(f64::from(u32::try_from(count).unwrap_or(u32::MAX)), 0)
 }

@@ -1,7 +1,6 @@
-//! `App\Services\Forecast\ForecastHistory`: the past the forecast learns from. A user's own
-//! transactions in one space, as they count towards totals (an archived account stops on the day it
-//! was archived), oldest first, with their category and account loaded. A split original is
-//! soft-deleted, so only its parts are read.
+//! The past the forecast learns from. A user's own transactions in one space, as they count towards
+//! totals (an archived account stops on the day it was archived), oldest first, with their category
+//! and account loaded. A split original is soft-deleted, so only its parts are read.
 
 use std::collections::HashMap;
 
@@ -14,8 +13,7 @@ use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Category, ForecastExcludedTransaction, ForecastItem, ForecastMatch, Transaction};
 use crate::services::category_spending::CategoryTree;
 
-/// The space's transactions between `from` and `to`, of `account_ids` or of every account
-/// (`transactions()`).
+/// The space's transactions between `from` and `to`, of `account_ids` or of every account.
 ///
 /// # Errors
 ///
@@ -36,7 +34,7 @@ pub async fn transactions(
 }
 
 /// Like [`transactions`], leaving out what already paid a forecast line or the user marked a
-/// one-off (`unplannedTransactions()`).
+/// one-off.
 ///
 /// # Errors
 ///
@@ -55,7 +53,7 @@ pub async fn unplanned_transactions(
 }
 
 /// Like [`transactions`], leaving out what the category estimates must not count: what paid a line
-/// the forecast still projects and what the user marked a one-off (`estimableTransactions()`).
+/// the forecast still projects and what the user marked a one-off.
 ///
 /// # Errors
 ///
@@ -99,7 +97,7 @@ async fn read(condition: Condition) -> laravel::Result<Vec<Transaction>> {
 }
 
 /// The date of each account's first transaction of the user, whatever the space; accounts without
-/// any are left out (`firstTransactionDates()`). Deleted transactions don't count.
+/// any are left out. Deleted transactions don't count.
 ///
 /// # Errors
 ///
@@ -121,7 +119,7 @@ pub async fn first_transaction_dates(user_id: Uuid, account_ids: &[Uuid]) -> lar
 }
 
 /// Each of the user's live categories pointing at its top-level ancestor, a top-level category at
-/// itself (`parentCategories()`). The walk up stops at a deleted ancestor, which is then the top.
+/// itself. The walk up stops at a deleted ancestor, which is then the top.
 ///
 /// # Errors
 ///

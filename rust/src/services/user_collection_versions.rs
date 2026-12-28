@@ -1,12 +1,12 @@
-//! `App\Services\UserCollectionVersions`: a short fingerprint of each list the app shell shares
-//! with every page, so the client keeps the lists between visits and learns the moment one changes.
+//! A short fingerprint of each list the app shell shares with every page, so the client keeps the
+//! lists between visits and learns the moment one changes.
 //!
 //! Each fingerprint folds the row count (trashed rows included) and the latest `updated_at` of every
 //! table the serialized list reads from: a create, an edit, a soft delete, a restore or a hard delete
 //! each move one of the two, whoever made it. A rule's labels live on a pivot, which touches the rule.
 //!
-//! The fingerprints are PHP's to the byte (same inputs, same xxh3), so a client that loaded a page
-//! from either backend keeps its cached lists on the other.
+//! Clients hold on to the fingerprints they were given: changing the inputs or the hash makes every
+//! one of them load its lists again.
 
 use std::collections::HashMap;
 
@@ -34,8 +34,8 @@ impl CollectionVersions {
     /// Every table a shared list is read from, scoped to the user, in one query. Accounts carry their
     /// bank, which may be a shared one, and a property the loan it is linked to.
     ///
-    /// `updated_at` is written as PDO hands it to PHP: PHP's connection keeps the server's default
-    /// time zone, while this one runs in UTC, so the latest write is read back in the server's zone.
+    /// `updated_at` is read back in the server's default time zone, though this connection runs in
+    /// UTC: the fingerprints clients hold were computed that way.
     ///
     /// # Errors
     ///
@@ -89,7 +89,7 @@ impl CollectionVersions {
     }
 }
 
-/// PHP's `hash('xxh3', …)`: the canonical, big-endian hex digest.
+/// The canonical, big-endian hex digest.
 fn xxh3(bytes: &[u8]) -> String {
     format!("{:016x}", twox_hash::XxHash3_64::oneshot(bytes))
 }
@@ -98,7 +98,7 @@ fn xxh3(bytes: &[u8]) -> String {
 mod tests {
     use super::xxh3;
 
-    /// Digests from `php -r "echo hash('xxh3', '…');"`.
+    /// Digests computed with another implementation, PHP's `hash('xxh3', …)`.
     #[test]
     fn hashes_to_the_known_value() {
         assert_eq!(xxh3(b"0@|0@|0@"), "3fcaf69e7d04d8bc");

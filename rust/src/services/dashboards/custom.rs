@@ -1,5 +1,5 @@
-//! `App\Services\Dashboards\DashboardService`: the user's own dashboards, created from the web app
-//! and through MCP (`create_dashboard`). Who may create one is the callers' job (`DashboardPolicy`).
+//! The user's own dashboards, created from the web app and through MCP (`create_dashboard`). Who may
+//! create one is the callers' job.
 
 use laravel::model::create;
 use laravel::validation::invalid;

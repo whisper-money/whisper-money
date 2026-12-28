@@ -1,6 +1,6 @@
-//! `App\Services\AiConnector\ConnectorNotice`: the system dashboard's notice for people who never used
-//! the AI Connector, a finding about their own spending and how to connect an assistant to ask about
-//! it. The finding is computed here; nothing is sent to any AI.
+//! The system dashboard's notice for people who never used the AI Connector, a finding about their
+//! own spending and how to connect an assistant to ask about it. The finding is computed here;
+//! nothing is sent to any AI.
 //!
 //! Gone for good once the user connects an assistant or dismisses it.
 

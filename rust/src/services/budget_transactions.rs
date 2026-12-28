@@ -1,5 +1,5 @@
-//! `App\Services\BudgetTransactionService`: which budget periods a transaction counts towards, and
-//! the `budget_transactions` snapshots that record what it counts there.
+//! Which budget periods a transaction counts towards, and the `budget_transactions` snapshots that
+//! record what it counts there.
 //!
 //! A transaction belongs in every period covering its date whose budget tracks its category (or
 //! an ancestor of it) or one of its labels, as long as the budget wasn't archived on or before
@@ -62,8 +62,8 @@ pub struct BudgetTransactions {
 
 impl BudgetTransactions {
     /// Puts the transaction in exactly the periods it belongs in, then sends the budget emails
-    /// that raises unless `notify` is off, as for a backfill whose emails would describe states
-    /// the user never crossed: `assignTransaction()`.
+    /// that raises unless `notify` is off, as for a backfill whose emails would describe states the
+    /// user never crossed.
     ///
     /// # Errors
     ///
@@ -74,8 +74,8 @@ impl BudgetTransactions {
 
     /// [`assign_transaction`](Self::assign_transaction) for a batch, reading each user's category
     /// tree, periods and catch-all claims once, and writing in one deadlock-retried database
-    /// transaction: `assignTransactions()`. A transaction listed twice is written once; one whose
-    /// owner is gone is left alone.
+    /// transaction. A transaction listed twice is written once; one whose owner is gone is left
+    /// alone.
     ///
     /// # Errors
     ///
@@ -181,7 +181,7 @@ impl BudgetTransactions {
         Ok(())
     }
 
-    /// Takes a transaction out of every budget: `unassignTransaction()`.
+    /// Takes a transaction out of every budget.
     ///
     /// # Errors
     ///
@@ -195,8 +195,7 @@ impl BudgetTransactions {
 
     /// Stops an archived budget counting from its archive day on: drops the rows it holds for
     /// transactions dated that day or later, so the catch-all can take them without counting them
-    /// twice (`releaseFromArchiveDay()`). What it counted before stays. Returns the rows dropped,
-    /// none for a running budget.
+    /// twice. What it counted before stays. Returns the rows dropped, none for a running budget.
     ///
     /// # Errors
     ///
@@ -208,8 +207,7 @@ impl BudgetTransactions {
         }
     }
 
-    /// How many rows [`release_from_archive_day`](Self::release_from_archive_day) would drop
-    /// (`countFromArchiveDay()`).
+    /// How many rows [`release_from_archive_day`](Self::release_from_archive_day) would drop.
     ///
     /// # Errors
     ///
@@ -222,8 +220,8 @@ impl BudgetTransactions {
     }
 
     /// Records every transaction of the period's dates its budget takes in, refreshing snapshots
-    /// whose amount is off: `assignHistoricalTransactionsToPeriod()`. Silent, like every
-    /// backfill. Returns how many snapshots were newly created.
+    /// whose amount is off. Silent, like every backfill. Returns how many snapshots were newly
+    /// created.
     ///
     /// # Errors
     ///
@@ -266,8 +264,8 @@ impl BudgetTransactions {
     }
 
     /// Brings a catch-all period back in line with what it should absorb today: releases the rows
-    /// another budget claims by now, then backfills the ones nothing claims any more:
-    /// `rebuildCatchAllPeriod()`. Returns how many rows were released and how many absorbed.
+    /// another budget claims by now, then backfills the ones nothing claims any more. Returns how
+    /// many rows were released and how many absorbed.
     ///
     /// # Errors
     ///
@@ -288,7 +286,7 @@ impl BudgetTransactions {
     }
 
     /// What [`rebuild_catch_all_period`](Self::rebuild_catch_all_period) would release and absorb,
-    /// without changing anything: `catchAllDrift()`.
+    /// without changing anything.
     ///
     /// # Errors
     ///
@@ -299,9 +297,8 @@ impl BudgetTransactions {
             .map_or((0, 0), |drift| (drift.stale.len(), drift.missing)))
     }
 
-    /// Rewrites every snapshot of the account's transactions after its ownership share changed:
-    /// `reweighAccountSnapshots()`. A transaction with its own share comes out as it was. Returns
-    /// the rows rewritten.
+    /// Rewrites every snapshot of the account's transactions after its ownership share changed. A
+    /// transaction with its own share comes out as it was. Returns the rows rewritten.
     ///
     /// # Errors
     ///
@@ -311,7 +308,7 @@ impl BudgetTransactions {
     }
 
     /// Rewrites every snapshot of these transactions after their own share changed, or was reset to
-    /// inherit their account's: `reweighTransactionSnapshots()`. Returns the rows rewritten.
+    /// inherit their account's. Returns the rows rewritten.
     ///
     /// # Errors
     ///
@@ -369,8 +366,8 @@ impl BudgetTransactions {
     }
 
     /// Rewrites the given snapshots from their transactions as they stand now, in their owner's
-    /// currency, leaving alone those already right and those whose transaction or owner is gone:
-    /// `resnapshot()`. Returns how many changed.
+    /// currency, leaving alone those already right and those whose transaction or owner is gone.
+    /// Returns how many changed.
     ///
     /// # Errors
     ///
@@ -388,10 +385,9 @@ impl BudgetTransactions {
     }
 
     /// The given snapshots whose amount differs from what [`resnapshot`](Self::resnapshot) would
-    /// write, each with that amount, without writing anything: one chunk of
-    /// `eachStaleSnapshot()`, so callers walk their ids in [`CHUNK_SIZE`] chunks to keep memory
-    /// flat. Rows whose owner is gone are skipped; each comes with its transaction and the
-    /// transaction's owner loaded.
+    /// write, each with that amount, without writing anything. Callers walk their ids in
+    /// [`CHUNK_SIZE`] chunks to keep memory flat. Rows whose owner is gone are skipped; each comes
+    /// with its transaction and the transaction's owner loaded.
     ///
     /// # Errors
     ///
@@ -481,8 +477,7 @@ impl SnapshotScope {
 }
 
 /// Every snapshot of a transaction booked in a currency other than its owner's, deleted
-/// transactions and accounts included: the only ones a conversion can change
-/// (`foreignCurrencySnapshots()`).
+/// transactions and accounts included: the only ones a conversion can change.
 ///
 /// # Errors
 ///
@@ -504,15 +499,14 @@ pub async fn foreign_currency_snapshot_ids(scope: &SnapshotScope) -> laravel::Re
         .await
 }
 
-/// Periods that already sent a limit alert, the ones [`reset_limit_alerts`] clears
-/// (`withLimitAlertsSent()`).
+/// Periods that already sent a limit alert, the ones [`reset_limit_alerts`] clears.
 #[must_use]
 pub fn with_limit_alerts_sent(periods: db::Condition) -> db::Condition {
     periods & (BudgetPeriod::close_to_limit_notified.eq(true) | BudgetPeriod::over_limit_notified.eq(true))
 }
 
 /// Clears the limit alerts of `periods` whose total changed under them, so the next crossing
-/// notifies again. Sends nothing (`resetLimitAlerts()`). Returns the periods cleared.
+/// notifies again. Sends nothing. Returns the periods cleared.
 ///
 /// # Errors
 ///
@@ -556,7 +550,7 @@ async fn catch_all_drift_of(period: &BudgetPeriod) -> laravel::Result<Option<Cat
     }))
 }
 
-/// The transaction's currency, else its account's, else the owner's (`sourceCurrency()`).
+/// The transaction's currency, else its account's, else the owner's.
 fn source_currency<'a>(transaction: &'a Transaction, currency: &'a str) -> &'a str {
     let account_currency = transaction
         .account
@@ -570,8 +564,7 @@ fn source_currency<'a>(transaction: &'a Transaction, currency: &'a str) -> &'a s
         .unwrap_or(currency)
 }
 
-/// The budget's rows for live transactions dated on or after its archive day, `None` while it
-/// runs (`rowsFromArchiveDay()`).
+/// The budget's rows for live transactions dated on or after its archive day, `None` while it runs.
 fn rows_from_archive_day(budget: &Budget) -> Option<db::Builder<BudgetTransaction>> {
     let archive_day = utc_date(budget.archived_at?);
 
@@ -595,7 +588,7 @@ async fn live_budget(period: &BudgetPeriod) -> laravel::Result<Option<Budget>> {
 
 /// Every period of each user's budgets overlapping the dates of that user's transactions, whose
 /// budget wasn't archived on or before the earliest of them, with the budget's categories and
-/// labels loaded (`periodsOverlapping()`).
+/// labels loaded.
 async fn candidate_periods(transactions: &[Transaction]) -> laravel::Result<HashMap<Uuid, Vec<BudgetPeriod>>> {
     let mut ranges: HashMap<Uuid, (Date, Date)> = HashMap::new();
     for transaction in transactions {
@@ -620,8 +613,8 @@ async fn candidate_periods(transactions: &[Transaction]) -> laravel::Result<Hash
     Ok(periods)
 }
 
-/// The candidate periods whose budget tracks the transaction's category (or an ancestor of it)
-/// or one of its labels (`trackedPeriodIds()`).
+/// The candidate periods whose budget tracks the transaction's category (or an ancestor of it) or
+/// one of its labels.
 fn tracked_period_ids(candidates: &[&BudgetPeriod], category_match_ids: &[Uuid], label_ids: &[Uuid]) -> Vec<Uuid> {
     candidates
         .iter()
@@ -642,7 +635,7 @@ fn is_expense(transaction: &Transaction) -> bool {
 }
 
 /// The running catch-all periods among the candidates over which no other budget claims the
-/// transaction (`catchAllPeriodIds()`), reading each period's claims once per batch.
+/// transaction, reading each period's claims once per batch.
 async fn catch_all_period_ids(
     transaction: &Transaction,
     candidates: &[&BudgetPeriod],
@@ -671,7 +664,7 @@ async fn catch_all_period_ids(
 }
 
 /// What the user's other budgets claim away from a catch-all period: one claim per budget with a
-/// period overlapping it that wasn't archived on or before its start (`claimsOverPeriod()`).
+/// period overlapping it that wasn't archived on or before its start.
 async fn claims_over_period(user_id: Uuid, period: &BudgetPeriod) -> laravel::Result<Vec<Claim>> {
     let start = period.start_date;
     let budgets = Budget::query()
@@ -696,9 +689,9 @@ async fn claims_over_period(user_id: Uuid, period: &BudgetPeriod) -> laravel::Re
         .collect())
 }
 
-/// The ids of the live transactions a period of `budget` takes in when backfilled
-/// (`historicalQuery()`): for a catch-all, the expenses no claim covers; otherwise those whose
-/// category (children included) or label the budget tracks.
+/// The ids of the live transactions a period of `budget` takes in when backfilled: for a catch-all,
+/// the expenses no claim covers; otherwise those whose category (children included) or label the
+/// budget tracks.
 async fn historical_transaction_ids(budget: &Budget, period: &BudgetPeriod) -> laravel::Result<Vec<Uuid>> {
     let in_period = Transaction::user_id.eq(budget.user_id)
         & Transaction::transaction_date.between(period.start_date, period.end_date)
@@ -753,8 +746,8 @@ async fn historical_transaction_ids(budget: &Budget, period: &BudgetPeriod) -> l
 }
 
 /// Writes planned assignments so each transaction ends up with a snapshot in exactly its periods,
-/// atomically and retried on deadlocks (`applyAssignments()`). Returns the periods each
-/// transaction was newly added to, which the budget emails announce.
+/// atomically and retried on deadlocks. Returns the periods each transaction was newly added to,
+/// which the budget emails announce.
 async fn apply_assignments(assignments: &[Assignment]) -> laravel::Result<HashMap<Uuid, Vec<Uuid>>> {
     if assignments.is_empty() {
         return Ok(HashMap::new());
@@ -798,8 +791,7 @@ async fn delete_stale_snapshots(assignments: &[Assignment]) -> laravel::Result<(
 }
 
 /// Inserts the missing snapshots and refreshes those whose amount changed, leaving the rest
-/// untouched, `updated_at` included (`upsertSnapshots()`). Returns the periods each transaction
-/// was newly added to.
+/// untouched, `updated_at` included. Returns the periods each transaction was newly added to.
 async fn upsert_snapshots(assignments: &[Assignment]) -> laravel::Result<HashMap<Uuid, Vec<Uuid>>> {
     let wanted: Vec<(Uuid, Uuid, i64)> = assignments
         .iter()
@@ -861,7 +853,7 @@ async fn upsert_snapshots(assignments: &[Assignment]) -> laravel::Result<HashMap
     Ok(created)
 }
 
-/// Each of the user's live categories with its parent (`CategoryTree::parentMap()`).
+/// Each of the user's live categories with its parent.
 async fn parent_map(user_id: Uuid) -> laravel::Result<HashMap<Uuid, Option<Uuid>>> {
     Ok(Category::query()
         .filter(Category::user_id.eq(user_id) & Category::not_deleted())
@@ -872,8 +864,8 @@ async fn parent_map(user_id: Uuid) -> laravel::Result<HashMap<Uuid, Option<Uuid>
         .collect())
 }
 
-/// The category and its ancestors, nearest first (`ancestorAndSelfIds()`). A parent missing from
-/// the map (deleted) is still listed, and ends the walk.
+/// The category and its ancestors, nearest first. A parent missing from the map (deleted) is still
+/// listed, and ends the walk.
 fn ancestor_and_self_ids(category_id: Uuid, parent_map: &HashMap<Uuid, Option<Uuid>>) -> Vec<Uuid> {
     let mut chain = Vec::new();
     let mut current = Some(category_id);
@@ -887,8 +879,8 @@ fn ancestor_and_self_ids(category_id: Uuid, parent_map: &HashMap<Uuid, Option<Uu
     chain
 }
 
-/// The day an instant falls on in the app's timezone (UTC), as `toDateString()` and MySQL's
-/// `date()` read `archived_at`.
+/// The day an instant falls on in the app's timezone (UTC), as MySQL's `date()` reads
+/// `archived_at`.
 fn utc_date(at: Timestamp) -> Date {
     at.to_zoned_datetime(tz::TimeZone::UTC).date()
 }

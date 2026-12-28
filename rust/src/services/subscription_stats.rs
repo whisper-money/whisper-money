@@ -1,5 +1,5 @@
-//! `App\Services\Stripe\SubscriptionStatsCollector`: how many subscriptions Stripe has active and on
-//! trial, and what they bring in a month, by currency.
+//! How many subscriptions Stripe has active and on trial, and what they bring in a month, by
+//! currency.
 
 use std::collections::BTreeMap;
 
@@ -15,7 +15,7 @@ pub struct Bucket {
     pub mrr: f64,
 }
 
-/// What `collect()` returns, by lowercase currency code.
+/// What [`collect`] returns, by lowercase currency code.
 #[derive(Debug, Default)]
 pub struct Stats {
     pub active: BTreeMap<String, Bucket>,
@@ -38,7 +38,7 @@ impl Stats {
     }
 }
 
-/// `collect()`.
+/// Adds up every active and trialing subscription Stripe lists.
 ///
 /// # Errors
 ///

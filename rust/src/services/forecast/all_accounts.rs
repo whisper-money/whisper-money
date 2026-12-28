@@ -1,8 +1,7 @@
-//! `App\Services\Forecast\ForecastAllAccountsPresenter`: several accounts together, as "All
-//! accounts" and "Available money" show them. The total is projected in the user's currency (an
-//! account whose currency has no rate today is left out and named), with the account in the worst
-//! trouble and whether the others can cover it, the plan of every account with each group's totals,
-//! and each account's own projection next to it.
+//! Several accounts together, as "All accounts" and "Available money" show them. The total is
+//! projected in the user's currency (an account whose currency has no rate today is left out and
+//! named), with the account in the worst trouble and whether the others can cover it, the plan of
+//! every account with each group's totals, and each account's own projection next to it.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -94,8 +93,8 @@ impl Total {
     }
 }
 
-/// The total of the context's accounts over the months shown, in the user's currency (`total()`).
-/// Empty when no account's currency has a rate today.
+/// The total of the context's accounts over the months shown, in the user's currency. Empty when no
+/// account's currency has a rate today.
 ///
 /// # Errors
 ///

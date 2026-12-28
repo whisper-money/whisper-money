@@ -1,5 +1,4 @@
-//! The forecast's background upkeep (`App\Console\Commands\RefreshForecasts` and
-//! `App\Services\Forecast\Refresh\*`), for users with the `Forecast` flag only: everyone else is
+//! The forecast's background upkeep, for users with the `Forecast` flag only: everyone else is
 //! never read. Each user runs the hourly steps every run, and the weekly ones once a week, in the
 //! run where it is Monday 06:00 on their clock: the weekly ones count the suggestions waiting for
 //! an answer. A step must be safe to repeat: the command runs every hour and can be retried.
@@ -24,13 +23,13 @@ const WEEKLY_HOUR: i8 = 6;
 /// One piece of the upkeep.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
-    /// `FreezeMonthSnapshots`.
+    /// Keeps the plan of the month in progress, to compare it with what happens.
     FreezeMonthSnapshots,
-    /// `RematchRecentTransactions`.
+    /// Pairs recent transactions that paid no occurrence yet.
     RematchRecentTransactions,
-    /// `EvaluateForecastAlerts`.
+    /// Brings the stored alerts up to date and tells about the new ones.
     EvaluateForecastAlerts,
-    /// `CountNewSuggestions`.
+    /// Counts the yearly suggestions waiting for an answer.
     CountNewSuggestions,
 }
 
@@ -56,7 +55,7 @@ pub fn steps_for(user: &User) -> Vec<Step> {
         .collect()
 }
 
-/// Runs one step for one user (`ForecastRefreshStep::run()`).
+/// Runs one step for one user.
 ///
 /// # Errors
 ///
@@ -114,9 +113,9 @@ where
     Ok(outcome)
 }
 
-/// `RematchRecentTransactions`: tries again to pair the user's recent transactions that pay no
-/// forecast occurrence yet: a line created or edited after a payment arrived, or an occurrence
-/// freed by a deleted or edited transaction, picks its payment up here.
+/// Tries again to pair the user's recent transactions that pay no forecast occurrence yet: a line
+/// created or edited after a payment arrived, or an occurrence freed by a deleted or edited
+/// transaction, picks its payment up here.
 async fn rematch_recent_transactions(user: &User) -> laravel::Result<()> {
     if !audience::matches_transactions_of(user).await? {
         return Ok(());
@@ -127,8 +126,8 @@ async fn rematch_recent_transactions(user: &User) -> laravel::Result<()> {
     let mut matcher = ForecastMatcher::default();
     let mut after = None;
 
-    // In id order, in chunks, as PHP's `lazyById()`: which of two payments takes a contested
-    // occurrence depends on it. A transaction already paired is skipped by the matcher itself.
+    // In id order, in chunks: which of two payments takes a contested occurrence depends on it. A
+    // transaction already paired is skipped by the matcher itself.
     loop {
         let mut filter = Transaction::user_id.eq(user.id)
             & Transaction::account_id.is_in(account_ids.clone())

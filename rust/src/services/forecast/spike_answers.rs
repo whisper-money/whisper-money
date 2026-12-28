@@ -1,4 +1,4 @@
-//! `App\Services\Forecast\ForecastSpikeAnswers`: "was it a one-off or does it repeat?".
+//! The user's answers to "was it a one-off or does it repeat?".
 
 use std::collections::HashMap;
 
@@ -9,8 +9,7 @@ use crate::models::{ForecastExcludedTransaction, Transaction};
 use crate::services::forecast::suggestions::{self, ForecastCandidate, build};
 
 /// Records the answer about a charge. A one-off leaves it out of the estimate, once; a charge that
-/// repeats goes back into it and gives the yearly line it would become, creating nothing
-/// (`answer()`).
+/// repeats goes back into it and gives the yearly line it would become, creating nothing.
 ///
 /// # Errors
 ///

@@ -1,5 +1,5 @@
-//! `App\Services\BudgetNotificationService`: the one email, at most, an assignment raises per
-//! budget, about the period in progress on the owner's today.
+//! The one email, at most, an assignment raises per budget, about the period in progress on the
+//! owner's today.
 
 use laravel::mail;
 use laravel::model::ModelList;
@@ -10,7 +10,7 @@ use crate::mail::BudgetNotificationEmail;
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Budget, BudgetPeriod, Transaction, User};
 
-/// The share of the limit that counts as close to it (`CLOSE_TO_LIMIT_THRESHOLD`).
+/// The share of the limit that counts as close to it.
 const CLOSE_TO_LIMIT_THRESHOLD: f64 = 0.9;
 
 /// The flags a limit alert sets, the first of them the one claimed.
@@ -23,9 +23,8 @@ enum Flag {
     OverLimit,
 }
 
-/// Reacts to `transaction` now belonging to `matching` periods, newly to the `created` ones:
-/// `handleAssignment()`. Only the period covering the owner's today of each running budget is
-/// news.
+/// Reacts to `transaction` now belonging to `matching` periods, newly to the `created` ones. Only
+/// the period covering the owner's today of each running budget is news.
 ///
 /// # Errors
 ///
@@ -61,7 +60,7 @@ pub async fn handle_assignment(transaction: &Transaction, matching: &[Uuid], cre
 }
 
 /// The most severe email that applies and wasn't sent for this crossing yet; else the new
-/// transaction notice when the budget wants it (`processPeriod()`).
+/// transaction notice when the budget wants it.
 async fn process_period(
     user: &User,
     transaction: &Transaction,
@@ -72,7 +71,7 @@ async fn process_period(
     let allocated = period.allocated_amount;
     let spent = period.spent_amount().await?;
     if allocated > 0 {
-        #[allow(clippy::cast_precision_loss, reason = "PHP divides as floats too")]
+        #[allow(clippy::cast_precision_loss, reason = "minor units fit an f64")]
         let ratio = spent as f64 / allocated as f64;
 
         if ratio >= 1.0 {

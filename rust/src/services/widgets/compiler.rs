@@ -1,6 +1,6 @@
-//! `App\Services\Widgets\WidgetCompiler`: validates a widget's TSX and compiles it to the ES module
-//! the dashboard loads, with Bun (`scripts/widgets/compile-widget.ts`), the same script the PHP app
-//! runs. The script reads `{"source"}` on stdin and writes `{ok, js, errors, timings}`.
+//! Validates a widget's TSX and compiles it to the ES module the dashboard loads, with Bun
+//! (`scripts/widgets/compile-widget.ts`). The script reads `{"source"}` on stdin and writes `{ok,
+//! js, errors, timings}`.
 
 use laravel::prelude::*;
 use laravel::process::{Process, ProcessTimedOut};
@@ -39,8 +39,8 @@ impl Compilation {
     }
 }
 
-/// Compiles `source` (`compile()`). A crash, a timeout or output it can't read comes back as one
-/// error the agent can act on, never as a failure of the request.
+/// Compiles `source`. A crash, a timeout or output it can't read comes back as one error the agent
+/// can act on, never as a failure of the request.
 pub async fn compile(source: &str) -> Compilation {
     let config = laravel::config().section::<Widgets>().clone();
     let base = laravel::config().app.base_path.clone();

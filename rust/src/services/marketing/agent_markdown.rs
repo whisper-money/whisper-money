@@ -1,12 +1,12 @@
-//! `AgentMarkdown`: the marketing pages as Markdown for agents, written from the same copy as the
-//! HTML pages, and `llms.txt`.
+//! The marketing pages as Markdown for agents, written from the same copy as the HTML pages, and
+//! `llms.txt`.
 
 use serde_json::{Map, Value};
 
 use super::{comparison_pages, content, integrations_page, list, text};
 use crate::services::documentation::{self, Tree};
 
-/// `comparison($page, $locale)`: a page as [`comparison_pages::find`] gives it.
+/// A page as [`comparison_pages::find`] gives it.
 #[must_use]
 pub fn comparison(page: &Map<String, Value>, locale: &str) -> String {
     let labels = content().labels(locale);
@@ -78,7 +78,7 @@ pub fn comparison(page: &Map<String, Value>, locale: &str) -> String {
     lines.join("\n")
 }
 
-/// `integrations($locale)`: the list the integrations page renders.
+/// The list the integrations page renders.
 #[must_use]
 pub fn integrations(locale: &str) -> String {
     let countries = integrations_page::countries(locale);
@@ -139,7 +139,7 @@ pub fn integrations(locale: &str) -> String {
     lines.join("\n")
 }
 
-/// `landing($locale)`: the product summary, then the comparison pages.
+/// The product summary, then the comparison pages.
 #[must_use]
 pub fn landing(locale: &str, root: &str) -> String {
     let landing = content().landing(locale);
@@ -171,8 +171,8 @@ pub fn landing(locale: &str, root: &str) -> String {
     lines.join("\n")
 }
 
-/// `llms()`: what the site has and where, for crawlers. `documentation_root` is where the
-/// documentation pages are read from.
+/// What the site has and where, for crawlers. `documentation_root` is where the documentation pages
+/// are read from.
 #[must_use]
 pub fn llms(root: &str, documentation_root: &std::path::Path) -> String {
     let root = root.trim_end_matches('/');

@@ -1,4 +1,4 @@
-//! `App\Services\MonthlySummary\Summaries`: creating and freezing the summary of one user and month.
+//! Creating and freezing the summary of one user and month.
 //!
 //! A summary is written once. The send window spans eight days and a pass can be retried inside it,
 //! so freezing is idempotent: the figures are frozen on the first pass, and later passes reuse them

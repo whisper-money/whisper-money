@@ -1,7 +1,7 @@
-//! Freezes each month's plan when the month opens, for "expected vs actual" to compare against
-//! (`ForecastSnapshotService`): every occurrence of a line in the month with its planned amount,
-//! and every estimated-rest row of the month. One snapshot per user, space and month, projected
-//! from the first day of the month with the lines and history as they stand when it is frozen.
+//! Freezes each month's plan when the month opens, for "expected vs actual" to compare against:
+//! every occurrence of a line in the month with its planned amount, and every estimated-rest row of
+//! the month. One snapshot per user, space and month, projected from the first day of the month
+//! with the lines and history as they stand when it is frozen.
 //!
 //! Months are the owner's calendar months, so a month opens at the owner's midnight. Freezing is
 //! safe to repeat: an existing snapshot is found on its (user, space, month) key and never
@@ -17,8 +17,7 @@ use crate::models::{ForecastSnapshot, User};
 use crate::services::forecast::calendar::{month_key, month_start};
 use crate::services::forecast::{enum_value, plan};
 
-/// Freezes the owner's month in progress in each space they hold accounts in
-/// (`freezeCurrentMonth()`).
+/// Freezes the owner's month in progress in each space they hold accounts in.
 ///
 /// # Errors
 ///
@@ -33,8 +32,8 @@ pub async fn freeze_current_month(user: &User) -> laravel::Result<Vec<ForecastSn
     Ok(snapshots)
 }
 
-/// The snapshot of the month `month` falls in (`freeze()`). Looked up first rather than left to
-/// the unique key: building the plan reads months of history, which a frozen month doesn't need.
+/// The snapshot of the month `month` falls in. Looked up first rather than left to the unique key:
+/// building the plan reads months of history, which a frozen month doesn't need.
 ///
 /// # Errors
 ///

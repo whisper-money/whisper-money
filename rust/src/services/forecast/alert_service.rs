@@ -1,5 +1,5 @@
-//! `App\Services\Forecast\ForecastAlertService`: keeps a user's stored forecast alerts in step with
-//! their forecast, and tells them about the new ones.
+//! Keeps a user's stored forecast alerts in step with their forecast, and tells them about the new
+//! ones.
 //!
 //! Each space's forecast is projected and evaluated; a problem found for the first time is stored
 //! with `first_seen_at`, one already stored follows its level, and one no longer found is resolved.
@@ -42,7 +42,7 @@ const PRO_MONTHS: i32 = 13;
 /// flickering (a payment a few days late, a sync that lags): it reopens without being told again.
 const REOPEN_GRACE_HOURS: i64 = 7 * 24;
 
-/// How many months, the one in progress first, the user's alerts cover (`monthsFor()`).
+/// How many months, the one in progress first, the user's alerts cover.
 ///
 /// # Errors
 ///
@@ -62,7 +62,7 @@ struct Found {
 }
 
 /// Brings the user's stored alerts up to date with their forecast and tells them about the new
-/// strong ones (`refresh()`).
+/// strong ones.
 ///
 /// # Errors
 ///
@@ -98,7 +98,7 @@ pub(crate) fn whole_seconds_now() -> Timestamp {
 }
 
 /// What each key was found as, in the order found. A later space overwrites a finding of the same
-/// key in place, as a PHP array does.
+/// key in place.
 async fn findings(user: &User) -> laravel::Result<IndexMap<String, Found>> {
     let months = months_for(user).await?;
     let today = user.local_today();
@@ -237,8 +237,9 @@ async fn insert(user: &User, found: &Found, now: Timestamp) -> laravel::Result<(
     let month = month_from_key(&finding.month);
     let (lowest_balance, lowest_on, causes) = finding.details();
     let created = create!(ForecastAlert {
-        // In creation order, as PHP's: the bell, the email and the dashboard list a month's
-        // alerts in the order `orderBy('month')` leaves them, which is by key.
+        // Ids in creation order: no query sorts by id, but it is the order MySQL tends to leave tied
+        // alerts in. The bell and the email sort by month alone, the dashboard by month and then
+        // `first_seen_at`.
         id: ordered_uuid7(),
         user_id: user.id,
         space_id: Some(found.space_id),
@@ -253,7 +254,7 @@ async fn insert(user: &User, found: &Found, now: Timestamp) -> laravel::Result<(
     })
     .await;
 
-    // `createOrFirst()`: a concurrent run stored it first, and what it stored stands.
+    // A concurrent run stored it first, and what it stored stands.
     match created {
         Ok(_) => Ok(()),
         Err(error) if db::is_unique_violation(&error) => Ok(()),

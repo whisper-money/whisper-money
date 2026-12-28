@@ -1,8 +1,8 @@
-//! The address of Cashier's payment page, where the user finishes a payment their bank holds.
+//! The address of the page where the user finishes a payment their bank holds.
 
 use crate::support::strings::rawurlencode;
 
-/// Cashier's page to finish the payment `id`, going to `redirect` afterwards: `route('cashier.payment')`.
+/// The page to finish the payment `id`, going to `redirect` afterwards.
 #[must_use]
 pub fn payment_page_url(id: &str, redirect: &str) -> String {
     laravel::url::to(&format!(

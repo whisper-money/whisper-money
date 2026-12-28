@@ -1,17 +1,16 @@
-//! The rule engine of `AutomationRuleService`: `normalizeRuleJson` and `JWadhams\JsonLogic::apply`
-//! (`jwadhams/json-logic-php` 1.5) over the operators `RuleConditions` accepts, with PHP's values
-//! and loose comparisons, so a rule matches exactly the transactions it matches in PHP.
+//! The rule engine: JsonLogic over the operators [`super::conditions`] accepts, with PHP 8's loose
+//! comparisons (`"10"` equals `10`, null equals `""`), which the rules users saved rely on.
 //!
-//! Conditions saved through the settings form aren't checked against `RuleConditions`, so a rule
-//! may hold any JsonLogic. Partial: an operator outside `and`, `or`, `!`, `==`, `!=`, `>`, `>=`,
-//! `<`, `<=`, `in` and `var` never matches here, where PHP evaluates the rest of the library's
-//! (`if`, `cat`, `+`, `missing`…).
+//! Conditions saved through the settings form aren't checked against [`super::conditions`], so a
+//! rule may hold any JsonLogic. An operator outside `and`, `or`, `!`, `==`, `!=`, `>`, `>=`, `<`,
+//! `<=`, `in` and `var` (`if`, `cat`, `+`, `missing`…) can't be evaluated, so a rule that reaches
+//! one doesn't match. An `and` or `or` already settled never reaches it.
 
 use std::cmp::Ordering;
 
 use serde_json::Value;
 
-/// A PHP value as `json_decode($json, true)` gives it.
+/// A decoded JSON value, with lists and objects both as arrays of keys and values.
 #[derive(Clone, Debug, PartialEq)]
 pub enum LooseValue {
     Null,
@@ -23,15 +22,15 @@ pub enum LooseValue {
     Array(Vec<(Key, LooseValue)>),
 }
 
-/// An array key: PHP stores a decimal integer string key as that integer.
+/// An array key: a decimal integer string is stored as that integer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Key {
     Int(i64),
     Str(String),
 }
 
-/// Why PHP threw (an unknown operator, a missing argument, a `TypeError`, a warning Laravel turns
-/// into an `ErrorException`): the rule then doesn't match.
+/// Why a rule can't be evaluated (an unknown operator, a missing argument, a value of the wrong
+/// type): the rule then doesn't match.
 #[derive(Debug)]
 pub struct Thrown;
 
@@ -108,7 +107,7 @@ impl LooseValue {
         (0_i64..).zip(entries).all(|(index, (key, _))| *key == Key::Int(index))
     }
 
-    /// `(bool) $value`.
+    /// Whether the value counts as true: zero, `""`, `"0"`, null and an empty array don't.
     fn is_true(&self) -> bool {
         match self {
             Self::Null => false,
@@ -120,12 +119,12 @@ impl LooseValue {
         }
     }
 
-    /// `JsonLogic::truthy`: PHP's truthiness, but `"0"` is true, as in JavaScript.
+    /// JsonLogic's truthiness: [`Self::is_true`], but `"0"` is true, as in JavaScript.
     fn truthy(&self) -> bool {
         matches!(self, Self::Str(text) if text == "0") || self.is_true()
     }
 
-    /// The string a scalar coerces to where PHP expects one (`strpos`, `explode`).
+    /// The string a scalar coerces to where one is expected; an array has none.
     fn to_text(&self) -> Result<String, Thrown> {
         Ok(match self {
             Self::Null | Self::Bool(false) => String::new(),
@@ -138,13 +137,13 @@ impl LooseValue {
     }
 }
 
-/// `mb_strtolower`, which since PHP 8.3 applies the final sigma rule too.
+/// Lowercase, with the final sigma rule too.
 pub fn lowercase(text: &str) -> String {
     text.to_lowercase()
 }
 
-/// `normalizeRuleJson`: decodes a rule stored as a JSON string and lowercases its text, but the
-/// variable a text condition reads, so a rule matches whatever case it was typed in.
+/// Decodes a rule stored as a JSON string and lowercases its text, but the variable a text
+/// condition reads, so a rule matches whatever case it was typed in.
 pub fn normalize(rule: LooseValue) -> LooseValue {
     const TEXT_FIELDS: [&str; 4] = ["description", "notes", "creditor_name", "debtor_name"];
 
@@ -183,8 +182,8 @@ pub fn normalize(rule: LooseValue) -> LooseValue {
     }
 }
 
-/// Whether a normalized rule holds for `data`: `JsonLogic::apply($rule, $data) === true`, with
-/// anything PHP would throw reading as no match.
+/// Whether a normalized rule holds for `data`: only a strict `true` does, and a rule that can't be
+/// evaluated doesn't match.
 pub fn holds(rule: &LooseValue, data: &LooseValue) -> bool {
     matches!(apply(rule, data), Ok(LooseValue::Bool(true)))
 }
@@ -212,7 +211,7 @@ fn apply(logic: &LooseValue, data: &LooseValue) -> Eval {
     let (Key::Str(operator), values) = &entries[0] else {
         return Err(Thrown);
     };
-    // `get_values`: a lone argument stands for a list of it.
+    // A lone argument stands for a list of it.
     let values: Vec<(Key, LooseValue)> = match values {
         LooseValue::Array(arguments) if !is_logic(values) => arguments.clone(),
         value => vec![(Key::Int(0), value.clone())],
@@ -229,7 +228,7 @@ fn apply(logic: &LooseValue, data: &LooseValue) -> Eval {
                 }
                 current = Some(result);
             }
-            // An empty list leaves `$current` undefined: a warning, which Laravel throws.
+            // An empty list has no result, so the rule doesn't match.
             current.ok_or(Thrown)
         }
         "==" | "!=" | ">" | ">=" | "<" | "<=" | "!" | "in" | "var" => {
@@ -289,8 +288,8 @@ fn operate(operator: &str, arguments: Vec<(Key, LooseValue)>, data: &LooseValue)
     })
 }
 
-/// `call_user_func_array` on a closure taking `parameters`: integer keys pass positionally (extra
-/// ones are dropped), string keys by name, and a missing required parameter throws.
+/// Binds an operator's arguments to its `parameters`: integer keys by position (extra ones are
+/// dropped), string keys by name. A missing required one can't be evaluated.
 fn bind<const N: usize>(
     arguments: Vec<(Key, LooseValue)>,
     parameters: &[&str; N],
@@ -346,8 +345,8 @@ fn variable(name: LooseValue, default: LooseValue, data: &LooseValue) -> Eval {
     Ok(current.clone())
 }
 
-/// `zend_compare`: below zero, zero or above zero as `$a` is smaller than, loosely equal to or
-/// greater than `$b`.
+/// PHP 8's loose comparison: below zero, zero or above zero as `a` is smaller than, loosely equal
+/// to or greater than `b`.
 fn compare(a: &LooseValue, b: &LooseValue) -> i32 {
     use LooseValue::{Array, Bool, Float, Int, Null, Str};
 
@@ -372,7 +371,7 @@ fn compare(a: &LooseValue, b: &LooseValue) -> i32 {
 
 #[allow(
     clippy::cast_precision_loss,
-    reason = "PHP compares an integer with a float as a double"
+    reason = "an integer is compared with a float as a float"
 )]
 fn as_float(number: &LooseValue) -> f64 {
     match number {
@@ -390,7 +389,7 @@ fn ordering(ordering: Ordering) -> i32 {
     }
 }
 
-/// `ZEND_THREEWAY_COMPARE` on doubles: a NaN compares greater.
+/// A NaN compares greater.
 fn compare_floats(x: f64, y: f64) -> i32 {
     if x == y {
         0
@@ -419,8 +418,8 @@ fn compare_arrays(x: &[(Key, LooseValue)], y: &[(Key, LooseValue)]) -> i32 {
     0
 }
 
-/// A numeric string, as `is_numeric_string` reads one: surrounding whitespace allowed, and whether
-/// an integer overflowed into a float (its sign).
+/// A numeric string: surrounding whitespace allowed, and whether an integer overflowed into a float
+/// (its sign).
 enum Numeric {
     Int(i64),
     Float(f64, i32),
@@ -461,10 +460,10 @@ fn numeric(text: &str) -> Option<Numeric> {
     trimmed.parse().ok().map(|float| Numeric::Float(float, 0))
 }
 
-/// `zendi_smart_strcmp`: numerically when both are numeric strings, else byte by byte.
+/// Numerically when both are numeric strings, else byte by byte.
 #[allow(
     clippy::cast_precision_loss,
-    reason = "PHP compares an integer with a float as a double"
+    reason = "an integer is compared with a float as a float"
 )]
 fn compare_strings(x: &str, y: &str) -> i32 {
     let (Some(first), Some(second)) = (numeric(x), numeric(y)) else {
@@ -486,11 +485,10 @@ fn compare_strings(x: &str, y: &str) -> i32 {
     }
 }
 
-/// `compare_longs_to_string` and `compare_doubles_to_string`: numerically when the string is
-/// numeric, else the number as a string, byte by byte.
+/// Numerically when the string is numeric, else the number as a string, byte by byte.
 #[allow(
     clippy::cast_precision_loss,
-    reason = "PHP compares an integer with a float as a double"
+    reason = "an integer is compared with a float as a float"
 )]
 fn compare_number_to_string(number: &LooseValue, text: &str) -> i32 {
     match (number, numeric(text)) {
@@ -504,8 +502,7 @@ fn compare_number_to_string(number: &LooseValue, text: &str) -> i32 {
     }
 }
 
-/// A float as PHP writes it in a string: `precision` (14) significant digits, in exponent form
-/// below 1e-4 or from 1e15 (`zend_gcvt`).
+/// A float as text: 14 significant digits, in exponent form below 1e-4 or from 1e15.
 pub fn float_to_string(float: f64) -> String {
     const PRECISION: i32 = 14;
 

@@ -1,6 +1,5 @@
-//! What Stripe will charge for a subscription's next invoice: `App\Services\Subscriptions\UpcomingCharge`.
-//! It is the amount due on Stripe's preview of it, so a promotion code, a coupon or a tax is quoted as
-//! charged rather than the price's list amount.
+//! What Stripe will charge for a subscription's next invoice. It is the amount due on Stripe's preview of
+//! it, so a promotion code, a coupon or a tax is quoted as charged rather than the price's list amount.
 
 use std::time::Duration;
 
@@ -59,7 +58,7 @@ fn cache_key(subscription: &Subscription) -> String {
     format!("upcoming-charge:{}", subscription.id)
 }
 
-/// Asks Stripe, and keeps what it says where and as PHP does.
+/// Asks Stripe, and caches what it says.
 async fn preview(user: &User, subscription: &Subscription) -> laravel::Result<Value> {
     // Kept though the reader leaves while Stripe hangs, or every page after would hang too.
     let (user, subscription) = (user.clone(), subscription.clone());
@@ -78,8 +77,8 @@ async fn preview(user: &User, subscription: &Subscription) -> laravel::Result<Va
     .await?
 }
 
-/// Cashier's `Subscription::upcomingInvoice()`: `null` for a cancelled subscription, a user Stripe doesn't
-/// know and a preview it refuses to make.
+/// The preview of the next invoice: `null` for a cancelled subscription, a user Stripe doesn't know and a
+/// preview it refuses to make.
 async fn preview_invoice(user: &User, subscription: &Subscription) -> laravel::Result<Value> {
     let Some(customer) = user.stripe_id.as_deref().filter(|_| !subscription.is_canceled()) else {
         return Ok(Value::Null);

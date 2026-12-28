@@ -1,6 +1,5 @@
-//! `App\Services\AccountMetricsService`: what the accounts page draws on each account (its
-//! balance against last month's and a twelve-month sparkline), and every account's balance over a
-//! period for the net worth chart.
+//! What the accounts page draws on each account (its balance against last month's and a
+//! twelve-month sparkline), and every account's balance over a period for the net worth chart.
 
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
@@ -35,7 +34,7 @@ struct AccountMetrics {
 /// the invested amount of an account that keeps one, and the history with `Jan` (this year's
 /// months) or `Jan '25` labels. An archived account reads 0 from the moment it was archived.
 ///
-/// Like PHP, it serializes as an empty list when there are no accounts.
+/// With no accounts, it serializes as an empty list, not an object.
 ///
 /// # Errors
 ///
@@ -95,9 +94,9 @@ pub async fn for_accounts(user_currency: &str, accounts: &[Account], today: Date
     })
 }
 
-/// Each account's balance at the end of every month of the period, in the user's currency, with its original amount when it is kept in another one and, for an account that
-/// tracks one, its invested amount (`getNetWorthEvolution`). The current invested amount is read
-/// at the end of the owner's `today`.
+/// Each account's balance at the end of every month of the period, in the user's currency, with its original amount
+/// when it is kept in another one and, for an account that tracks one, its invested amount. The current invested amount
+/// is read at the end of the owner's `today`.
 ///
 /// With `unknown_as_null`, a month the account has no figure for (archived by then, or before
 /// anything is known of it) reads `null` instead of a balance walked back across months nobody
@@ -169,9 +168,8 @@ pub async fn net_worth_evolution(
     Ok(json!({ "data": points, "accounts": configs, "currency_code": user_currency }))
 }
 
-/// As [`net_worth_evolution`], a point a day, without invested amounts
-/// (`getNetWorthDailyEvolution`). Each day is read at its last instant: PHP's `endOfDay()` for the
-/// timestamp moves the date it then reads the archive against.
+/// As [`net_worth_evolution`], a point a day, without invested amounts. Each day is read at its
+/// last instant, so an account archived during it already reads 0.
 ///
 /// # Errors
 ///
@@ -216,11 +214,11 @@ pub async fn net_worth_daily_evolution(
 }
 
 /// Adds the account's balance on `day`, which ends at `at`, to a net worth point, in the user's currency, and its
-/// original amount when it is kept in another one (`balanceEntries`). Gives back whether the
-/// balance is known: with `unknown_as_null`, an unknown one reads `null` and has no original.
+/// original amount when it is kept in another one. Gives back whether the balance is known: with
+/// `unknown_as_null`, an unknown one reads `null` and has no original.
 #[allow(
     clippy::too_many_arguments,
-    reason = "the PHP helper's arguments, plus the lookup's caches"
+    reason = "what one point is made of, plus the caches the points share"
 )]
 async fn balance_entries(
     point: &mut Map<String, Value>,
@@ -243,7 +241,7 @@ async fn balance_entries(
         .convert(&account.currency_code, user_currency, original, day)
         .await?;
     point.insert(id.clone(), json!(converted));
-    // PHP compares the codes case-sensitively here, unlike the conversion itself.
+    // The codes are compared case-sensitively here, unlike the conversion itself.
     if account.currency_code != user_currency {
         point.insert(
             format!("{id}_original"),
@@ -286,7 +284,7 @@ async fn preloaded_rates(user_currency: &str, accounts: &[Account], dates: &[Dat
     Ok(rates)
 }
 
-/// The accounts' entries keyed by id, as `mapWithKeys` does: an empty list when there are none.
+/// The accounts' entries keyed by id: an empty list when there are none.
 fn keyed_by_id(accounts: &[Account], entry: impl Fn(&Account) -> Value) -> Value {
     if accounts.is_empty() {
         return json!([]);

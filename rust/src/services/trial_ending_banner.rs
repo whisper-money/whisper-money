@@ -1,4 +1,4 @@
-//! The in-app reminder that a free trial is about to end: `App\Services\Subscriptions\TrialEndingBanner`.
+//! The in-app reminder that a free trial is about to end.
 //!
 //! It only shows 7, 3 and 1 days before the trial ends, in the user's own calendar, and closing it hides
 //! it until the next of those days, on every device. A trial set to cancel gets it without a charge to
@@ -15,7 +15,7 @@ use crate::services::{subscribed_plan, trial_progress, upcoming_charge};
 /// The days left at which the banner comes back, smallest first.
 const THRESHOLDS: [i32; 3] = [1, 3, 7];
 
-/// What the banner says to the user, or none when it doesn't show: `for()`.
+/// What the banner says to the user, or none when it doesn't show.
 ///
 /// # Errors
 ///
@@ -48,8 +48,8 @@ pub async fn shown_to(user: &User) -> laravel::Result<Option<Value>> {
     })))
 }
 
-/// Hides the banner until the next threshold: `dismiss()`. Only the key of the banner showing now is
-/// taken, so a tab left open across a threshold can't close the next one before the user has seen it.
+/// Hides the banner until the next threshold. Only the key of the banner showing now is taken, so a
+/// tab left open across a threshold can't close the next one before the user has seen it.
 ///
 /// # Errors
 ///

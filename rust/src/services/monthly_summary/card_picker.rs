@@ -1,6 +1,5 @@
-//! `App\Services\MonthlySummary\CardPicker`: the shareable card a month earns. The first rule
-//! that holds wins, ranked by how much the figure is worth publishing; the spending split closes
-//! the list, so nobody is left without a card.
+//! The shareable card a month earns. The first rule that holds wins, ranked by how much the figure
+//! is worth publishing; the spending split closes the list, so nobody is left without a card.
 
 use serde_json::Value;
 
@@ -47,7 +46,7 @@ pub fn alternatives(payload: &Value, chosen: Option<MonthlySummaryCard>) -> Vec<
         .collect()
 }
 
-/// Whether the month has the figures the card needs (`canDraw`).
+/// Whether the month has the figures the card needs.
 #[must_use]
 pub fn can_draw(card: MonthlySummaryCard, payload: &Value) -> bool {
     match card {
@@ -59,7 +58,7 @@ pub fn can_draw(card: MonthlySummaryCard, payload: &Value) -> bool {
     }
 }
 
-/// `ranked()`: whether the card's rule holds this month.
+/// Whether the card's rule holds this month.
 fn holds(card: MonthlySummaryCard, payload: &Value, previous_goal_percent: Option<f64>) -> bool {
     match card {
         MonthlySummaryCard::Streak => as_int(figure(payload, "streak_months")) >= STREAK_THRESHOLD,
@@ -77,7 +76,10 @@ fn net_worth_grew_meaningfully(payload: &Value) -> bool {
 }
 
 /// A goal earns the card when it finishes, or when it crosses a ten-percent mark since last month.
-#[allow(clippy::cast_possible_truncation, reason = "PHP's (int) cast truncates")]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "a tenth is crossed on whole percents, the fraction dropped"
+)]
 fn goal_is_newsworthy(payload: &Value, previous_goal_percent: Option<f64>) -> bool {
     let percent = figure(payload, "goal.percent");
     if percent.is_null() {

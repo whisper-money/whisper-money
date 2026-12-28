@@ -1,4 +1,4 @@
-//! `ComparisonPages`: the comparison landings, one URL per language tied together with hreflang.
+//! The comparison landings, one URL per language tied together with hreflang.
 
 use indexmap::IndexMap;
 use serde::Serialize;
@@ -6,8 +6,8 @@ use serde_json::{Map, Value};
 
 use super::{content, text};
 
-/// `find($locale, $slug)`: the page's key, and the page in this language with its key and its
-/// testimonials quoted in it, or `None` when the slug is not one of ours.
+/// The page's key, and the page in this language with its key and its testimonials quoted in it, or
+/// `None` when the slug is not one of ours.
 #[must_use]
 pub fn find(locale: &str, slug: &str) -> Option<(&'static str, Map<String, Value>)> {
     content().comparison_pages.iter().find_map(|(key, page)| {
@@ -22,20 +22,20 @@ pub fn find(locale: &str, slug: &str) -> Option<(&'static str, Map<String, Value
     })
 }
 
-/// `path($locale, $slug)`, without a leading slash.
+/// A page's path, without a leading slash.
 #[must_use]
 pub fn path(locale: &str, slug: &str) -> String {
     let base = content().base_paths.get(locale).map_or("", String::as_str);
     format!("{base}/{slug}")
 }
 
-/// `url($locale, $slug)`: on `root`, `config('app.url')`.
+/// A page's URL on `root`, the app's URL.
 #[must_use]
 pub fn url(locale: &str, slug: &str, root: &str) -> String {
     format!("{}/{}", root.trim_end_matches('/'), path(locale, slug))
 }
 
-/// `alternates($key)`: the page in every language, keyed by language.
+/// The page in every language, keyed by language.
 #[must_use]
 pub fn alternates(key: &str, root: &str) -> IndexMap<String, String> {
     let Some(page) = content().comparison_pages.get(key) else {
@@ -66,8 +66,8 @@ pub struct Entry {
     pub url: String,
 }
 
-/// `index($locale)`: every page in a language as heading and URL, English for a language the
-/// pages are not published in.
+/// Every page in a language as heading and URL, English for a language the pages are not published
+/// in.
 #[must_use]
 pub fn index(locale: &str, root: &str) -> Vec<Entry> {
     let locale = content().published_locale(locale);
@@ -122,7 +122,7 @@ pub fn route_slug<'path>(locale: &str, path: &'path str) -> Option<(&'path str, 
     published(path).then_some((path, false))
 }
 
-/// `slugs($locale)`: the pages published in a language.
+/// The pages published in a language.
 pub fn slugs(locale: &str) -> impl Iterator<Item = &'static str> {
     content()
         .comparison_pages

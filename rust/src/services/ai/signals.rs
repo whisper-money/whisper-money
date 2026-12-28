@@ -1,5 +1,4 @@
-//! `App\Services\Ai\CategorizationSignals`: what a categorization backend is told about one
-//! transaction.
+//! What a categorization backend is told about one transaction.
 
 use serde_json::{Map, Value, json};
 

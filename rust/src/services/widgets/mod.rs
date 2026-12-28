@@ -1,5 +1,5 @@
-//! The widgets a user's agent writes (`App\Services\Widgets`): saving them, placing them on
-//! dashboards, and what comes back when a change to one is refused.
+//! The widgets a user's agent writes: saving them, placing them on dashboards, and what comes back
+//! when a change to one is refused.
 
 pub mod compiler;
 pub mod data;

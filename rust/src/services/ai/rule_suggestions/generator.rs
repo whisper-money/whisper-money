@@ -1,7 +1,6 @@
-//! `App\Services\Ai\LaravelAiRuleSuggestionGenerator` and its `RuleSuggestionAgent`: the groups,
-//! in prompts of `ai_suggestions.group_batch_size`, to the configured laravel/ai provider. A batch
-//! that fails is tried once more and then dropped without the batches that succeeded; only when
-//! every batch failed is the run failed.
+//! Sends the groups, in prompts of `ai_suggestions.group_batch_size`, to the configured AI
+//! provider. A batch that fails is tried once more and then dropped without the batches that
+//! succeeded; only when every batch failed is the run failed.
 
 use serde_json::{Value, json};
 
@@ -9,10 +8,10 @@ use crate::config::ai::AiSuggestions;
 use crate::services::ai::client::{self, Prompt};
 use crate::support::json_encoding;
 
-/// `RuleSuggestionAgent::instructions()`.
+/// The agent's system prompt.
 pub const INSTRUCTIONS: &str = include_str!("../prompts/rule_suggestions.txt");
 
-/// `RuleSuggestionAgent::schema()`, as laravel/ai's `ObjectSchema` writes it.
+/// The JSON schema of the agent's answer.
 #[must_use]
 pub fn schema() -> Value {
     json!({
@@ -42,7 +41,7 @@ pub fn schema() -> Value {
     })
 }
 
-/// `generate()`: the model's raw suggestions for the groups.
+/// The model's raw suggestions for the groups.
 ///
 /// # Errors
 ///

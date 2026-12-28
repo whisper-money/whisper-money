@@ -1,4 +1,4 @@
-//! The parameters of an OAuth request, read as League's grants read them.
+//! The parameters of an OAuth request.
 
 use indexmap::IndexMap;
 use laravel::prelude::*;
@@ -27,7 +27,7 @@ impl Parameters {
         Ok(Self(request.parse().unwrap_or_default()))
     }
 
-    /// `getRequestParameter()`: the value trimmed, or none when it is missing or blank.
+    /// The value trimmed, or none when it is missing or blank.
     ///
     /// # Errors
     ///

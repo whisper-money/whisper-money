@@ -1,4 +1,4 @@
-//! `IntegrationsPage`: what a visitor can connect, before registering, one page per language.
+//! What a visitor can connect, before registering, one page per language.
 
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 use super::content;
 use crate::support::money::number_format;
 
-/// `CATALOGUE`: the banks per country, committed and refreshed by `banks:sync-institutions`.
+/// The banks per country, committed and refreshed by `banks:sync-institutions`.
 pub const CATALOGUE: &str = "resources/data/bank-institutions.json";
 
 /// `TEST_INSTITUTION`: the provider's sandbox bank, which its production catalogue lists too.
@@ -54,8 +54,8 @@ struct Bank {
     logo: Option<String>,
 }
 
-/// `content($locale)`: the copy with the catalogue's own figures, counted over `groups` (the
-/// language's [`countries`]), in place of `:count` and `:countries` in the copy's top-level strings.
+/// The copy with the catalogue's own figures, counted over `groups` (the language's [`countries`]),
+/// in place of `:count` and `:countries` in the copy's top-level strings.
 #[must_use]
 pub fn content_for(locale: &str, groups: &[Country]) -> Map<String, Value> {
     let worldwide = &content().worldwide;
@@ -69,7 +69,7 @@ pub fn content_for(locale: &str, groups: &[Country]) -> Map<String, Value> {
         .iter()
         .map(|(key, value)| {
             let value = match value {
-                // `strtr()` tries the longer placeholder first.
+                // The longer placeholder first: `:countries` starts with `:count`.
                 Value::String(text) => {
                     Value::String(text.replace(":countries", &country_count).replace(":count", &total))
                 }
@@ -80,8 +80,7 @@ pub fn content_for(locale: &str, groups: &[Country]) -> Map<String, Value> {
         .collect()
 }
 
-/// `countries($locale)`: everything connectable grouped by country, the worldwide group first, the
-/// apps before the banks.
+/// Everything connectable grouped by country, the worldwide group first, the apps before the banks.
 #[must_use]
 pub fn countries(locale: &str) -> Vec<Country> {
     let copy = content();
@@ -115,7 +114,7 @@ pub fn countries(locale: &str) -> Vec<Country> {
         .collect()
 }
 
-/// `labels($locale)`.
+/// The page's labels in a language.
 #[must_use]
 pub fn labels(locale: &str) -> IndexMap<String, String> {
     content()
@@ -126,20 +125,20 @@ pub fn labels(locale: &str) -> IndexMap<String, String> {
         .collect()
 }
 
-/// `path($locale)`, without a leading slash.
+/// The page's path, without a leading slash.
 #[must_use]
 pub fn path(locale: &str) -> &'static str {
     let paths = &content().integration_paths;
     paths.get(locale).or_else(|| paths.get("en")).map_or("", String::as_str)
 }
 
-/// `url($locale)`: on `root`, `config('app.url')`.
+/// The page's URL on `root`, the app's URL.
 #[must_use]
 pub fn url(locale: &str, root: &str) -> String {
     format!("{}/{}", root.trim_end_matches('/'), path(locale))
 }
 
-/// `alternates()`: the page in every language.
+/// The page in every language.
 #[must_use]
 pub fn alternates(root: &str) -> IndexMap<String, String> {
     content()
@@ -149,7 +148,7 @@ pub fn alternates(root: &str) -> IndexMap<String, String> {
         .collect()
 }
 
-/// `link($locale)`: heading and address in a language, English for one the page lacks.
+/// Heading and address in a language, English for one the page lacks.
 #[must_use]
 pub fn link(locale: &str, root: &str) -> Link {
     let locale = content().published_locale(locale);
@@ -161,7 +160,7 @@ pub fn link(locale: &str, root: &str) -> Link {
     }
 }
 
-/// `formatCount()`: `2,223` in English, `2.223` in Spanish.
+/// `2,223` in English, `2.223` in Spanish.
 #[must_use]
 pub fn format_count(count: usize, locale: &str) -> String {
     #[allow(clippy::cast_precision_loss, reason = "a count of banks")]
@@ -188,7 +187,7 @@ fn country_name(code: &str, locale: &str) -> String {
         .unwrap_or_default()
 }
 
-/// `committedCounts()`: how many banks the committed catalogue has per country.
+/// How many banks the committed catalogue has per country.
 #[must_use]
 pub fn committed_counts() -> IndexMap<String, usize> {
     catalogue()
@@ -199,9 +198,9 @@ pub fn committed_counts() -> IndexMap<String, usize> {
 
 type Banks = IndexMap<String, Vec<Bank>>;
 
-/// The committed catalogue by country, parsed once per version of the file (PHP keeps it for the
-/// process; `banks:sync-institutions` may rewrite it under a running server). None, rather than
-/// a failing page, when it can't be read, as PHP does for a missing file.
+/// The committed catalogue by country, parsed once per version of the file:
+/// `banks:sync-institutions` may rewrite it under a running server. None, rather than a failing
+/// page, when it can't be read.
 fn catalogue() -> Arc<Banks> {
     static CACHE: Mutex<Option<(Option<SystemTime>, Arc<Banks>)>> = Mutex::new(None);
 

@@ -1,7 +1,6 @@
-//! `App\Services\Transactions\EstimateTransactions`: transactions a user typed in as a rough
-//! monthly figure ("rent is about €900") rather than read from a file or a bank. They are ordinary
-//! transactions, told apart only by the "Estimate" label they carry, which is found by its source
-//! rather than its name so renaming it keeps it working.
+//! Transactions a user typed in as a rough monthly figure ("rent is about €900") rather than read
+//! from a file or a bank. They are ordinary transactions, told apart only by the "Estimate" label
+//! they carry, which is found by its source rather than its name so renaming it keeps it working.
 
 use std::collections::HashMap;
 
@@ -51,7 +50,7 @@ pub async fn record(
 
         let label = label_for(user, account, &lines).await?;
         if label.archived_at.is_some() {
-            // `ArchivedLabelGuard::ensureAssignable()`: an archived label is never added anew.
+            // An archived label is never added anew.
             invalid!(label_ids => translate("The label “:name” is archived, so it cannot be added. Unarchive it first to use it again.")
                 .replace(":name", &label.name));
         }
@@ -82,8 +81,8 @@ pub async fn record(
     .await
 }
 
-/// The `Y-m` month of each of the user's estimates dated from `since` on, keyed by transaction id
-/// (`monthsById`): which months the user typed in, and which rows of them are estimates.
+/// The `Y-m` month of each of the user's estimates dated from `since` on, keyed by transaction id:
+/// which months the user typed in, and which rows of them are estimates.
 ///
 /// # Errors
 ///
@@ -105,7 +104,7 @@ pub async fn months_by_id(user: &User, since: Date) -> laravel::Result<HashMap<U
         .collect())
 }
 
-/// `subMonthNoOverflow()` of the month's first day: always the 1st, so never an overflow.
+/// The first day of the month before.
 fn first_of_last_month(today: Date) -> laravel::Result<Date> {
     Ok(today.first_of_month().checked_sub(1.month())?)
 }
@@ -124,8 +123,8 @@ async fn in_month(account: &Account, month: Date) -> laravel::Result<Vec<Transac
         .await
 }
 
-/// `TransactionWriter::create()` without a balance update: the account's currency, a manual
-/// category when there is one, and the label.
+/// Writes one estimate, without a balance update: the account's currency, a manual category when
+/// there is one, and the label.
 async fn create(
     user: &User,
     account: &Account,
@@ -157,7 +156,7 @@ async fn create(
     Ok(transaction)
 }
 
-/// `TransactionWriter::delete()` without a balance update: a soft delete.
+/// Soft-deletes one estimate, without a balance update.
 async fn delete(mut transaction: Transaction) -> laravel::Result<()> {
     let deleted_at = laravel::now().timestamp();
     Transaction::query()
@@ -170,8 +169,7 @@ async fn delete(mut transaction: Transaction) -> laravel::Result<()> {
     TransactionDeleted { transaction }.dispatch().await
 }
 
-/// `scopeForSpace` with the account's space, which PHP's `where` turns into `IS NULL` when the
-/// account has none.
+/// The rows of the account's space, or those without a space when the account has none.
 fn in_space<M: BelongsToSpace>(space_id: Option<Uuid>) -> Condition {
     space_id.map_or_else(|| M::SPACE_ID.is_null(), M::for_space)
 }

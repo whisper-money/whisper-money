@@ -1,6 +1,5 @@
-//! `App\Services\CashflowBlockQuery`: which transactions make up each block of a cashflow period.
-//! The cashflow summary adds up these rows and the transactions list shows them, so a block's
-//! figure and its list can't disagree.
+//! Which transactions make up each block of a cashflow period. The cashflow summary adds up these
+//! rows and the transactions list shows them, so a block's figure and its list can't disagree.
 
 use laravel::db::{self, Condition, col};
 use laravel::model::Relation;
@@ -24,8 +23,8 @@ impl Tracked {
     }
 }
 
-/// What the owner's budgets of each expense type track over a period (`trackedIds()`): read once
-/// for every block of it.
+/// What the owner's budgets of each expense type track over a period: read once for every block of
+/// it.
 #[derive(Default)]
 pub struct TrackedIds {
     fixed: Tracked,
@@ -34,7 +33,7 @@ pub struct TrackedIds {
 
 impl TrackedIds {
     /// Whether `block` is empty by construction, as no budget of its type tracks anything: a caller
-    /// may skip its query (`isTriviallyEmpty()`).
+    /// may skip its query.
     #[must_use]
     pub fn leave_empty(&self, block: CashflowBlock) -> bool {
         match block {
@@ -91,8 +90,8 @@ pub fn condition_tracking(tracked: &TrackedIds, block: CashflowBlock, user_id: U
     in_period & col("transactions.id").is_in(db::table(db::sub(rows, "cashflow_block_rows")).select(["id"]))
 }
 
-/// `scopeSetAsideInto`: booked to a `kind` category, minus the legs on a live savings, investment
-/// or retirement account, which the leg on the other account already counts.
+/// The transactions booked to a `kind` category, minus the legs on a live savings, investment or
+/// retirement account, which the leg on the other account already counts.
 fn set_aside_into(kind: CategoryType) -> Condition {
     let set_aside_accounts: Vec<&str> = AccountType::ALL
         .into_iter()

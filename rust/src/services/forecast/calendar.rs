@@ -1,6 +1,5 @@
-//! `App\Services\Forecast\ForecastCalendar`: the calendar arithmetic the forecast does on plain
-//! days. A month step lands on the anchor's day, or on the month's last day when it is shorter
-//! (jiff's `Date` + months clamps the same way).
+//! The calendar arithmetic the forecast does on plain days. A month step lands on the anchor's day,
+//! or on the month's last day when it is shorter (jiff's `Date` + months clamps the same way).
 
 use std::cmp::Ordering;
 
@@ -42,7 +41,7 @@ pub fn month_key(date: Date) -> String {
     format!("{:04}-{:02}", date.year(), date.month())
 }
 
-/// The date on day `day` of `date`'s month, clamped to a short month (`onDay()`).
+/// The date on day `day` of `date`'s month, clamped to a short month.
 #[must_use]
 pub fn on_day(date: Date, day: i8) -> Date {
     let last = date.last_of_month().day();
@@ -50,20 +49,20 @@ pub fn on_day(date: Date, day: i8) -> Date {
     Date::new(date.year(), date.month(), day.min(last)).unwrap_or(date)
 }
 
-/// The day before `date` (`previousDay()`).
+/// The day before `date`.
 #[must_use]
 pub fn previous_day(date: Date) -> Date {
     date.saturating_sub(1.day())
 }
 
-/// The day after `date` (`nextDay()`).
+/// The day after `date`.
 #[must_use]
 pub fn next_day(date: Date) -> Date {
     date.saturating_add(1.day())
 }
 
 /// The first date in `month` from `today` on: today in the current month, else the first of the
-/// next time `month` comes (`nextDateIn()`).
+/// next time `month` comes.
 #[must_use]
 pub fn next_date_in(today: Date, month: i8) -> Date {
     let year = match month.cmp(&today.month()) {

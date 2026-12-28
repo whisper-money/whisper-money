@@ -1,5 +1,4 @@
-//! An invoice as Stripe's webhooks send it: `App\Services\Stripe\InvoicePayload` and
-//! `InvoicePaymentIntentResolver`.
+//! An invoice as Stripe's webhooks send it.
 
 use laravel::time::Timestamp;
 use serde_json::Value;
@@ -101,9 +100,9 @@ impl<'a> InvoicePayload<'a> {
                 .is_some_and(|(start, trial_end)| start.abs_diff(trial_end.as_second()) <= TRIAL_END_TOLERANCE_SECONDS)
     }
 
-    /// The first invoice of a subscription started through Cashier's Checkout, which tags it until
-    /// that invoice is paid: the customer is on the page that asks for the bank's confirmation, so
-    /// an email would only repeat it. A renewal is never on-session, whatever the tag says.
+    /// The first invoice of a subscription started through our Checkout, which tags it until that
+    /// invoice is paid: the customer is on the page that asks for the bank's confirmation, so an
+    /// email would only repeat it. A renewal is never on-session, whatever the tag says.
     #[must_use]
     pub fn is_on_session_checkout(self) -> bool {
         self.billing_reason() == Some("subscription_create")
@@ -135,7 +134,7 @@ impl<'a> InvoicePayload<'a> {
     }
 }
 
-/// `InvoicePayload::lineInterval()`: `month` or `year` for a subscription's line. Older versions of
+/// The billing interval of a line: `month` or `year` for a subscription's line. Older versions of
 /// the API put the price on the line; newer ones only send its id, so the length of the period
 /// decides instead.
 #[must_use]
@@ -163,7 +162,7 @@ fn latest_payment_intent(payments: &Value) -> Option<&str> {
     filled(&latest["payment"]["payment_intent"])
 }
 
-/// PHP's `$value ?? $fallback`.
+/// `value`, or `fallback` when it is null.
 fn or<'a>(value: &'a Value, fallback: &'a Value) -> &'a Value {
     if value.is_null() { fallback } else { value }
 }

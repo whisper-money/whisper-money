@@ -1,8 +1,8 @@
-//! `App\Services\Widgets\Gateway\EndpointRegistry`: the `GET /api/v1` endpoints a widget may read,
-//! the allow list of the widget data gateway. What a manifest's data call is checked against: the
-//! endpoint's name, whether it is a cursor-paginated list, and every parameter it takes, with
-//! whether it is a list or a single value (`Endpoint::parameters()`: its path parameters, `space`
-//! when it is scoped to a space, the cursor ones when it is a list, then its form request's).
+//! The `GET /api/v1` endpoints a widget may read, the allow list of the widget data gateway. What a
+//! manifest's data call is checked against: the endpoint's name, whether it is a cursor-paginated
+//! list, and every parameter it takes, with whether it is a list or a single value (its path
+//! parameters, `space` when it is scoped to a space, the cursor ones when it is a list, then its
+//! own).
 //!
 //! Only the metadata: reading the endpoints is the data gateway's.
 
@@ -20,7 +20,7 @@ pub struct Endpoint {
     pub name: &'static str,
     /// A cursor-paginated list, which `paginate: "all"` can read whole.
     pub listable: bool,
-    /// Every parameter it takes, in the order PHP lists them.
+    /// Every parameter it takes, in the order the module's header gives.
     pub parameters: &'static [(&'static str, ParameterKind)],
 }
 

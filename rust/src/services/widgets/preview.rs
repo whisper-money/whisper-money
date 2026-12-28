@@ -1,7 +1,6 @@
-//! What the agent sees of a widget: the payload `App\Services\Widgets\WidgetPreviewPayload` hands
-//! to the preview, and the page that draws it (`App\Mcp\Resources\WidgetPreview`). The page is the
-//! PHP app's build (`vite.widget-preview.config.ts`), whole in one file: chat clients load it with
-//! no session in the app, and `render_widget`'s browser opens it off the disk.
+//! What the agent sees of a widget: the payload handed to the preview, and the page that draws it.
+//! The page is a build of its own (`vite.widget-preview.config.ts`), whole in one file: chat
+//! clients load it with no session in the app, and `render_widget`'s browser opens it off the disk.
 
 use std::sync::LazyLock;
 
@@ -30,12 +29,12 @@ const MAX_DATA_BYTES: usize = 1_000_000;
 
 const BUILD_DIRECTORY: &str = "public/build/widget-preview";
 
-/// The library an MCP App talks to its chat client with, a copy of laravel/mcp's.
+/// The library an MCP App talks to its chat client with.
 const MCP_SDK: &str = include_str!("../../../resources/mcp/mcp-sdk.min.js");
 
 /// All the preview needs to draw `widget` as the dashboard would: its module, its data and its lazy
-/// data for the user's current month, the calls the API refused, and the user's settings,
-/// accounts, categories and labels (`for()`).
+/// data for the user's current month, the calls the API refused, and the user's settings, accounts,
+/// categories and labels.
 ///
 /// # Errors
 ///
@@ -138,7 +137,7 @@ async fn labels(user: &User) -> laravel::Result<Value> {
         .collect())
 }
 
-/// PHP writes an array with no keys as a list.
+/// An object with no keys is written as `[]`.
 fn map_or_empty_list(entries: Map<String, Value>) -> Value {
     if entries.is_empty() {
         json!([])

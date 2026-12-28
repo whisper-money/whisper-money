@@ -13,7 +13,7 @@ use super::{defuse, keys};
 use crate::support::dates::{add_months_overflowing, utc};
 use crate::support::{json_encoding, rs256};
 
-/// Passport's `expires_at` for a code; tokens last a year.
+/// How long a code lasts; tokens last a year.
 const CODE_LIFETIME_MINUTES: i64 = 10;
 
 /// What an authorization code holds, encrypted.
@@ -50,7 +50,7 @@ pub struct IssuedTokens {
     refresh_token: Option<String>,
 }
 
-/// Seals a payload as League does: PHP's JSON, encrypted with `APP_KEY`.
+/// Seals a payload: its JSON, encrypted with `APP_KEY`.
 async fn seal(payload: &impl Serialize) -> laravel::Result<String> {
     let (payload, key) = (payload_json(payload)?, keys::encryption_key()?);
 
@@ -64,7 +64,7 @@ async fn off_the_executor<T: Send + 'static>(work: impl FnOnce() -> T + Send + '
         .map_err(|error| laravel::Error::msg(error.to_string()))
 }
 
-/// A payload as PHP's `json_encode()` writes it.
+/// A payload as JSON, its slashes and non-ASCII characters escaped.
 ///
 /// # Errors
 ///
@@ -75,7 +75,7 @@ pub fn payload_json(payload: &impl Serialize) -> laravel::Result<String> {
     Ok(json_encoding::encode(&payload))
 }
 
-/// The JSON either backend sealed, or none for anything else.
+/// The JSON of a sealed payload, or none for anything else.
 ///
 /// # Errors
 ///
@@ -179,7 +179,7 @@ pub async fn issue(client: &Client, user_id: Option<&str>, scopes: &[String]) ->
     })
 }
 
-/// The claims of an access token, as Passport's JWT library writes them.
+/// The claims of an access token, as JSON.
 #[must_use]
 pub fn claims(
     client_id: &str,
@@ -220,14 +220,14 @@ fn sign(claims: &str) -> laravel::Result<String> {
         .ok_or_else(|| laravel::Error::msg("The OAuth private key could not sign the token"))
 }
 
-/// `DateInterval('P1Y')`, for which 29 February is followed by 1 March.
+/// A year later: 1 March for 29 February.
 fn a_year_after(at: Timestamp) -> Timestamp {
     let at = at.to_zoned_datetime(tz::TimeZone::UTC).datetime();
 
     utc(add_months_overflowing(at.date(), 12).to_datetime(at.time()))
 }
 
-/// `generateUniqueIdentifier()`: 40 random bytes in hex.
+/// 40 random bytes in hex.
 fn random_id() -> laravel::Result<String> {
     let mut bytes = [0; 40];
     getrandom::fill(&mut bytes).map_err(|error| laravel::Error::msg(error.to_string()))?;

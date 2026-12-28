@@ -1,5 +1,5 @@
-//! The AI features (`App\Services\Ai`): the model client, the gates that decide who may use them,
-//! and the rules learned from categorizations and their corrections.
+//! The AI features: the model client, the gates that decide who may use them, and the rules learned
+//! from categorizations and their corrections.
 
 pub mod backend;
 pub mod catalog;

@@ -1,6 +1,5 @@
-//! `App\Services\Ai\DescriptionTokenizer`: a bank description as the words that name its
-//! counterparty. PHP reads `\s` as ASCII in its patterns without `/u` and as Unicode in those with
-//! it (`/u` turns on UCP), and so do these.
+//! A bank description as the words that name its counterparty. Runs of whitespace are collapsed for
+//! ASCII whitespace only, while `\s` in the other patterns is Unicode.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -95,8 +94,7 @@ static WITH_DIGIT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\S*\d\S*").ex
 static NOISE: LazyLock<HashSet<&'static str>> =
     LazyLock::new(|| REFERENCE_MARKERS.into_iter().chain(MONTH_NAMES).collect());
 
-/// A description as lowercased words, digits and punctuation stripped and very short words
-/// dropped (`tokens()`).
+/// A description as lowercased words, digits and punctuation stripped and very short words dropped.
 #[must_use]
 pub fn tokens(value: &str) -> Vec<String> {
     let value = normalize(value);
@@ -115,8 +113,7 @@ pub fn tokens(value: &str) -> Vec<String> {
 }
 
 /// The words that stay the same from one charge of a counterparty to the next, in their order: a
-/// word carrying a digit goes whole, and so do reference markers and month names
-/// (`stableTokens()`).
+/// word carrying a digit goes whole, and so do reference markers and month names.
 #[must_use]
 pub fn stable_tokens(value: &str) -> Vec<String> {
     let value = NOT_WORDS.replace_all(&value.to_lowercase(), " ").into_owned();
@@ -128,7 +125,7 @@ pub fn stable_tokens(value: &str) -> Vec<String> {
         .collect()
 }
 
-/// In how many descriptions each token appears, once per description: `documentFrequency()`.
+/// In how many descriptions each token appears, once per description.
 #[must_use]
 pub fn document_frequency<'a>(descriptions: impl IntoIterator<Item = &'a str>) -> HashMap<String, usize> {
     let mut frequency = HashMap::new();
@@ -144,8 +141,7 @@ pub fn document_frequency<'a>(descriptions: impl IntoIterator<Item = &'a str>) -
 }
 
 /// The tokens of a description found in no more than `noise_threshold` descriptions of the corpus,
-/// deduplicated and sorted; all of its tokens when every one is that common:
-/// `distinctiveTokens()`.
+/// deduplicated and sorted; all of its tokens when every one is that common.
 #[must_use]
 pub fn distinctive_tokens(value: &str, frequency: &HashMap<String, usize>, noise_threshold: f64) -> Vec<String> {
     let all_tokens = tokens(value);
@@ -163,8 +159,7 @@ pub fn distinctive_tokens(value: &str, frequency: &HashMap<String, usize>, noise
     distinctive
 }
 
-/// Lowercased, ASCII whitespace runs collapsed to one space and trimmed:
-/// `trim(preg_replace('/\s+/', ' ', mb_strtolower($value)))`.
+/// Lowercased, ASCII whitespace runs collapsed to one space and trimmed.
 #[must_use]
 pub fn normalize(value: &str) -> String {
     WHITESPACE

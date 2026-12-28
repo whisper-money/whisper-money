@@ -1,5 +1,5 @@
-//! `App\Services\Newsletter\NewsletterService` and `NewsletterAudience`: who a newsletter goes to,
-//! its one-way trip from draft to sent, and the fan-out into one queued copy per reader.
+//! Who a newsletter goes to, its one-way trip from draft to sent, and the fan-out into one queued
+//! copy per reader.
 //!
 //! Every transition is a conditional UPDATE on the status it leaves, so two admins (or the
 //! scheduler and an admin) racing on the same newsletter can never both send it.
@@ -43,7 +43,7 @@ struct LocaleCount {
     aggregate: i64,
 }
 
-/// How many readers each version would reach right now (`countByLocale`).
+/// How many readers each version would reach right now.
 ///
 /// # Errors
 ///
@@ -414,9 +414,8 @@ fn refusal(from: NewsletterStatus, to: NewsletterStatus) -> laravel::Error {
     Refusal::WrongStatus { from, to }.into()
 }
 
-/// Why the service turned a transition down: PHP's `LogicException` (the newsletter is no longer
-/// where the move starts) and `InvalidArgumentException` (a schedule for a time that has passed).
-/// The admin pages turn each into its own message.
+/// Why the service turned a transition down: the newsletter is no longer where the move starts, or
+/// it was scheduled for a time that has passed. The admin pages turn each into its own message.
 #[derive(Debug)]
 pub enum Refusal {
     WrongStatus {

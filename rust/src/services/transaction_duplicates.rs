@@ -1,5 +1,5 @@
-//! `App\Services\TransactionDuplicateMatcher`: which incoming rows an account already holds, for
-//! the imports that bring a file in on top of existing data.
+//! Which incoming rows an account already holds, for the imports that bring a file in on top of
+//! existing data.
 
 use laravel::db;
 use laravel::prelude::*;

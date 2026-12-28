@@ -1,7 +1,6 @@
-//! `App\Services\NetWorthCalculator` and `App\Services\NetWorthAnalyticsService`: the user's net
-//! worth on a day, in their currency, and every account's balance over a period.
+//! The user's net worth on a day, in their currency, and every account's balance over a period.
 //!
-//! `report()` is the public API's net worth.
+//! [`report`] is the public API's net worth.
 
 use laravel::db::Condition;
 use laravel::time::Timestamp;
@@ -17,8 +16,8 @@ use crate::services::exchange_rates::ExchangeRates;
 use crate::services::period::Period;
 use crate::support::dates::utc;
 
-/// The account types the user keeps out of their net worth: loans and real estate unless they
-/// opted them in. A user without a settings row is a new one, so both stay out (`excludedTypesFor`).
+/// The account types the user keeps out of their net worth: loans and real estate unless they opted
+/// them in. A user without a settings row is a new one, so both stay out.
 ///
 /// # Errors
 ///
@@ -44,15 +43,15 @@ fn excluded_types(setting: Option<&UserSetting>) -> Vec<AccountType> {
     .collect()
 }
 
-/// Whether the account is part of the net worth at `at`: of a type that counts, not left out by
-/// the user, and not archived yet (`countsOn`).
+/// Whether the account is part of the net worth at `at`: of a type that counts, not left out by the
+/// user, and not archived yet.
 #[must_use]
 pub fn counts_on(account: &Account, excluded: &[AccountType], at: Timestamp) -> bool {
     account.r#type.counts_in_net_worth() && !excluded.contains(&account.r#type) && !account.is_archived_on(at)
 }
 
 /// What the account adds to the total, in the user's currency: a liability always subtracts, an
-/// asset keeps its sign, so an overdrawn account lowers the total (`contributionOf`).
+/// asset keeps its sign, so an overdrawn account lowers the total.
 ///
 /// # Errors
 ///
@@ -80,7 +79,7 @@ pub async fn contribution_of(
     })
 }
 
-/// The net worth at `at`, in the app's timezone: the contributions of the accounts that count then (`at()`).
+/// The net worth at `at`, in the app's timezone: the contributions of the accounts that count then.
 ///
 /// # Errors
 ///
@@ -115,8 +114,8 @@ async fn total_on(
     Ok(total)
 }
 
-/// The net worth at the end of the period and of the previous one, in the user's currency
-/// (`totals`): `{current, previous, currency_code}`.
+/// The net worth at the end of the period and of the previous one, in the user's currency:
+/// `{current, previous, currency_code}`.
 ///
 /// # Errors
 ///
@@ -143,15 +142,15 @@ pub async fn totals(user: &User, period: Period) -> laravel::Result<Value> {
     Ok(json!({ "current": ends[0], "previous": ends[1], "currency_code": currency }))
 }
 
-/// Every account's balance at the end of each month (each day, when `daily`) of the period,
-/// in the user's currency (`evolution`). With `unknown_as_null`, a period an account has no figure
-/// for reads `null`, as the dashboard chart draws it.
+/// Every account's balance at the end of each month (each day, when `daily`) of the period, in the
+/// user's currency. With `unknown_as_null`, a period an account has no figure for reads `null`, as
+/// the dashboard chart draws it.
 ///
 /// # Errors
 ///
 /// Fails when the accounts, balances or exchange rates can't be read.
 pub async fn evolution(user: &User, period: Period, daily: bool, unknown_as_null: bool) -> laravel::Result<Value> {
-    // PHP's `get()` has no order: MySQL reads the rows in the `user_id` index's order, the id's.
+    // An explicit order, as the answer lists the accounts in it.
     let accounts = Account::query()
         .filter(accounts_of(user))
         .with(Account::bank)
@@ -167,7 +166,7 @@ pub async fn evolution(user: &User, period: Period, daily: bool, unknown_as_null
     }
 }
 
-/// The totals and the evolution over the period (`forRange`): `{granularity, current, evolution}`.
+/// The totals and the evolution over the period: `{granularity, current, evolution}`.
 ///
 /// # Errors
 ///
@@ -180,8 +179,8 @@ pub async fn for_range(user: &User, period: Period, daily: bool, unknown_as_null
     }))
 }
 
-/// [`for_range`], with the accounts that count in the net worth on
-/// its last day (`report`): `{granularity, current, evolution, counted_account_ids}`.
+/// [`for_range`], with the accounts that count in the net worth on its last day: `{granularity,
+/// current, evolution, counted_account_ids}`.
 ///
 /// # Errors
 ///

@@ -1,6 +1,6 @@
-//! `App\Services\Achievements\Challenges`: the two medals the chrome puts in front of the reader on
-//! every screen, the visit streak in the header and the pile of transactions this month left
-//! without a category. Columns of the reader's own row and narrow queries only.
+//! The two medals the chrome puts in front of the reader on every screen, the visit streak in the
+//! header and the pile of transactions this month left without a category. Columns of the reader's
+//! own row and narrow queries only.
 
 use std::collections::HashSet;
 
@@ -15,7 +15,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Achievement, Transaction, User};
 use crate::services::dashboards::setup::takes_over_uncategorized_prompt;
 
-/// The `challenges` shared prop (`Challenges::for`).
+/// The `challenges` shared prop.
 ///
 /// # Errors
 ///

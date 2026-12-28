@@ -1,7 +1,7 @@
-//! `App\Services\Demo\PressDataset`: the seed data behind the press account, a plausible Spanish
-//! financial life, so a journalist asking "¿en qué me gasté el dinero en julio?" or "recategoriza
-//! los gastos de Amazon como Hogar" gets an interesting answer on the first try. Amounts are in
-//! cents. The person is invented; nothing here belongs to anyone.
+//! The seed data behind the press account, a plausible Spanish financial life, so a journalist
+//! asking "¿en qué me gasté el dinero en julio?" or "recategoriza los gastos de Amazon como Hogar"
+//! gets an interesting answer on the first try. Amounts are in cents. The person is invented;
+//! nothing here belongs to anyone.
 
 use super::transactions::{Frequency, Template, template};
 use super::{
@@ -167,7 +167,7 @@ const BUDGETS: [SeedBudget; 3] = [
 ];
 
 /// Real Spanish merchants, at the frequency and size they actually hit a current account. One per
-/// line, as in PHP.
+/// line.
 #[rustfmt::skip]
 const TEMPLATES: &[Template] = &[
     // Income.

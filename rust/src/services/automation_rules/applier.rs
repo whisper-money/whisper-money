@@ -1,7 +1,7 @@
-//! `App\Services\AutomationRuleApplier`: applies an existing rule to the transactions already in
-//! the database (rules otherwise only run on new ones), for the settings screen and
-//! `/api/v1/automation-rules/{id}/apply`. Resolving the matches evaluates the rule row by row, so
-//! the id list is cached for the preview and the apply that follows it.
+//! Applies an existing rule to the transactions already in the database (rules otherwise only run
+//! on new ones), for the settings screen and `/api/v1/automation-rules/{id}/apply`. Resolving the
+//! matches evaluates the rule row by row, so the id list is cached for the preview and the apply
+//! that follows it.
 //!
 //! The settings screen matches every transaction the rule's owner has; the API is scoped to one
 //! space (`Some(space)`), so a personal-space rule never recategorizes a shared space's history.
@@ -48,7 +48,7 @@ fn candidates(rule: &AutomationRule, space: Option<Uuid>) -> db::Condition {
     condition
 }
 
-/// The ids of the owner's transactions the rule matches, newest first: `matchingIds`.
+/// The ids of the owner's transactions the rule matches, newest first.
 ///
 /// # Errors
 ///
@@ -116,8 +116,8 @@ pub async fn transactions_to_apply(
         .await
 }
 
-/// Applies the rule's actions to the matched transactions now: `applyNow`. Returns how many it
-/// went over and how many it changed.
+/// Applies the rule's actions to the matched transactions now. Returns how many it went over and
+/// how many it changed.
 ///
 /// # Errors
 ///
@@ -186,8 +186,8 @@ pub enum RuleApplication {
     Queued { total: usize },
 }
 
-/// `applyInSpace`: previews or applies a rule over the owner's transactions of one space. An apply
-/// runs inline up to [`SYNC_THRESHOLD`] matches and is queued past it.
+/// Previews or applies a rule over the owner's transactions of one space. An apply runs inline up
+/// to [`SYNC_THRESHOLD`] matches and is queued past it.
 ///
 /// # Errors
 ///
@@ -247,10 +247,9 @@ pub async fn loaded(mut rule: AutomationRule) -> laravel::Result<Rule> {
     Ok(Rule::new(rule))
 }
 
-/// Applies a rule's actions to a set of transactions in bulk (`applyRuleActionsToTransactions`),
-/// returning how many it changed. With `only_uncategorized`, the set is filtered again here, so a
-/// transaction categorized since the matches were listed keeps its category. The transactions
-/// come with their labels loaded.
+/// Applies a rule's actions to a set of transactions in bulk, returning how many it changed. With
+/// `only_uncategorized`, the set is filtered again here, so a transaction categorized since the
+/// matches were listed keeps its category. The transactions come with their labels loaded.
 ///
 /// # Errors
 ///

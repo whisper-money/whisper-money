@@ -1,6 +1,6 @@
-//! `App\Services\CreditCards\CreditCardStatementService`: what a credit card will charge next, and
-//! when, from its statement dates and its own ledger. Computed on every read and never written
-//! back, so nothing it says can be counted twice anywhere else.
+//! What a credit card will charge next, and when, from its statement dates and its own ledger.
+//! Computed on every read and never written back, so nothing it says can be counted twice anywhere
+//! else.
 //!
 //! The accounts page reads [`CreditCardStatements::usage_by_account`]; the account page (B2c), the
 //! dashboard (C1) and API v1 (D7) will read [`CreditCardStatements::present_for`] and
@@ -24,7 +24,7 @@ use crate::services::exchange_rates::ExchangeRates;
 pub use schedule::{NextPayment, StatementCycle, StatementSchedule};
 
 /// Where a card stands against its limit over the window still to be charged, with the running
-/// total day by day: PHP's `credit_card_usage`.
+/// total day by day: an account's `credit_card_usage`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Usage {
     pub limit: Option<i64>,
@@ -77,7 +77,7 @@ pub struct PreviousStatement {
     pub has_recorded_purchases: bool,
 }
 
-/// The estimate a card's statement dates give: PHP's `credit_card_statement`.
+/// The estimate a card's statement dates give: an account's `credit_card_statement`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Statement {
     pub next_payment: NextPaymentFigures,
@@ -86,8 +86,7 @@ pub struct Statement {
     pub previous_statement: PreviousStatement,
 }
 
-/// What `figuresOn` returns: the estimate (`None` while the card has no statement dates) and the
-/// usage.
+/// A card's figures: the estimate (`None` while the card has no statement dates) and the usage.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Figures {
     pub credit_card_statement: Option<Statement>,
@@ -121,8 +120,7 @@ impl LedgerRow {
     }
 }
 
-/// The service, holding the exchange rates it has read (PHP's request-scoped
-/// `ExchangeRateService`).
+/// The service, holding the exchange rates it has read.
 #[derive(Default)]
 pub struct CreditCardStatements {
     rates: ExchangeRates,
@@ -130,8 +128,8 @@ pub struct CreditCardStatements {
 
 impl CreditCardStatements {
     /// The usage of every credit card among `accounts`, keyed by account id in their order, for
-    /// the lists that show a card's usage instead of its balance: `usageByAccount`. Like PHP, it
-    /// serializes as an empty list when there is no card.
+    /// the lists that show a card's usage instead of its balance. An empty list, not an empty
+    /// object, when there is no card.
     ///
     /// # Errors
     ///
@@ -158,7 +156,7 @@ impl CreditCardStatements {
     }
 
     /// The usage of every live credit card of the user, across all of their spaces, in the order
-    /// the accounts list shows them: `liveUsageFor`.
+    /// the accounts list shows them.
     ///
     /// # Errors
     ///
@@ -189,7 +187,7 @@ impl CreditCardStatements {
     }
 
     /// The credit card fields an account row carries: the detail, the statement estimate and the
-    /// usage on a credit card, nothing at all on any other account: `presentFor`.
+    /// usage on a credit card, nothing at all on any other account.
     ///
     /// # Errors
     ///
@@ -224,7 +222,7 @@ impl CreditCardStatements {
         Ok(fields)
     }
 
-    /// What a credit card's ledger says as of `today`: `figuresOn`.
+    /// What a credit card's ledger says as of `today`.
     ///
     /// Usage covers what is still to be charged: from the statement paid next (a closed one not
     /// charged yet, or else the open cycle) through the open cycle; the calendar month without
@@ -331,7 +329,7 @@ impl CreditCardStatements {
     }
 
     /// The whole amount in the card's currency, whatever share of the card the user owns, because
-    /// the bank charges all of it: `convertFullTransactionAmount`.
+    /// the bank charges all of it.
     async fn convert(&mut self, row: &LedgerRow, currency: &str) -> laravel::Result<i64> {
         self.rates
             .convert(
@@ -344,7 +342,7 @@ impl CreditCardStatements {
     }
 }
 
-/// The card's own currency books a row without one (`sourceCurrency`).
+/// The card's own currency books a row without one.
 fn source_currency<'a>(row: &'a LedgerRow, currency: &'a str) -> &'a str {
     if row.currency_code.is_empty() {
         currency

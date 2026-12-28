@@ -1,6 +1,6 @@
-//! `App\Services\Forecast\ForecastItemWriter` and `Data\NewForecastLine`: the concrete lines of
-//! the forecast being added, changed for one occurrence or from one on, and stopped. A change is
-//! worked out in memory and then stored, so what the user simulates is what keeping it stores.
+//! The concrete lines of the forecast being added, changed for one occurrence or from one on, and
+//! stopped. A change is worked out in memory and then stored, so what the user simulates is what
+//! keeping it stores.
 
 use laravel::db;
 use laravel::model::{BelongsTo, HasMany, create, update};
@@ -29,7 +29,7 @@ const DEFAULT_WINDOW_DAYS: u16 = 3;
 /// The share of its amount a line's tolerance is by default.
 const DEFAULT_TOLERANCE: f64 = 0.05;
 
-/// A line to add (`Data\NewForecastLine`).
+/// A line to add.
 #[derive(Clone, Debug)]
 pub struct NewForecastLine {
     pub account_id: Uuid,
@@ -74,7 +74,7 @@ impl NewForecastLine {
         }
     }
 
-    /// The line a suggestion would become, detected (`fromCandidate()`).
+    /// The line a suggestion would become, detected.
     #[must_use]
     pub fn from_candidate(candidate: &ForecastCandidate) -> Self {
         Self {
@@ -95,8 +95,8 @@ impl NewForecastLine {
         }
     }
 
-    /// The line the "add" sheet describes, from its validated fields: a positive `amount` whose sign
-    /// follows `type`, and a transfer named "Transfer" unless the user named it (`fromInput()`).
+    /// The line the "add" sheet describes, from its validated fields: a positive `amount` whose
+    /// sign follows `type`, and a transfer named "Transfer" unless the user named it.
     ///
     /// # Errors
     ///
@@ -105,7 +105,7 @@ impl NewForecastLine {
         let kind = text(input, "type");
         let amount = required(input, "amount", number)?;
         let destination_account_id = text(input, "destination_account_id").and_then(laravel_uuid);
-        // PHP's `trim($name) ?: __('Transfer')`: "0" is as empty as "".
+        // "0" counts as no name, as "" does.
         let name = match text(input, "name").map_or("", str::trim) {
             "" | "0" => translate("Transfer"),
             name => name.to_owned(),
@@ -159,13 +159,13 @@ fn required<T>(
     read(input, key).ok_or_else(|| laravel::abort(500))
 }
 
-/// `round(abs($amount) * $share)`: how far a payment may stray from a line's amount.
+/// How far a payment may stray from a line's amount.
 #[must_use]
 pub fn tolerance_of(amount: i64, share: f64) -> i64 {
     #[allow(
         clippy::cast_precision_loss,
         clippy::cast_possible_truncation,
-        reason = "a minor-unit amount scaled in floats, as PHP does"
+        reason = "a share of a minor-unit amount, far below 2^52"
     )]
     let tolerance = round_half_away(amount.abs() as f64 * share) as i64;
 
@@ -173,7 +173,7 @@ pub fn tolerance_of(amount: i64, share: f64) -> i64 {
 }
 
 /// The line as it would be stored, without storing it: what the forecast is worked out with while
-/// the user simulates it (`draft()`).
+/// the user simulates it.
 #[must_use]
 pub fn draft(user: &User, space_id: Uuid, line: NewForecastLine) -> PlanItem {
     let match_rules = line.match_rules.clone().or_else(|| {
@@ -239,7 +239,7 @@ pub fn draft(user: &User, space_id: Uuid, line: NewForecastLine) -> PlanItem {
     }
 }
 
-/// Adds a line and its first amount (`create()`).
+/// Adds a line and its first amount.
 ///
 /// # Errors
 ///
@@ -250,10 +250,10 @@ pub async fn create(user: &User, space_id: Uuid, line: NewForecastLine) -> larav
     db::transaction(async |_| insert(&line).await).await
 }
 
-/// A change to a line the user already has (`Data\ForecastItemEdit`): to one occurrence ("only
-/// this month") or to it and every one after it ("from this month on"). `amount` is signed like the
-/// line, `None` when it stays; a new repetition only applies from here on; `day` moves the
-/// occurrence, or the schedule, to another day of its month.
+/// A change to a line the user already has: to one occurrence ("only this month") or to it and
+/// every one after it ("from this month on"). `amount` is signed like the line, `None` when it
+/// stays; a new repetition only applies from here on; `day` moves the occurrence, or the schedule,
+/// to another day of its month.
 #[derive(Clone, Copy, Debug)]
 pub struct ItemEdit {
     pub from_here: bool,
@@ -265,7 +265,7 @@ pub struct ItemEdit {
 
 impl ItemEdit {
     /// The edit the line sheet describes, from its validated fields: a positive `amount` that keeps
-    /// the sign the line has on the occurrence (`fromInput()`).
+    /// the sign the line has on the occurrence.
     ///
     /// # Errors
     ///
@@ -284,8 +284,8 @@ impl ItemEdit {
     }
 }
 
-/// Stores the change (`change()`): "only this month" stores an override of that occurrence; "from
-/// this month on" changes the line, and may carry it on as a new one, which is returned.
+/// Stores the change: "only this month" stores an override of that occurrence; "from this month on"
+/// changes the line, and may carry it on as a new one, which is returned.
 ///
 /// # Errors
 ///
@@ -306,8 +306,8 @@ pub async fn change(user: &User, item: ForecastItem, edit: &ItemEdit) -> laravel
 }
 
 /// The line as the change would leave it, without storing anything: what the forecast is worked out
-/// with while the user simulates the change (`preview()`). The line keeps its id, so what was paid
-/// of it still counts; a new line it carries on as takes [`SIMULATED_ID`].
+/// with while the user simulates the change. The line keeps its id, so what was paid of it still
+/// counts; a new line it carries on as takes [`SIMULATED_ID`].
 ///
 /// # Errors
 ///
@@ -325,7 +325,7 @@ pub async fn preview(user: &User, mut line: PlanItem, edit: &ItemEdit) -> larave
         .collect())
 }
 
-/// Stops forecasting the line (`archive()`).
+/// Stops forecasting the line.
 ///
 /// # Errors
 ///
@@ -337,8 +337,8 @@ pub async fn archive(item: &mut ForecastItem) -> laravel::Result<()> {
     .await
 }
 
-/// Applies the change to the line in memory (`applyEdit()`). Returns the new line the change
-/// carries it on as, when it does.
+/// Applies the change to the line in memory. Returns the new line the change carries it on as, when
+/// it does.
 async fn apply_edit(user: &User, line: &mut PlanItem, edit: &ItemEdit) -> laravel::Result<Option<PlanItem>> {
     let anchor = edit
         .day
@@ -364,8 +364,8 @@ async fn apply_edit(user: &User, line: &mut PlanItem, edit: &ItemEdit) -> larave
     Ok(successor)
 }
 
-/// "Only this month": another amount, or another day, for one occurrence (`overrideOccurrence()`).
-/// A move to its own date puts it back.
+/// "Only this month": another amount, or another day, for one occurrence. A move to its own date
+/// puts it back.
 fn override_occurrence(line: &mut PlanItem, occurrence_date: Date, amount: Option<i64>, moved_to: Option<Date>) {
     let overrides = &mut line.expandable.overrides;
     let index = overrides
@@ -389,8 +389,7 @@ fn override_occurrence(line: &mut PlanItem, occurrence_date: Date, amount: Optio
     override_.skipped = false;
 }
 
-/// The amount from `anchor` on: every later version goes, so the months after it take this one
-/// (`changeAmountFrom()`).
+/// The amount from `anchor` on: every later version goes, so the months after it take this one.
 fn change_amount_from(versions: &mut Vec<ItemVersion>, anchor: Date, amount: i64) {
     versions.retain(|version| version.effective_from <= anchor);
     if amount_on(versions, anchor) == Some(amount) {
@@ -407,7 +406,7 @@ fn change_amount_from(versions: &mut Vec<ItemVersion>, anchor: Date, amount: i64
 }
 
 /// The new schedule from `occurrence_date` on: in place when the line has nothing before it, else
-/// the line ends the day before and the one returned carries on (`reschedule()`).
+/// the line ends the day before and the one returned carries on.
 async fn reschedule(
     user: &User,
     line: &mut PlanItem,
@@ -487,7 +486,7 @@ async fn insert(line: &PlanItem) -> laravel::Result<ForecastItem> {
 }
 
 /// Stores the line as changed in memory: its schedule, and the versions and overrides it holds,
-/// deleting the ones it no longer does (`store()`).
+/// deleting the ones it no longer does.
 async fn store(stored: PlanItem, line: &PlanItem) -> laravel::Result<ForecastItem> {
     let mut item = stored.item;
     let (before, after) = (&stored.expandable, &line.expandable);
@@ -567,7 +566,7 @@ fn gone(before: impl Iterator<Item = Date>, kept: &[Date]) -> Vec<Date> {
 }
 
 /// Whether the line has an occurrence before `date`: one a payment was matched to, or one still to
-/// come this month or later (`hasOccurrencesBefore()`).
+/// come this month or later.
 async fn has_occurrences_before(user: &User, line: &PlanItem, date: Date) -> laravel::Result<bool> {
     let from = month_start(user.local_today(), 0);
     let paid = ForecastMatch::query()
@@ -578,8 +577,8 @@ async fn has_occurrences_before(user: &User, line: &PlanItem, date: Date) -> lar
     Ok(paid || (from < date && !occurrences::expand([&line.expandable], from, previous_day(date)).is_empty()))
 }
 
-/// The amount in force on the date: the latest version taking effect by then, else the first
-/// (`amountOn()`). The versions come by date.
+/// The amount in force on the date: the latest version taking effect by then, else the first. The
+/// versions come by date.
 #[must_use]
 pub fn amount_on(versions: &[ItemVersion], date: Date) -> Option<i64> {
     versions

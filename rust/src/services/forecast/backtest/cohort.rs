@@ -1,7 +1,6 @@
-//! `BacktestCohort`: the users the forecast backtest learns from, the active, well-kept ones. A
-//! user qualifies with transactions in each of the 6 complete months before today, at least 60 of
-//! them in the last 3 complete months, and most of that recent money (by absolute amount) in a
-//! category.
+//! The users the forecast backtest learns from, the active, well-kept ones. A user qualifies with
+//! transactions in each of the 6 complete months before today, at least 60 of them in the last 3
+//! complete months, and most of that recent money (by absolute amount) in a category.
 //!
 //! A user who already set up a forecast (lines, adjustments or one-offs) is left out: what they
 //! entered by hand is known today, not at the cut-offs, so it would leak the future into the

@@ -1,5 +1,5 @@
-//! `BacktestReport`: sums observations up into aggregate figures per series and horizon, the only
-//! thing the backtest ever shows.
+//! Sums observations up into aggregate figures per series and horizon, the only thing the backtest
+//! ever shows.
 
 use std::collections::BTreeMap;
 

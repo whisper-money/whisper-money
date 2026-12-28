@@ -1,6 +1,5 @@
-//! `App\Services\Forecast\ForecastSimulationVerdict`: whether the line being simulated improves or
-//! worsens the user's money, read from the forecast without it and with it over the months shown.
-//! The signals, by priority:
+//! Whether the line being simulated improves or worsens the user's money, read from the forecast
+//! without it and with it over the months shown. The signals, by priority:
 //!
 //! 1. The warnings: taking an account under its minimum, or further under it, worsens it whatever
 //!    else it does; lifting one out of it improves it.

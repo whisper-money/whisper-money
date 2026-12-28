@@ -1,12 +1,12 @@
-//! `BankNameMatcher`: the bank behind each account name of another app's file.
+//! The bank behind each account name of another app's file.
 
 use laravel::str::Str;
 
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Bank, User};
 
-/// `BankNameMatcher::match`: the bank behind each account name, matching a bank it equals, or
-/// one it contains as whole words (longest first), case and accents aside.
+/// The bank behind each account name, matching a bank it equals, or one it contains as whole words
+/// (longest first), case and accents aside.
 pub async fn matches(user: &User, names: &[String]) -> laravel::Result<Vec<(String, Option<Bank>)>> {
     let mut banks: Vec<(String, Bank)> = Bank::query()
         .filter(Bank::available_for(user) & Bank::not_deleted())

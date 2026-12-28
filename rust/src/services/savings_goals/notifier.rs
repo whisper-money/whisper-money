@@ -1,7 +1,6 @@
-//! What the hourly `savings-goals:generate-periods` tells a user about their monthly goals
-//! (`App\Services\SavingsGoals\MonthlySavingsGoalNotifier`): a row in the bell for each goal when
-//! the month just gone is closed, and one email a month, near its end, listing every goal still
-//! short of its target.
+//! What the hourly `savings-goals:generate-periods` tells a user about their monthly goals: a row
+//! in the bell for each goal when the month just gone is closed, and one email a month, near its
+//! end, listing every goal still short of its target.
 //!
 //! Each message is claimed on its period before it goes out, so overlapping runs send it once, and
 //! released again if it fails (sending it, or later delivering the queued email), so the next run
@@ -43,14 +42,14 @@ enum Marker {
     Reminder,
 }
 
-/// One bell row for the month just gone (`announce`). Older months closed after an outage are not
-/// announced: they would arrive as a burst of stale news.
+/// One bell row for the month just gone. Older months closed after an outage are not announced:
+/// they would arrive as a burst of stale news.
 ///
 /// # Errors
 ///
 /// Fails when the period can't be read or claimed, the stats can't be read, or the row can't be
 /// written; the claim is then given back. Also fails, the claim given back, when the goal's owner
-/// is gone, as PHP's `notify()` on a missing owner does.
+/// is gone.
 pub async fn announce(goal: &SavingsGoal) -> laravel::Result<()> {
     let month = goal.owner_today().first_of_month().saturating_sub(1.month());
     if goal.is_partial_month(month) {
@@ -98,14 +97,14 @@ async fn ring(goal: &SavingsGoal, month: Date) -> laravel::Result<()> {
 }
 
 /// In the last days of the month, one email listing every goal of the user that is still short of
-/// its target (`remind`). A goal already reminded this month is left out, so a run after a partial
-/// failure only sends what is missing.
+/// its target. A goal already reminded this month is left out, so a run after a partial failure
+/// only sends what is missing.
 ///
 /// # Errors
 ///
 /// Fails when the goals, their periods or stats can't be read, a period can't be claimed, or the
-/// email can't be queued; the claims are then given back when queueing fails. As in PHP, a claim
-/// that fails halfway keeps the ones taken before it.
+/// email can't be queued; the claims are then given back when queueing fails. A claim that fails
+/// halfway keeps the ones taken before it.
 pub async fn remind(user: &User) -> laravel::Result<()> {
     let today = user.local_today();
     if !in_reminder_window(today, user.local_now().hour()) || !user.can_receive_emails().await? {
@@ -148,7 +147,7 @@ pub async fn remind(user: &User) -> laravel::Result<()> {
 }
 
 /// Gives the reminder's claims back so the next run tries again: what the email does when its
-/// queued delivery gives up (`release($periodIds, 'reminder_notified_at')`).
+/// queued delivery gives up.
 ///
 /// # Errors
 ///
@@ -212,8 +211,8 @@ struct Behind {
     percent: i64,
 }
 
-/// The running goals that want the reminder, are judged this month, and are still short of a
-/// target above 0, with how far along each one is (`goalsBehind`).
+/// The running goals that want the reminder, are judged this month, and are still short of a target
+/// above 0, with how far along each one is.
 async fn goals_behind(user: &User, today: Date) -> laravel::Result<Vec<Behind>> {
     let mut goals = SavingsGoal::query()
         .filter(

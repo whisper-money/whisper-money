@@ -1,9 +1,9 @@
-//! The token endpoint's grants: League's `AuthCodeGrant`, `RefreshTokenGrant` and
-//! `ClientCredentialsGrant`, checking in their order.
+//! The token endpoint's grants: authorization code, refresh token and client credentials. The order
+//! of the checks decides which refusal a client gets.
 //!
-//! PHP reads whether a code or refresh token was used and marks it in separate steps, so two requests
-//! at once could both spend it. Here marking it is what claims it, in the transaction that issues the
-//! new tokens.
+//! Marking a code or refresh token as used is what claims it, in the transaction that issues the
+//! new tokens. Reading it and marking it in separate steps would let two requests at once both
+//! spend it.
 
 use base64::Engine;
 use base64::alphabet;
@@ -25,7 +25,7 @@ use crate::enums::OAuthScope;
 const CODE_REVOKED: &str = "Authorization code has been revoked";
 const REFRESH_TOKEN_REVOKED: &str = "Token has been revoked";
 
-/// Answers a token request: `respondToAccessTokenRequest()`.
+/// Answers a token request.
 ///
 /// # Errors
 ///
@@ -57,8 +57,8 @@ pub async fn respond(parameters: &Parameters, authorization: Option<&str>) -> Re
     }
 }
 
-/// `validateClient()`: the client the request names, in its body or in Basic credentials, which has
-/// to prove it holds its secret if it was given one.
+/// The client the request names, in its body or in Basic credentials, which has to prove it holds
+/// its secret if it was given one.
 async fn authenticated_client(
     parameters: &Parameters,
     authorization: Option<&str>,
@@ -87,7 +87,7 @@ async fn authenticated_client(
     Ok(client)
 }
 
-/// PHP's strict `base64_decode()`, which takes the padding or leaves it.
+/// Base64 with or without its padding.
 const BASE64: GeneralPurpose = GeneralPurpose::new(
     &alphabet::STANDARD,
     GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
@@ -146,8 +146,8 @@ async fn exchange_code(parameters: &Parameters, client: &Client) -> Result<Issue
     issued.ok_or_else(|| Refusal::invalid_grant(CODE_REVOKED).into())
 }
 
-/// `validateCodeChallenge()`: the verifier has to be the one the authorization request committed to.
-/// One sent for a code without a challenge is refused too, as a downgrade attack (RFC 9700).
+/// The verifier has to be the one the authorization request committed to. One sent for a code
+/// without a challenge is refused too, as a downgrade attack (RFC 9700).
 fn verify_challenge(code: &CodePayload, verifier: Option<String>) -> Result<(), Failure> {
     let Some(challenge) = &code.code_challenge else {
         return match verifier {
@@ -216,7 +216,7 @@ async fn refresh(parameters: &Parameters, client: &Client) -> Result<IssuedToken
     issued.ok_or_else(|| Refusal::invalid_refresh_token(REFRESH_TOKEN_REVOKED).into())
 }
 
-/// `finalizeScopes()`: no user grants every scope at once.
+/// No user grants every scope at once.
 fn without_wildcard(mut scopes: Vec<String>) -> Vec<String> {
     scopes.retain(|scope| scope != "*");
     scopes

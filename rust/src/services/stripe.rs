@@ -1,5 +1,4 @@
-//! Stripe's API as the PHP app calls it: `Cashier::stripe()`, the SDK's client pinned to the API
-//! version Cashier asks for.
+//! Stripe's API, pinned to one version.
 
 use std::fmt;
 use std::time::Duration;
@@ -10,16 +9,16 @@ use serde_json::Value;
 
 use crate::config::cashier::Cashier;
 
-/// `Cashier::STRIPE_VERSION`: the shape of every object Stripe sends back depends on it.
+/// The shape of every object Stripe sends back depends on it.
 const API_VERSION: &str = "2026-08-26.dahlia";
 
-/// The SDK's `DEFAULT_TIMEOUT`.
+/// How long an answer is waited for, as long as Stripe's own SDK does.
 const TIMEOUT: Duration = Duration::from_secs(80);
 
-/// The SDK's `initialNetworkRetryDelay`, doubled on each retry.
+/// The wait before the first retry, doubled on each one after.
 const FIRST_RETRY_AFTER: Duration = Duration::from_millis(500);
 
-/// A request Stripe didn't carry out: `Stripe\Exception\ApiErrorException`.
+/// A request Stripe didn't carry out.
 #[derive(Debug)]
 pub enum StripeError {
     /// `STRIPE_SECRET` is empty, so nothing was sent.
@@ -50,8 +49,8 @@ impl fmt::Display for StripeError {
 impl std::error::Error for StripeError {}
 
 impl StripeError {
-    /// Whether Stripe refused the request as made, rather than its key or the card:
-    /// `InvalidRequestException`, which the SDK's `RateLimitException` extends.
+    /// Whether Stripe refused the request as made, rather than its key or the card. Too many
+    /// requests (429) counts as one.
     #[must_use]
     pub fn is_invalid_request(&self) -> bool {
         matches!(
@@ -63,7 +62,7 @@ impl StripeError {
         )
     }
 
-    /// Whether the card was declined, or needs its owner to confirm: `CardException`.
+    /// Whether the card was declined, or needs its owner to confirm.
     #[must_use]
     pub fn is_card_refusal(&self) -> bool {
         matches!(self, Self::Api { status: 402, .. })
@@ -76,14 +75,14 @@ impl StripeError {
     }
 }
 
-/// `Cashier::stripe()`.
+/// A client of Stripe's API.
 pub struct Stripe {
     config: Cashier,
     retries: u32,
 }
 
 impl Stripe {
-    /// A client that sends each request once, the SDK's default.
+    /// A client that sends each request once.
     #[must_use]
     #[allow(clippy::new_without_default, reason = "it reads the application's config")]
     pub fn new() -> Self {
@@ -93,17 +92,15 @@ impl Stripe {
         }
     }
 
-    /// `Stripe::setMaxNetworkRetries()`: a request Stripe didn't answer, or says to send again, is
-    /// sent up to `retries` more times. A write carries an idempotency key, so it is applied once.
-    /// Unlike the SDK, the framework's client also waits for as long as a `Retry-After` asks.
+    /// A request Stripe didn't answer, or says to send again, is sent up to `retries` more times. A
+    /// write carries an idempotency key, so it is applied once. The framework's client also waits
+    /// for as long as a `Retry-After` asks.
     #[must_use]
     pub const fn retrying(mut self, retries: u32) -> Self {
         self.retries = retries;
         self
     }
 
-    /// `subscriptions->retrieve($id, ['expand' => $expand])`.
-    ///
     /// # Errors
     ///
     /// Fails when Stripe can't be asked or refuses.
@@ -111,8 +108,6 @@ impl Stripe {
         self.retrieve("subscriptions", id, expand).await
     }
 
-    /// `subscriptions->update($id, $params)`.
-    ///
     /// # Errors
     ///
     /// Fails when Stripe can't be asked or refuses.
@@ -120,8 +115,6 @@ impl Stripe {
         self.post(&resource("subscriptions", id), params).await
     }
 
-    /// `subscriptions->cancel($id, $params)`.
-    ///
     /// # Errors
     ///
     /// Fails when Stripe can't be asked or refuses.
@@ -130,8 +123,6 @@ impl Stripe {
             .await
     }
 
-    /// `invoices->retrieve($id)`.
-    ///
     /// # Errors
     ///
     /// Fails when Stripe can't be asked or refuses.
@@ -139,8 +130,6 @@ impl Stripe {
         self.retrieve("invoices", id, &[]).await
     }
 
-    /// `subscriptionSchedules->update($id, $params)`.
-    ///
     /// # Errors
     ///
     /// Fails when Stripe can't be asked or refuses.
@@ -148,8 +137,6 @@ impl Stripe {
         self.post(&resource("subscription_schedules", id), params).await
     }
 
-    /// `subscriptionSchedules->release($id)`.
-    ///
     /// # Errors
     ///
     /// Fails when Stripe can't be asked or refuses.
@@ -158,8 +145,6 @@ impl Stripe {
             .await
     }
 
-    /// `subscriptionItems->retrieve($id)`.
-    ///
     /// # Errors
     ///
     /// Fails when Stripe can't be asked or refuses.
@@ -167,8 +152,6 @@ impl Stripe {
         self.get(&resource("subscription_items", id), &[]).await
     }
 
-    /// `customers->retrieve($id, ['expand' => $expand])`.
-    ///
     /// # Errors
     ///
     /// Fails when Stripe can't be asked or refuses.
@@ -176,8 +159,6 @@ impl Stripe {
         self.retrieve("customers", id, expand).await
     }
 
-    /// `paymentIntents->retrieve($id, ['expand' => $expand])`.
-    ///
     /// # Errors
     ///
     /// Fails when Stripe can't be asked or refuses.
@@ -185,8 +166,6 @@ impl Stripe {
         self.retrieve("payment_intents", id, expand).await
     }
 
-    /// `paymentIntents->confirm($id)`.
-    ///
     /// # Errors
     ///
     /// Fails when Stripe can't be asked or refuses.
@@ -195,8 +174,6 @@ impl Stripe {
             .await
     }
 
-    /// `prices->retrieve($id)`.
-    ///
     /// # Errors
     ///
     /// Fails when Stripe can't be asked or refuses.
@@ -204,8 +181,6 @@ impl Stripe {
         self.retrieve("prices", id, &[]).await
     }
 
-    /// `coupons->retrieve($id)`.
-    ///
     /// # Errors
     ///
     /// Fails when Stripe can't be asked or refuses.
@@ -288,8 +263,8 @@ fn resource(collection: &str, id: &str) -> String {
     format!("/v1/{collection}/{id}")
 }
 
-/// The SDK's `shouldRetry()`: Stripe never answered, asks for it in a header, was busy with the
-/// same object (409) or broke.
+/// Whether to send the request again: Stripe never answered, asks for it in a header, was busy with
+/// the same object (409) or broke.
 fn should_retry(error: &client::Error) -> bool {
     let client::Error::Status(response) = error else {
         return matches!(error, client::Error::Connection(_));

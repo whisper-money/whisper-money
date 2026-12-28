@@ -1,5 +1,5 @@
-//! `App\Services\Ai\ApplyRuleSuggestions`: turns the suggestion groups a user accepted into
-//! automation rules, one OR rule per group, and during onboarding files what they match right away.
+//! Turns the suggestion groups a user accepted into automation rules, one OR rule per group, and
+//! during onboarding files what they match right away.
 
 use laravel::db;
 use laravel::model::{ModelList, create};
@@ -39,9 +39,9 @@ pub struct Summary {
     pub transactions_categorized: usize,
 }
 
-/// `apply()`: creates a rule per group with conditions, the narrower ones (fewer matches, then
-/// more confidence) first, so the more specific rule gets the lower priority and wins an overlap.
-/// With `apply_to_existing`, each rule also files the uncategorized transactions it matches.
+/// Creates a rule per group with conditions, the narrower ones (fewer matches, then more
+/// confidence) first, so the more specific rule gets the lower priority and wins an overlap. With
+/// `apply_to_existing`, each rule also files the uncategorized transactions it matches.
 ///
 /// # Errors
 ///

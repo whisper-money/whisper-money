@@ -1,6 +1,5 @@
-//! The seeding half of `ResetDemoAccountCommand`: puts one seeded account back to its dataset,
-//! drawing every random number from PHP's generator in PHP's order, so a reset seeded like PHP's
-//! writes the rows PHP's writes.
+//! Puts one seeded account back to its dataset, drawing every random number from a Mersenne Twister
+//! in a fixed order, so the same seed gives the same data on the same day.
 
 use std::collections::{BTreeMap, HashMap};
 use std::str::FromStr;
@@ -59,8 +58,8 @@ pub struct Seeder<'a> {
     now: DateTime,
     random: MtRand,
     console: &'a mut Console,
-    /// The transactions and their dates, in the order they were made. PHP's ids are monotonic
-    /// UUIDv7s, so this is their id order; the framework's are random within a millisecond.
+    /// The transactions and their dates, in the order they were made. Their ids don't keep it: they
+    /// are random within a millisecond.
     creation_order: Vec<(Date, Uuid)>,
 }
 
@@ -87,7 +86,8 @@ impl<'a> Seeder<'a> {
         }
     }
 
-    /// `handle()` from finding the user on: every step of the reset, in PHP's order.
+    /// Every step of the reset, from finding the user on. Their order is part of the result: the
+    /// ones that draw share one generator.
     ///
     /// # Errors
     ///
@@ -120,8 +120,8 @@ impl<'a> Seeder<'a> {
         localized_category_name(canonical, self.dataset.locale.unwrap_or("en"))
     }
 
-    /// `findOrCreateDemoUser()`: the row is never deleted, since an OAuth connection (a
-    /// journalist's Claude Desktop) hangs off the user id; the profile is put back on it.
+    /// Finds the account's user or creates it. The row is never deleted, since an OAuth connection
+    /// (a journalist's Claude Desktop) hangs off the user id; the profile is put back on it.
     async fn find_or_create_user(&mut self, email: &str, password: &str) -> laravel::Result<User> {
         let now = now_seconds()?;
         let existing = User::query()
@@ -161,9 +161,8 @@ impl<'a> Seeder<'a> {
             .ok_or_else(|| laravel::Error::msg("the seeded user was just saved"))
     }
 
-    /// `deleteExistingData()`: everything the dataset seeds again. Tokens and settings stay; the
-    /// savings goals go before the labels, which would only null a goal's label and leave an empty
-    /// shell behind.
+    /// Deletes everything the dataset seeds again. Tokens and settings stay; the savings goals go
+    /// before the labels, which would only null a goal's label and leave an empty shell behind.
     async fn delete_existing_data(&mut self, user: &User) -> laravel::Result<()> {
         for table in [
             "transactions",
@@ -181,8 +180,8 @@ impl<'a> Seeder<'a> {
         Ok(())
     }
 
-    /// `applySettings()`: a seeded account is a fixture nobody reads mail for, so every e-mail it
-    /// could trigger is off; the net worth chart shows the mortgage and the flat it seeds.
+    /// A seeded account is a fixture nobody reads mail for, so every e-mail it could trigger is
+    /// off; the net worth chart shows the mortgage and the flat it seeds.
     async fn apply_settings(&mut self, user: &User) -> laravel::Result<()> {
         UserSetting::update_or_create(
             UserSetting::user_id.eq(user.id),
@@ -248,8 +247,8 @@ impl<'a> Seeder<'a> {
         Ok(labels)
     }
 
-    /// `createAccountsWithTransactions()`: every account with its balances, then a year of
-    /// transactions over the ones that keep a ledger, which it returns in dataset order.
+    /// Every account with its balances, then a year of transactions over the ones that keep a
+    /// ledger, which it returns in dataset order.
     async fn create_accounts_with_transactions(
         &mut self,
         user: &User,
@@ -272,8 +271,8 @@ impl<'a> Seeder<'a> {
             .await?;
             self.create_account_balances(&account, &seed).await?;
             if seed.account_type.has_transaction_ledger() {
-                // Keyed by name, as PHP keys them: a second account of the same name replaces the
-                // first, in the first one's place.
+                // Keyed by name: a second account of the same name replaces the first, in the first
+                // one's place.
                 match ledgers.iter_mut().find(|ledger| ledger.name == account.name) {
                     Some(ledger) => *ledger = account,
                     None => ledgers.push(account),
@@ -293,8 +292,8 @@ impl<'a> Seeder<'a> {
         Ok(ledgers)
     }
 
-    /// `createAccountBalances()`: a loan follows its amortization and a flat its revaluation;
-    /// anything else takes a random walk.
+    /// A loan follows its amortization and a flat its revaluation; anything else takes a random
+    /// walk.
     async fn create_account_balances(&mut self, account: &Account, seed: &SeedAccount) -> laravel::Result<()> {
         let current = self.realistic_balance(seed.balance_min, seed.balance_max);
 
@@ -333,7 +332,7 @@ impl<'a> Seeder<'a> {
             .await
     }
 
-    /// `generateRealisticBalance()`: a whole number of euros or dollars plus random cents.
+    /// A whole number of euros or dollars plus random cents.
     fn realistic_balance(&mut self, min: i64, max: i64) -> i64 {
         let base = self.random.rand(min, max);
         let cents = self.random.rand(0, 99);
@@ -341,8 +340,8 @@ impl<'a> Seeder<'a> {
         base.div_euclid(100) * 100 + cents
     }
 
-    /// `createBalanceHistory()`: thirteen month-end balances walking back from today's, then bent so
-    /// the year shows some growth.
+    /// Thirteen month-end balances walking back from today's, then bent so the year shows some
+    /// growth.
     async fn create_balance_history(
         &mut self,
         account: &Account,
@@ -399,9 +398,9 @@ impl<'a> Seeder<'a> {
         Ok(())
     }
 
-    /// `createMixedTransactions()`: the dataset's year of transactions, each on its own account or
-    /// a random ledger, with labels drawn by their share. One whose category doesn't resolve in the
-    /// account's locale is skipped, silently, as PHP skips it.
+    /// The dataset's year of transactions, each on its own account or a random ledger, with labels
+    /// drawn by their share. One whose category doesn't resolve in the account's locale is skipped,
+    /// silently.
     async fn create_mixed_transactions(
         &mut self,
         ledgers: &[Account],
@@ -539,8 +538,8 @@ impl<'a> Seeder<'a> {
         Ok(())
     }
 
-    /// `generateHistoricalPeriods()`: every period from a year ago to a week ahead, walked with
-    /// Carbon's moments (a week's start keeps the time of day until the first period ends).
+    /// Every period from a year ago to a week ahead. A week's start keeps the time of day until the
+    /// first period ends.
     async fn generate_historical_periods(&mut self, budget: &mut Budget, seed: &SeedBudget) -> laravel::Result<()> {
         let start_day = budget.period_start_day.map(i64::from);
         let end = self.now.saturating_add(1.week());
@@ -589,8 +588,8 @@ impl<'a> Seeder<'a> {
         Ok(())
     }
 
-    /// `assignTransactionsToBudgets()`: every transaction into the periods it belongs to, then a
-    /// count per budget, in the order the transactions are read.
+    /// Every transaction into the periods it belongs to, then a count per budget, in the order the
+    /// transactions are read.
     async fn assign_transactions_to_budgets(&mut self, user: &User) -> laravel::Result<()> {
         let all = Transaction::query()
             .filter(Transaction::user_id.eq(user.id) & Transaction::not_deleted())
@@ -619,9 +618,8 @@ impl<'a> Seeder<'a> {
             budgets_of.entry(transaction).or_default().push(budget);
         }
 
-        // PHP counts each budget as it first meets it, walking the transactions the way MySQL reads
-        // them unordered: along `idx_transactions_budget_lookup`, by date and then id. The sort is
-        // stable, so creation order stands in for PHP's monotonic ids.
+        // Each budget is listed as it is first met, walking the transactions by date. The sort is
+        // stable, so those of one day keep the order they were made in.
         let mut walk = self.creation_order.clone();
         walk.sort_by_key(|(date, _)| *date);
         let mut assigned = 0;
@@ -646,8 +644,8 @@ impl<'a> Seeder<'a> {
         Ok(())
     }
 
-    /// `createSubscription()`: the fake subscription, its id derived from the user (it is unique,
-    /// and `--email` lets several seeded accounts coexist) and prefixed so the metrics leave it out.
+    /// The fake subscription, its id derived from the user (it is unique, and `--email` lets
+    /// several seeded accounts coexist) and prefixed so the metrics leave it out.
     async fn create_subscription(&mut self, user: &User) -> laravel::Result<()> {
         Subscription::query()
             .filter(Subscription::user_id.eq(user.id))
@@ -666,8 +664,8 @@ impl<'a> Seeder<'a> {
         Ok(())
     }
 
-    /// `markTransactionsAsImported()`: the accounts keep no banking connection, so no sync ever
-    /// runs on them.
+    /// Marks the accounts' transactions as imported from a bank. The accounts keep no banking
+    /// connection, so no sync ever runs on them.
     async fn mark_transactions_as_imported(&mut self, accounts: &[Account]) -> laravel::Result<()> {
         let now = now_seconds()?;
         for account in accounts {
@@ -688,7 +686,7 @@ impl<'a> Seeder<'a> {
     }
 }
 
-/// The user's categories by name, the last of a name winning, as `keyBy('name')` keeps it.
+/// The user's categories by name, the last of a name winning.
 async fn categories_by_name(user: &User) -> laravel::Result<HashMap<String, Uuid>> {
     let categories = Category::query()
         .filter(Category::user_id.eq(user.id) & Category::not_deleted())
@@ -704,8 +702,8 @@ async fn categories_by_name(user: &User) -> laravel::Result<HashMap<String, Uuid
         .collect())
 }
 
-/// `bankId()`: the shared bank of that name, built when the catalogue lacks it, repointed at the
-/// logo we ship for it.
+/// The shared bank of that name, built when the catalogue lacks it, repointed at the logo we ship
+/// for it.
 async fn find_or_create_bank(name: &str) -> laravel::Result<Uuid> {
     let found = Bank::query()
         .filter(Bank::user_id.is_null() & Bank::name.eq(name) & Bank::not_deleted())
@@ -727,12 +725,12 @@ async fn find_or_create_bank(name: &str) -> laravel::Result<Uuid> {
     Ok(bank.id)
 }
 
-/// `now()->subYears($years)->startOfMonth()`: Carbon's year arithmetic overflows a 29 February.
+/// The first day of the month `years` ago. A 29 February overflows into March.
 fn years_ago_month_start(today: Date, years: i64) -> Date {
     add_months_overflowing(today, i32::try_from(-12 * years).unwrap_or(i32::MIN)).first_of_month()
 }
 
-/// A dataset's float as the decimal column stores it, as PHP prints the float.
+/// A dataset's float as the decimal column stores it.
 fn decimal(value: f64) -> laravel::Result<Decimal> {
     Ok(Decimal::from_str(&value.to_string())?)
 }
@@ -741,12 +739,12 @@ fn midnight() -> laravel::time::civil::Time {
     laravel::time::civil::Time::midnight()
 }
 
-/// Carbon's `dayOfWeek`: 0 for Sunday.
+/// The day of the week, 0 for Sunday.
 fn weekday(date: Date) -> i64 {
     i64::from(date.weekday().to_sunday_zero_offset())
 }
 
-/// Carbon's `day($day)`: the month's `$day`th day, overflowing into the next month.
+/// The month's `day`th day, overflowing into the next month.
 fn carbon_day(at: DateTime, day: i64) -> DateTime {
     at.date()
         .first_of_month()

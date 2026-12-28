@@ -1,7 +1,6 @@
-//! `App\Services\SavingsGoals\SavingsGoalPeriodService` and `MonthlyTargetResolver`: the month
-//! lifecycle of a monthly savings goal. A period opens with a copy of the target in force and
-//! closes once the month is over, freezing that target for good. Months are the owner's calendar
-//! months.
+//! The month lifecycle of a monthly savings goal. A period opens with a copy of the target in force
+//! and closes once the month is over, freezing that target for good. Months are the owner's
+//! calendar months.
 //!
 //! Every step is safe to repeat: opening finds the existing row on the (goal, month) key, and
 //! closing only claims a period nobody closed yet.
@@ -50,8 +49,8 @@ impl From<&SavingsGoalPeriod> for MonthTarget {
     }
 }
 
-/// `MonthlyTargetResolver`: a monthly goal's target as money for a month. Income figures are
-/// memoized for the life of the value, as PHP's instance does for a request or a command run.
+/// A monthly goal's target as money for a month. Income figures are memoized for the life of the
+/// value: a request or a command run.
 #[derive(Default)]
 pub struct Targets {
     income: HashMap<String, Option<i64>>,
@@ -78,7 +77,7 @@ impl Targets {
     }
 
     /// The target a month is held to right now and the income behind it: the frozen pair, or the
-    /// rate applied to what came in that month so far (`current`).
+    /// rate applied to what came in that month so far.
     ///
     /// # Errors
     ///
@@ -148,7 +147,7 @@ impl Targets {
     }
 }
 
-/// A share of an income, in minor units (`applyRate`).
+/// A share of an income, in minor units.
 #[must_use]
 pub fn apply_rate(rate: Option<&Decimal>, base: i64) -> i64 {
     let rate = rate.and_then(Decimal::to_f64).unwrap_or(0.0);
@@ -171,10 +170,10 @@ fn space_rows(goal: &SavingsGoal) -> Condition {
 }
 
 /// What came in during the calendar month starting on `month`, in the owner's currency, as the
-/// cashflow summary counts income (`CashflowSummaryService::forMonths`).
+/// cashflow summary counts income.
 ///
-/// Fails, as PHP's `$goal->user->currency_code` does, when the goal's owner no longer exists, on
-/// every path that reads a share-of-income target: the hourly command and the pages alike.
+/// Fails when the goal's owner no longer exists, on every path that reads a share-of-income target:
+/// the hourly command and the pages alike.
 async fn month_income(goal: &SavingsGoal, month: Date) -> laravel::Result<i64> {
     let currency = &goal.owner()?.currency_code;
     let period = Period::new(month, month.last_of_month());
@@ -197,7 +196,7 @@ async fn first_activity_month(goal: &SavingsGoal) -> laravel::Result<Option<Date
     Ok(earliest.map(|day| day.first_of_month()))
 }
 
-/// What a month opening for the goal would hold (`targetAttributes`).
+/// What a month opening for the goal would hold.
 async fn opening_target(targets: &mut Targets, goal: &SavingsGoal, month: Date) -> laravel::Result<MonthTarget> {
     let (resolved_target_amount, income_base) = targets.resolve_at_open(goal, month).await?;
 
@@ -211,7 +210,7 @@ async fn opening_target(targets: &mut Targets, goal: &SavingsGoal, month: Date) 
     })
 }
 
-/// Opens the goal's month holding `day`, or returns the period it already has (`openPeriod`).
+/// Opens the goal's month holding `day`, or returns the period it already has.
 ///
 /// # Errors
 ///
@@ -240,9 +239,9 @@ pub async fn open_period(targets: &mut Targets, goal: &SavingsGoal, day: Date) -
     .await
 }
 
-/// Carries an edited target onto the month in progress; months already over keep theirs
-/// (`syncCurrentPeriod`). A share of income edited into another share keeps the income the
-/// month opened with and only applies the new rate.
+/// Carries an edited target onto the month in progress; months already over keep theirs. A share of
+/// income edited into another share keeps the income the month opened with and only applies the new
+/// rate.
 ///
 /// # Errors
 ///
@@ -279,8 +278,7 @@ pub async fn sync_current_period(targets: &mut Targets, goal: &SavingsGoal) -> l
 }
 
 /// Brings a goal up to today: opens every month since its creation month that has no period yet,
-/// gaps included, then closes every month that is over (`advance`). Returns how many months this
-/// call closed.
+/// gaps included, then closes every month that is over. Returns how many months this call closed.
 ///
 /// # Errors
 ///
@@ -297,8 +295,8 @@ pub async fn advance(targets: &mut Targets, goal: &SavingsGoal) -> laravel::Resu
     close_open_periods(targets, goal, Some(goal.owner_today().first_of_month())).await
 }
 
-/// The months a read finds without a period, holding the target they would open with
-/// (`pendingPeriods`). Reading never writes.
+/// The months a read finds without a period, holding the target they would open with. Reading never
+/// writes.
 ///
 /// # Errors
 ///
@@ -332,9 +330,8 @@ fn missing_months(goal: &SavingsGoal, opened: &[Date]) -> Vec<Date> {
 }
 
 /// Closes every open month of the goal, or only those before `before`, freezing each target: a
-/// share of income still followed live freezes at the month's income so far (`closeOpenPeriods`).
-/// Only a period nobody closed yet is claimed, so overlapping runs close it once. Returns how many
-/// this call closed.
+/// share of income still followed live freezes at the month's income so far. Only a period nobody
+/// closed yet is claimed, so overlapping runs close it once. Returns how many this call closed.
 ///
 /// # Errors
 ///

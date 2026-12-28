@@ -1,6 +1,6 @@
-//! `App\Services\Ai\RuleSuggestionAggregator`: a user's uncategorized transactions folded into a
-//! small set of merchant and description groups before anything reaches the model, the cheap,
-//! deterministic step that keeps the prompt (and its cost) bounded.
+//! A user's uncategorized transactions folded into a small set of merchant and description groups
+//! before anything reaches the model, the cheap, deterministic step that keeps the prompt (and its
+//! cost) bounded.
 
 use std::collections::{HashMap, HashSet};
 
@@ -43,15 +43,15 @@ struct Group {
     samples: Vec<String>,
 }
 
-/// `groupsFor()`: the groups worth suggesting a rule for, the largest first, each as
-/// `{key, field, count, avg_amount, direction, samples}`.
+/// The groups worth suggesting a rule for, the largest first, each as `{key, field, count,
+/// avg_amount, direction, samples}`.
 ///
 /// # Errors
 ///
 /// Fails when the transactions can't be read.
 pub async fn groups_for(user_id: Uuid) -> laravel::Result<Vec<Value>> {
-    // PHP's very query, unordered: MySQL picks its plan, and so the order the groups of each size
-    // and their samples appear in, from the columns read.
+    // Unordered: MySQL's plan decides the order the groups of each size and their samples appear
+    // in.
     let transactions: Vec<Uncategorized> = db::table("transactions")
         .select([
             "id",
@@ -102,7 +102,7 @@ pub async fn groups_for(user_id: Uuid) -> laravel::Result<Vec<Value>> {
         group.count += 1;
         group.amount_sum += money::to_major(transaction.amount, &transaction.currency_code);
         let sample = normalize(match transaction.source_text() {
-            // PHP's `?:`.
+            // `"0"` counts as empty, so the raw signal stands in for it.
             "" | "0" => raw,
             text => text,
         });
@@ -132,8 +132,8 @@ pub async fn groups_for(user_id: Uuid) -> laravel::Result<Vec<Value>> {
         .collect())
 }
 
-/// `categoryOptions()`: every category of the user, in the order MySQL reads them (PHP leaves the
-/// query unordered), as `{id, name, path, type, direction, is_leaf}`.
+/// Every category of the user, in the order MySQL reads them, as `{id, name, path, type, direction,
+/// is_leaf}`.
 ///
 /// # Errors
 ///
@@ -174,7 +174,7 @@ fn grouping_signal(transaction: &Uncategorized) -> (Field, &str) {
     (Field::Description, transaction.source_text())
 }
 
-/// Laravel's `filled()` on a string: set and not blank once trimmed.
+/// The string, when it is set and not blank once trimmed.
 fn filled(value: Option<&str>) -> Option<&str> {
     value.filter(|value| !strings::trim(value).is_empty())
 }

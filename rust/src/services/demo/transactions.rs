@@ -1,5 +1,5 @@
-//! `App\Services\Demo\DemoTransactionsProvider`: a year of transactions drawn from a dataset's
-//! merchant templates, ending today, so every reset rolls the seeded accounts forward.
+//! A year of transactions drawn from a dataset's merchant templates, ending today, so every reset
+//! rolls the seeded accounts forward.
 
 use laravel::time::ToSpan;
 use laravel::time::civil::{Date, DateTime};
@@ -78,8 +78,8 @@ pub struct GeneratedTransaction {
     pub account_name: Option<&'static str>,
 }
 
-/// `getTransactions()`: every template's charges from a year before `now` through `now`, newest
-/// first, drawing from `random` in PHP's order.
+/// Every template's charges from a year before `now` through `now`, newest first. The order it
+/// draws from `random` in decides what a seed gives.
 #[must_use]
 pub fn transactions(templates: &[Template], now: DateTime, random: &mut MtRand) -> Vec<GeneratedTransaction> {
     // One `now`: a second one would put start + 12 months past the end, and every monthly
@@ -102,14 +102,14 @@ pub fn transactions(templates: &[Template], now: DateTime, random: &mut MtRand) 
             });
         }
     }
-    // Stable, as PHP's `usort()` is since 8.0: a day keeps its templates in order.
+    // Stable: a day keeps its templates in order.
     transactions.sort_by_key(|transaction| std::cmp::Reverse(transaction.transaction_date));
 
     transactions
 }
 
-/// `generateDatesForFrequency()`: the days a template charges on, bounded by day rather than by
-/// instant, since every generator adds a time of day and only the date is stored.
+/// The days a template charges on, bounded by day rather than by instant, since every generator
+/// adds a time of day and only the date is stored.
 fn dates(frequency: Frequency, start: DateTime, end: DateTime, random: &mut MtRand) -> Vec<Date> {
     let moments = match frequency {
         Frequency::Weekly => recurring(start, end, Step::Weeks(1), 2, random),

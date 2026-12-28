@@ -1,5 +1,5 @@
-//! `App\Services\Ai\Evaluation`: scores the categorization backends against the categories users
-//! picked by hand. Reads only: nothing an evaluation does is written back.
+//! Scores the categorization backends against the categories users picked by hand. Reads only:
+//! nothing an evaluation does is written back.
 
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
@@ -60,7 +60,7 @@ impl Candidate {
         }
     }
 
-    /// `CategorizationBackend::model()`.
+    /// The name of the model it asks.
     #[must_use]
     pub fn model(&self) -> String {
         match self {
@@ -79,7 +79,7 @@ impl Candidate {
     }
 }
 
-/// `EvaluationGroup`: one user's sampled transactions, with the catalog they're categorized against.
+/// One user's sampled transactions, with the catalog they're categorized against.
 pub struct Group {
     pub user_id: Uuid,
     pub catalog: CategoryCatalog,
@@ -126,7 +126,6 @@ pub struct Price {
 
 /// `ai_categorization.pricing`: Gemini bills thinking tokens as output, Jev bills input only. A
 /// model missing here is priced as unknown.
-// @parity config:ai_categorization.pricing
 const PRICING: [(&str, Price); 5] = [
     (
         "gemini-2.5-flash-lite",
@@ -179,7 +178,7 @@ impl BackendRun {
         }
     }
 
-    /// `renderErrors()`: each distinct failure, in the order first seen, and how often it happened.
+    /// Each distinct failure, in the order first seen, and how often it happened.
     #[must_use]
     pub fn error_counts(&self) -> IndexMap<&str, usize> {
         let mut counts = IndexMap::new();
@@ -196,7 +195,7 @@ impl BackendRun {
         self.predictions.len() + self.failed.len()
     }
 
-    /// `tally()`: over the predictions that gave a category and pass `filter`.
+    /// Counts the predictions that gave a category and pass `filter`, and how many were right.
     #[must_use]
     pub fn tally(&self, expected: &HashMap<Uuid, Uuid>, filter: impl Fn(&Prediction) -> bool) -> Tally {
         self.predictions
@@ -208,11 +207,11 @@ impl BackendRun {
             })
     }
 
-    /// `cost()`: in USD, `None` when the model has no price.
+    /// What the run cost in USD, `None` when the model has no price.
     ///
     /// # Errors
     ///
-    /// Fails when a PHP test's pricing override doesn't deserialize.
+    /// Fails when a test's pricing override doesn't deserialize.
     pub async fn cost(&self) -> laravel::Result<Option<f64>> {
         let pricing: HashMap<String, Price> = parity::config("ai_categorization.pricing", || {
             PRICING
@@ -228,7 +227,7 @@ impl BackendRun {
         }))
     }
 
-    /// `latency()`: the call time at `percentile` (nearest rank), 0 with no call.
+    /// The call time at `percentile` (nearest rank), 0 with no call.
     #[must_use]
     pub fn latency(&self, percentile: f64) -> f64 {
         let mut seconds = self.call_seconds.clone();
@@ -245,9 +244,9 @@ impl BackendRun {
     }
 }
 
-/// `sample()`: up to `size` hand-categorized transactions, `per_user` at most from one user, one
-/// per description, drawn in MySQL's `RAND(seed)` order from the users with an active AI consent
-/// (only `user_id`'s, when given). A transaction whose category the catalog can't name is left out.
+/// Up to `size` hand-categorized transactions, `per_user` at most from one user, one per
+/// description, drawn in MySQL's `RAND(seed)` order from the users with an active AI consent (only
+/// `user_id`'s, when given). A transaction whose category the catalog can't name is left out.
 ///
 /// # Errors
 ///
@@ -305,7 +304,7 @@ pub async fn sample(size: usize, per_user: usize, seed: i64, user_id: Option<Uui
     Ok(groups)
 }
 
-/// `capPerUser()`: the candidates in order, until `size`, skipping a user's beyond `per_user`.
+/// The candidates in order, until `size`, skipping a user's beyond `per_user`.
 fn cap_per_user(candidates: &[(Uuid, Uuid)], size: usize, per_user: usize) -> Vec<Uuid> {
     let mut taken: HashMap<Uuid, usize> = HashMap::new();
     let mut ids = Vec::new();
@@ -323,8 +322,8 @@ fn cap_per_user(candidates: &[(Uuid, Uuid)], size: usize, per_user: usize) -> Ve
     ids
 }
 
-/// `run()`: every group through `candidate`, `ai_categorization.group_batch_size` transactions a
-/// call; `on_chunk` hears how many each call covered.
+/// Every group through `candidate`, `ai_categorization.group_batch_size` transactions a call;
+/// `on_chunk` hears how many each call covered.
 pub async fn run(candidate: &Candidate, groups: &[Group], mut on_chunk: impl FnMut(usize)) -> BackendRun {
     let batch_size = usize::try_from(laravel::config().section::<AiCategorization>().group_batch_size)
         .unwrap_or(1)
@@ -345,8 +344,8 @@ pub async fn run(candidate: &Candidate, groups: &[Group], mut on_chunk: impl FnM
     run
 }
 
-/// `runChunk()`: a chunk tried up to three times, waiting `2^attempt` seconds between tries; what a
-/// call that got through left out found no category.
+/// A chunk tried up to three times, waiting `2^attempt` seconds between tries; what a call that got
+/// through left out found no category.
 async fn run_chunk(run: &mut BackendRun, candidate: &Candidate, catalog: &CategoryCatalog, chunk: &[Transaction]) {
     let mut pending: Vec<Transaction> = chunk.to_vec();
     for attempt in 1..=MAX_ATTEMPTS {
@@ -383,15 +382,14 @@ async fn run_chunk(run: &mut BackendRun, candidate: &Candidate, catalog: &Catego
     }
 }
 
-/// `attempt()`'s account of a call that failed for good: the exception's class, then its message.
+/// A call that failed for good: the error's class, then its message.
 fn failure(error: &laravel::Error) -> String {
     error
         .downcast_ref::<AiError>()
         .map_or_else(|| error.to_string(), |ai| format!("{}: {ai}", ai.stored_class()))
 }
 
-/// `record()`: the answers for pending transactions, as predictions; the transactions still
-/// unanswered.
+/// The answers for pending transactions, as predictions; the transactions still unanswered.
 fn record(
     run: &mut BackendRun,
     catalog: &CategoryCatalog,

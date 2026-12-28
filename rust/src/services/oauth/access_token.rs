@@ -1,5 +1,5 @@
-//! Passport's access tokens: RS256 JWTs whose `jti` names a row of `oauth_access_tokens`, which is
-//! what revokes them.
+//! The access tokens: RS256 JWTs whose `jti` names a row of `oauth_access_tokens`, which is what
+//! revokes them.
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -13,7 +13,8 @@ use crate::enums::OAuthScope;
 use crate::models::User;
 use crate::models::concerns::SoftDeletes;
 
-/// The user provider of PHP's `api` guard. A client bound to another one can't authenticate here.
+/// The `provider` of the clients this app's users sign in with. A client bound to another one can't
+/// authenticate here.
 const USER_PROVIDER: &str = "users";
 
 /// A live access token, with the user who approved it and the client it was issued to.
@@ -30,7 +31,7 @@ pub(super) struct Header {
     pub alg: String,
 }
 
-/// What Passport writes in a token. The times are Unix seconds with microseconds.
+/// What a token says. The times are Unix seconds with microseconds.
 #[derive(Deserialize)]
 struct Claims {
     aud: Audience,
@@ -61,8 +62,8 @@ impl Audience {
 }
 
 impl AccessToken {
-    /// `TokenGuard::authenticateViaBearerToken()`: the token a bearer is, or none when it isn't a
-    /// JWT this server signed, is out of its dates, was revoked, or its client or user is gone.
+    /// The token a bearer is, or none when it isn't a JWT this server signed, is out of its dates,
+    /// was revoked, or its client or user is gone.
     ///
     /// # Errors
     ///
@@ -92,7 +93,8 @@ impl AccessToken {
         self.scopes.iter().any(|held| held == scope.value())
     }
 
-    /// Passport's `can()`: the scope itself, or the `*` wildcard, which grants every scope.
+    /// Whether the token grants a scope: the scope itself, or the `*` wildcard, which grants every
+    /// scope.
     #[must_use]
     pub fn can(&self, scope: OAuthScope) -> bool {
         self.has_scope(scope) || self.scopes.iter().any(|held| held == "*")
@@ -130,8 +132,7 @@ pub(super) fn json_part<T: DeserializeOwned>(part: &str) -> Option<T> {
     serde_json::from_slice(&URL_SAFE_NO_PAD.decode(part).ok()?).ok()
 }
 
-/// `AccessTokenRepository::isAccessTokenRevoked()`, the other way round: a token whose row is gone
-/// counts as revoked.
+/// Whether the token still stands: one whose row is gone counts as revoked.
 async fn is_live(token_id: &str) -> laravel::Result<bool> {
     db::table("oauth_access_tokens")
         .filter(col("id").eq(token_id) & col("revoked").eq(false))

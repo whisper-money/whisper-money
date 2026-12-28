@@ -1,4 +1,4 @@
-//! `App\Support\BankLogo`: which bank logo URLs we keep.
+//! Which bank logo URLs we keep.
 //!
 //! A logo is accepted when it is a file we serve under `/images/banks/logos/`, one uploaded to this
 //! app's public disk under `banks/logos/`, or an https URL on a listed host whose path starts with
@@ -15,7 +15,6 @@ use crate::support::url_parts::{self, UrlParts};
 const LOCAL_PATH_PREFIX: &str = "/images/banks/logos/";
 
 /// Where a logo URL may point, as host and path prefix.
-// @parity config:banking.logo_hosts
 fn default_logo_hosts() -> BTreeMap<String, String> {
     [
         ("enablebanking.com", "/"),
@@ -31,7 +30,7 @@ fn default_logo_hosts() -> BTreeMap<String, String> {
 ///
 /// # Errors
 ///
-/// Fails when a parity test's config can't be read.
+/// Fails when a test's config override can't be read.
 pub async fn is_accepted(logo: &str) -> laravel::Result<bool> {
     if logo.starts_with('/') {
         return Ok(logo.starts_with(LOCAL_PATH_PREFIX) && !logo.contains("..") && !logo.contains('\\'));
@@ -44,7 +43,7 @@ pub async fn is_accepted(logo: &str) -> laravel::Result<bool> {
 ///
 /// # Errors
 ///
-/// Fails when a parity test's config can't be read.
+/// Fails when a test's config override can't be read.
 pub async fn accepted(logo: Option<&str>) -> laravel::Result<Option<String>> {
     match logo {
         Some(logo) if is_accepted(logo).await? => Ok(Some(logo.to_owned())),
@@ -52,12 +51,12 @@ pub async fn accepted(logo: Option<&str>) -> laravel::Result<Option<String>> {
     }
 }
 
-/// The URL of a file on the public disk, on `APP_URL` as PHP has it. The disk's own `url()` takes the
-/// request's host, which the client can choose.
+/// The URL of a file on the public disk, on `APP_URL`. The disk's own `url()` takes the request's
+/// host, which the client can choose.
 ///
 /// # Errors
 ///
-/// Fails when a parity test's config can't be read.
+/// Fails when a test's config override can't be read.
 pub async fn uploaded_url(path: &str) -> laravel::Result<String> {
     app_url(&format!("/storage/{path}")).await
 }

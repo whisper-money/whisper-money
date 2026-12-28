@@ -1,4 +1,4 @@
-//! The user as Stripe's customer: Cashier's `ManagesCustomer`.
+//! The user as Stripe's customer.
 
 use laravel::model::update;
 use serde_json::Value;
@@ -8,8 +8,7 @@ use crate::services::stripe::Stripe;
 use crate::services::stripe_subscription::filled;
 use crate::support::strings::trim;
 
-/// `Cashier::findBillable()`: the user Stripe knows as `customer`, one who deleted their account
-/// included.
+/// The user Stripe knows as `customer`, one who deleted their account included.
 ///
 /// # Errors
 ///
@@ -22,7 +21,8 @@ pub async fn billable(customer: &Value) -> laravel::Result<Option<User>> {
     User::query().filter(User::stripe_id.eq(customer)).first().await
 }
 
-/// `createOrGetStripeCustomer()->id`: a user Stripe already knows is asked for there.
+/// The user's id in Stripe, which is told about them first if it doesn't know them. One it already
+/// knows is asked for there.
 ///
 /// # Errors
 ///
@@ -37,7 +37,7 @@ pub async fn customer_id(user: &mut User) -> laravel::Result<String> {
     create_customer(user).await
 }
 
-/// `createAsStripeCustomer()->id`: tells Stripe about a user it doesn't know.
+/// Tells Stripe about a user it doesn't know, and returns their id there.
 ///
 /// # Errors
 ///
@@ -60,7 +60,7 @@ pub async fn create_customer(user: &mut User) -> laravel::Result<String> {
 }
 
 /// Who a customer is, for the team to read: `Jane Doe (jane@example.com)`, whichever of the two Stripe
-/// has, or their id when it has neither or can't be asked. `StripeCustomerResolver::label()`.
+/// has, or their id when it has neither or can't be asked.
 pub async fn label(customer_id: Option<&str>) -> String {
     let Some(customer_id) = customer_id.filter(|id| !trim(id).is_empty()) else {
         return "unknown".to_owned();

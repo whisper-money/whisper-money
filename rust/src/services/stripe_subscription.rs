@@ -73,8 +73,7 @@ pub async fn save_items(subscription: &Subscription, object: &Value) -> laravel:
     Ok(saved)
 }
 
-/// `currentPeriodEnd()`: the latest end among the items we hold, which only Stripe knows. PHP asks
-/// through the subscription's owner, and fails when they deleted their account.
+/// The latest end among the items we hold, which only Stripe knows.
 ///
 /// # Errors
 ///

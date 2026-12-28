@@ -1,6 +1,5 @@
-//! Who the forecast's background work is for (`ForecastAudience`): users with the `Forecast` flag
-//! on. Everyone else is left alone, so the listeners, jobs and the refresh do nothing for them and
-//! store nothing.
+//! Who the forecast's background work is for: users with the `Forecast` flag on. Everyone else is
+//! left alone, so the listeners, jobs and the refresh do nothing for them and store nothing.
 
 use laravel::db::{self, col};
 use laravel::feature::HasFeatures;
@@ -11,7 +10,7 @@ use crate::features;
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{ForecastItem, Transaction, User};
 
-/// `isActive()`.
+/// Whether the forecast is on for the user.
 ///
 /// # Errors
 ///
@@ -72,20 +71,19 @@ pub async fn has_lines(user_id: Uuid) -> laravel::Result<bool> {
         .await
 }
 
-/// How Pennant names the feature (`App\\Features\\Forecast`).
+/// The feature's name in the `features` table.
 const FEATURE_NAME: &str = "App\\Features\\Forecast";
 
 /// The prefix a user's scope has in the `features` table.
 const USER_SCOPE: &str = "App\\Models\\User|";
 
-/// The users the flag is on for, in id order (`users()`). Pennant has no query for that, so the
+/// The users the flag is on for, in id order. The feature store has no query for that, so the
 /// stored values are read directly (a flag is only ever on through a stored value: it resolves
 /// off), and each user is checked again through the feature before being returned.
 ///
 /// # Errors
 ///
 /// Fails when the stored values, the users or the flag can't be read.
-// @parity config:pennant.stores.database
 pub async fn users() -> laravel::Result<Vec<User>> {
     let scopes: Vec<String> = db::table("features")
         .filter(col("name").eq(FEATURE_NAME) & col("value").eq("true"))

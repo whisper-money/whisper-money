@@ -1,5 +1,4 @@
-//! What the forecast still expects for the rest of the month in progress, for the cash-flow page
-//! (`ForecastRestOfMonth`).
+//! What the forecast still expects for the rest of the month in progress, for the cash-flow page.
 
 use std::collections::HashSet;
 

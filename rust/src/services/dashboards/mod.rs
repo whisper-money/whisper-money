@@ -1,4 +1,4 @@
-//! The system dashboard's cards: what `DashboardController` computes for each deferred prop.
+//! The system dashboard's cards: what each deferred prop holds.
 
 use std::collections::HashMap;
 
@@ -19,7 +19,7 @@ pub mod custom;
 pub mod setup;
 pub mod widgets;
 
-/// `CashflowSummaryService::forComparedPeriods` over the owner's current month.
+/// The cashflow of the owner's current month against the previous one.
 ///
 /// # Errors
 ///
@@ -78,7 +78,7 @@ pub async fn net_worth_evolution(user: &User) -> laravel::Result<Value> {
     Ok(evolution)
 }
 
-/// The earliest `column` of each account's rows of `table` (`withMin()`).
+/// The earliest `column` of each account's rows of `table`.
 async fn first_days(
     table: &str,
     column: &str,
@@ -185,7 +185,7 @@ pub fn last_thirty_days(user: &User) -> Period {
     Period::new(today.saturating_sub(29.days()), today)
 }
 
-/// `PeriodComparator::toDateStrings()`.
+/// The period's first and last days.
 pub fn date_strings(period: Period) -> Value {
     json!({ "from": period.from.date().to_string(), "to": period.to.date().to_string() })
 }

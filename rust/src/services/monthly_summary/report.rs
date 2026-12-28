@@ -1,6 +1,6 @@
-//! `ReportPresenter`: a frozen summary as the sentences and micro-charts the report screen prints,
-//! and the headline the dashboard notice repeats. A row with nothing to say is dropped rather than
-//! printed as zeroes, which is also what makes a first month work.
+//! A frozen summary as the sentences and micro-charts the report screen prints, and the headline
+//! the dashboard notice repeats. A row with nothing to say is dropped rather than printed as
+//! zeroes, which is also what makes a first month work.
 
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
@@ -20,7 +20,7 @@ const LISTED_MONTHLY_GOALS: usize = 3;
 const SPLIT_SHADES: [&str; 3] = ["#18181b", "#52525b", "#a1a1aa"];
 
 /// What a report is written with: the summary, the language of its sentences, and the region
-/// its amounts are written in (the reader's, `User::formatLocale()`).
+/// its amounts are written in (the reader's).
 pub struct Report<'a> {
     summary: &'a MonthlySummary,
     language: &'a str,
@@ -61,7 +61,7 @@ impl<'a> Report<'a> {
         })
     }
 
-    /// The month as a sentence names it (`isoFormat('MMMM')`).
+    /// The month as a sentence names it.
     #[must_use]
     pub fn month_in_sentence(&self) -> &'static str {
         month_name(self.month, self.language)

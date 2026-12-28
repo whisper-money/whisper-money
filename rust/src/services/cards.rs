@@ -1,9 +1,8 @@
-//! Photographs HTML at a size and stores the PNG where the caller asks (`App\Services\Cards\CardBrowser`
-//! over [`super::browser`]).
+//! Photographs HTML at a size and stores the PNG where the caller asks, over [`super::browser`].
 //!
-//! The pictures are taken by the PHP app's own `scripts/render-card.mjs` in the same headless
-//! Chromium, so a card drawn here is the card PHP draws. What a card *is* (its path, its disk, its
-//! HTML) belongs to whoever owns it; this half knows nothing about what it draws.
+//! The pictures are taken by `scripts/render-card.mjs` in headless Chromium. What a card *is* (its
+//! path, its disk, its HTML) belongs to whoever owns it; this half knows nothing about what it
+//! draws.
 
 use std::path::{Path, PathBuf};
 
@@ -20,10 +19,10 @@ const TIMEOUT_SECONDS: i64 = 60;
 /// Added for each card in a batch: the screenshots after the first are cheap, not free.
 const TIMEOUT_PER_CARD_SECONDS: i64 = 10;
 
-/// The script that takes the pictures, relative to the PHP app's root.
+/// The script that takes the pictures, relative to the app's root.
 pub const SCRIPT: &str = "scripts/render-card.mjs";
 
-/// One page written out as HTML, ready to be photographed (`CardBrowser::page()`).
+/// One page written out as HTML, ready to be photographed.
 pub struct Page {
     disk: &'static str,
     path: String,
@@ -57,7 +56,7 @@ impl Page {
 }
 
 /// Photographs a batch of pages in one browser and stores whatever came out: a run whose browser
-/// dies halfway keeps the cards it managed to draw (`CardBrowser::shoot()`).
+/// dies halfway keeps the cards it managed to draw.
 ///
 /// # Errors
 ///
@@ -125,8 +124,8 @@ async fn store(pages: &[Page], manifest: &Path, jobs: &str) -> laravel::Result<(
 }
 
 /// A drawn card as the response the screen asks for: painted inline as a preview, or saved under
-/// `download_name`. Cache headers as Symfony writes them: minutes for a preview, so a redrawn card
-/// replaces it soon, and its default for a download.
+/// `download_name`. A preview is cached for minutes, so a redrawn card replaces it soon, and a
+/// download is not.
 ///
 /// # Errors
 ///
@@ -153,7 +152,7 @@ pub async fn png_response(disk: &str, path: &str, download_name: &str, preview: 
     Ok(response)
 }
 
-/// The sparkle beside the Standard member badge (the `cards.partials.icon-sparkle` view).
+/// The sparkle beside the Standard member badge.
 #[must_use]
 pub fn sparkle(colour: &str) -> String {
     format!(

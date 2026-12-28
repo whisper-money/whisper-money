@@ -1,5 +1,4 @@
-//! Cashier's `newSubscription('default', $price)->checkout()`: the Stripe page a subscription is
-//! bought on, with the parameters Cashier sends.
+//! The Stripe page a subscription is bought on.
 
 use crate::config::subscriptions::Subscriptions;
 use crate::models::User;
@@ -16,8 +15,8 @@ pub enum Discount {
 /// A subscription about to be bought.
 pub struct Checkout {
     pub price_id: String,
-    /// When the trial ends, in Unix seconds. Stripe wants it two days ahead at least, which Cashier
-    /// makes sure of and every plan's trial is well past.
+    /// When the trial ends, in Unix seconds. Stripe wants it two days ahead at least, which every
+    /// plan's trial is well past.
     pub trial_end: i64,
     /// What the subscription is tagged with in Stripe.
     pub metadata: Vec<(&'static str, String)>,

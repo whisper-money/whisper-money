@@ -1,9 +1,8 @@
-//! One medal as a shareable PNG (`CardRenderer` and `CardPresenter` over the
-//! `cards.achievement` view).
+//! One medal as a shareable PNG.
 //!
 //! Drawn on demand and cached on the private disk: a medal card writes the reader's amount by
-//! default, so it must never sit where the web serves files unauthenticated. The HTML is the
-//! view's output byte for byte, photographed by the same script and browser as PHP's.
+//! default, so it must never sit where the web serves files unauthenticated. [`cards::shoot`]
+//! photographs the HTML.
 
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
@@ -21,7 +20,7 @@ use crate::support::dates::month_and_year;
 use crate::support::figures;
 use crate::support::money::{float_text, round_half_away};
 
-/// Not `public`: see the note above. Nothing here needs a URL of its own (`CardRenderer::DISK`).
+/// Not `public`: see the note above. Nothing here needs a URL of its own.
 pub const DISK: &str = "local";
 
 /// Bumped when the drawing or the layout changes, so a redesign can't serve yesterday's picture.
@@ -49,7 +48,7 @@ pub struct Card<'a> {
 }
 
 impl Card<'_> {
-    /// The PNG's path on [`DISK`], drawing it first when it isn't there yet (`CardRenderer::path()`).
+    /// The PNG's path on [`DISK`], drawing it first when it isn't there yet.
     ///
     /// # Errors
     ///
@@ -77,7 +76,7 @@ impl Card<'_> {
     }
 
     /// Everything that changes the picture is in the key: shape, skin, language, region, whether
-    /// the amount is on it and the badge (`CardRenderer::pathFor()`).
+    /// the amount is on it and the badge.
     fn path_on_disk(&self) -> String {
         let plain = if self.amount { "" } else { "-plain" };
         let badge = if self.pro { "-standard" } else { "" };
@@ -93,7 +92,7 @@ impl Card<'_> {
         )
     }
 
-    /// The card as the `cards.achievement` view renders it.
+    /// The card's HTML.
     #[must_use]
     pub fn html(&self) -> String {
         let lines = Translations::of(self.language);
@@ -277,8 +276,7 @@ impl Card<'_> {
     }
 
     /// The milestone as it is written on the card, or `None` when there is nothing to write: an
-    /// event has no number, and a money medal whose reader kept the amount out has none either
-    /// (`CardPresenter::figure()`).
+    /// event has no number, and a money medal whose reader kept the amount out has none either.
     fn figure(&self, lines: &Translations) -> Option<String> {
         let milestone = milestone(self.definition, self.currency)?;
         let value = milestone["value"].as_i64().unwrap_or(0);
@@ -306,7 +304,7 @@ impl Card<'_> {
     }
 }
 
-/// The kind of figure a milestone carries, as `Presenter::milestone()` typed it.
+/// The kind of figure a milestone carries.
 fn figure_type(definition: &Definition, milestone: &Value) -> Figure {
     if milestone["type"] == "money" {
         Figure::Money
@@ -315,7 +313,7 @@ fn figure_type(definition: &Definition, milestone: &Value) -> Figure {
     }
 }
 
-/// The medal struck at `size` pixels (the `cards.partials.medal` view).
+/// The medal struck at `size` pixels.
 fn medal(rarity: Rarity, glyph: &str, size: u32) -> String {
     let metal = rarity.metal();
     let shape = rarity.shape();
@@ -338,7 +336,7 @@ fn medal(rarity: Rarity, glyph: &str, size: u32) -> String {
     svg.push_str(&format!(
         "<span style=\"position: relative; display: inline-flex; width: {size}px; height: {size}px\">\n    <svg viewBox=\"0 0 48 48\" width=\"{size}\" height=\"{size}\" style=\"display: block\">\n        <defs>\n            "
     ));
-    // Blade keeps a directive's indentation and swallows its newline, and the output carries both.
+    // The gradients carry the indentation of their lines, without the line breaks between them.
     for (key, stops) in [("", Some(&metal)), ("z", bezel.as_ref())] {
         svg.push_str(&" ".repeat(16));
         if let Some(stops) = stops {

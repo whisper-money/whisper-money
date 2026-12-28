@@ -1,8 +1,7 @@
-//! `App\Services\BudgetService`: creating, editing, archiving and deleting a budget, so every
-//! surface seeds periods, backfills history and moves the allocated amount the same way.
+//! Creating, editing, archiving and deleting a budget, so every surface seeds periods, backfills
+//! history and moves the allocated amount the same way.
 //!
-//! `createRules()`, `updateRules()` and `trackingRefusals()`, which the MCP tools share, are with
-//! `/api/v1/budgets`' handler.
+//! The validation rules, which the MCP tools share, are with `/api/v1/budgets`' handler.
 
 use laravel::db;
 use laravel::model::{create, update};
@@ -38,8 +37,8 @@ pub struct BudgetChanges {
     pub expense_type: Option<BudgetExpenseType>,
 }
 
-/// Creates a budget with its current and previous period, then backfills both with the
-/// transactions already in range (`create`). An archived label isn't tracked by a new budget.
+/// Creates a budget with its current and previous period, then backfills both with the transactions
+/// already in range. An archived label isn't tracked by a new budget.
 ///
 /// # Errors
 ///
@@ -107,16 +106,15 @@ pub async fn create(
     Ok(budget)
 }
 
-/// Edits a budget (`update`). A new allocated amount applies to the period in progress and every
-/// later one: editing the limit changes what is left to spend now.
+/// Edits a budget. A new allocated amount applies to the period in progress and every later one:
+/// editing the limit changes what is left to spend now.
 ///
 /// # Errors
 ///
 /// Fails when the database can't be read or written.
 pub async fn update(budget: &mut Budget, changes: BudgetChanges, allocated_amount: Option<i64>) -> laravel::Result<()> {
     db::transaction(async |_| {
-        // Only what differs, as Eloquent's dirty check: an edit changing nothing writes nothing,
-        // `updated_at` included.
+        // Only what differs: an edit changing nothing writes nothing, `updated_at` included.
         let name = changes.name.filter(|name| *name != budget.name);
         let period_type = changes.period_type.filter(|kind| *kind != budget.period_type);
         let period_start_day = changes.period_start_day.filter(|day| *day != budget.period_start_day);
@@ -172,7 +170,7 @@ pub async fn update(budget: &mut Budget, changes: BudgetChanges, allocated_amoun
     .await
 }
 
-/// Soft-deletes a budget; the catch-all takes back what it used to claim (`delete`).
+/// Soft-deletes a budget; the catch-all takes back what it used to claim.
 ///
 /// # Errors
 ///
@@ -186,8 +184,8 @@ pub async fn delete(budget: &mut Budget) -> laravel::Result<()> {
     rebuild_catch_all_around(budget).await
 }
 
-/// Archives a budget, one-way (`archive`): it stops counting from today on and the catch-all takes
-/// over from that day. What it counted before stays with it.
+/// Archives a budget, one-way: it stops counting from today on and the catch-all takes over from
+/// that day. What it counted before stays with it.
 ///
 /// # Errors
 ///
@@ -211,7 +209,7 @@ pub async fn archive(budget: &mut Budget) -> laravel::Result<()> {
 }
 
 /// Re-derives the user's catch-all periods over the stretch the budget's periods cover, once what
-/// it claims there changed (`rebuildCatchAllAround`).
+/// it claims there changed.
 async fn rebuild_catch_all_around(budget: &Budget) -> laravel::Result<()> {
     if budget.is_catch_all {
         return Ok(());
@@ -233,8 +231,7 @@ async fn rebuild_catch_all_around(budget: &Budget) -> laravel::Result<()> {
     Ok(())
 }
 
-/// `ArchivedLabelGuard::ensureAssignable($labelIds)`: refuses, under `label_ids`, a write that
-/// adds an archived label.
+/// Refuses, under `label_ids`, a write that adds an archived label.
 async fn ensure_assignable(label_ids: &[Uuid]) -> laravel::Result<()> {
     if let Some(label) = Label::first_newly_archived(label_ids, &[]).await? {
         invalid!(label_ids => label.archived_message());

@@ -1,6 +1,6 @@
-//! `App\Services\CashflowAnalyticsService`: the cashflow screen's figures for one user's whole
-//! account. The summary of a period against the one before it, the sankey of where the money came
-//! from and went, the monthly trend and the per-category breakdown.
+//! The cashflow screen's figures for one user's whole account. The summary of a period against the
+//! one before it, the sankey of where the money came from and went, the monthly trend and the
+//! per-category breakdown.
 
 use std::collections::HashMap;
 
@@ -52,14 +52,14 @@ impl Row {
         })
     }
 
-    /// `onlyIn`'s key, the frontend's `breakdownRowKey()`: a parent's direct row shares its id.
+    /// The same key as the frontend's `breakdownRowKey()`: a parent's direct row shares its id.
     fn key(&self) -> (Option<Uuid>, bool) {
         (self.category_id, self.is_direct)
     }
 }
 
 /// The summary, the sankey and the trend of the whole months the period touches, as the public API
-/// and the MCP read them (`forRange`): `{summary, sankey, trend: {data}}`.
+/// and the MCP read them: `{summary, sankey, trend: {data}}`.
 ///
 /// # Errors
 ///
@@ -72,8 +72,8 @@ pub async fn for_range(user: &User, period: Period) -> laravel::Result<Value> {
     }))
 }
 
-/// The period's summary next to the previous one's (`summary`). Both carry the expense split by
-/// budget; only the current one carries what budgets still reserve.
+/// The period's summary next to the previous one's. Both carry the expense split by budget; only
+/// the current one carries what budgets still reserve.
 ///
 /// # Errors
 ///
@@ -95,9 +95,9 @@ pub async fn summary(user: &User, period: Period) -> laravel::Result<Value> {
     Ok(summaries)
 }
 
-/// Where the money came from and went (`sankey`), split by the sign of each category's net, not
-/// its type: a refund booked to an expense category nets positive and crosses over to the income
-/// side. With `isolated`, only that category and its subcategories.
+/// Where the money came from and went, split by the sign of each category's net, not its type: a
+/// refund booked to an expense category nets positive and crosses over to the income side. With
+/// `isolated`, only that category and its subcategories.
 ///
 /// # Errors
 ///
@@ -155,8 +155,8 @@ pub async fn sankey(
     }))
 }
 
-/// Income, expense and net of each month the period touches, at most the last
-/// [`MAX_TREND_MONTHS`] of them (`trend`). Signed, so a refund lowers its month's bar.
+/// Income, expense and net of each month the period touches, at most the last [`MAX_TREND_MONTHS`]
+/// of them. Signed, so a refund lowers its month's bar.
 ///
 /// # Errors
 ///
@@ -191,9 +191,9 @@ pub async fn trend(user: &User, period: Period, isolated: Option<Uuid>) -> larav
         .collect())
 }
 
-/// One side's categories in the period, each with its share and its amount in the previous
-/// period, largest first (`breakdown`). With `include_previous_only`, the categories that only had
-/// money in the previous period are listed too, at zero.
+/// One side's categories in the period, each with its share and its amount in the previous period,
+/// largest first. With `include_previous_only`, the categories that only had money in the previous
+/// period are listed too, at zero.
 ///
 /// # Errors
 ///
@@ -254,9 +254,8 @@ pub async fn breakdown(
     }))
 }
 
-/// One category with its subcategories in a period against the one before it
-/// (`categoryComparison`): what it added up to on its own cashflow side, how many transactions it
-/// holds, and which range "before" was.
+/// One category with its subcategories in a period against the one before it: what it added up to
+/// on its own cashflow side, how many transactions it holds, and which range "before" was.
 ///
 /// # Errors
 ///
@@ -285,12 +284,12 @@ pub async fn category_comparison(user: &User, period: Period, category: &Categor
     }))
 }
 
-/// `toDateStrings()`.
+/// The days of both ends.
 fn date_strings(period: Period) -> Value {
     json!({ "from": period.from.date().to_string(), "to": period.to.date().to_string() })
 }
 
-/// `round($amount / $total * 100, 1)`, or PHP's integer `0` without a positive total.
+/// `amount` as a percentage of `total`, to one decimal; the integer `0` without a positive total.
 #[allow(clippy::cast_precision_loss, reason = "minor units fit an f64")]
 fn percentage(amount: i64, total: i64) -> Value {
     if total <= 0 {
@@ -301,7 +300,7 @@ fn percentage(amount: i64, total: i64) -> Value {
 }
 
 /// One side's rows: the side's categories netted and rolled up, oriented so that money moving the
-/// side's way is positive, then the uncategorized row (`getCategoryBreakdown`).
+/// side's way is positive, then the uncategorized row.
 async fn category_breakdown(
     user: &User,
     tree: &CategoryTree,
@@ -326,7 +325,7 @@ async fn category_breakdown(
 }
 
 /// The window's groups without the savings and investment legs on a set-aside account, which the
-/// leg on the other account already counts (`aggregatesForPeriod`).
+/// leg on the other account already counts.
 async fn aggregates_for_period(
     user: &User,
     period: Period,
@@ -339,7 +338,7 @@ async fn aggregates_for_period(
     Ok(aggregates)
 }
 
-/// The user's rows dated in the period, in those categories when given (`ownedWithin`).
+/// The user's rows dated in the period, in those categories when given.
 fn owned_within(user: &User, period: Period, category_ids: Option<Vec<Uuid>>) -> laravel::db::Condition {
     let mut window = Transaction::user_id.eq(user.id) & period.transactions();
     if let Some(ids) = category_ids {
@@ -349,7 +348,7 @@ fn owned_within(user: &User, period: Period, category_ids: Option<Vec<Uuid>>) ->
     window
 }
 
-/// The isolated category with its subcategories (`isolatedIds`).
+/// The isolated category with its subcategories.
 async fn isolated_ids(user: &User, category_id: Option<Uuid>) -> laravel::Result<Option<Vec<Uuid>>> {
     match category_id {
         Some(id) => Ok(Some(Category::expand(user.id, &[id]).await?)),
@@ -357,8 +356,7 @@ async fn isolated_ids(user: &User, category_id: Option<Uuid>) -> laravel::Result
     }
 }
 
-/// The categorized groups netted into one signed amount per category, in first-seen order
-/// (`netAmountsByCategory`).
+/// The categorized groups netted into one signed amount per category, in first-seen order.
 fn net_by_category<'a>(aggregates: impl Iterator<Item = &'a CashflowAggregate>) -> Vec<(Uuid, i64)> {
     let mut positions: HashMap<Uuid, usize> = HashMap::new();
     let mut netted: Vec<(Uuid, i64)> = Vec::new();
@@ -378,7 +376,7 @@ fn net_by_category<'a>(aggregates: impl Iterator<Item = &'a CashflowAggregate>) 
     netted
 }
 
-/// A trend month's side (`trendTotal`): an uncategorized row counts on the side its sign points at.
+/// A trend month's side: an uncategorized row counts on the side its sign points at.
 fn trend_total(aggregates: &[CashflowAggregate], side: CategoryType) -> i64 {
     aggregates
         .iter()
@@ -394,7 +392,7 @@ fn trend_total(aggregates: &[CashflowAggregate], side: CategoryType) -> i64 {
 }
 
 /// Renames a top-level row that ended up on the other side of the one its category belongs to, so
-/// the sankey states the crossover in words instead of drawing a flow backwards (`labelCrossover`).
+/// the sankey states the crossover in words instead of drawing a flow backwards.
 fn label_crossover(tree: &CategoryTree, orphan: Option<&Category>, row: &mut Row, side: CategoryType) {
     let category = match row.category_id {
         Some(id) => tree.get(id),
@@ -423,9 +421,8 @@ fn label_crossover(tree: &CategoryTree, orphan: Option<&Category>, row: &mut Row
     }
 }
 
-/// Appends the transactions with no category as one "Unknown" row, top level only
-/// (`appendUncategorized`). Split by each row's sign rather than netted: with no category there is
-/// nothing for a refund to net against.
+/// Appends the transactions with no category as one "Unknown" row, top level only. Split by each
+/// row's sign rather than netted: with no category there is nothing for a refund to net against.
 fn append_uncategorized(
     rows: &mut Vec<Row>,
     aggregates: &[CashflowAggregate],
@@ -461,13 +458,12 @@ fn append_uncategorized(
     });
 }
 
-/// A signed net as `side` reads it: positive means the money moved the way that side expects
-/// (`orientToSide`).
+/// A signed net as `side` reads it: positive means the money moved the way that side expects.
 fn orient_to_side(amount: i64, side: CategoryType) -> i64 {
     if side == CategoryType::Income { amount } else { -amount }
 }
 
-/// `amountMatchesSide`.
+/// Whether a signed net moved the way `side` expects.
 fn matches_side(amount: i64, side: CategoryType) -> bool {
     orient_to_side(amount, side) > 0
 }

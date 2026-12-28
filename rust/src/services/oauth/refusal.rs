@@ -1,5 +1,5 @@
-//! How League's server words and sends its refusals (`OAuthServerException`): the JSON of RFC 6749,
-//! or a redirect to the client carrying the same fields.
+//! How the OAuth server words and sends its refusals: the JSON of RFC 6749, or a redirect to the
+//! client carrying the same fields.
 
 use laravel::http::header::{CONTENT_TYPE, HeaderValue, LOCATION, WWW_AUTHENTICATE};
 use laravel::prelude::*;
@@ -166,7 +166,7 @@ impl Refusal {
         .redirecting(redirect)
     }
 
-    /// `GuardsOAuthScopes::failAuthorization()`.
+    /// A refusal under the app's own rules, sent to the client's redirect URI.
     #[must_use]
     pub fn of_the_scopes(error: &'static str, description: &str, redirect: String) -> Self {
         Self::new(error, StatusCode::BAD_REQUEST, description).redirecting(redirect)
@@ -197,7 +197,8 @@ impl Refusal {
         Self { state, ..refusal }
     }
 
-    /// `generateHttpResponse()`. A client that tried to authenticate with a header is told how to.
+    /// The answer the client gets. A client that tried to authenticate with a header is told how
+    /// to.
     fn into_response(self, authorization: Option<&str>) -> laravel::Result<Response> {
         let fields = [
             ("state", self.state),
@@ -237,7 +238,7 @@ impl Refusal {
     }
 }
 
-/// `uri` with these parameters added to its query string, as `http_build_query()` writes them.
+/// `uri` with these parameters added to its query string, form-encoded.
 #[must_use]
 pub fn with_query(uri: &str, fields: &[(&str, &str)]) -> String {
     let query: Vec<String> = fields

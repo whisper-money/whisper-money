@@ -1,11 +1,11 @@
-//! `App\Services\Widgets\Gateway\ManifestValidator`: checks a widget manifest before it is saved:
-//! its name, its size among the fixed ones, its frame, that every data call reads a registered
-//! endpoint with the parameters it takes and only the dashboard variables that exist, and the
-//! state keys it declares. The messages are written for the agent that sent it, to fix and retry.
+//! Checks a widget manifest before it is saved: its name, its size among the fixed ones, its frame,
+//! that every data call reads a registered endpoint with the parameters it takes and only the
+//! dashboard variables that exist, and the state keys it declares. The messages are written for the
+//! agent that sent it, to fix and retry.
 //!
-//! PHP runs it through Laravel's validator, so this follows that validator where a manifest can
-//! tell: the order wildcard rules expand in (after every plain one), an implicit rule stopping its
-//! attribute, a blank string skipping the others, and an attribute a wildcard gave named as it is.
+//! The checks follow Laravel's validator where a manifest can tell: the order wildcard rules expand
+//! in (after every plain one), an implicit rule stopping its attribute, a blank string skipping the
+//! others, and an attribute a wildcard gave named as it is.
 
 use std::sync::LazyLock;
 
@@ -49,17 +49,15 @@ const RESERVED_KEYS: [&str; 15] = [
     "export",
 ];
 
-// PHP's patterns, without `/u`: `$` also matches before a final newline, and `\s` is ASCII
-// whitespace.
+// A final newline is accepted, and only ASCII whitespace counts as whitespace.
 static IDENTIFIER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z_$][A-Za-z0-9_$]*\n?$").expect("a pattern"));
 static ENDPOINT_NAME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^([A-Za-z]+) (/[^ \t\n\x0B\x0C\r]*)\n?$").expect("a pattern"));
 
-/// Every reason a manifest is refused, by field, in the order Laravel's `MessageBag` keeps them.
+/// Every reason a manifest is refused, by field, in the order each field first failed.
 pub type ManifestErrors = Vec<(String, Vec<String>)>;
 
-/// The manifest once valid, as `validate()` hands it back: only its `name`, `size`, `frame`,
-/// `data` and `state`, in that order.
+/// The manifest once valid: only its `name`, `size`, `frame`, `data` and `state`, in that order.
 ///
 /// # Errors
 ///
@@ -94,9 +92,8 @@ pub fn validate(manifest: &Value) -> Result<Value, ManifestErrors> {
     Ok(Value::Object(validated))
 }
 
-/// One data call, checked as a manifest's would be (`validateCall()`): the params of a lazy call
-/// once the widget's overrides are merged over the manifest's, so it reads nothing a manifest
-/// could not declare.
+/// One data call, checked as a manifest's would be: the params of a lazy call once the widget's
+/// overrides are merged over the manifest's, so it reads nothing a manifest could not declare.
 ///
 /// # Errors
 ///
@@ -161,8 +158,8 @@ impl Rule {
 /// An attribute with its rules, and whether a wildcard rule gave it, which Laravel names as it is.
 type AttributeRules = (String, Vec<Rule>, bool);
 
-/// The rules of `ManifestValidator::validate()`, each wildcard one expanded over the keys the
-/// manifest has, after the plain ones, as `ValidationRuleParser` lays them out.
+/// The rules a manifest is checked against, each wildcard one expanded over the keys the manifest
+/// has, after the plain ones.
 fn rules_for(manifest: &Value) -> Vec<AttributeRules> {
     use Rule::{Array, ArrayOf, Distinct, Enum, In, List, Max, Min, Required, Sometimes, StrictBoolean};
 
@@ -190,8 +187,8 @@ fn rules_for(manifest: &Value) -> Vec<AttributeRules> {
             .map(|value| items(value).into_iter().map(|(key, _)| key).collect())
             .unwrap_or_default()
     };
-    // A rule ending in `*` reaches its keys through `Arr::dot`: the ones it keeps whole (a scalar,
-    // an empty array) come first, the arrays it walks into after them.
+    // A rule ending in `*` reaches first the keys whose value is kept whole (a scalar, an empty
+    // array), then the arrays it walks into.
     let leaves_first = |path: &[&str]| -> Vec<String> {
         let entries = lookup(manifest, path).map(items).unwrap_or_default();
         let (leaves, arrays): (Vec<_>, Vec<_>) = entries.into_iter().partition(|(_, value)| dotted_leaf(value));
@@ -298,7 +295,7 @@ fn passes(manifest: &Value, path: &[&str], rule: Rule, value: Option<&Value>) ->
     }
 }
 
-/// Whether `Arr::dot` keeps a value under its own key: anything but a non-empty array.
+/// Whether a wildcard rule keeps a value whole, under its own key: anything but a non-empty array.
 fn dotted_leaf(value: &Value) -> bool {
     !is_array(value) || items(value).is_empty()
 }
@@ -307,12 +304,12 @@ fn is_array(value: &Value) -> bool {
     value.is_array() || value.is_object()
 }
 
-/// A JSON array or object as PHP's array: its keys, as strings, and values.
+/// The keys, as strings, and values of a JSON array or object.
 fn items(value: &Value) -> Vec<(String, &Value)> {
     state::array_entries(value).map(|(_, items)| items).unwrap_or_default()
 }
 
-/// `Arr::get`, by path: `None` when a key is missing or a step is not an array.
+/// A value by path: `None` when a key is missing or a step is not an array.
 fn lookup<'a>(value: &'a Value, path: &[&str]) -> Option<&'a Value> {
     path.iter().try_fold(value, |value, segment| match value {
         Value::Object(entries) => entries.get(*segment),
@@ -321,7 +318,8 @@ fn lookup<'a>(value: &'a Value, path: &[&str]) -> Option<&'a Value> {
     })
 }
 
-/// The custom messages `ManifestValidator` gives, by Laravel's key (a `*` stands for one segment).
+/// The messages a manifest gets instead of the validator's own, by its key (a `*` stands for one
+/// segment).
 const CUSTOM_MESSAGES: [(&str, &str); 14] = [
     (
         "size.array",
@@ -568,7 +566,7 @@ fn has_kind(value: &Value, kind: ParameterKind) -> bool {
     }
 }
 
-/// PHP's `(string)` of a scalar a parameter holds.
+/// A scalar a parameter holds as text: `true` is `1`, `false` is empty.
 fn cast_to_string(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),

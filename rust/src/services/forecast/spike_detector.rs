@@ -1,5 +1,4 @@
-//! `App\Services\Forecast\SpikeDetector` and `Data\SpikeCandidate`: the charges far above what
-//! their parent category usually sees, which the forecast asks about.
+//! The charges far above what their parent category usually sees, which the forecast asks about.
 
 use std::collections::HashMap;
 
@@ -34,8 +33,8 @@ pub struct SpikeCandidate {
 }
 
 /// The charges this month above the 95th percentile of their category's charges over the previous
-/// six months, and above three times its monthly median (`detect()`). Income, transfers and
-/// what a line or the user already answered for are left out.
+/// six months, and above three times its monthly median. Income, transfers and what a line or the
+/// user already answered for are left out.
 ///
 /// # Errors
 ///
@@ -127,7 +126,7 @@ fn spend(transaction: &Transaction) -> i64 {
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "PHP interpolates in floats, over a handful of charges"
+    reason = "minor-unit amounts interpolated over a handful of charges"
 )]
 fn percentile(mut values: Vec<i64>) -> i64 {
     values.sort_unstable();

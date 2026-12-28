@@ -1,4 +1,4 @@
-//! The AI's rule suggestions: `GenerateRuleSuggestions`, which folds a user's uncategorized
+//! The AI's rule suggestions. A run folds a user's uncategorized
 //! transactions into groups ([`aggregator`]), asks the model for a rule per group ([`generator`]),
 //! keeps the safe ones ([`guard`]) without the redundant ones ([`consolidator`]) and stores them on
 //! the run; [`availability`] says who may ask for a run and when.
@@ -22,9 +22,9 @@ use crate::enums::SuggestionRunStatus;
 use crate::models::{RuleSuggestion, SuggestionRun};
 use crate::support::strings;
 
-/// `GenerateRuleSuggestions::run()`: takes a pending run to its end. Only a run with at least one
-/// usable suggestion is `completed` (and counts against the throttle); an empty or failed one may
-/// be run again. A failure is reported and kept on the run.
+/// Takes a pending run to its end. Only a run with at least one usable suggestion is `completed`
+/// (and counts against the throttle); an empty or failed one may be run again. A failure is
+/// reported and kept on the run.
 ///
 /// Every transition is a conditional UPDATE on the status it leaves, so a job delivered twice can
 /// neither restart a finished run nor store its suggestions again.
@@ -60,9 +60,8 @@ fn leaving(run: &SuggestionRun, statuses: impl IntoIterator<Item = SuggestionRun
     SuggestionRun::query().filter(SuggestionRun::id.eq(run.id) & SuggestionRun::status.is_in(statuses))
 }
 
-/// `GenerateRuleSuggestionsJob::failed()`: a timeout or a crashed worker escapes the pipeline's own
-/// handling, so a run not yet finished is failed here too, or it would stay `processing` and the
-/// onboarding screen spin forever.
+/// Fails a run not yet finished: a timeout or a crashed worker escapes the pipeline's own handling,
+/// and the run would stay `processing` and the onboarding screen spin forever.
 ///
 /// # Errors
 ///

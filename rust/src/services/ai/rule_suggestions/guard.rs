@@ -1,7 +1,6 @@
-//! `App\Services\Ai\RuleSuggestionGuard`: the model-independent safety layer. A raw suggestion
-//! reaches the user only when its token literally matches enough of their uncategorized
-//! transactions without matching too many, the model was sure enough, and its category exists and
-//! agrees with the direction the money moves in.
+//! The model-independent safety layer. A raw suggestion reaches the user only when its token
+//! literally matches enough of their uncategorized transactions without matching too many, the
+//! model was sure enough, and its category exists and agrees with the direction the money moves in.
 
 use std::collections::HashMap;
 
@@ -59,12 +58,11 @@ struct Settings<'a> {
     total: u64,
 }
 
-/// `validate()`: the suggestions worth showing, the most confident one per identical matcher.
+/// The suggestions worth showing, the most confident one per identical matcher.
 ///
 /// # Errors
 ///
-/// Fails when the transactions can't be read, or, as PHP's `TypeError`, on an answer that is
-/// neither an object nor a list.
+/// Fails when the transactions can't be read, or on an answer that is neither an object nor a list.
 pub async fn validate(
     user_id: Uuid,
     raw_suggestions: &[Value],
@@ -89,7 +87,7 @@ pub async fn validate(
         let empty = Map::new();
         let raw = match raw {
             Value::Object(fields) => fields,
-            // A PHP list is an array too, just one without any of the keys read.
+            // A list has none of the keys read, so it counts as an empty object.
             Value::Array(_) => &empty,
             other => return Err(not_an_array(other)),
         };
@@ -106,7 +104,7 @@ pub async fn validate(
     Ok(validated)
 }
 
-/// PHP's `TypeError` on `validateOne(array $raw)`, without the path and line it is called from.
+/// The error for an answer that is neither an object nor a list.
 fn not_an_array(raw: &Value) -> laravel::Error {
     let given = match raw {
         Value::Null => "null",
@@ -227,8 +225,7 @@ const fn minimum_token_length(operator: Operator) -> usize {
 }
 
 /// The first few distinct texts of the matches: the description they arrived with, or the matched
-/// field when it is empty or `"0"` (PHP's `?:`). Distinct as `unique()` tells them, loosely: `"10"`
-/// and `"1e1"` are one.
+/// field when it is empty or `"0"`. Distinct loosely: `"10"` and `"1e1"` are one.
 fn samples(matches: &[Transaction], field: Field) -> Vec<String> {
     let mut samples: Vec<String> = Vec::new();
     for transaction in matches {
@@ -248,7 +245,7 @@ fn samples(matches: &[Transaction], field: Field) -> Vec<String> {
     samples
 }
 
-/// PHP's `==` on two strings: numerically when both are numeric.
+/// Whether two strings are equal, numerically when both are numeric.
 fn loosely_equal(left: &str, right: &str) -> bool {
     match (numeric_value(left), numeric_value(right)) {
         (Some(left), Some(right)) => left == right,

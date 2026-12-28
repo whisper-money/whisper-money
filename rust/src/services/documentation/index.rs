@@ -1,5 +1,5 @@
-//! `DocumentationIndex`: the Markdown index served at `/documentation.md`, and the footer every page
-//! carries for agents so a page reached on its own still leads somewhere.
+//! The Markdown index served at `/documentation.md`, and the footer every page carries for agents
+//! so a page reached on its own still leads somewhere.
 
 use super::markdown::squeeze_blank_lines;
 use super::{Node, Page, Tree, index_url, page_url};
@@ -52,8 +52,7 @@ pub fn markdown(tree: &Tree, locale: &str, root: &str) -> String {
 ///
 /// # Errors
 ///
-/// A section nested straight under a page has no slug to link to, which PHP reads as an undefined
-/// array key: a 500.
+/// A section nested straight under a page has no slug to link to: a 500.
 pub fn footer(page: &Page, locale: &str, root: &str) -> laravel::Result<String> {
     let labels = labels(locale);
     let mut lines = vec![String::new(), "---".to_owned(), String::new()];

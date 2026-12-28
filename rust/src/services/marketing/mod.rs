@@ -1,7 +1,4 @@
-//! The public marketing pages: `App\Support\Marketing`. Their copy is written in PHP's
-//! `MarketingContent`; Rust carries an export of it, `resources/marketing/content.json`, written by
-//! `resources/marketing/export.php` and checked against PHP by
-//! `tests/Feature/Parity/MarketingContentExportTest.php`.
+//! The public marketing pages. Their copy is `resources/marketing/content.json`, edited by hand.
 
 pub mod agent_markdown;
 pub mod comparison_pages;
@@ -16,25 +13,25 @@ use indexmap::IndexMap;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-/// `MarketingContent`, as exported.
+/// The copy of the marketing pages.
 #[derive(Debug, Deserialize)]
 pub struct Content {
-    /// `LOCALES`: the languages the pages are published in.
+    /// The languages the pages are published in.
     pub locales: Vec<String>,
-    /// `BASE_PATHS`: the first path segment of a comparison page per language.
+    /// The first path segment of a comparison page per language.
     pub base_paths: IndexMap<String, String>,
-    /// `INTEGRATION_PATHS`: the integrations page's path per language.
+    /// The integrations page's path per language.
     pub integration_paths: IndexMap<String, String>,
-    /// `COUNTRIES`: the countries the bank connect flow offers, named in each language.
+    /// The countries the bank connect flow offers, named in each language.
     pub countries: IndexMap<String, IndexMap<String, String>>,
-    /// `WORLDWIDE`: the group of what is not tied to one country.
+    /// The group of what is not tied to one country.
     pub worldwide: String,
-    /// `WORLDWIDE_NAMES`.
+    /// That group's name in each language.
     pub worldwide_names: IndexMap<String, String>,
-    /// `API_PROVIDERS`: the apps that connect with a key the user creates.
+    /// The apps that connect with a key the user creates.
     pub api_providers: IndexMap<String, ApiProvider>,
     labels: IndexMap<String, IndexMap<String, String>>,
-    /// `comparisonPages()`: each page's copy per language and its testimonials.
+    /// Each page's copy per language and its testimonials.
     pub comparison_pages: IndexMap<String, Map<String, Value>>,
     landing: IndexMap<String, Landing>,
     integrations: IndexMap<String, Map<String, Value>>,
@@ -46,7 +43,7 @@ pub struct ApiProvider {
     pub logo: Option<String>,
 }
 
-/// `landing()`: the product summary for agents.
+/// The product summary for agents.
 #[derive(Debug, Deserialize)]
 pub struct Landing {
     pub title: String,
@@ -65,25 +62,25 @@ pub fn content() -> &'static Content {
 }
 
 impl Content {
-    /// `labels($locale)`: the headings every comparison page shares, English unless Spanish.
+    /// The headings every comparison page shares, English unless Spanish.
     #[must_use]
     pub fn labels(&self, locale: &str) -> &IndexMap<String, String> {
         self.per_locale(&self.labels, locale)
     }
 
-    /// `landing($locale)`.
+    /// The product summary in a language.
     #[must_use]
     pub fn landing(&self, locale: &str) -> &Landing {
         self.per_locale(&self.landing, locale)
     }
 
-    /// `integrations($locale)`: the integrations page's copy, its figures still placeholders.
+    /// The integrations page's copy, its figures still placeholders.
     #[must_use]
     pub fn integrations(&self, locale: &str) -> &Map<String, Value> {
         self.per_locale(&self.integrations, locale)
     }
 
-    /// `$locale` when the pages are published in it, else English.
+    /// `locale` when the pages are published in it, else English.
     #[must_use]
     pub fn published_locale<'locale>(&self, locale: &'locale str) -> &'locale str {
         if self.locales.iter().any(|published| published == locale) {
@@ -93,7 +90,7 @@ impl Content {
         }
     }
 
-    /// PHP writes these as `$locale === 'es' ? [...] : [...]`: anything but Spanish is English.
+    /// Anything but Spanish is English.
     fn per_locale<'content, T>(&self, copies: &'content IndexMap<String, T>, locale: &str) -> &'content T {
         let locale = if locale == "es" { "es" } else { "en" };
         &copies[locale]

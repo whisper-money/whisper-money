@@ -1,5 +1,4 @@
-//! How a medal is struck: the metal and the shape of each tier (`AchievementRarity::metal()` and
-//! `medalShape()`) and the pictogram engraved on it (`Pictograms`).
+//! How a medal is struck: the metal and the shape of each tier and the pictogram engraved on it.
 //!
 //! Keep in step with `resources/js/components/achievements/medal.tsx`, which carries the same
 //! tables for the screen: a shared card and the medal beside it have to be the same object.
@@ -16,7 +15,7 @@ pub struct Metal {
     pub bounce: &'static str,
     pub rim: &'static str,
     pub ink: &'static str,
-    /// The specular sweep's opacity, written as PHP echoes the float.
+    /// The specular sweep's opacity, as it goes into the markup.
     pub sheen: &'static str,
     /// The tier whose metal crowns this one: only obsidian has one, a gold crown.
     pub bezel: Option<Rarity>,
@@ -32,7 +31,7 @@ pub struct Shape {
 }
 
 impl Rarity {
-    /// The tier's name as a reader sees it, an English source string to translate (`label()`).
+    /// The tier's name as a reader sees it, an English source string to translate.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
@@ -43,7 +42,7 @@ impl Rarity {
         }
     }
 
-    /// The metal this tier is struck in (`metal()`).
+    /// The metal this tier is struck in.
     #[must_use]
     pub fn metal(self) -> Metal {
         match self {
@@ -96,7 +95,7 @@ impl Rarity {
         }
     }
 
-    /// The medal's geometry (`medalShape()`).
+    /// The medal's geometry.
     #[must_use]
     pub fn shape(self) -> Shape {
         let (face, glyph, crown, ring) = match self {
@@ -117,7 +116,7 @@ impl Rarity {
 
 /// The pictogram inside a medal as SVG geometry, copied verbatim from `lucide-react` (same 24-unit
 /// grid, same 2-unit stroke) because a card can't import the frontend's icons. An icon the map
-/// doesn't know falls back to `target`, as the screen does (`Pictograms::path()`).
+/// doesn't know falls back to `target`, as the screen does.
 #[must_use]
 pub fn pictogram(icon: &str) -> &'static str {
     PICTOGRAMS
@@ -127,7 +126,7 @@ pub fn pictogram(icon: &str) -> &'static str {
         .map_or("", |(_, paths)| paths)
 }
 
-/// The icon names a card can draw (`Pictograms::names()`).
+/// The icon names a card can draw.
 pub fn pictogram_names() -> impl Iterator<Item = &'static str> {
     PICTOGRAMS.iter().map(|(name, _)| *name)
 }

@@ -1,6 +1,6 @@
-//! `CoinbaseClient` and `CoinbaseBalanceSyncService`: a Coinbase brokerage as one portfolio in its
-//! account's currency, every wallet (crypto and fiat) valued at Coinbase's best bid and ask today,
-//! and the current holdings valued at each month's daily close for the year before.
+//! A Coinbase brokerage as one portfolio in its account's currency, every wallet (crypto and fiat)
+//! valued at Coinbase's best bid and ask today, and the current holdings valued at each month's
+//! daily close for the year before.
 //!
 //! Every request carries a CDP JWT signed with the user's key, built afresh on each attempt:
 //! ES256 when the key name is an `organizations/{org}/apiKeys/{id}` path (a PEM EC key), EdDSA
@@ -42,14 +42,14 @@ const STABLECOIN_PEGS: [(&str, &str); 6] = [
     ("EURC", "EUR"),
 ];
 
-/// The currencies `isFiatCurrency()` takes for fiat; anything else is a crypto asset.
+/// The currencies taken for fiat; anything else is a crypto asset.
 const FIATS: [&str; 19] = [
     "USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "CNY", "NZD", "SEK", "NOK", "DKK", "BRL", "TRY", "MXN", "ZAR",
     "SGD", "HKD", "PLN",
 ];
 
 const USD: &str = "USD";
-/// `?? []`.
+/// What a missing list reads as.
 const NO_ITEMS: Value = Value::Array(Vec::new());
 const HISTORICAL_MONTHS: i64 = 12;
 const CANDLE_WINDOW_DAYS: i64 = 300;
@@ -77,7 +77,7 @@ impl CoinbaseClient {
         }
     }
 
-    /// One page of brokerage accounts (one per currency): `getAccounts()`.
+    /// One page of brokerage accounts (one per currency).
     ///
     /// # Errors
     ///
@@ -91,8 +91,7 @@ impl CoinbaseClient {
         self.signed("/api/v3/brokerage/accounts", &params).await
     }
 
-    /// Every brokerage account, following the cursor while Coinbase says there is a next page:
-    /// `getAllAccounts()`.
+    /// Every brokerage account, following the cursor while Coinbase says there is a next page.
     ///
     /// # Errors
     ///
@@ -111,7 +110,7 @@ impl CoinbaseClient {
         }
     }
 
-    /// The best bid and ask of several products in one request: `getBestBidAsk()`.
+    /// The best bid and ask of several products in one request.
     ///
     /// # Errors
     ///
@@ -122,7 +121,7 @@ impl CoinbaseClient {
         self.signed("/api/v3/brokerage/best_bid_ask", &params).await
     }
 
-    /// A product's daily candles between two times, in seconds: `getProductCandles()`.
+    /// A product's daily candles between two times, in seconds.
     ///
     /// # Errors
     ///
@@ -138,7 +137,7 @@ impl CoinbaseClient {
             .await
     }
 
-    /// `signedRequest()`: a fresh JWT on every attempt, repeated keys without their indices.
+    /// A signed request: a fresh JWT on every attempt, repeated keys without their indices.
     async fn signed(&self, path: &str, params: &[(String, Value)]) -> Result<Value, BankingError> {
         let mut url = path.to_owned();
         let query = http_build_query(params);
@@ -164,8 +163,8 @@ impl CoinbaseClient {
         }
     }
 
-    /// `buildJwt()`: `sub`, `iss`, `nbf`, `exp` and `uri` claims, the key name as `kid` and a random
-    /// nonce in the header, as `JWT::encode()` writes them.
+    /// The request's token: `sub`, `iss`, `nbf`, `exp` and `uri` claims, the key name as `kid` and
+    /// a random nonce in the header.
     fn jwt(&self, path: &str) -> Result<String, BankingError> {
         let now = wall_clock_seconds();
         let mut nonce = [0_u8; 16];
@@ -204,8 +203,8 @@ impl CoinbaseClient {
     }
 }
 
-/// `http_build_query($params, '', '&', PHP_QUERY_RFC3986)` with `[n]` dropped before each `=`, so a
-/// list goes out as `key=a&key=b`.
+/// The params as an RFC 3986 query string, with `[n]` dropped before each `=`, so a list goes out
+/// as `key=a&key=b`.
 fn http_build_query(params: &[(String, Value)]) -> String {
     fn pairs(key: &str, value: &Value, out: &mut Vec<String>) {
         match value {
@@ -240,7 +239,7 @@ fn http_build_query(params: &[(String, Value)]) -> String {
 static INDEX_BEFORE_EQUALS: std::sync::LazyLock<regex::Regex> =
     std::sync::LazyLock::new(|| regex::Regex::new(r"%5B\d+%5D=").expect("a valid pattern"));
 
-/// `time()`: the wall clock, which Carbon's test clock doesn't move.
+/// The wall clock, which a test's `app.travel(…)` doesn't move.
 #[expect(clippy::disallowed_methods, reason = "the token is checked against the wall clock")]
 fn wall_clock_seconds() -> i64 {
     SystemTime::now()
@@ -248,11 +247,10 @@ fn wall_clock_seconds() -> i64 {
         .map_or(0, |elapsed| i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX))
 }
 
-/// `JWT::sign($msg, $key, 'ES256')`: the key `openssl_pkey_get_private()` reads from the PEM, its
-/// signature as `r || s`.
+/// The ES256 signature of the message with the PEM's key, as `r || s`.
 ///
-/// Only P-256 keys that carry their public key are read: PHP also signs with a P-384 or RSA key,
-/// or an EC key without its public half, none of which Coinbase issues or accepts.
+/// Only P-256 keys that carry their public key are read. Coinbase neither issues nor accepts a
+/// P-384 or RSA key, or an EC key without its public half.
 fn es256(pem: &str, message: &[u8]) -> Result<Vec<u8>, BankingError> {
     let unreadable = || BankingError::Domain("OpenSSL unable to validate key".to_owned());
     let rng = SystemRandom::new();
@@ -328,8 +326,8 @@ fn der(tag: u8, content: &[u8]) -> Vec<u8> {
     out
 }
 
-/// `JWT::sign($msg, $key, 'EdDSA')`: the last non-empty line of the key, base64-decoded as PHP does
-/// (anything outside the alphabet skipped), must be libsodium's 64-byte secret key.
+/// The EdDSA signature of the message. The last non-empty line of the key, base64-decoded with
+/// anything outside the alphabet skipped, must be libsodium's 64-byte secret key.
 ///
 /// The signature comes from the first 32 bytes (the seed); libsodium also hashes in the other 32
 /// as the public key without checking them, which a key Coinbase issues always matches.
@@ -355,8 +353,8 @@ fn eddsa(key: &str, message: &[u8]) -> Result<Vec<u8>, BankingError> {
     Ok(pair.sign(message).as_ref().to_vec())
 }
 
-/// `base64_decode($input)` without `$strict`: characters outside the alphabet (padding included)
-/// are skipped, and a last group of one character dropped.
+/// Decodes base64 leniently: characters outside the alphabet (padding included) are skipped, and a
+/// last group of one character dropped.
 #[must_use]
 pub fn lenient_base64_decode(input: &str) -> Vec<u8> {
     let mut out = Vec::new();
@@ -385,8 +383,8 @@ fn log_failure(response: &Response) {
     transport::log_failure("Coinbase", response);
 }
 
-/// `CoinbaseSyncer`: every account of the connection, with a year of monthly history on a first
-/// sync or when it is missing. Its sync log carries no metadata.
+/// Syncs every account of the connection, with a year of monthly history on a first sync or when it
+/// is missing. Its sync log carries no metadata.
 ///
 /// # Errors
 ///
@@ -411,13 +409,13 @@ pub fn client_of(connection: &BankingConnection) -> CoinbaseClient {
     CoinbaseClient::new(key_name.unwrap_or_default(), private_key.unwrap_or_default())
 }
 
-/// `CoinbaseBalanceSyncService::sync()`: today's value, after the monthly history on a first sync
-/// (or, when `backfill_missing_history`, when no balance goes back a year). An account without an
-/// external id, or a Coinbase without accounts, is left alone.
+/// Syncs one account: today's value, after the monthly history on a first sync (or, when
+/// `backfill_missing_history`, when no balance goes back a year). An account without an external
+/// id, or a Coinbase without accounts, is left alone.
 ///
 /// # Errors
 ///
-/// The provider failing, or a payload PHP's types refuse.
+/// The provider failing, or a payload of an unexpected shape.
 pub async fn sync_account(
     account: &Account,
     client: &CoinbaseClient,
@@ -444,7 +442,7 @@ pub async fn sync_account(
 ///
 /// # Errors
 ///
-/// A rate lookup failing, or a payload PHP's types refuse.
+/// A rate lookup failing, or a payload of an unexpected shape.
 pub async fn sync_current_balance(
     account: &Account,
     client: &CoinbaseClient,
@@ -491,7 +489,7 @@ pub async fn sync_current_balance(
 ///
 /// # Errors
 ///
-/// A rate lookup failing, or a payload PHP's types refuse.
+/// A rate lookup failing, or a payload of an unexpected shape.
 pub async fn sync_historical_balances(
     account: &Account,
     client: &CoinbaseClient,
@@ -603,8 +601,8 @@ fn peg_of(asset: &str) -> Option<&'static str> {
         .map(|(_, peg)| *peg)
 }
 
-/// `fetchPriceMap()`: each non-stablecoin asset's price in the account's currency, the assets
-/// Coinbase doesn't quote in it priced in USD and converted.
+/// Each non-stablecoin asset's price in the account's currency, the assets Coinbase doesn't quote
+/// in it priced in USD and converted.
 async fn price_map(
     client: &CoinbaseClient,
     rates: &mut CurrencyApi,
@@ -638,7 +636,7 @@ async fn price_map(
     Ok(map)
 }
 
-/// `fetchBestBidAskPrices()`: the batch, or, when Coinbase refused it over one product id it doesn't
+/// The assets' prices: the whole batch, or, when Coinbase refused it over one product id it doesn't
 /// list (a 4xx other than a 429), one asset at a time. Any other failure prices nothing.
 async fn best_bid_ask_prices(
     client: &CoinbaseClient,
@@ -671,11 +669,11 @@ async fn best_bid_ask_prices(
     pricebooks(&response)
 }
 
-/// `mapPricebooks()`: the mid price of each book, or its one side.
+/// The mid price of each book, or its one side.
 fn pricebooks(response: &Value) -> laravel::Result<IndexMap<String, f64>> {
     let mut map = IndexMap::new();
     for book in each(present(response, "pricebooks").unwrap_or(&NO_ITEMS))? {
-        // `=== ''`: only a missing id, or an empty text, is skipped; `false` reads as an empty asset.
+        // Only a missing id, or an empty text, is skipped; `false` reads as an empty asset.
         let product_id = match present(&book, "product_id") {
             None => continue,
             Some(id) if *id == "" => continue,
@@ -709,7 +707,7 @@ fn pricebooks(response: &Value) -> laravel::Result<IndexMap<String, f64>> {
     Ok(map)
 }
 
-/// `$array[0] ?? null`, a JSON object keyed `"0"` included.
+/// The first item of a list, or the `"0"` key of an object.
 fn first(value: &Value) -> Option<&Value> {
     match value {
         Value::Array(items) => items.first(),
@@ -719,8 +717,8 @@ fn first(value: &Value) -> Option<&Value> {
     .filter(|value| !value.is_null())
 }
 
-/// `fetchHistoricalPricesForAsset()`: the asset's daily closes in the account's currency, through
-/// its USD pair (converted on each day) when the direct pair has none.
+/// The asset's daily closes in the account's currency, through its USD pair (converted on each day)
+/// when the direct pair has none.
 async fn historical_prices(
     client: &CoinbaseClient,
     rates: &mut CurrencyApi,
@@ -757,7 +755,7 @@ async fn closes(
     while window_start <= end {
         let window_end = window_start.checked_add(CANDLE_WINDOW_DAYS.days())?.min(end);
         let from = start_of_day(window_start)?.as_second();
-        // `endOfDay()`, in whole seconds.
+        // The last second of the window's last day.
         let to = start_of_day(window_end)?.as_second() + 86_399;
         match client.product_candles(product_id, from, to).await {
             Ok(response) => candles.extend(each(present(&response, "candles").unwrap_or(&NO_ITEMS))?),

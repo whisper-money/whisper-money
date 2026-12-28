@@ -1,5 +1,5 @@
-//! `App\Services\Forecast\ForecastEditWindow`: the months of the forecast a user may change. From
-//! the one in progress on; for a user without Pro, only as far as next month.
+//! The months of the forecast a user may change. From the one in progress on; for a user without
+//! Pro, only as far as next month.
 
 use laravel::time::civil::Date;
 
@@ -10,13 +10,13 @@ use laravel::str::Uuid;
 /// Months ahead of the current one a user without Pro may plan.
 const FREE_MONTHS: i32 = 1;
 
-/// The `Y-m` of the month in progress (`firstMonth()`).
+/// The `Y-m` of the month in progress.
 #[must_use]
 pub fn first_month(user: &User) -> String {
     month_key(user.local_today())
 }
 
-/// The last month a user may change, `None` for no limit (`lastMonth()`).
+/// The last month a user may change, `None` for no limit.
 ///
 /// # Errors
 ///
@@ -29,7 +29,7 @@ pub async fn last_month(user: &User) -> laravel::Result<Option<String>> {
     Ok(Some(month_key(month_start(user.local_today(), FREE_MONTHS))))
 }
 
-/// Whether the month (`Y-m`) is one the user may change (`allowsMonth()`).
+/// Whether the month (`Y-m`) is one the user may change.
 ///
 /// # Errors
 ///
@@ -40,8 +40,7 @@ pub async fn allows_month(user: &User, month: &str) -> laravel::Result<bool> {
     Ok(month >= first_month(user).as_str() && last.is_none_or(|last| month <= last.as_str()))
 }
 
-/// Whether a new line may start on `date`: today or later, in a month the user may change
-/// (`allowsNewDate()`).
+/// Whether a new line may start on `date`: today or later, in a month the user may change.
 ///
 /// # Errors
 ///
@@ -51,7 +50,7 @@ pub async fn allows_new_date(user: &User, date: Date) -> laravel::Result<bool> {
 }
 
 /// Whether the occurrence of a line scheduled on `occurrence_date` may change: its month is open
-/// and no transaction paid it yet (`allowsOccurrence()`).
+/// and no transaction paid it yet.
 ///
 /// # Errors
 ///

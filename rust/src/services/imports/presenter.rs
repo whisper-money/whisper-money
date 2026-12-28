@@ -1,6 +1,5 @@
-//! `ImportHistoryPresenter`: what the wizard reads about a user's imports, the state of one
-//! import, the history Settings lists with what undoing each would take out, and the context the
-//! wizard starts from.
+//! What the wizard reads about a user's imports, the state of one import, the history Settings
+//! lists with what undoing each would take out, and the context the wizard starts from.
 
 use std::collections::HashMap;
 
@@ -256,7 +255,7 @@ struct TransactionCount {
     total: i64,
 }
 
-/// `withCount('transactions')`: each account's live movements, in one query.
+/// Each account's live movements, in one query.
 async fn transaction_counts(account_ids: &[Uuid]) -> laravel::Result<HashMap<Uuid, i64>> {
     if account_ids.is_empty() {
         return Ok(HashMap::new());

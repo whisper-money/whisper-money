@@ -1,7 +1,7 @@
-//! `App\Services\ExchangeRateService`: converting an amount between currencies with the day's
-//! rates. They are read from `exchange_rates`, and a day the table doesn't hold is fetched from the
-//! currency API ([`CurrencyApi`]) and stored there. Everything read is memoized for as long as one
-//! instance lives (PHP's lives for the request; here one serves one request or computation).
+//! Converting an amount between currencies with the day's rates. They are read from
+//! `exchange_rates`, and a day the table doesn't hold is fetched from the currency API
+//! ([`CurrencyApi`]) and stored there. Everything read is memoized for as long as one instance
+//! lives, which is one request or computation.
 
 use std::collections::{HashMap, HashSet};
 
@@ -24,8 +24,8 @@ pub struct ExchangeRates {
 }
 
 impl ExchangeRates {
-    /// Reads the stored rates of every day in `dates` at once: `preloadRates()`. A day the table
-    /// doesn't hold is fetched from the API when it is first converted on.
+    /// Reads the stored rates of every day in `dates` at once. A day the table doesn't hold is
+    /// fetched from the API when it is first converted on.
     ///
     /// # Errors
     ///
@@ -62,8 +62,8 @@ impl ExchangeRates {
         Ok(())
     }
 
-    /// Every rate of `base_currency` on `date`, a future day reading today's: `getRates()`. A day
-    /// the table doesn't hold is fetched from the API, and stored when it has any rate.
+    /// Every rate of `base_currency` on `date`, a future day reading today's. A day the table
+    /// doesn't hold is fetched from the API, and stored when it has any rate.
     ///
     /// # Errors
     ///
@@ -107,9 +107,9 @@ impl ExchangeRates {
         Ok(rates)
     }
 
-    /// `amount` in `source`'s minor units, as `target`'s minor units on `date`: `convert()`. The
-    /// rate applies to major units, as the two currencies may keep a different number of
-    /// decimals. Without a rate the amount comes back unconverted, but rescaled to the target.
+    /// `amount` in `source`'s minor units, as `target`'s minor units on `date`. The rate applies to
+    /// major units, as the two currencies may keep a different number of decimals. Without a rate
+    /// the amount comes back unconverted, but rescaled to the target.
     ///
     /// # Errors
     ///
@@ -131,8 +131,8 @@ impl ExchangeRates {
         Ok(to_minor(major / rate, &target))
     }
 
-    /// The same conversion as [`convert`](Self::convert), but `None` when the day holds no rate
-    /// for the pair: `convertOrNull()`, for a figure shown or stored as a conversion.
+    /// The same conversion as [`convert`](Self::convert), but `None` when the day holds no rate for
+    /// the pair, for a figure shown or stored as a conversion.
     ///
     /// # Errors
     ///
@@ -157,7 +157,8 @@ impl ExchangeRates {
     }
 }
 
-/// PHP's `! empty()` on a decoded JSON value.
+/// Whether a JSON value holds anything: null, `false`, `0`, `""`, `"0"` and an empty list or object
+/// don't.
 fn is_filled(value: &Value) -> bool {
     match value {
         Value::Null => false,

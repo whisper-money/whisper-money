@@ -1,4 +1,4 @@
-//! `RecurringChargeKindClassifier`: asks TypeSafe AI's Jev whether each recurring charge of a space
+//! Asks TypeSafe AI's Jev whether each recurring charge of a space
 //! is a subscription or a fixed cost, one request per charge nobody classified yet, sent
 //! concurrently. Jev sees the charge's name, amount, frequency and category, never the transactions
 //! behind it.
@@ -23,8 +23,8 @@ use crate::models::{Category, ForecastRecurringKind, User};
 use crate::services::forecast::recurring::{self, RecurringCharge};
 use crate::support::{loose_casts, money};
 
-/// `classify()`: asks about the space's charges nobody classified yet and stores the answers; how
-/// many it classified.
+/// Asks about the space's charges nobody classified yet and stores the answers; how many it
+/// classified.
 ///
 /// # Errors
 ///

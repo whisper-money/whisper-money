@@ -1,7 +1,6 @@
-//! `App\Services\AutomationRules\AutomationRuleWriter`: creating and editing a rule through
-//! `/api/v1/automation-rules` and the rule MCP tools. The conditions arrive checked
-//! against [`super::conditions`] and the category and labels already found in the space. A rule
-//! always keeps at least one action, a category or labels.
+//! Creating and editing a rule through `/api/v1/automation-rules` and the rule MCP tools. The
+//! conditions arrive checked against [`super::conditions`] and the category and labels already
+//! found in the space. A rule always keeps at least one action, a category or labels.
 //!
 //! Every write touches the rule: its `updated_at` keys the applier's match cache, so a preview
 //! never outlives the rule it was made for.
@@ -115,7 +114,7 @@ pub async fn update(
     AutomationRule::find_or_fail(rule.id).await
 }
 
-/// Soft-deletes the rule, which stamps `updated_at` too, as Eloquent does.
+/// Soft-deletes the rule, which stamps `updated_at` too.
 ///
 /// # Errors
 ///
@@ -129,7 +128,7 @@ pub async fn delete(rule: &mut AutomationRule) -> laravel::Result<()> {
     .await
 }
 
-/// `ArchivedLabelGuard::ensureAssignable` under `action_label_ids`.
+/// Refuses an archived label the rule doesn't already carry, under `action_label_ids`.
 async fn refuse_archived_labels(label_ids: &[Uuid], carried: &[Uuid]) -> laravel::Result<()> {
     if let Some(label) = Label::first_newly_archived(label_ids, carried).await? {
         invalid!(action_label_ids => label.archived_message());

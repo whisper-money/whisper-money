@@ -1,5 +1,5 @@
-//! `App\Services\Forecast\ForecastStartOver`: deletes what the user built on the forecast in a
-//! space, so its review opens again as it did the first time.
+//! Deletes what the user built on the forecast in a space, so its review opens again as it did the
+//! first time.
 
 use laravel::db::{self, col};
 use laravel::str::Uuid;
@@ -18,8 +18,7 @@ const ALERT_NOTIFICATION: &str = "App\\Notifications\\ForecastAlertRaised";
 
 /// Deletes the user's forecast in the space: lines (the trashed too) with their amounts, overrides
 /// and matches, alerts and the bell rows that name only them, the transactions left out, the
-/// account settings, the adjustments, dismissals, snapshots and the review's completion
-/// (`startOver()`).
+/// account settings, the adjustments, dismissals, snapshots and the review's completion.
 ///
 /// # Errors
 ///

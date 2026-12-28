@@ -1,5 +1,4 @@
-//! What the cancel flow can offer a subscriber, and for which reason:
-//! `App\Services\Subscriptions\CancellationOffers`.
+//! What the cancel flow can offer a subscriber, and for which reason.
 //!
 //! The server decides, not the page: whether the discount is still available is a fact about the user
 //! (it is offered once, ever) and about their subscription in Stripe (it must not replace a discount
@@ -38,7 +37,7 @@ pub async fn cancellable_subscription(user: &User) -> laravel::Result<Option<Sub
 }
 
 /// The user's own `default` subscription when it is a trial set to cancel at its end that may still be
-/// extended: `CanceledTrialExtension`, the opposite of what the cancel flow extends. Only what is stored
+/// extended, the opposite of what the cancel flow extends. Only what is stored
 /// here is checked, so the email and the page that offer it never ask Stripe.
 ///
 /// # Errors
@@ -58,7 +57,7 @@ pub async fn extendable_canceled_trial(user: &User) -> laravel::Result<Option<Su
 }
 
 /// A switch to monthly still to come, as the billing page shows it: the renewal it happens on, and the
-/// monthly price of the tier (null when it is unknown): `scheduledMonthlySwitch()`.
+/// monthly price of the tier (null when it is unknown).
 ///
 /// # Errors
 ///
@@ -278,7 +277,7 @@ impl<'a> CancellationOffers<'a> {
     /// The tier whose yearly plan a monthly subscriber can move to, the one they pay: latam stays
     /// latam, a legacy price moves to that tier's yearly. None when the subscription isn't monthly,
     /// its tier is unknown, it has a discount (the swap would charge a full year against what they
-    /// pay now), or a year there wouldn't cost less: `yearlyPlanFor()`.
+    /// pay now), or a year there wouldn't cost less.
     ///
     /// # Errors
     ///
@@ -310,7 +309,7 @@ impl<'a> CancellationOffers<'a> {
     }
 
     /// The tier whose monthly plan a paid yearly subscriber can move to, the one they pay, and the renewal
-    /// it would happen on: `monthlyPlanFor()`. None when there is no honest switch to schedule:
+    /// it would happen on. None when there is no honest switch to schedule:
     ///
     /// - a trial has paid for nothing yet;
     /// - the subscription isn't yearly, or its tier is unknown;

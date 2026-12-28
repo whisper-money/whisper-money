@@ -1,6 +1,6 @@
-//! `App\Services\Forecast\Data\ForecastContext`: every included account projected once in its own
-//! currency, with its warnings over the months shown, which every view of the page reads from. Also
-//! `ForecastAlertCauses` and `ForecastTransferSuggester`, which read the same projection.
+//! Every included account projected once in its own currency, with its warnings over the months
+//! shown, which every view of the page reads from. Also what causes an alert and which transfer
+//! would fix it, read from the same projection.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -20,7 +20,7 @@ use crate::services::forecast::projector::{AccountProjection, ProjectedMonth, Pr
 use crate::services::forecast::trend::BalanceTrend;
 use crate::support::money;
 
-/// The months a user without Pro sees past the month in progress (`ForecastEditWindow::FREE_MONTHS`).
+/// The months a user without Pro sees past the month in progress.
 pub const FREE_MONTHS: i32 = 1;
 
 /// Months of real history the chart shows before today's.
@@ -47,7 +47,7 @@ pub struct ForecastContext {
     pub alerts: HashMap<Uuid, AlertSummary>,
 }
 
-/// An account as the page names it (`accountSummary()`).
+/// An account as the page names it.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AccountSummary {
@@ -62,7 +62,7 @@ pub struct AccountSummary {
     pub alert_threshold: Option<i64>,
 }
 
-/// What the page suggests moving into a short account (`ForecastTransferSuggester::suggest()`).
+/// What the page suggests moving into a short account.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TransferSuggestion {
@@ -79,8 +79,8 @@ pub struct AlertCause {
     pub amount: i64,
 }
 
-/// `ForecastAlertCauses::for()`: the two biggest charges of `month` (`Y-m`) on the account that
-/// do not come every week or month, largest first, amounts positive; none without a month.
+/// The two biggest charges of `month` (`Y-m`) on the account that do not come every week or month,
+/// largest first, amounts positive; none without a month.
 #[must_use]
 pub fn causes_of(plan: &ForecastPlan, account_id: Uuid, month: Option<&str>) -> Vec<AlertCause> {
     let Some(month) = month else {
@@ -115,8 +115,8 @@ pub fn causes_of(plan: &ForecastPlan, account_id: Uuid, month: Option<&str>) -> 
 
 impl ForecastContext {
     /// The included accounts' plan over the month in progress and `horizon` more, projected, with
-    /// each account's threshold and warning over the months the user sees (`context()`), with the
-    /// lines as a simulation leaves them, if any.
+    /// each account's threshold and warning over the months the user sees, with the lines as a
+    /// simulation leaves them, if any.
     ///
     /// # Errors
     ///
@@ -170,7 +170,7 @@ impl ForecastContext {
     }
 
     /// The same forecast over fewer of its accounts, as "Available money" reads it: each account
-    /// keeps its projection, only what is counted together changes (`narrowedTo()`).
+    /// keeps its projection, only what is counted together changes.
     #[must_use]
     pub fn narrowed_to(&self, accounts: Vec<Account>) -> Self {
         let ids: HashSet<Uuid> = accounts.iter().map(|account| account.id).collect();
@@ -278,7 +278,7 @@ impl ForecastContext {
 #[allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    reason = "PHP divides and rounds up in floats"
+    reason = "a minor-unit amount rounded up to whole units, far below 2^52"
 )]
 fn rounded_up(deficit: i64, currency: &str) -> i64 {
     let unit = money::to_minor(TRANSFER_ROUNDING_MAJOR_UNITS, currency);
@@ -296,7 +296,7 @@ fn headroom(months: &[ProjectedMonth], first: &str, last: &str, threshold: i64) 
         .map_or(0, |min| min - threshold)
 }
 
-/// Adds `more`'s keys to `object`, as PHP's spread does.
+/// Adds `more`'s keys to `object`, replacing the ones it already has.
 pub fn extend(object: &mut Value, more: Value) {
     if let (Value::Object(object), Value::Object(more)) = (object, more) {
         object.extend(more);

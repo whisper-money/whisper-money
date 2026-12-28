@@ -1,5 +1,5 @@
-//! `App\Services\Banking\Sync\EnableBankingSyncer`: one run of an Enable Banking connection, every
-//! account's balance and transactions, with the run's facts for the sync log.
+//! One run of an Enable Banking connection, every account's balance and transactions, with the
+//! run's facts for the sync log.
 
 use laravel::db::{self, FromRow};
 use laravel::model::update;
@@ -35,7 +35,6 @@ const SILENT_RUNS_BEFORE_EXPIRING: u64 = 8;
 const SILENT_STREAK_WINDOW_DAYS: i64 = 3;
 
 /// The banks whose transaction pages are budgeted, and the default for the others (none).
-// @parity config:banking.transaction_page_budget
 fn default_page_budgets() -> Value {
     json!({ "default": null, "Trade Republic": 10 })
 }
@@ -172,8 +171,8 @@ impl Run {
                     );
                     return Ok(());
                 }
-                // Once an account failed, the run only goes on to try the rest: PHP's `??=` doesn't
-                // look at later failures at all.
+                // Once an account failed, the run only goes on to try the rest: later failures
+                // aren't looked at.
                 Some(BankingError::Transient(_)) if self.transaction_failure.is_some() => 0,
                 Some(BankingError::Transient(failure)) => {
                     // Only a reply with a status says something about this account: a provider
@@ -379,8 +378,8 @@ async fn expired_if_session_refused(
     }
 }
 
-/// What the run had got done when it died, for the warning PHP logs. An expired session is the
-/// job's to record, not a failure worth a second warning.
+/// What the run had got done when it died, logged as a warning. An expired session is the job's to
+/// record, not a failure worth a second warning.
 fn log_aborted_sync(connection: &BankingConnection, error: &laravel::Error, run: &Run, accounts_total: usize) {
     let failure = error.downcast_ref::<BankingError>();
     if matches!(failure, Some(BankingError::ExpiredSession(_))) {
@@ -597,7 +596,7 @@ async fn session_serves_without(
     status == "AUTHORIZED" && !uids.is_empty() && !uids.iter().any(|uid| Some(*uid) == external_id.as_ref())
 }
 
-/// `collect($value)`: a list's items, an object's values, nothing for null, a scalar on its own.
+/// What the value holds: a list's items, an object's values, nothing for null, a scalar on its own.
 fn array_items(value: &Value) -> Box<dyn Iterator<Item = &Value> + Send + '_> {
     match value {
         Value::Null => Box::new(std::iter::empty()),
@@ -646,7 +645,7 @@ fn rate_limit_facts(response: &laravel::http::client::Response) -> Value {
     };
 
     json!({
-        // `?: null`: PHP takes "0" for false too.
+        // "0" counts as no header.
         "retry_after": response.header("Retry-After").filter(|value| !value.is_empty() && *value != "0"),
         "message": message,
     })

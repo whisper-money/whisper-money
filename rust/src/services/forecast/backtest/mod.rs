@@ -1,5 +1,5 @@
-//! `App\Services\Forecast\Backtest`: measures the forecast against what happened. Nothing in it
-//! writes, and what it returns tells no user apart.
+//! Measures the forecast against what happened. Nothing in it writes, and what it returns tells no
+//! user apart.
 
 pub mod cohort;
 pub mod observer;
@@ -10,8 +10,8 @@ use std::fmt;
 
 use crate::support::money::number_format;
 
-/// What a backtest observation compares (`BacktestSeries`). Balances are month closes; category
-/// figures are what one row moved in one month.
+/// What a backtest observation compares. Balances are month closes; category figures are what one
+/// row moved in one month.
 pub mod series {
     pub const ACCOUNT: &str = "Liquid account close · forecast";
     pub const ACCOUNT_FLAT: &str = "Liquid account close · flat balance";
@@ -39,7 +39,7 @@ pub mod series {
 }
 
 /// Thrown when the forecast backtest, which only reads, is about to run a statement that is not a
-/// read (`BacktestWriteRefused`).
+/// read.
 #[derive(Debug)]
 pub struct WriteRefused(String);
 
@@ -68,7 +68,7 @@ impl fmt::Display for WriteRefused {
 impl std::error::Error for WriteRefused {}
 
 /// One figure the forecast (or a baseline) gave at a cut-off next to what really happened, with
-/// nothing that tells whose it is (`BacktestObservation`).
+/// nothing that tells whose it is.
 #[derive(Clone, Debug)]
 pub struct Observation {
     pub series: &'static str,

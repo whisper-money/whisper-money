@@ -1,7 +1,6 @@
-//! `ImportColumnSuggester`: asks TypeSafe AI's Jev which column of an imported file holds each
-//! field. One request per file, one `choice` question per field, whose options are the file's
-//! columns plus "none". Jev only ever sees each column's header and its computed shape, never a cell
-//! value.
+//! Asks TypeSafe AI's Jev which column of an imported file holds each field. One request per file,
+//! one `choice` question per field, whose options are the file's columns plus "none". Jev only ever
+//! sees each column's header and its computed shape, never a cell value.
 //!
 //! Answers are cached per user, account, kind and column layout, so asking again for the same file
 //! never reaches Jev. A failed answer is not cached.
@@ -85,8 +84,8 @@ fn fields(kind: ImportConfigType) -> &'static [(&'static str, &'static str)] {
     }
 }
 
-/// `suggestCached()`: the suggestion for this layout, `{data, cached}`, from the cache when the same
-/// user asked for it before on the same account and kind. `data` is `null` when Jev couldn't answer.
+/// The suggestion for this layout, `{data, cached}`, from the cache when the same user asked for it
+/// before on the same account and kind. `data` is `null` when Jev couldn't answer.
 ///
 /// # Errors
 ///
@@ -99,8 +98,8 @@ pub async fn suggest_cached(
 ) -> laravel::Result<Value> {
     let config = AiImportMapping::current().await?;
     let key = cache_key(user_id, account_id, kind, columns);
-    // PHP keeps an array; what isn't one is a miss. So is an entry that can't be read (one PHP
-    // serialized, while both apps share the store): asking Jev again beats failing the import.
+    // An entry that can't be read, or isn't an object, is a miss: asking Jev again beats failing
+    // the import.
     let cached: Option<Value> = cache::get(&key).await.ok().flatten();
     if let Some(cached @ Value::Object(_)) = cached {
         return Ok(json!({ "data": cached, "cached": true }));
@@ -151,7 +150,7 @@ async fn suggest(
         return Ok(None);
     }
 
-    // `$response->json()`: what isn't JSON reads as nothing.
+    // What isn't JSON reads as nothing.
     let answers = response
         .json::<Value>()
         .ok()
@@ -181,8 +180,7 @@ async fn report_throttled(config: &AiImportMapping, reason: &str, error: laravel
     Ok(())
 }
 
-/// The column a choice names, when it names one of the file's: `is_numeric($choice)` and
-/// `isset($columns[(int) $choice])`.
+/// The column a choice names, when it is numeric and names one of the file's.
 fn chosen_column(choice: Option<&Value>, columns: &[Column]) -> Option<usize> {
     let choice = choice.filter(|choice| loose_casts::is_numeric(choice))?;
 

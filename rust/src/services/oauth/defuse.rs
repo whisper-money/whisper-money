@@ -1,6 +1,6 @@
-//! `defuse/php-encryption`'s password mode (`Crypto::encryptWithPassword`), which League's server
-//! encrypts authorization codes and refresh tokens with, over the raw bytes of `APP_KEY`: a header,
-//! a salt, an IV, the AES-256-CTR ciphertext and an HMAC of it all, in lowercase hex.
+//! `defuse/php-encryption`'s password mode, the format authorization codes and refresh tokens are
+//! encrypted in, over the raw bytes of `APP_KEY`: a header, a salt, an IV, the AES-256-CTR
+//! ciphertext and an HMAC of it all, in lowercase hex.
 
 use std::num::NonZeroU32;
 
@@ -15,7 +15,7 @@ const IV_SIZE: usize = 16;
 const MAC_SIZE: usize = 32;
 const ITERATIONS: NonZeroU32 = NonZeroU32::new(100_000).unwrap();
 
-/// Encrypts as PHP does, with a random salt and IV.
+/// Encrypts with a random salt and IV.
 ///
 /// # Errors
 ///

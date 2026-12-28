@@ -1,8 +1,7 @@
-//! `App\Services\Forecast\ForecastPresenter::present()`: the forecast of one account as its page
-//! shows it (the warnings, the four figures, the chart and the plan) plus the projection input the
-//! page recomputes from. Every included account is projected once, so each one's tab can say
-//! whether it has a problem; `all` and `mine` show several accounts together instead (see
-//! [`all_accounts`](super::all_accounts)).
+//! The forecast of one account as its page shows it (the warnings, the four figures, the chart and
+//! the plan) plus the projection input the page recomputes from. Every included account is
+//! projected once, so each one's tab can say whether it has a problem; `all` and `mine` show
+//! several accounts together instead (see [`all_accounts`](super::all_accounts)).
 //!
 //! The month in progress is always shown, followed by the horizon. Without Pro only the next month
 //! is: the months after it are listed by name, with nothing in them but how many hold a problem,
@@ -211,7 +210,7 @@ pub async fn present(
 }
 
 /// What the simulated line does to each account it moves (the one it leaves and, for a transfer
-/// between the user's accounts, the one it reaches), month by month (`simulation()`).
+/// between the user's accounts, the one it reaches), month by month.
 struct Simulation {
     without: ForecastContext,
     moved: Vec<Uuid>,
@@ -415,7 +414,7 @@ fn month_columns(context: &ForecastContext, account_id: Uuid) -> Vec<MonthColumn
 #[allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    reason = "a percentage, rounded as PHP does"
+    reason = "a percentage of minor-unit amounts, far below 2^52"
 )]
 fn kpis(months: &[ProjectedMonth], balance_today: i64) -> Value {
     let expenses: i64 = months.iter().map(|month| month.expenses).sum();
