@@ -29,7 +29,7 @@ import {
 /**
  * The edits the forecast page makes, applied on the client so the table,
  * the chart and the warnings answer at once. Each mirrors what the server
- * stores (app/Services/Forecast/ForecastItemWriter.php and the estimate
+ * stores (rust/src/services/forecast/item_writer.rs and the estimate
  * adjustments), and the server's answer replaces it when it lands.
  */
 

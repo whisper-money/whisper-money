@@ -1,66 +1,250 @@
 // What the documentation's screenshots and videos both need: the account they
-// are recorded against, the dev server they talk to, and signing in to it.
+// are recorded against, a server of their own, and signing in to it.
 //
 // Both are always recorded in English, whatever language the page embedding them
 // is written in, and both run against `demo:reset` data so the figures are
 // plausible and the same every time.
+//
+// The server is the one the browser tests start (e2e/support/server.ts): this
+// checkout's binary, on a free port and a database of its own, so a recording
+// never shows another branch's app nor touches your local data. It needs what
+// they need: see "Documentation screenshots and videos" in rust/README.md.
 
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import process from 'node:process';
 import { chromium } from 'playwright';
+import { startServer } from '../e2e/support/server.ts';
 
 export const OUT_DIR = 'public/docs/documentation';
 export const EMAIL = 'docs-media@example.test';
 export const PASSWORD = 'password123456';
 export const HEADLESS = process.env.HEADLESS !== '0';
 
-/**
- * `composer run dev` serves on a random port behind a portless hostname that is
- * not resolvable from here, so talk to `artisan serve` directly.
- *
- * The port has to belong to *this* checkout: several worktrees each run their own
- * dev server, and recording another branch's app would produce media that looks
- * right and documents code that is not there.
- */
-export function detectBaseUrl() {
-    if (process.env.APP_BASE_URL) {
-        return process.env.APP_BASE_URL.replace(/\/$/, '');
+/** Names the database, past any number a Playwright worker gets. */
+const WORKER = 900;
+
+let server;
+
+/** Starts the server and resolves to its address. */
+export async function startDocsServer() {
+    if (!existsSync('public/build/manifest.json')) {
+        throw new Error('The frontend is not built: run `bun run build`.');
     }
 
-    const port = execFileSync(
-        'bash',
-        [
-            '-c',
-            `for pid in $(pgrep -f 'artisan serve --port=[0-9]'); do
-                cwd=$(lsof -p "$pid" -a -d cwd -Fn 2>/dev/null | grep '^n' | cut -c2-)
-                if [ "$cwd" = "$PWD" ]; then
-                    ps -o command= -p "$pid" | grep -oE -- '--port=[0-9]+' | grep -oE '[0-9]+$'
-                    break
-                fi
-            done`,
-        ],
-        { encoding: 'utf8' },
-    ).trim();
+    if (!process.env.E2E_SERVER_BINARY) {
+        execFileSync('cargo', ['build', '--features', 'test-hooks'], {
+            cwd: 'rust',
+            stdio: 'inherit',
+        });
+    }
 
-    if (!port) {
+    log('starting the server');
+    server = await startServer(WORKER, WORKER);
+    // Opens the AI column suggestions, whose answers the screenshots fake.
+    await hook('config', { 'services.typesafe.enabled': true });
+
+    return server.url;
+}
+
+export async function stopDocsServer() {
+    await server?.stop();
+}
+
+/** Runs one of the app's console commands. */
+export function command(...args) {
+    return server.command(...args);
+}
+
+async function hook(path, body) {
+    const response = await fetch(`${server.url}/_test/${path}`, {
+        method: 'POST',
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
         throw new Error(
-            'No dev server for this checkout. Start it with `composer run dev` here, or pass APP_BASE_URL.',
+            `/_test/${path} answered ${response.status}: ${await response.text()}`,
         );
     }
 
-    return `http://127.0.0.1:${port}`;
+    return response;
 }
 
-export function artisan(args) {
-    return execFileSync('php', ['artisan', ...args], {
-        encoding: 'utf8',
-    }).trim();
+function literal(value) {
+    if (value === null || value === undefined) {
+        return 'NULL';
+    }
+
+    if (typeof value === 'number') {
+        return String(value);
+    }
+
+    const text =
+        value instanceof Date
+            ? value.toISOString().slice(0, 19).replace('T', ' ')
+            : typeof value === 'string'
+              ? value
+              : JSON.stringify(value);
+
+    return `'${text.replace(/[\\']/g, '\\$&')}'`;
 }
 
-export function artisanJson(args) {
-    const out = artisan(args);
+/** Fills a query's `?` with the values, quoted. */
+function bind(query, values) {
+    let index = 0;
 
-    return JSON.parse(out.slice(out.indexOf('{')));
+    return query.replace(/\?/g, () => literal(values[index++]));
+}
+
+export async function select(query, ...values) {
+    const response = await hook('sql', { select: bind(query, values) });
+
+    return (await response.json()).rows;
+}
+
+/** The first row a query finds, which has to exist. */
+export async function first(query, ...values) {
+    const [row] = await select(query, ...values);
+
+    if (!row) {
+        throw new Error(`Nothing found by: ${bind(query, values)}`);
+    }
+
+    return row;
+}
+
+export async function execute(query, ...values) {
+    await hook('sql', { execute: bind(query, values) });
+}
+
+/** Writes a row, with an id and timestamps unless given, and resolves to it. */
+export async function insert(table, values) {
+    const now = new Date();
+    const row = {
+        id: randomUUID(),
+        created_at: now,
+        updated_at: now,
+        ...values,
+    };
+    const columns = Object.keys(row);
+
+    await execute(
+        `INSERT INTO ${table} (${columns.join(', ')})
+         VALUES (${columns.map(() => '?').join(', ')})`,
+        ...Object.values(row),
+    );
+
+    return row;
+}
+
+/** The account the media is recorded against. */
+export function docsUser() {
+    return first('SELECT * FROM users WHERE email = ?', EMAIL);
+}
+
+/** What every row of the account carries: whose it is, and in which space. */
+export function owned(user) {
+    return { user_id: user.id, space_id: user.current_space_id };
+}
+
+/** A movement on an account and, when given one, the label it carries. */
+export async function insertTransaction(user, account, values, labelId = null) {
+    const transaction = await insert('transactions', {
+        ...owned(user),
+        account_id: account.id,
+        currency_code: account.currency_code,
+        source: 'manually_created',
+        ...values,
+    });
+
+    if (labelId !== null) {
+        await insert('label_transaction', {
+            label_id: labelId,
+            transaction_id: transaction.id,
+        });
+    }
+
+    return transaction;
+}
+
+/** A goal and the label its contributions carry, as the app creates them. */
+export async function insertGoal(user, color, values) {
+    const label = await insert('labels', {
+        ...owned(user),
+        name: values.name,
+        color,
+        source: 'saving_goal',
+    });
+
+    return insert('savings_goals', {
+        ...owned(user),
+        label_id: label.id,
+        ...values,
+    });
+}
+
+/** Deletes the account's goals, and the label of the one with this name. */
+export async function deleteGoals(user, labelName) {
+    await execute('DELETE FROM savings_goals WHERE user_id = ?', user.id);
+    await execute(
+        'DELETE FROM labels WHERE user_id = ? AND name = ?',
+        user.id,
+        labelName,
+    );
+}
+
+/** A request to the app as the account, outside the browser. */
+export async function requestAs(user, method, path, body = {}) {
+    const session = await hook('login-as', { user_id: user.id });
+    const response = await fetch(`${server.url}${path}`, {
+        method,
+        redirect: 'manual',
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            // What the app takes in place of a CSRF token.
+            'Sec-Fetch-Site': 'same-origin',
+            Cookie: session.headers
+                .getSetCookie()
+                .map((cookie) => cookie.split(';')[0])
+                .join('; '),
+        },
+        body: JSON.stringify(body),
+    });
+
+    if (response.status >= 400) {
+        throw new Error(
+            `${method} ${path} answered ${response.status}: ${await response.text()}`,
+        );
+    }
+}
+
+export function daysAgo(days) {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() - days);
+
+    return date;
+}
+
+/** A day of the month this many months ago; the month's last one if it is shorter. */
+export function dayOfMonth(monthsAgo, day) {
+    const now = new Date();
+    const year = now.getUTCFullYear();
+    const month = now.getUTCMonth() - monthsAgo;
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+
+    return new Date(Date.UTC(year, month, Math.min(day, lastDay)));
+}
+
+/** Today's day of the month, this many months ago. */
+export function monthsAgo(months) {
+    return dayOfMonth(months, new Date().getUTCDate());
 }
 
 export function log(message) {
@@ -68,14 +252,10 @@ export function log(message) {
 }
 
 /** Seed the shared account, in English whatever the reader's language. */
-export function seedAccount() {
+export async function seedAccount() {
     log(`seeding ${EMAIL}`);
-    artisan(['demo:reset', `--email=${EMAIL}`, `--password=${PASSWORD}`]);
-    artisan([
-        'tinker',
-        '--execute',
-        `App\\Models\\User::where('email', '${EMAIL}')->firstOrFail()->update(['locale' => 'en']);`,
-    ]);
+    await command('demo:reset', `--email=${EMAIL}`, `--password=${PASSWORD}`);
+    await execute("UPDATE users SET locale = 'en' WHERE email = ?", EMAIL);
 }
 
 export async function login(page, baseUrl) {

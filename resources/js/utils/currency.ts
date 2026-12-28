@@ -4,10 +4,10 @@
  * EUR 2 (cents), COP 0 (no centavos in practice), BTC 8 (satoshis).
  */
 
-/** Mirrors `CurrencyOptions::DEFAULT_DECIMALS`. */
+/** Mirrors `DEFAULT_DECIMALS` in `rust/src/currencies.rs`. */
 const DEFAULT_DECIMALS = 2;
 
-/** Currencies where CLDR is not the answer, mirroring `config/currencies.php`. */
+/** Currencies where CLDR is not the answer, mirroring `rust/src/currencies.rs`. */
 const CLDR_OVERRIDES: Record<string, number> = {
     // Not an ISO currency, so CLDR falls back to 2 decimals for it.
     BTC: 8,
@@ -20,7 +20,7 @@ let decimalsByCode: Record<string, number> = {};
  * navigation, the same way translations are.
  *
  * Module state is safe here — including under SSR, where one process renders
- * for many users — only because this map comes from `config/currencies.php` and
+ * for many users — only because this map comes from `rust/src/currencies.rs` and
  * is identical for everyone. Should it ever become per-user, two interleaved
  * renders could read each other's scales and mis-state real amounts; it would
  * have to move into a context at that point.

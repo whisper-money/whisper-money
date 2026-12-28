@@ -1,332 +1,244 @@
 # Adding a banking sync provider
 
-> Written for the PHP app, which v1.0.1 removed: the paths and commands below are PHP's. The Rust backend in `rust/` ports the same pieces; check it before following a step literally.
-
-This guide explains how to add a new banking/financial provider to the sync
-pipeline. Follow it top to bottom — each step is self-contained and the example
-(`Acme`) can be copy-pasted and renamed.
+This guide explains how to add a banking or financial provider with its own API
+to the sync pipeline. The example is called `Acme`; follow it top to bottom.
 
 It is written so that **a human or an AI agent** can complete the integration
-without prior context. If you only need the data to flow in on the scheduled
-sync, **Part 1** is all you need. **Part 2** covers the rest of a full
-end-to-end integration (connecting the account, mapping it, the UI).
+without prior context. **Part 1** makes the scheduled sync work. **Part 2** lets
+a user connect an account from the app.
+
+A bank reachable through Enable Banking needs none of this: it is already in the
+connect flow's list.
 
 ---
 
 ## Architecture in one minute
 
-Syncing is split into three responsibilities:
-
 | Piece | Responsibility | Lives in |
 | --- | --- | --- |
-| `SyncBankingConnectionJob` | **Orchestration** — deleted-user/expiry/rate-limit checks, error handling, retries, logging, status updates. Provider-agnostic. | `app/Jobs/SyncBankingConnectionJob.php` |
-| `BankingConnectionSyncer` (one per provider) | **Provider work** — talk to the provider API and persist balances/transactions for each account. | `app/Services/Banking/Sync/*Syncer.php` |
-| `BankingConnectionSyncerFactory` | **Dispatch** — maps `connection.provider` (a `BankingProvider` enum) to the right syncer. | `app/Services/Banking/Sync/BankingConnectionSyncerFactory.php` |
+| `SyncBankingConnectionJob` | **Orchestration**: deleted user, expiry and rate-limit checks, error handling, retries, the sync log, the connection's status. | `rust/src/jobs/banking.rs` |
+| `<provider>::sync()` | **Provider work**: call the provider's API and write balances and transactions for each account. | `rust/src/services/banking/<provider>.rs` |
+| `BankingProvider` | **What each provider is**: its stored name, credentials, default account type. | `rust/src/enums/banking.rs` |
 
-The job calls `factory->make($connection)` and then `$syncer->sync(...)`. You
-**never edit the job** to add a provider — you add a `BankingProvider` enum case,
-a syncer class, and one `match` arm in the factory.
+The job's only provider-specific code is a `match` on `connection.provider` that
+calls each provider's `sync()`. You add an arm there and leave the rest alone.
 
-`connection.provider` is the `App\Enums\BankingProvider` enum (the DB column is
-cast to it), so it is the single source of truth for the provider identifier and
-shared capabilities (`usesApiKey()`, `defaultAccountType()`).
+You do not decide how the user is told about a broken connection. Every path
+that gives up on one (an expired consent, a 401 or 403, a sync that spent its
+retries) goes through `require_user_action()`
+(`rust/src/actions/open_banking.rs`), which sends one email per break and leaves
+the state that the banner, the reminders and the connections page read. An
+API-key provider's user is asked for new credentials; Enable Banking's, to
+reconnect. API-key connections never expire.
 
-### The contract
-
-Every syncer implements `App\Contracts\BankingConnectionSyncer`:
-
-```php
-interface BankingConnectionSyncer
-{
-    /** Sync every account in the connection. Returns metadata for the sync log. */
-    public function sync(BankingConnection $connection, bool $isFirstSync): array;
-
-    /** Whether the connection's consent can expire (consent-based providers). */
-    public function expires(): bool;
-}
-```
-
-`AbstractBankingConnectionSyncer` provides the default for the **common case**, an
-API-key integration that never expires:
-
-```php
-public function expires(): bool { return false; }
-```
-
-So most providers only implement `sync()`. Override `expires()` only for a
-consent-based provider (EnableBanking).
-
-You do not decide how the user is told about a broken connection: every path
-that gives up on one (an expired consent, a 401/403, a sync that spent its retry
-budget) goes through `App\Actions\OpenBanking\RequireUserAction`, which sends one
-email per break and leaves the state the banner, the reconnect reminders and the
-connections page read. What the user is asked to do follows
-`BankingProvider::usesApiKey()`: update credentials for an API-key provider,
-reconnect for everything else.
+Read `.ai/rules/banking.md` before writing the client: it says how a failure has
+to be reported so a provider's bad afternoon doesn't kill the connection.
 
 ---
 
-## Part 1 — Add the sync provider
+## Part 1: the sync
 
-### Step 1 — Write the API client (if the provider has its own API)
+### Step 1: the enum
 
-Clients live in `app/Services/Banking/` and wrap the HTTP calls. Look at
-`BinanceClient` or `IndexaCapitalClient` as templates. A client typically takes
-the credentials in its constructor and exposes the few calls you need:
+Add the case to `BankingProvider` and to its `ALL` (whose size goes up by one).
+The value stored in `banking_connections.provider` is the name in lower case
+(`acme`); the column is a string, so there is no migration.
 
-```php
-// app/Services/Banking/AcmeClient.php
-namespace App\Services\Banking;
+`cargo check` then points at every `match` that needs an arm:
 
-use Illuminate\Support\Facades\Http;
+- `label()`: the name people read.
+- `credential_fields()`: which inputs the provider asks for, the encrypted
+  column each is stored in (`api_token` or `api_secret`) and its validation.
+- the job, the credentials check and the factory, below.
 
-class AcmeClient
-{
-    private const BASE_URL = 'https://api.acme.com';
+It does **not** point at the methods with a default. Check that the default is
+right: `default_account_type()` answers `Investment`, `plan_feature()` answers
+`DirectIntegrations` and `uses_api_key()` answers `true`.
 
-    public function __construct(private string $apiToken) {}
+### Step 2: the client and the sync
 
-    /** @return array<string, mixed> */
-    public function getBalances(): array
-    {
-        return Http::baseUrl(self::BASE_URL)
-            ->withToken($this->apiToken)
-            ->throw()
-            ->get('/v1/balances')
-            ->json();
-    }
+Create `rust/src/services/banking/acme.rs` and declare it in `mod.rs` beside it.
+Start from the closest provider:
+
+- **Balances only** (an exchange or a broker): `bitpanda.rs`.
+- **Balances and transactions**: `wise.rs` for the shape, but not for its error
+  handling, which predates the shared transport.
+
+The client wraps the HTTP calls. Build each request with `transport::client()`
+and send it with `transport::send()`:
+
+```rust
+const BASE_URL: &str = "https://api.acme.com";
+const PROVIDER: BankingProvider = BankingProvider::Acme;
+
+pub struct AcmeClient {
+    api_token: String,
 }
-```
 
-> Throw on 4xx/5xx (`->throw()`). The job relies on `RequestException` to detect
-> `401/403` (auth) and `429` (rate limit). For flaky upstreams you can throw
-> `App\Exceptions\Banking\TransientBankingProviderException` instead — the job
-> treats it as a temporary error (logged as a warning, retried).
-
-### Step 2 — Write the sync service(s)
-
-The service maps provider data onto our models (`Account`, `AccountBalance`,
-`Transaction`). Reuse the existing services as templates:
-
-- Balances only (crypto/investment): `BinanceBalanceSyncService`, `BitpandaBalanceSyncService`.
-- Balances **and** transactions (banks): `TransactionSyncService` + `BalanceSyncService` (EnableBanking), or `WiseTransactionSyncService` + `WiseBalanceSyncService`.
-
-These are resolved from the container, so type-hint their dependencies in the
-constructor and they get injected.
-
-### Step 3 — Write the syncer
-
-Create `app/Services/Banking/Sync/AcmeSyncer.php`. Extend
-`AbstractBankingConnectionSyncer`, inject your sync service(s), and implement
-`sync()`. Loop over `$connection->accounts` and do the provider work.
-
-```php
-namespace App\Services\Banking\Sync;
-
-use App\Models\BankingConnection;
-use App\Services\Banking\AcmeBalanceSyncService;
-use App\Services\Banking\AcmeClient;
-
-class AcmeSyncer extends AbstractBankingConnectionSyncer
-{
-    public function __construct(private AcmeBalanceSyncService $balanceSync) {}
-
-    public function sync(BankingConnection $connection, bool $isFirstSync): array
-    {
-        $client = new AcmeClient($connection->api_token);
-
-        $connection->load('accounts');
-
-        foreach ($connection->accounts as $account) {
-            $this->balanceSync->sync($account, $client);
+impl AcmeClient {
+    #[must_use]
+    pub fn new(api_token: impl Into<String>) -> Self {
+        Self {
+            api_token: api_token.into(),
         }
+    }
 
-        return []; // or ['transactions_synced' => N, ...] — stored on the sync log
+    pub async fn balances(&self) -> Result<Value, BankingError> {
+        let request = transport::client(BASE_URL)
+            .token(&self.api_token)
+            .accept_json()
+            .get("/v1/balances");
+        let response = transport::send(PROVIDER, request, Some(log_failure)).await?;
+
+        response
+            .json()
+            .map_err(|_| BankingError::Malformed("Acme's balances are not JSON".to_owned()))
     }
 }
-```
 
-Notes:
-
-- **Credentials** are on the connection: `$connection->api_token` and
-  `$connection->api_secret` (both `encrypted` casts, decrypted automatically).
-- **Return value** is metadata persisted on `BankingSyncLog.metadata`. Return
-  `[]` if there's nothing useful. See `WiseSyncer` for a transaction-count example.
-- **`$isFirstSync`** is `true` on the very first sync or a forced full sync. Use
-  it to backfill history once (see `BinanceSyncer`/`CoinbaseSyncer`).
-- Override `expires()` here if your provider's consent expires (see above).
-
-### Step 4 — Register the provider (enum case + factory arm)
-
-First add the identifier to `app/Enums/BankingProvider.php`:
-
-```php
-enum BankingProvider: string
-{
-    // ...existing cases...
-    case Acme = 'acme'; // the value stored in banking_connections.provider
+fn log_failure(response: &Response) {
+    transport::log_failure("Acme", response);
 }
 ```
 
-If your provider is **not** the default shape, also reflect it on the enum:
-`usesApiKey()` (auth-failed email; `true` for everything except EnableBanking)
-and `defaultAccountType()` (the account type its accounts default to — e.g.
-`Investment` for crypto, `Checking` for banks).
+`transport::send()` turns a timeout or a 5xx into `BankingError::Transient`,
+which the job retries without holding it against the connection, and leaves 401,
+403 and 429 for the job to act on. Retry a 429 around it, as
+`BitpandaClient::get()` does.
 
-Then add one `match` arm in
-`app/Services/Banking/Sync/BankingConnectionSyncerFactory.php`:
+The sync is a function the job calls:
 
-```php
-$syncer = match ($connection->provider) {
-    // ...existing arms...
-    BankingProvider::Acme => AcmeSyncer::class,
-};
-```
+```rust
+pub async fn sync(connection: &BankingConnection, _is_first_sync: bool) -> laravel::Result<Value> {
+    let client = AcmeClient::new(
+        connection
+            .api_token
+            .as_ref()
+            .map(|token| token.as_str().to_owned())
+            .unwrap_or_default(),
+    );
+    let accounts = connection.accounts().order_by(Account::id).get().await?;
+    for account in &accounts {
+        sync_account(account, &client).await?;
+    }
 
-The `match` is **exhaustive over the enum** — there is no `default`. If you add
-an enum case without a syncer arm, Larastan flags the non-exhaustive `match` and
-the factory throws `\UnhandledMatchError` at runtime, so you cannot forget this
-step. That is the **only** wiring the sync pipeline needs.
-
-### Step 5 — Add a factory state (for tests)
-
-In `database/factories/BankingConnectionFactory.php`, add a state mirroring the
-other providers so tests can build connections easily:
-
-```php
-public function acme(): static
-{
-    return $this->state(fn (array $attributes) => [
-        'provider' => BankingProvider::Acme,
-        'authorization_id' => null,
-        'session_id' => null,
-        'api_token' => 'test-acme-token-'.fake()->uuid(),
-        'aspsp_name' => 'Acme',
-        'aspsp_country' => 'ES',
-        'valid_until' => null, // null = never expires (API-key provider)
-    ]);
+    Ok(json!([]))
 }
 ```
 
-### Step 6 — Test it
+- **The return value** is stored as the sync log's metadata: `json!([])` when
+  there is nothing to tell, or something like Wise's count of transactions.
+- **`is_first_sync`** is true on the connection's first sync and on a forced full
+  one. Use it to backfill history once (`binance.rs`, `coinbase.rs`).
+- **Skip an account without an `external_account_id`**: it isn't the provider's.
+- **Amounts** are stored in the currency's minor units: `money::to_minor()`.
 
-Two layers of tests:
+### Step 3: the job
 
-**a) Factory wiring** — extend the dataset in
-`tests/Feature/OpenBanking/BankingConnectionSyncerFactoryTest.php`:
+Import the module in `rust/src/jobs/banking.rs` and add the arm:
 
-```php
-'acme' => [BankingProvider::Acme, AcmeSyncer::class],
+```rust
+BankingProvider::Acme => acme::sync(&self.connection, is_first_sync).await,
 ```
 
-The `it('covers every provider enum case')` test already fails for any enum case
-without a syncer. Add your flag expectations too if you overrode a default.
+### Step 4: the factory
 
-**b) Sync behavior** — add a test in
-`tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php`. Drive the job
-through the shared `runSync()` helper (defined in `tests/Pest.php`) and fake the
-provider HTTP with `Http::fake()`:
+Add the provider's arm to `api_key_credentials()` in
+`rust/src/models/banking_connection.rs`. Tests then build a connection with
+`BankingConnection::factory().api_key_provider(BankingProvider::Acme)`.
 
-```php
-test('acme sync stores balances', function () {
-    $user = User::factory()->onboarded()->create();
-    $connection = BankingConnection::factory()->acme()->create([
-        'user_id' => $user->id,
-        'last_synced_at' => null,
-    ]);
-    $account = Account::factory()->connected()->create([
-        'user_id' => $user->id,
-        'banking_connection_id' => $connection->id,
-    ]);
+### Step 5: the tests
 
-    Http::fake(['api.acme.com/*' => Http::response(['balances' => [/* ... */]])]);
-
-    $job = new SyncBankingConnectionJob($connection);
-    runSync($job); // resolves the real factory → AcmeSyncer
-
-    $connection->refresh();
-    expect($connection->last_synced_at)->not->toBeNull();
-    expect($account->balances()->count())->toBeGreaterThan(0);
-});
-```
-
-> `runSync($job, $transactionSync, $balanceSync)` also accepts mocked
-> `TransactionSyncService` / `BalanceSyncService` and binds them into the
-> container — only needed for EnableBanking-style providers that use those
-> shared services.
-
-Run them:
+- **`rust/tests/acme.rs`**, modelled on `bitpanda.rs`: what a sync writes, the
+  job over a connection, and the client's retries. Fake the provider's HTTP; no
+  test reaches it. Declare the file in `rust/tests/suites/banking.rs`, or it
+  never runs.
+- **`rust/tests/api_key_clients.rs`**: add the provider to its lists. They check
+  what every API-key client owes the job: a timeout and a 500 are transient, a
+  401, 403 or 429 is not, and an account without an external id is skipped.
 
 ```bash
-php artisan test --compact tests/Feature/OpenBanking/SyncBankingConnectionJobTest.php \
-                          tests/Feature/OpenBanking/BankingConnectionSyncerFactoryTest.php
+cd rust
+cargo test --features test-hooks --test banking acme::
+cargo test --features test-hooks --test banking api_key_clients::
 ```
 
 ---
 
-## Part 2 — Full end-to-end integration
+## Part 2: connecting from the app
 
-Part 1 makes the scheduled sync work. To let a user actually **connect** an Acme
-account, you also need the pieces below. Use an existing API-key provider
-(e.g. Binance) as the reference implementation and grep for its name.
+1. **The handler**: `rust/src/http/handlers/open_banking/acme.rs`, declared in
+   its `mod.rs`. `connect::connect()` does the shared work (plan gate, checking
+   the credentials, creating the connection and its pending accounts); the
+   handler gives it the provider, a call that proves the credentials and how to
+   list the accounts. `bitpanda.rs` is the one to copy for an exchange, which is
+   one portfolio account (`connect::crypto_portfolio()`); `indexa_capital.rs`,
+   for one with several accounts.
 
-1. **Connection + onboarding controller** — `app/Http/Controllers/OpenBanking/`.
-   Each provider has a controller (e.g. `BinanceController`) that validates
-   credentials, creates the `BankingConnection`, and stores `pending_accounts_data`.
-   Add an `AcmeController`, a Form Request for its credentials, and its routes.
+2. **The route**: `POST /open-banking/acme/connect` in `rust/src/routes/web.rs`,
+   next to the others, and its line in `rust/resources/wayfinder/routes.txt`.
+   Then, in `rust/`:
 
-2. **Model helper (optional)** — `app/Models/BankingConnection.php` exposes
-   `isBinance()`, `isCoinbase()`, etc. Add `isAcme()` only if other code needs to
-   branch on the provider. The sync pipeline does **not** need it (it uses the
-   factory), so don't add it speculatively.
+   ```bash
+   UPDATE_WAYFINDER_FIXTURE=1 cargo test --features test-hooks --test console wayfinder::
+   ```
 
-3. **Account mapping** — the created account type comes from
-   `BankingProvider::defaultAccountType()` (used by `AccountMappingController` and
-   `Concerns/CreatesAccountsFromPending`). You already set this in Step 4 when you
-   added the enum case, so there is nothing extra to wire here.
+3. **New credentials for a connection that has them**: an arm in
+   `provider_accepts()` (`rust/src/http/handlers/open_banking/connections.rs`)
+   with a cheap authenticated call.
 
-4. **Frontend — one registry entry.** The connect dialog, the inline connect
-   flow, and the update-credentials dialog are all driven by a single registry:
-   `resources/js/lib/connect-providers.tsx`. Add **one** `CONNECT_PROVIDERS`
-   entry describing the provider — `institution` (name/country/logo), the
-   connect `endpoint`, the credential `fields`, and the on-screen copy. There is
-   **no per-component wiring**: the fields render the form *and* define the POST
-   body (each field `key` is the body key), so you don't touch the dialogs.
+4. **The frontend**: one entry in `CONNECT_PROVIDERS`
+   (`resources/js/lib/connect-providers.tsx`). It drives the connect dialog, the
+   inline flow and the update-credentials dialog: don't touch those. Each field's
+   `key` is the name of the input the backend validates, so it must match
+   `credential_fields()`. Some of its options:
 
-   Useful per-entry flags:
+   - `onlyCountry`: offered only when connecting from that country (Indexa: `'ES'`).
+   - `sendsCountry`: also sends the chosen `country`. Needed when the handler
+     uses `validated_exchange_credentials()`.
+   - `sendsTransactions`: whether it brings movements or only balances, which
+     decides what the screen promises.
+   - `betaUntil`: the date the beta badge goes away. A test fails once it has
+     passed.
 
-   - `onlyCountry` — offer only when connecting from that country (e.g. Indexa: `'ES'`).
-   - `sendsCountry` — also POST the selected `country` (banks/crypto that need it).
-   - `feature` — hide behind a Pennant flag (a `keyof Features`) until it's ready.
-   - `updatable: false` — the provider has no credential-update path on the backend.
+   Its copy is plain English translated when it renders, so add the Spanish to
+   `lang/es.json`; `connect-providers.test.ts` fails if it's missing.
 
-> Copy in the registry is plain English wrapped with `__()` at render (like
-> `COUNTRIES`), so it is **not** auto-detected by `LocalizationTest` — add the
-> Spanish strings to `lang/es.json` yourself or the UI renders them untranslated.
+5. **The integrations page**: add the provider, with the same name and logo, to
+   `api_providers` in `rust/resources/marketing/content.json`. A test in
+   `rust/tests/shared_files.rs` compares it with `CONNECT_PROVIDERS`. Add it too to the `/integrations` and
+   `/integraciones` visits of `rust/tests/fixtures/public-pages-by-php.json`, or
+   `public_pages_parity` fails.
 
-> The backend touchpoints (controller, Form Request, route, optional model
-> helper) are still per-provider. `grep -rn "'binance'" app routes` finds them
-> to mirror; the frontend is just the registry entry above.
+The mapping of the provider's accounts onto the user's needs nothing: it uses
+`default_account_type()`.
 
 ---
 
-## Checklist & CI
+## Checklist
 
-Sync pipeline (Part 1):
+Sync (Part 1):
 
-- [ ] `BankingProvider::Acme` enum case (+ `usesApiKey()`/`defaultAccountType()` if non-default)
-- [ ] `AcmeClient` (if the provider has an API)
-- [ ] `AcmeBalanceSyncService` / transaction service
-- [ ] `AcmeSyncer extends AbstractBankingConnectionSyncer`
-- [ ] flag overrides if not a default API-key provider
-- [ ] one `match` arm in `BankingConnectionSyncerFactory`
-- [ ] `acme()` factory state
-- [ ] factory-wiring + sync-behavior tests, green
+- [ ] `BankingProvider::Acme`, in `ALL` too, and its arms and defaults
+- [ ] `services/banking/acme.rs`, over `transport`
+- [ ] the job's arm
+- [ ] the factory's arm
+- [ ] `tests/acme.rs`, declared in its suite, and `tests/api_key_clients.rs`
 
-Before finalizing, run the project checks:
+Connecting (Part 2):
+
+- [ ] handler, route and `routes.txt`
+- [ ] `provider_accepts()` arm
+- [ ] `CONNECT_PROVIDERS` entry and its Spanish
+- [ ] `api_providers` in the marketing content, and the public pages' fixture
+
+Before finalizing:
 
 ```bash
-vendor/bin/pint --dirty            # PHP formatting
-vendor/bin/phpstan analyse         # static analysis
-php artisan test --exclude-testsuite=Browser --compact
+cd rust
+cargo fmt
+cargo clippy --all-targets --features test-hooks -- -D warnings
+cargo test --features test-hooks --test banking
+cargo test --features test-hooks --test web -- shared_files:: public_pages_parity:: # answers 409 with a built public/build: move it away
+cd .. && bun run format && bun run lint && bun run test
 ```

@@ -17,7 +17,7 @@ import type {
 } from './types';
 
 /**
- * Port of app/Services/Forecast/ForecastProjector.php: projects each
+ * Port of rust/src/services/forecast/projector.rs: projects each
  * account's balance day by day and sums them into a total, month by month.
  * The server's figures win; this runs so an edit shows at once.
  * tests/Fixtures/forecast-parity.json keeps the two in step.

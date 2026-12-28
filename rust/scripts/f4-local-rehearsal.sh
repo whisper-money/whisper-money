@@ -17,7 +17,7 @@
 #   database is this one's, mail goes to the log, the queue workers and the scheduler are off, and
 #   the Stripe, bank, AI, mail provider, Discord and Sentry keys are blank.
 # - DB_QUEUE_PREFIX=rust- and CACHE_PREFIX=rust-cache-, as on every Rust container of the beta and
-#   the cutover (rust/README.md, "Cutover"): the copy brings PHP's jobs and cached values, and
+#   the cutover (rust/README.md at the v1.0.1 tag, "Cutover"): the copy brings PHP's jobs and cached values, and
 #   neither app can read the other's.
 # - Both containers sit on an internal Docker network: the server reaches nothing outside it,
 #   whatever the env file says. The browser that opens the URL is not covered: use an image built

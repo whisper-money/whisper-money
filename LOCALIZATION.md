@@ -1,275 +1,87 @@
-# Frontend Localization Guide
+# Localization guide
 
-> Written for the PHP app, which v1.0.1 removed: the paths and commands below are PHP's. The Rust backend in `rust/` ports the same pieces; check it before following a step literally.
+The app speaks English, Spanish and French (`LANGUAGES` in `rust/src/locale.rs`).
+English is the source: a string's key is its English text. **Spanish is
+required**: CI fails when a key lacks it. French is best effort, and a missing
+line shows in English.
 
-This document describes the localization system for the Whisper Money React frontend and the automated tools available.
+## Where the text lives
 
-## Overview
+| File | What it holds |
+| --- | --- |
+| `lang/es.json`, `lang/fr.json` | the translation of every key, for the pages and the backend |
+| `lang/{en,es,fr}/*.php` | the lines looked up by a dotted name (`validation.required`, `auth.failed`) |
 
-The application now supports multilingual UI text using a simple translation system:
+The PHP files stayed when the PHP app left: the Rust backend parses them
+(`php_lines` in `rust/src/locale.rs`). Keep them to plain nested arrays of
+strings.
 
-- **Hook**: `useTranslations()` (aliased as `__()`)
-- **Translation Files**: `lang/es.json` (Spanish), with English as fallback
-- **Coverage**: 118+ React components have been localized
-- **Total Strings**: 730+ translatable strings
+## In the frontend
 
-## How It Works
-
-### Backend (Laravel)
-
-The `HandleInertiaRequests` middleware loads the appropriate translation file (`lang/{locale}.json`) and shares it with all Inertia page props:
-
-```php
-protected function getTranslations(): array
-{
-    $locale = app()->getLocale();
-    $translationFile = lang_path("{$locale}.json");
-    return json_decode(file_get_contents($translationFile), true) ?? [];
-}
-```
-
-### Frontend (React)
-
-Components use the `__()` function directly to translate strings:
+Wrap the text with `__()`. It is a plain function, not a hook, so it works in
+components, event handlers and helpers alike:
 
 ```tsx
 import { __ } from '@/utils/i18n';
 
-export default function MyComponent() {
-    return (
-        <div>
-            <h1>{__('Welcome to Whisper Money')}</h1>
-            <Button>{__('Save')}</Button>
-        </div>
-    );
-}
+<h1>{__('Welcome to Whisper Money')}</h1>
+<Input placeholder={__('Enter your name')} />
 ```
 
-**Note**: The `__()` function uses React's `usePage()` hook internally, so it must be called within React components.
-
-### Frontend (React)
-
-Components use the `__()` hook to translate strings:
+Pass what changes as a placeholder:
 
 ```tsx
-import { __ } from '@/utils/i18n';
-
-export default function MyComponent() {
-    const t = __();
-
-    return (
-        <div>
-            <h1>{t('Welcome to Whisper Money')}</h1>
-            <Button>{t('Save')}</Button>
-        </div>
-    );
-}
+__('Hello :name, you have :count unread messages', {
+    name: user.name,
+    count: unreadCount,
+});
 ```
 
-## Automated Localization Tools
+```json
+"Hello :name, you have :count unread messages": "Hola :name, tienes :count mensajes sin leer"
+```
 
-### Main Localization Script (Local Development Only)
+- Always give `__()` a literal string. The check reads the source, so it can't
+  see a key that arrives in a variable (`__(provider.label)`): add those
+  translations yourself.
+- Call it while rendering, not in a module's top level, which runs before the
+  translations arrive.
 
-**File**: `scripts/localize-frontend.mjs` (not committed to repo)
+The translations reach the browser as the shared Inertia prop `translations`
+(`rust/src/http/middleware/handle_inertia_requests.rs`), and `app.tsx` hands them
+to `resources/js/utils/i18n.ts`.
 
-This script automatically wraps hardcoded strings with the `t()` translation function across all React components.
+## In the backend
 
-**What it does**:
+```rust
+use crate::locale::{Translations, translate};
 
-- Scans all `.tsx` and `.ts` files in `resources/js/`
-- Wraps JSX text content and specific props (title, placeholder, etc.) with `t()`
-- Auto-imports the `__()` hook and adds `const t = __()` to components
-- Extracts all unique strings to `lang/es.json`
-- Generates a detailed report of changes
+translate("Could not send the test: :reason").replace(":reason", &reason);
+Translations::of("es").get("Save"); // in a given language, such as a mail's reader's
+```
 
-**What it skips**:
+`Translations` also has `line_with()` for placeholders and `choice()` for plurals.
+**No test looks for the backend's keys**: add the Spanish line to `lang/es.json` in the
+same change.
 
-- Technical identifiers (class names, data-test attributes, etc.)
-- URLs, email addresses
-- Currency codes (USD, EUR, etc.)
-- Brand names (Whisper Money, Discord, etc.)
-- Single-character strings
-- Code-like patterns
-
-**Usage** (local development only):
+## Checks
 
 ```bash
-# Run the localization script (safe to run multiple times)
-node scripts/localize-frontend.mjs
-
-# Format the modified files
-bun run format
-
-# Review changes
-git diff resources/js/
-git diff lang/es.json
-cat localization-report.txt
+cd rust && cargo test --features test-hooks --test web shared_files::
 ```
 
-**Note**: The script is for local development only and not committed to the repository. Translations must be added manually to `lang/es.json`.
+`rust/tests/shared_files.rs` fails when:
 
-## Current Status
+- a literal `__('…')` in `resources/js`, or a currency's name, is missing from `lang/es.json`;
+- a line of `lang/en/*.php` is missing from `lang/es/`;
+- Spanish copy says "balance" instead of "saldo".
 
-### Completed (✅)
+To see a page translated, change the language in the account settings.
 
-- ✅ 118 React components localized
-- ✅ 730 strings extracted and wrapped with `t()`
-- ✅ Translation infrastructure in place
-- ✅ Automated extraction tool created
-- ✅ English fallbacks for all strings
+## Writing Spanish
 
-### Pending (⏳)
-
-- ⏳ Spanish translations (currently English placeholders - manual translation needed)
-- ⏳ Some files may need manual review for complex JSX patterns
-
-## Adding New Translatable Strings
-
-### Option 1: Manual (Recommended for new code)
-
-```tsx
-import { __ } from '@/utils/i18n';
-
-export default function NewComponent() {
-    return (
-        <div>
-            <h1>{__('My New Title')}</h1>
-            <Input placeholder={__('Enter your name')} />
-        </div>
-    );
-}
-```
-
-Then add the translations to `lang/es.json`:
-
-```json
-{
-    "My New Title": "Mi Nuevo Título",
-    "Enter your name": "Ingresa tu nombre"
-}
-```
-
-Then add the translations to `lang/es.json`:
-
-```json
-{
-    "My New Title": "Mi Nuevo Título",
-    "Enter your name": "Ingresa tu nombre"
-}
-```
-
-### Option 2: Automated (For bulk updates - local development)
-
-1. Write your component with hardcoded English strings
-2. Run `node scripts/localize-frontend.mjs` (if available locally)
-3. Run `bun run format`
-4. Manually translate new entries in `lang/es.json`
-
-## Translation with Placeholders
-
-Support for dynamic values:
-
-```tsx
-// In your component
-const message = __('Hello :name, you have :count unread messages', {
-    name: user.name,
-    count: unreadCount
-});
-
-// In lang/es.json
-{
-    "Hello :name, you have :count unread messages": "Hola :name, tienes :count mensajes sin leer"
-}
-```
-
-## Testing Translations
-
-1. **Change language**: Go to Settings → Language → Select "Español"
-2. **Test UI**: Navigate through the app and verify translations
-3. **Check console**: Look for missing translation warnings (if implemented)
-
-## Translation Guidelines
-
-### For Spanish (es)
-
-- Use informal "tú" form (not formal "usted")
-- Financial terms should be accurate and professional
-- Preserve brand names in English
-- Keep the friendly, approachable tone
-- Use sentence case, not title case
-
-### Examples
-
-- ✅ "Guardar cambios" (Save changes)
-- ❌ "Guardar Cambios" (wrong capitalization)
-- ✅ "Iniciar sesión" (Log in)
-- ❌ "Entrar" (too casual)
-
-## CI/CD Integration
-
-Consider adding translation validation to your CI pipeline in the future to ensure all strings are translated.
-
-## Troubleshooting
-
-### Issue: Translations not showing
-
-**Solution**: Check that:
-
-1. The string exists in `lang/es.json`
-2. User's language setting is "Español" or auto-detected to Spanish
-3. Browser cache is cleared
-
-### Issue: String wrapped incorrectly by script
-
-**Solution**:
-
-1. Revert the file: `git checkout <file>`
-2. Manually wrap the string
-3. Add the string pattern to skip list in `scripts/localize-frontend.mjs`
-
-### Issue: Script breaks complex JSX
-
-**Solution**: The script has limitations with very complex nested JSX. For these files:
-
-1. Revert the auto-changes
-2. Manually localize
-3. Or simplify the JSX structure
-
-## File Structure
-
-```
-lang/
-├── es.json              # Spanish translations
-├── es/                  # Laravel backend translations (PHP)
-│   ├── auth.php
-│   ├── pagination.php
-│   └── ...
-└── en/                  # English backend translations
-
-scripts/
-├── localize-frontend.mjs       # Main localization tool
-└── translate-to-spanish.mjs    # AI translation helper
-
-resources/js/
-├── utils/i18n.ts              # Translation hook
-└── types/index.d.ts           # SharedData type (includes translations)
-```
-
-## Next Steps
-
-1. **Manual translation**: Translate English placeholders in `lang/es.json` to Spanish
-2. **Review translations**: Check accuracy, tone, and proper Spanish conventions
-3. **Test thoroughly**: Test the entire app in Spanish
-4. **Add more languages**: Create `lang/fr.json`, `lang/de.json`, etc.
-
-## Resources
-
-- Translation hook: `resources/js/utils/i18n.ts`
-- Example localized component: `resources/js/pages/auth/login.tsx`
-- Example localized settings: `resources/js/pages/settings/account.tsx`
-- Translation middleware: `app/Http/Middleware/HandleInertiaRequests.php`
-- Spanish translations: `lang/es.json`
-
-## Development Scripts
-
-The localization automation script (`scripts/localize-frontend.mjs`) is available for local development only and is not committed to the repository. It uses Babel to parse and transform React components automatically. If you need to regenerate it, refer to the project's localization implementation history.
+- Informal "tú", never "usted".
+- Sentence case, not title case: "Guardar cambios", not "Guardar Cambios".
+- An account's balance is "saldo"; an amount is "importe".
+- Keep brand names as they are.
+- Accurate financial terms, in the app's friendly tone.

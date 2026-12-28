@@ -4,7 +4,7 @@ import { CONNECT_PROVIDERS, isProviderInBeta } from './connect-providers';
 
 /**
  * The registry's copy reaches __() through variables, so the Spanish
- * completeness check in tests/Feature/LocalizationTest.php — which only
+ * completeness check in rust/tests/shared_files.rs — which only
  * extracts string literals passed straight to __() — never sees any of it. A
  * provider added or a sentence reworded here would ship untranslated with a
  * green CI. This closes that gap.

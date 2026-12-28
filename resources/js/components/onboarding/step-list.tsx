@@ -91,7 +91,7 @@ export function StepRow({
                     )}
                 >
                     {/* The title keeps its own element so an exact-text lookup
-                        (Pest's click/assertSee) resolves to the title alone
+                        (the browser tests') resolves to the title alone
                         rather than to "title + badge". */}
                     <span>{title}</span>
                     {badge}

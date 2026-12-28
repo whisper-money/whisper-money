@@ -186,7 +186,7 @@ export function groupRowIds(rows: PlanRow[]): string[] {
 /**
  * The groups open on the first render: those holding a line that does not
  * come every week or month in the problem month, which is what explains the
- * dip, as app/Services/Forecast/ForecastAlertCauses.php names it.
+ * dip, as the alert causes in rust/src/services/forecast/context.rs name it.
  */
 export function initiallyExpandedGroups(
     plan: ForecastPlan,

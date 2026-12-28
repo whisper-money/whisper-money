@@ -21,12 +21,12 @@ Activate this skill when:
 
 ## Documentation
 
-Use `search-docs` for detailed Tailwind CSS v4 patterns and documentation.
+The Tailwind CSS v4 docs: <https://tailwindcss.com/docs>.
 
 ## Basic Usage
 
 - Use Tailwind CSS classes to style HTML. Check and follow existing Tailwind conventions in the project before introducing new patterns.
-- Offer to extract repeated patterns into components that match the project's conventions (e.g., Blade, JSX, Vue).
+- Offer to extract repeated patterns into components that match the project's conventions (React, `resources/js/components`).
 - Consider class placement, order, priority, and defaults. Remove redundant classes, add classes to parent or child elements carefully to reduce repetition, and group elements logically.
 
 ## Tailwind CSS v4 Specifics

@@ -32,7 +32,12 @@ const CHECKOUT = createHash('sha256').update(ROOT).digest('hex').slice(0, 6);
 
 const BOOT_TIMEOUT_MS = 30_000;
 
-export type Server = { url: string; stop: () => Promise<void> };
+export type Server = {
+    url: string;
+    /** Runs one of the app's console commands against the server's database. */
+    command: (...args: string[]) => Promise<void>;
+    stop: () => Promise<void>;
+};
 
 /**
  * One server holds one clock, one cache and one set of fakes, so each Playwright worker starts its
@@ -49,12 +54,16 @@ export async function startServer(
     const url = `http://127.0.0.1:${port}`;
     const env = environment(worker, url, port);
 
+    const command = async (...args: string[]) => {
+        await promisify(execFile)(BINARY, args, {
+            cwd: join(ROOT, 'rust'),
+            env,
+            maxBuffer: 64 * 1024 * 1024,
+        });
+    };
+
     // Creates the database when it is missing.
-    await promisify(execFile)(BINARY, ['migrate', '--force'], {
-        cwd: join(ROOT, 'rust'),
-        env,
-        maxBuffer: 64 * 1024 * 1024,
-    });
+    await command('migrate', '--force');
 
     const log = join(RUNTIME, `server-${run}.log`);
     const output = openSync(log, 'w');
@@ -73,6 +82,7 @@ export async function startServer(
 
     return {
         url,
+        command,
         stop: async () => {
             process.off('exit', kill);
 

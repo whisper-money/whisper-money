@@ -20,7 +20,7 @@ Activate this skill when:
 
 ## Documentation
 
-Use `search-docs` for detailed Inertia v2 React patterns and documentation.
+The Inertia docs: <https://inertiajs.com/docs>.
 
 ## Basic Usage
 
@@ -183,7 +183,7 @@ The `<Form>` component supports automatic resetting:
 - `resetOnSuccess` - Reset form data when the request succeeds
 - `setDefaultsOnSuccess` - Update default values on success
 
-Use the `search-docs` tool with a query of `form component resetting` for detailed guidance.
+See `form component resetting` in the Inertia docs for detailed guidance.
 
 <!-- Form with Reset Props -->
 ```react
@@ -208,7 +208,7 @@ import { Form } from '@inertiajs/react'
 </Form>
 ```
 
-Forms can also be built using the `useForm` helper for more programmatic control. Use the `search-docs` tool with a query of `useForm helper` for guidance.
+Forms can also be built using the `useForm` helper for more programmatic control. See `useForm helper` in the Inertia docs for guidance.
 
 ### `useForm` Hook
 
@@ -350,7 +350,7 @@ export default function Dashboard({ stats }) {
 
 ## Server-Side Patterns
 
-Server-side patterns (Inertia::render, props, middleware) are covered in inertia-laravel guidelines.
+Server-side patterns (Inertia::render, props, middleware) are covered in `rust/.agents/skills/inertia-frontend`.
 
 ## Common Pitfalls
 

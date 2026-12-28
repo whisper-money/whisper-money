@@ -6,7 +6,7 @@ import { PricingConfig } from '@/types/pricing';
  * rather than three times — and in `lib/` rather than under `components/`,
  * where the orphan-components check would flag a file no page imports.
  *
- * Mirrors `config/subscriptions.php`.
+ * Mirrors `rust/src/config/subscriptions.rs`.
  */
 export const pricingFixture: PricingConfig = {
     plans: {

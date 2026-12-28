@@ -2,7 +2,7 @@
 // medal cards (render-card.mjs) and render_widget (render-widget.mjs).
 //
 // Playwright is used rather than a second browser stack because it is already a
-// dependency of the Pest browser suite, so the pages are drawn by the same
+// dependency of the browser tests (e2e/), so the pages are drawn by the same
 // Chromium the tests run on.
 
 import { chromium } from 'playwright';

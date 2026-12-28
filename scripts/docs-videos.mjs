@@ -9,7 +9,7 @@
 // between clicks and waits long enough for a reader to follow what happened.
 //
 // Prerequisites:
-//   - `composer run dev` running.
+//   - "Documentation screenshots and videos" in rust/README.md.
 //   - ffmpeg on PATH (Playwright records webm; the pages embed mp4).
 //
 // Usage:
@@ -24,14 +24,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import {
-    artisan,
-    detectBaseUrl,
-    EMAIL,
+    dayOfMonth,
+    deleteGoals,
+    docsUser,
+    execute,
+    first,
+    insertGoal,
+    insertTransaction,
     launchBrowser,
     log,
     login,
     OUT_DIR,
     seedAccount,
+    startDocsServer,
+    stopDocsServer,
     themeCookie,
 } from './docs-media.mjs';
 
@@ -41,7 +47,7 @@ const RULE = 'Ducati fund';
 // 720p-ish: wide enough for the sidebar and a dialog to sit side by side, small
 // enough that a minute of screen weighs about a megabyte.
 const VIEWPORT = { width: 1280, height: 800 };
-const BASE_URL = detectBaseUrl();
+const BASE_URL = await startDocsServer();
 
 /**
  * The savings account this demo is about. `demo:reset` spreads its merchants
@@ -50,87 +56,75 @@ const BASE_URL = detectBaseUrl();
  * emptied and given the only two things such an account really sees: the
  * standing order that feeds it and the interest it pays.
  */
-function seedSavingsAccount() {
+async function seedSavingsAccount() {
     log(`seeding ${SAVINGS_ACCOUNT}`);
 
-    artisan([
-        'tinker',
-        '--execute',
-        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         Laravel\\Pennant\\Feature::for($user)->activate(App\\Features\\SavingsGoals::class);
+    const user = await docsUser();
+    const account = await first(
+        `SELECT * FROM accounts WHERE user_id = ? AND type = 'savings' AND deleted_at IS NULL LIMIT 1`,
+        user.id,
+    );
+    const category = async (name) =>
+        (
+            await first(
+                'SELECT id FROM categories WHERE user_id = ? AND name = ? AND deleted_at IS NULL',
+                user.id,
+                name,
+            )
+        ).id;
+    const transfer = await category('Own account');
+    const interest = await category('Other incoming payments');
 
-         // demo:reset clears labels but not goals, so a re-run would otherwise
-         // pile up goals whose label no longer exists.
-         App\\Models\\SavingsGoal::query()->where('user_id', $user->id)->forceDelete();
-         $user->automationRules()->where('title', '${RULE}')->forceDelete();
+    await execute(
+        'UPDATE accounts SET name = ? WHERE id = ?',
+        SAVINGS_ACCOUNT,
+        account.id,
+    );
+    await execute('DELETE FROM transactions WHERE account_id = ?', account.id);
 
-         $account = $user->accounts()->where('type', 'savings')->firstOrFail();
-         $account->update(['name' => '${SAVINGS_ACCOUNT}']);
-         $account->transactions()->forceDelete();
+    // Even monthly transfers, so the goal's progress chart draws a saving
+    // pace rather than the zigzag a handful of random amounts would.
+    for (let month = 11; month >= 0; month--) {
+        await insertTransaction(user, account, {
+            category_id: transfer,
+            description: 'Transfer from Primary Checking',
+            transaction_date: dayOfMonth(month, 9),
+            amount: 20000,
+        });
+    }
 
-         $transfer = $user->categories()->where('name', 'Own account')->value('id');
-         $interest = $user->categories()->where('name', 'Other incoming payments')->value('id');
-
-         // Even monthly transfers, so the goal's progress chart draws a saving
-         // pace rather than the zigzag a handful of random amounts would.
-         foreach (range(11, 0) as $month) {
-             $account->transactions()->create([
-                 'user_id' => $user->id,
-                 'category_id' => $transfer,
-                 'description' => 'Transfer from Primary Checking',
-                 'transaction_date' => now()->subMonthsNoOverflow($month)->startOfMonth()->addDays(8),
-                 'amount' => 20000,
-                 'currency_code' => $user->currency_code ?? 'USD',
-             ]);
-         }
-
-         foreach ([9, 6, 3, 0] as $month) {
-             $account->transactions()->create([
-                 'user_id' => $user->id,
-                 'category_id' => $interest,
-                 'description' => 'Savings interest',
-                 'transaction_date' => now()->subMonthsNoOverflow($month)->startOfMonth()->addDays(2),
-                 'amount' => 1450,
-                 'currency_code' => $user->currency_code ?? 'USD',
-             ]);
-         }`,
-    ]);
+    for (const month of [9, 6, 3, 0]) {
+        await insertTransaction(user, account, {
+            category_id: interest,
+            description: 'Savings interest',
+            transaction_date: dayOfMonth(month, 3),
+            amount: 1450,
+        });
+    }
 }
 
 /** The goal the second video starts from, as the first video leaves it. */
-function seedGoal() {
-    artisan([
-        'tinker',
-        '--execute',
-        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         App\\Models\\SavingsGoal::query()->where('user_id', $user->id)->forceDelete();
-         $user->labels()->where('name', '${GOAL}')->forceDelete();
+async function seedGoal() {
+    await clearGoal();
 
-         $label = $user->labels()->create([
-             'name' => '${GOAL}',
-             'color' => App\\Enums\\LabelColor::Emerald->value,
-             'source' => App\\Enums\\LabelSource::SavingsGoal,
-         ]);
-         $user->savingsGoals()->create([
-             'label_id' => $label->id,
-             'name' => '${GOAL}',
-             'target_amount' => 1700000,
-             'initial_amount' => 1200000,
-             'target_date' => now()->addYear()->endOfMonth()->toDateString(),
-         ]);`,
-    ]);
+    await insertGoal(await docsUser(), 'emerald', {
+        name: GOAL,
+        target_amount: 1700000,
+        initial_amount: 1200000,
+        target_date: dayOfMonth(-12, 31),
+    });
 }
 
-/** Everything the second video needs gone, so it can be created on camera. */
-function resetRule() {
-    artisan([
-        'tinker',
-        '--execute',
-        `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-         $user->automationRules()->where('title', '${RULE}')->forceDelete();
-         $goal = App\\Models\\SavingsGoal::query()->where('user_id', $user->id)->firstOrFail();
-         App\\Models\\LabelTransaction::query()->where('label_id', $goal->label_id)->delete();`,
-    ]);
+/** No goal, and no rule that feeds it: what each video creates on camera. */
+async function clearGoal() {
+    const user = await docsUser();
+
+    await deleteGoals(user, GOAL);
+    await execute(
+        'DELETE FROM automation_rules WHERE user_id = ? AND title = ?',
+        user.id,
+        RULE,
+    );
 }
 
 /**
@@ -230,7 +224,9 @@ const park = (page) => page.mouse.move(120, 680, { steps: 12 });
  * that is playing, not in a still, so it goes before that frame is reached.
  */
 const hidePointer = (page) =>
-    page.evaluate(() => document.getElementById('docs-video-pointer')?.remove());
+    page.evaluate(() =>
+        document.getElementById('docs-video-pointer')?.remove(),
+    );
 
 async function openPlanning(page) {
     await page.goto(`${BASE_URL}/budgets`, { waitUntil: 'domcontentloaded' });
@@ -246,22 +242,45 @@ const VIDEOS = {
     'savings-goal-create': async (page) => {
         await openPlanning(page);
 
-        await click(page, page.getByRole('button', { name: /^Create/ }).first());
+        await click(
+            page,
+            page.getByRole('button', { name: /^Create/ }).first(),
+        );
         await pause(page, 700);
         await click(page, page.getByRole('menuitem', { name: 'Savings goal' }));
         await pause(page, 900);
 
         const dialog = page.getByRole('dialog');
-        await type(page, dialog.getByRole('textbox', { name: 'Goal name' }), GOAL);
-        await type(page, dialog.getByRole('textbox', { name: 'Target amount' }), '17000');
-        await type(page, dialog.getByRole('textbox', { name: 'Already saved (optional)' }), '12000');
+        await type(
+            page,
+            dialog.getByRole('textbox', { name: 'Goal name' }),
+            GOAL,
+        );
+        await type(
+            page,
+            dialog.getByRole('textbox', { name: 'Target amount' }),
+            '17000',
+        );
+        await type(
+            page,
+            dialog.getByRole('textbox', { name: 'Already saved (optional)' }),
+            '12000',
+        );
 
-        const date = dialog.getByRole('textbox', { name: 'Target date (optional)' });
+        const date = dialog.getByRole('textbox', {
+            name: 'Target date (optional)',
+        });
         await click(page, date, 200);
         await date.fill(targetDate());
         await pause(page, 1400);
 
-        await click(page, dialog.getByRole('button', { name: 'Create savings goal' }));
+        await click(
+            page,
+            dialog.getByRole('button', { name: 'Next', exact: true }),
+        );
+        // How to count towards it: left as proposed.
+        await pause(page, 1800);
+        await click(page, dialog.getByRole('button', { name: 'Create goal' }));
         await page.waitForURL('**/savings-goals/**');
         await page.waitForLoadState('networkidle');
         await park(page);
@@ -287,17 +306,27 @@ const VIDEOS = {
         const dialog = page.getByRole('dialog');
         await type(page, dialog.getByRole('textbox', { name: 'Title' }), RULE);
 
-        await click(page, dialog.getByRole('combobox').filter({ hasText: 'Description' }));
+        await click(
+            page,
+            dialog.getByRole('combobox').filter({ hasText: 'Description' }),
+        );
         await pause(page, 600);
         await click(page, page.getByRole('option', { name: 'Account Name' }));
         await pause(page, 700);
 
-        await click(page, dialog.getByRole('combobox').filter({ hasText: 'contains' }));
+        await click(
+            page,
+            dialog.getByRole('combobox').filter({ hasText: 'contains' }),
+        );
         await pause(page, 600);
         await click(page, page.getByRole('option', { name: 'equals' }));
         await pause(page, 700);
 
-        await type(page, dialog.getByRole('textbox', { name: 'Value' }), SAVINGS_ACCOUNT);
+        await type(
+            page,
+            dialog.getByRole('textbox', { name: 'Value' }),
+            SAVINGS_ACCOUNT,
+        );
         await pause(page, 900);
 
         await click(page, dialog.getByTestId('label-combobox-trigger'));
@@ -307,7 +336,10 @@ const VIDEOS = {
         await page.keyboard.press('Escape');
         await pause(page, 800);
 
-        await click(page, dialog.getByRole('button', { name: 'Create', exact: true }));
+        await click(
+            page,
+            dialog.getByRole('button', { name: 'Create', exact: true }),
+        );
 
         const review = page.getByRole('button', { name: 'Review matches' });
         await review.waitFor();
@@ -317,13 +349,18 @@ const VIDEOS = {
         await page.mouse.wheel(0, 320);
         await pause(page, 2000);
 
-        const apply = page.getByRole('button', { name: /^Apply to \d+ transaction/ });
+        const apply = page.getByRole('button', {
+            name: /^Apply to \d+ transaction/,
+        });
         await apply.waitFor();
         await click(page, apply);
         await pause(page, 3000);
 
         await openPlanning(page);
-        await click(page, page.getByRole('link', { name: new RegExp(GOAL) }).first());
+        await click(
+            page,
+            page.getByRole('link', { name: new RegExp(GOAL) }).first(),
+        );
         await page.waitForLoadState('networkidle');
         await park(page);
         await pause(page, 2800);
@@ -365,9 +402,10 @@ function toMp4(webm, destination) {
 }
 
 /**
- * The still the page shows before the video is played (see
- * DocumentationMarkdown::poster): the last frame, which is the result the
- * recording works towards rather than the empty screen it starts from.
+ * The still the page shows before the video is played (`poster()` in
+ * rust/src/services/documentation/markdown.rs): the last frame, which is the
+ * result the recording works towards rather than the empty screen it starts
+ * from.
  */
 function writePoster(mp4, destination) {
     execFileSync(
@@ -396,8 +434,8 @@ async function main() {
     }
 
     if (process.env.SKIP_SEED !== '1') {
-        seedAccount();
-        seedSavingsAccount();
+        await seedAccount();
+        await seedSavingsAccount();
     }
 
     mkdirSync(OUT_DIR, { recursive: true });
@@ -411,16 +449,9 @@ async function main() {
         // Each recording starts from the state the one before it ends in, so
         // that the two play as one story however they are run.
         if (name === 'savings-goal-create') {
-            artisan([
-                'tinker',
-                '--execute',
-                `$user = App\\Models\\User::where('email', '${EMAIL}')->firstOrFail();
-                 App\\Models\\SavingsGoal::query()->where('user_id', $user->id)->forceDelete();
-                 $user->labels()->where('name', '${GOAL}')->forceDelete();`,
-            ]);
+            await clearGoal();
         } else {
-            seedGoal();
-            resetRule();
+            await seedGoal();
         }
 
         const context = await browser.newContext({
@@ -464,4 +495,8 @@ async function main() {
     }
 }
 
-await main();
+try {
+    await main();
+} finally {
+    await stopDocsServer();
+}
