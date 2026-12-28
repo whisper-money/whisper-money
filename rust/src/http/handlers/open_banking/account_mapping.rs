@@ -75,15 +75,42 @@ enum Choice {
     Skip,
 }
 
-/// Applies the user's choices, activates the connection and syncs it.
+/// Applies the user's choices, activates the connection and syncs it. Only the first post of a
+/// mapping does: a second one lands in the same place, and one from a page left open while the
+/// connection broke is sent back to reconnect it.
 // @parity route:POST /open-banking/connections/{connection}/map-accounts
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let mut connection: BankingConnection = request.model("connection").await?;
     authorized_request(&user, &connection)?;
     let mappings = validated_mappings(&user, &trimmed_object(request.parse()?)).await?;
 
-    let bank = public_bank_with_logo(&connection).await?;
-    let pending = pending_by_uid(&connection);
+    let mapped = connection
+        .map_once(async |connection| {
+            apply(mappings, &user, connection).await?;
+            update!(connection {
+                status: BankingConnectionStatus::Active,
+                pending_accounts_data: None::<Value>,
+                error_message: None::<String>,
+                consecutive_sync_failures: 0,
+            })
+            .await?;
+
+            Ok(())
+        })
+        .await?;
+    if mapped {
+        SyncBankingConnectionJob::queue_for(&connection, BankingSyncTrigger::AccountMapping).await?;
+    } else if !connection.is_active() {
+        return Ok(back_to_accounts(&user).with("error", translate("Reconnect this bank to load its accounts again.")));
+    }
+
+    Ok(back_to_accounts(&user).with("success", "Bank account connected successfully."))
+}
+
+/// Creates or links an account for each of the connection's pending ones, as the user chose.
+async fn apply(mappings: Vec<Mapping>, user: &User, connection: &BankingConnection) -> laravel::Result<()> {
+    let bank = public_bank_with_logo(connection).await?;
+    let pending = pending_by_uid(connection);
     let fallback_name = format!("{} Account", connection.aspsp_name);
 
     for mapping in mappings {
@@ -105,37 +132,21 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
                     currency: data["currency"].as_str(),
                     iban: data["account_id"]["iban"].as_str().map(ToOwned::to_owned),
                 };
-                create_synced_account(&user, &connection, &bank, synced).await?;
+                create_synced_account(user, connection, &bank, synced).await?;
             }
             // An account that isn't theirs, or is gone, is left alone: the request can't rule it
             // out and nothing needs it.
             Choice::Link(account_id) => {
-                if let Some(mut account) = users_account(&user, account_id).await? {
+                if let Some(mut account) = users_account(user, account_id).await? {
                     let iban = data["account_id"]["iban"].as_str().map(ToOwned::to_owned);
-                    link_account(
-                        &user,
-                        &mut account,
-                        (&connection, &bank),
-                        &mapping.bank_account_uid,
-                        iban,
-                    )
-                    .await?;
+                    link_account(user, &mut account, (connection, &bank), &mapping.bank_account_uid, iban).await?;
                 }
             }
             Choice::Skip => {}
         }
     }
 
-    update!(connection {
-        status: BankingConnectionStatus::Active,
-        pending_accounts_data: None::<Value>,
-        error_message: None::<String>,
-        consecutive_sync_failures: 0,
-    })
-    .await?;
-    SyncBankingConnectionJob::queue_for(&connection, BankingSyncTrigger::AccountMapping).await?;
-
-    Ok(back_to_accounts(&user).with("success", "Bank account connected successfully."))
+    Ok(())
 }
 
 /// The pending accounts by their `uid` as PHP's `keyBy('uid')` reads it, a later one winning.

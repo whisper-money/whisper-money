@@ -222,8 +222,9 @@ async fn complete_first_connection(
             return Ok(Finish::to("/onboarding?step=create-account", None, connection));
         }
 
-        create_accounts_from_pending(user, connection).await?;
-        SyncBankingConnectionJob::queue_for(connection, BankingSyncTrigger::Connect).await?;
+        if create_accounts_from_pending(user, connection).await? {
+            SyncBankingConnectionJob::queue_for(connection, BankingSyncTrigger::Connect).await?;
+        }
 
         return Ok(Finish::to(
             "/onboarding?step=create-account",
@@ -240,11 +241,7 @@ async fn complete_first_connection(
 }
 
 /// Cleans up after an authorization the bank didn't complete. Only the connection the state token
-/// names is touched, and the token survives, so the winner of the race can still claim it.
-///
-/// An Active connection is here only because the user backed out of an early renewal: its consent
-/// is untouched, so it keeps syncing. A failed reconnect is kept as Error; a brand new connection
-/// has nothing worth keeping.
+/// names is touched ([`BankingConnection::abandon_authorization`]).
 async fn authorization_error(
     query: &Map<String, Value>,
     user: &User,
@@ -264,20 +261,7 @@ async fn authorization_error(
     );
 
     if let Some(connection) = connection {
-        if !connection.is_active() {
-            if connection.accounts().exists().await? {
-                update!(connection {
-                    status: BankingConnectionStatus::Error,
-                    error_message: Some(message.clone()),
-                })
-                .await?;
-            } else {
-                update!(connection {
-                    deleted_at: Some(laravel::now().timestamp())
-                })
-                .await?;
-            }
-        }
+        connection.abandon_authorization(message.clone()).await?;
 
         return Ok(finish_with_error(user, message, Some(connection)));
     }

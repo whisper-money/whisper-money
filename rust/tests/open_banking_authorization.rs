@@ -6,14 +6,16 @@ use crate::support;
 use crate::support::logs::Logs;
 use app::enums::{BankingConnectionActionReason, BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use app::jobs::banking::SyncBankingConnectionJob;
+use app::mail::banking::BankingConnectionActionRequiredEmail;
 use app::models::{Account, BankingConnection, User};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use laravel::http::client as http;
+use laravel::mail;
 use laravel::model::{create, update};
 use laravel::queue;
 use laravel::testing::prelude::*;
-use laravel::time::Timestamp;
+use laravel::time::{Timestamp, ToSpan};
 use serde_json::{Value, json};
 use tracing::Level;
 
@@ -381,6 +383,144 @@ async fn callback_errors_drop_a_new_connection_and_keep_a_reconnect(app: Applica
     assert!(reconnect.deleted_at.is_none());
     // The state token survives, so the winner of the PWA race can still claim the attempt.
     assert_eq!(reconnect.state_token.as_deref(), Some("old"));
+
+    Ok(())
+}
+
+/// A reconnect of a connection that `reason` broke two days ago, left at the bank: `state-1`.
+async fn reconnecting(user: &User, reason: BankingConnectionActionReason) -> laravel::Result<BankingConnection> {
+    let mut connection = create!(BankingConnection::factory().requiring_user_action(reason) {
+        user_id: user.id,
+        aspsp_name: "Test Bank",
+        aspsp_country: "ES",
+        state_token: Some("state-1".to_owned()),
+    })
+    .await?;
+    // The hooks stamp it on the way in: the bank ended the consent before its `valid_until`.
+    update!(connection {
+        broken_at: Some(laravel::now().timestamp() - 48.hours()),
+        consecutive_sync_failures: if reason == BankingConnectionActionReason::ConsentExpired {
+            0
+        } else {
+            connection.consecutive_sync_failures
+        },
+    })
+    .await?;
+    update!(connection {
+        status: BankingConnectionStatus::Pending
+    })
+    .await?;
+    linked_account(user, &connection, "uid-1", None).await?;
+
+    fresh(&connection).await
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn cancelling_a_reconnect_keeps_why_the_connection_needs_its_owner(app: Application) -> laravel::Result<()> {
+    let mails = mail::fake();
+
+    for reason in [
+        BankingConnectionActionReason::ConsentExpired,
+        BankingConnectionActionReason::SyncKeepsFailing,
+        BankingConnectionActionReason::BankKeepsRejecting,
+    ] {
+        BankingConnection::query().update().state_token(None::<String>).await?;
+        let user = User::factory().onboarded().create().await?;
+        let before = reconnecting(&user, reason).await?;
+
+        app.get("/open-banking/callback?error=access_denied&error_description=Cancelled%20by%20user&state=state-1")
+            .acting_as(&user)
+            .await
+            .assert_redirect_to("http://localhost/settings/connections")
+            .assert_session_has("error", "Cancelled by user");
+
+        let after = fresh(&before).await?;
+        assert_eq!(after.status, reason.status(), "{reason:?}");
+        assert_eq!(after.required_action_reason(), Some(reason), "{reason:?}");
+        assert_eq!(after.consecutive_sync_failures, before.consecutive_sync_failures);
+        assert_eq!(after.broken_at, before.broken_at, "{reason:?}");
+        assert_eq!(after.error_message.as_deref(), Some("Cancelled by user"));
+        assert!(
+            BankingConnection::query()
+                .filter(BankingConnection::id.eq(after.id) & BankingConnection::requiring_user_action())
+                .exists()
+                .await?,
+            "{reason:?}"
+        );
+        let page = app.get("/settings/connections").acting_as(&user).await.assert_inertia();
+        assert_eq!(
+            page.prop("connections")
+                .map(|connections| &connections[0]["requires_action"]),
+            Some(&json!(true)),
+            "{reason:?}"
+        );
+    }
+    assert!(mails.queued::<BankingConnectionActionRequiredEmail>().is_empty());
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn a_late_cancellation_leaves_a_reconnect_that_went_through(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let _http = http::fake().with("api.enablebanking.com/sessions", session(json!([{ "uid": "uid-2" }])));
+    let user = User::factory().onboarded().create().await?;
+    let mut loaded_by_the_cancellation = reconnecting(&user, BankingConnectionActionReason::ConsentExpired).await?;
+    app.get("/open-banking/callback?code=c&state=state-1")
+        .acting_as(&user)
+        .await
+        .assert_session_has("success", "Bank account reconnected successfully.");
+
+    loaded_by_the_cancellation
+        .abandon_authorization("Cancelled by user".to_owned())
+        .await?;
+
+    let connection = fresh(&loaded_by_the_cancellation).await?;
+    assert_eq!(connection.status, BankingConnectionStatus::Active);
+    assert_eq!(connection.error_message, None);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn a_late_cancellation_leaves_the_accounts_of_a_new_connection_waiting(app: Application) -> laravel::Result<()> {
+    let _http = http::fake().with("api.enablebanking.com/sessions", session(json!([{ "uid": "a" }])));
+    let user = User::factory().onboarded().create().await?;
+    let mut loaded_by_the_cancellation = pending_with_state(&user, "state-1").await?;
+    app.get("/open-banking/callback?code=c&state=state-1")
+        .acting_as(&user)
+        .await
+        .assert_redirect();
+
+    loaded_by_the_cancellation
+        .abandon_authorization("Cancelled by user".to_owned())
+        .await?;
+
+    let connection = fresh(&loaded_by_the_cancellation).await?;
+    assert_eq!(connection.status, BankingConnectionStatus::AwaitingMapping);
+    assert!(connection.deleted_at.is_none());
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn cancelling_an_early_renewal_leaves_the_connection_syncing(app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().create().await?;
+    let mut connection = pending_with_state(&user, "state-1").await?;
+    update!(connection {
+        status: BankingConnectionStatus::Active
+    })
+    .await?;
+    linked_account(&user, &connection, "uid-1", None).await?;
+
+    app.get("/open-banking/callback?error=access_denied&state=state-1")
+        .acting_as(&user)
+        .await
+        .assert_session_has("error", "Authorization was denied or cancelled.");
+
+    let connection = fresh(&connection).await?;
+    assert_eq!(connection.status, BankingConnectionStatus::Active);
+    assert_eq!(connection.error_message, None);
 
     Ok(())
 }
