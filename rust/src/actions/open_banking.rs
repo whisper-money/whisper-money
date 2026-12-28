@@ -207,33 +207,37 @@ fn filled_text(value: &Value) -> Option<String> {
 }
 
 /// Creates every mappable pending account of the connection without asking, and activates it:
-/// the type follows the provider, the bank is the public one of that name.
+/// the type follows the provider, the bank is the public one of that name. Returns whether it did:
+/// not when the connection isn't awaiting its mapping any more ([`BankingConnection::map_once`]).
 ///
 /// # Errors
 ///
 /// Fails when the database can't be written.
-pub async fn create_accounts_from_pending(user: &User, connection: &mut BankingConnection) -> laravel::Result<()> {
-    let bank = public_bank_with_logo(connection).await?;
-    let fallback = format!("{} Account", connection.aspsp_name);
+pub async fn create_accounts_from_pending(user: &User, connection: &mut BankingConnection) -> laravel::Result<bool> {
+    connection
+        .map_once(async |connection| {
+            let bank = public_bank_with_logo(connection).await?;
+            let fallback = format!("{} Account", connection.aspsp_name);
 
-    let pending: Vec<Value> = connection.mappable_pending_accounts().into_iter().cloned().collect();
-    for data in &pending {
-        let synced = SyncedAccount {
-            uid: loose_casts::string(&data["uid"]),
-            name: account_name::format(data, &fallback),
-            currency: data["currency"].as_str(),
-            iban: data["account_id"]["iban"].as_str().map(ToOwned::to_owned),
-        };
-        create_synced_account(user, connection, &bank, synced).await?;
-    }
+            for data in connection.mappable_pending_accounts() {
+                let synced = SyncedAccount {
+                    uid: loose_casts::string(&data["uid"]),
+                    name: account_name::format(data, &fallback),
+                    currency: data["currency"].as_str(),
+                    iban: data["account_id"]["iban"].as_str().map(ToOwned::to_owned),
+                };
+                create_synced_account(user, connection, &bank, synced).await?;
+            }
 
-    update!(connection {
-        status: BankingConnectionStatus::Active,
-        pending_accounts_data: None::<Value>,
-    })
-    .await?;
+            update!(connection {
+                status: BankingConnectionStatus::Active,
+                pending_accounts_data: None::<Value>,
+            })
+            .await?;
 
-    Ok(())
+            Ok(())
+        })
+        .await
 }
 
 /// A bank account a connection starts syncing into a new account.

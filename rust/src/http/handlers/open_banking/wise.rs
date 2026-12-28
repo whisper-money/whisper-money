@@ -86,8 +86,9 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
     .await?;
 
     if !user.is_onboarded() {
-        create_accounts_from_pending(&user, &mut connection).await?;
-        SyncBankingConnectionJob::queue_for(&connection, BankingSyncTrigger::Connect).await?;
+        if create_accounts_from_pending(&user, &mut connection).await? {
+            SyncBankingConnectionJob::queue_for(&connection, BankingSyncTrigger::Connect).await?;
+        }
 
         return Ok(Json(json!({
             "redirect_url": crate::http::app_url("/onboarding?step=create-account").await?,

@@ -458,6 +458,65 @@ impl BankingConnection {
         .await
     }
 
+    /// Runs `map` on the row as it is now, locked, if it still awaits its mapping, and returns
+    /// whether it did. A connection is mapped once: `map` must leave it in another status. Whatever it
+    /// writes is undone if it fails. This copy becomes the row either way.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the row can't be read, or as `map` does.
+    pub async fn map_once(&mut self, map: impl AsyncFnOnce(&mut Self) -> laravel::Result<()>) -> laravel::Result<bool> {
+        db::transaction(async |_| {
+            self.refresh_locked().await?;
+            if self.status != BankingConnectionStatus::AwaitingMapping {
+                return Ok(false);
+            }
+            map(self).await?;
+
+            Ok(true)
+        })
+        .await
+    }
+
+    /// Cleans up after an authorization the bank didn't complete, unless its state token was used up or
+    /// replaced since this copy was loaded: another callback answered it, or the user started again.
+    /// The token survives here, so a callback that completes it can still come.
+    ///
+    /// An Active connection is here only because the user backed out of an early renewal: its consent
+    /// is untouched, so it keeps syncing. A failed reconnect fixed nothing: the connection goes back to
+    /// needing its owner for the reason it did, or to Error when it had none. A brand new connection
+    /// has nothing worth keeping.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the connection can't be read or written.
+    pub async fn abandon_authorization(&mut self, message: String) -> laravel::Result<()> {
+        let state_token = self.state_token.clone();
+        db::transaction(async |_| {
+            self.refresh_locked().await?;
+            if self.is_active() || self.state_token != state_token {
+                return Ok(());
+            }
+            if self.accounts().exists().await? {
+                update!(self {
+                    status: self
+                        .action_required_reason
+                        .map_or(BankingConnectionStatus::Error, BankingConnectionActionReason::status),
+                    error_message: Some(message),
+                })
+                .await?;
+            } else {
+                update!(self {
+                    deleted_at: Some(laravel::now().timestamp())
+                })
+                .await?;
+            }
+
+            Ok(())
+        })
+        .await
+    }
+
     /// Runs `write` on the row as it is now, locked, and returns what it did. Writes nothing and
     /// returns `None` when the connection was deleted, or given another session or other credentials,
     /// since this copy was loaded: what a sync found out through the old ones no longer applies.

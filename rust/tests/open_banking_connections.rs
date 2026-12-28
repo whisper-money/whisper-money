@@ -3,6 +3,7 @@
 //! reaches Enable Banking.
 
 use crate::support;
+use app::actions::open_banking::create_accounts_from_pending;
 use app::enums::{AccountType, BankingConnectionStatus, BankingProvider, BankingSyncTrigger};
 use app::http::handlers::open_banking::connections::next_scheduled_sync_at;
 use app::jobs::banking::SyncBankingConnectionJob;
@@ -525,6 +526,111 @@ async fn mapping_creates_links_and_skips_as_the_user_chose(app: Application) -> 
         refused.json()["errors"]["mappings.0.existing_account_id"][0],
         "Choose the account you want to link to."
     );
+
+    Ok(())
+}
+
+/// Posts the mapping, creating an account for everything the factory's bank offered.
+async fn map(app: &Application, user: &User, connection: &BankingConnection) -> laravel::testing::TestResponse {
+    let mappings: Vec<Value> = connection
+        .mappable_pending_accounts()
+        .iter()
+        .map(|account| json!({ "bank_account_uid": account["uid"], "action": "create" }))
+        .collect();
+
+    app.post(format!("/open-banking/connections/{}/map-accounts", connection.id))
+        .acting_as(user)
+        .json(json!({ "mappings": mappings }))
+        .await
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn a_second_post_of_the_mapping_lands_with_the_first_and_does_nothing(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let user = User::factory().onboarded().create().await?;
+    let connection = connection_of(&user, BankingConnection::factory().awaiting_mapping()).await?;
+
+    for _ in 0..2 {
+        map(&app, &user, &connection)
+            .await
+            .assert_redirect_to("http://localhost/settings/connections")
+            .assert_session_has("success", "Bank account connected successfully.");
+    }
+
+    assert_eq!(connection.accounts().count().await?, 1);
+    queue.assert_pushed_times::<SyncBankingConnectionJob>(1);
+
+    Ok(())
+}
+
+/// Requests that overlap have each loaded the connection before either maps it.
+#[laravel::test(app = app_with_enable_banking)]
+async fn copies_loaded_before_the_mapping_do_not_map_again(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().not_onboarded().create().await?;
+    let mut first = connection_of(&user, BankingConnection::factory().awaiting_mapping()).await?;
+    let mut second = fresh(&first).await?;
+
+    create_accounts_from_pending(&user, &mut first).await?;
+    create_accounts_from_pending(&user, &mut second).await?;
+
+    assert_eq!(first.accounts().count().await?, 1);
+    assert_eq!(second.status, BankingConnectionStatus::Active);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn a_stale_mapping_changes_nothing_on_a_connection_that_awaits_none(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let user = User::factory().onboarded().create().await?;
+
+    for status in [
+        BankingConnectionStatus::Pending,
+        BankingConnectionStatus::Expired,
+        BankingConnectionStatus::Error,
+        BankingConnectionStatus::Revoked,
+    ] {
+        let mut connection = connection_of(&user, BankingConnection::factory().awaiting_mapping()).await?;
+        update!(connection {
+            status: status,
+            error_message: Some("broken".to_owned()),
+            consecutive_sync_failures: 2,
+        })
+        .await?;
+        let before = fresh(&connection).await?;
+
+        map(&app, &user, &connection)
+            .await
+            .assert_redirect_to("http://localhost/settings/connections")
+            .assert_session_has("error", "Reconnect this bank to load its accounts again.");
+
+        let after = fresh(&connection).await?;
+        assert_eq!(after.status, status);
+        assert_eq!(after.error_message, before.error_message, "{status:?}");
+        assert_eq!(after.consecutive_sync_failures, 2, "{status:?}");
+        assert_eq!(after.pending_accounts_data, before.pending_accounts_data, "{status:?}");
+        assert_eq!(connection.accounts().count().await?, 0, "{status:?}");
+    }
+    queue.assert_nothing_pushed();
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_enable_banking)]
+async fn a_mapping_that_fails_halfway_leaves_no_accounts(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let user = User::factory().onboarded().create().await?;
+    let connection = connection_of(&user, BankingConnection::factory().awaiting_mapping()).await?;
+    support::fail_queries(|sql| sql.starts_with("update `banking_connections`"));
+
+    map(&app, &user, &connection).await.assert_status(500);
+
+    assert_eq!(connection.accounts().count().await?, 0);
+    assert_eq!(
+        fresh(&connection).await?.status,
+        BankingConnectionStatus::AwaitingMapping
+    );
+    queue.assert_nothing_pushed();
 
     Ok(())
 }

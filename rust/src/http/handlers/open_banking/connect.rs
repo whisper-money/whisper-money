@@ -240,8 +240,9 @@ pub async fn connect<T>(
 /// Where the user goes next: the onboarding, with the accounts created and syncing, or the mapping.
 async fn response(user: &User, connection: &mut BankingConnection) -> laravel::Result<Response> {
     if !user.is_onboarded() {
-        create_accounts_from_pending(user, connection).await?;
-        SyncBankingConnectionJob::queue_for(connection, BankingSyncTrigger::Connect).await?;
+        if create_accounts_from_pending(user, connection).await? {
+            SyncBankingConnectionJob::queue_for(connection, BankingSyncTrigger::Connect).await?;
+        }
 
         return Ok(Json(json!({
             "redirect_url": crate::http::app_url("/onboarding?step=create-account").await?,
