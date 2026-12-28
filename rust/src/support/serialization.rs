@@ -1,5 +1,6 @@
-//! PHP's `serialize()` and `unserialize()` of the shapes both backends write where the other reads: a
-//! string, `s:<length in bytes>:"<value>";`, an array of strings by string key,
+//! PHP's `serialize()` format, which some cache rows ([`super::cache_store`]) and the encrypted
+//! two-factor columns of `users` ([`super::crypt`]) are stored in: a string,
+//! `s:<length in bytes>:"<value>";`, an array of strings by string key,
 //! `a:<count>:{<key><value>…}`, and lists and arrays by string key of those, integers, booleans and `null`.
 
 use serde_json::{Map, Value};

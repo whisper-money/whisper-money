@@ -1,15 +1,12 @@
-//! The `database` queue connection over the PHP app's `jobs` and `failed_jobs` tables.
+//! The `database` queue connection over the `jobs` and `failed_jobs` tables.
 //!
-//! The framework's own `database` driver expects its own tables (timestamps where PHP keeps Unix
-//! seconds, `job_id` and `error` where PHP has `uuid` and `exception`), and the schema stays PHP's
-//! until the cutover. This driver keeps PHP's shape: `available_at`, `reserved_at` and `created_at`
-//! in Unix seconds, a reservation that lapses after `retry_after` (PHP's `DB_QUEUE_RETRY_AFTER`), and
-//! a failed job recorded as PHP's `database-uuids` provider records it, so `failed_jobs` reads the
-//! same whichever backend wrote the row.
+//! The framework's own `database` driver expects other tables (timestamps where these keep Unix
+//! seconds, `job_id` and `error` where these have `uuid` and `exception`). This driver keeps
+//! `available_at`, `reserved_at` and `created_at` in Unix seconds, a reservation that lapses after
+//! `retry_after` (`DB_QUEUE_RETRY_AFTER`), and a failed job in the columns `failed_jobs` has.
 //!
-//! A row PHP queued holds a PHP-serialized job the Rust worker can't run. The worker fails it with
-//! [`LEGACY_JOB_FAILURE`] in `failed_jobs.exception`, rather than dropping it: drain PHP's queue before the
-//! cutover ("Queue cutover" in `rust/README.md`).
+//! A row queued before the move to Rust holds a PHP-serialized job the worker can't run. The worker
+//! fails it with [`LEGACY_JOB_FAILURE`] in `failed_jobs.exception`, rather than dropping it.
 
 use std::time::Duration;
 

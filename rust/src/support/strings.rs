@@ -1,4 +1,5 @@
-//! PHP's and Laravel's string helpers whose output Rust must match character for character.
+//! String helpers whose output must match PHP's and Laravel's character for character: stored rows,
+//! slugs and fixtures were written with it.
 
 use std::cmp::Ordering;
 use std::sync::LazyLock;

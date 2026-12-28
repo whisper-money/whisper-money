@@ -278,7 +278,7 @@ The queue and the cache run on the PHP app's tables, so production can switch fr
 the other without a migration:
 
 - **The `database` queue connection** (`src/queue/database_queue.rs`) keeps jobs in `jobs` as
-  `DatabaseQueue` does (`available_at`, `reserved_at`, `created_at` in Unix seconds, `attempts`), reads
+  PHP's `DatabaseQueue` does (`available_at`, `reserved_at`, `created_at` in Unix seconds, `attempts`), reads
   `DB_QUEUE_CONNECTION`, `DB_QUEUE_TABLE`, `DB_QUEUE` and `DB_QUEUE_RETRY_AFTER` (900 seconds), and
   Rust's own `DB_QUEUE_PREFIX` ([Running a part of it](../docker/rust/README.md#running-a-part-of-it)), and
   records a job that failed for good in `failed_jobs` with PHP's columns: the payload's id as `uuid`,

@@ -1,13 +1,10 @@
-//! The `database` session driver over the PHP app's `sessions` table.
+//! The `database` session driver over the `sessions` table.
 //!
-//! The framework's own `database` driver writes `last_activity` as a timestamp, where PHP's
-//! `DatabaseSessionHandler` keeps Unix seconds in an `int` column. This store keeps PHP's shape, so
-//! both backends share the table without a migration, and either's cleanup deletes what expired in
-//! both.
+//! The framework's own `database` driver writes `last_activity` as a timestamp, where the table
+//! keeps Unix seconds in an `int` column.
 //!
-//! Only the rows are shared, never a session: PHP `serialize()`s it, Rust keeps JSON, and their
-//! cookies have different names (`rust/README.md`, "Signing in"). The payload says which rows are
-//! Rust's, so one of PHP's is never read, nor written over, as a session of this app.
+//! The payload is JSON after a prefix that says the row is this app's: one without it, left by the
+//! PHP app, is never read, nor written over, as a session.
 
 use std::time::Duration;
 

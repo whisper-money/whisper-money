@@ -1,8 +1,9 @@
-//! PHP's date strings: what `date_parse`, `strtotime` and `new DateTime()` read in a string
-//! (timelib, ported in [`scanner`]), and the layers the app reads dates through on top of it:
-//! `Carbon::parse`, Eloquent's date casts and Laravel's `date` and date comparison rules.
+//! Reads the dates people and banks write: relative (`next monday`), partial or with a zone.
 //!
-//! The default timezone is UTC, as `config/app.php` sets it, and "now" is the app's clock.
+//! It accepts and rejects what PHP's `strtotime` and `date_parse` do (timelib, ported in
+//! [`scanner`]), so a date a form or an import took before still reads as the same day. On top are
+//! the layers the app reads dates through: `Carbon::parse`, Eloquent's date casts and Laravel's
+//! `date` and date comparison rules. The default timezone is UTC, and "now" is the app's clock.
 
 mod scanner;
 mod zones;

@@ -1,13 +1,12 @@
-//! The environment as the PHP app's `env()` reads it, for the config sections that mirror
-//! `config/*.php`: production runs Rust with PHP's environment file, so every setting must come
-//! out as PHP makes it. [`apply`] lists the sections read this way; the mail transport reads it in
-//! its own section (`config::mail`).
+//! The environment as the config sections read it. [`apply`] lists the sections read this way; the
+//! mail transport reads it in its own section (`config::mail`).
 //!
 //! The framework's `Env` reads a blank variable, `null` and `empty` as unset, so the default
-//! applies, and parses `on`/`off`/`yes`/`no` as booleans. PHP's `env()` returns `''` for a blank
+//! applies, and parses `on`/`off`/`yes`/`no` as booleans. [`EnvValues`] gives `''` for a blank
 //! variable, maps only `true`, `false`, `empty` and `null` (with or without parentheses, in any
-//! case), and leaves everything else a string, which each config file then casts its own way.
-//! [`EnvValues`] returns PHP's value, and [`Value`] has PHP's casts.
+//! case), and leaves everything else a string, which each section then casts its own way with
+//! [`Value`]. Both follow PHP's `env()` and casts: the environment files of existing installs were
+//! written for them, and a setting must keep its meaning.
 
 use std::collections::HashMap;
 use std::path::Path;

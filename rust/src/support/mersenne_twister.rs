@@ -1,8 +1,7 @@
-//! PHP's global Mersenne Twister, behind `mt_srand()`, `mt_rand()`, `rand()` and `array_rand()`.
+//! The random generator the demo accounts draw every amount, date and label from. Tests seed it.
 //!
-//! The seeded accounts draw every amount, date and label from it. Ported draw for draw, so a reset
-//! seeded the same way writes the same rows as PHP's: that is what the cross-check against PHP
-//! replays.
+//! It is PHP's Mersenne Twister (`mt_srand()`, `mt_rand()`, `rand()`, `array_rand()`) draw for draw:
+//! the fixtures hold the rows a seed gives, so another generator or order of draws changes them.
 
 /// PHP's global generator as a service. Unseeded, as in production, a command draws from fresh
 /// randomness, as PHP's first `rand()` does; a test swaps in [`RandomSource::seeded`] to draw what PHP

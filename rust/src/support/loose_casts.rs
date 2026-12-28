@@ -1,5 +1,6 @@
-//! PHP's casts of a decoded JSON value (`(int)`, `(float)`, `(bool)`, `(string)`, `is_numeric()`),
-//! for answers a model writes loosely: a confidence as a string, an index as a float.
+//! Casts of a decoded JSON value to an integer, float, boolean or string, for loosely typed input: a
+//! model's answer, a bank's payload, a form field. They give what PHP's `(int)`, `(float)`, `(bool)`,
+//! `(string)` and `is_numeric()` give, so the same input is still stored as the same value.
 
 use serde_json::Value;
 

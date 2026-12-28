@@ -1,5 +1,7 @@
-//! How PHP reads URLs: `parse_url()`, down to what it lets through, as which host a URI names
-//! decides where an OAuth code is sent; and the `filter_var()` check built on it.
+//! Splits a URL into its parts, and checks one is valid.
+//!
+//! It reads URLs as PHP's `parse_url()` and `filter_var()` do, down to what they let through: which
+//! host a URI names decides where an OAuth code is sent.
 
 use std::net::Ipv6Addr;
 

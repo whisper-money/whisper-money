@@ -1,7 +1,6 @@
-//! Output written the way a PHP command writes it: Laravel's `info`, `warn` and `error` go to
-//! stdout in their styles, and `table` draws Symfony's default ASCII table. The framework's own
-//! methods write messages to stderr and draw a Unicode table, so a command whose output scripts or
-//! operators read byte for byte writes through these instead.
+//! Output for the commands whose text scripts or operators read byte for byte: `info`, `warn` and
+//! `error` go to stdout in their styles, and `table` draws an ASCII table. The framework's own
+//! methods write messages to stderr and draw a Unicode table.
 
 use laravel::console::{Console, escape_markup};
 
