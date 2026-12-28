@@ -44,7 +44,7 @@ const settled: Input = {
     state: reviewable(),
     summary: null,
     busy: false,
-    timedOut: false,
+    gaveUp: null,
     needsPlan: false,
     asksToPayOnlyWithData: false,
 };
@@ -72,7 +72,8 @@ const cases: [string, Partial<Input>, AiSuggestionsPhase['kind']][] = [
         'not_enough',
     ],
     ['no consent', { state: reviewable({ consented: false }) }, 'consent'],
-    ['a timeout', { timedOut: true }, 'failed'],
+    ['a timeout', { gaveUp: 'timeout' }, 'failed'],
+    ['a request that failed', { gaveUp: 'request_failed' }, 'failed'],
     ['a failed run', { state: reviewable({ run: run('failed') }) }, 'failed'],
     [
         'no suggestions',
@@ -92,7 +93,7 @@ const cases: [string, Partial<Input>, AiSuggestionsPhase['kind']][] = [
             summary,
             state: null,
             busy: true,
-            timedOut: true,
+            gaveUp: 'timeout',
             needsPlan: true,
         },
         'applied',
@@ -119,20 +120,20 @@ const cases: [string, Partial<Input>, AiSuggestionsPhase['kind']][] = [
     ],
     [
         'a timeout, over a run that still says processing',
-        { state: reviewable({ run: run('processing') }), timedOut: true },
+        { state: reviewable({ run: run('processing') }), gaveUp: 'timeout' },
         'failed',
     ],
     [
         'a timeout, over a request on its way',
-        { busy: true, timedOut: true },
+        { busy: true, gaveUp: 'timeout' },
         'failed',
     ],
     [
         'a timeout before anything loaded',
-        { state: null, timedOut: true },
+        { state: null, gaveUp: 'timeout' },
         'blank',
     ],
-    ['no plan, over a timeout', { needsPlan: true, timedOut: true }, 'gate'],
+    ['no plan, over a timeout', { needsPlan: true, gaveUp: 'timeout' }, 'gate'],
     [
         'no plan, over too few movements and no consent',
         {
@@ -175,7 +176,7 @@ const cases: [string, Partial<Input>, AiSuggestionsPhase['kind']][] = [
     ],
     [
         'too few movements, over a timeout',
-        { state: reviewable({ eligible: false }), timedOut: true },
+        { state: reviewable({ eligible: false }), gaveUp: 'timeout' },
         'not_enough',
     ],
     [
@@ -185,8 +186,40 @@ const cases: [string, Partial<Input>, AiSuggestionsPhase['kind']][] = [
     ],
     [
         'no consent, over a timeout',
-        { state: reviewable({ consented: false }), timedOut: true },
+        { state: reviewable({ consented: false }), gaveUp: 'timeout' },
         'consent',
+    ],
+    [
+        'a failed request, over a run that still says processing',
+        {
+            state: reviewable({ run: run('processing') }),
+            gaveUp: 'request_failed',
+        },
+        'failed',
+    ],
+    [
+        'a failed request, over having no run',
+        {
+            state: reviewable({ run: null, suggestions: [] }),
+            gaveUp: 'request_failed',
+        },
+        'failed',
+    ],
+    [
+        'a failed request, over a consent the state has not caught up with',
+        {
+            state: reviewable({ consented: false }),
+            gaveUp: 'request_failed',
+        },
+        'failed',
+    ],
+    [
+        'too few movements, over a failed request',
+        {
+            state: reviewable({ eligible: false }),
+            gaveUp: 'request_failed',
+        },
+        'not_enough',
     ],
     [
         'a failed run, over having no suggestions',
@@ -197,7 +230,7 @@ const cases: [string, Partial<Input>, AiSuggestionsPhase['kind']][] = [
         'a timeout, over an empty run',
         {
             state: reviewable({ run: run('empty'), suggestions: [] }),
-            timedOut: true,
+            gaveUp: 'timeout',
         },
         'failed',
     ],
@@ -224,12 +257,15 @@ describe('aiSuggestionsPhase', () => {
         const state = reviewable({ run: run('failed') });
 
         expect(
-            aiSuggestionsPhase({ ...settled, state, timedOut: true }),
+            aiSuggestionsPhase({ ...settled, state, gaveUp: 'timeout' }),
         ).toEqual({ kind: 'failed', state, timedOut: true });
         expect(aiSuggestionsPhase({ ...settled, state })).toEqual({
             kind: 'failed',
             state,
             timedOut: false,
         });
+        expect(
+            aiSuggestionsPhase({ ...settled, state, gaveUp: 'request_failed' }),
+        ).toEqual({ kind: 'failed', state, timedOut: false });
     });
 });

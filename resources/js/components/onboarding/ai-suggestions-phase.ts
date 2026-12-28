@@ -29,6 +29,9 @@ export interface AcceptSummary {
     transactions_categorized: number;
 }
 
+/** Why the client stopped waiting: the run took too long, or asking for it failed. */
+export type GaveUp = 'timeout' | 'request_failed';
+
 interface PhaseInput {
     /** What the server last said, or null until the first answer. */
     state: SuggestionState | null;
@@ -36,8 +39,8 @@ interface PhaseInput {
     summary: AcceptSummary | null;
     /** A consent or a generate request is on its way. */
     busy: boolean;
-    /** The client gave up waiting for the run. */
-    timedOut: boolean;
+    /** Null while the latest attempt still stands. */
+    gaveUp: GaveUp | null;
     needsPlan: boolean;
     asksToPayOnlyWithData: boolean;
 }
@@ -65,7 +68,7 @@ export function aiSuggestionsPhase({
     state,
     summary,
     busy,
-    timedOut,
+    gaveUp,
     needsPlan,
     asksToPayOnlyWithData,
 }: PhaseInput): AiSuggestionsPhase {
@@ -73,11 +76,11 @@ export function aiSuggestionsPhase({
         return { kind: 'applied', summary };
     }
 
-    if (!timedOut && (!state || busy || isRunning(state))) {
+    if (!gaveUp && (!state || busy || isRunning(state))) {
         return { kind: 'generating', state };
     }
 
-    // Unreachable in practice: timedOut only flips after state has loaded.
+    // Unreachable in practice: the client only gives up after state has loaded.
     if (!state) {
         return { kind: 'blank' };
     }
@@ -99,12 +102,14 @@ export function aiSuggestionsPhase({
         return { kind: 'not_enough', state };
     }
 
-    if (!state.consented) {
+    // A run is only asked for once the consent is stored, so after a failed
+    // request a state without one is just older than the consent.
+    if (!state.consented && gaveUp !== 'request_failed') {
         return { kind: 'consent', state };
     }
 
-    if (timedOut || state.run?.status === 'failed') {
-        return { kind: 'failed', state, timedOut };
+    if (gaveUp || state.run?.status === 'failed') {
+        return { kind: 'failed', state, timedOut: gaveUp === 'timeout' };
     }
 
     if (state.run?.status === 'empty' || state.suggestions.length === 0) {

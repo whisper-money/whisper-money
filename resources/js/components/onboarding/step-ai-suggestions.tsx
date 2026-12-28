@@ -6,6 +6,7 @@ import {
     aiSuggestionsPhase,
     isRunning,
     type AcceptSummary,
+    type GaveUp,
     type SuggestionState,
 } from '@/components/onboarding/ai-suggestions-phase';
 import { StepButton } from '@/components/onboarding/step-button';
@@ -88,7 +89,7 @@ export function StepAiSuggestions({
     const [drafts, setDrafts] = useState<Record<string, SuggestionDraft>>({});
     const [busy, setBusy] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [timedOut, setTimedOut] = useState(false);
+    const [gaveUp, setGaveUp] = useState<GaveUp | null>(null);
     const [summary, setSummary] = useState<AcceptSummary | null>(null);
     const { start: startPoll } = usePollJobStatus();
     const onCompleteRef = useRef(onComplete);
@@ -135,7 +136,7 @@ export function StepAiSuggestions({
     }, []);
 
     const startPolling = useCallback(() => {
-        setTimedOut(false);
+        setGaveUp(null);
         const deadline = Date.now() + MAX_POLL_MS;
 
         startPoll(async () => {
@@ -154,7 +155,7 @@ export function StepAiSuggestions({
             // mark the run failed), surface the failed state so the user can retry
             // or skip.
             if (Date.now() >= deadline) {
-                setTimedOut(true);
+                setGaveUp('timeout');
                 return 'stop';
             }
 
@@ -164,7 +165,7 @@ export function StepAiSuggestions({
 
     const startGenerate = useCallback(async () => {
         setBusy(true);
-        setTimedOut(false);
+        setGaveUp(null);
         try {
             const { data } = await axios.post<SuggestionState>(generate().url);
             applyState(data);
@@ -174,6 +175,8 @@ export function StepAiSuggestions({
         } catch (error) {
             if (axios.isAxiosError(error) && error.response?.status === 422) {
                 applyState(error.response.data as SuggestionState);
+            } else if (!isRecoveringFromExpiredSession()) {
+                setGaveUp('request_failed');
             }
         } finally {
             setBusy(false);
@@ -352,7 +355,7 @@ export function StepAiSuggestions({
         state,
         summary,
         busy,
-        timedOut,
+        gaveUp,
         needsPlan,
         asksToPayOnlyWithData,
     });
