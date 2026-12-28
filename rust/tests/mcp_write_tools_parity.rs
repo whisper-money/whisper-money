@@ -212,10 +212,9 @@ async fn replay_calls<'a>(app: &Application, worlds: &'a [Value]) -> laravel::Re
                 rust_text == recorded_text
             };
             if !is_same || result["isError"] != call["failed"] {
-                differences
-                    .push(first_difference("", &rust, &recorded).unwrap_or_else(|| {
-                        format!("in another order\n    rust {rust_text}\n    php  {recorded_text}")
-                    }));
+                differences.push(first_difference("", &rust, &recorded).unwrap_or_else(|| {
+                    format!("in another order\n    actual   {rust_text}\n    recorded {recorded_text}")
+                }));
             }
             if let Some(meta) = call.get("meta") {
                 let rust: Value = serde_json::from_str(&known.settle(&result["_meta"].to_string()))?;
@@ -225,12 +224,12 @@ async fn replay_calls<'a>(app: &Application, worlds: &'a [Value]) -> laravel::Re
             differences.extend(
                 wrote
                     .difference(&recorded_wrote)
-                    .map(|row| format!("only rust wrote {row}")),
+                    .map(|row| format!("only the app wrote {row}")),
             );
             differences.extend(
                 recorded_wrote
                     .difference(&wrote)
-                    .map(|row| format!("only php wrote {row}")),
+                    .map(|row| format!("only the recording wrote {row}")),
             );
             differences.extend(
                 dropped
@@ -238,7 +237,11 @@ async fn replay_calls<'a>(app: &Application, worlds: &'a [Value]) -> laravel::Re
                     .map(|row| format!("only one dropped {row}")),
             );
             if after.len() as u64 != call["rows"].as_u64().unwrap_or_default() {
-                differences.push(format!("rust left {} rows, php {}", after.len(), call["rows"]));
+                differences.push(format!(
+                    "the app left {} rows, the recording {}",
+                    after.len(),
+                    call["rows"]
+                ));
             }
             if !differences.is_empty() {
                 mismatches.push(format!(

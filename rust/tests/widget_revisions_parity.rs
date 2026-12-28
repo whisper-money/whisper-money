@@ -211,7 +211,7 @@ async fn reverting_a_widget_answers_as_recorded(app: Application) -> laravel::Re
 
     assert!(
         mismatches.is_empty(),
-        "{} of {steps} steps differ from PHP:\n{}",
+        "{} of {steps} steps differ from the recording:\n{}",
         mismatches.len(),
         mismatches.iter().take(40).cloned().collect::<Vec<_>>().join("\n")
     );

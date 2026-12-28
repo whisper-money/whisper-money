@@ -92,7 +92,7 @@ fn payment_page(html: &str, pages: &Value, mismatches: &mut Vec<String>) -> lara
         // The two templates break their lines in different places.
         .any(|page| squeezed(page.as_str().expect("a page")) == squeezed(&skeleton));
     if !is_recorded {
-        mismatches.push(format!("The payment page isn't PHP's: {skeleton}"));
+        mismatches.push(format!("The payment page isn't a recorded one: {skeleton}"));
     }
 
     Ok(json!({ "script": script, "amount": amount, "redirect": unescape(&redirect) }))

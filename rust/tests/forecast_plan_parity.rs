@@ -78,7 +78,7 @@ async fn forecast_plans_match_the_recorded_ones(_app: Application) -> laravel::R
             ] {
                 if actual[key] != expected["plan"][key] {
                     mismatches.push(format!(
-                        "scenario {index}, {start} over {horizon}, {:?}: {key}\n  rust {}\n  php  {}",
+                        "scenario {index}, {start} over {horizon}, {:?}: {key}\n  actual   {}\n  recorded {}",
                         account_ids, actual[key], expected["plan"][key]
                     ));
                 }

@@ -383,7 +383,7 @@ fn codes_and_tokens_are_written_byte_for_byte_as_recorded() {
 
     for sealed in list("sealed") {
         let sealed = sealed.as_str().expect("hex");
-        let json = defuse::decrypt(sealed, &key).expect("PHP's payload");
+        let json = defuse::decrypt(sealed, &key).expect("the recorded payload");
         let written = if json.contains("auth_code_id") {
             codes += 1;
             tokens::payload_json(&serde_json::from_str::<CodePayload>(&json).expect("a code"))

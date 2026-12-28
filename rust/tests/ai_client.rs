@@ -95,7 +95,7 @@ async fn prompts_match_the_recorded_ones(_app: Application) -> laravel::Result<(
             .collect();
         if Value::Array(sent.clone()) != case["sent"] {
             mismatches.push(format!(
-                "{name}: sent {} where PHP sent {}",
+                "{name}: sent {} where the recording sent {}",
                 Value::Array(sent),
                 case["sent"]
             ));
@@ -112,7 +112,7 @@ async fn prompts_match_the_recorded_ones(_app: Application) -> laravel::Result<(
             None => json!({ "structured": case["structured"], "answer": case["answer"] }),
         };
         if outcome != expected {
-            mismatches.push(format!("{name}: {outcome} where PHP has {expected}"));
+            mismatches.push(format!("{name}: {outcome} where the recording has {expected}"));
         }
     }
 

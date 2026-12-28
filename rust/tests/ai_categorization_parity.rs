@@ -215,12 +215,15 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<(usize
             {
                 let answers = answers.lock().expect("the answers");
                 for sent in &answers.unexpected {
-                    mismatches.push(format!("{label}: Rust sent what PHP didn't: {sent}"));
+                    mismatches.push(format!("{label}: the app sent what the recording didn't: {sent}"));
                 }
                 for ((url, body), left) in &answers.pending {
                     if !left.is_empty() {
                         let body: String = body.chars().take(400).collect();
-                        mismatches.push(format!("{label}: PHP sent {} more of {url} {body}", left.len()));
+                        mismatches.push(format!(
+                            "{label}: the recording sent {} more of {url} {body}",
+                            left.len()
+                        ));
                     }
                 }
             }

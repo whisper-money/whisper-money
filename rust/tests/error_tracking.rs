@@ -199,7 +199,7 @@ fn recording_of(case: &str, ids: &[(&str, String)]) -> Vec<Value> {
 
     fixture[case]
         .as_array()
-        .unwrap_or_else(|| panic!("PHP recorded {case}"))
+        .unwrap_or_else(|| panic!("nothing recorded for {case}"))
         .clone()
 }
 
@@ -207,7 +207,10 @@ fn recording_of(case: &str, ids: &[(&str, String)]) -> Vec<Value> {
 fn recording_without_body_of(case: &str, ids: &[(&str, String)]) -> Vec<Value> {
     let mut sent = recording_of(case, ids);
     let request = sent[0]["event"]["request"].as_object_mut().expect("the request");
-    assert_eq!(request.remove("data").expect("PHP's body")["password"], "hunter2");
+    assert_eq!(
+        request.remove("data").expect("the recorded body")["password"],
+        "hunter2"
+    );
 
     sent
 }

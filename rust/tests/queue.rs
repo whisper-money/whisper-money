@@ -345,10 +345,10 @@ async fn a_unique_job_is_queued_once_until_it_has_run(app: Application) -> larav
     let prefix = locks
         .iter()
         .find_map(|key| key.strip_suffix(&lock))
-        .unwrap_or_else(|| panic!("the lock lives in PHP's cache_locks table: {locks:?}"));
+        .unwrap_or_else(|| panic!("the lock lives in the cache_locks table: {locks:?}"));
     assert!(
         prefix.ends_with("-cache-"),
-        "PHP's prefix, `Str::slug(APP_NAME).'-cache-'`: {prefix}"
+        "the prefix is APP_NAME as a slug and `-cache-`: {prefix}"
     );
 
     work(&app).await;

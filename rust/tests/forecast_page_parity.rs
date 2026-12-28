@@ -41,8 +41,10 @@ async fn forecast_pages_match_the_recorded_ones(app: Application) -> laravel::Re
                 expected["page"].get("status"),
             ) {
                 (Err(error), Some(status)) if Some(u64::from(error.status().as_u16())) == status.as_u64() => {}
-                (Err(error), _) => mismatches.push(format!("{label}: rust failed with {error:?}")),
-                (Ok(_), Some(status)) => mismatches.push(format!("{label}: rust presented, php answered {status}")),
+                (Err(error), _) => mismatches.push(format!("{label}: the app failed with {error:?}")),
+                (Ok(_), Some(status)) => {
+                    mismatches.push(format!("{label}: the app presented, the recording answered {status}"))
+                }
                 (Ok(page), None) => {
                     let actual = serde_json::json!({
                         "forecast": page.forecast,

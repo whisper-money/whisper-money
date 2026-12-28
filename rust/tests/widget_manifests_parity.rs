@@ -47,7 +47,7 @@ fn the_manifest_validator_says_what_was_recorded() {
 
     assert!(
         mismatches.is_empty(),
-        "{} of {} manifests differ from PHP:\n{}",
+        "{} of {} manifests differ from the recording:\n{}",
         mismatches.len(),
         cases.len(),
         mismatches.iter().take(40).cloned().collect::<Vec<_>>().join("\n")

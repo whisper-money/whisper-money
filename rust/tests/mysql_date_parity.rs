@@ -16,7 +16,7 @@ fn strings_store_as_mysql_stores_them() {
         let expected = case["stored"].as_str().filter(|day| *day != "0000-00-00");
         let ours = mysql_date::stored(text).map(|day| day.to_string());
         if ours.as_deref() != expected {
-            mismatches.push(format!("{text:?}: MySQL {expected:?}, Rust {ours:?}"));
+            mismatches.push(format!("{text:?}: MySQL {expected:?}, actual {ours:?}"));
         }
     }
 

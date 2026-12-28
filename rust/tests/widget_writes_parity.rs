@@ -136,7 +136,7 @@ async fn widget_error_reports_and_state_writes_answer_as_recorded(app: Applicati
 
     assert!(
         mismatches.is_empty(),
-        "{} of {steps} steps differ from PHP:\n{}",
+        "{} of {steps} steps differ from the recording:\n{}",
         mismatches.len(),
         mismatches.iter().take(40).cloned().collect::<Vec<_>>().join("\n")
     );

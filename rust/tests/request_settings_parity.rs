@@ -31,7 +31,7 @@ fn request_settings_read_as_recorded() {
             "fallback": case["fallback"],
         });
         if ours != theirs {
-            mismatches.push(format!("{header:?} / {language:?}: PHP {theirs}, Rust {ours}"));
+            mismatches.push(format!("{header:?} / {language:?}: recorded {theirs}, actual {ours}"));
         }
         cases += 1;
     }
@@ -40,7 +40,7 @@ fn request_settings_read_as_recorded() {
         let value = case["value"].as_str();
         let ours = signup_plan(value);
         if ours != case["plan"].as_str() {
-            mismatches.push(format!("plan {value:?}: PHP {}, Rust {ours:?}", case["plan"]));
+            mismatches.push(format!("plan {value:?}: recorded {}, actual {ours:?}", case["plan"]));
         }
         cases += 1;
     }
@@ -49,7 +49,10 @@ fn request_settings_read_as_recorded() {
         let value = case["value"].as_str().unwrap();
         let ours = json!(parse_admin_emails(value));
         if ours != case["emails"] {
-            mismatches.push(format!("ADMIN_EMAIL {value:?}: PHP {}, Rust {ours}", case["emails"]));
+            mismatches.push(format!(
+                "ADMIN_EMAIL {value:?}: recorded {}, actual {ours}",
+                case["emails"]
+            ));
         }
         cases += 1;
     }
