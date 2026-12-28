@@ -513,7 +513,7 @@ export function CashflowDetailsDrawer({
 
 /**
  * Where the budgets this view leaves out of reserved are reserved instead.
- * Mirrors CashflowBudgetReserveService::periodTypesFor().
+ * Mirrors period_types_for() in rust/src/services/cashflow_budget_reserve.rs.
  */
 function otherViewsReserveHint(periodType: PeriodType): string {
     switch (periodType) {

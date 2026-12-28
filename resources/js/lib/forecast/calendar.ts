@@ -86,7 +86,7 @@ export function monthKey(date: string): string {
     return date.slice(0, 7);
 }
 
-/** Integer division truncated toward zero, like PHP's intdiv(). */
+/** Integer division truncated toward zero. */
 export function intdiv(dividend: number, divisor: number): number {
     return (dividend - (dividend % divisor)) / divisor;
 }

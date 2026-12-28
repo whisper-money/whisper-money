@@ -1,5 +1,5 @@
 /**
- * A point in time in UTC with the few Carbon-like operations the fixtures use.
+ * A point in time in UTC with the few operations the fixtures use.
  * Immutable; the database writes it as `YYYY-MM-DD HH:MM:SS`.
  */
 export class Moment {

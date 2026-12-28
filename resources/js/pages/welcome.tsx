@@ -1399,9 +1399,9 @@ function CashflowChartPreview() {
 }
 
 /**
- * Tools the MCP server exposes, split by what they do. A test keeps these in
- * step with App\Mcp\Servers\WhisperMoneyServer, so the landing cannot claim a
- * number the server stopped serving.
+ * Tools the MCP server exposes, split by what they do. A test in
+ * rust/src/mcp/mod.rs keeps these in step with the server, so the landing
+ * cannot claim a number the server stopped serving.
  */
 const MCP_READ_TOOL_COUNT = 20;
 const MCP_WRITE_TOOL_COUNT = 31;

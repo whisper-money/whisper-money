@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# F4, step 1: the Rust image against a copy of a PHP-migrated database, with nothing the server
+# F4, step 1: the Rust image against a copy of a database, with nothing the server
 # does leaving the machine.
 #
 #   rust/scripts/f4-local-rehearsal.sh up <dump.gz> [env-file]
@@ -13,12 +13,11 @@
 # - The dump and the env file live in ~/.cache/wm-qa/f4 (WM_F4_DIR, mode 700), never in the
 #   repository: they hold production data and keys. The env file defaults to prod.env there, mode
 #   600, with production's APP_KEY and PASSPORT_PRIVATE_KEY / PASSPORT_PUBLIC_KEY.
-# - The env file is mounted as the app's `.env`, so it is read as PHP reads it. On top of it, the
-#   database is this one's, mail goes to the log, the queue workers and the scheduler are off, and
+# - The env file is mounted as the app's `.env`, so the app reads it with its own parser. On top of
+#   it, the database is this one's, mail goes to the log, the queue workers and the scheduler are off, and
 #   the Stripe, bank, AI, mail provider, Discord and Sentry keys are blank.
-# - DB_QUEUE_PREFIX=rust- and CACHE_PREFIX=rust-cache-, as on every Rust container of the beta and
-#   the cutover (rust/README.md at the v1.0.1 tag, "Cutover"): the copy brings PHP's jobs and cached values, and
-#   neither app can read the other's.
+# - DB_QUEUE_PREFIX=rust- and CACHE_PREFIX=rust-cache-, as in production (docker/rust/README.md).
+#   The jobs and cached values PHP left in the copy have no such prefix, so nothing reads them.
 # - Both containers sit on an internal Docker network: the server reaches nothing outside it,
 #   whatever the env file says. The browser that opens the URL is not covered: use an image built
 #   as below (no PostHog or Sentry keys baked in).
@@ -80,7 +79,7 @@ schema_snapshot() {
 }
 
 # What the app container gets on top of the env file, in a file only we can read. Blank values
-# win over the file's, in Rust as in PHP. The entrypoint reads APP_KEY from the process, and makes
+# win over the file's. The entrypoint reads APP_KEY from the process, and makes
 # up a new one without it.
 write_app_settings() {
     local blank

@@ -31,9 +31,9 @@ import {
 } from '../support';
 
 /**
- * User widgets on the real dashboard, saved through WidgetDefinitionService
- * from the fixtures in tests/Fixtures/widgets/valid, as the agent's tools
- * will save them: their data, their errors, their versions and safe mode.
+ * User widgets on the real dashboard, saved from the fixtures in
+ * tests/Fixtures/widgets/valid, as the agent's tools save them: their data,
+ * their errors, their versions and safe mode.
  */
 test.beforeEach(async () => {
     await config({ 'subscriptions.enabled': false });

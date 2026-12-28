@@ -102,8 +102,8 @@ export function calendarPeriodRange(
 
 /**
  * The calendar view whose budgets a range's reserve counts, mirroring
- * CashflowBudgetReserveService::periodTypesFor(): up to 31 days reads as a
- * month, up to 92 as a quarter, anything longer as a year.
+ * period_types_for() in rust/src/services/cashflow_budget_reserve.rs: up to 31
+ * days reads as a month, up to 92 as a quarter, anything longer as a year.
  */
 export function budgetReserveView(range: DateRange): PeriodType {
     const days = differenceInCalendarDays(range.to, range.from) + 1;
@@ -151,7 +151,7 @@ export function stepRange(range: DateRange, direction: -1 | 1): DateRange {
 
 /**
  * The period a range is compared with: the same length right before it,
- * mirroring PeriodComparator::previous() on the server. The month, quarter or
+ * mirroring Period::previous() on the server. The month, quarter or
  * year before a calendar one.
  */
 export function previousRange(range: DateRange): DateRange {

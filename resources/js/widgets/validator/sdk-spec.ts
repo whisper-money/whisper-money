@@ -41,7 +41,7 @@ export const SDK_VALUES: ReadonlySet<string> = new Set([
  * never receive events (handlers take no parameters, Recharts handlers are not
  * allowed) and `get` only reads own properties, so `get(obj, 'target')` is the
  * documented way to read data fields called `target`, like
- * SavingsGoalResource's `progress.target`. Dot and bracket access stay
+ * a savings goal's `progress.target`. Dot and bracket access stay
  * forbidden for all of them.
  */
 export const GET_FORBIDDEN_KEYS: ReadonlySet<string> = new Set(

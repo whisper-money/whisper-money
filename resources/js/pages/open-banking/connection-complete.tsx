@@ -13,8 +13,8 @@ interface ConnectionCompleteProps {
 
 /**
  * Where an iOS PWA's bank redirect lands: Safari gets the return URL, the app
- * session does not exist there, and `AuthorizationController::finishRedirect`
- * has nowhere behind auth to send the user.
+ * session does not exist there, and the server (`Finish::respond()` in
+ * open_banking/callback.rs) has nowhere behind auth to send the user.
  *
  * The connection itself is already finished server-side by the time this
  * renders, so the page's whole job is to say so and give the user a way back —

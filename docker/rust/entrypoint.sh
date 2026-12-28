@@ -11,7 +11,7 @@ fail() {
     exit 1
 }
 
-# Values the PHP image ran with and this one can't (docker/rust/README.md). Some would only show as
+# Values the 0.x image ran with and this one can't (docker/rust/README.md). Some would only show as
 # failed requests or lost jobs, so the container doesn't start with them.
 case "${LOG_CHANNEL:-}" in
     *stack* | *single*) fail "LOG_CHANNEL=$LOG_CHANNEL is PHP's. Use stderr (or daily)." ;;
@@ -46,9 +46,9 @@ if [[ "${APP_KEY:-}" != base64:* ]]; then
     echo "=================================================="
 fi
 
-# The keys OAuth tokens are signed with, as `passport:keys` writes them. PHP keeps its pair in the
-# shared keys volume: using that one, each app accepts the other's tokens, so moving the web from one
-# to the other signs no MCP connector out. The volume is PHP's: read it, never write to it.
+# The keys OAuth tokens are signed with. The pair in the shared keys volume wins: every container
+# that mounts it accepts the tokens another signed, so moving the web between them signs no MCP
+# connector out. The volume may be mounted read-only: read it, never write to it.
 shared_keys=$storage/keys
 if [ -z "${PASSPORT_PRIVATE_KEY:-}" ] && [ -s $shared_keys/oauth-private.key ] && [ -s $shared_keys/oauth-public.key ]; then
     echo "Using the OAuth keys of $shared_keys..."
@@ -82,11 +82,12 @@ fi
 if [ "$RUN_MIGRATIONS" = true ]; then
     echo "Running migrations..."
     app migrate --force
-    # It doesn't run PHP's migrations: a database an older 0.x left would fail query by query.
+    # It doesn't run the 0.x migrations: a database an older 0.x left would fail query by query.
     app schema:check || fail "The database is from an older 0.x. Start ghcr.io/whisper-money/whisper-money:v0.2.16-production on it once, which migrates it, and then this image (README.md, \"Upgrading from 0.x\")."
 else
     echo "Checking the schema (RUN_MIGRATIONS=false)..."
-    # `schema:check` compares PHP's migrations; `migrate:status` lists Rust's own.
+    # `schema:check` compares the migrations of the baseline dump; `migrate:status` lists the ones
+    # after it.
     app schema:check && [[ "$status" != *pending* ]] \
         || fail "The database lacks migrations this image needs, and RUN_MIGRATIONS=false. Migrate it first, from the app that owns it."
 fi

@@ -341,7 +341,7 @@ export function accountMonths(
     );
 }
 
-/** Mirrors ForecastAlertEvaluator::evaluate(). */
+/** Mirrors evaluate() in rust/src/services/forecast/alerts.rs. */
 export function evaluateAlert(
     months: ProjectedMonth[],
     threshold: number | null,
@@ -371,7 +371,7 @@ export function evaluateAlert(
     };
 }
 
-/** Mirrors ForecastPresenter::kpis(). */
+/** Mirrors kpis() in rust/src/services/forecast/presenter.rs. */
 export function kpisOf(
     months: ProjectedMonth[],
     balanceToday: number,
@@ -398,7 +398,7 @@ export function kpisOf(
     };
 }
 
-/** The threshold the warnings read against (ForecastAlertEvaluator::threshold()). */
+/** The threshold the warnings read against (threshold() in alerts.rs). */
 export function alertThreshold(
     type: string,
     minimumBalance: number | null,
@@ -410,7 +410,10 @@ export function alertThreshold(
     return minimumBalance ?? 0;
 }
 
-/** Mirrors ForecastAccounts::isLiquid(): the accounts that warn and lend. */
+/**
+ * Mirrors is_liquid() in rust/src/services/forecast/accounts.rs: the accounts
+ * that warn and lend.
+ */
 export function isLiquidAccount(type: string): boolean {
     return type === 'checking' || type === 'savings';
 }

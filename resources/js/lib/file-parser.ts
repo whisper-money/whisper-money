@@ -741,7 +741,7 @@ function stripTimeOfDay(dateStr: string): string {
     return dateStr.replace(TRAILING_TIME_OF_DAY, '').trim();
 }
 
-// The years the server stores (App\Rules\StorableDate). A year outside them is
+// The years the server stores (`storable_date()`). A year outside them is
 // not one someone wrote: a time the strip above misses loses its separators
 // with everything else and glues onto the year ("10/08/26 20:04h" read as year
 // 262004 before the strip knew the "h"). Returning null leaves the row out like

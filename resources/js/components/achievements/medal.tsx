@@ -141,7 +141,8 @@ const OBSIDIAN: Metal = {
 
 /**
  * Exported for `medal-palette.test.ts`, which holds this table against the copy
- * `App\Enums\AchievementRarity` keeps for the shareable card.
+ * `Rarity::metal()` (rust/src/services/achievements/medal.rs) keeps for the
+ * shareable card.
  */
 export const METALS: Record<AchievementRarity, Metal> = {
     common: COPPER,

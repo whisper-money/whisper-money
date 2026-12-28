@@ -69,7 +69,7 @@ function statusLabel(status: IntegrationRequestStatus): string {
     return labels[status];
 }
 
-/** Mirrors IntegrationRequestStatus::keepsComment() on the server. */
+/** Mirrors IntegrationRequestStatus::keeps_comment() on the server. */
 function keepsComment(status: IntegrationRequestStatus): boolean {
     return status === 'in_progress' || status === 'not_doable';
 }

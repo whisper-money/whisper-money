@@ -17,7 +17,7 @@ import { useState } from 'react';
 /**
  * The points the paywall can be credited to: the paywall itself, or a prompt
  * elsewhere in the app that sent the user there (`/subscribe?source=…`).
- * Decided on the server by App\Enums\UpsellSource::forPaywall().
+ * Decided on the server by `UpsellSource::for_paywall()`.
  */
 export type PaywallSource = 'paywall' | 'custom_dashboard';
 
@@ -27,7 +27,8 @@ export type PaywallSource = 'paywall' | 'custom_dashboard';
  * same wherever the user is asked — but the onboarding gates also carry the AI
  * consent and a way back into the wizard, and the server reads them off this.
  *
- * Mirrors the App\Enums\UpsellSource cases that appear on these screens.
+ * Mirrors the `UpsellSource` cases (rust/src/enums/exit_survey.rs) that appear
+ * on these screens.
  */
 export type OfferSource =
     | 'onboarding_bank'
@@ -37,7 +38,7 @@ export type OfferSource =
     | null;
 
 /**
- * Every App\Enums\UpsellSource a checkout can be started from: the offer
+ * Every `UpsellSource` a checkout can be started from: the offer
  * screens, the in-app upgrade dialog and the billing settings page. Typed so a
  * misspelt point fails to compile instead of being dropped by the server.
  */

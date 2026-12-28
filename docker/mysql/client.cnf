@@ -4,7 +4,7 @@
 # fail on the self-signed one a stock MySQL 8 container ships with. The
 # connection is still encrypted, as with the MySQL client's default
 # ssl-mode=PREFERRED, but this also skips verification when MYSQL_ATTR_SSL_CA
-# is set (Laravel then passes --ssl-ca). PHP's PDO connection does not read
-# this file.
+# is set (Laravel then passes --ssl-ca). The app's own connection does not
+# read this file.
 [client]
 ssl-verify-server-cert = off

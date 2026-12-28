@@ -10,7 +10,7 @@ interface StepGoalProps {
     onContinue: () => void;
 }
 
-/** Mirrors `StoreOnboardingAnswersRequest::CHOICES['goal']`. */
+/** Mirrors the goals rust/src/http/handlers/onboarding/answers.rs accepts. */
 const goals = (): StepChoiceOption[] => [
     {
         value: 'keep-more',

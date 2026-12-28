@@ -71,7 +71,7 @@ export type MonthlyEstimateKind = 'income' | 'expense';
  * positive minor units: spend for an expense estimate (the default), money
  * in for an income one. Income lands whole on `day`; spend follows
  * `profile` (the weight of each day of the month, 31 entries); with neither
- * it is spread evenly over the month. See MonthlyEstimate.php.
+ * it is spread evenly over the month.
  */
 export interface MonthlyEstimate {
     accountId: string;

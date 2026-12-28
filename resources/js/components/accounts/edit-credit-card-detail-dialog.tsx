@@ -43,7 +43,7 @@ export const DEFAULT_STATEMENT_FREQUENCY: StatementFrequency = 'monthly';
 
 /**
  * Each frequency the toggle offers. `maxDaysToPay` mirrors
- * StatementFrequency::maxDaysToPay() on the server.
+ * StatementFrequency::max_days_to_pay() on the server.
  */
 const STATEMENT_FREQUENCIES: Record<
     StatementFrequency,

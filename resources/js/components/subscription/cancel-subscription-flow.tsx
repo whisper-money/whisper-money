@@ -38,9 +38,10 @@ import { toast } from 'sonner';
 export type { CancellationOffer };
 
 /**
- * `App\Enums\CancellationReason`, in the order the flow lists them: the most
- * expected first, "Other" last. Keep the two in step by hand: the server
- * refuses a reason it does not know, and a reason missing here is never shown.
+ * `CancellationReason` (rust/src/enums/exit_survey.rs), in the order the flow
+ * lists them: the most expected first, "Other" last. Keep the two in step by
+ * hand: the server refuses a reason it does not know, and a reason missing here
+ * is never shown.
  */
 const REASON_LABELS = {
     not_using_enough: () => __("I'm not using it enough"),

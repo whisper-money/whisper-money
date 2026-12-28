@@ -26,14 +26,14 @@ import { useEffect } from 'react';
  *
  * `broker` is `bank` with the right noun in it. A pension or a crypto
  * portfolio is not a bank, but it is kept in sync the same way and costs the
- * same to keep, and `OpenBankingConnectController` gates it identically — so
- * it gets the offer rather than the 402 the endpoint would hand back.
+ * same to keep, and the server gates it identically (`blocks_open_banking()`) —
+ * so it gets the offer rather than the 402 the endpoint would hand back.
  */
 type GateKind = 'bank' | 'broker' | 'ai';
 
 /**
  * The arm of the gate-copy experiment this user is in, handed down by the
- * onboarding page. Mirrors App\Features\OnboardingGateCopy.
+ * onboarding page. Mirrors `GATE_COPY_ARMS` in rust/src/features.rs.
  *
  * Each arm frames the plan as the free trial it starts with — the price moves
  * to the fine print — and preselects the plan in its name. Out of the

@@ -1,6 +1,6 @@
 # Whisper Money
 
-Privacy-first personal finance app. The backend is a [Laravel for Rust](https://laravel.com/rust/docs/0.x) app in `rust/` (read `rust/AGENTS.md` before changing it); the frontend is React 19 with Inertia v3 in `resources/js`, built with Vite and Bun. The PHP app it replaced was removed in v1.0.1: names, routes and comments still follow it.
+Privacy-first personal finance app. The backend is a [Laravel for Rust](https://laravel.com/rust/docs/0.x) app in `rust/` (read `rust/AGENTS.md` before changing it); the frontend is React 19 with Inertia v3 in `resources/js`, built with Vite and Bun. Some stored names (`App\Jobs\…`) come from the PHP app it replaced.
 
 ## Commands
 

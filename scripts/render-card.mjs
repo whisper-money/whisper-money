@@ -1,8 +1,7 @@
 // Turns rendered cards into PNGs.
 //
-// The cards are Blade views that PHP has already rendered to standalone HTML
-// files; this only opens them and takes the pictures, in the Chromium
-// lib/chromium.mjs starts.
+// The server has already rendered the cards to standalone HTML files; this only
+// opens them and takes the pictures, in the Chromium lib/chromium.mjs starts.
 //
 // A whole month's worth of cards arrives in one manifest and shares one browser:
 // starting Chromium costs more than the fifteen screenshots that follow, and the

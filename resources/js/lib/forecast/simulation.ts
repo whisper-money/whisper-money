@@ -11,7 +11,7 @@ import {
 
 /**
  * The id of the line being simulated, as the server gives it
- * (ForecastItem::SIMULATED_ID): it is never stored.
+ * (`SIMULATED_ID`): it is never stored.
  */
 export const SIMULATED_LINE_ID = '00000000-0000-0000-0000-000000000000';
 

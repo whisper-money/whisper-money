@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Renders the landing product video in every locale × theme, plus a poster
-# for each, into the Laravel app's public folder.
+# for each, into the app's public folder.
 set -eu
 
 cd "$(dirname "$0")/.."

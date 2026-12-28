@@ -25,7 +25,7 @@ export interface PricingConfig {
      * The first-period discount the second offer carries on top of its trial
      * (`subscriptions.second_offer_coupon`), for the dialog to quote. Null when
      * no coupon is configured. Who actually gets it is decided by the checkout
-     * (`SecondOfferDiscount::couponFor()`), never by the browser.
+     * (`second_offer_coupon()`), never by the browser.
      */
     secondOfferDiscount?: SecondOfferDiscount | null;
     /**
@@ -35,7 +35,7 @@ export interface PricingConfig {
      */
     latam?: LatamPricing;
     /**
-     * The tier a signed-in user is offered (`User::offeredPriceTier()`): `latam`
+     * The tier a signed-in user is offered (`offered_tier()`): `latam`
      * or the configured one. Null for an anonymous visitor; absent while the
      * latam price is not offered.
      */
@@ -52,7 +52,7 @@ export interface LatamPricing {
     plans: Record<string, Plan>;
     /**
      * The timezones the backend places in Latin America
-     * (`PricingRegion::latamTimezones()`), for an anonymous visitor only.
+     * (`latam_timezones()`), for an anonymous visitor only.
      */
     timezones: string[] | null;
 }
@@ -62,6 +62,6 @@ export interface LatamPricing {
  * options during onboarding, `paid` drops the "you'll choose a plan later"
  * warnings, and null — every other entry point — leaves the flow untouched.
  *
- * Mirrors App\Enums\SignupPlan.
+ * Mirrors `signup_plan()` in rust/src/actions/create_new_user.rs.
  */
 export type SignupPlan = 'free' | 'paid';

@@ -60,8 +60,8 @@ type Parser = (
 const CURRENCY = /^[A-Z]{3}$/i;
 
 /**
- * The id the transactions filter takes for rows without a category (the
- * pseudo id Transaction::applyFilters reads).
+ * The id the transactions filter takes for rows without a category (a
+ * pseudo id: no category has it).
  */
 const UNCATEGORIZED = 'uncategorized';
 

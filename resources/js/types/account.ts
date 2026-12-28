@@ -118,7 +118,10 @@ export interface LoanDetail {
     remaining_months: number | null;
 }
 
-/** How often a credit card statement closes, mirroring App\Enums\StatementFrequency. */
+/**
+ * How often a credit card statement closes, mirroring `StatementFrequency` in
+ * rust/src/enums/statement_frequency.rs.
+ */
 export type StatementFrequency = 'monthly' | 'weekly';
 
 /**
@@ -269,7 +272,7 @@ export function supportsInvestedAmount(
  * stands. On any other account type the transaction is the outflow that funded
  * the goal, so its sign is negated.
  *
- * Mirrors the backend `SavingsGoal::CONTRIBUTION_AMOUNT_SQL`.
+ * Mirrors the backend `CONTRIBUTION_SUM_SQL` (rust/src/models/savings_goal.rs).
  */
 export function savingsContributionAmount(transaction: {
     amount: number;

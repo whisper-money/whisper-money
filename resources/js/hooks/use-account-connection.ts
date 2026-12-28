@@ -3,7 +3,10 @@ import type { Auth, BankConnectionIssue, SharedData } from '@/types';
 import type { Account } from '@/types/account';
 import { usePage } from '@inertiajs/react';
 
-/** Mirrors `HandleInertiaRequests::BANK_CONNECTION_ISSUES_LIMIT`. */
+/**
+ * Mirrors `BANK_CONNECTION_ISSUES_LIMIT` in
+ * rust/src/http/middleware/shared_collections.rs.
+ */
 const ISSUES_LIMIT = 10;
 
 export interface AccountConnection {

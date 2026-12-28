@@ -93,8 +93,8 @@ describe('useBackCloses', () => {
 
     /**
      * jsdom does not aim a traversal the way browsers do, so these hold
-     * `history.go` back and land its pop by hand; BackClosesOverlaysTest
-     * covers the real thing in Chromium.
+     * `history.go` back and land its pop by hand;
+     * e2e/specs/back-closes-overlays.spec.ts covers the real thing in Chromium.
      */
     function holdTraversals() {
         const go = vi.spyOn(window.history, 'go').mockImplementation(() => {});
