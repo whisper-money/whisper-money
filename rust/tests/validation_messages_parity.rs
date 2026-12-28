@@ -180,7 +180,7 @@ async fn the_routes_refuse_in_the_recorded_language(app: Application) -> laravel
                 let left = translated(&InvalidInput::new().with(&field, &message), language);
                 if !is_api && said == message && left.errors()[&field] != [message.as_str()] {
                     mismatches.push(format!(
-                        "#{number} {language} {field}: {left:?} is English in the recording"
+                        "#{number} {language} {field}: the app translates it as {left:?}, the recording leaves it in English"
                     ));
                 }
             }
