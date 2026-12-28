@@ -695,3 +695,78 @@ async fn a_run_that_expires_the_connection_during_the_callback_is_undone_by_it(
 
     Ok(())
 }
+
+#[laravel::test(app = overlapped)]
+async fn a_reconnects_sync_that_timed_out_is_not_queued_again(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let _mails = mail::fake();
+    let (user, connection, _) = renewing(0).await?;
+    let _bank = bank(&(200, json!({})));
+    let run = dispatched(&connection).await?;
+    reconnects(app.clone(), user).await?;
+    // The worker cuts both attempts off while the bank answers.
+    meanwhile(async { std::future::pending().await });
+    let cut_off = tokio::time::timeout(std::time::Duration::from_millis(300), app.job(run.clone()).attempt(2)).await;
+    assert!(cut_off.is_err());
+
+    run.died(&laravel::Error::msg("the job timed out"), 2).await?;
+
+    assert_eq!(fresh(&connection).await?.status, BankingConnectionStatus::Error);
+    assert_eq!(triggers(&queue), [BankingSyncTrigger::Scheduled]);
+
+    Ok(())
+}
+
+/// The user fixes the key at the provider and saves it as it was, once a run was refused with it.
+#[laravel::test(app = overlapped)]
+async fn credentials_saved_between_a_refusal_and_the_end_of_its_job_stand(app: Application) -> laravel::Result<()> {
+    let queue = queue::fake();
+    let _mails = mail::fake();
+    let (user, connection, _provider) = refused_by_indexa().await?;
+    let run = dispatched(&connection).await?;
+    app.job(run.clone()).await.assert_failed();
+    let token = connection.api_token.as_ref().expect("a token").as_str().to_owned();
+    app.patch(format!("/settings/connections/{}/credentials", connection.id))
+        .acting_as(&user)
+        .form([("api_token", token)])
+        .await
+        .assert_session_has("success", "Credentials updated. Sync started.");
+    assert_eq!(triggers(&queue), [BankingSyncTrigger::Scheduled]);
+
+    run.died(&laravel::Error::msg("Forbidden"), 1).await?;
+
+    let left = fresh(&connection).await?;
+    assert_eq!(left.status, BankingConnectionStatus::Active);
+    assert_eq!(left.consecutive_sync_failures, 0);
+    assert_eq!(
+        triggers(&queue),
+        [BankingSyncTrigger::Scheduled, BankingSyncTrigger::CredentialsUpdated]
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = overlapped)]
+async fn a_failed_run_leaves_a_user_at_the_bank_pending(app: Application) -> laravel::Result<()> {
+    let _queue = queue::fake();
+    let _mails = mail::fake();
+    let (_, connection, _) = renewing(1).await?;
+    let _bank = bank(&(400, json!({ "message": "Unsupported request" })));
+    let mut starting = fresh(&connection).await?;
+    let run = dispatched(&connection).await?;
+    meanwhile(async move {
+        update!(starting {
+            status: BankingConnectionStatus::Pending
+        })
+        .await?;
+        Ok(())
+    });
+
+    app.job(run).attempt(2).await.assert_failed();
+
+    let left = fresh(&connection).await?;
+    assert_eq!(left.status, BankingConnectionStatus::Pending);
+    assert_eq!(left.consecutive_sync_failures, 2);
+
+    Ok(())
+}

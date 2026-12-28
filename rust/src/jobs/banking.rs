@@ -48,8 +48,9 @@ const UNIQUE_FOR: Duration = Duration::from_secs(1800);
 /// the queue, kept for the run that holds it: that one may be using what was just replaced.
 #[derive(Serialize, Deserialize)]
 struct DroppedSync {
-    id: Uuid,
     trigger: BankingSyncTrigger,
+    /// Whether a run that started after it is doing its work, and only a later one is still owed.
+    taken_on: bool,
 }
 
 impl DroppedSync {
@@ -59,31 +60,39 @@ impl DroppedSync {
 
     async fn remember(connection_id: Uuid, trigger: BankingSyncTrigger) -> laravel::Result<()> {
         let dropped = Self {
-            id: laravel::str::uuid(),
             trigger,
+            taken_on: false,
         };
 
         cache::put(&Self::key(connection_id), &dropped, UNIQUE_FOR).await
     }
 
-    async fn of(connection_id: Uuid) -> laravel::Result<Option<Self>> {
-        cache::get(&Self::key(connection_id)).await
+    /// The trigger of the sync the connection was asked for last, for a run that starts now to do it.
+    async fn take_on(connection_id: Uuid) -> laravel::Result<Option<BankingSyncTrigger>> {
+        let key = Self::key(connection_id);
+        let Some(mut dropped) = cache::get::<Self>(&key).await? else {
+            return Ok(None);
+        };
+        dropped.taken_on = true;
+        cache::put(&key, &dropped, UNIQUE_FOR).await?;
+
+        Ok(Some(dropped.trigger))
     }
 
-    async fn take(connection_id: Uuid) -> laravel::Result<Option<Self>> {
-        cache::pull(&Self::key(connection_id)).await
+    /// Whether the user asked for a sync that no run has taken on.
+    async fn is_owed(connection_id: Uuid) -> laravel::Result<bool> {
+        let dropped: Option<Self> = cache::get(&Self::key(connection_id)).await?;
+
+        Ok(dropped.is_some_and(|dropped| !dropped.taken_on))
     }
 
-    /// Forgets the sync `run` stood in for, unless the user has asked for another one since.
-    async fn settle(connection_id: Uuid, run: &Self) -> laravel::Result<()> {
-        if Self::of(connection_id)
-            .await?
-            .is_some_and(|dropped| dropped.id == run.id)
-        {
-            cache::forget(&Self::key(connection_id)).await?;
-        }
+    /// Forgets the connection's sync, and returns its trigger if it is still owed.
+    async fn settle(connection_id: Uuid) -> laravel::Result<Option<BankingSyncTrigger>> {
+        let dropped: Option<Self> = cache::pull(&Self::key(connection_id)).await?;
 
-        Ok(())
+        Ok(dropped
+            .filter(|dropped| !dropped.taken_on)
+            .map(|dropped| dropped.trigger))
     }
 }
 
@@ -156,8 +165,9 @@ impl SyncBankingConnectionJob {
             attempt: attempt.number(),
             started: Instant::now(),
             answer: Answer::Nothing,
+            gave_up: false,
         };
-        let stands_for = run.stand_for_dropped_sync().await?;
+        run.take_on_dropped_sync().await?;
         run.user = run.owner().await?;
         run.describe_to_sentry();
 
@@ -165,13 +175,8 @@ impl SyncBankingConnectionJob {
         // Even with a retry still to come: the user isn't kept waiting for it.
         run.tell_app_open_round().await;
 
-        if let Some(dropped) = &stands_for
-            && (synced.is_ok() || attempt.number() >= TRIES)
-        {
-            DroppedSync::settle(id, dropped).await?;
-        }
-        // A failed run keeps its place for the retry; `failed` frees it.
-        if synced.is_ok() {
+        // A failed run keeps its place for the retry, and `failed` frees it after the last one.
+        if synced.is_ok() && !run.gave_up {
             Self::leave_queue(id).await?;
         }
 
@@ -213,6 +218,7 @@ impl SyncBankingConnectionJob {
             attempt,
             started: Instant::now(),
             answer: Answer::Nothing,
+            gave_up: false,
         };
         run.tell_app_open_round().await;
 
@@ -224,7 +230,7 @@ impl SyncBankingConnectionJob {
     /// Frees the connection's place in the queue, and gives it to the sync this one kept out.
     async fn leave_queue(id: Uuid) -> laravel::Result<()> {
         release_unique_lock::<Self>(id).await?;
-        let Some(dropped) = DroppedSync::take(id).await? else {
+        let Some(trigger) = DroppedSync::settle(id).await? else {
             return Ok(());
         };
         let connection = BankingConnection::query()
@@ -233,7 +239,7 @@ impl SyncBankingConnectionJob {
             .await?;
 
         match connection {
-            Some(connection) => Self::queue_for(&connection, dropped.trigger).await,
+            Some(connection) => Self::queue_for(&connection, trigger).await,
             None => Ok(()),
         }
     }
@@ -300,13 +306,8 @@ impl SyncBankingConnectionJob {
         }
 
         DroppedSync::remember(id, self.trigger).await?;
-        // The run in its place may have ended just before it could read that.
-        let queued = dispatch_unique(self, id, UNIQUE_FOR).await?.is_some();
-        if queued {
-            DroppedSync::take(id).await?;
-        }
-
-        Ok(queued)
+        // The run in its place may have ended just before it could read that. This one takes it on.
+        Ok(dispatch_unique(self, id, UNIQUE_FOR).await?.is_some())
     }
 }
 
@@ -325,6 +326,8 @@ struct SyncRun {
     started: Instant,
     /// What the bank gave, for the round of an online run.
     answer: Answer,
+    /// Whether the run failed its job for good, which ends in the job's `failed`.
+    gave_up: bool,
 }
 
 impl SyncRun {
@@ -347,18 +350,23 @@ impl SyncRun {
 
     /// Takes on the sync a reconnect or new credentials couldn't queue behind this one, if there is
     /// one: starting after it, this run is that sync. Not an online one, which may ask the bank nothing.
-    async fn stand_for_dropped_sync(&mut self) -> laravel::Result<Option<DroppedSync>> {
+    async fn take_on_dropped_sync(&mut self) -> laravel::Result<()> {
         if self.is_online() {
-            return Ok(None);
+            return Ok(());
         }
-        let Some(dropped) = DroppedSync::of(self.connection.id).await? else {
-            return Ok(None);
-        };
-        self.trigger = dropped.trigger;
-        // It may have been asked for since the worker loaded the connection.
-        self.connection.refresh().await?;
+        if let Some(trigger) = DroppedSync::take_on(self.connection.id).await? {
+            self.trigger = trigger;
+            // It may have been asked for since the worker loaded the connection.
+            self.connection.refresh().await?;
+        }
 
-        Ok(Some(dropped))
+        Ok(())
+    }
+
+    /// Whether the user reconnected, saved credentials (even the same ones, fixed at the provider) or
+    /// disconnected since the run started.
+    async fn is_superseded(&self) -> laravel::Result<bool> {
+        Ok(DroppedSync::is_owed(self.connection.id).await? || self.connection.is_superseded().await?)
     }
 
     async fn owner(&self) -> laravel::Result<Option<User>> {
@@ -420,7 +428,7 @@ impl SyncRun {
                 self.succeeded(synced_at, metadata).await?;
                 self.forget_recurring_charges(is_first_sync).await
             }
-            Err(_) if self.connection.is_superseded().await? => self.log_superseded().await,
+            Err(_) if self.is_superseded().await? => self.log_superseded().await,
             Err(error) if matches!(error.downcast_ref(), Some(BankingError::ExpiredSession(_))) => {
                 self.mark_expired().await
             }
@@ -640,6 +648,7 @@ impl SyncRun {
                 return self.log_superseded().await;
             }
             attempt.fail(error);
+            self.gave_up = true;
             return Ok(());
         }
         if self.attempt >= TRIES && !self.record_temporary_error(&error).await? {
@@ -681,7 +690,7 @@ impl SyncRun {
             .connection
             .unless_superseded(async |current| {
                 update!(current {
-                    status: BankingConnectionStatus::Error,
+                    status: current.failing_status(),
                     error_message: Some(failure.message),
                     consecutive_sync_failures: failure.consecutive_failures,
                 })
@@ -723,7 +732,7 @@ impl SyncRun {
         {
             return Ok(());
         }
-        if DroppedSync::of(self.connection.id).await?.is_some() {
+        if self.is_superseded().await? {
             return self.log_superseded().await;
         }
         let written = self

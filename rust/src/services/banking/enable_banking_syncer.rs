@@ -543,12 +543,13 @@ async fn unlink_account_outside_session(
                 .filter(Account::id.eq(account.id) & Account::external_account_id.eq(refused))
                 .update()
                 .external_account_id(None::<String>)
-                .await?;
-            Ok(())
+                .await
         })
         .await?;
-    if unlinked.is_none() {
-        return Err(error);
+    match unlinked {
+        None => return Err(error),
+        Some(0) => return Ok(()),
+        Some(_) => {}
     }
 
     tracing::warn!(

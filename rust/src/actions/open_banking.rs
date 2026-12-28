@@ -64,7 +64,10 @@ pub async fn require_user_action(
                 failures
             };
             update!(current {
-                status: reason.status(),
+                status: match reason.status() {
+                    BankingConnectionStatus::Error => current.failing_status(),
+                    status => status,
+                },
                 error_message: error_message,
                 consecutive_sync_failures: failures,
                 action_required_reason: Some(reason),
@@ -356,11 +359,10 @@ pub async fn disconnect_banking_connection(
     connection: &mut BankingConnection,
     delete_accounts: bool,
 ) -> laravel::Result<()> {
-    if let Some(session_id) = connection.session_id.clone().filter(|_| revokes_session(connection))
-        && !session_is_shared(connection, &session_id).await?
-    {
-        revoke_session_quietly(connection, &session_id).await;
-    }
+    let revoked_session = match connection.session_id.clone().filter(|_| revokes_session(connection)) {
+        Some(session_id) if !session_is_shared(connection, &session_id).await? => Some(session_id),
+        _ => None,
+    };
 
     if delete_accounts {
         let now = laravel::now().timestamp();
@@ -394,6 +396,11 @@ pub async fn disconnect_banking_connection(
         deleted_at: laravel::now().timestamp(),
     })
     .await?;
+
+    // Last: a sync still running would take the closed session for an expired one and email the user.
+    if let Some(session_id) = revoked_session {
+        revoke_session_quietly(connection, &session_id).await;
+    }
 
     Ok(())
 }

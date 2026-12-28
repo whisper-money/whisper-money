@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
@@ -167,22 +168,26 @@ pub async fn update_credentials(
             .and_then(|field| credentials.get(field.input).cloned())
     };
     let (api_token, api_secret) = (column("api_token"), column("api_secret"));
-    // A sync may have parked the connection while the provider checked them, and an update only writes
-    // what differs from the copy it is made on.
-    connection.refresh().await?;
-    let mut changes = connection
-        .update()
-        .status(BankingConnectionStatus::Active)
-        .error_message(None::<String>)
-        .consecutive_sync_failures(0)
-        .ledger_synced_until(None::<Timestamp>);
-    if let Some(token) = api_token {
-        changes = changes.api_token(Some(token.as_str()));
-    }
-    if let Some(secret) = api_secret {
-        changes = changes.api_secret(Some(secret.as_str()));
-    }
-    changes.await?;
+    db::transaction(async |_| {
+        // A sync may have parked the connection while the provider checked them.
+        connection.refresh_locked().await?;
+        let mut changes = connection
+            .update()
+            .status(BankingConnectionStatus::Active)
+            .error_message(None::<String>)
+            .consecutive_sync_failures(0)
+            .ledger_synced_until(None::<Timestamp>);
+        if let Some(token) = &api_token {
+            changes = changes.api_token(Some(token.as_str()));
+        }
+        if let Some(secret) = &api_secret {
+            changes = changes.api_secret(Some(secret.as_str()));
+        }
+        changes.await?;
+
+        Ok(())
+    })
+    .await?;
     SyncBankingConnectionJob::queue_for(&connection, BankingSyncTrigger::CredentialsUpdated).await?;
 
     Ok(back(&request)

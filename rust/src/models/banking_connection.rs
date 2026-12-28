@@ -441,11 +441,7 @@ impl BankingConnection {
         state_token: Option<String>,
     ) -> laravel::Result<()> {
         db::transaction(async |_| {
-            // An update only writes what differs from the copy it is made on, and a sync may have
-            // expired the connection since this one was loaded.
-            if let Some(current) = self.locked().await? {
-                *self = current;
-            }
+            self.refresh_locked().await?;
             update!(self {
                 session_id: &session.session_id,
                 status: BankingConnectionStatus::Active,
@@ -499,6 +495,29 @@ impl BankingConnection {
     /// Fails when the row can't be read.
     pub async fn is_superseded(&self) -> laravel::Result<bool> {
         Ok(!self.fresh().await?.is_some_and(|current| self.is_current(&current)))
+    }
+
+    /// Reads the row again, locked until the transaction ends. An update only writes what differs from
+    /// the copy it is made on, so one on a copy a sync has written over since would leave that in place.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the row can't be read.
+    pub async fn refresh_locked(&mut self) -> laravel::Result<()> {
+        if let Some(current) = self.locked().await? {
+            *self = current;
+        }
+
+        Ok(())
+    }
+
+    /// The status a failed sync leaves: Error, unless the user is at the bank reconnecting.
+    #[must_use]
+    pub fn failing_status(&self) -> BankingConnectionStatus {
+        match self.status {
+            BankingConnectionStatus::Pending => BankingConnectionStatus::Pending,
+            _ => BankingConnectionStatus::Error,
+        }
     }
 
     async fn locked(&self) -> laravel::Result<Option<Self>> {
