@@ -4,6 +4,8 @@
  * Rules outlive the code they describe: when the PHP app was removed, four of
  * them kept sending agents to its classes. A path in backticks must be a file
  * of the repository, and a rule's `paths` must match one, or it never loads.
+ *
+ * The commands it names must exist too, in every tracked file: there is no PHP.
  */
 
 import { spawnSync } from 'child_process';
@@ -80,7 +82,9 @@ describe('agent docs', () => {
                 .filter((glob) => globSync(glob, { cwd: root }).length === 0),
         ).toEqual([]);
     });
+});
 
+describe('commands the repository names', () => {
     it('no tracked file tells anyone to run artisan through PHP', () => {
         const { status, stdout, stderr } = spawnSync(
             'git',
