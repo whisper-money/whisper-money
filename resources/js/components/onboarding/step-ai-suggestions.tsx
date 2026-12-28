@@ -525,7 +525,8 @@ export function StepAiSuggestions({
 
         case 'failed':
             // A run that timed out may well finish the second time; one the
-            // provider refused (a 403 within a second) is not a matter of time.
+            // provider refused (a 403 within a second), or a request that never
+            // got through, is not a matter of time.
             return (
                 <StepScreen
                     title={

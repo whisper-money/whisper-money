@@ -169,11 +169,15 @@ describe('StepAiSuggestions when the generate request fails', () => {
     });
 
     it('does not blame the AI while an expired session reloads the page', async () => {
+        await renderStep(stateWith('processing'));
+        await advance(MAX_POLL_MS + 3000);
+
         isRecovering.mockReturnValue(true);
         post.mockRejectedValue({ response: { status: 401 } });
-        await renderStep(stateWith(null));
+        await click('Try again');
 
         expect(post).toHaveBeenCalledWith(GENERATE_URL);
+        expect(screen.getByText('Reading your merchants')).toBeInTheDocument();
         expect(
             screen.queryByText('The AI couldn’t run'),
         ).not.toBeInTheDocument();
