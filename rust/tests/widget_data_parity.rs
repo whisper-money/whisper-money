@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use crate::support::{first_difference, replay, whole_floats_as_integers};
 use app::models::User;
 use laravel::db;
+use laravel::http::client as http;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -140,6 +141,9 @@ async fn widget_data_answers_as_recorded(app: Application) -> laravel::Result<()
     let (mut steps, mut mismatches, mut left_out) = (0, Vec::new(), 0);
     let mut known_differences: HashMap<&str, usize> = HashMap::new();
     let mut statuses: HashMap<String, usize> = HashMap::new();
+    // The scenarios bring the exchange rates they need: one read from the currency API would change the
+    // amounts whenever it is down.
+    let _outbound = http::fake().prevent_stray_requests();
     app.travel_to("2026-06-15T10:05:00Z".parse::<Timestamp>()?);
     let user_ids = regex::Regex::new(r"INSERT INTO `users` \(`id`").expect("a pattern");
     let first_ids = regex::Regex::new(r"\('([0-9a-f-]{36})'").expect("a pattern");
