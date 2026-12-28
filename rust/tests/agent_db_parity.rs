@@ -1,12 +1,12 @@
-//! `agent:db` against PHP's: `fixtures/agent-db-by-php.php` ran random queries through it, as JSON
+//! `agent:db` against PHP's: `fixtures/agent-db.json` ran random queries through it, as JSON
 //! and as a table.
 
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
 #[laravel::test]
-async fn agent_db_prints_what_php_prints(app: Application) -> laravel::Result<()> {
-    let cases: Vec<Value> = serde_json::from_str(include_str!("fixtures/agent-db-by-php.json"))?;
+async fn agent_db_prints_what_was_recorded(app: Application) -> laravel::Result<()> {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("fixtures/agent-db.json"))?;
     assert!(cases.len() > 400);
     let mut mismatches = Vec::new();
 

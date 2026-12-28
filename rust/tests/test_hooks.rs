@@ -156,7 +156,7 @@ async fn session_puts_each_key_whole_and_takes_out_a_null(app: Application) {
 }
 
 #[laravel::test(app = app_with_clock)]
-async fn rate_limits_set_what_php_counted_and_take_out_what_it_cleared(app: Application) -> laravel::Result<()> {
+async fn rate_limits_set_what_was_counted_and_take_out_what_was_cleared(app: Application) -> laravel::Result<()> {
     app.post("/_test/clock")
         .json(json!({ "now": "2030-01-02T03:04:05+00:00" }))
         .await
@@ -265,7 +265,7 @@ async fn fakes_record_what_the_application_sends(app: Application) -> laravel::R
 }
 
 #[laravel::test]
-async fn captured_lists_the_guards_logins_as_phps(app: Application) -> laravel::Result<()> {
+async fn captured_lists_the_guards_logins_under_the_laravel_events(app: Application) -> laravel::Result<()> {
     let user = User::factory().without_two_factor().create().await?;
     app.post("/_test/fake")
         .json(json!({ "kinds": ["events"] }))

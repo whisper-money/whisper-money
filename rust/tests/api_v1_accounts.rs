@@ -312,7 +312,7 @@ async fn a_property_value_is_drawn_from_the_moment_its_purchase_date_was_read_at
 }
 
 #[laravel::test]
-async fn detail_dates_are_read_as_php_reads_them(app: Application) -> laravel::Result<()> {
+async fn detail_dates_are_parsed_loosely_but_written_as_sent(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-12-19T15:42:07Z".parse::<laravel::time::Timestamp>()?);
     let user = User::factory().create().await?;
     let bearer = writer(&user).await?;

@@ -1,6 +1,6 @@
 //! The forecast alert email against PHP's: the subject, the HTML and the text part, over every
 //! language, the three forms of the distance and both sentences, as
-//! `fixtures/forecast-alert-mails-by-php.php` rendered them.
+//! `fixtures/forecast-alert-mails.json` rendered them.
 
 use app::mail::ForecastAlertEmail;
 use laravel::mail;
@@ -8,10 +8,10 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde::Deserialize;
 
-/// A case of `fixtures/forecast-alert-mails-by-php.json`.
+/// A case of `fixtures/forecast-alert-mails.json`.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct RenderedByPhp {
+struct RenderedMail {
     locale: String,
     month: String,
     months_away: i64,
@@ -29,9 +29,9 @@ fn app_like_the_fixtures() -> Application {
 }
 
 #[laravel::test(app = app_like_the_fixtures)]
-async fn forecast_alert_emails_render_as_php_renders_them(app: Application) -> laravel::Result<()> {
+async fn forecast_alert_emails_render_as_recorded(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-06-01T12:00:00Z".parse::<Timestamp>()?);
-    let cases: Vec<RenderedByPhp> = serde_json::from_str(include_str!("fixtures/forecast-alert-mails-by-php.json"))?;
+    let cases: Vec<RenderedMail> = serde_json::from_str(include_str!("fixtures/forecast-alert-mails.json"))?;
     assert!(cases.len() >= 18);
 
     for case in cases {

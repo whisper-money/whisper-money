@@ -1,6 +1,6 @@
 //! The forecast backtester against PHP's, over random users: the observations of each space (the
 //! forecast, the flat balance and the net-flow baseline next to what happened) at several "today"
-//! dates, and the aggregate rows over them. `fixtures/forecast-backtest-by-php.php` recorded PHP's.
+//! dates, and the aggregate rows over them. `fixtures/forecast-backtest.json` recorded PHP's.
 
 use crate::support::{first_difference, replay};
 use app::models::User;
@@ -52,8 +52,8 @@ fn sorted(mut values: Vec<Value>) -> Vec<Value> {
 }
 
 #[laravel::test]
-async fn observations_and_rows_are_the_ones_php_makes(_app: Application) -> laravel::Result<()> {
-    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-backtest-by-php.json"))?;
+async fn observations_and_rows_are_the_recorded_ones(_app: Application) -> laravel::Result<()> {
+    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-backtest.json"))?;
     let (mut observed, mut runs, mut mismatches) = (0, 0, Vec::new());
 
     for (index, scenario) in scenarios.iter().enumerate() {
@@ -78,15 +78,17 @@ async fn observations_and_rows_are_the_ones_php_makes(_app: Application) -> lara
             report.add(observations.clone());
 
             let rust = sorted(observations.iter().map(shape).collect());
-            let php = sorted(run["observations"].as_array().expect("observations").clone());
-            let mut check = |what: &str, rust: Value, php: &Value| {
-                if let Some(difference) =
-                    first_difference(&format!("{label} {what}"), &normalised(rust), &normalised(php.clone()))
-                {
+            let recorded = sorted(run["observations"].as_array().expect("observations").clone());
+            let mut check = |what: &str, rust: Value, recorded: &Value| {
+                if let Some(difference) = first_difference(
+                    &format!("{label} {what}"),
+                    &normalised(rust),
+                    &normalised(recorded.clone()),
+                ) {
                     mismatches.push(difference);
                 }
             };
-            check("observations", json!(rust), &json!(php));
+            check("observations", json!(rust), &json!(recorded));
             check(
                 "balances",
                 json!(report.rows(&series::BALANCES, 1).iter().map(row).collect::<Vec<_>>()),

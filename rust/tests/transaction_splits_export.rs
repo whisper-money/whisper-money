@@ -163,7 +163,7 @@ async fn merging_brings_the_original_back_and_drops_the_parts(app: Application) 
 }
 
 #[laravel::test]
-async fn the_export_writes_phps_csv_bytes(app: Application) -> laravel::Result<()> {
+async fn the_export_writes_the_expected_csv_bytes(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-03-20T10:00:00Z".parse::<Timestamp>()?);
     let user = User::factory().onboarded().create().await?;
     let bank = create!(Bank::factory() { name: "Acme Bank" }).await?;

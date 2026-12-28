@@ -1,4 +1,4 @@
-//! `stats:stuck-cohort-report` against PHP's, replaying `fixtures/stuck-cohort-by-php.json`: the
+//! `stats:stuck-cohort-report` against PHP's, replaying `fixtures/stuck-cohort.json`: the
 //! same population, snapshots, moment, webhooks and option must print the same lines, post the
 //! same request to the faked Discord and leave the same snapshots. Then PHP's
 //! `SendStuckCohortReportCommandTest`, which calls the collector and the command in process.
@@ -167,9 +167,9 @@ async fn snapshots() -> laravel::Result<Vec<Value>> {
 
 #[cfg(feature = "test-hooks")]
 #[laravel::test(app = app_with_config_overrides)]
-async fn the_report_matches_php_over_random_populations(app: Application) -> laravel::Result<()> {
+async fn the_report_matches_the_recording_over_random_populations(app: Application) -> laravel::Result<()> {
     let cases: Vec<Case> =
-        serde_json::from_str(include_str!("../fixtures/stuck-cohort-by-php.json")).expect("the fixture parses");
+        serde_json::from_str(include_str!("../fixtures/stuck-cohort.json")).expect("the fixture parses");
     let state = laravel::resolve::<app::test_hooks::TestState>().await?;
 
     for (index, case) in cases.iter().enumerate() {

@@ -173,7 +173,7 @@ mod tests {
 
     /// What PHP 8.5 printed for `mt_srand(1)` followed by `mt_rand()` and these `rand()` calls.
     #[test]
-    fn it_draws_what_php_draws() {
+    fn it_draws_the_known_sequences() {
         let mut generator = MtRand::seeded(1);
         assert_eq!(generator.mt_rand(), 895_547_922);
         assert_eq!(generator.rand(1, 100), 40);

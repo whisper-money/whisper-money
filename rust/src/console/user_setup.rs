@@ -276,7 +276,7 @@ async fn import_automation_rules(console: &mut Console, user: &User, data: &Valu
         // The `array` cast encodes any value but null, which the column refuses.
         let rules_json = match required(entry, "rules_json")? {
             Value::Null => return Err(laravel::Error::msg("Column 'rules_json' cannot be null")),
-            rules => php_array_round_trip(rules),
+            rules => decoded_as_arrays(rules),
         };
         let action_note = optional(entry, "action_note")
             .map(cast_to_string)
@@ -310,12 +310,12 @@ async fn import_automation_rules(console: &mut Console, user: &User, data: &Valu
 
 /// A value as `json_encode(json_decode($json, true))` gives it back: every object was decoded to
 /// an array, so an empty one or one keyed `0`, `1`… in order comes back as a list.
-fn php_array_round_trip(value: &Value) -> Value {
+fn decoded_as_arrays(value: &Value) -> Value {
     match value {
-        Value::Array(items) => Value::Array(items.iter().map(php_array_round_trip).collect()),
+        Value::Array(items) => Value::Array(items.iter().map(decoded_as_arrays).collect()),
         Value::Object(fields) => {
             let is_list = fields.keys().enumerate().all(|(index, key)| *key == index.to_string());
-            let values = fields.values().map(php_array_round_trip);
+            let values = fields.values().map(decoded_as_arrays);
             if is_list {
                 Value::Array(values.collect())
             } else {
@@ -358,7 +358,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn recognizes_identifiers_shaped_like_a_uuid_as_php_does() {
+    fn recognizes_identifiers_shaped_like_a_uuid() {
         for (identifier, shaped) in [
             ("9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d", true),
             ("9B1DEB4D-3B7D-4BAD-9BDD-2B0D7B3DCB6D", true),
@@ -373,7 +373,7 @@ mod tests {
     }
 
     #[test]
-    fn gives_objects_back_as_php_encodes_its_decoded_arrays() {
+    fn gives_numbered_and_empty_objects_back_as_lists() {
         for (decoded, encoded) in [
             (json!({}), json!([])),
             (json!({ "0": "a", "1": { "x": {} } }), json!(["a", { "x": [] }])),
@@ -384,12 +384,12 @@ mod tests {
             ),
             (json!("str"), json!("str")),
         ] {
-            assert_eq!(php_array_round_trip(&decoded), encoded, "{decoded}");
+            assert_eq!(decoded_as_arrays(&decoded), encoded, "{decoded}");
         }
     }
 
     #[test]
-    fn walks_a_json_object_as_php_walks_an_associative_array() {
+    fn walks_a_json_object_in_its_order() {
         let mut fields = Map::new();
         fields.insert("b".into(), Value::from(1));
         fields.insert("a".into(), Value::from(2));

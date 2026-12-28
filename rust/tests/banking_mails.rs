@@ -1,6 +1,6 @@
 //! The mails about bank connections and logos against PHP's:
 //! the subject, the HTML and the text part of each, in every language, as
-//! `fixtures/banking-mails-by-php.php` rendered them.
+//! `fixtures/banking-mails.json` rendered them.
 
 use app::enums::BankingConnectionActionReason;
 use app::mail::UserEmailsReportEmail;
@@ -35,9 +35,9 @@ fn rendered(mail: impl Mailable) -> laravel::Result<(String, String, String)> {
 }
 
 #[laravel::test(app = app_like_the_fixtures)]
-async fn banking_mails_render_as_php_renders_them(app: Application) -> laravel::Result<()> {
+async fn banking_mails_render_as_recorded(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-06-01T12:00:00Z".parse::<Timestamp>()?);
-    let fixture: Value = serde_json::from_str(include_str!("fixtures/banking-mails-by-php.json"))?;
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/banking-mails.json"))?;
     let mut user = User::factory().create().await?;
     let connection = BankingConnection::factory().create().await?;
     let cases = fixture["cases"].as_array().expect("cases");
@@ -101,8 +101,8 @@ async fn banking_mails_render_as_php_renders_them(app: Application) -> laravel::
         );
         // The generator's libxml (2.14 and later) writes a no-break space as is; the one CI and
         // production run, and so the Rust inliner, as `&nbsp;` (see `drip_parity.rs`).
-        let php_html = case["html"].as_str().expect("HTML").replace('\u{a0}', "&nbsp;");
-        assert_same(&html, &php_html, &format!("the HTML of {label}"));
+        let recorded_html = case["html"].as_str().expect("HTML").replace('\u{a0}', "&nbsp;");
+        assert_same(&html, &recorded_html, &format!("the HTML of {label}"));
         assert_same(
             &text,
             case["text"].as_str().expect("text"),

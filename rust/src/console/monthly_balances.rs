@@ -163,7 +163,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_month_of_a_yearly_rate_rounds_as_php_does() {
+    fn a_month_of_a_yearly_rate_rounds_to_a_minor_unit() {
         assert_eq!(monthly_revalued_balance(10_000_000, 6.0).ok(), Some(10_048_676));
         assert_eq!(monthly_revalued_balance(20_000_000, -12.0).ok(), Some(19_788_075));
         assert_eq!(monthly_revalued_balance(1_000, -100.0).ok(), Some(0));

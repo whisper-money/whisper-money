@@ -1,5 +1,5 @@
 //! The AI telling subscriptions from fixed costs against PHP: what
-//! `fixtures/ai-recurring-kinds-by-php.php` made of the users of `forecast-recurring-by-php.json`,
+//! `fixtures/ai-recurring-kinds.json` made of the users of `forecast-recurring.json`,
 //! made again here from the same rows at the same instants, Jev given the answer PHP's request got
 //! for the same bytes, comparing each run's count, the requests it sent and the kinds it left. No
 //! provider is reached.
@@ -17,8 +17,8 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/ai-recurring-kinds-by-php.json");
-const SCENARIOS: &str = include_str!("fixtures/forecast-recurring-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/ai-recurring-kinds.json");
+const SCENARIOS: &str = include_str!("fixtures/forecast-recurring.json");
 
 /// The app with the confidence bar of the fixture's group `index`.
 fn configured(index: usize) -> Application {
@@ -200,28 +200,28 @@ fn assert_matches(tally: &Tally) {
 }
 
 #[laravel::test(app = the_default_bar)]
-async fn the_default_bar_classifies_as_in_php(app: Application) -> laravel::Result<()> {
+async fn the_default_bar_classifies_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 0).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = a_low_bar)]
-async fn a_low_bar_classifies_as_in_php(app: Application) -> laravel::Result<()> {
+async fn a_low_bar_classifies_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 1).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = a_high_bar)]
-async fn a_high_bar_classifies_as_in_php(app: Application) -> laravel::Result<()> {
+async fn a_high_bar_classifies_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 2).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = no_bar)]
-async fn no_bar_classifies_as_in_php(app: Application) -> laravel::Result<()> {
+async fn no_bar_classifies_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 3).await?);
 
     Ok(())

@@ -18,10 +18,10 @@ const FIXTURE_EXPIRES: i64 = 4_102_444_800;
 
 /// `URL::temporarySignedRoute('verification.verify.public', …)`, as PHP signed it with
 /// [`FIXTURE_KEY`] for [`FIXTURE_USER`] at `http://localhost`.
-const PHP_SIGNED_PUBLIC_LINK: &str = "http://localhost/verify-email/0193a5b8-0000-7000-8000-000000000001/47878acdae19469d6c74e052b9b17c316a60dc00?expires=4102444800&signature=6ba577ff382edbe2b03b3f2f7b4f35da880a712f7b1a4c842a87d112429661b5";
+const LEGACY_SIGNED_PUBLIC_LINK: &str = "http://localhost/verify-email/0193a5b8-0000-7000-8000-000000000001/47878acdae19469d6c74e052b9b17c316a60dc00?expires=4102444800&signature=6ba577ff382edbe2b03b3f2f7b4f35da880a712f7b1a4c842a87d112429661b5";
 
 /// The same, for Fortify's `verification.verify`.
-const PHP_SIGNED_LINK: &str = "http://localhost/email/verify/0193a5b8-0000-7000-8000-000000000001/47878acdae19469d6c74e052b9b17c316a60dc00?expires=4102444800&signature=1c0beb8c1362db4d9eb2a5601c33b2a0af223e2b92ba66d6014d3b45644453a4";
+const LEGACY_SIGNED_LINK: &str = "http://localhost/email/verify/0193a5b8-0000-7000-8000-000000000001/47878acdae19469d6c74e052b9b17c316a60dc00?expires=4102444800&signature=1c0beb8c1362db4d9eb2a5601c33b2a0af223e2b92ba66d6014d3b45644453a4";
 
 fn app_with_the_fixture_key() -> Application {
     app::testing::configure()
@@ -65,11 +65,11 @@ fn signed_in_link(user: &User, hash: &str) -> laravel::Result<String> {
 }
 
 #[laravel::test(app = app_with_the_fixture_key)]
-async fn a_link_php_signed_verifies_the_email_in_rust(app: Application) -> laravel::Result<()> {
+async fn a_legacy_signed_link_verifies_the_email(app: Application) -> laravel::Result<()> {
     let user = fixture_user().await?;
     let events = event::fake();
 
-    app.get(PHP_SIGNED_PUBLIC_LINK)
+    app.get(LEGACY_SIGNED_PUBLIC_LINK)
         .await
         .assert_redirect_to("http://localhost/login")
         .assert_session_has("status", json!("Your email has been verified. You can now sign in."));
@@ -81,10 +81,10 @@ async fn a_link_php_signed_verifies_the_email_in_rust(app: Application) -> larav
 }
 
 #[laravel::test(app = app_with_the_fixture_key)]
-async fn a_fortify_link_php_signed_verifies_the_signed_in_user(app: Application) -> laravel::Result<()> {
+async fn a_legacy_fortify_link_verifies_the_signed_in_user(app: Application) -> laravel::Result<()> {
     let user = fixture_user().await?;
 
-    app.get(PHP_SIGNED_LINK)
+    app.get(LEGACY_SIGNED_LINK)
         .acting_as(&user)
         .await
         .assert_redirect_to("http://localhost/dashboard?verified=1");
@@ -95,7 +95,7 @@ async fn a_fortify_link_php_signed_verifies_the_signed_in_user(app: Application)
 }
 
 #[laravel::test(app = app_with_the_fixture_key)]
-async fn rust_signs_the_link_php_signs(_app: Application) -> laravel::Result<()> {
+async fn a_link_is_signed_as_the_legacy_one(_app: Application) -> laravel::Result<()> {
     let expires = Timestamp::from_second(FIXTURE_EXPIRES).expect("a valid time");
     let link = laravel::url::temporary_signed_route(
         email_verification::verify_public,
@@ -103,7 +103,7 @@ async fn rust_signs_the_link_php_signs(_app: Application) -> laravel::Result<()>
         [("id", FIXTURE_USER.to_owned()), ("hash", email_hash(FIXTURE_EMAIL))],
     )?;
 
-    assert_eq!(link, PHP_SIGNED_PUBLIC_LINK);
+    assert_eq!(link, LEGACY_SIGNED_PUBLIC_LINK);
 
     Ok(())
 }
@@ -113,9 +113,13 @@ async fn a_tampered_link_is_forbidden(app: Application) -> laravel::Result<()> {
     let user = fixture_user().await?;
 
     for link in [
-        PHP_SIGNED_PUBLIC_LINK.replace("expires=4102444800", "expires=4102444801"),
-        PHP_SIGNED_PUBLIC_LINK.replace("signature=6", "signature=7"),
-        PHP_SIGNED_PUBLIC_LINK.split('?').next().unwrap_or_default().to_owned(),
+        LEGACY_SIGNED_PUBLIC_LINK.replace("expires=4102444800", "expires=4102444801"),
+        LEGACY_SIGNED_PUBLIC_LINK.replace("signature=6", "signature=7"),
+        LEGACY_SIGNED_PUBLIC_LINK
+            .split('?')
+            .next()
+            .unwrap_or_default()
+            .to_owned(),
     ] {
         app.get(link).await.assert_forbidden();
     }

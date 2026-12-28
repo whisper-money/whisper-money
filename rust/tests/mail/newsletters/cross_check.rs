@@ -1,4 +1,4 @@
-//! Every copy of `fixtures/newsletters-by-php.json` sent again here: the same sender, reply-to,
+//! Every copy of `fixtures/newsletters.json` sent again here: the same sender, reply-to,
 //! subject, unsubscribe headers and both parts, byte for byte. The signatures are left out: they
 //! hang on each app's key, and the signed links have tests of their own.
 
@@ -106,9 +106,9 @@ fn expected(case: &Case) -> Value {
 }
 
 #[laravel::test(app = app_like_the_fixture)]
-async fn copies_go_out_as_php_sends_them(app: Application) -> laravel::Result<()> {
+async fn copies_go_out_as_recorded(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-12-20T12:00:00Z".parse::<Timestamp>()?);
-    let cases: Vec<Case> = serde_json::from_str(include_str!("../../fixtures/newsletters-by-php.json"))?;
+    let cases: Vec<Case> = serde_json::from_str(include_str!("../../fixtures/newsletters.json"))?;
 
     let mut mismatches = Vec::new();
     for (index, case) in cases.iter().enumerate() {

@@ -1,7 +1,7 @@
 //! OAuth access tokens against PHP: random tokens Passport minted (live, expired, revoked, without
 //! their row, of deleted users and unusable clients) and forged ones, sent to `/api/v1` and
 //! `/mcp/oauth` with the rows PHP had, comparing who gets in, how the others are refused and the
-//! usage row left; and the discovery documents. `fixtures/oauth-access-tokens-by-php.php` recorded
+//! usage row left; and the discovery documents. `fixtures/oauth-access-tokens.json` recorded
 //! PHP's answers.
 
 use std::net::Ipv4Addr;
@@ -12,14 +12,14 @@ use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/oauth-access-tokens-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/oauth-access-tokens.json");
 
 fn fixture() -> Value {
     serde_json::from_str(FIXTURE).expect("the fixture")
 }
 
 /// The app verifying with PHP's key, written on one line as an environment variable holds it.
-fn verifying_phps_tokens() -> Application {
+fn verifying_recorded_tokens() -> Application {
     let key = fixture()["public_key"].as_str().expect("the key").replace('\n', "\\n");
 
     app::testing::configure()
@@ -95,8 +95,8 @@ async fn call_mcp(app: &Application, scenario: &Value) -> Value {
     seen
 }
 
-#[laravel::test(app = verifying_phps_tokens)]
-async fn each_token_opens_what_it_opens_on_php(app: Application) -> laravel::Result<()> {
+#[laravel::test(app = verifying_recorded_tokens)]
+async fn each_token_opens_what_was_recorded(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let scenarios = fixture["scenarios"].as_array().expect("scenarios");
     let mut mismatches = Vec::new();
@@ -126,7 +126,7 @@ async fn each_token_opens_what_it_opens_on_php(app: Application) -> laravel::Res
     Ok(())
 }
 
-#[laravel::test(app = verifying_phps_tokens)]
+#[laravel::test(app = verifying_recorded_tokens)]
 async fn a_token_is_only_good_between_its_dates(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let scenario = fixture["scenarios"]

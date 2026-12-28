@@ -174,7 +174,7 @@ fn sent_order(request: &Request) -> HashMap<String, Vec<String>> {
 
 /// A form body writes a list as `annual[0]=x`, which parses as an object (a PHP array is both),
 /// and can't carry an empty one: `['annual' => []]` arrives with no field at all.
-fn as_php_lists(request: &Request, mut body: Value) -> Value {
+fn as_lists(request: &Request, mut body: Value) -> Value {
     let sent_as_form = !request.header("content-type").is_some_and(|kind| kind.contains("json"));
     let order = if sent_as_form {
         sent_order(request)
@@ -210,7 +210,7 @@ fn as_php_lists(request: &Request, mut body: Value) -> Value {
 // @parity route:POST /forecast/review
 pub async fn store(Authenticated(mut user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let space_id = user.active_space().await?.id;
-    let answers = validated(&user, space_id, &as_php_lists(&request, scope::body(&request)?)).await?;
+    let answers = validated(&user, space_id, &as_lists(&request, scope::body(&request)?)).await?;
     review_confirmation::confirm(&user, space_id, &answers).await?;
 
     Ok(back(&request))

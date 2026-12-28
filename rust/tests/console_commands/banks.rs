@@ -1,4 +1,4 @@
-//! The bank commands against PHP, replaying `fixtures/bank-commands-by-php.json`: from the same rows
+//! The bank commands against PHP, replaying `fixtures/bank-commands.json`: from the same rows
 //! and provider answers, `banking:cancel-free-enablebanking`, `banking:disconnect`, `banks:check-logos`
 //! and `banks:sync-institutions` must print the same, ask for the same, leave the same rows (or file)
 //! and send the same mails. Then the refusal of `banks:sync-institutions` to write a catalogue that
@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 
 use crate::support::{self, provider_replay::compared, replay};
 
-const FIXTURE: &str = include_str!("../fixtures/bank-commands-by-php.json");
+const FIXTURE: &str = include_str!("../fixtures/bank-commands.json");
 
 fn app_with_enable_banking() -> Application {
     support::with_enable_banking(app::testing::configure())
@@ -138,7 +138,7 @@ const CONNECTION_TABLES: [&str; 5] = [
 ];
 
 #[laravel::test(app = app_with_enable_banking)]
-async fn cancelling_free_connections_does_what_php_does(app: Application) -> laravel::Result<()> {
+async fn cancelling_free_connections_does_what_was_recorded(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     app.travel_to("2026-11-30T18:00:00Z".parse::<Timestamp>()?);
     let mails = mail::fake();
@@ -175,7 +175,7 @@ async fn cancelling_free_connections_does_what_php_does(app: Application) -> lar
 }
 
 #[laravel::test(app = app_with_enable_banking)]
-async fn disconnecting_by_id_does_what_php_does(app: Application) -> laravel::Result<()> {
+async fn disconnecting_by_id_does_what_was_recorded(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     app.travel_to("2026-11-30T18:00:00Z".parse::<Timestamp>()?);
     let mut mismatches = Vec::new();
@@ -206,7 +206,7 @@ async fn disconnecting_by_id_does_what_php_does(app: Application) -> laravel::Re
 
 #[cfg(feature = "test-hooks")]
 #[laravel::test(app = app_with_config_overrides)]
-async fn checking_the_logos_does_what_php_does(app: Application) -> laravel::Result<()> {
+async fn checking_the_logos_does_what_was_recorded(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let mails = mail::fake();
     let hooks = laravel::resolve::<app::test_hooks::TestState>().await?;
@@ -264,7 +264,7 @@ fn in_repository(path: &str) -> std::path::PathBuf {
 }
 
 #[laravel::test(app = app_with_enable_banking)]
-async fn syncing_the_institutions_writes_what_php_writes(app: Application) -> laravel::Result<()> {
+async fn syncing_the_institutions_writes_what_was_recorded(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     app.travel_to("2026-11-30T18:00:00Z".parse::<Timestamp>()?);
     let mut mismatches = Vec::new();
@@ -376,7 +376,7 @@ async fn schedules_the_logo_check_weekly_and_the_free_users_sweep_at_month_end(
 }
 
 #[test]
-fn urls_are_valid_when_php_says_so() {
+fn urls_are_valid_when_filter_var_says_so() {
     let fixture = fixture();
     let wrong: Vec<&Value> = cases(&fixture, "urls")
         .iter()
@@ -387,7 +387,7 @@ fn urls_are_valid_when_php_says_so() {
 }
 
 #[test]
-fn names_sort_naturally_as_php_sorts_them() {
+fn names_sort_naturally() {
     for case in cases(&fixture(), "sorted") {
         let mut names: Vec<&str> = case[0].as_array().expect("names").iter().map(text).collect();
         names.sort_by(|left, right| strings::natural_case_cmp(left, right));

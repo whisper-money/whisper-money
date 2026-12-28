@@ -6,7 +6,7 @@ use app::models::{Label, User};
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn the_label_picker_gets_the_label_as_php_creates_it(app: Application) -> laravel::Result<()> {
+async fn the_label_picker_gets_the_created_label(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
     let response = app

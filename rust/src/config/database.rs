@@ -76,7 +76,7 @@ mod tests {
     }
 
     #[test]
-    fn the_default_connection_is_the_one_php_names() {
+    fn the_default_connection_is_mysql() {
         assert_eq!(problems("mysql"), "");
         assert!(
             problems("sqlite")

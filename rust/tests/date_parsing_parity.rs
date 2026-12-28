@@ -1,4 +1,4 @@
-//! PHP's date strings against PHP: the strings `fixtures/php-time-by-php.php` read through
+//! PHP's date strings against PHP: the strings `fixtures/date-strings.json` read through
 //! `date_parse()`, `strtotime()`, Laravel's `date`, date comparison rules and date casts, the
 //! `StorableDate` rule and `Carbon::parse()`, read again here.
 
@@ -7,7 +7,7 @@ use app::support::date_parsing::{self, Moment};
 use laravel::time::Timestamp;
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("fixtures/php-time-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/date-strings.json");
 
 fn full(moment: &Moment) -> String {
     format!(
@@ -19,7 +19,7 @@ fn full(moment: &Moment) -> String {
 }
 
 /// `format('Y-m-d')`: the year at least four digits, signed when negative.
-fn php_day(day: laravel::time::civil::Date) -> String {
+fn padded_day(day: laravel::time::civil::Date) -> String {
     let year = i32::from(day.year());
     let sign = if year < 0 { "-" } else { "" };
     format!("{sign}{:04}-{:02}-{:02}", year.abs(), day.month(), day.day())
@@ -30,7 +30,7 @@ fn number(value: &Value) -> Option<i64> {
 }
 
 #[test]
-fn strings_read_as_php_reads_them() {
+fn strings_read_as_recorded() {
     let fixture: Value = serde_json::from_str(FIXTURE).expect("the fixture");
     let now: Timestamp = format!("{}Z", fixture["now"].as_str().unwrap().replace(' ', "T"))
         .parse()
@@ -52,7 +52,7 @@ fn strings_read_as_php_reads_them() {
             "date": date_parsing::is_date(text),
             "storable": date_parsing::storable_year(text).is_none_or(|year| (1900..=9999).contains(&year)),
             // A year past 9999 doesn't fit a `Date`, so those days are left out.
-            "ymd": overflowing_ymd(text).map(php_day),
+            "ymd": overflowing_ymd(text).map(padded_day),
         });
         let mut theirs = serde_json::json!({
             "date_parse": {

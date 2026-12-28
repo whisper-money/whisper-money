@@ -152,7 +152,7 @@ async fn keeps_the_preheaders_an_update_leaves_out(app: Application) -> laravel:
 // As `json_decode` reads them: `{}` is an empty array, so a missing field; a file that isn't
 // UTF-8 is its own error; `--id=0` is no id at all.
 #[laravel::test]
-async fn reads_the_json_as_php_decodes_it(app: Application) -> laravel::Result<()> {
+async fn reads_the_json_as_decoded_arrays(app: Application) -> laravel::Result<()> {
     let empty = app
         .command(&format!(
             "newsletters:draft {}",

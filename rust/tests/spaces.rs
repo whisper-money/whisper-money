@@ -25,7 +25,7 @@ async fn spaces_count_the_owner_and_members_and_nobody_else(_app: Application) -
 }
 
 #[laravel::test]
-async fn spaces_serialize_as_the_php_model_does(_app: Application) -> laravel::Result<()> {
+async fn spaces_serialize_as_the_frontend_reads_them(_app: Application) -> laravel::Result<()> {
     let created = Space::factory().personal().create().await?;
     let space = Space::find(created.id).await?.unwrap();
     let json = serde_json::to_value(&space)?;

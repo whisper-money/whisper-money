@@ -1,5 +1,5 @@
 //! The forms behind the transactions page, the balances dialog and the importer against PHP: the
-//! payloads `fixtures/ledger-forms-by-php.php` sent as random users, sent again over the same rows.
+//! payloads `fixtures/ledger-forms.json` sent as random users, sent again over the same rows.
 //! Each answer, every error of every field included, and the rows it leaves must be the same.
 
 use app::models::User;
@@ -71,10 +71,10 @@ fn settled(mut answer: Value) -> Value {
 }
 
 #[laravel::test]
-async fn the_ledger_forms_take_and_refuse_what_php_does(app: Application) -> laravel::Result<()> {
+async fn the_ledger_forms_take_and_refuse_what_was_recorded(app: Application) -> laravel::Result<()> {
     let _rates = http::fake().with("*", http::response().status(404));
     let _queue = queue::fake();
-    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/ledger-forms-by-php.json"))?;
+    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/ledger-forms.json"))?;
     let mut mismatches = Vec::new();
     let mut compared = 0;
 
@@ -106,9 +106,9 @@ async fn the_ledger_forms_take_and_refuse_what_php_does(app: Application) -> lar
             if !step["state"].is_null() {
                 rust["state"] = state(user_id).await?;
             }
-            let php =
+            let recorded =
                 json!({ "status": step["status"], "answer": settled(step["answer"].clone()), "state": step["state"] });
-            if let Some(difference) = first_difference("", &rust, &php) {
+            if let Some(difference) = first_difference("", &rust, &recorded) {
                 mismatches.push(format!(
                     "#{index}.{number} {} {} {}: {}",
                     text(step, "method"),

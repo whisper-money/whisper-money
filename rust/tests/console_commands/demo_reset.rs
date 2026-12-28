@@ -1,4 +1,4 @@
-//! `demo:reset` against PHP's, replaying `fixtures/demo-reset-by-php.json`: the same rows before,
+//! `demo:reset` against PHP's, replaying `fixtures/demo-reset.json`: the same rows before,
 //! the same day, the same configuration and options, and PHP's generator seeded the same way must
 //! leave the same rows, as the fixture's own canonical queries read them, and print the same
 //! lines. Then the cases PHP's `ResetDemoAccountCommandTest` and its siblings pin down.
@@ -83,7 +83,7 @@ struct Reading {
 }
 
 fn fixture() -> Fixture {
-    serde_json::from_str(include_str!("../fixtures/demo-reset-by-php.json")).expect("the fixture parses")
+    serde_json::from_str(include_str!("../fixtures/demo-reset.json")).expect("the fixture parses")
 }
 
 /// The accounts the PHP generator configures outside its scenarios, for the tests that don't
@@ -217,7 +217,7 @@ fn command_line(options: &Value) -> String {
 /// Every case of the fixture, on its own config, rows, day and seed.
 #[cfg(feature = "test-hooks")]
 #[laravel::test(app = app_with_config_overrides)]
-async fn the_resets_match_php_over_random_accounts_days_and_seeds(app: Application) -> laravel::Result<()> {
+async fn the_resets_match_the_recording_over_random_accounts_days_and_seeds(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let state = laravel::resolve::<app::test_hooks::TestState>().await?;
 
@@ -247,13 +247,13 @@ async fn the_resets_match_php_over_random_accounts_days_and_seeds(app: Applicati
                 let expected = &case.after[who][name];
                 let lines = read(sql, email).await?;
                 let shown = &lines[..lines.len().min(expected.lines.len())];
-                if let Some((index, (rust, php))) = shown
+                if let Some((index, (rust, recorded))) = shown
                     .iter()
                     .zip(&expected.lines)
                     .enumerate()
-                    .find(|(_, (rust, php))| rust != php)
+                    .find(|(_, (rust, recorded))| rust != recorded)
                 {
-                    panic!("{context}: {who}'s {name}, line {index}:\n  rust {rust}\n  php  {php}");
+                    panic!("{context}: {who}'s {name}, line {index}:\n  rust {rust}\n  php  {recorded}");
                 }
                 assert_eq!(lines.len(), expected.count, "{context}: {who}'s {name}, how many");
                 assert_eq!(sha256(lines.join("\n")), expected.sha256, "{context}: {who}'s {name}");

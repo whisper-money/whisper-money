@@ -150,8 +150,8 @@ sets, with its CSRF token; `/api/v1` refuses it.
 (`PASSPORT_PRIVATE_KEY`, which holds the key itself, or `storage/oauth-private.key`) and `APP_KEY`, which
 encrypts the codes and refresh tokens. After changing either, refresh a live token on `/oauth/token`
 too: a wrong key only shows when an app connects or refreshes. `tests/oauth_server_parity.rs` replays
-what PHP answered to random requests (`tests/fixtures/oauth-server-by-php.php` wrote them), and checks
-that Rust writes the same bytes for the same payload.
+random requests against their recorded answers, and checks that the same payload is written as the
+same bytes.
 
 ## MCP server
 
@@ -172,16 +172,14 @@ need:
 - `get_widget_sdk` reads its lists from `resources/js/widgets/*.json` as it is compiled, and its prose
   from `resources/mcp/widget-sdk.json`. `resources/mcp/mcp-sdk.min.js` is a copy of laravel/mcp's.
 
-`tests/mcp_parity.rs` replays the random messages PHP answered (`tests/fixtures/mcp-by-php.php`
-writes them), whole and spoiled, of both protocol generations.
-`tests/mcp_read_tools_parity.rs` does the same with the tools that work out a figure, over whole
-random accounts (`tests/fixtures/mcp-read-tools-by-php.php`). They share their services with the web
-screens and `/api/v1`, and only `get_forecast` needs the user's `Forecast` flag.
+`tests/mcp_parity.rs` replays random recorded messages, whole and spoiled, of both protocol
+generations. `tests/mcp_read_tools_parity.rs` does the same with the tools that work out a figure, over
+whole random accounts. They share their services with the web screens and `/api/v1`, and only
+`get_forecast` needs the user's `Forecast` flag.
 `tests/mcp_write_tools_parity.rs` does it with the tools that write, and compares the rows each call
-leaves too (`tests/fixtures/mcp-write-tools-by-php.php`). They write through the functions of the
-`/api/v1` handlers. `tests/fixtures/mcp-dashboard-tools-by-php.php` writes the calls of the dashboard and
-widget tools, with Bun answering as it answered PHP and a stand-in of the browser (it needs Node). A write tool
-needs a token with `mcp:write`, or any OAuth one.
+leaves too. They write through the functions of the `/api/v1` handlers. Its calls of the dashboard and
+widget tools replay Bun's recorded answers and use a stand-in of the browser (it needs Node). A write
+tool needs a token with `mcp:write`, or any OAuth one.
 
 ## Exchange rates
 
@@ -192,7 +190,7 @@ then the Cloudflare Pages mirror, walking back up to a week) and stored there, i
 `{"eur": 0.92, …}` shape. `GET /api/exchange-rate` and `POST /api/converted-amounts` serve the
 transaction modal and the transactions table. Amounts round as PHP 8.4's `round()` does, which
 differs from Rust's `f64::round` above 2^52; `tests/exchange_rates.rs` checks a few hundred random
-conversions against the ones PHP computes (`tests/fixtures/conversions-by-php.php` generates them).
+recorded conversions (`tests/fixtures/conversions.json`).
 
 ## AI
 
@@ -213,33 +211,31 @@ default), one more try after a `Retry-After` of ten seconds or less on a 429 or 
 and laravel/ai's error classes (`AiError`, whose `is_transient()` is its `FailoverableException`).
 laravel/ai's other drivers (OpenAI's Responses API, Anthropic, …) fail without a request.
 
-No test reaches a real provider. `tests/ai_client.rs` replays `tests/fixtures/ai-prompts-by-php.json`,
-which `tests/fixtures/ai-prompts-by-php.php` generates by prompting the agents through PHP, on each of
-the three providers, against `Http::fake()` answers: the bytes each side sends and what each reads
-from the answers must match.
+No test reaches a real provider. `tests/ai_client.rs` replays `tests/fixtures/ai-prompts.json`,
+the agents' recorded prompts on each of the three providers, against faked answers: the bytes sent and
+what is read from the answers must match.
 The gates (`src/services/ai/gate.rs`) and the AI consent (`User::record_ai_consent` and friends,
 `POST|DELETE /ai/consent`) decide who the AI works for. A user correcting a category the AI or one
 of its rules gave is learned as a rule (`src/services/ai/override_handler.rs` and `rule_learner.rs`,
 on `PATCH /transactions/{transaction}` and `PATCH /transactions/bulk`).
-`tests/ai_rule_learning_parity.rs` replays the random users' labels, rule runs and corrections
-`tests/fixtures/ai-rule-learning-by-php.php` put through PHP, and compares the rules, transactions
-and corrections each step leaves. The categorization itself (`src/services/ai/categorization.rs`,
-Gemini's agent or TypeSafe's Jev in `jev.rs` by `AI_CATEGORIZATION_JEV_RATIO`, over the leaf
-categories `catalog.rs` lists) runs on a new transaction, after an import, at the end of
-onboarding, in the consent backfill, on `ai:categorize-backfill` and in the retry a transient
-failure schedules; `tests/ai_categorization.rs` fakes both providers.
-`tests/ai_categorization_parity.rs` replays what `tests/fixtures/ai-categorization-by-php.php` put
-random users through in PHP, each request answered as PHP's fake answered the same bytes, and
-compares the outcomes, the retries, the requests and the rows each step leaves.
+`tests/ai_rule_learning_parity.rs` replays random users' recorded labels, rule runs and corrections,
+and compares the rules, transactions and corrections each step leaves. The categorization itself
+(`src/services/ai/categorization.rs`, Gemini's agent or TypeSafe's Jev in `jev.rs` by
+`AI_CATEGORIZATION_JEV_RATIO`, over the leaf categories `catalog.rs` lists) runs on a new
+transaction, after an import, at the end of onboarding, in the consent backfill, on
+`ai:categorize-backfill` and in the retry a transient failure schedules;
+`tests/ai_categorization.rs` fakes both providers.
+`tests/ai_categorization_parity.rs` replays random users' recorded steps, each request answered as
+the same bytes were in the recording, and compares the outcomes, the retries, the requests and the
+rows each step leaves.
 Rule suggestions (`src/services/ai/rule_suggestions/`) fold a user's uncategorized transactions
 into merchant and description groups, ask the model for a rule per group in batches, and keep the
 suggestions whose token matches enough of those transactions without matching too many, in a
 category of the right direction (`GenerateRuleSuggestionsJob`, `ai:suggest-rules`). The aggregator
 reads PHP's unordered query, so the order of its groups and samples is MySQL's.
 `tests/ai_rule_suggestions_parity.rs` replays the availability, the groups and the whole runs
-`tests/fixtures/ai-rule-suggestions-by-php.php` put random users through, with every request
-answered as PHP's fake answered it, and compares the runs and suggestions they leave; a failed run
-keeps laravel/ai's message word for word.
+recorded for random users, with every request answered as in the recording, and compares the runs and
+suggestions they leave; a failed run keeps laravel/ai's message word for word.
 
 The review (`/ai/rule-suggestions`: show, generate, preview, accept) groups a completed run's
 pending suggestions into one card per target category, previews what a card's values would file,
@@ -247,10 +243,9 @@ and turns the accepted cards into one OR rule each, the narrower ones first, fil
 right away while the user is onboarding. Its two form requests keep Laravel's messages, rule order
 and quirks (`exists` skipped once `string` failed, a scalar `suggestions` checked as a list of one),
 and an `abort()` answers with an empty message, as PHP's does.
-`tests/ai_rule_suggestion_review_parity.rs` makes the requests
-`tests/fixtures/ai-rule-suggestion-review-by-php.php` made of random users, malformed ones
-included, and compares every response and the rules, categories, transactions and suggestions they
-leave.
+`tests/ai_rule_suggestion_review_parity.rs` makes random users' recorded requests again, malformed
+ones included, and compares every response and the rules, categories, transactions and suggestions
+they leave.
 
 `stats:ai-cohort-report` posts the weekly cohorts of users eligible for the AI suggestions to the
 admin Discord (`src/services/discord.rs`, which trims embed text to Discord's limits as PHP does),
@@ -258,19 +253,18 @@ opened by a short summary the model writes from this run's figures and the previ
 (`src/services/ai/report_summarizer.rs`). The previous figures are kept in the cache, which PHP and
 Rust don't share, so the first Rust run after the switch has no baseline and the
 summary describes the figures alone. Any model failure leaves the summary out, never the report.
-`tests/ai_cohort_report_parity.rs` runs the command over the random signups
-`tests/fixtures/ai-cohort-report-by-php.php` made and compares the prompt byte for byte, the Discord
-post as JSON and the baseline left behind.
+`tests/ai_cohort_report_parity.rs` runs the command over random recorded signups and compares the
+prompt byte for byte, the Discord post as JSON and the baseline left behind.
 
 `ai:categorization-eval` (`src/services/ai/evaluation.rs`) sends a sample of the transactions
 consenting users categorized by hand to Gemini, Jev or both, never writing a prediction, and prints
 each backend's accuracy, calibration, token counts, cost and latency, with a CSV of every row on
 the local disk. The token counts come from each response's usage, metered per run by
-`src/services/ai/usage.rs`. `tests/ai_categorization_eval_parity.rs` replays the ledgers
-`tests/fixtures/ai-categorization-eval-by-php.php` evaluated in PHP and compares the requests, the
-CSV, the exit code and the printed figures. The sample is drawn `ORDER BY RAND(seed)`, which numbers
-the rows in the order MySQL's plan reads them, so a seed picks the same rows only while the plan
-holds, in either backend: the fixture never caps the sample, and the order is then moot.
+`src/services/ai/usage.rs`. `tests/ai_categorization_eval_parity.rs` replays the evaluations
+recorded over random ledgers and compares the requests, the CSV, the exit code and the printed figures.
+The sample is drawn `ORDER BY RAND(seed)`, which numbers the rows in the order MySQL's plan reads
+them, so a seed picks the same rows only while the plan holds, in either backend: the fixture never
+caps the sample, and the order is then moot.
 
 ## Queue and scheduler
 
@@ -324,7 +318,7 @@ the other without a migration:
   (`DropOverlongRecipientNames`), waits for the `emails` limiter (10 a second) and hands the message to
   `MAIL_MAILER` (`ses` by default; `smtp`, `resend`, `log`, `array`, `failover`).
   Markdown mails render PHP's layout and theme byte for byte (`src/mail/markdown.rs`,
-  `inline_css.rs`, checked against `tests/fixtures/mails-by-php.json`). The framework's queued-mail
+  `inline_css.rs`, checked against `tests/fixtures/mails.json`). The framework's queued-mail
   job has fixed tries (3, backing off 10 seconds then a minute), not the `emails` queue's 5.
 
 ### Running the workers and the scheduler
@@ -456,9 +450,11 @@ with the hooks once, and `rust-tests` runs those tests from its binaries, in 3 s
 green when both suites are. Compiled dependencies come from a cache that only
 `.github/workflows/rust-cache.yml` saves, on pushes to `main` and `v1.x`.
 
-The `tests/fixtures/*-by-php.php` scripts this file names, which wrote the `*-by-php.json` fixtures by
-running the PHP app, went away with it. The fixtures stay as the expected answers: when one changes on
-purpose, edit it by hand.
+Most JSON files of `tests/fixtures` are recorded answers the tests hold the app to, and nothing
+generates them any more. When behaviour changes on purpose, edit the expected values of the cases the
+failing test names by hand, in the same commit. Two hold Rust's own output: `wayfinder.json`, which its
+test rewrites with `UPDATE_WAYFINDER_FIXTURE=1`, and `encrypted-by-rust.json` (see
+`tests/encryption.rs`).
 
 ### Faster local builds
 

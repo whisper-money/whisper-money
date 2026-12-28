@@ -5,7 +5,7 @@ use laravel::testing::prelude::*;
 /// `migrations` table already lists every PHP migration. `migrate` there must leave it alone, as it
 /// will on production at the cutover (README.md, "The database schema").
 #[laravel::test]
-async fn migrating_a_database_the_php_migrations_built_changes_nothing(app: Application) {
+async fn migrating_a_database_the_legacy_migrations_built_changes_nothing(app: Application) {
     app.command("migrate --force")
         .await
         .assert_successful()
@@ -14,7 +14,7 @@ async fn migrating_a_database_the_php_migrations_built_changes_nothing(app: Appl
 }
 
 #[laravel::test]
-async fn the_php_migrations_count_as_squashed_into_the_schema_dump(app: Application) {
+async fn the_legacy_migrations_count_as_squashed_into_the_schema_dump(app: Application) {
     app.command("migrate:status")
         .await
         .assert_successful()
@@ -23,7 +23,7 @@ async fn the_php_migrations_count_as_squashed_into_the_schema_dump(app: Applicat
 }
 
 #[laravel::test]
-async fn checking_the_schema_passes_with_every_migration_and_some_of_phps_own(app: Application) -> laravel::Result<()> {
+async fn checking_the_schema_passes_with_every_migration_and_some_legacy_ones(app: Application) -> laravel::Result<()> {
     db::table("migrations")
         .insert(values! { migration: "2099_01_01_000000_a_newer_one_of_phps", batch: 2 })
         .await?;

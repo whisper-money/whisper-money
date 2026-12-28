@@ -237,7 +237,7 @@ fn row(transaction: &Transaction) -> laravel::Result<Value> {
 /// The window the dialog asked for, clamped; anything unusable is the first page
 /// (`$request->integer('recent')`).
 fn recent_transactions_limit(recent: Option<&str>) -> i64 {
-    let requested = recent.map_or(0, php_intval);
+    let requested = recent.map_or(0, leading_integer);
     if requested < 1 {
         RECENT_TRANSACTIONS_LIMIT
     } else {
@@ -246,7 +246,7 @@ fn recent_transactions_limit(recent: Option<&str>) -> i64 {
 }
 
 /// PHP's `intval()` of a string: its leading integer, 0 without one.
-fn php_intval(text: &str) -> i64 {
+fn leading_integer(text: &str) -> i64 {
     let text = text.trim_start();
     let (sign, digits) = match text.strip_prefix('-') {
         Some(rest) => (-1, rest),

@@ -538,7 +538,7 @@ async fn refuses_to_sign_with_a_key_openssl_cannot_read(_app: Application) -> la
 }
 
 #[test]
-fn decodes_base64_the_way_php_does_without_strict() {
+fn decodes_base64_leniently() {
     for (input, bytes) in [
         ("QUJD", "ABC"),
         ("QU=JD", "ABC"),

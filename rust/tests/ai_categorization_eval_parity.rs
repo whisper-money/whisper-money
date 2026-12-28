@@ -1,4 +1,4 @@
-//! `ai:categorization-eval` against PHP: the ledgers `fixtures/ai-categorization-eval-by-php.php`
+//! `ai:categorization-eval` against PHP: the ledgers `fixtures/ai-categorization-eval.json`
 //! evaluated, rebuilt here with the same ids and evaluated again, each request answered as PHP's
 //! fake answered the same bytes. The requests, the exit code, the CSV the run wrote and the token
 //! counts, costs and errors it printed must all match. No provider is reached.
@@ -17,7 +17,7 @@ use laravel::time::Timestamp;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("fixtures/ai-categorization-eval-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/ai-categorization-eval.json");
 
 fn configured() -> Application {
     app::testing::configure()
@@ -149,7 +149,7 @@ struct Replies {
 }
 
 #[laravel::test(app = configured)]
-async fn evaluations_send_and_score_as_in_php(app: Application) -> laravel::Result<()> {
+async fn evaluations_send_and_score_as_recorded(app: Application) -> laravel::Result<()> {
     let fixture: Value = serde_json::from_str(FIXTURE)?;
     let disk = storage::fake("local")?;
     let replies = Arc::new(Mutex::new(Replies::default()));

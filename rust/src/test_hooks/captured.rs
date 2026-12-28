@@ -352,7 +352,7 @@ fn jobs_of<J: Job + PortOf + Serialize>(fake: &QueueFake) -> Vec<Value> {
 
 /// A queued listener's job, under the class PHP's `Queue::fake()` records it by:
 /// `CallQueuedListener`, naming the listener in its payload's `class`.
-fn listener_jobs_of<L>(fake: &QueueFake, php_listener: &str) -> Vec<Value>
+fn listener_jobs_of<L>(fake: &QueueFake, listener_class: &str) -> Vec<Value>
 where
     L: QueuedListener,
     L::Event: Serialize,
@@ -364,7 +364,7 @@ where
                 "class": "Illuminate\\Events\\CallQueuedListener",
                 "connection": pushed.connection(),
                 "queue": pushed.queue(),
-                "payload": { "class": php_listener, "method": "handle", "data": [payload(&**pushed.job())] },
+                "payload": { "class": listener_class, "method": "handle", "data": [payload(&**pushed.job())] },
             })
         })
         .collect()
@@ -372,7 +372,7 @@ where
 
 /// A job that stands in for the queued half of a PHP listener, under the class PHP's
 /// `Queue::fake()` records the listener by: `CallQueuedListener`.
-fn listener_job_of<J: Job + Serialize>(fake: &QueueFake, php_listener: &str) -> Vec<Value> {
+fn listener_job_of<J: Job + Serialize>(fake: &QueueFake, listener_class: &str) -> Vec<Value> {
     fake.pushed::<J>()
         .into_iter()
         .map(|pushed| {
@@ -380,7 +380,7 @@ fn listener_job_of<J: Job + Serialize>(fake: &QueueFake, php_listener: &str) -> 
                 "class": "Illuminate\\Events\\CallQueuedListener",
                 "connection": pushed.connection(),
                 "queue": pushed.queue(),
-                "payload": { "class": php_listener, "method": "handle", "data": [payload(pushed.job())] },
+                "payload": { "class": listener_class, "method": "handle", "data": [payload(pushed.job())] },
             })
         })
         .collect()

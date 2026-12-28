@@ -5,7 +5,7 @@
 
 use serde_json::Value;
 
-use super::json_logic::{Key, Php};
+use super::json_logic::{Key, LooseValue};
 use crate::support::{json_encoding, money};
 
 const SUPPORTED_OPERATORS: [&str; 11] = ["and", "or", "!", "==", "!=", ">", ">=", "<", "<=", "in", "var"];
@@ -62,17 +62,17 @@ const MAX_NODES: usize = 500;
 /// condition object the rule engines can act on, or `None` when it is. `key` names the field.
 #[must_use]
 pub fn error(conditions: &Value, key: &str) -> Option<String> {
-    let conditions = Php::from(conditions);
+    let conditions = LooseValue::from(conditions);
     match &conditions {
-        Php::Array(entries) if !entries.is_empty() && !is_list(entries) => {}
+        LooseValue::Array(entries) if !entries.is_empty() && !is_list(entries) => {}
         _ => return Some(format!("{key} must be a non-empty JsonLogic object.")),
     }
 
     node_error(&conditions, 1, &mut 0)
 }
 
-fn node_error(node: &Php, depth: usize, nodes: &mut usize) -> Option<String> {
-    let Php::Array(entries) = node else {
+fn node_error(node: &LooseValue, depth: usize, nodes: &mut usize) -> Option<String> {
+    let LooseValue::Array(entries) = node else {
         return None;
     };
 
@@ -97,13 +97,13 @@ fn node_error(node: &Php, depth: usize, nodes: &mut usize) -> Option<String> {
 
 /// A `var` argument is either the name or a `[name, default]` pair whose default is a plain value:
 /// JsonLogic evaluates one that is an expression, which would let any operator past the list.
-fn variable_error(value: &Php) -> Option<String> {
+fn variable_error(value: &LooseValue) -> Option<String> {
     let name = match value {
-        Php::Array(entries) => entry(entries, 0).cloned().unwrap_or(Php::Null),
+        LooseValue::Array(entries) => entry(entries, 0).cloned().unwrap_or(LooseValue::Null),
         other => other.clone(),
     };
 
-    if !matches!(&name, Php::Str(name) if SUPPORTED_VARIABLES.contains(&name.as_str())) {
+    if !matches!(&name, LooseValue::Str(name) if SUPPORTED_VARIABLES.contains(&name.as_str())) {
         return Some(format!(
             "Unknown rule variable {}. Supported variables: {}.",
             json_encoding::encode(&to_json(&name)),
@@ -111,8 +111,8 @@ fn variable_error(value: &Php) -> Option<String> {
         ));
     }
 
-    if let Php::Array(entries) = value
-        && (!is_list(entries) || entries.len() > 2 || matches!(entry(entries, 1), Some(Php::Array(_))))
+    if let LooseValue::Array(entries) = value
+        && (!is_list(entries) || entries.len() > 2 || matches!(entry(entries, 1), Some(LooseValue::Array(_))))
     {
         return Some("A variable default must be a plain value (text, a number, a boolean or null).".to_owned());
     }
@@ -120,7 +120,7 @@ fn variable_error(value: &Php) -> Option<String> {
     None
 }
 
-fn entry(entries: &[(Key, Php)], index: i64) -> Option<&Php> {
+fn entry(entries: &[(Key, LooseValue)], index: i64) -> Option<&LooseValue> {
     entries
         .iter()
         .find(|(key, _)| *key == Key::Int(index))
@@ -128,7 +128,7 @@ fn entry(entries: &[(Key, Php)], index: i64) -> Option<&Php> {
 }
 
 /// `array_is_list`.
-fn is_list(entries: &[(Key, Php)]) -> bool {
+fn is_list(entries: &[(Key, LooseValue)]) -> bool {
     (0_i64..).zip(entries).all(|(index, (key, _))| *key == Key::Int(index))
 }
 
@@ -142,25 +142,25 @@ pub fn shown(stored: &Value) -> Value {
         other => other.clone(),
     };
 
-    match Php::from(&decoded) {
-        Php::Array(entries) if !entries.is_empty() => to_json(&Php::Array(entries)),
+    match LooseValue::from(&decoded) {
+        LooseValue::Array(entries) if !entries.is_empty() => to_json(&LooseValue::Array(entries)),
         _ => Value::Object(serde_json::Map::new()),
     }
 }
 
 /// The PHP value back as JSON, as `json_encode` writes it: a list as a list, any other array as an
 /// object, a whole float without its fraction.
-fn to_json(value: &Php) -> Value {
+fn to_json(value: &LooseValue) -> Value {
     match value {
-        Php::Null => Value::Null,
-        Php::Bool(flag) => Value::Bool(*flag),
-        Php::Int(int) => Value::from(*int),
-        Php::Float(float) => money::json_float(*float),
-        Php::Str(text) => Value::String(text.clone()),
-        Php::Array(entries) if is_list(entries) => {
+        LooseValue::Null => Value::Null,
+        LooseValue::Bool(flag) => Value::Bool(*flag),
+        LooseValue::Int(int) => Value::from(*int),
+        LooseValue::Float(float) => money::json_float(*float),
+        LooseValue::Str(text) => Value::String(text.clone()),
+        LooseValue::Array(entries) if is_list(entries) => {
             Value::Array(entries.iter().map(|(_, item)| to_json(item)).collect())
         }
-        Php::Array(entries) => Value::Object(
+        LooseValue::Array(entries) => Value::Object(
             entries
                 .iter()
                 .map(|(key, item)| {
@@ -206,7 +206,7 @@ mod tests {
     }
 
     #[test]
-    fn shows_stored_conditions_as_php_decodes_them() {
+    fn shows_stored_conditions_as_decoded_arrays() {
         let grocery = json!({ "in": ["grocery", { "var": "description" }] });
         assert_eq!(shown(&grocery), grocery);
         assert_eq!(shown(&Value::String(grocery.to_string())), grocery);

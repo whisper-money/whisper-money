@@ -155,7 +155,7 @@ mod tests {
     };
 
     #[test]
-    fn nested_values_read_back_as_php_writes_them() {
+    fn nested_values_read_back_as_they_are_stored() {
         for (value, serialized) in [
             (json!({ "invoice": null }), r#"a:1:{s:7:"invoice";N;}"#),
             (
@@ -192,7 +192,7 @@ mod tests {
     }
 
     #[test]
-    fn strings_by_key_read_back_as_php_writes_them() {
+    fn strings_by_key_read_back_as_they_are_stored() {
         let values = [("price_1", "a\";s:1:\""), ("ñ", "")].map(|(key, value)| (key.to_owned(), value.to_owned()));
         let serialized = "a:2:{s:7:\"price_1\";s:8:\"a\";s:1:\"\";s:2:\"ñ\";s:0:\"\";}";
 

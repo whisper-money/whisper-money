@@ -128,7 +128,7 @@ fn merged(manifest: Option<&Value>, overrides: &Map<String, Value>) -> Map<Strin
     let mut next = 0_u64;
     let manifest = manifest.and_then(Value::as_object).into_iter().flatten();
     for (key, value) in manifest.chain(overrides) {
-        if php_integer_key(key) {
+        if is_integer_key(key) {
             merged.insert(next.to_string(), value.clone());
             next += 1;
         } else {
@@ -140,7 +140,7 @@ fn merged(manifest: Option<&Value>, overrides: &Map<String, Value>) -> Map<Strin
 }
 
 /// Whether PHP reads an array key as an integer: `5` and `-5`, not `05` or `5.0`.
-fn php_integer_key(key: &str) -> bool {
+fn is_integer_key(key: &str) -> bool {
     let digits = key.strip_prefix('-').unwrap_or(key);
     !digits.is_empty()
         && digits.bytes().all(|byte| byte.is_ascii_digit())

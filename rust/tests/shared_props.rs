@@ -10,7 +10,7 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn a_guest_gets_the_props_php_shares_with_every_page(app: Application) {
+async fn a_guest_gets_the_props_shared_with_every_page(app: Application) {
     app.get("/privacy")
         .header("accept-language", "es-MX,es;q=0.9")
         .await
@@ -108,7 +108,7 @@ async fn the_sidebar_and_appearance_follow_their_cookies(app: Application) {
 }
 
 #[laravel::test]
-async fn a_user_is_shared_as_php_serializes_them(app: Application) -> laravel::Result<()> {
+async fn a_user_is_shared_with_the_fields_the_pages_read(app: Application) -> laravel::Result<()> {
     let user = insert_user("reader@example.com").await?;
     let (id, user_id) = (laravel::str::uuid(), user.id);
     db::query!(
@@ -179,7 +179,7 @@ async fn a_visit_on_the_next_day_carries_the_streak_forward(app: Application) ->
 }
 
 #[laravel::test]
-async fn the_streak_turns_on_the_day_of_a_utc_offset_php_accepts(app: Application) -> laravel::Result<()> {
+async fn the_streak_turns_on_the_day_of_a_utc_offset(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-03-10T22:30:00Z".parse::<laravel::time::Timestamp>()?);
     let user = insert_user("offset@example.com").await?;
     let id = user.id;
@@ -387,7 +387,7 @@ fn app_with_an_asset_url() -> Application {
 /// client's `X-Inertia-Version` from either backend matches the other's. The expected hashes are
 /// PHP's `hash('xxh128', …)` and `hash_file('xxh128', …)`.
 #[laravel::test(app = app_with_a_built_manifest)]
-async fn the_asset_version_hashes_the_vite_manifest_as_php_does(app: Application) {
+async fn the_asset_version_hashes_the_vite_manifest(app: Application) {
     // An Inertia visit: the fixture has no root view, and a stale version would answer `409`.
     app.get("/privacy")
         .header("x-inertia", "true")

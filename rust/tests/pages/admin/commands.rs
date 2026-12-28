@@ -1,6 +1,6 @@
 //! The commands page (`AdminTest.php`'s commands tests), with every run faked: nothing here starts
-//! a real command. `the_runs_match_php_over_random_input` replays
-//! `fixtures/admin-commands-by-php.json`.
+//! a real command. `the_runs_match_the_recording_over_random_input` replays
+//! `fixtures/admin-commands.json`.
 
 use laravel::process::{self, Invocation};
 use laravel::testing::prelude::*;
@@ -213,8 +213,8 @@ struct Case {
 }
 
 #[laravel::test(app = admin_app)]
-async fn the_runs_match_php_over_random_input(app: Application) -> laravel::Result<()> {
-    let cases: Vec<Case> = serde_json::from_str(include_str!("../../fixtures/admin-commands-by-php.json"))?;
+async fn the_runs_match_the_recording_over_random_input(app: Application) -> laravel::Result<()> {
+    let cases: Vec<Case> = serde_json::from_str(include_str!("../../fixtures/admin-commands.json"))?;
     assert!(cases.len() >= 300, "the fixture has {} cases", cases.len());
     let admin = create!(User::factory() { email: super::ADMIN_EMAIL }).await?;
 

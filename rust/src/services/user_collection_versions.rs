@@ -100,7 +100,7 @@ mod tests {
 
     /// Digests from `php -r "echo hash('xxh3', '…');"`.
     #[test]
-    fn hashes_as_php_does() {
+    fn hashes_to_the_known_value() {
         assert_eq!(xxh3(b"0@|0@|0@"), "3fcaf69e7d04d8bc");
         assert_eq!(xxh3(b"3@2026-12-11 10:00:00|1@|0@"), "ac11c14be51d7fa8");
     }

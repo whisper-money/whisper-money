@@ -69,7 +69,7 @@ impl<'a> WidgetStateSchema<'a> {
             .map(|(key, declaration)| {
                 let value = stored
                     .and_then(|stored| stored.get(key))
-                    .map_or_else(|| default_of(declaration), |entry| php_array(entry["value"].clone()));
+                    .map_or_else(|| default_of(declaration), |entry| reencoded(entry["value"].clone()));
                 let value = if kind(declaration) == "record" {
                     as_object(value)
                 } else {
@@ -119,7 +119,7 @@ pub fn value_error(declaration: &Value, value: &Value) -> Option<String> {
 #[must_use]
 pub fn default_of(declaration: &Value) -> Value {
     if let Some(default) = declaration.get("default") {
-        return php_array(default.clone());
+        return reencoded(default.clone());
     }
 
     match kind(declaration) {
@@ -159,19 +159,19 @@ pub(crate) fn array_entries(value: &Value) -> Option<(bool, Vec<(String, &Value)
 /// `value` as PHP's `json_encode` writes back what `json_decode` read: an object whose keys run
 /// `0, 1, 2…` becomes a list, an empty object `[]`, and a whole float an integer (`2.0` is `2`).
 #[must_use]
-pub fn php_array(value: Value) -> Value {
+pub fn reencoded(value: Value) -> Value {
     match value {
         Value::Object(entries) => {
             let is_list = array_entries(&Value::Object(entries.clone())).is_some_and(|(is_list, _)| is_list);
-            let entries = entries.into_iter().map(|(key, item)| (key, php_number(item)));
+            let entries = entries.into_iter().map(|(key, item)| (key, reencoded_number(item)));
             if is_list {
                 Value::Array(entries.map(|(_, item)| item).collect())
             } else {
                 Value::Object(entries.collect())
             }
         }
-        Value::Array(items) => Value::Array(items.into_iter().map(php_number).collect()),
-        value => php_number(value),
+        Value::Array(items) => Value::Array(items.into_iter().map(reencoded_number).collect()),
+        value => reencoded_number(value),
     }
 }
 
@@ -181,7 +181,7 @@ pub fn php_array(value: Value) -> Value {
     clippy::cast_possible_truncation,
     reason = "only whole floats short of 1e15 are cast"
 )]
-fn php_number(value: Value) -> Value {
+fn reencoded_number(value: Value) -> Value {
     match value.as_f64() {
         Some(float) if value.is_f64() && float.fract() == 0.0 && float.abs() < 1e15 => Value::from(float as i64),
         _ => value,
@@ -269,7 +269,7 @@ pub async fn set_state(
         for (key, value) in values {
             state.insert(
                 key,
-                serde_json::json!({ "value": php_array(value), "updated_at": written_at }),
+                serde_json::json!({ "value": reencoded(value), "updated_at": written_at }),
             );
         }
 
@@ -282,7 +282,7 @@ pub async fn set_state(
                 "state",
                 format!(
                     "The widget's state would weigh more than {} bytes of JSON, the most a widget may keep.",
-                    php_thousands(MAX_BYTES)
+                    with_thousands_separators(MAX_BYTES)
                 ),
                 Some("Keep less in it: drop entries that are no longer needed."),
             )));
@@ -307,7 +307,7 @@ pub async fn set_state(
 }
 
 /// PHP's `number_format()` of a count: thousands set apart by commas.
-fn php_thousands(count: usize) -> String {
+fn with_thousands_separators(count: usize) -> String {
     let digits = count.to_string();
     let mut out = String::new();
     for (index, digit) in digits.chars().enumerate() {

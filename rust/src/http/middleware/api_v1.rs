@@ -457,7 +457,7 @@ pub async fn read_json_bodies_as_fields(request: Request, next: Next) -> laravel
     let bytes = to_bytes(body, MAX_JSON_BODY)
         .await
         .map_err(|error| laravel::Error::new(StatusCode::PAYLOAD_TOO_LARGE, error))?;
-    let body = match php_json_fields(&bytes) {
+    let body = match fields_of_non_object(&bytes) {
         None => bytes,
         Some(fields) => {
             let encoded = serde_json::to_vec(&fields).unwrap_or_default();
@@ -476,7 +476,7 @@ pub async fn read_json_bodies_as_fields(request: Request, next: Next) -> laravel
 
 /// The fields of a JSON body that isn't an object, as PHP casts it to an array; `None` for an
 /// object (or no body), which reads the same on both sides.
-fn php_json_fields(bytes: &[u8]) -> Option<indexmap::IndexMap<String, serde_json::Value>> {
+fn fields_of_non_object(bytes: &[u8]) -> Option<indexmap::IndexMap<String, serde_json::Value>> {
     if bytes.is_empty() || serde_json::from_slice::<indexmap::IndexMap<String, serde_json::Value>>(bytes).is_ok() {
         return None;
     }

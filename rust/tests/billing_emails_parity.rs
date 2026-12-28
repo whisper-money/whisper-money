@@ -1,5 +1,5 @@
 //! The emails about a trial that ends, a yearly plan that renews, a pause that is over and a
-//! subscription that is gone, against PHP's: what `fixtures/billing-emails-by-php.php` put random users
+//! subscription that is gone, against PHP's: what `fixtures/billing-emails.json` put random users
 //! through, taken again here from the same rows with Stripe giving the same answers, comparing what each
 //! webhook, command and email answers, asks Stripe, queues, sends and logs.
 
@@ -21,12 +21,12 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-use crate::support::drip_replay::{logs, mails_of, output_lines, php_mail, restore, sorted};
+use crate::support::drip_replay::{logs, mails_of, output_lines, recorded_mail, restore, sorted};
 use crate::support::provider_replay::compared;
 use crate::support::replay;
 use crate::support::stripe_replay::{seen, stripe_answering};
 
-const FIXTURE: &str = include_str!("fixtures/billing-emails-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/billing-emails.json");
 
 const TABLES: [&str; 20] = [
     "users",
@@ -254,7 +254,7 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
                     request
                 }).collect::<Vec<_>>(),
                 "pushed": sorted(list("pushed")),
-                "mails": sorted(list("mails").into_iter().map(php_mail).collect()),
+                "mails": sorted(list("mails").into_iter().map(recorded_mail).collect()),
                 "logs": step["logs"],
             });
             let label = format!("scenario {number}, step {index} ({})", step["kind"]);
@@ -277,12 +277,12 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
 }
 
 #[laravel::test(app = drip_on)]
-async fn billing_emails_go_out_as_php_sends_them(app: Application) -> laravel::Result<()> {
+async fn billing_emails_go_out_as_recorded(app: Application) -> laravel::Result<()> {
     replay_scenarios(&app, true, 500).await
 }
 
 #[laravel::test(app = drip_off)]
-async fn no_billing_email_goes_out_with_the_drip_off_as_in_php(app: Application) -> laravel::Result<()> {
+async fn no_billing_email_goes_out_with_the_drip_off_as_recorded(app: Application) -> laravel::Result<()> {
     replay_scenarios(&app, false, 5).await
 }
 

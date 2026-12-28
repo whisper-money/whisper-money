@@ -1,5 +1,5 @@
 //! What the dashboard sends back about the user widgets it draws, against PHP: the runtime error
-//! reports and state writes `fixtures/widget-writes-by-php.php` sent for random owners (on the paid
+//! reports and state writes `fixtures/widget-writes.json` sent for random owners (on the paid
 //! plan or not, or the shared demo account) about their widgets and a stranger's, sent again here
 //! from the same rows. Each answer (status, JSON body) and the widgets' rows at the end are
 //! compared.
@@ -64,11 +64,11 @@ async fn widgets(users: &[Uuid]) -> laravel::Result<Value> {
 /// The differences every route that binds a model has, not this port's: Laravel for Rust answers a
 /// missing model with `Not Found` where PHP names it, and binds it in the handler, after the
 /// paywall and the shared-account block, where PHP's `SubstituteBindings` runs before both.
-fn known_difference(rust: &Value, php: &Value, plan: Option<&str>) -> Option<&'static str> {
-    if php["status"] != 404 {
+fn known_difference(rust: &Value, recorded: &Value, plan: Option<&str>) -> Option<&'static str> {
+    if recorded["status"] != 404 {
         return None;
     }
-    let named = php["body"]["message"]
+    let named = recorded["body"]["message"]
         .as_str()
         .is_some_and(|message| message.starts_with("No query results for model"));
     if rust["status"] == 404 && named && rust["body"]["message"] == "Not Found" {
@@ -83,8 +83,8 @@ fn known_difference(rust: &Value, php: &Value, plan: Option<&str>) -> Option<&'s
 }
 
 #[laravel::test(app = app_with_subscriptions)]
-async fn widget_error_reports_and_state_writes_answer_as_php_does(app: Application) -> laravel::Result<()> {
-    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/widget-writes-by-php.json"))?;
+async fn widget_error_reports_and_state_writes_answer_as_recorded(app: Application) -> laravel::Result<()> {
+    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/widget-writes.json"))?;
     let (mut steps, mut mismatches) = (0, Vec::new());
     let mut known_differences: HashMap<&str, usize> = HashMap::new();
     let mut statuses: HashMap<String, usize> = HashMap::new();
@@ -125,12 +125,12 @@ async fn widget_error_reports_and_state_writes_answer_as_php_does(app: Applicati
         }
 
         let rust = widgets(&users).await?;
-        let mut php = scenario["tables"].clone();
-        php["widget_definitions"]
+        let mut recorded = scenario["tables"].clone();
+        recorded["widget_definitions"]
             .as_array_mut()
             .expect("rows")
             .sort_by_key(|row| row["id"].to_string());
-        if let Some(difference) = first_difference("tables", &rust, &php) {
+        if let Some(difference) = first_difference("tables", &rust, &recorded) {
             mismatches.push(format!("scenario {index} tables: {difference}"));
         }
     }

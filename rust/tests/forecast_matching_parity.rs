@@ -1,5 +1,5 @@
 //! The forecast matcher and month snapshots against PHP: the steps
-//! `fixtures/forecast-matching-by-php.php` took on random users' payments, taken again here from the
+//! `fixtures/forecast-matching.json` took on random users' payments, taken again here from the
 //! same rows, each step's result and the matches table at the end compared, and the snapshots PHP
 //! froze frozen again.
 
@@ -76,8 +76,8 @@ async fn table(user_id: Uuid) -> laravel::Result<Value> {
 }
 
 #[laravel::test]
-async fn matches_and_snapshots_are_the_ones_php_makes(app: Application) -> laravel::Result<()> {
-    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-matching-by-php.json"))?;
+async fn matches_and_snapshots_are_the_recorded_ones(app: Application) -> laravel::Result<()> {
+    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-matching.json"))?;
     let (mut steps, mut mismatches) = (0, Vec::new());
 
     for (index, scenario) in scenarios.iter().enumerate() {

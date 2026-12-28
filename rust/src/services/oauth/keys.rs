@@ -112,7 +112,7 @@ mod tests {
     #[test]
     fn reads_the_same_key_from_either_pem_and_nothing_from_another() {
         let fixture: Value =
-            serde_json::from_str(include_str!("../../../tests/fixtures/oauth-access-tokens-by-php.json")).unwrap();
+            serde_json::from_str(include_str!("../../../tests/fixtures/oauth-access-tokens.json")).unwrap();
         let wrapped = fixture["public_key"].as_str().unwrap();
         let key = rsa_public_key(wrapped).unwrap();
         let bare = format!(

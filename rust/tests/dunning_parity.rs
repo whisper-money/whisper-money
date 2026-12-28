@@ -1,4 +1,4 @@
-//! Payments Stripe can't collect, against PHP's: the month `fixtures/dunning-by-php.php` put random
+//! Payments Stripe can't collect, against PHP's: the month `fixtures/dunning.json` put random
 //! users through, taken again here from the same rows with Stripe giving the same answers, comparing
 //! what each webhook, email and run of the daily reminders answers, asks Stripe, queues, sends and
 //! leaves in the invoices, and what the team's Discord channel is told.
@@ -18,12 +18,12 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-use crate::support::drip_replay::{logs, mails_of, output_lines, php_mail, restore, sorted};
+use crate::support::drip_replay::{logs, mails_of, output_lines, recorded_mail, restore, sorted};
 use crate::support::provider_replay::{compared, rows};
 use crate::support::replay;
 use crate::support::stripe_replay::{seen, stripe_answering_after};
 
-const FIXTURE: &str = include_str!("fixtures/dunning-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/dunning.json");
 
 const DISCORD: &str = "https://discord.test/webhook";
 
@@ -254,7 +254,7 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
                     request
                 }).collect::<Vec<_>>(),
                 "pushed": sorted(list("pushed")),
-                "mails": sorted(list("mails").into_iter().map(php_mail).collect()),
+                "mails": sorted(list("mails").into_iter().map(recorded_mail).collect()),
                 "invoices": step["invoices"],
                 "logs": step["logs"],
             });
@@ -278,12 +278,12 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
 }
 
 #[laravel::test(app = drip_on)]
-async fn payments_that_fail_are_chased_as_php_chases_them(app: Application) -> laravel::Result<()> {
+async fn payments_that_fail_are_chased_as_recorded(app: Application) -> laravel::Result<()> {
     replay_scenarios(&app, true, 1500).await
 }
 
 #[laravel::test(app = drip_off)]
-async fn invoices_are_kept_but_nobody_is_written_to_with_the_drip_off_as_in_php(
+async fn invoices_are_kept_but_nobody_is_written_to_with_the_drip_off_as_recorded(
     app: Application,
 ) -> laravel::Result<()> {
     replay_scenarios(&app, false, 20).await

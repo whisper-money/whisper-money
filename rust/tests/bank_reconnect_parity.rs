@@ -1,5 +1,5 @@
 //! `email:bank-reconnect`, its one-off backfill and their job against PHP's, over random users: what
-//! each run queues and prints, and what each job sends and logs. `fixtures/bank-reconnect-by-php.php`
+//! each run queues and prints, and what each job sends and logs. `fixtures/bank-reconnect.json`
 //! ran the same steps from the same rows and recorded the results.
 
 use std::collections::BTreeMap;
@@ -13,7 +13,7 @@ use laravel::time::Timestamp;
 use laravel::{mail, queue};
 use serde_json::{Value, json};
 
-use crate::support::drip_replay::{mails_of, output_lines, php_mail, restore, sorted};
+use crate::support::drip_replay::{mails_of, output_lines, recorded_mail, restore, sorted};
 use crate::support::first_difference;
 
 /// The tables the generator dumps before every step.
@@ -100,7 +100,7 @@ async fn run_step(app: &Application, step: &Value) -> laravel::Result<Value> {
 }
 
 async fn replay(app: &Application, drip: bool, at_least: usize) -> laravel::Result<()> {
-    let scenarios: Vec<Vec<Value>> = serde_json::from_str(include_str!("fixtures/bank-reconnect-by-php.json"))?;
+    let scenarios: Vec<Vec<Value>> = serde_json::from_str(include_str!("fixtures/bank-reconnect.json"))?;
     let (mut compared, mut mismatches) = (0, Vec::new());
 
     for (index, steps) in scenarios.iter().enumerate() {
@@ -118,8 +118,13 @@ async fn replay(app: &Application, drip: bool, at_least: usize) -> laravel::Resu
             laravel::rate_limit::clear("emails").await?;
 
             let rust = run_step(app, step).await?;
-            let mails = step["mails"].as_array().expect("mails").iter().cloned().map(php_mail);
-            let php = json!({
+            let mails = step["mails"]
+                .as_array()
+                .expect("mails")
+                .iter()
+                .cloned()
+                .map(recorded_mail);
+            let recorded = json!({
                 "pushed": sorted(step["pushed"].as_array().expect("pushed").clone()),
                 "mails": sorted(mails.collect()),
                 "logs": sorted(step["logs"].as_array().expect("logs").clone()),
@@ -127,7 +132,7 @@ async fn replay(app: &Application, drip: bool, at_least: usize) -> laravel::Resu
             });
 
             compared += 1;
-            if let Some(difference) = first_difference(&format!("scenario {index}, step {number}"), &rust, &php) {
+            if let Some(difference) = first_difference(&format!("scenario {index}, step {number}"), &rust, &recorded) {
                 mismatches.push(difference);
             }
         }
@@ -145,11 +150,11 @@ async fn replay(app: &Application, drip: bool, at_least: usize) -> laravel::Resu
 }
 
 #[laravel::test(app = drip_on)]
-async fn broken_banks_are_reminded_of_as_php_does(app: Application) -> laravel::Result<()> {
+async fn broken_banks_are_reminded_of_as_recorded(app: Application) -> laravel::Result<()> {
     replay(&app, true, 250).await
 }
 
 #[laravel::test(app = drip_off)]
-async fn nobody_is_reminded_with_the_drip_campaign_off_as_in_php(app: Application) -> laravel::Result<()> {
+async fn nobody_is_reminded_with_the_drip_campaign_off_as_recorded(app: Application) -> laravel::Result<()> {
     replay(&app, false, 4).await
 }

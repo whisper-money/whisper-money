@@ -1,5 +1,5 @@
 //! `queue:failed`, `queue:retry`, `queue:forget` and `queue:flush` against what PHP's do over the same
-//! rows: `fixtures/failed-jobs-by-php.json`.
+//! rows: `fixtures/failed-jobs.json`.
 
 use laravel::db::{self, values};
 use laravel::testing::prelude::*;
@@ -89,8 +89,8 @@ async fn queued() -> laravel::Result<Vec<JobRow>> {
 }
 
 #[laravel::test]
-async fn the_failed_job_commands_do_what_phps_do(app: Application) -> laravel::Result<()> {
-    let fixture: Fixture = serde_json::from_str(include_str!("../fixtures/failed-jobs-by-php.json"))?;
+async fn the_failed_job_commands_do_what_was_recorded(app: Application) -> laravel::Result<()> {
+    let fixture: Fixture = serde_json::from_str(include_str!("../fixtures/failed-jobs.json"))?;
     let now = utc(fixture.now)?;
     app.travel_to(now);
 

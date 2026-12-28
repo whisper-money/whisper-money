@@ -114,7 +114,7 @@ mod tests {
     /// What PHP 8.5's `new DateTimeZone($name)` accepts, and the UTC offset each zone has on
     /// 2026-01-15 (winter in the north).
     #[test]
-    fn it_accepts_what_php_accepts() {
+    fn it_accepts_known_zones_and_offsets() {
         let instant: laravel::time::Timestamp = "2026-01-15T12:00:00Z".parse().unwrap();
 
         for (name, seconds) in [

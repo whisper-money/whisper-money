@@ -445,7 +445,7 @@ mod tests {
     }
 
     #[test]
-    fn a_php_language_file_is_read_as_php_reads_it() {
+    fn a_php_language_file_is_read() {
         let lines = parse_language_lines(
             r#"<?php
             /* 'commented' => 'out', */

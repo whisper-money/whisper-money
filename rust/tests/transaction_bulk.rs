@@ -220,7 +220,7 @@ async fn the_api_rewrites_texts_without_touching_updated_at(app: Application) ->
 }
 
 #[laravel::test]
-async fn the_api_keeps_phps_known_bugs(app: Application) -> laravel::Result<()> {
+async fn the_api_keeps_its_known_bugs(app: Application) -> laravel::Result<()> {
     let user = User::factory().onboarded().create().await?;
     let account = create!(Account::factory() { user_id: user.id }).await?;
     let transaction = row(&user, &account).await?;

@@ -180,15 +180,15 @@ pub fn whole_floats_as_integers(value: &mut Value) {
 }
 
 /// The first place two values differ, as a path.
-pub fn first_difference(path: &str, rust: &Value, php: &Value) -> Option<String> {
-    match (rust, php) {
-        (Value::Object(rust), Value::Object(php)) => {
-            for key in rust.keys().chain(php.keys()) {
+pub fn first_difference(path: &str, rust: &Value, recorded: &Value) -> Option<String> {
+    match (rust, recorded) {
+        (Value::Object(rust), Value::Object(recorded)) => {
+            for key in rust.keys().chain(recorded.keys()) {
                 let (left, right) = (
                     rust.get(key).unwrap_or(&Value::Null),
-                    php.get(key).unwrap_or(&Value::Null),
+                    recorded.get(key).unwrap_or(&Value::Null),
                 );
-                if rust.contains_key(key) != php.contains_key(key) {
+                if rust.contains_key(key) != recorded.contains_key(key) {
                     return Some(format!(
                         "{path}.{key}: only in {}",
                         if rust.contains_key(key) { "rust" } else { "php" }
@@ -200,29 +200,29 @@ pub fn first_difference(path: &str, rust: &Value, php: &Value) -> Option<String>
             }
             None
         }
-        (Value::Array(rust), Value::Array(php)) if rust.len() == php.len() => rust
+        (Value::Array(rust), Value::Array(recorded)) if rust.len() == recorded.len() => rust
             .iter()
-            .zip(php)
+            .zip(recorded)
             .enumerate()
             .find_map(|(index, (left, right))| first_difference(&format!("{path}[{index}]"), left, right)),
-        _ if rust == php => None,
+        _ if rust == recorded => None,
         // Two long texts: from a little before the first character they part on.
-        (Value::String(rust), Value::String(php)) => {
+        (Value::String(rust), Value::String(recorded)) => {
             let at = rust
                 .chars()
-                .zip(php.chars())
+                .zip(recorded.chars())
                 .take_while(|(left, right)| left == right)
                 .count();
             let shown = |text: &str| text.chars().skip(at.saturating_sub(60)).take(240).collect::<String>();
             Some(format!(
                 "{path} (from character {at}): rust {:?} php {:?}",
                 shown(rust),
-                shown(php)
+                shown(recorded)
             ))
         }
         _ => {
             let shown = |value: &Value| value.to_string().chars().take(300).collect::<String>();
-            Some(format!("{path}: rust {} php {}", shown(rust), shown(php)))
+            Some(format!("{path}: rust {} php {}", shown(rust), shown(recorded)))
         }
     }
 }
@@ -322,13 +322,13 @@ pub fn repository_file(path: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
 
-/// What PHP said of the sources of `widget-compiler-by-php.php`, and what Bun printed for each.
+/// What PHP said of the sources of `widget-compiler.json`, and what Bun printed for each.
 ///
 /// # Panics
 ///
 /// When the fixture can't be read.
 pub fn widget_sources() -> Value {
-    serde_json::from_str(include_str!("../fixtures/widget-compiler-by-php.json")).expect("the fixture")
+    serde_json::from_str(include_str!("../fixtures/widget-compiler.json")).expect("the fixture")
 }
 
 /// Bun compiling every source it is given, for the tests that are about something else.

@@ -1,4 +1,4 @@
-//! Managing connections against PHP: the steps `fixtures/open-banking-connections-by-php.php` took
+//! Managing connections against PHP: the steps `fixtures/open-banking-connections.json` took
 //! for random users (the connections page, a sync on demand, disconnecting, the account mapping
 //! screen and its choices, the manage page and its refresh, linking and unlinking one account),
 //! taken again here from the same rows with the provider giving the same replies, comparing each
@@ -20,7 +20,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/open-banking-connections-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/open-banking-connections.json");
 
 /// The page props each screen is about, not the ones every page shares.
 const OWN_PROPS: [&str; 8] = [
@@ -262,10 +262,10 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
             }
             let response = request.await;
 
-            let php = &step["response"];
+            let recorded = &step["response"];
             *tally
                 .statuses
-                .entry(php["status"].as_u64().unwrap_or_default())
+                .entry(recorded["status"].as_u64().unwrap_or_default())
                 .or_default() += 1;
             let requests: Vec<Value> = fake
                 .sent()
@@ -282,10 +282,10 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
 
             let labels = labels(&users, &known).await?;
             let rust = normalized(&seen(&response), &labels);
-            if missing_model_message(&rust, php) || unmatched_route_message(&rust, php) {
+            if missing_model_message(&rust, recorded) || unmatched_route_message(&rust, recorded) {
                 tally.missing_models += 1;
             } else {
-                compared(&label, &rust, php, &mut tally.mismatches);
+                compared(&label, &rust, recorded, &mut tally.mismatches);
             }
             let jobs: Vec<Value> = queue.pushed::<SyncBankingConnectionJob>()[pushed_before..]
                 .iter()
@@ -332,7 +332,7 @@ fn assert_matches(tally: &Tally) {
 }
 
 #[laravel::test(app = without_subscriptions)]
-async fn managing_connections_answers_as_in_php(app: Application) -> laravel::Result<()> {
+async fn managing_connections_answers_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 0).await?);
 
     Ok(())
@@ -340,7 +340,7 @@ async fn managing_connections_answers_as_in_php(app: Application) -> laravel::Re
 
 /// With subscriptions on: who is sent to the paywall or to billing instead of syncing.
 #[laravel::test(app = with_subscriptions)]
-async fn managing_connections_behind_the_paywall_answers_as_in_php(app: Application) -> laravel::Result<()> {
+async fn managing_connections_behind_the_paywall_answers_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 1).await?);
 
     Ok(())
@@ -348,7 +348,7 @@ async fn managing_connections_behind_the_paywall_answers_as_in_php(app: Applicat
 
 /// Steps that reach the provider: refreshing the manage page and disconnecting.
 #[laravel::test(app = without_subscriptions)]
-async fn what_reaches_the_provider_answers_as_in_php(app: Application) -> laravel::Result<()> {
+async fn what_reaches_the_provider_answers_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 2).await?);
 
     Ok(())

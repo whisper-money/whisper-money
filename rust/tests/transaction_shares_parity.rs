@@ -1,4 +1,4 @@
-//! A transaction's own share against PHP: the reads and writes `fixtures/transaction-shares-by-php.php`
+//! A transaction's own share against PHP: the reads and writes `fixtures/transaction-shares.json`
 //! made as random users, made again over the same rows. Each answer, and after a write every row's
 //! share, every budget snapshot and every period's alerts, must be the same.
 //!
@@ -115,24 +115,24 @@ async fn send(app: &Application, user: &User, token: &str, step: &Value) -> lara
 struct PartIds(Vec<(String, String)>);
 
 impl PartIds {
-    fn learn(&mut self, php: &Value, rust: &Value) {
+    fn learn(&mut self, recorded: &Value, rust: &Value) {
         let ids = |answer: &Value| -> Vec<String> {
             let parts = answer.get("data").and_then(Value::as_array).into_iter().flatten();
             parts
                 .filter_map(|part| part["id"].as_str().map(str::to_owned))
                 .collect()
         };
-        self.0.extend(ids(php).into_iter().zip(ids(rust)));
+        self.0.extend(ids(recorded).into_iter().zip(ids(rust)));
     }
 
     /// A step of PHP's over the rows here.
     fn to_rust(&self, step: &Value) -> Value {
-        self.replaced(step, |(php, rust)| (php, rust))
+        self.replaced(step, |(recorded, rust)| (recorded, rust))
     }
 
     /// What came out here as PHP names it.
-    fn to_php(&self, value: &Value) -> Value {
-        self.replaced(value, |(php, rust)| (rust, php))
+    fn to_recorded(&self, value: &Value) -> Value {
+        self.replaced(value, |(recorded, rust)| (rust, recorded))
     }
 
     fn replaced(&self, value: &Value, pair: impl Fn(&(String, String)) -> (&String, &String)) -> Value {
@@ -163,11 +163,11 @@ fn settled(mut answer: Value) -> Value {
 }
 
 #[laravel::test]
-async fn transaction_shares_weigh_every_figure_as_php_does(app: Application) -> laravel::Result<()> {
+async fn transaction_shares_weigh_every_figure_as_recorded(app: Application) -> laravel::Result<()> {
     // No rate is ever fetched: PHP had none but those stored either.
     let _rates = http::fake().with("*", http::response().status(404));
     let _queue = queue::fake();
-    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/transaction-shares-by-php.json"))?;
+    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/transaction-shares.json"))?;
     let mut mismatches = Vec::new();
     let mut compared = 0;
 
@@ -186,18 +186,18 @@ async fn transaction_shares_weigh_every_figure_as_php_does(app: Application) -> 
             }
             compared += 1;
 
-            let mut rust = json!({ "status": status, "answer": settled(parts.to_php(&answer)), "state": null });
+            let mut rust = json!({ "status": status, "answer": settled(parts.to_recorded(&answer)), "state": null });
             if !step["state"].is_null() {
-                let mut state = parts.to_php(&state(&user).await?);
+                let mut state = parts.to_recorded(&state(&user).await?);
                 sort_each(&mut state);
                 rust["state"] = state;
             }
             let mut left = step["state"].clone();
             sort_each(&mut left);
-            let php = json!({
+            let recorded = json!({
                 "status": step["status"], "answer": settled(step["answer"].clone()), "state": left,
             });
-            if let Some(difference) = first_difference("", &rust, &php) {
+            if let Some(difference) = first_difference("", &rust, &recorded) {
                 mismatches.push(format!(
                     "#{index}.{number} {} {} {}: {}",
                     text(step, "method"),

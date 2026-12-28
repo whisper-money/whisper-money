@@ -1,5 +1,5 @@
 //! The MCP tools that write, and the dashboard and widget ones, against PHP: the calls
-//! `fixtures/mcp-write-tools-by-php.php` and `fixtures/mcp-dashboard-tools-by-php.php` made as random
+//! `fixtures/mcp-write-tools.json` and `fixtures/mcp-dashboard-tools.json` made as random
 //! users, made again over the same rows. Each must say the same and leave the same rows, with an id
 //! the call made up as `new`.
 
@@ -109,14 +109,14 @@ fn settled(text: &str) -> Value {
 
 /// PHP names no category for one an automation rule set as the transaction was created: it had
 /// already loaded the empty relation. Rust names it.
-fn forget_ruled_category(rust: &mut Value, php: &Value) {
-    let shown = &php["transaction"];
+fn forget_ruled_category(rust: &mut Value, recorded: &Value) {
+    let shown = &recorded["transaction"];
     if shown["category"].is_null() && !shown["category_id"].is_null() {
         rust["transaction"]["category"] = Value::Null;
     }
 }
 
-/// The PHP app's root with a preview build of its own, `mcp-dashboard-tools-by-php.php`'s, and that
+/// The PHP app's root with a preview build of its own, `mcp-dashboard-tools.json`'s, and that
 /// fixture's browser.
 fn with_a_preview_build() -> Application {
     let base = root_without_a_build();
@@ -198,34 +198,42 @@ async fn replay_calls<'a>(app: &Application, worlds: &'a [Value]) -> laravel::Re
                 .filter(|row| !is.contains(row))
                 .map(String::as_str)
                 .collect();
-            let (php_wrote, php_dropped) = (rows(call, "wrote"), rows(call, "dropped"));
+            let (recorded_wrote, recorded_dropped) = (rows(call, "wrote"), rows(call, "dropped"));
 
-            let (mut rust, php) = (settled(&known.settle(said)), settled(text(call, "text")));
-            forget_ruled_category(&mut rust, &php);
+            let (mut rust, recorded) = (settled(&known.settle(said)), settled(text(call, "text")));
+            forget_ruled_category(&mut rust, &recorded);
             let mut differences = Vec::new();
-            let (rust_text, php_text) = (rust.to_string(), php.to_string());
+            let (rust_text, recorded_text) = (rust.to_string(), recorded.to_string());
             // PHP answers a saved manifest in the order it was sent; Rust in the stored one.
             let is_same = if call.get("meta").is_some() {
-                rust == php
+                rust == recorded
             } else {
-                rust_text == php_text
+                rust_text == recorded_text
             };
             if !is_same || result["isError"] != call["failed"] {
-                differences.push(
-                    first_difference("", &rust, &php)
-                        .unwrap_or_else(|| format!("in another order\n    rust {rust_text}\n    php  {php_text}")),
-                );
+                differences
+                    .push(first_difference("", &rust, &recorded).unwrap_or_else(|| {
+                        format!("in another order\n    rust {rust_text}\n    php  {recorded_text}")
+                    }));
             }
             if let Some(meta) = call.get("meta") {
                 let rust: Value = serde_json::from_str(&known.settle(&result["_meta"].to_string()))?;
-                let php: Value = serde_json::from_str(meta.as_str().unwrap_or_default())?;
-                differences.extend(first_difference("_meta", &rust, &php));
+                let recorded: Value = serde_json::from_str(meta.as_str().unwrap_or_default())?;
+                differences.extend(first_difference("_meta", &rust, &recorded));
             }
-            differences.extend(wrote.difference(&php_wrote).map(|row| format!("only rust wrote {row}")));
-            differences.extend(php_wrote.difference(&wrote).map(|row| format!("only php wrote {row}")));
+            differences.extend(
+                wrote
+                    .difference(&recorded_wrote)
+                    .map(|row| format!("only rust wrote {row}")),
+            );
+            differences.extend(
+                recorded_wrote
+                    .difference(&wrote)
+                    .map(|row| format!("only php wrote {row}")),
+            );
             differences.extend(
                 dropped
-                    .symmetric_difference(&php_dropped)
+                    .symmetric_difference(&recorded_dropped)
                     .map(|row| format!("only one dropped {row}")),
             );
             if after.len() as u64 != call["rows"].as_u64().unwrap_or_default() {
@@ -253,8 +261,8 @@ async fn replay_calls<'a>(app: &Application, worlds: &'a [Value]) -> laravel::Re
 }
 
 #[laravel::test(app = as_the_fixture)]
-async fn the_write_tools_answer_and_write_as_php_does(app: Application) -> laravel::Result<()> {
-    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/mcp-write-tools-by-php.json"))?;
+async fn the_write_tools_answer_and_write_as_recorded(app: Application) -> laravel::Result<()> {
+    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/mcp-write-tools.json"))?;
     let done = replay_calls(&app, &worlds).await?;
 
     assert!(
@@ -266,8 +274,8 @@ async fn the_write_tools_answer_and_write_as_php_does(app: Application) -> larav
 }
 
 #[laravel::test(app = with_a_preview_build)]
-async fn the_dashboard_and_widget_tools_answer_and_write_as_php_does(app: Application) -> laravel::Result<()> {
-    let fixture: Value = serde_json::from_str(include_str!("fixtures/mcp-dashboard-tools-by-php.json"))?;
+async fn the_dashboard_and_widget_tools_answer_and_write_as_recorded(app: Application) -> laravel::Result<()> {
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/mcp-dashboard-tools.json"))?;
     let bun = bun(&fixture["compiled"]);
     let _processes = process::fake().with("*", move |invocation: &Invocation| {
         if invocation.input().is_some() {

@@ -11,7 +11,7 @@ fn keys(json: &serde_json::Value) -> Vec<&str> {
 }
 
 #[laravel::test]
-async fn dashboards_serialize_as_the_php_models_do(_app: Application) -> laravel::Result<()> {
+async fn dashboards_serialize_as_the_frontend_reads_them(_app: Application) -> laravel::Result<()> {
     let placement = DashboardWidget::factory()
         .system(SystemWidget::Cashflow)
         .create()
@@ -201,7 +201,7 @@ async fn user_widgets_on_a_dashboard_are_listed_once(_app: Application) -> larav
 }
 
 #[laravel::test]
-async fn empty_json_objects_serialize_as_php_arrays(_app: Application) -> laravel::Result<()> {
+async fn empty_json_objects_serialize_as_lists(_app: Application) -> laravel::Result<()> {
     let mut widget = WidgetDefinition::factory().reading(json!({})).create().await?;
     laravel::model::update!(widget { state: Some(json!({})) }).await?;
     let placement =

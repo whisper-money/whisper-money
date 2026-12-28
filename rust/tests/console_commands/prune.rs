@@ -40,7 +40,7 @@ async fn prunes_rows_older_than_the_retention_window(app: Application) -> larave
 }
 
 #[laravel::test]
-async fn reports_each_chunk_it_prunes_as_php_does(app: Application) -> laravel::Result<()> {
+async fn reports_each_chunk_it_prunes(app: Application) -> laravel::Result<()> {
     for _ in 0..2 {
         create!(ApiRequest::factory() { created_at: laravel::now() - (100 * 24).hours() }).await?;
     }

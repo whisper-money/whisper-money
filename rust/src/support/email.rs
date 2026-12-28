@@ -54,8 +54,8 @@ mod tests {
 
     /// What PHP 8.5's `filter_var($email, FILTER_VALIDATE_EMAIL)` answers for each address.
     #[test]
-    fn it_agrees_with_php() {
-        for (email, php) in [
+    fn it_accepts_and_refuses_the_known_addresses() {
+        for (email, valid) in [
             ("valid@example.com", true),
             ("user+tag@example.co.uk", true),
             ("a@b.c", true),
@@ -91,7 +91,7 @@ mod tests {
                 false,
             ),
         ] {
-            assert_eq!(is_valid(email), php, "{email:?}");
+            assert_eq!(is_valid(email), valid, "{email:?}");
         }
     }
 }

@@ -203,7 +203,7 @@ async fn transactions_live_in_their_accounts_space(_app: Application) -> laravel
 }
 
 #[laravel::test]
-async fn transactions_serialize_as_the_php_model_does(_app: Application) -> laravel::Result<()> {
+async fn transactions_serialize_as_the_frontend_reads_them(_app: Application) -> laravel::Result<()> {
     let created = create!(Transaction::factory().enable_banking() {
         transaction_date: date(2026, 3, 4),
         ai_confidence: "0.850".parse::<laravel::numeric::Decimal>()?,
@@ -431,7 +431,7 @@ async fn rule_suggestions_group_by_the_category_they_target(_app: Application) -
 }
 
 #[laravel::test]
-async fn corrections_and_saved_filters_serialize_as_the_php_models_do(_app: Application) -> laravel::Result<()> {
+async fn corrections_and_saved_filters_serialize_with_the_expected_keys(_app: Application) -> laravel::Result<()> {
     let correction = CategoryCorrection::factory().create().await?;
     let json = serde_json::to_value(CategoryCorrection::find(correction.id).await?.unwrap())?;
     assert!(json["confidence"].is_f64());
@@ -515,7 +515,7 @@ async fn syncing_rule_labels_detaches_links_to_deleted_labels(_app: Application)
 }
 
 #[laravel::test]
-async fn labels_and_rules_serialize_as_the_php_models_do(_app: Application) -> laravel::Result<()> {
+async fn labels_and_rules_serialize_as_the_frontend_reads_them(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let label = Label::factory().for_(Label::user, &user).create().await?;
     let transaction = create!(Transaction::factory() { user_id: user.id }).await?;

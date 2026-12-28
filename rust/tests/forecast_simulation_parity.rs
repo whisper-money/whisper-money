@@ -1,4 +1,4 @@
-//! Simulating on the forecast page against PHP: the requests `fixtures/forecast-simulations-by-php.php`
+//! Simulating on the forecast page against PHP: the requests `fixtures/forecast-simulations.json`
 //! made as random users, made again over the same rows in one session. Each answer, the page after
 //! it and, after a write, the user's lines must be the same.
 
@@ -90,25 +90,25 @@ impl Created {
     fn to_rust(&self, text: &str) -> String {
         self.0
             .iter()
-            .fold(text.to_owned(), |text, (php, rust)| text.replace(php, rust))
+            .fold(text.to_owned(), |text, (recorded, rust)| text.replace(recorded, rust))
     }
 
-    fn to_php(&self, value: &Value) -> Value {
+    fn to_recorded(&self, value: &Value) -> Value {
         let text = self
             .0
             .iter()
-            .fold(value.to_string(), |text, (php, rust)| text.replace(rust, php));
+            .fold(value.to_string(), |text, (recorded, rust)| text.replace(rust, recorded));
 
         serde_json::from_str(&text).expect("the same JSON")
     }
 }
 
 #[laravel::test(app = with_subscriptions)]
-async fn simulating_answers_as_php_does(app: Application) -> laravel::Result<()> {
+async fn simulating_answers_as_recorded(app: Application) -> laravel::Result<()> {
     // No rate is ever fetched: PHP had none but those stored either.
     let _rates = http::fake().with("*", http::response().status(404));
     let _queue = queue::fake();
-    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-simulations-by-php.json"))?;
+    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-simulations.json"))?;
     let mut mismatches = Vec::new();
     let mut compared = 0;
 
@@ -166,10 +166,10 @@ async fn simulating_answers_as_php_does(app: Application) -> laravel::Result<()>
                 last = Some(response);
 
                 let new = line_ids(&user).await?.into_iter().find(|id| !before.contains(id));
-                if let (Some(rust), Some(php)) = (new, step["created"].as_str()) {
-                    created.0.push((php.to_owned(), rust.to_string()));
+                if let (Some(rust), Some(recorded)) = (new, step["created"].as_str()) {
+                    created.0.push((recorded.to_owned(), rust.to_string()));
                 }
-                rust["state"] = sorted(created.to_php(&state(&user).await?));
+                rust["state"] = sorted(created.to_recorded(&state(&user).await?));
             }
 
             let view = created.to_rust(text(step, "view"));
@@ -192,16 +192,16 @@ async fn simulating_answers_as_php_does(app: Application) -> laravel::Result<()>
                     .collect::<serde_json::Map<_, _>>()
                     .into();
                 whole_floats_as_integers(&mut page);
-                rust["page"] = created.to_php(&page);
+                rust["page"] = created.to_recorded(&page);
             }
             last = Some(response);
 
-            let mut php = json!({
+            let mut recorded = json!({
                 "answer": step["answer"], "pageStatus": step["pageStatus"], "page": step["page"],
                 "state": sorted(step["state"].clone()),
             });
-            whole_floats_as_integers(&mut php["page"]);
-            if let Some(difference) = first_difference("", &rust, &php) {
+            whole_floats_as_integers(&mut recorded["page"]);
+            if let Some(difference) = first_difference("", &rust, &recorded) {
                 mismatches.push(format!(
                     "#{index}.{number} {} {path} {} {view}: {}",
                     text(step, "method"),

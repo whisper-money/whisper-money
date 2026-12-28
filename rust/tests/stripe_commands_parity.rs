@@ -1,5 +1,5 @@
 //! The commands that set up and read Stripe, `email:test` and `stats:subscription-funnel` against PHP's:
-//! what `fixtures/stripe-commands-by-php.php` ran them over, run again here from the same rows with
+//! what `fixtures/stripe-commands.json` ran them over, run again here from the same rows with
 //! Stripe and the AI giving the same answers, comparing every request, exit code, line of output,
 //! email and row left behind.
 
@@ -24,11 +24,11 @@ use laravel::time::{Timestamp, ToSpan};
 use regex::Regex;
 use serde_json::{Value, json};
 
-use crate::support::drip_replay::{php_mail, restore, sent_mails_of, sorted};
+use crate::support::drip_replay::{recorded_mail, restore, sent_mails_of, sorted};
 use crate::support::provider_replay::compared;
 use crate::support::stripe_replay::{seen, stripe_answering_after};
 
-const FIXTURE: &str = include_str!("fixtures/stripe-commands-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/stripe-commands.json");
 
 const TABLES: [&str; 12] = [
     "users",
@@ -176,7 +176,7 @@ fn with_one_id(mut step: Value) -> Value {
 
 #[cfg(feature = "test-hooks")]
 #[laravel::test(app = app_with_stripe)]
-async fn the_stripe_commands_email_test_and_the_funnel_match_php(app: Application) -> laravel::Result<()> {
+async fn the_stripe_commands_email_test_and_the_funnel_match_the_recording(app: Application) -> laravel::Result<()> {
     let steps: Vec<Value> = serde_json::from_str(FIXTURE)?;
     let state = laravel::resolve::<app::test_hooks::TestState>().await?;
     let mut mismatches = Vec::new();
@@ -230,7 +230,7 @@ async fn the_stripe_commands_email_test_and_the_funnel_match_php(app: Applicatio
                 request
             })
             .collect();
-        let php = with_one_id(json!({
+        let recorded = with_one_id(json!({
             "exit": step["exit"],
             "output": step["output"],
             "stripe": asked,
@@ -245,14 +245,14 @@ async fn the_stripe_commands_email_test_and_the_funnel_match_php(app: Applicatio
                     )
                 })
                 .collect::<Vec<_>>(),
-            "mails": sorted(step["mails"].as_array().into_iter().flatten().cloned().map(php_mail).collect()),
+            "mails": sorted(step["mails"].as_array().into_iter().flatten().cloned().map(recorded_mail).collect()),
             "made": step["made"],
             "invoices_left": step["invoices_left"],
             "prices_cached": step["prices_cached"],
             "baseline_after": step["baseline_after"],
         }));
         let label = format!("{index} {}", command_line(step));
-        compared(&label, &rust, &php, &mut mismatches);
+        compared(&label, &rust, &recorded, &mut mismatches);
     }
 
     println!(

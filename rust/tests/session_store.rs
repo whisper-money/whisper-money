@@ -26,7 +26,7 @@ fn store() -> DatabaseSessions {
 }
 
 /// A row as `DatabaseSessionHandler` writes it.
-async fn php_session(id: &str, last_activity: i64) -> laravel::Result<String> {
+async fn legacy_session(id: &str, last_activity: i64) -> laravel::Result<String> {
     let payload = STANDARD.encode(r#"a:1:{s:6:"_token";s:3:"php";}"#);
     db::table("sessions")
         .insert(values! { id: id, payload: payload.clone(), last_activity: last_activity })
@@ -40,10 +40,10 @@ async fn ids() -> laravel::Result<Vec<String>> {
 }
 
 #[laravel::test(app = database_sessions)]
-async fn a_sign_in_is_kept_in_phps_columns(app: Application) -> laravel::Result<()> {
+async fn a_sign_in_fills_the_sessions_columns_and_leaves_legacy_rows_alone(app: Application) -> laravel::Result<()> {
     app.travel_to(Timestamp::from_second(NOW)?);
     let user = User::factory().without_two_factor().create().await?;
-    let php = php_session("php-live", NOW - 60).await?;
+    let legacy = legacy_session("php-live", NOW - 60).await?;
 
     app.post("/login")
         .header("User-Agent", "Walk")
@@ -63,16 +63,16 @@ async fn a_sign_in_is_kept_in_phps_columns(app: Application) -> laravel::Result<
         .into_query()
         .scalar()
         .await?;
-    assert_eq!(payload, Some(php));
+    assert_eq!(payload, Some(legacy));
 
     Ok(())
 }
 
 #[laravel::test(app = database_sessions)]
-async fn phps_rows_are_never_read_and_only_deleted_once_expired(app: Application) -> laravel::Result<()> {
+async fn legacy_rows_are_never_read_and_only_deleted_once_expired(app: Application) -> laravel::Result<()> {
     app.travel_to(Timestamp::from_second(NOW)?);
-    php_session("php-live", NOW - 7199).await?;
-    php_session("php-expired", NOW - 7200).await?;
+    legacy_session("php-live", NOW - 7199).await?;
+    legacy_session("php-expired", NOW - 7200).await?;
 
     assert_eq!(store().read("php-live", LIFETIME).await?, None);
     store().collect_garbage(LIFETIME).await?;

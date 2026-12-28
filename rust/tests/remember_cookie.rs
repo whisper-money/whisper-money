@@ -1,4 +1,4 @@
-//! PHP's "remember me" cookie on Rust: the cookies `fixtures/remember-cookie-by-php.php` made, whole
+//! PHP's "remember me" cookie on Rust: the cookies `fixtures/remember-cookie.json` made, whole
 //! and spoiled, sign in whom they signed in on PHP.
 
 use app::http::middleware::LEGACY_REMEMBER_COOKIE;
@@ -9,14 +9,14 @@ use serde_json::{Value, json};
 
 use crate::support::replay;
 
-const FIXTURE: &str = include_str!("fixtures/remember-cookie-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/remember-cookie.json");
 const RUST_COOKIE: &str = "remember_web";
 
 fn fixture() -> Value {
     serde_json::from_str(FIXTURE).expect("the fixture")
 }
 
-fn with_phps_key() -> Application {
+fn with_recorded_key() -> Application {
     app::testing::configure()
         .with_env("APP_KEY", fixture()["key"].as_str().expect("the key"))
         .create()
@@ -46,8 +46,8 @@ fn assert_signs_in(response: &TestResponse, scenario: &Value) {
     assert_eq!(response.cookie(RUST_COOKIE).is_some(), signs_in, "{}", scenario["made"]);
 }
 
-#[laravel::test(app = with_phps_key)]
-async fn the_cookie_signs_in_whom_it_signs_in_on_php(app: Application) -> laravel::Result<()> {
+#[laravel::test(app = with_recorded_key)]
+async fn the_cookie_signs_in_whom_was_recorded(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     assert_eq!(fixture["name"], LEGACY_REMEMBER_COOKIE);
 
@@ -65,7 +65,7 @@ async fn the_cookie_signs_in_whom_it_signs_in_on_php(app: Application) -> larave
     Ok(())
 }
 
-#[laravel::test(app = with_phps_key)]
+#[laravel::test(app = with_recorded_key)]
 async fn the_cookie_is_traded_for_rusts_own(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let user = remembered_user(&fixture["inserts"]).await?;
@@ -90,7 +90,7 @@ async fn the_cookie_is_traded_for_rusts_own(app: Application) -> laravel::Result
     Ok(())
 }
 
-#[laravel::test(app = with_phps_key)]
+#[laravel::test(app = with_recorded_key)]
 async fn the_cookie_never_replaces_a_signed_in_user(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     remembered_user(&fixture["inserts"]).await?;

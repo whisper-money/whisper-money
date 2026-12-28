@@ -42,7 +42,7 @@ async fn trialing_user() -> laravel::Result<(User, Subscription)> {
 
 /// Both backends serve the same user during the cutover, over the same `cache` table.
 #[laravel::test(app = with_stripe)]
-async fn the_banner_reads_the_figures_php_cached(app: Application) -> laravel::Result<()> {
+async fn the_banner_reads_the_serialized_figures(app: Application) -> laravel::Result<()> {
     let stripe = http::fake().prevent_stray_requests();
     let (user, subscription) = trialing_user().await?;
     let prefix = laravel::config().section::<Cache>().prefix.clone();

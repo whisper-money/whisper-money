@@ -871,7 +871,7 @@ fn loosely_equal(left: &Value, right: &Value) -> bool {
         (Value::Null, other) | (other, Value::Null) => is_empty(other) || other == &Value::Bool(false),
         (Value::Bool(flag), other) | (other, Value::Bool(flag)) => *flag == !is_falsy(other),
         (Value::Array(_) | Value::Object(_), _) | (_, Value::Array(_) | Value::Object(_)) => left == right,
-        (Value::String(left), Value::String(right)) => match (php_numeric_text(left), php_numeric_text(right)) {
+        (Value::String(left), Value::String(right)) => match (numeric_text(left), numeric_text(right)) {
             (Some(left), Some(right)) => left == right,
             _ => left == right,
         },
@@ -894,7 +894,7 @@ fn is_falsy(value: &Value) -> bool {
     }
 }
 
-fn php_numeric_text(text: &str) -> Option<f64> {
+fn numeric_text(text: &str) -> Option<f64> {
     numeric_value(&Value::String(text.to_owned()))
 }
 
@@ -1637,7 +1637,7 @@ mod tests {
     }
 
     #[test]
-    fn greater_than_and_decimal_read_a_number_as_php_writes_it() {
+    fn greater_than_and_decimal_read_a_number_as_it_is_written() {
         let rate = |value: serde_json::Value| {
             errors_of(json!({ "rate": value }), |validator| {
                 validator.field("rate", &[Rule::Numeric, Rule::GreaterThan(0), Rule::Decimal(0, 2)]);

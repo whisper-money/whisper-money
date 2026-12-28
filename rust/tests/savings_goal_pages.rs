@@ -86,7 +86,7 @@ async fn savings_goal_pages_create_link_and_archive_a_goal(app: Application) -> 
 }
 
 #[laravel::test]
-async fn savings_goal_forms_refuse_what_php_refuses(app: Application) -> laravel::Result<()> {
+async fn savings_goal_forms_refuse_invalid_values(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-10-10T09:00:00Z".parse::<Timestamp>()?);
     let user = savings_user().await?;
     let goal = SavingsGoal::factory().monthly(30_000).recycle(&user).create().await?;

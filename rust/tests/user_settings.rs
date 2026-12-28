@@ -7,7 +7,7 @@ use laravel::model::create;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn user_settings_store_the_chart_color_scheme_as_php_does(_app: Application) -> laravel::Result<()> {
+async fn user_settings_store_the_chart_color_scheme(_app: Application) -> laravel::Result<()> {
     let setting = UserSetting::factory()
         .with_scheme(ChartColorScheme::Pink)
         .create()
@@ -24,7 +24,7 @@ async fn user_settings_store_the_chart_color_scheme_as_php_does(_app: Applicatio
 }
 
 #[laravel::test]
-async fn user_settings_take_the_php_factory_defaults(_app: Application) -> laravel::Result<()> {
+async fn user_settings_take_the_factory_defaults(_app: Application) -> laravel::Result<()> {
     let setting = UserSetting::factory().create().await?;
 
     assert_eq!(setting.chart_color_scheme, ChartColorScheme::Colorful);

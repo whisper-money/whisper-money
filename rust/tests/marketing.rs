@@ -151,16 +151,16 @@ async fn the_sitemap_lists_every_public_page_with_its_languages(app: Application
 
 /// Both backends read the entry: PHP's `unserialize()` fails on anything it didn't write.
 #[laravel::test]
-async fn the_landing_page_shares_its_banks_with_php_through_the_cache(app: Application) -> laravel::Result<()> {
+async fn the_landing_page_keeps_its_banks_serialized_in_the_cache(app: Application) -> laravel::Result<()> {
     let entry = || db::table("cache").filter(col("key").like("%popular-banks"));
-    let by_php = r#"a:1:{i:0;a:2:{s:4:"name";s:7:"Bankéa";s:4:"logo";s:6:"/a.png";}}"#;
+    let serialized = r#"a:1:{i:0;a:2:{s:4:"name";s:7:"Bankéa";s:4:"logo";s:6:"/a.png";}}"#;
     create!(Bank::factory() { name: "Bankéa", logo: Some("/a.png".to_owned()) }).await?;
 
     app.get("/").await.assert_ok();
-    assert_eq!(entry().value::<String>("value").await?.as_deref(), Some(by_php));
+    assert_eq!(entry().value::<String>("value").await?.as_deref(), Some(serialized));
 
     entry()
-        .update(values! { value: by_php.replace("/a.png", "/b.png") })
+        .update(values! { value: serialized.replace("/a.png", "/b.png") })
         .await?;
     app.get("/")
         .await

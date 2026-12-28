@@ -1,6 +1,6 @@
 //! The integration requests page and its status form (`AdminIntegrationRequestTest.php`).
-//! `the_page_and_its_form_match_php_over_random_requests` replays
-//! `fixtures/admin-integration-requests-by-php.json`.
+//! `the_page_and_its_form_match_the_recording_over_random_requests` replays
+//! `fixtures/admin-integration-requests.json`.
 
 use app::enums::IntegrationRequestStatus;
 use app::models::{IntegrationRequest, User};
@@ -217,8 +217,8 @@ struct Case {
 }
 
 #[laravel::test(app = admin_app)]
-async fn the_page_and_its_form_match_php_over_random_requests(app: Application) -> laravel::Result<()> {
-    let cases: Vec<Case> = serde_json::from_str(include_str!("../../fixtures/admin-integration-requests-by-php.json"))?;
+async fn the_page_and_its_form_match_the_recording_over_random_requests(app: Application) -> laravel::Result<()> {
+    let cases: Vec<Case> = serde_json::from_str(include_str!("../../fixtures/admin-integration-requests.json"))?;
     assert!(cases.len() >= 200, "the fixture has {} cases", cases.len());
 
     for (index, case) in cases.iter().enumerate() {

@@ -1,4 +1,4 @@
-//! What Sentry gets, compared with what PHP sends it (`fixtures/sentry-by-php.php`): the errors of
+//! What Sentry gets, compared with what PHP sends it (`fixtures/sentry.json`): the errors of
 //! requests, commands and jobs, the scope they carry, what is left out, and the log lines. The DSN
 //! points at a server of the test's own, so nothing leaves the machine.
 
@@ -30,7 +30,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use tracing_subscriber::layer::SubscriberExt;
 
-const FIXTURE: &str = include_str!("fixtures/sentry-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/sentry.json");
 
 const PATH: &str = "/sentry-probe/42?tab=all&token=secret";
 
@@ -190,7 +190,7 @@ fn log(line: &Value) -> Value {
 }
 
 /// What PHP sent in a case, with this run's ids.
-fn sent_by_php(case: &str, ids: &[(&str, String)]) -> Vec<Value> {
+fn recording_of(case: &str, ids: &[(&str, String)]) -> Vec<Value> {
     let mut fixture = FIXTURE.to_owned();
     for (placeholder, id) in ids {
         fixture = fixture.replace(placeholder, id);
@@ -204,8 +204,8 @@ fn sent_by_php(case: &str, ids: &[(&str, String)]) -> Vec<Value> {
 }
 
 /// PHP sends what the user typed too, which the port leaves out.
-fn sent_by_php_without_body(case: &str, ids: &[(&str, String)]) -> Vec<Value> {
-    let mut sent = sent_by_php(case, ids);
+fn recording_without_body_of(case: &str, ids: &[(&str, String)]) -> Vec<Value> {
+    let mut sent = recording_of(case, ids);
     let request = sent[0]["event"]["request"].as_object_mut().expect("the request");
     assert_eq!(request.remove("data").expect("PHP's body")["password"], "hunter2");
 
@@ -358,7 +358,7 @@ fn from_browser(mut request: TestRequest, user: Option<&User>) -> TestRequest {
 }
 
 #[laravel::test(app = with_sentry)]
-async fn sentry_gets_what_php_sends_it_of_a_failed_request(app: Application) -> laravel::Result<()> {
+async fn sentry_gets_what_was_recorded_of_a_failed_request(app: Application) -> laravel::Result<()> {
     let fake = laravel::resolve::<FakeSentry>().await?;
     let user = reader().await?;
     let ids = [("<user>", user.id.to_string())];
@@ -367,7 +367,7 @@ async fn sentry_gets_what_php_sends_it_of_a_failed_request(app: Application) -> 
         from_browser(app.get(PATH), user).await.assert_status(500);
         assert_eq!(
             fake.take(),
-            sent_by_php(&format!("GET sentry-probe {who}"), &ids),
+            recording_of(&format!("GET sentry-probe {who}"), &ids),
             "{who}"
         );
 
@@ -379,7 +379,7 @@ async fn sentry_gets_what_php_sends_it_of_a_failed_request(app: Application) -> 
             .assert_status(503);
         assert_eq!(
             fake.take(),
-            sent_by_php(&format!("GET sentry-unavailable {who}"), &ids),
+            recording_of(&format!("GET sentry-unavailable {who}"), &ids),
             "{who}"
         );
     }
@@ -390,7 +390,7 @@ async fn sentry_gets_what_php_sends_it_of_a_failed_request(app: Application) -> 
         .form(json!({ "amount": "1200", "password": "hunter2" }))
         .await
         .assert_status(500);
-    assert_eq!(fake.take(), sent_by_php_without_body("POST sentry-probe user", &ids));
+    assert_eq!(fake.take(), recording_without_body_of("POST sentry-probe user", &ids));
 
     from_browser(app.post("/sentry-probe/42"), None)
         .json(json!({ "amount": 1200, "password": "hunter2" }))
@@ -399,7 +399,7 @@ async fn sentry_gets_what_php_sends_it_of_a_failed_request(app: Application) -> 
         .assert_status(500);
     assert_eq!(
         fake.take(),
-        sent_by_php_without_body("POST json sentry-probe guest", &[])
+        recording_without_body_of("POST json sentry-probe guest", &[])
     );
 
     let (_, token) = PersonalAccessToken::issue(&user, "probe", vec!["api:read".to_owned()], None).await?;
@@ -408,13 +408,13 @@ async fn sentry_gets_what_php_sends_it_of_a_failed_request(app: Application) -> 
         .header("authorization", format!("Bearer {token}"))
         .await
         .assert_status(500);
-    assert_eq!(fake.take(), sent_by_php("GET api/v1/sentry-probe", &ids));
+    assert_eq!(fake.take(), recording_of("GET api/v1/sentry-probe", &ids));
 
     Ok(())
 }
 
 #[laravel::test(app = with_sentry)]
-async fn sentry_gets_the_scope_php_gives_each_job(app: Application) -> laravel::Result<()> {
+async fn sentry_gets_the_recorded_scope_of_each_job(app: Application) -> laravel::Result<()> {
     let fake = laravel::resolve::<FakeSentry>().await?;
     let user = reader().await?;
     let connection = create!(BankingConnection::factory()
@@ -439,7 +439,7 @@ async fn sentry_gets_the_scope_php_gives_each_job(app: Application) -> laravel::
         "UndoImportJob",
         "CategorizeImportedTransactionsJob",
     ] {
-        expected.extend(sent_by_php(&format!("job {job}"), &ids));
+        expected.extend(recording_of(&format!("job {job}"), &ids));
     }
 
     app.command("queue:work database --queue=default,ai --stop-when-empty")
@@ -491,10 +491,10 @@ async fn each_failed_attempt_is_sent_without_the_user_who_queued_the_job(app: Ap
 async fn a_bank_sync_out_of_attempts_is_not_sent_but_another_job_is(app: Application) -> laravel::Result<()> {
     let fake = laravel::resolve::<FakeSentry>().await?;
     assert_eq!(
-        sent_by_php("MaxAttemptsExceededException bank sync", &[]),
+        recording_of("MaxAttemptsExceededException bank sync", &[]),
         Vec::<Value>::new()
     );
-    assert_eq!(sent_by_php("MaxAttemptsExceededException import", &[]).len(), 2);
+    assert_eq!(recording_of("MaxAttemptsExceededException import", &[]).len(), 2);
     let connection = BankingConnection::factory().create().await?;
     let import = Import::factory().create().await?;
 
@@ -543,7 +543,7 @@ async fn what_the_bank_itself_fails_with_is_not_sent(_app: Application) -> larav
         ("WrongTransactionsPeriodException", BankingError::WrongPeriod(message())),
     ] {
         laravel::report(error);
-        assert_eq!(fake.take(), sent_by_php(case, &[]), "{case}");
+        assert_eq!(fake.take(), recording_of(case, &[]), "{case}");
     }
     laravel::report(BankingError::MissingPermission(message()));
     assert_eq!(fake.take().len(), 2, "an event and its line");
@@ -592,7 +592,7 @@ async fn our_credentials_refused_are_sent_once_an_hour_by_status_and_endpoint(ap
 }
 
 #[laravel::test(app = with_sentry)]
-async fn sentry_gets_the_log_lines_php_sends_it(app: Application) -> laravel::Result<()> {
+async fn sentry_gets_the_recorded_log_lines(app: Application) -> laravel::Result<()> {
     let fake = laravel::resolve::<FakeSentry>().await?;
     let user = reader().await?;
     let ids = [("<user>", user.id.to_string())];
@@ -605,7 +605,7 @@ async fn sentry_gets_the_log_lines_php_sends_it(app: Application) -> laravel::Re
 
         assert_eq!(
             fake.take(),
-            sent_by_php(&format!("GET sentry-logs {who}"), &ids),
+            recording_of(&format!("GET sentry-logs {who}"), &ids),
             "{who}"
         );
     }

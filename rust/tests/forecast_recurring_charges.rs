@@ -413,7 +413,7 @@ async fn recurring_charges_keep_each_space_apart(app: Application) -> laravel::R
 
 /// PHP reads and writes the same row, so what Rust keeps must be an array PHP can unserialize.
 #[laravel::test]
-async fn recurring_charges_are_kept_as_php_keeps_them(app: Application) -> laravel::Result<()> {
+async fn recurring_charges_are_kept_as_a_serialized_list(app: Application) -> laravel::Result<()> {
     let world = world(&app).await?;
     let fresh = recurring::kept(&world.user, world.space_id).await?;
 

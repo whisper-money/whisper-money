@@ -900,7 +900,7 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_or_numbered_object_is_written_as_php_writes_a_decoded_array() {
+    fn an_empty_or_numbered_object_is_written_as_a_list() {
         assert_eq!(json(&json!({})), "[]");
         assert_eq!(json(&json!({"0": "a", "1": "b"})), "[\n    \"a\",\n    \"b\"\n]");
         assert_eq!(
@@ -910,7 +910,7 @@ mod tests {
     }
 
     #[test]
-    fn an_enum_is_labelled_with_its_values_as_php_encodes_them() {
+    fn an_enum_is_labelled_with_its_encoded_values() {
         let document = OpenApiDocument::new(json!({}));
 
         assert_eq!(

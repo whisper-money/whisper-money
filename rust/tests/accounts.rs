@@ -46,7 +46,7 @@ async fn accounts_take_their_owners_current_space(_app: Application) -> laravel:
 }
 
 #[laravel::test]
-async fn accounts_serialize_as_the_php_model_does(_app: Application) -> laravel::Result<()> {
+async fn accounts_serialize_as_the_frontend_reads_them(_app: Application) -> laravel::Result<()> {
     let created = Account::factory().real_estate().create().await?;
     let loan = Account::factory().loan().create().await?;
     RealEstateDetail::factory()
@@ -204,7 +204,7 @@ async fn accounts_read_the_balance_of_their_owners_today(app: Application) -> la
 }
 
 #[laravel::test]
-async fn account_details_serialize_as_the_php_models_do(_app: Application) -> laravel::Result<()> {
+async fn account_details_serialize_as_the_frontend_reads_them(_app: Application) -> laravel::Result<()> {
     let card = create!(CreditCardDetail::factory() {
         statement_closing_date: date(2026, 12, 5),
         payment_due_date: date(2026, 12, 20),
@@ -261,7 +261,9 @@ async fn account_details_serialize_as_the_php_models_do(_app: Application) -> la
 }
 
 #[laravel::test]
-async fn account_balances_and_import_configs_serialize_as_the_php_models_do(_app: Application) -> laravel::Result<()> {
+async fn account_balances_and_import_configs_serialize_as_the_frontend_reads_them(
+    _app: Application,
+) -> laravel::Result<()> {
     let balance = AccountBalance::factory()
         .with_invested_amount(500)
         .derived()
@@ -326,7 +328,7 @@ async fn real_estate_accounts_have_no_bank(_app: Application) -> laravel::Result
 }
 
 #[laravel::test]
-async fn exchange_rates_serialize_as_the_php_model_does(_app: Application) -> laravel::Result<()> {
+async fn exchange_rates_serialize_with_the_expected_keys(_app: Application) -> laravel::Result<()> {
     let rate = create!(ExchangeRate::factory() {
         date: date(2026, 12, 9),
         rates: serde_json::json!({ "eur": 0.92, "jpy": 151 }),
@@ -378,7 +380,7 @@ async fn account_relations_leave_soft_deleted_rows_out(_app: Application) -> lar
 
 /// The errors are the ones PHP's validator gives the same values.
 #[laravel::test]
-async fn a_broker_link_checks_its_account_number_and_isin_as_php_does(app: Application) -> laravel::Result<()> {
+async fn a_broker_link_checks_its_account_number_and_isin(app: Application) -> laravel::Result<()> {
     let user = User::factory().onboarded().create().await?;
     let account = create!(Account::factory() { user_id: user.id }).await?;
     let not_text = "The config.account number field must be a string.";

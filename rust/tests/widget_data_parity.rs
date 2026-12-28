@@ -1,5 +1,5 @@
 //! The data the dashboard reads for its user widgets, against PHP: the reads
-//! `fixtures/widget-data-by-php.php` made for random owners (on the paid plan or not, or the shared
+//! `fixtures/widget-data.json` made for random owners (on the paid plan or not, or the shared
 //! demo account) of one widget's data, a dashboard's, and lazy calls with params, sent again here
 //! from the same rows. Each answer (status, JSON body, every call's status and body inside it) and
 //! the `api_requests` rows the calls left are compared.
@@ -51,17 +51,17 @@ fn calls(body: &mut Value) -> Vec<&mut Value> {
 }
 
 /// Leaves out of both answers the calls the port answers `501`, counting them.
-fn without_not_yet(rust: &mut Value, php: &mut Value) -> usize {
+fn without_not_yet(rust: &mut Value, recorded: &mut Value) -> usize {
     let mut left_out = 0;
     let rust_calls = calls(rust);
-    let php_calls = calls(php);
-    if rust_calls.len() != php_calls.len() {
+    let recorded_calls = calls(recorded);
+    if rust_calls.len() != recorded_calls.len() {
         return 0;
     }
-    for (rust, php) in rust_calls.into_iter().zip(php_calls) {
+    for (rust, recorded) in rust_calls.into_iter().zip(recorded_calls) {
         if rust["status"] == 501 && rust["body"]["code"] == "not_implemented" {
             *rust = Value::Null;
-            *php = Value::Null;
+            *recorded = Value::Null;
             left_out += 1;
         }
     }
@@ -70,11 +70,11 @@ fn without_not_yet(rust: &mut Value, php: &mut Value) -> usize {
 }
 
 /// The differences every route that binds a model has (issue #1642).
-fn known_difference(rust: &Value, php: &Value, plan: Option<&str>) -> Option<&'static str> {
-    if php["status"] != 404 {
+fn known_difference(rust: &Value, recorded: &Value, plan: Option<&str>) -> Option<&'static str> {
+    if recorded["status"] != 404 {
         return None;
     }
-    let named = php["body"]["message"]
+    let named = recorded["body"]["message"]
         .as_str()
         .is_some_and(|message| message.starts_with("No query results for model"));
     if rust["status"] == 404 && named {
@@ -135,8 +135,8 @@ fn served_requests(rows: &Value) -> Vec<Value> {
 }
 
 #[laravel::test(app = app_with_subscriptions)]
-async fn widget_data_answers_as_php_does(app: Application) -> laravel::Result<()> {
-    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/widget-data-by-php.json"))?;
+async fn widget_data_answers_as_recorded(app: Application) -> laravel::Result<()> {
+    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/widget-data.json"))?;
     let (mut steps, mut mismatches, mut left_out) = (0, Vec::new(), 0);
     let mut known_differences: HashMap<&str, usize> = HashMap::new();
     let mut statuses: HashMap<String, usize> = HashMap::new();
@@ -178,20 +178,20 @@ async fn widget_data_answers_as_php_does(app: Application) -> laravel::Result<()
             });
             // A savings goal's `percentage` is a float `json_encode` writes as `0` when whole.
             whole_floats_as_integers(&mut rust["body"]);
-            let mut php = json!({ "status": step["status"], "location": step["location"], "body": step["body"] });
+            let mut recorded = json!({ "status": step["status"], "location": step["location"], "body": step["body"] });
             *statuses.entry(step["status"].to_string()).or_default() += 1;
-            left_out += without_not_yet(&mut rust["body"], &mut php["body"]);
+            left_out += without_not_yet(&mut rust["body"], &mut recorded["body"]);
 
-            if let Some(known) = known_difference(&rust, &php, scenario["plan"].as_str()) {
+            if let Some(known) = known_difference(&rust, &recorded, scenario["plan"].as_str()) {
                 *known_differences.entry(known).or_default() += 1;
-            } else if let Some(difference) = first_difference("answer", &rust, &php) {
+            } else if let Some(difference) = first_difference("answer", &rust, &recorded) {
                 mismatches.push(format!("scenario {index} step {number} {url}: {difference}"));
             }
         }
 
         let rust = served_requests(&api_requests(&users).await?);
-        let php = served_requests(&scenario["api_requests"]);
-        if let Some(difference) = first_difference("api_requests", &json!(rust), &json!(php)) {
+        let recorded = served_requests(&scenario["api_requests"]);
+        if let Some(difference) = first_difference("api_requests", &json!(rust), &json!(recorded)) {
             mismatches.push(format!("scenario {index} api_requests: {difference}"));
         }
     }

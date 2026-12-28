@@ -1,4 +1,4 @@
-//! Every case of `fixtures/newsletter-sends-by-php.json` sent again here: from the same tables, the
+//! Every case of `fixtures/newsletter-sends.json` sent again here: from the same tables, the
 //! same audience per language, the same copies written and jobs queued by the fan-out, and, after
 //! the same readers left, opted out or bounced, the same mails sent and the copies and newsletter
 //! left as PHP left them. Recipient ids are each side's own, so copies are matched by reader.
@@ -44,9 +44,8 @@ struct Case {
     sent_at: Option<String>,
 }
 
-static CASES: LazyLock<Vec<Case>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../fixtures/newsletter-sends-by-php.json")).expect("the fixture")
-});
+static CASES: LazyLock<Vec<Case>> =
+    LazyLock::new(|| serde_json::from_str(include_str!("../../fixtures/newsletter-sends.json")).expect("the fixture"));
 
 fn app() -> Application {
     app::testing::configure()
@@ -143,7 +142,7 @@ async fn replay(app: &Application, case: &Case) -> laravel::Result<Value> {
 }
 
 #[laravel::test(app = app)]
-async fn newsletters_reach_the_readers_php_reaches(app: Application) -> laravel::Result<()> {
+async fn newsletters_reach_the_recorded_readers(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-12-20T12:00:00Z".parse::<Timestamp>()?);
 
     let mut mismatches = Vec::new();

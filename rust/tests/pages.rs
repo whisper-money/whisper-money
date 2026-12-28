@@ -4,7 +4,7 @@ mod admin;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn the_privacy_page_renders_the_php_apps_react_page(app: Application) {
+async fn the_privacy_page_renders_its_react_page(app: Application) {
     app.get("/privacy")
         .await
         .assert_ok()
@@ -14,7 +14,7 @@ async fn the_privacy_page_renders_the_php_apps_react_page(app: Application) {
 }
 
 #[laravel::test]
-async fn the_terms_page_renders_the_php_apps_react_page(app: Application) {
+async fn the_terms_page_renders_its_react_page(app: Application) {
     app.get("/terms")
         .await
         .assert_ok()

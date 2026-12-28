@@ -777,12 +777,11 @@ fn forecast_engine_fixtures_cover_every_frequency() {
     assert_eq!(frequencies.len(), 7);
 }
 
-/// Replays every scenario `fixtures/forecast-engine-by-php.php` worked out in PHP: the same
+/// Replays every scenario `fixtures/forecast-engine.json` worked out in PHP: the same
 /// occurrences, the same projection to the minor unit, the same warnings, the same trend fits.
 #[test]
-fn forecast_engine_matches_php_on_random_scenarios() {
-    let fixture: Value =
-        serde_json::from_str(include_str!("fixtures/forecast-engine-by-php.json")).expect("the fixture");
+fn forecast_engine_matches_the_recording_on_random_scenarios() {
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/forecast-engine.json")).expect("the fixture");
     let mut mismatches = Vec::new();
 
     for (index, scenario) in fixture["scenarios"].as_array().expect("scenarios").iter().enumerate() {

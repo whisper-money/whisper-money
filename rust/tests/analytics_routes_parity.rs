@@ -1,5 +1,5 @@
 //! `/api/cashflow/*` and `/api/dashboard/*` against PHP: the requests
-//! `fixtures/analytics-routes-by-php.php` sent as random users, sent again over the same rows. Every
+//! `fixtures/analytics-routes.json` sent as random users, sent again over the same rows. Every
 //! status, redirect, error and figure must be the same, but for the text of a refusal that is no validation
 //! error (403, 404, 500), which is compared by its status.
 //!
@@ -43,10 +43,10 @@ fn settled(mut answer: Value) -> Value {
 }
 
 #[laravel::test]
-async fn the_analytics_routes_answer_as_php_does(app: Application) -> laravel::Result<()> {
+async fn the_analytics_routes_answer_as_recorded(app: Application) -> laravel::Result<()> {
     // No rate is ever fetched: PHP had none but those stored either.
     let _rates = client::fake().with("*", client::response().status(404));
-    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/analytics-routes-by-php.json"))?;
+    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/analytics-routes.json"))?;
     let mut mismatches = Vec::new();
     let mut answered: BTreeMap<String, usize> = BTreeMap::new();
 
@@ -87,23 +87,23 @@ async fn the_analytics_routes_answer_as_php_does(app: Application) -> laravel::R
                 "errors": errors,
                 "body": if is_json { response.json() } else { Value::Null },
             });
-            let php = json!({
+            let recorded = json!({
                 "status": call["status"],
                 "never_cached": text(call, "cache").contains("no-store"),
                 "location": call["location"], "errors": call["errors"], "body": call["body"],
             });
-            let (rust, php) = (settled(rust), settled(php));
+            let (rust, recorded) = (settled(rust), settled(recorded));
             if call["status"] == 200 {
                 *answered.entry(route(uri)).or_default() += 1;
             }
             // As text: two objects are equal whatever the order of their fields.
-            let same = [&rust, &php].map(Value::to_string);
+            let same = [&rust, &recorded].map(Value::to_string);
             if same[0] == same[1] {
                 continue;
             }
 
             let difference =
-                first_difference("", &rust, &php).unwrap_or_else(|| "the same fields in another order".to_owned());
+                first_difference("", &rust, &recorded).unwrap_or_else(|| "the same fields in another order".to_owned());
             mismatches.push(format!(
                 "#{index}.{number} {uri}: {}",
                 difference.chars().take(400).collect::<String>()

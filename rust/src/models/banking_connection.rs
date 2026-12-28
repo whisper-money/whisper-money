@@ -609,7 +609,7 @@ impl BankingConnection {
     #[must_use]
     pub fn mappable_pending_accounts(&self) -> Vec<&Value> {
         self.pending_accounts()
-            .filter(|account| php_filled(&account["uid"]))
+            .filter(|account| is_truthy(&account["uid"]))
             .collect()
     }
 
@@ -620,7 +620,7 @@ impl BankingConnection {
         let fallback = crate::locale::translate("Bank Account");
 
         self.pending_accounts()
-            .filter(|account| !php_filled(&account["uid"]))
+            .filter(|account| !is_truthy(&account["uid"]))
             .map(|account| crate::services::banking::account_name::format(account, &fallback))
             .collect()
     }
@@ -724,7 +724,7 @@ fn reconnect_abandoned_before() -> Timestamp {
 }
 
 /// PHP's `! empty($value)` for a decoded JSON value.
-fn php_filled(value: &Value) -> bool {
+fn is_truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,
         Value::Bool(flag) => *flag,

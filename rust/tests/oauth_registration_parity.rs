@@ -1,5 +1,5 @@
 //! Registering an app (`POST /oauth/register`) as PHP does: the answer to random requests and the
-//! client each leaves, which `fixtures/oauth-register-by-php.php` wrote.
+//! client each leaves, which `fixtures/oauth-register.json` wrote.
 
 use std::sync::LazyLock;
 
@@ -10,12 +10,12 @@ use serde_json::{Value, json};
 
 use crate::support::provider_replay;
 
-const FIXTURE: &str = include_str!("fixtures/oauth-register-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/oauth-register.json");
 
-static PHP: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(FIXTURE).expect("the fixture"));
+static RECORDED: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(FIXTURE).expect("the fixture"));
 
 fn list(key: &str) -> &'static Vec<Value> {
-    PHP[key].as_array().expect(key)
+    RECORDED[key].as_array().expect(key)
 }
 
 #[test]
@@ -49,7 +49,7 @@ fn a_uri_is_read_as_parse_url_reads_it() {
 }
 
 #[laravel::test(app = app::testing::create)]
-async fn an_app_is_registered_or_refused_as_on_php(app: Application) -> laravel::Result<()> {
+async fn an_app_is_registered_or_refused_as_recorded(app: Application) -> laravel::Result<()> {
     let mut mismatches = Vec::new();
     let mut registered = 0;
 
@@ -76,14 +76,14 @@ async fn an_app_is_registered_or_refused_as_on_php(app: Application) -> laravel:
         .unwrap_or_default();
         db::table("oauth_clients").delete().await?;
 
-        for (what, rust, php) in [
+        for (what, rust, recorded) in [
             ("status", json!(answer.status().as_u16()), &scenario["status"]),
             ("answer", body, &scenario["json"]),
             ("clients", json!(clients), &scenario["clients"]),
         ] {
-            if rust != *php {
+            if rust != *recorded {
                 mismatches.push(format!(
-                    "#{index} {} {}: {what}: rust {rust} php {php}",
+                    "#{index} {} {}: {what}: rust {rust} php {recorded}",
                     text("url"),
                     text("body")
                 ));

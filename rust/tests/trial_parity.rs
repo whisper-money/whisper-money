@@ -1,4 +1,4 @@
-//! A trial about to end against PHP: what `fixtures/trial-by-php.php` had random users do over several
+//! A trial about to end against PHP: what `fixtures/trial.json` had random users do over several
 //! days (open the app with the banner, close it, open and take the two more weeks from the email), done
 //! again here from the same rows with Stripe giving the same answers, comparing each response, what the
 //! session is left holding, the exact requests sent to Stripe and the rows afterwards. Stripe is never
@@ -13,7 +13,7 @@ use crate::support::provider_replay::{compared, page_of, rows};
 use crate::support::replay;
 use crate::support::stripe_replay::{seen, stripe_answering};
 
-const FIXTURE: &str = include_str!("fixtures/trial-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/trial.json");
 
 /// What the extension page is about, and the banner every page shares.
 const OWN_PROPS: [&str; 4] = ["extension", "canKeepPlan", "planIsOn", "trialEndingBanner"];
@@ -183,11 +183,11 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
 }
 
 #[laravel::test(app = with_subscriptions)]
-async fn a_trial_about_to_end_does_what_php_does(app: Application) -> laravel::Result<()> {
+async fn a_trial_about_to_end_does_what_was_recorded(app: Application) -> laravel::Result<()> {
     replay_group(&app, 0).await
 }
 
 #[laravel::test(app = without_subscriptions)]
-async fn a_trial_without_subscriptions_does_what_php_does(app: Application) -> laravel::Result<()> {
+async fn a_trial_without_subscriptions_does_what_was_recorded(app: Application) -> laravel::Result<()> {
     replay_group(&app, 1).await
 }

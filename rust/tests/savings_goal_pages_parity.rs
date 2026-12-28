@@ -1,4 +1,4 @@
-//! A savings goal's page against PHP: the pages `fixtures/savings-goal-pages-by-php.php` got for
+//! A savings goal's page against PHP: the pages `fixtures/savings-goal-pages.json` got for
 //! random users, asked for again over the same rows.
 
 use app::models::User;
@@ -23,8 +23,8 @@ fn settled(mut props: Value) -> Value {
 }
 
 #[laravel::test]
-async fn savings_goal_pages_carry_what_php_sends(app: Application) -> laravel::Result<()> {
-    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/savings-goal-pages-by-php.json"))?;
+async fn savings_goal_pages_carry_what_was_recorded(app: Application) -> laravel::Result<()> {
+    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/savings-goal-pages.json"))?;
     let (mut compared, mut parts) = (0, 0);
     let mut mismatches = Vec::new();
 

@@ -1,4 +1,4 @@
-//! The monthly summary's analysis against PHP: the readers `fixtures/ai-monthly-analysis-by-php.php`
+//! The monthly summary's analysis against PHP: the readers `fixtures/ai-monthly-analysis.json`
 //! had `AnalysisWriter::write()` run for, run again here with each request answered as PHP's fake
 //! answered the same bytes. No provider is reached.
 
@@ -15,7 +15,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/ai-monthly-analysis-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/ai-monthly-analysis.json");
 
 /// The app with the configuration of the fixture's group `index`.
 fn configured(index: usize) -> Application {
@@ -162,7 +162,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
         tally.written += usize::from(stored.ai_analysis.is_some() && case["existing"].is_null());
         tally.held += usize::from(outcome.get("thrown").is_some());
 
-        let php = json!({
+        let recorded = json!({
             "outcome": case.get("returned").map_or_else(
                 || json!({ "thrown": case["thrown"] }),
                 |returned| json!({ "returned": returned }),
@@ -175,7 +175,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
             "stored": stored.ai_analysis,
             "generated": stored.ai_generated_at.is_some(),
         });
-        if let Some(difference) = first_difference(&label, &rust, &php) {
+        if let Some(difference) = first_difference(&label, &rust, &recorded) {
             tally.mismatches.push(difference);
         }
 
@@ -212,7 +212,7 @@ fn assert_matches(tally: &Tally) {
 }
 
 #[laravel::test(app = three_attempts)]
-async fn three_attempts_write_as_in_php(app: Application) -> laravel::Result<()> {
+async fn three_attempts_write_as_recorded(app: Application) -> laravel::Result<()> {
     let tally = replay_group(&app, 0).await?;
     assert_matches(&tally);
     assert!(tally.written > 0 && tally.requests > 0);
@@ -221,21 +221,21 @@ async fn three_attempts_write_as_in_php(app: Application) -> laravel::Result<()>
 }
 
 #[laravel::test(app = one_attempt_on_another_model)]
-async fn one_attempt_on_another_model_writes_as_in_php(app: Application) -> laravel::Result<()> {
+async fn one_attempt_on_another_model_writes_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 1).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = two_attempts_and_a_short_bound)]
-async fn two_attempts_and_a_short_bound_write_as_in_php(app: Application) -> laravel::Result<()> {
+async fn two_attempts_and_a_short_bound_write_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 2).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = switched_off)]
-async fn switched_off_writes_nothing_as_in_php(app: Application) -> laravel::Result<()> {
+async fn switched_off_writes_nothing_as_recorded(app: Application) -> laravel::Result<()> {
     let tally = replay_group(&app, 3).await?;
     assert_matches(&tally);
     assert_eq!(tally.requests, 0);

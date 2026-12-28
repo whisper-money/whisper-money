@@ -506,7 +506,7 @@ async fn the_sign_up_form_is_validated(app: Application) -> laravel::Result<()> 
 }
 
 #[laravel::test]
-async fn a_post_without_its_csrf_token_is_a_419_as_in_php(app: Application) {
+async fn a_post_without_its_csrf_token_is_a_419(app: Application) {
     app.post("/login")
         .header("sec-fetch-site", "cross-site")
         .header("accept", "application/json")

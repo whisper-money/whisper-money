@@ -1,5 +1,5 @@
 //! The update emails against PHP's: every view of `resources/views/mail/updates` in every
-//! language, as a campaign and as a notice, as `fixtures/update-mails-by-php.php` rendered them;
+//! language, as a campaign and as a notice, as `fixtures/update-mails.json` rendered them;
 //! then `App\Mail\UpdateEmail` itself, ported from the update cases of
 //! `tests/Feature/MarketingEmailOptOutTest.php`, `tests/Feature/MailSenderTest.php`,
 //! `tests/Feature/McpLaunchEmailTest.php` and `tests/Feature/BlackFriday2026CampaignTest.php`.
@@ -17,9 +17,9 @@ use serde_json::Value;
 use super::app_like_the_fixtures;
 
 #[laravel::test(app = app_like_the_fixtures)]
-async fn update_mails_render_as_php_renders_them(app: Application) -> laravel::Result<()> {
+async fn update_mails_render_as_recorded(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-06-01T12:00:00Z".parse::<Timestamp>()?);
-    let fixture: Value = serde_json::from_str(include_str!("../fixtures/update-mails-by-php.json"))?;
+    let fixture: Value = serde_json::from_str(include_str!("../fixtures/update-mails.json"))?;
     let name = fixture["user_name"].as_str().expect("a name");
     let unsubscribe_url = fixture["unsubscribe_url"].as_str();
     let cases = fixture["cases"].as_array().expect("cases");
@@ -48,8 +48,8 @@ async fn update_mails_render_as_php_renders_them(app: Application) -> laravel::R
 
         // The generator's libxml (2.14 and later) writes a no-break space as is; the one CI and
         // production run, and so the Rust inliner, as `&nbsp;` (see `drip_replay.rs`).
-        let php_html = case["html"].as_str().expect("html").replace('\u{a0}', "&nbsp;");
-        assert_eq!(mail.html(&lines), php_html, "the HTML of {view} in {locale}");
+        let recorded_html = case["html"].as_str().expect("html").replace('\u{a0}', "&nbsp;");
+        assert_eq!(mail.html(&lines), recorded_html, "the HTML of {view} in {locale}");
         assert_eq!(
             mail.text(&lines),
             case["text"].as_str().expect("text"),
@@ -316,7 +316,7 @@ fn it_quotes_the_prices_checkout_charges_with_the_40_percent_the_code_takes_off(
     assert_eq!(rounded(yearly * 0.6 / 12.0), 2.7);
 }
 
-/// The body lines are held by `update_mails_render_as_php_renders_them`; this holds the subjects.
+/// The body lines are held by `update_mails_render_as_recorded`; this holds the subjects.
 #[laravel::test]
 async fn every_campaign_subject_is_translated(_app: Application) {
     let black_friday = BLACK_FRIDAY_VIEWS.map(|(_, subject)| subject);

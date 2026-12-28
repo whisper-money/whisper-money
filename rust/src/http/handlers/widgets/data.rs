@@ -256,7 +256,7 @@ fn params(errors: &mut RawInput, value: &Value) -> Option<Map<String, Value>> {
     }
     let text = errors.text("params", value, MAX_PARAMS_LENGTH)?;
     match serde_json::from_str::<Value>(text) {
-        Ok(Value::Object(entries)) if !is_php_list(&entries) => Some(entries),
+        Ok(Value::Object(entries)) if !is_list(&entries) => Some(entries),
         Ok(Value::Array(items)) if items.is_empty() => Some(Map::new()),
         _ => {
             errors.reject(
@@ -269,7 +269,7 @@ fn params(errors: &mut RawInput, value: &Value) -> Option<Map<String, Value>> {
 }
 
 /// Whether `json_decode($text, true)` makes a list of the object: keys `0`, `1`, `2`… in order.
-fn is_php_list(entries: &Map<String, Value>) -> bool {
+fn is_list(entries: &Map<String, Value>) -> bool {
     !entries.is_empty() && entries.keys().enumerate().all(|(index, key)| *key == index.to_string())
 }
 

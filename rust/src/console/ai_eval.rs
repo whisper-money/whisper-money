@@ -327,7 +327,7 @@ async fn write_eval_csv(runs: &[BackendRun], groups: &[Group]) -> laravel::Resul
             header.push(format!("{}_{column}", run.backend));
         }
     }
-    let mut csv = php_csv_line(&header);
+    let mut csv = csv_line(&header);
     for group in groups {
         for transaction in &group.transactions {
             let expected = transaction.category_id;
@@ -356,7 +356,7 @@ async fn write_eval_csv(runs: &[BackendRun], groups: &[Group]) -> laravel::Resul
                     ]),
                 }
             }
-            csv.push_str(&php_csv_line(&row));
+            csv.push_str(&csv_line(&row));
         }
     }
 
@@ -369,7 +369,7 @@ async fn write_eval_csv(runs: &[BackendRun], groups: &[Group]) -> laravel::Resul
 
 /// A row as PHP's `fputcsv()` writes it: a field holding a delimiter, quote, space, tab, line break
 /// or backslash is quoted, its quotes doubled.
-fn php_csv_line(fields: &[String]) -> String {
+fn csv_line(fields: &[String]) -> String {
     let quoted: Vec<String> = fields
         .iter()
         .map(|field| {

@@ -1,4 +1,4 @@
-//! The commands that write to a bank's users against PHP, replaying `fixtures/bank-notices-by-php.json`:
+//! The commands that write to a bank's users against PHP, replaying `fixtures/bank-notices.json`:
 //! from the same rows and the same answer to the confirmation, `banking:notify-outage`,
 //! `banking:notify-connect-failure` and `banking:notify-users` must print the same, ask the same, email
 //! the same people and leave the same ledger. Then their three mails, rendered in every language.
@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 
 use crate::support::{drip_replay, provider_replay::compared};
 
-const FIXTURE: &str = include_str!("../fixtures/bank-notices-by-php.json");
+const FIXTURE: &str = include_str!("../fixtures/bank-notices.json");
 
 const TABLES: [&str; 3] = ["user_mail_logs", "banking_connections", "suppressed_email_addresses"];
 
@@ -111,7 +111,7 @@ fn sorted(lines: &Value) -> Value {
 }
 
 #[laravel::test(app = app_like_the_fixtures)]
-async fn the_commands_do_what_php_does(app: Application) -> laravel::Result<()> {
+async fn the_commands_do_what_was_recorded(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let _notices = Notices::written(&fixture)?;
     let start: Timestamp = "2026-12-01T10:20:00Z".parse()?;
@@ -137,7 +137,7 @@ async fn the_commands_do_what_php_does(app: Application) -> laravel::Result<()> 
                 "mails": queued(&fake),
                 "ledger": ledger().await?,
             });
-            let php = json!({
+            let recorded = json!({
                 "exit": step["exit"],
                 "output": output,
                 "asked": step["asked"].as_str().into_iter().collect::<Vec<_>>(),
@@ -145,7 +145,7 @@ async fn the_commands_do_what_php_does(app: Application) -> laravel::Result<()> 
                 "ledger": sorted(&step["ledger"]),
             });
             let label = format!("{number}.{index} {:?}", command_line(step));
-            compared(&label, &rust, &php, &mut mismatches);
+            compared(&label, &rust, &recorded, &mut mismatches);
             steps += 1;
         }
     }
@@ -211,7 +211,7 @@ async fn a_notice_that_is_not_utf_8_is_refused(app: Application) -> laravel::Res
 }
 
 #[laravel::test(app = app_like_the_fixtures)]
-async fn the_mails_render_as_php_renders_them(app: Application) -> laravel::Result<()> {
+async fn the_mails_render_as_recorded(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-12-01T10:20:00Z".parse::<Timestamp>()?);
     let fixture = fixture();
     let mut user = User::factory().create().await?;
@@ -246,16 +246,16 @@ async fn the_mails_render_as_php_renders_them(app: Application) -> laravel::Resu
             "html": drip_replay::normalized(email.html().unwrap_or_default()),
             "text": drip_replay::normalized(email.text().unwrap_or_default()),
         });
-        // The generator's libxml writes a no-break space as is (see `drip_replay::php_mail`).
+        // The generator's libxml writes a no-break space as is (see `drip_replay::recorded_mail`).
         let html = text(&case["html"]).replace('\u{a0}', "&nbsp;");
-        let php = json!({
+        let recorded = json!({
             "subject": case["subject"],
             "reply_to": case["reply_to"],
             "html": drip_replay::normalized(&html),
             "text": drip_replay::normalized(text(&case["text"])),
         });
         let label = format!("{} in {}", case["mail"], case["locale"]);
-        compared(&label, &rust, &php, &mut mismatches);
+        compared(&label, &rust, &recorded, &mut mismatches);
     }
 
     assert_eq!(cases.len(), 9);

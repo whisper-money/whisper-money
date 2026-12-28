@@ -1,5 +1,5 @@
 //! `App\Services\Widgets\WidgetCompiler`, ported from `tests/Feature/Widgets/WidgetCompilerTest.php`.
-//! What the validator says comes from `fixtures/widget-compiler-by-php.php`, which ran the real Bun
+//! What the validator says comes from `fixtures/widget-compiler.json`, which ran the real Bun
 //! for PHP; the compiler that breaks is a real process, one of `fixtures/stub-bun/`.
 
 use std::path::Path;
@@ -49,7 +49,7 @@ async fn compiled(source: &Value) -> Value {
     json!({ "js": compilation.js, "errors": errors })
 }
 
-fn by_php(source: &Value) -> Value {
+fn recorded_compilation(source: &Value) -> Value {
     let errors: Vec<Value> = source["errors"]
         .as_array()
         .expect("errors")
@@ -71,10 +71,10 @@ fn assert_an_error_on_our_side(compilation: &Compilation) {
 
 #[laravel::test]
 async fn a_valid_widget_compiles_into_a_module_that_only_imports_the_widget_externals(_app: Application) {
-    let php = widget_sources();
-    let bun = process::fake().with("*", bun(&php["compiled"]));
+    let recorded = widget_sources();
+    let bun = process::fake().with("*", bun(&recorded["compiled"]));
 
-    let compilation = compiled(&php["sources"]["valid"]).await;
+    let compilation = compiled(&recorded["sources"]["valid"]).await;
 
     let ran = bun.ran();
     let arguments = ran[0].arguments();
@@ -84,7 +84,7 @@ async fn a_valid_widget_compiles_into_a_module_that_only_imports_the_widget_exte
         script.ends_with("scripts/widgets/compile-widget.ts") && script.is_file(),
         "{script:?}"
     );
-    assert_eq!(compilation, by_php(&php["sources"]["valid"]));
+    assert_eq!(compilation, recorded_compilation(&recorded["sources"]["valid"]));
     assert_eq!(compilation["errors"], json!([]));
     let js = compilation["js"].as_str().expect("a module");
     assert!(js.contains("export{"));
@@ -111,12 +111,12 @@ async fn a_valid_widget_compiles_into_a_module_that_only_imports_the_widget_exte
 
 #[laravel::test]
 async fn an_invalid_widget_gets_each_error_with_its_position_and_what_to_use_instead(_app: Application) {
-    let php = widget_sources();
-    let _bun = process::fake().with("*", bun(&php["compiled"]));
+    let recorded = widget_sources();
+    let _bun = process::fake().with("*", bun(&recorded["compiled"]));
 
-    let compilation = compiled(&php["sources"]["invalid"]).await;
+    let compilation = compiled(&recorded["sources"]["invalid"]).await;
 
-    assert_eq!(compilation, by_php(&php["sources"]["invalid"]));
+    assert_eq!(compilation, recorded_compilation(&recorded["sources"]["invalid"]));
     assert_eq!(compilation["js"], Value::Null);
     assert_eq!(compilation["errors"].as_array().map(Vec::len), Some(2));
     assert_eq!(compilation["errors"][0]["line"], 2);
@@ -131,14 +131,14 @@ async fn an_invalid_widget_gets_each_error_with_its_position_and_what_to_use_ins
 #[laravel::test]
 async fn deeply_nested_widgets_are_too_complex_instead_of_a_crash(_app: Application) {
     let logs = Logs::capture();
-    let php = widget_sources();
-    let _bun = process::fake().with("*", bun(&php["compiled"]));
+    let recorded = widget_sources();
+    let _bun = process::fake().with("*", bun(&recorded["compiled"]));
 
     for name in ["nested JSX", "nested parentheses", "long operator chain"] {
-        let source = &php["sources"][format!("complex: {name}")];
+        let source = &recorded["sources"][format!("complex: {name}")];
         let compilation = compiled(source).await;
 
-        assert_eq!(compilation, by_php(source), "{name}");
+        assert_eq!(compilation, recorded_compilation(source), "{name}");
         assert_eq!(compilation["js"], Value::Null, "{name}");
         assert!(
             compilation["errors"][0]["message"]

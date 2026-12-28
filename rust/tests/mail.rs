@@ -23,9 +23,9 @@ use serde::Deserialize;
 
 use crate::support::{during_a_backup, with_a_short_request_limit};
 
-/// A case of `fixtures/mails-by-php.json`.
+/// A case of `fixtures/mails.json`.
 #[derive(Deserialize)]
-struct RenderedByPhp {
+struct RenderedMail {
     view: String,
     locale: String,
     input: Input,
@@ -48,11 +48,11 @@ fn app_like_the_fixtures() -> Application {
 }
 
 /// Every view over random names (markup, quotes, markdown, non-Latin), links and languages, as
-/// `mails-by-php.php` rendered them through Laravel's `Markdown`: the same bytes, both parts.
+/// `mails.json` rendered them through Laravel's `Markdown`: the same bytes, both parts.
 #[laravel::test(app = app_like_the_fixtures)]
-async fn mails_render_as_php_renders_them(app: Application) -> laravel::Result<()> {
+async fn mails_render_as_recorded(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-06-01T12:00:00Z".parse::<Timestamp>()?);
-    let cases: Vec<RenderedByPhp> = serde_json::from_str(include_str!("fixtures/mails-by-php.json"))?;
+    let cases: Vec<RenderedMail> = serde_json::from_str(include_str!("fixtures/mails.json"))?;
 
     for case in cases {
         let lines = Translations::of(&case.locale);
@@ -141,9 +141,9 @@ async fn an_eleventh_send_in_a_second_waits_for_the_next_one(app: Application) -
     Ok(())
 }
 
-/// A recipient of `fixtures/overlong-recipient-names-by-php.json`, and whether PHP kept their name.
+/// A recipient of `fixtures/overlong-recipient-names.json`, and whether PHP kept their name.
 #[derive(Deserialize)]
-struct NamedByPhp {
+struct NamedRecipient {
     name: String,
     email: String,
     kept: bool,
@@ -152,8 +152,8 @@ struct NamedByPhp {
 /// `OverlongRecipientNameTest`, over names of several scripts on both sides of SES's limit: every
 /// recipient is still mailed, in `To`, `Cc` and `Bcc`.
 #[laravel::test]
-async fn recipient_names_are_dropped_as_php_drops_them(_app: Application) -> laravel::Result<()> {
-    let cases: Vec<NamedByPhp> = serde_json::from_str(include_str!("fixtures/overlong-recipient-names-by-php.json"))?;
+async fn recipient_names_are_dropped_as_recorded(_app: Application) -> laravel::Result<()> {
+    let cases: Vec<NamedRecipient> = serde_json::from_str(include_str!("fixtures/overlong-recipient-names.json"))?;
     let named: Vec<Address> = cases
         .iter()
         .map(|case| Address::new(&case.email).with_name(&case.name))

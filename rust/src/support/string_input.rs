@@ -160,7 +160,7 @@ mod tests {
     }
 
     #[test]
-    fn escapes_give_raw_bytes_as_php_does() {
+    fn escapes_give_raw_bytes() {
         assert_eq!(tokenize(r#""\xff\777""#), [vec![0xFF, 0xFF]]);
         assert_eq!(stripcslashes(br"a\"), b"a\\");
     }
