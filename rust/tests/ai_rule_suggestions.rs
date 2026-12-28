@@ -716,6 +716,72 @@ async fn a_run_whose_model_failed_is_failed_with_the_error_and_keeps_its_counts(
     Ok(())
 }
 
+async fn stored_suggestions(run: &SuggestionRun) -> laravel::Result<u64> {
+    RuleSuggestion::query()
+        .filter(RuleSuggestion::suggestion_run_id.eq(run.id))
+        .count()
+        .await
+}
+
+#[laravel::test(app = guarded_app)]
+async fn a_finished_run_delivered_again_is_left_as_it_ended(_app: Application) -> laravel::Result<()> {
+    let (ledger, groceries) = Ledger::generating().await?;
+    let http = mercadona_into(&groceries.id.to_string());
+    let pending = create!(SuggestionRun::factory().pending() { user_id: ledger.user.id }).await?;
+    rule_suggestions::run(pending.clone()).await?;
+    let prompts = http.sent().len();
+
+    // The second delivery carries the run as it was queued, still pending.
+    let run = rule_suggestions::run(pending.clone()).await?;
+
+    assert_eq!(run.status, SuggestionRunStatus::Completed);
+    assert_eq!(stored_suggestions(&run).await?, 1);
+    assert_eq!(http.sent().len(), prompts);
+
+    for finished in [SuggestionRunStatus::Empty, SuggestionRunStatus::Failed] {
+        let run = create!(SuggestionRun::factory() { user_id: ledger.user.id, status: finished }).await?;
+
+        assert_eq!(rule_suggestions::run(run.clone()).await?.status, finished);
+        assert_eq!(stored_suggestions(&run).await?, 0);
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = guarded_app)]
+async fn a_run_delivered_twice_at_once_stores_its_suggestions_once(_app: Application) -> laravel::Result<()> {
+    let (ledger, groceries) = Ledger::generating().await?;
+    let _http = mercadona_into(&groceries.id.to_string());
+    let run = create!(SuggestionRun::factory().pending() { user_id: ledger.user.id }).await?;
+
+    let (first, second) = laravel::task::join!(rule_suggestions::run(run.clone()), rule_suggestions::run(run.clone()));
+
+    assert_eq!(first?.status, SuggestionRunStatus::Completed);
+    assert_eq!(second?.status, SuggestionRunStatus::Completed);
+    assert_eq!(stored_suggestions(&run).await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = guarded_app)]
+async fn a_retry_finishes_the_run_its_first_attempt_left_processing(_app: Application) -> laravel::Result<()> {
+    let (ledger, groceries) = Ledger::generating().await?;
+    let _http = mercadona_into(&groceries.id.to_string());
+    let run = create!(SuggestionRun::factory().pending() {
+        user_id: ledger.user.id,
+        status: SuggestionRunStatus::Processing,
+    })
+    .await?;
+
+    let run = rule_suggestions::run(run).await?;
+
+    assert_eq!(run.status, SuggestionRunStatus::Completed);
+    assert_eq!(run.suggestions_count, 1);
+    assert_eq!(stored_suggestions(&run).await?, 1);
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn a_stuck_run_is_failed_when_its_job_dies_and_a_finished_one_is_left_alone(
     _app: Application,

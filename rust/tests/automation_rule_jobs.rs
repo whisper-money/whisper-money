@@ -3,6 +3,7 @@
 //! `AutomationRuleApplicationTest.php`, and from the portable ones that share the cache with the
 //! test process or check a job's PHP object.
 
+use app::enums::CategorySource;
 use app::jobs::{
     ApplySingleAutomationRuleJob, Progress, ProgressStatus, ReEvaluateTransactionRulesJob,
     ReassignTransactionsToBudgets, fail_progress,
@@ -10,6 +11,7 @@ use app::jobs::{
 use app::models::{Account, AutomationRule, Bank, Category, Label, Transaction, User};
 use app::services::automation_rules::applier::{apply_rule_actions_to_transactions, loaded};
 use laravel::model::create;
+use laravel::numeric::Decimal;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -292,6 +294,36 @@ async fn applying_a_few_matches_runs_inline_with_one_silent_reassignment(app: Ap
         .count()
         .await?;
     assert_eq!(categorized, 3);
+
+    Ok(())
+}
+
+/// Known gap: the confidence of an AI guess too unsure to be applied outlives the rule's category.
+#[laravel::test]
+async fn applying_a_rule_in_bulk_leaves_the_confidence_of_an_earlier_ai_guess(app: Application) -> laravel::Result<()> {
+    let books = books().await?;
+    let grocery = rule(
+        &books,
+        1,
+        json!({ "in": ["grocery", { "var": "description" }] }),
+        Some(books.category.id),
+    )
+    .await?;
+    let mut row = transaction(&books, "Grocery Store", -1000).await?;
+    let confidence = Some("0.4".parse::<Decimal>()?);
+    row.update().ai_confidence(confidence.clone()).await?;
+
+    app.post(format!("/settings/automation-rules/{}/apply", grocery.id))
+        .acting_as(&books.user)
+        .json(json!({ "only_uncategorized": true }))
+        .await
+        .assert_ok();
+
+    let applied = fresh(&row).await?;
+    assert_eq!(applied.category_id, Some(books.category.id));
+    assert_eq!(applied.category_source, Some(CategorySource::Rule));
+    assert_eq!(applied.categorized_by_rule_id, Some(grocery.id));
+    assert_eq!(applied.ai_confidence, confidence);
 
     Ok(())
 }

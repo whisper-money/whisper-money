@@ -14,10 +14,9 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 
 use self::json_logic::Php;
-use crate::enums::CategorySource;
 use crate::jobs::ReassignTransactionsToBudgets;
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Account, AutomationRule, Transaction};
+use crate::models::{Account, AutomationRule, CategoryProvenance, Transaction};
 use crate::support::money;
 use crate::support::strings;
 
@@ -359,10 +358,7 @@ async fn apply_actions(transaction: &mut Transaction, rule: &Rule) -> laravel::R
     if new_category.is_some() || new_notes.is_some() {
         let mut changes = transaction.update();
         if let Some(category_id) = new_category {
-            changes = changes
-                .category_id(Some(category_id))
-                .category_source(Some(CategorySource::Rule))
-                .categorized_by_rule_id(Some(rule.rule.id));
+            changes = changes.fill(CategoryProvenance::by_rule(rule.rule.id, category_id));
             affects_budgets = true;
         }
         if let Some(notes) = new_notes {

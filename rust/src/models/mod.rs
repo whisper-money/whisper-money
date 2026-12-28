@@ -130,7 +130,7 @@ pub use survey_response::{
     CancellationSurveyResponse, CancellationSurveyResponseFactory, FreePlanSurveyResponse,
     FreePlanSurveyResponseFactory,
 };
-pub use transaction::{Transaction, TransactionFactory, TransactionPolicy};
+pub use transaction::{CategoryProvenance, Transaction, TransactionFactory, TransactionPolicy};
 pub use user::{DEFAULT_LOCALE, User, UserFactory, provision_personal_space};
 pub use user_active_day::UserActiveDay;
 pub use user_lead::{UserLead, UserLeadFactory};

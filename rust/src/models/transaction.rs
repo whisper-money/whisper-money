@@ -13,13 +13,14 @@
 
 use laravel::db::{self, Condition};
 use laravel::model::{
-    BelongsTo, BelongsToMany, Changes, Draft, Faker, HasMany, Hooks, IntoCreate, ModelList, Relation, create, factory,
-    model,
+    BelongsTo, BelongsToMany, Changes, Draft, Faker, Fill, HasMany, Hooks, IntoCreate, ModelList, Relation, create,
+    factory, model,
 };
 use laravel::numeric::Decimal;
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
+use laravel::validation::Sometimes;
 
 use crate::enums::{AccountType, CategorySource, CategoryType, LabelSource, RuleOrigin, TransactionSource};
 use crate::models::concerns::{self, BelongsToSpace, SoftDeletes};
@@ -121,6 +122,43 @@ pub struct Transaction {
     pub labels_with_trashed: BelongsToMany<Label>,
     #[has_many]
     pub budget_transactions: HasMany<BudgetTransaction>,
+}
+
+/// The category a user or a rule gives a transaction, with who chose it: columns that change
+/// together, so `fill` a create or an update with it instead of setting them one by one.
+#[derive(Fill)]
+#[fills(Transaction)]
+pub struct CategoryProvenance {
+    category_id: Option<Uuid>,
+    category_source: Option<CategorySource>,
+    ai_confidence: Sometimes<Option<Decimal>>,
+    categorized_by_rule_id: Option<Uuid>,
+}
+
+impl CategoryProvenance {
+    /// The user's own choice, which forgets how the category was guessed; `None` leaves the
+    /// transaction uncategorized, chosen by nobody.
+    #[must_use]
+    pub fn by_hand(category_id: Option<Uuid>) -> Self {
+        Self {
+            category_id,
+            category_source: category_id.map(|_| CategorySource::Manual),
+            ai_confidence: Sometimes::Present(None),
+            categorized_by_rule_id: None,
+        }
+    }
+
+    /// The category an automation rule files the transaction in. The confidence of an earlier AI
+    /// guess stays, as it always has.
+    #[must_use]
+    pub const fn by_rule(rule_id: Uuid, category_id: Uuid) -> Self {
+        Self {
+            category_id: Some(category_id),
+            category_source: Some(CategorySource::Rule),
+            ai_confidence: Sometimes::Missing,
+            categorized_by_rule_id: Some(rule_id),
+        }
+    }
 }
 
 impl Hooks for Transaction {

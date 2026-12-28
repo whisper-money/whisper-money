@@ -7,6 +7,7 @@ use app::models::{Account, AutomationRule, Bank, Category, Label, Transaction, U
 use app::services::automation_rules::{AutomationRuleService, Rule};
 use laravel::event;
 use laravel::model::create;
+use laravel::numeric::Decimal;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -214,6 +215,30 @@ async fn assigns_the_category_the_labels_and_the_provenance(_app: Application) -
     assert_eq!(applied.category_source, Some(CategorySource::Rule));
     assert_eq!(applied.categorized_by_rule_id, Some(coffee.id));
     assert_eq!(applied.label_ids().await?, vec![label.id]);
+
+    Ok(())
+}
+
+/// Known gap: the confidence of an AI guess too unsure to be applied outlives the rule's category.
+#[laravel::test]
+async fn a_rule_leaves_the_confidence_of_an_earlier_ai_guess(_app: Application) -> laravel::Result<()> {
+    let books = books().await?;
+    let coffee = rule(
+        &books,
+        1,
+        json!({ "in": ["coffee", { "var": "description" }] }),
+        Some(books.category.id),
+    )
+    .await?;
+    let mut row = transaction(&books, "Coffee Shop Downtown", -450).await?;
+    let confidence = Some("0.4".parse::<Decimal>()?);
+    row.update().ai_confidence(confidence.clone()).await?;
+
+    let applied = apply(&row).await?;
+
+    assert_eq!(applied.category_source, Some(CategorySource::Rule));
+    assert_eq!(applied.categorized_by_rule_id, Some(coffee.id));
+    assert_eq!(applied.ai_confidence, confidence);
 
     Ok(())
 }

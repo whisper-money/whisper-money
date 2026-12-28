@@ -1,14 +1,18 @@
 //! `TransactionController@store/update/destroy` and `ManualBalanceAdjuster`, ported from the write
 //! cases of `tests/Feature/TransactionTest.php` and `IdorVulnerabilityTest.php`.
 
+use app::actions::transactions::{self, TransactionChanges};
 use app::enums::{AccountType, CategorySource, TransactionSource};
 use app::events::{TransactionCreated, TransactionDeleted, TransactionUpdated};
 use app::models::concerns::SoftDeletes;
-use app::models::{Account, AccountBalance, Category, ExchangeRate, Label, Transaction, User};
+use app::models::{Account, AccountBalance, AutomationRule, Category, ExchangeRate, Label, Transaction, User};
 use laravel::event;
 use laravel::model::create;
+use laravel::numeric::Decimal;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::civil::{Date, date};
+use laravel::validation::Sometimes;
 use serde_json::{Value, json};
 
 async fn manual_account(user: &User, currency_code: &str) -> laravel::Result<Account> {
@@ -472,6 +476,81 @@ async fn a_new_category_is_a_manual_assignment(app: Application) -> laravel::Res
         .assert_ok();
     let cleared = reloaded(&transaction).await?;
     assert_eq!((cleared.category_id, cleared.category_source), (None, None));
+
+    Ok(())
+}
+
+/// The API's and the MCP's writers, which dispatch the event with the columns they wrote.
+#[laravel::test]
+async fn the_shared_writers_make_a_category_manual_and_report_what_changed(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().create().await?;
+    let account = manual_account(&user, "EUR").await?;
+    let category = create!(Category::factory() { user_id: user.id }).await?;
+    let rule = create!(AutomationRule::factory() { user_id: user.id }).await?;
+    let mut guessed = manual_transaction(&account, date(2026, 1, 1), -100, "EUR").await?;
+    guessed
+        .update()
+        .category_id(None::<Uuid>)
+        .category_source(Some(CategorySource::Rule))
+        .ai_confidence(Some("0.9".parse::<Decimal>()?))
+        .categorized_by_rule_id(Some(rule.id))
+        .await?;
+    let columns = [
+        "category_id",
+        "category_source",
+        "ai_confidence",
+        "categorized_by_rule_id",
+    ];
+    let events = event::fake();
+
+    let changes = TransactionChanges {
+        category_id: Sometimes::Present(Some(category.id)),
+        ..TransactionChanges::default()
+    };
+    let (updated, _) = transactions::update(guessed.clone(), changes, false).await?;
+    assert_manual(&updated, &category).await?;
+    events.assert_dispatched_where::<TransactionUpdated>(|event| {
+        columns
+            .iter()
+            .all(|column| event.changed.iter().any(|changed| changed == column))
+    });
+
+    guessed = updated;
+    guessed
+        .update()
+        .category_source(Some(CategorySource::Rule))
+        .ai_confidence(Some("0.9".parse::<Decimal>()?))
+        .categorized_by_rule_id(Some(rule.id))
+        .await?;
+    let events = event::fake();
+
+    let categorized = transactions::categorize(guessed, Some(category.id)).await?;
+    assert_manual(&categorized, &category).await?;
+    events.assert_dispatched_where::<TransactionUpdated>(|event| {
+        event.changed
+            == [
+                "category_source",
+                "ai_confidence",
+                "categorized_by_rule_id",
+                "updated_at",
+            ]
+    });
+
+    // The same choice again writes nothing and dispatches nothing.
+    let events = event::fake();
+    transactions::categorize(categorized, Some(category.id)).await?;
+    events.assert_not_dispatched::<TransactionUpdated>();
+
+    Ok(())
+}
+
+async fn assert_manual(transaction: &Transaction, category: &Category) -> laravel::Result<()> {
+    for row in [transaction, &reloaded(transaction).await?] {
+        assert_eq!(row.category_id, Some(category.id));
+        assert_eq!(row.category_source, Some(CategorySource::Manual));
+        assert_eq!(row.ai_confidence, None);
+        assert_eq!(row.categorized_by_rule_id, None);
+    }
 
     Ok(())
 }

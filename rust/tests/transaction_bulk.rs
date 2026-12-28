@@ -4,8 +4,9 @@
 use app::enums::CategorySource;
 use app::events::TransactionUpdated;
 use app::jobs::ReassignTransactionsToBudgets;
-use app::models::{Account, Category, Label, Transaction, User};
+use app::models::{Account, AutomationRule, Category, Label, Transaction, User};
 use laravel::model::create;
+use laravel::numeric::Decimal;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::date;
@@ -59,6 +60,37 @@ async fn the_ticked_rows_get_the_category_as_a_manual_assignment(app: Applicatio
     // A mass update fires no model event: the budgets are re-derived by the job instead.
     events.assert_not_dispatched::<TransactionUpdated>();
     queue.assert_pushed_where::<ReassignTransactionsToBudgets>(|job| job.transaction_ids.len() == 2 && !job.notify);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_bulk_category_forgets_how_each_row_was_categorized(app: Application) -> laravel::Result<()> {
+    let user = User::factory().onboarded().create().await?;
+    let account = create!(Account::factory() { user_id: user.id }).await?;
+    let category = create!(Category::factory() { user_id: user.id }).await?;
+    let rule = create!(AutomationRule::factory() { user_id: user.id }).await?;
+    let mut guessed = row(&user, &account).await?;
+
+    for (sent, source) in [(Some(category.id), Some(CategorySource::Manual)), (None, None)] {
+        guessed
+            .update()
+            .category_source(Some(CategorySource::Rule))
+            .ai_confidence(Some("0.9".parse::<Decimal>()?))
+            .categorized_by_rule_id(Some(rule.id))
+            .await?;
+
+        app.patch("/transactions/bulk")
+            .acting_as(&user)
+            .json(json!({ "transaction_ids": [guessed.id], "category_id": sent }))
+            .await
+            .assert_ok();
+
+        guessed = reloaded(&guessed).await?;
+        assert_eq!((guessed.category_id, guessed.category_source), (sent, source));
+        assert_eq!(guessed.ai_confidence, None);
+        assert_eq!(guessed.categorized_by_rule_id, None);
+    }
 
     Ok(())
 }
