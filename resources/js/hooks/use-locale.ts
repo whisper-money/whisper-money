@@ -9,7 +9,9 @@ const FALLBACK_LOCALE = 'en-US';
  * like `es-MX`, not the two-letter language the app is translated into.
  *
  * The prop carries the region while the language the server translates into
- * stays two letters, and that divergence is deliberate. Translations are
+ * stays two letters, and that divergence is deliberate: the language names the
+ * translation files, while the region decides decimal separators and date
+ * order, and a reader may want English with Mexican numbers. Translations are
  * unaffected either way, because `i18n.ts` reads the `translations` prop and
  * never this one.
  *

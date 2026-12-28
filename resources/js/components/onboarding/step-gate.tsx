@@ -33,7 +33,7 @@ type GateKind = 'bank' | 'broker' | 'ai';
 
 /**
  * The arm of the gate-copy experiment this user is in, handed down by the
- * onboarding page. Mirrors `GateCopy` in rust/src/features.rs.
+ * onboarding page. Mirrors `GATE_COPY_ARMS` in rust/src/features.rs.
  *
  * Each arm frames the plan as the free trial it starts with — the price moves
  * to the fine print — and preselects the plan in its name. Out of the

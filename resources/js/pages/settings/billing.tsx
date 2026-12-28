@@ -453,7 +453,7 @@ function CancelSubscriptionButton({
 }
 
 /**
- * For a plan the user set to cancel and that is still running (Cashier's grace
+ * For a plan the user set to cancel and that is still running (its grace
  * period): what stops and when, and the way back, one click away. Most trial
  * cancellations happen within the first hour, as a precaution, and until now
  * the only way to take one back was buried in Stripe's portal.
@@ -533,7 +533,7 @@ function ScheduledCancellationSection({
  * not even listed there — and never as the only way to cancel.
  *
  * A payment the bank holds for 3D Secure is not fixed by a retry nor a new
- * card, so then the alert leads with confirming it on Cashier's payment page,
+ * card, so then the alert leads with confirming it on the payment page,
  * which leaves the SPA.
  */
 function UnpaidSubscriptionSection({

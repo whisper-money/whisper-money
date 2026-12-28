@@ -189,11 +189,11 @@ through the driver the feature's `*_PROVIDER` names (`src/services/ai/client/dri
   with a `json_schema` response format, `OPENAI_COMPATIBLE_API_KEY` as a bearer token when set; no
   URL fails before anything is sent.
 
-Each sends the agent's instructions, the user message and its JSON schema, encoded
-with `/` and non-ASCII characters escaped (`src/support/json_encoding.rs`), the agent's timeout (60
-seconds by default), one more try after a `Retry-After` of ten seconds or less on a 429 or an overloaded
-answer, and a typed error (`AiError`, whose `is_transient()` says whether trying later may work). Any
-other provider name (OpenAI's Responses API, Anthropic, …) fails without a request.
+Each sends the agent's instructions, the user message and its JSON schema, encoded with non-ASCII
+characters escaped, and `/` too except on `openai-compatible` (`src/support/json_encoding.rs`), the
+agent's timeout (60 seconds by default), one more try after a `Retry-After` of ten seconds or less on a
+429 or an overloaded answer, and a typed error (`AiError`, whose `is_transient()` says whether trying
+later may work). Any other provider name (OpenAI's Responses API, Anthropic, …) fails without a request.
 
 No test reaches a real provider. `tests/ai_client.rs` replays `tests/fixtures/ai-prompts.json`,
 the agents' recorded prompts on each of the three providers, against faked answers: the bytes sent and
@@ -221,12 +221,11 @@ query is unordered, so the order of its groups and samples is MySQL's.
 recorded for random users, with every request answered as in the recording, and compares the runs and
 suggestions they leave; a failed run keeps the AI client's error message.
 
-The review (`/ai/rule-suggestions`: show, generate, preview, accept) groups a completed run's
-pending suggestions into one card per target category, previews what a card's values would file,
-and turns the accepted cards into one OR rule each, the narrower ones first, filing the matches
-right away while the user is onboarding. Its two forms check a scalar `suggestions` as a list
-of one, skip the check that a row exists once its id isn't a string, and answer a refused request with
-an empty message.
+The review (`/ai/rule-suggestions`: show, generate, preview, accept) groups a completed run's pending
+suggestions into one card per target category, previews what a card's values would file, and turns the
+accepted cards into one OR rule each, the narrower ones first, filing the matches right away while the
+user is onboarding. An accept without a completed run (`404`), and a generate or accept without the AI
+consent (`403`), answer with an empty message.
 `tests/ai_rule_suggestion_review_parity.rs` makes random users' recorded requests again, malformed
 ones included, and compares every response and the rules, categories, transactions and suggestions
 they leave.
@@ -271,6 +270,7 @@ drivers expect, so the app has its own drivers:
   - the recurring charges worked out for a user and space (`forecast:recurring-charges:v2:*`), for three
     days;
   - the two figures of the trial-ending banner (`upcoming-charge:*`, `trial-progress:*`);
+  - the broken banks already alerted about (`banking-health-alert:*`);
   - the Stripe events already announced on Discord (`discord:stripe-event:*`) or answered with an email
     (`trial-ending:stripe-event:*`, `annual-renewal:stripe-event:*`, `subscription-cancelled:user:*`).
 - **Job middleware** (`src/queue/middleware.rs`): `RateLimited` (`rate_limited_emails()` is the `emails`
@@ -280,9 +280,9 @@ drivers expect, so the app has its own drivers:
   `release_unique_lock` in the job's `failed` hook). `<class>` is the stored class name (`App\Jobs\…`).
   Keys carry `CACHE_PREFIX`, or a prefix made from `APP_NAME` when it's unset. A run cut short by its
   timeout leaves its overlap lock until `expire_after`, so give `expire_after` a little more than the
-  job's timeout (as `RebuildCatchAllBudgetPeriods`' 600 seconds does). `ReleaseUniqueLock` must wrap any
-  middleware that may release the job (such as `RateLimited`), or it would free the lock of a job still
-  queued.
+  job's timeout (as `RebuildCatchAllBudgetPeriods`' 600 seconds does). A
+  middleware that may release the job (such as `RateLimited`) goes before `ReleaseUniqueLock` in the
+  list, so it wraps it: the other way round, the lock of a job still queued would be freed.
 - **Tries.** The worker has no `--tries` option, so a job declares `#[job(tries = …)]`, and a queued
   listener `#[listener(queued, tries = …)]`, with `queue::worker_tries` of its queue (`emails` 5, `cards`
   1, the others 3): a job that declares none gets one attempt. The default `timeout` is 60 seconds, with
@@ -719,7 +719,7 @@ already recording starts it over.
 
 What the fake of a kind recorded, oldest first, as `{ "records": [...], "unrecognized": 0 }`. Each
 record's `class` is the stored class name of its type (`PortOf::STORED_CLASS`, such as
-`App\Mail\WelcomeMail`), and it carries the type's fields as `payload`. `unrecognized` counts what the
+`App\Mail\BankOutageEmail`), and it carries the type's fields as `payload`. `unrecognized` counts what the
 fake recorded of types not listed in `src/test_hooks/captured.rs`, which can't be named:
 
 | Kind | Record |

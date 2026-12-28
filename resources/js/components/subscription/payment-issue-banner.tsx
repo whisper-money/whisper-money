@@ -10,9 +10,9 @@ import { TriangleAlertIcon } from 'lucide-react';
 /**
  * Warns a user whose subscription payment failed, on every authenticated page.
  *
- * Stripe retries the charge 8 times over 3 weeks and then cancels, but
- * the server counts a past-due subscription as active, so the account works
- * fully meanwhile, so nothing else in the app signals the failure.
+ * Stripe retries the charge 8 times over 3 weeks and then cancels, but the
+ * server counts a past-due subscription as active and the account works fully
+ * meanwhile, so nothing else in the app signals the failure.
  *
  * A payment the bank holds for 3D Secure (`requires_action`) is a different
  * ask: no retry gets it through, only the customer confirming it, so the
