@@ -5,7 +5,7 @@
 use app::enums::{AccountType, CategoryType};
 use app::models::{Account, Category, ExchangeRate, Label, Transaction, User};
 use app::services::period::Period;
-use app::services::{cashflow_aggregate, category_spending};
+use app::services::{cashflow_aggregate, cashflow_analytics, category_spending};
 use laravel::http::client;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
@@ -460,6 +460,71 @@ async fn it_counts_the_uncategorized_outflows_of_the_period_by_the_cashflow_rule
         category_spending::uncategorized_expense_count(&user, november()).await?,
         2
     );
+
+    Ok(())
+}
+
+/// EUR 10.00 + USD 20.00 at 1.10, 40 % of USD 50.00 and an onboarding estimate, in one category.
+#[laravel::test]
+async fn the_spending_by_category_and_its_total_match_the_cashflow_across_currencies(
+    _app: Application,
+) -> laravel::Result<()> {
+    let _http = client::fake();
+    let day = date(2026, 11, 10);
+    rate(day, json!({ "usd": 1.1 })).await?;
+    let user = eur_user().await?;
+    let euros = account(&user, "EUR", 100).await?;
+    let dollars = account(&user, "USD", 100).await?;
+    let shared_dollars = account(&user, "USD", 40).await?;
+    let food = category(&user, CategoryType::Expense).await?;
+    let estimate = create!(Label::factory().estimate() { user_id: user.id }).await?;
+    let spent = async || -> laravel::Result<i64> {
+        let nodes = category_spending::for_period(&user, november(), None).await?;
+        assert_eq!(nodes.len(), 1);
+        assert_eq!(nodes[0].category_id, Some(food.id));
+
+        let cashflow = cashflow_analytics::for_range(&user, november()).await?;
+        let row = cashflow["sankey"]["expense_categories"]
+            .as_array()
+            .and_then(|rows| rows.iter().find(|row| row["category_id"] == json!(food.id)))
+            .expect("the category in the cashflow");
+        assert_eq!(row["amount"], json!(nodes[0].amount));
+        assert_eq!(
+            category_spending::expense_total(&user, november()).await?,
+            nodes[0].amount
+        );
+
+        Ok(nodes[0].amount)
+    };
+
+    movement(&euros, Some(&food), -1_000, day).await?;
+    movement(&dollars, Some(&food), -2_000, day).await?;
+    movement(&euros, None, -700, day).await?;
+    assert_eq!(spent().await?, 2_818);
+
+    movement(&shared_dollars, Some(&food), -5_000, day).await?;
+    assert_eq!(spent().await?, 2_818 + 1_818);
+
+    movement(&euros, Some(&food), -300, day)
+        .await?
+        .attach_labels([estimate.id])
+        .await?;
+    assert_eq!(spent().await?, 2_818 + 1_818 + 300);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_expense_total_is_never_below_zero(_app: Application) -> laravel::Result<()> {
+    let _http = client::fake();
+    let day = date(2026, 11, 10);
+    rate(day, json!({ "usd": 1.1 })).await?;
+    let user = eur_user().await?;
+    let food = category(&user, CategoryType::Expense).await?;
+    movement(&account(&user, "EUR", 100).await?, Some(&food), -1_000, day).await?;
+    movement(&account(&user, "USD", 100).await?, Some(&food), 2_000, day).await?;
+
+    assert_eq!(category_spending::expense_total(&user, november()).await?, 0);
 
     Ok(())
 }

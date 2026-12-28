@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use laravel::db::{self, AssertSqlSafe, Condition, FromRow, col};
+use laravel::db::{self, Condition, col};
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
@@ -17,7 +17,6 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, Transaction, User};
 use crate::services::cashflow_aggregate::{self, CashflowAggregate};
 use crate::services::period::Period;
-use crate::support::ownership_share::OWNED_AMOUNT_SQL;
 
 /// How many categories [`compared_expense`] ranks.
 const TOP_CATEGORIES: usize = 10;
@@ -158,43 +157,26 @@ fn measured_window(user: &User, oldest: Period, newest: Period) -> Condition {
 }
 
 /// Expense spending per category over the period, rolled up the tree and kept where it is positive
-/// (`forPeriod`): ownership weighted, archived activity left out, unconverted, onboarding
-/// estimates counted. Drilling into a parent ranks its children.
+/// (`forPeriod`), by the rules of [`categorized_expense`]. Drilling into a parent ranks its children.
 ///
 /// # Errors
 ///
-/// Fails when the rows or the categories can't be read.
-pub async fn for_period(user_id: Uuid, period: Period, drill_parent_id: Option<Uuid>) -> laravel::Result<Vec<Node>> {
-    #[derive(FromRow)]
-    struct Spent {
-        category_id: Uuid,
-        total_amount: i64,
-    }
+/// Fails when the rows, the categories or the rates can't be read.
+pub async fn for_period(user: &User, period: Period, drill_parent_id: Option<Uuid>) -> laravel::Result<Vec<Node>> {
+    let spent = per_category(&categorized_expense(user, period).await?);
 
-    let spent = db::table("transactions")
-        .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
-        .join(
-            "categories",
-            col("transactions.category_id").eq(col("categories.id"))
-                & col("categories.type").eq(CategoryType::Expense)
-                & col("categories.deleted_at").is_null(),
-        )
-        .filter(
-            Transaction::user_id.eq(user_id)
-                & Transaction::not_deleted()
-                & period.transactions()
-                & Transaction::without_archived_account_activity(),
-        )
-        .select((
-            "transactions.category_id",
-            db::raw!(AssertSqlSafe(format!("cast(sum({OWNED_AMOUNT_SQL}) as signed)"))).alias("total_amount"),
-        ))
-        .group_by(["transactions.category_id"])
-        .get::<Spent>()
-        .await?;
-    let per_category: Vec<(Uuid, i64)> = spent.iter().map(|row| (row.category_id, -row.total_amount)).collect();
+    Ok(CategoryTree::of(user.id).await?.spent(&spent, drill_parent_id))
+}
 
-    Ok(CategoryTree::of(user_id).await?.spent(&per_category, drill_parent_id))
+/// The period's movements on expense categories, as the cashflow adds them up: in the user's
+/// currency, at the owner's share, archived activity left out. Unlike [`compared_expense`],
+/// onboarding estimates count.
+async fn categorized_expense(user: &User, period: Period) -> laravel::Result<Vec<CashflowAggregate>> {
+    let window = Transaction::user_id.eq(user.id) & period.transactions();
+    let mut aggregates = cashflow_aggregate::aggregate(window, &user.currency_code).await?;
+    aggregates.retain(|aggregate| aggregate.category_type == Some(CategoryType::Expense));
+
+    Ok(aggregates)
 }
 
 /// How many movements make up [`compared_expense`]'s `uncategorized` figure: outflows with no
@@ -237,30 +219,14 @@ pub async fn has_estimates(user: &User, period: Period) -> laravel::Result<bool>
         .await
 }
 
-/// What was spent on expense categories over `from..=to`, at the owner's share, without archived
-/// activity, refunds netted and never below 0 (`DashboardAnalyticsController::calculateSpending`).
+/// What was spent on expense categories over the period, by the rules of [`categorized_expense`],
+/// refunds netted and never below 0 (`DashboardAnalyticsController::calculateSpending`).
 ///
 /// # Errors
 ///
-/// Fails when the rows can't be read.
+/// Fails when the rows or the rates can't be read.
 pub async fn expense_total(user: &User, period: Period) -> laravel::Result<i64> {
-    let sum: Option<i64> = db::table("transactions")
-        .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
-        .join("categories", col("categories.id").eq(col("transactions.category_id")))
-        .filter(
-            Transaction::user_id.eq(user.id)
-                & Transaction::not_deleted()
-                & period.transactions()
-                & Transaction::without_archived_account_activity()
-                & col("categories.type").eq(CategoryType::Expense)
-                & col("categories.deleted_at").is_null(),
-        )
-        .value(db::raw!(AssertSqlSafe(format!(
-            "cast(sum({OWNED_AMOUNT_SQL}) as signed)"
-        ))))
-        .await?;
-
-    Ok((-sum.unwrap_or(0)).max(0))
+    Ok((-CashflowAggregate::total(&categorized_expense(user, period).await?)).max(0))
 }
 
 /// The categorized groups' amounts by category, in the order the groups come (`perCategory`).

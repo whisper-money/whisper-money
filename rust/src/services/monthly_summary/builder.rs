@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use laravel::db::{self, AssertSqlSafe, col};
+use laravel::db::{self, col};
 use laravel::model::ModelList;
 use laravel::str::Uuid;
 use laravel::time::ToSpan;
@@ -12,7 +12,7 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use super::{as_float, as_int, has_data_for, has_history_before};
-use crate::enums::{BankingConnectionStatus, CategoryType, RuleSuggestionStatus, SuggestionRunStatus};
+use crate::enums::{BankingConnectionStatus, RuleSuggestionStatus, SuggestionRunStatus};
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{
     Account, BankingConnection, Budget, BudgetPeriod, MonthlySummary, SavingsGoal, SuggestionRun, Transaction, User,
@@ -20,13 +20,13 @@ use crate::models::{
 };
 use crate::services::balance_lookup::BalanceLookup;
 use crate::services::cashflow_aggregate;
-use crate::services::category_spending::CategoryTree;
+use crate::services::category_spending::{self, Node};
 use crate::services::exchange_rates::ExchangeRates;
 use crate::services::net_worth;
+use crate::services::period::Period;
 use crate::services::savings_goals::monthly;
 use crate::support::dates::{end_of_day, year_month};
 use crate::support::money::{php_json_float, php_round, php_round_to};
-use crate::support::ownership_share::OWNED_AMOUNT_SQL;
 
 /// Months of history the payload carries: enough for a sparkline, a trend and a streak.
 const HISTORY_MONTHS: i64 = 12;
@@ -36,13 +36,6 @@ const EXPIRY_WARNING_DAYS: i64 = 21;
 
 /// One month's cashflow figures, keyed by `Y-m`, oldest first.
 type Months = BTreeMap<String, Value>;
-
-/// A category's spending in a month (`CategorySpendingService::forPeriod`'s rows).
-struct Spent {
-    category_id: Option<Uuid>,
-    name: Option<String>,
-    amount: i64,
-}
 
 /// The payload of the month holding `month` (`build`).
 ///
@@ -65,8 +58,8 @@ pub async fn build(user: &User, month: Date, complete: bool) -> laravel::Result<
     .await?;
     let cashflow = cashflow_section(&months, month);
     let spent = cashflow["expense"].as_i64().unwrap_or(0);
-    let current_spending = spending_in(user.id, month).await?;
-    let previous_spending = spending_in(user.id, months_before(month, 1)).await?;
+    let current_spending = spending_in(user, month).await?;
+    let previous_spending = spending_in(user, months_before(month, 1)).await?;
 
     Ok(json!({
         "period": year_month(month),
@@ -246,49 +239,11 @@ fn is_best_savings_rate(months: &Months, month: Date) -> bool {
         .all(|(candidate, summary)| *candidate == key || as_float(&summary["savings_rate"]) < rate)
 }
 
-/// What each expense category took in the month, rolled up to its root, positives only
-/// (`CategorySpendingService::forPeriod`). Not converted, and estimates count.
-async fn spending_in(user_id: Uuid, month: Date) -> laravel::Result<Vec<Spent>> {
-    #[derive(laravel::db::FromRow)]
-    struct Row {
-        category_id: Uuid,
-        total_amount: i64,
-    }
+/// What each expense category took in the month, rolled up to its root.
+async fn spending_in(user: &User, month: Date) -> laravel::Result<Vec<Node>> {
+    let period = Period::new(month.first_of_month(), month.last_of_month());
 
-    let rows: Vec<Row> = db::table("transactions")
-        .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
-        .join(
-            "categories",
-            col("transactions.category_id").eq(col("categories.id"))
-                & col("categories.type").eq(CategoryType::Expense)
-                & col("categories.deleted_at").is_null(),
-        )
-        .filter(
-            col("transactions.user_id").eq(user_id)
-                & col("transactions.transaction_date").between(month.first_of_month(), month.last_of_month())
-                & Transaction::without_archived_account_activity()
-                & Transaction::not_deleted(),
-        )
-        .select((
-            col("transactions.category_id"),
-            db::raw!(AssertSqlSafe(format!("cast(sum({OWNED_AMOUNT_SQL}) as signed)"))).alias("total_amount"),
-        ))
-        .group_by(["transactions.category_id"])
-        .get()
-        .await?;
-    let per_category: Vec<(Uuid, i64)> = rows.iter().map(|row| (row.category_id, -row.total_amount)).collect();
-
-    Ok(CategoryTree::of(user_id)
-        .await?
-        .roll_up(&per_category, None)
-        .into_iter()
-        .filter(|node| node.amount > 0)
-        .map(|node| Spent {
-            category_id: node.category_id,
-            name: node.category["name"].as_str().map(str::to_owned),
-            amount: node.amount,
-        })
-        .collect())
+    category_spending::for_period(user, period, None).await
 }
 
 /// The amounts in descending order, ties kept in the order they came (`sortByDesc`).
@@ -298,7 +253,7 @@ fn ranked<T>(items: impl IntoIterator<Item = T>, key: impl Fn(&T) -> i64) -> Vec
     items
 }
 
-fn amount_for(spending: &[Spent], category_id: Option<Uuid>) -> i64 {
+fn amount_for(spending: &[Node], category_id: Option<Uuid>) -> i64 {
     spending
         .iter()
         .find(|spent| spent.category_id == category_id)
@@ -307,15 +262,15 @@ fn amount_for(spending: &[Spent], category_id: Option<Uuid>) -> i64 {
 
 /// The three biggest categories, against the month's whole expense side, which counts what has
 /// no category too (`categoriesSection`).
-fn categories_section(current: &[Spent], previous: &[Spent], spent: i64) -> Value {
-    let top: Vec<&Spent> = ranked(current, |spent| spent.amount).into_iter().take(3).collect();
+fn categories_section(current: &[Node], previous: &[Node], spent: i64) -> Value {
+    let top: Vec<&Node> = ranked(current, |spent| spent.amount).into_iter().take(3).collect();
     let top_amount: i64 = top.iter().map(|spent| spent.amount).sum();
     let rows: Vec<Value> = top
         .iter()
         .map(|item| {
             let previous_amount = amount_for(previous, item.category_id);
             json!({
-                "name": item.name,
+                "name": item.category["name"],
                 "amount": item.amount,
                 "share": share(item.amount, spent),
                 "previous_amount": previous_amount,
@@ -333,7 +288,7 @@ fn categories_section(current: &[Spent], previous: &[Spent], spent: i64) -> Valu
 }
 
 /// The category that fell the most in money, not in percent (`biggestDrop`).
-fn biggest_drop(current: &[Spent], previous: &[Spent]) -> Value {
+fn biggest_drop(current: &[Node], previous: &[Node]) -> Value {
     let drops = current
         .iter()
         .map(|item| (item, amount_for(previous, item.category_id)))
@@ -343,7 +298,7 @@ fn biggest_drop(current: &[Spent], previous: &[Spent]) -> Value {
         .first()
         .map_or(Value::Null, |(item, before)| {
             json!({
-                "name": item.name,
+                "name": item.category["name"],
                 "amount": item.amount,
                 "previous_amount": before,
                 "change_percent": percent_change(*before, item.amount),

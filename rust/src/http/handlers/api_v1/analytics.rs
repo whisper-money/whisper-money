@@ -162,7 +162,7 @@ pub async fn spending_by_category(
     let period = validated_period(&mut validator, &input, DEFAULT_MAX_MONTHS)?;
     let parent = input.get("parent_category_id").and_then(uuid_value);
 
-    let mut categories = category_spending::for_period(user.id, period, parent).await?;
+    let mut categories = category_spending::for_period(&user, period, parent).await?;
     categories.sort_by_key(|node| std::cmp::Reverse(node.amount));
 
     Ok(Json(json!({

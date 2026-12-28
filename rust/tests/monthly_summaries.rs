@@ -9,6 +9,7 @@ use app::models::{
 use app::services::monthly_summary::{builder, card_picker, has_history_before};
 use app::services::savings_goals::periods::{self, Targets};
 use app::support::dates::utc;
+use laravel::http::client;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::civil::{Date, date};
@@ -206,6 +207,49 @@ async fn the_summary_measures_categories_against_everything_spent(app: Applicati
         payload["todos"]["uncategorised"],
         json!({ "count": 1, "amount": 60_000 })
     );
+
+    Ok(())
+}
+
+/// EUR 10.00 + USD 20.00 at 1.10, in the closed month and, for the drop, twice that the month before.
+#[laravel::test]
+async fn the_summary_converts_each_categorys_spending(app: Application) -> laravel::Result<()> {
+    closed_march_tenth(&app);
+    let _http = client::fake();
+    let user = reader().await?;
+    let euros = checking(&user).await?;
+    let dollars =
+        create!(Account::factory() { user_id: user.id, currency_code: "USD", r#type: AccountType::Checking }).await?;
+    let food = category(&user, CategoryType::Expense, "Food").await?;
+    for (month, times) in [(MONTH, 1), (date(2026, 1, 1), 2)] {
+        let day = month.saturating_add(4.days());
+        create!(ExchangeRate {
+            base_currency: "eur",
+            date: day,
+            rates: json!({ "usd": 1.1 })
+        })
+        .await?;
+        for _ in 0..times {
+            book(&euros, Some(&food), -1_000, month).await?;
+            create!(Transaction::factory() {
+                user_id: user.id,
+                account_id: dollars.id,
+                category_id: Some(food.id),
+                currency_code: "USD",
+                amount: -2_000,
+                transaction_date: day,
+            })
+            .await?;
+        }
+    }
+
+    let payload = build(&user).await?;
+
+    assert_eq!(payload["categories"]["total"], 2_818);
+    assert_eq!(payload["categories"]["top"][0]["amount"], 2_818);
+    assert_eq!(payload["categories"]["top"][0]["share"], 100);
+    assert_eq!(payload["biggest_drop"]["name"], "Food");
+    assert_eq!(payload["biggest_drop"]["previous_amount"], 5_636);
 
     Ok(())
 }
