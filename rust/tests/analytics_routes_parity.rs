@@ -2,6 +2,9 @@
 //! `fixtures/analytics-routes-by-php.php` sent as random users, sent again over the same rows. Every
 //! status, redirect, error and figure must be the same, but for the text of a refusal that is no validation
 //! error (403, 404, 500), which is compared by its status.
+//!
+//! Spending by category and the monthly spending differ from PHP on purpose: PHP added up foreign
+//! amounts unconverted, and their expected answers were edited to convert them.
 
 use std::collections::BTreeMap;
 

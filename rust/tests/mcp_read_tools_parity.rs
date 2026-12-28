@@ -1,6 +1,9 @@
 //! The MCP tools that work out a figure, against PHP: the calls `fixtures/mcp-read-tools-by-php.php`
 //! made as random users, made again over the same rows. The text the assistant reads must be the
 //! same byte for byte.
+//!
+//! Spending by category, spending by label and the monthly spending differ from PHP on purpose: PHP
+//! added up foreign amounts unconverted, and their expected answers were edited to convert them.
 
 use std::collections::BTreeMap;
 

@@ -4,6 +4,15 @@ Every change to the API that could affect your code, newest first.
 
 {{TOC}}
 
+## 2026-12-28 · Spending by category and by label, converted to your currency
+
+[`GET /api/v1/analytics/spending-by-category`](/documentation/api/reference/analytics#retrieve-spending-by-category)
+and [`GET /api/v1/analytics/spending-by-label`](/documentation/api/reference/analytics#retrieve-spending-by-label)
+now convert every amount to your account's currency at its day's rate. They used
+to add up different currencies unconverted, so if you spend in more than one,
+your figures change. The shape of the response stays the same. The AI Connector's
+`spending_by_category` and `spending_by_label` tools change in the same way.
+
 ## 2026-11-11 · Spending by label, credit card usage and this month's savings
 
 Three figures the app's dashboard shows, for your whole account:

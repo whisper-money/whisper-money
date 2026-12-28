@@ -80,7 +80,7 @@ async fn spending_by_category(call: ToolCall) -> laravel::Result<Value> {
                 .unwrap_or_default()
         });
 
-    let categories: Vec<Value> = category_spending::for_period(call.user.id, period, parent)
+    let categories: Vec<Value> = category_spending::for_period(&call.user, period, parent)
         .await?
         .iter()
         .map(|node| {

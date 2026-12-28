@@ -4,6 +4,15 @@ Cada cambio de la API que pueda afectar a tu código, del más reciente al más 
 
 {{TOC}}
 
+## 2026-12-28 · Gasto por categoría y por etiqueta, convertido a tu moneda
+
+[`GET /api/v1/analytics/spending-by-category`](/documentation/api/reference/analytics#retrieve-spending-by-category)
+y [`GET /api/v1/analytics/spending-by-label`](/documentation/api/reference/analytics#retrieve-spending-by-label)
+convierten ahora cada importe a la moneda de tu cuenta con el cambio de su día.
+Antes sumaban monedas distintas sin convertirlas, así que, si gastas en más de
+una, tus cifras cambian. La forma de la respuesta es la misma. Las herramientas
+`spending_by_category` y `spending_by_label` del Conector de IA cambian igual.
+
 ## 2026-11-11 · Gasto por etiqueta, uso de tarjetas y ahorro del mes
 
 Tres cifras que enseña el panel de la app, para toda tu cuenta:

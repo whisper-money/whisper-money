@@ -3,6 +3,7 @@
 
 use app::enums::CategoryType;
 use app::models::{Account, Category, ExchangeRate, Label, PersonalAccessToken, Transaction, User};
+use laravel::http::client;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::testing::prelude::*;
@@ -22,7 +23,7 @@ async fn reader(user: &User) -> laravel::Result<String> {
 /// category tree never counts, nor does a refund that nets a category below zero.
 #[laravel::test]
 async fn spending_by_category_rolls_children_up_and_drills_into_a_parent(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
+    let user = create!(User::factory() { currency_code: "EUR" }).await?;
     let stranger = User::factory().create().await?;
     let food = create!(Category::factory() { user_id: user.id, r#type: CategoryType::Expense, name: "Food" }).await?;
     let groceries = create!(Category::factory() {
@@ -45,6 +46,7 @@ async fn spending_by_category_rolls_children_up_and_drills_into_a_parent(app: Ap
             user_id: account.user_id,
             account_id: account.id,
             category_id: Some(category.id),
+            currency_code: "EUR",
             amount: amount,
             transaction_date: date(2026, 10, 10),
         })
@@ -70,6 +72,52 @@ async fn spending_by_category_rolls_children_up_and_drills_into_a_parent(app: Ap
         .assert_json_path("data.categories.0.category_id", json!(groceries.id))
         .assert_json_path("data.categories.1.is_direct", json!(true))
         .assert_json_path("data.categories.1.amount", json!(1_000));
+
+    Ok(())
+}
+
+/// EUR 10.00 + USD 20.00 at 1.10 is EUR 28.18, in the API, in the MCP tool and in `get_cashflow`.
+#[laravel::test]
+async fn spending_by_category_is_in_the_users_currency_as_the_cashflow_is(app: Application) -> laravel::Result<()> {
+    let _http = client::fake();
+    let day = date(2026, 10, 10);
+    create!(ExchangeRate {
+        base_currency: "eur",
+        date: day,
+        rates: json!({ "usd": 1.1 })
+    })
+    .await?;
+    let user = create!(User::factory() { currency_code: "EUR" }).await?;
+    let food = create!(Category::factory() { user_id: user.id, r#type: CategoryType::Expense }).await?;
+    for (currency_code, amount) in [("EUR", -1_000), ("USD", -2_000)] {
+        let account = create!(Account::factory() { user_id: user.id, currency_code }).await?;
+        create!(Transaction::factory() {
+            user_id: user.id,
+            account_id: account.id,
+            category_id: Some(food.id),
+            currency_code,
+            amount: amount,
+            transaction_date: day,
+        })
+        .await?;
+    }
+
+    app.get("/api/v1/analytics/spending-by-category?from=2026-10-01&to=2026-10-31")
+        .header("authorization", reader(&user).await?)
+        .await
+        .assert_ok()
+        .assert_json_path("data.currency", json!("EUR"))
+        .assert_json_path("data.total", json!(2_818))
+        .assert_json_path("data.categories.0.amount", json!(2_818));
+
+    let mut answers = Vec::new();
+    for tool in ["spending_by_category", "get_cashflow"] {
+        let params = json!({ "name": tool, "arguments": { "from": "2026-10-01", "to": "2026-10-31" } });
+        let result = call_with(&app, &user, &["mcp:read"], params).await?;
+        answers.push(serde_json::from_str::<Value>(text(&result))?);
+    }
+    assert_eq!(answers[0]["categories"][0]["amount"], json!(2_818));
+    assert_eq!(answers[1]["sankey"]["expense_categories"][0]["amount"], json!(2_818));
 
     Ok(())
 }
