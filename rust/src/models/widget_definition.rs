@@ -51,8 +51,7 @@ impl WidgetDefinition {
     /// How many widgets a user may keep.
     pub const MAX_PER_USER: usize = 100;
 
-    /// The widgets placed on `dashboard`, each once however many times it is placed:
-    /// `scopeOnDashboard`.
+    /// The widgets placed on `dashboard`, each once however many times it is placed.
     #[must_use]
     pub fn on_dashboard(dashboard: &Dashboard) -> Condition {
         Self::id.is_in(
@@ -65,14 +64,14 @@ impl WidgetDefinition {
         )
     }
 
-    /// Every key its manifest declares with its stored value, or its default: `stateValues`.
+    /// Every key its manifest declares with its stored value, or its default.
     #[must_use]
     pub fn state_values(&self) -> Map<String, Value> {
         WidgetStateSchema::of(&self.manifest).values(self.state.as_ref())
     }
 
     /// Every state key with its value and when it was last written (null while it holds the
-    /// default), as the agent and the endpoint answer it: `stateEntries`.
+    /// default), as the agent and the endpoint answer it.
     #[must_use]
     pub fn state_entries(&self) -> Map<String, Value> {
         self.state_values()
@@ -132,7 +131,6 @@ impl WidgetDefinition {
 /// never 403. Writing widgets is part of the paid plan, like building dashboards.
 pub struct WidgetDefinitionPolicy;
 
-// @parity policy:App\Policies\WidgetDefinitionPolicy
 #[policy]
 impl WidgetDefinitionPolicy {
     /// Read it and report the errors it raised.
@@ -179,7 +177,7 @@ impl WidgetDefinitionPolicy {
     }
 }
 
-/// `Database\Factories\WidgetDefinitionFactory`: a widget as if already saved and compiled, at its
+/// A widget as if already saved and compiled, at its
 /// first revision, which it creates with it. The module is a stand-in.
 ///
 /// The manifest states rewrite the whole manifest (a column a state can't read), so only the last

@@ -25,8 +25,7 @@ pub struct UserMailLog {
     pub user: BelongsTo<User>,
 }
 
-/// `Database\Factories\UserMailLogFactory`: a random drip email sent now. The PHP factory's
-/// per-type states (`welcome()`, `promoCode()`…) are [`UserMailLogFactory::of_type`] here.
+/// A random drip email sent now. [`UserMailLogFactory::of_type`] picks the type.
 #[factory(UserMailLog)]
 pub struct UserMailLogFactory;
 

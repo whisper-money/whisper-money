@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 
 /// What a plan unlocks, as the gates ask for it.
-// @parity enum:App\Enums\PlanFeature
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PlanFeature {

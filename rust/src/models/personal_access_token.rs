@@ -1,5 +1,4 @@
-//! Sanctum's `personal_access_tokens`: `Laravel\Sanctum\PersonalAccessToken`, with the app's
-//! prefixed plaintext (`App\Models\Concerns\HasPrefixedApiTokens`).
+//! The `personal_access_tokens` table, in Sanctum's format, with the app's prefixed plaintext.
 
 use laravel::db::Condition;
 use laravel::model::{create, model, update};
@@ -11,7 +10,7 @@ use crate::enums::AccessTokenType;
 use crate::models::User;
 use crate::models::concerns::SoftDeletes;
 
-/// The `tokenable_type` of a user's token: the PHP model's class, as there is no morph map.
+/// The `tokenable_type` of a user's token: the PHP model's class name, which the stored rows hold.
 pub const USER_MORPH_CLASS: &str = r"App\Models\User";
 
 /// A row of `personal_access_tokens`: a token's SHA-256 hash, never its plaintext, with the
@@ -33,13 +32,13 @@ pub struct PersonalAccessToken {
 }
 
 impl PersonalAccessToken {
-    /// The tokens issued to the user, expired ones included: `$user->tokens()`.
+    /// The tokens issued to the user, expired ones included.
     #[must_use]
     pub fn held_by(user: &User) -> Condition {
         Self::tokenable_id.eq(user.id) & Self::tokenable_type.eq(USER_MORPH_CLASS)
     }
 
-    /// `HasPrefixedApiTokens::createToken`: issues a token `<prefix><40 random chars><crc32b>`
+    /// Issues a token `<prefix><40 random chars><crc32b>`
     /// and stores its hash. Returns the row and the plaintext, which is never readable again.
     ///
     /// # Errors
@@ -69,7 +68,7 @@ impl PersonalAccessToken {
         Ok((token, plain))
     }
 
-    /// `PersonalAccessToken::findToken`: a legacy `<id>|<secret>` token by its id and the hash of
+    /// A legacy `<id>|<secret>` token by its id and the hash of
     /// its secret, any other by the hash of the whole string.
     ///
     /// # Errors
@@ -102,7 +101,7 @@ impl PersonalAccessToken {
         self.ability_list().iter().any(|held| held == ability)
     }
 
-    /// Sanctum's `can()`: the ability itself, or the `*` wildcard, which grants every ability.
+    /// Whether the token holds the ability itself, or the `*` wildcard, which grants every ability.
     #[must_use]
     pub fn can(&self, ability: &str) -> bool {
         self.ability_list().iter().any(|held| held == ability || held == "*")

@@ -32,8 +32,7 @@ pub struct UserLead {
     pub updated_at: Option<Timestamp>,
 }
 
-/// `Database\Factories\UserLeadFactory`: a verified English lead. PHP numbers the positions from
-/// 500 with a static counter; here a random position in the same range stands in.
+/// A verified English lead, at a random position.
 #[factory(UserLead)]
 pub struct UserLeadFactory;
 

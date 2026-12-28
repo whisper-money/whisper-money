@@ -2,7 +2,6 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
 /// The app a full import came from: it decides which column layout the wizard pre-fills.
-// @parity enum:App\Enums\ImportSource
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum ImportSource {
@@ -36,7 +35,6 @@ impl ImportSource {
 
 /// What a full import does with what the space already holds: add to it, or wipe the manual
 /// accounts first.
-// @parity enum:App\Enums\ImportMode
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum ImportMode {
@@ -46,7 +44,6 @@ pub enum ImportMode {
 
 /// Where a full import is: receiving its rows, waiting for a worker, running, finished, or being
 /// undone.
-// @parity enum:App\Enums\ImportStatus
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum ImportStatus {
@@ -69,7 +66,6 @@ impl ImportStatus {
 }
 
 /// The stage a full import has reached, as the progress screen shows it.
-// @parity enum:App\Enums\ImportStage
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ImportStage {
@@ -85,7 +81,6 @@ pub enum ImportStage {
 }
 
 /// The rows a staged chunk of a full import carries.
-// @parity enum:App\Enums\ImportChunkKind
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum ImportChunkKind {
@@ -106,7 +101,6 @@ impl ImportChunkKind {
 }
 
 /// What a full import does with one account found in the file.
-// @parity enum:App\Enums\ImportAccountAction
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum ImportAccountAction {
@@ -117,7 +111,6 @@ pub enum ImportAccountAction {
 }
 
 /// What a full import does with one category found in the file: reuse one, or create it.
-// @parity enum:App\Enums\ImportCategoryAction
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum ImportCategoryAction {
@@ -126,7 +119,6 @@ pub enum ImportCategoryAction {
 }
 
 /// What happens to the movements a full import left uncategorized.
-// @parity enum:App\Enums\ImportAiStatus
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ImportAiStatus {

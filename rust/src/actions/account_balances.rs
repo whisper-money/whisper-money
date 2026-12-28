@@ -1,5 +1,5 @@
 //! A manual account's balance on a day, as the user gives it: the write the accounts page and the
-//! public API share (`AccountBalance::updateOrCreate`, `AccountBalanceRecorder::record`).
+//! public API share.
 
 use laravel::db;
 use laravel::model::create;
@@ -10,13 +10,13 @@ use laravel::validation::Sometimes;
 use crate::models::{Account, AccountBalance};
 use crate::support::mysql_date;
 
-/// The day's balance as written, and whether the day was new (`wasRecentlyCreated`).
+/// The day's balance as written, and whether the day was new.
 pub struct Recorded {
     pub balance: AccountBalance,
     pub created: bool,
 }
 
-/// The user's own figure for the day, replacing the one there: `AccountBalance::updateOrCreate`.
+/// The user's own figure for the day, replacing the one there.
 /// An invested amount left out leaves the stored one alone, where a `null` clears it. No longer
 /// `derived`, so the backwards balance walk stops recalculating the day.
 ///

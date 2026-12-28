@@ -1,15 +1,12 @@
-//! Laravel's markdown mail as the PHP app renders it: a view inside `<x-mail::message>`, its
-//! markdown turned into HTML by CommonMark (with tables), framed by the published layout
-//! (`resources/views/mail/markdown-layout.html`) and the theme's CSS inlined (`inline_css`,
-//! `resources/views/mail/theme.css`); and the plain text part from the same view through the `text`
-//! components.
+//! The markdown mail layout: a body turned into HTML by CommonMark (with tables), framed by the
+//! layout (`resources/views/mail/markdown-layout.html`), with the theme's CSS inlined
+//! (`inline_css`, `resources/views/mail/theme.css`); and the plain text part of the same body.
 //!
-//! A mail builds its body with [`MarkdownMail`], one block per line of its Blade view, in the
-//! view's order. Values are escaped like Blade's `{{ }}` before the markdown is read, so a name
-//! that looks like markup stays text.
+//! A mail builds its body with [`MarkdownMail`], one block after another. Values are escaped before
+//! the markdown is read, so a name that looks like markup stays text.
 //!
-//! Partial: no `head` slot (no ported mail sets one yet), and only the `button`, `table`, `panel`,
-//! `subcopy` and `medal` components.
+//! Partial: the layout has no slot for its `head`, and the only components are the button, table,
+//! panel, subcopy and medals.
 
 use laravel::mail::Message;
 use pulldown_cmark::{Alignment, CowStr, Event, Options, Parser, Tag, TagEnd, html};
@@ -21,7 +18,7 @@ use crate::support::commonmark;
 const LAYOUT: &str = include_str!("../../resources/views/mail/markdown-layout.html");
 const THEME: &str = include_str!("../../resources/views/mail/theme.css");
 
-/// A button's colour: `<x-mail::button :color="…">`.
+/// A button's colour.
 #[derive(Clone, Copy, Debug)]
 pub enum ButtonColor {
     Primary,
@@ -39,7 +36,7 @@ impl ButtonColor {
     }
 }
 
-/// A picture in `<x-mail::medal>`: the content ID its `<img>` names and the medal it shows.
+/// A picture of a medal: the content ID its `<img>` names and the medal it shows.
 #[derive(Clone, Copy, Debug)]
 pub struct MedalCard<'a> {
     pub content_id: &'a str,
@@ -63,25 +60,25 @@ impl MarkdownMail {
         Self::default()
     }
 
-    /// `# {{ $title }}`.
+    /// A first-level heading.
     #[must_use]
     pub fn heading(self, title: &str) -> Self {
         self.block(&format!("# {}", escape(title)), &format!("# {title}"))
     }
 
-    /// `## {{ $title }}`.
+    /// A second-level heading.
     #[must_use]
     pub fn subheading(self, title: &str) -> Self {
         self.block(&format!("## {}", escape(title)), &format!("## {title}"))
     }
 
-    /// A paragraph: `{{ $line }}`.
+    /// A paragraph.
     #[must_use]
     pub fn line(self, line: &str) -> Self {
         self.block(&escape(line), line)
     }
 
-    /// One paragraph of two lines the view writes one under the other, each its own `{{ }}`.
+    /// One paragraph of two lines, one under the other, each escaped on its own.
     #[must_use]
     pub fn line_pair(self, first: &str, second: &str) -> Self {
         self.block(
@@ -90,7 +87,7 @@ impl MarkdownMail {
         )
     }
 
-    /// A bold line with a plain one under it, one paragraph: `**{{ $first }}**` then `{{ $second }}`.
+    /// A bold line with a plain one under it, one paragraph.
     #[must_use]
     pub fn bold_line_pair(self, first: &str, second: &str) -> Self {
         self.block(
@@ -106,7 +103,7 @@ impl MarkdownMail {
         self.block(markdown, text)
     }
 
-    /// A bulleted list, one `- {{ $item }}` line per item.
+    /// A bulleted list, one line per item.
     #[must_use]
     pub fn bullets(self, items: &[impl AsRef<str>]) -> Self {
         let markdown: Vec<String> = items
@@ -117,8 +114,7 @@ impl MarkdownMail {
         self.block(&markdown.join("\n"), &text.join("\n"))
     }
 
-    /// `<div style="height: {{ $height }}"></div>`: blank space the HTML part keeps and the text
-    /// part's `strip_tags` drops.
+    /// Blank space of `height`, which the HTML part keeps and the text part drops.
     #[must_use]
     pub fn spacer(mut self, height: &str) -> Self {
         self.markdown
@@ -134,7 +130,7 @@ impl MarkdownMail {
         self.block(&escaped.join("<br>\n"), &lines.join("\n"))
     }
 
-    /// `<x-mail::button :url="$url" :color="$color">{{ $label }}</x-mail::button>`.
+    /// A button that links to `url`.
     #[must_use]
     pub fn button(self, label: &str, url: &str, color: ButtonColor) -> Self {
         let html = format!(
@@ -158,7 +154,7 @@ impl MarkdownMail {
         self.block(&div(&escape(text)), text)
     }
 
-    /// `<x-slot:preheader>`: the layout's own preview line, first in the body and padded so the
+    /// The layout's own preview line, first in the body and padded so the
     /// inbox shows nothing of the email's first lines after it. The text part leaves it out.
     #[must_use]
     pub fn preheader_slot(mut self, text: &str) -> Self {
@@ -166,16 +162,15 @@ impl MarkdownMail {
         self
     }
 
-    /// The text part's body as given, instead of the blocks' text: `strip_tags($slot)` of a slot
-    /// written in markdown and HTML, which Blade trims before the tags go, so a space a stripped
-    /// tag leaves at either end stays.
+    /// The text part's body as given, instead of the blocks' text. The caller trims it before
+    /// stripping its tags, not after: a space a stripped tag leaves at either end stays.
     #[must_use]
     pub fn text_slot(mut self, text: String) -> Self {
         self.text_slot = Some(text);
         self
     }
 
-    /// `<x-mail::panel>`: its content given as markdown (cells already escaped) and as text.
+    /// A panel, its content given as markdown (cells already escaped) and as text.
     #[must_use]
     pub fn panel(self, markdown: &str, text: &str) -> Self {
         let html = format!(
@@ -185,7 +180,7 @@ impl MarkdownMail {
         self.block(&html, text)
     }
 
-    /// `<x-mail::table>`: a markdown table, its rows given as markdown (cells already escaped) and
+    /// A markdown table, its rows given as markdown (cells already escaped) and
     /// as text.
     #[must_use]
     pub fn table(self, markdown: &[String], text: &[String]) -> Self {
@@ -193,7 +188,7 @@ impl MarkdownMail {
         self.block(&html, &text.join("\n"))
     }
 
-    /// `<x-mail::medal :lines="$lines" />`: the medals that have a picture, two to a row at the same
+    /// The medals that have a picture, two to a row at the same
     /// width, a lone one centred; nothing at all without a picture. The text part leaves them out:
     /// the list under them names every medal.
     #[must_use]
@@ -233,13 +228,13 @@ impl MarkdownMail {
         self.block(&html, "")
     }
 
-    /// `<x-mail::subcopy>` in the body, its content given as markdown and as text.
+    /// A subcopy in the body, its content given as markdown and as text.
     #[must_use]
     pub fn subcopy_in_body(self, markdown: &str, text: &str) -> Self {
         self.block(&subcopy(markdown), text)
     }
 
-    /// `<x-slot:subcopy>`: the subcopy the layout puts under the body.
+    /// The subcopy the layout puts under the body.
     #[must_use]
     pub fn subcopy_slot(mut self, markdown: &str, text: &str) -> Self {
         self.subcopy = Some((markdown.to_owned(), text.to_owned()));
@@ -254,7 +249,7 @@ impl MarkdownMail {
         self
     }
 
-    /// The HTML part: `Markdown::render()`.
+    /// The HTML part.
     #[must_use]
     pub fn html(&self, lines: &Translations) -> String {
         let config = laravel::config();
@@ -283,7 +278,7 @@ impl MarkdownMail {
         inline_css::inline(&document, THEME)
     }
 
-    /// The text part: `Markdown::renderText()`, runs of line breaks shortened to one blank line.
+    /// The text part, runs of line breaks shortened to one blank line.
     #[must_use]
     pub fn text(&self, lines: &Translations) -> String {
         let config = laravel::config();
@@ -309,7 +304,7 @@ impl MarkdownMail {
     }
 }
 
-/// Blade's `{{ }}`: `htmlspecialchars` with quotes.
+/// Escapes a value for HTML, quotes included.
 #[must_use]
 pub fn escape(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
@@ -326,7 +321,6 @@ pub fn escape(value: &str) -> String {
     out
 }
 
-/// `Illuminate\Mail\Markdown::parse()`.
 fn to_html(markdown: &str) -> String {
     let mut out = String::new();
     html::push_html(
@@ -437,7 +431,7 @@ fn subcopy(markdown: &str) -> String {
     )
 }
 
-/// `© {{ date('Y') }} {{ config('app.name') }}. {{ __('All rights reserved.') }}`.
+/// The copyright line of the footer.
 fn footer(lines: &Translations) -> String {
     format!(
         "© {} {}. {}",

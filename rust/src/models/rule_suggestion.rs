@@ -1,5 +1,4 @@
-//! The `suggestion_runs` and `rule_suggestions` tables: `App\Models\SuggestionRun` and
-//! `App\Models\RuleSuggestion`, the AI's proposals of automation rules.
+//! The `suggestion_runs` and `rule_suggestions` tables, the AI's proposals of automation rules.
 
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::numeric::Decimal;
@@ -70,7 +69,7 @@ pub struct RuleSuggestion {
 }
 
 impl RuleSuggestion {
-    /// The confidence as PHP's `float` cast reads it.
+    /// The confidence as a float.
     #[must_use]
     pub fn confidence_f64(&self) -> f64 {
         self.confidence.to_f64().unwrap_or_default()
@@ -102,7 +101,6 @@ impl RuleSuggestion {
     }
 }
 
-/// `Database\Factories\SuggestionRunFactory`.
 #[factory(SuggestionRun)]
 pub struct SuggestionRunFactory;
 
@@ -136,7 +134,6 @@ impl SuggestionRunFactory {
     }
 }
 
-/// `Database\Factories\RuleSuggestionFactory`.
 #[factory(RuleSuggestion)]
 pub struct RuleSuggestionFactory;
 

@@ -1,5 +1,4 @@
-//! `App\Services\Transactions\TransactionWriter` and `TransactionLabeler`: writing a
-//! transaction from the public API. The deletion is the transactions page's too.
+//! Writing a transaction from the public API. The deletion is the transactions page's too.
 
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
@@ -141,7 +140,7 @@ pub async fn update(
         if at_midnight {
             set!(transaction_date, day);
         } else {
-            // PHP writes it even within the same day, so the row is touched whatever MySQL stores.
+            // Written even within the same day, so the row is touched whatever MySQL stores.
             edit = edit.transaction_date(day).updated_at(laravel::now());
             edited = true;
             day_rewritten = true;
@@ -168,7 +167,7 @@ pub async fn update(
         edit = edit.fill(CategoryProvenance::by_hand(category_id));
         edited = true;
     }
-    // An edit that changes nothing is no write, as `save()` of a clean model isn't.
+    // An edit that changes nothing is no write.
     if edited {
         edit.await?;
     }
@@ -227,8 +226,8 @@ pub fn written_columns(before: &Transaction, after: &Transaction, day_rewritten:
     changed
 }
 
-/// Moves a manual account's balance off the row as it was and onto the row as it is. PHP does it
-/// whenever the date attribute changed, even within its day (`day_rewritten`).
+/// Moves a manual account's balance off the row as it was and onto the row as it is. A rewritten
+/// date (`day_rewritten`) moves it even within its day.
 ///
 /// # Errors
 ///
@@ -243,7 +242,7 @@ pub async fn move_balance(before: &Transaction, after: &Transaction, day_rewritt
     Ok(manual_balance::apply_created(&after).await? || reversed)
 }
 
-/// The columns an edit wrote, by name, `updated_at` with them (`wasChanged()`).
+/// The columns an edit wrote, by name, `updated_at` with them.
 #[must_use]
 pub fn changed_columns(before: &Transaction, after: &Transaction) -> Vec<&'static str> {
     let differs = [

@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 /// The shareable cards a monthly summary can produce. The order of [`Self::ALL`] is the order the
 /// card picker tries them in: the first whose condition holds wins, and the spending split closes
 /// the list because there is always one to draw.
-// @parity enum:App\Enums\MonthlySummaryCard
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum MonthlySummaryCard {
@@ -24,7 +23,7 @@ impl MonthlySummaryCard {
         Self::SpendingSplit,
     ];
 
-    /// The value the PHP enum stores and the card routes carry.
+    /// The value the database stores and the card routes carry.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {

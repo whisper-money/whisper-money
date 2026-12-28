@@ -2,7 +2,6 @@ use crate::http::handlers::translate;
 
 /// Why a user may not approve an OAuth request. The consent screen shows the reason instead of the
 /// approve button, and an approval posted anyway is refused.
-// @parity enum:App\Enums\OAuthApprovalRefusal
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OAuthApprovalRefusal {
     SharedAccount,

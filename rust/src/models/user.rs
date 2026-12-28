@@ -1,21 +1,5 @@
-//! The `users` table: `App\Models\User`.
-//!
-//! Ported here: the columns, their casts and hidden list, the relations to the models ported so
-//! far (`setting`, `currentSpace`, `ownedSpaces`, `personalSpace`, `memberSpaces`, `accounts`,
-//! `banks`, `bankingConnections`, `transactions`, `categories`, `automationRules`,
-//! `suggestionRuns`, `labels`, `dashboards`, `widgetDefinitions`, `defaultDashboard`,
-//! `achievements`, Cashier's `subscriptions`, `aiConsents` (with the consent helpers),
-//! `integrationRequests`, `integrationRequestVotes`, `mailLogs`, `freePlanSurveyResponses`,
-//! `cancellationSurveyResponses`, `budgets`, `savingsGoals`), the
-//! personal-space provisioning on create, and the helpers that only read the user, its settings
-//! and its spaces.
-//!
-//! Left to the tasks that port the models they need (TODO):
-//! - relations: `monthlySummaries`, `imports`, Sanctum's `tokens`;
-//! - imports (D1b): `fullImportWindowEndsAt`, `imports` (`addsTransactionsByHand` is a query of
-//!   A10's `shared_queries`);
-//! - mail (E2/E3): `hasReceivedEmail`, `hasReceivedNudgeSince`, `sendEmailVerificationNotification`;
-//! - API tokens (D7): `HasPrefixedApiTokens::createToken`.
+//! The `users` table, the personal space every new user gets, and what the app asks of a user:
+//! plan, consent, calendar, spaces and deletion.
 
 use laravel::auth::RememberToken;
 use laravel::cache;
@@ -45,15 +29,15 @@ use crate::models::{
 };
 use crate::services::subscribed_plan;
 
-/// The language a user who never chose one reads the app in: `User::preferredLocale()`.
+/// The language a user who never chose one reads the app in.
 pub const DEFAULT_LOCALE: &str = "en";
 
-/// A row of the PHP app's `users` table.
+/// A row of `users`.
 ///
-/// It serializes as the PHP model does for the frontend's `auth.user`: the columns
-/// `User::$hidden` lists are left out, and dates are written the way Laravel writes them.
+/// It serializes for the frontend's `auth.user`: the hidden columns are left out, and dates are
+/// written the way Laravel writes them.
 ///
-/// The PHP model soft-deletes: a query must add [`SoftDeletes::not_deleted`] itself.
+/// Rows are soft-deleted: a query must add [`SoftDeletes::not_deleted`] itself.
 #[model]
 pub struct User {
     pub id: Uuid,
@@ -74,8 +58,8 @@ pub struct User {
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: PasswordHash,
-    /// Fortify writes it encrypted with PHP's `encrypt()` (a serialized string), but the column has
-    /// no cast, so it loads as stored: read it with `support::crypt::decrypt_serialized_string`.
+    /// Stored encrypted and PHP-serialized. The column has no cast, so it loads as stored: read it
+    /// with `support::crypt::decrypt_serialized_string`.
     #[serde(skip)]
     pub two_factor_secret: Option<String>,
     /// Like [`two_factor_secret`](Self::two_factor_secret): the encrypted JSON list of the codes.
@@ -174,7 +158,7 @@ pub struct User {
     pub default_dashboard: BelongsTo<Option<Dashboard>>,
     #[has_many]
     pub achievements: HasMany<Achievement>,
-    /// Cashier's `subscriptions()`, which PHP orders newest first: order a query of them yourself.
+    /// Unordered: order a query of them yourself.
     #[has_many]
     pub subscriptions: HasMany<Subscription>,
     #[has_many]
@@ -199,13 +183,13 @@ impl User {
     /// How long after onboarding the full import from another app stays open.
     pub const FULL_IMPORT_WINDOW_DAYS: i64 = 15;
 
-    /// Users with a bank connected: `whereHas('bankingConnections')`.
+    /// Users with a bank connected.
     #[must_use]
     pub fn with_bank_connected() -> Condition {
         User::banking_connections.exists_where(BankingConnection::not_deleted())
     }
 
-    /// Leaves out the shared accounts, whose traffic is demo traffic: `excludingSharedAccounts`.
+    /// Leaves out the shared accounts, whose traffic is demo traffic.
     #[must_use]
     pub fn excluding_shared_accounts(accounts: &Accounts) -> Condition {
         User::email.is_not_in(accounts.shared_account_emails())
@@ -216,8 +200,7 @@ impl User {
         self.onboarded_at.is_some()
     }
 
-    /// Whether two-factor is on: a secret, confirmed. Fortify's `hasEnabledTwoFactorAuthentication()`
-    /// with `confirm` on, as the PHP app configures it.
+    /// Whether two-factor is on: a secret, confirmed.
     #[must_use]
     pub const fn has_enabled_two_factor_authentication(&self) -> bool {
         self.two_factor_secret.is_some() && self.two_factor_confirmed_at.is_some()
@@ -255,9 +238,9 @@ impl User {
         (self.is_demo_account(accounts) || self.is_press_account(accounts)) && !laravel::config().app.env.is_local()
     }
 
-    /// Whether the user may start a full import from another app: with the master switch on,
-    /// while onboarding or for the first [`Self::FULL_IMPORT_WINDOW_DAYS`] days after it, and never
-    /// on an account whose credentials are public. `canUseFullImport()`.
+    /// Whether the user may start a full import from another app: with the master switch on, while
+    /// onboarding or for the first [`Self::FULL_IMPORT_WINDOW_DAYS`] days after it, and never on an
+    /// account whose credentials are public.
     pub async fn can_use_full_import(&self, accounts: &Accounts) -> laravel::Result<bool> {
         if self.is_restricted_shared_account(accounts) || !FullImport::enabled().await? {
             return Ok(false);
@@ -270,7 +253,6 @@ impl User {
 
     /// The day the onboarding window closes, or `None` when there is no date to show: before
     /// onboarding ends, once the window has closed, or with the master switch off.
-    /// `fullImportWindowEndsAt()`.
     pub async fn full_import_window_ends_at(&self) -> laravel::Result<Option<Timestamp>> {
         if !FullImport::enabled().await? {
             return Ok(None);
@@ -282,8 +264,8 @@ impl User {
             .filter(|ends_at| *ends_at > laravel::now().timestamp()))
     }
 
-    /// Whether Settings lists the import page: the import is open, or an import's rows are still
-    /// in the user's data to undo. `canSeeFullImportSettings()`.
+    /// Whether Settings lists the import page: the import is open, or an import's rows are still in
+    /// the user's data to undo.
     pub async fn can_see_full_import_settings(&self, accounts: &Accounts) -> laravel::Result<bool> {
         if self.is_restricted_shared_account(accounts) {
             return Ok(false);
@@ -296,12 +278,12 @@ impl User {
                 .await?)
     }
 
-    /// The language the user reads the app in: `User::preferredLocale()`.
+    /// The language the user reads the app in.
     pub fn preferred_locale(&self) -> &str {
         self.locale.as_deref().unwrap_or(DEFAULT_LOCALE)
     }
 
-    /// The region the user's amounts and dates are written in: `User::formatLocale()`.
+    /// The region the user's amounts and dates are written in.
     pub fn formatting_locale(&self) -> String {
         self.format_locale
             .clone()
@@ -315,15 +297,14 @@ impl User {
         crate::support::timezone::parse(self.timezone.as_deref()?)
     }
 
-    /// The timezone the user's calendar runs in: their own, or the app's (UTC, `config/app.php`)
-    /// when it is unknown or invalid.
-    // @parity config:app.timezone
+    /// The timezone the user's calendar runs in: their own, or the app's (UTC) when it is unknown
+    /// or invalid.
     pub fn local_timezone(&self) -> tz::TimeZone {
         self.valid_timezone().unwrap_or(tz::TimeZone::UTC)
     }
 
     /// A day as the user's calendar has it, written out in the app's language, for a sentence that names
-    /// it: `localDate()`.
+    /// it.
     pub fn local_date(&self, at: Timestamp) -> String {
         self.local_date_in(at, &crate::http::middleware::current_language())
     }
@@ -338,7 +319,7 @@ impl User {
         laravel::now().with_time_zone(self.local_timezone())
     }
 
-    /// The date it is for the user right now. The server runs in UTC, so `today()` is tomorrow for
+    /// The date it is for the user right now. The server runs in UTC, whose today is tomorrow for
     /// an American user every evening: anything that decides which day, week or month is current
     /// for a user must read this instead.
     pub fn local_today(&self) -> civil::Date {
@@ -346,7 +327,7 @@ impl User {
     }
 
     /// The timezone of an owner's calendar: theirs, or the app's (UTC) for an owner that no longer
-    /// exists, as PHP's `$model->user?->localTimezone() ?? config('app.timezone')` reads it.
+    /// exists.
     pub fn calendar_timezone_of(owner: Option<&Self>) -> tz::TimeZone {
         owner
             .filter(|owner| !owner.is_deleted())
@@ -419,7 +400,7 @@ impl User {
     }
 
     /// Whether the plan is on right now: always with subscriptions off, otherwise a valid `default`
-    /// subscription (the newest, as Cashier picks it) outside its paused window.
+    /// subscription (the newest) outside its paused window.
     ///
     /// # Errors
     ///
@@ -435,7 +416,7 @@ impl User {
     }
 
     /// Whether the reader paused the plan and is inside the pause: the `default` subscription,
-    /// valid and paused (`hasPausedSubscription`). Never with subscriptions off.
+    /// valid and paused. Never with subscriptions off.
     ///
     /// # Errors
     ///
@@ -450,7 +431,7 @@ impl User {
         Ok(subscription.is_some_and(|subscription| subscription.is_valid() && subscription.is_paused()))
     }
 
-    /// No plan and no pause either (`isOnFreePlan`): what the offers and the free plan's mail go
+    /// No plan and no pause either: what the offers and the free plan's mail go
     /// by, never `!has_pro_plan()`, which a paused subscriber also answers.
     ///
     /// # Errors
@@ -478,7 +459,7 @@ impl User {
         Ok(feature != crate::enums::PlanFeature::BankAggregator || !self.pays_latam_price().await?)
     }
 
-    /// Whether the `default` subscription pays the regional latam price: `paysLatamPrice()`. Read off
+    /// Whether the `default` subscription pays the regional latam price. Read off
     /// the price paid, never the tier offered. A tier Stripe can't tell counts as not latam, so a
     /// failed lookup never takes banks away from a standard payer.
     ///
@@ -496,7 +477,7 @@ impl User {
         }
     }
 
-    /// Whether the user paid and stopped: `hasCanceledSubscription()`. Never with subscriptions off.
+    /// Whether the user paid and stopped. Never with subscriptions off.
     ///
     /// # Errors
     ///
@@ -513,7 +494,7 @@ impl User {
     }
 
     /// Whether the paywall may offer the way down to the free plan, which disconnects the banks and
-    /// revokes the AI consent: `canEscapeToFreePlan()`. Held back for the first hours after
+    /// revokes the AI consent. Held back for the first hours after
     /// onboarding, and never inside a pause, which promised to keep the banks.
     ///
     /// # Errors
@@ -528,8 +509,8 @@ impl User {
         Ok((onboarded_at + delay).is_past() && !self.has_paused_subscription().await?)
     }
 
-    /// Which kind of paywall user this is, as recorded with a free-plan survey answer:
-    /// `paywallGate()`. Anyone who paid and stopped is a former subscriber, whatever they still hold.
+    /// Which kind of paywall user this is, as recorded with a free-plan survey answer. Anyone who
+    /// paid and stopped is a former subscriber, whatever they still hold.
     ///
     /// # Errors
     ///
@@ -546,9 +527,9 @@ impl User {
         })
     }
 
-    /// Whether the user is offered Standard once more, now that their first transactions are in:
-    /// `isEligibleForSecondOffer()`. The paywall reached them before they had imported anything, they
-    /// never paid, and it is offered once.
+    /// Whether the user is offered Standard once more, now that their first transactions are in.
+    /// The paywall reached them before they had imported anything, they never paid, and it is
+    /// offered once.
     ///
     /// Read on every page, so the cheap checks run first, and a user who already had transactions
     /// at the paywall is remembered as ruled out.
@@ -596,7 +577,7 @@ impl User {
         }
     }
 
-    /// Records that the second offer was put in front of the user, once: `markSecondOfferShown()`.
+    /// Records that the second offer was put in front of the user, once.
     ///
     /// # Errors
     ///
@@ -612,7 +593,7 @@ impl User {
         Ok(())
     }
 
-    /// Cashier's `subscription('default')`: the newest `default` subscription.
+    /// The newest `default` subscription.
     ///
     /// # Errors
     ///
@@ -625,8 +606,8 @@ impl User {
             .await
     }
 
-    /// The subscription Stripe can still collect on, whatever its payment state:
-    /// `collectableSubscription()`. A cancelled one issues no further invoices, so it doesn't count.
+    /// The subscription Stripe can still collect on, whatever its payment state. A cancelled one
+    /// issues no further invoices, so it doesn't count.
     ///
     /// # Errors
     ///
@@ -636,7 +617,7 @@ impl User {
     }
 
     /// The collectable subscription whose last charge failed, which deleting the account cancels on
-    /// the spot: `unpaidSubscription()`. Always none with subscriptions off.
+    /// the spot. Always none with subscriptions off.
     ///
     /// # Errors
     ///
@@ -653,7 +634,7 @@ impl User {
     }
 
     /// The failed invoice of the unpaid subscription that waits on the bank's confirmation (3D
-    /// Secure), read off the rows the webhooks keep: `paymentAwaitingConfirmation()`.
+    /// Secure), read off the rows the webhooks keep.
     ///
     /// # Errors
     ///
@@ -674,7 +655,7 @@ impl User {
             .await
     }
 
-    /// `hasPastDueSubscription()`: Stripe is still retrying the last charge of a plan the user keeps.
+    /// Whether Stripe is still retrying the last charge of a plan the user keeps.
     ///
     /// # Errors
     ///
@@ -687,7 +668,7 @@ impl User {
                 .is_some_and(|subscription| subscription.is_past_due() && !subscription.has_ended()))
     }
 
-    /// Whether the user has a bank connected: `bankingConnections()->exists()`.
+    /// Whether the user has a bank connected.
     ///
     /// # Errors
     ///
@@ -699,8 +680,7 @@ impl User {
             .await
     }
 
-    /// Whether the user is still being billed, on a trial or a collectable subscription:
-    /// `hasActiveSubscriptionOrTrial()`.
+    /// Whether the user is still being billed, on a trial or a collectable subscription.
     ///
     /// # Errors
     ///
@@ -718,7 +698,7 @@ impl User {
     }
 
     /// Whether deleting the account has to wait until the user cancels a trial or a paid-up plan
-    /// themselves: `mustCancelSubscriptionBeforeDeleting()`. An unpaid one is cancelled with it.
+    /// themselves. An unpaid one is cancelled with it.
     ///
     /// # Errors
     ///
@@ -727,14 +707,13 @@ impl User {
         Ok(self.unpaid_subscription().await?.is_none() && self.has_active_subscription_or_trial().await?)
     }
 
-    /// Cashier's `onGenericTrial()`: a trial on the user, without a subscription.
+    /// Whether the user has a trial of their own, without a subscription.
     #[must_use]
     pub fn on_generic_trial(&self) -> bool {
         self.trial_ends_at.is_some_and(|ends| ends.is_future())
     }
 
-    /// Whether the `default` subscription was seeded (demo, press, e2e) rather than made in Stripe:
-    /// `hasSeededSubscription()`.
+    /// Whether the `default` subscription was seeded (demo, press, e2e) rather than made in Stripe.
     ///
     /// # Errors
     ///
@@ -746,7 +725,7 @@ impl User {
             .is_some_and(|subscription| subscription.is_seeded()))
     }
 
-    /// Whether the account must never be handed to Stripe: `cannotUseStripe()`. A seeded
+    /// Whether the account must never be handed to Stripe. A seeded
     /// subscription's id is made up, and the shared accounts are told by their email too, for the
     /// time before their first seed.
     ///
@@ -768,7 +747,7 @@ impl User {
         Ok(self.is_demo_account(&accounts) || self.is_press_account(&accounts))
     }
 
-    /// Deletes the account, keeping the row: `markAsDeleted()`. The email gets a timestamp prefix
+    /// Deletes the account, keeping the row. The email gets a timestamp prefix
     /// so the address can sign up again, and the dashboards and widgets the user built go with it.
     ///
     /// # Errors
@@ -823,8 +802,8 @@ impl User {
         Ok(self.has_active_ai_consent().await? && self.subscriptions().exists().await?)
     }
 
-    /// Whether the user consents to the current version of the AI consent copy:
-    /// `hasActiveAiConsent()`, for the finance scope (the only one there is).
+    /// Whether the user consents to the current version of the AI consent copy, for the finance
+    /// scope (the only one there is).
     ///
     /// # Errors
     ///
@@ -836,8 +815,8 @@ impl User {
             .await
     }
 
-    /// Records the user's consent to the current copy, once: `recordAiConsent()`, which
-    /// `firstOrCreate`s on scope, version and an unset `revoked_at`.
+    /// Records the user's consent to the current copy, once: an unrevoked consent to the same scope
+    /// and version is kept.
     ///
     /// # Errors
     ///
@@ -853,7 +832,7 @@ impl User {
         .await
     }
 
-    /// Revokes every active consent: `revokeAiConsent()`.
+    /// Revokes every active consent.
     ///
     /// # Errors
     ///
@@ -868,8 +847,7 @@ impl User {
         Ok(())
     }
 
-    /// Puts the AI consent prompt away for good, keeping the first time it was:
-    /// `dismissAiConsentPrompt()`.
+    /// Puts the AI consent prompt away for good, keeping the first time it was.
     ///
     /// # Errors
     ///
@@ -942,7 +920,7 @@ impl User {
     /// can no longer open (a revoked membership, a lapsed Business plan), it falls back to the
     /// personal space and repairs the pointer.
     ///
-    /// The PHP model memoizes the result for the request; this queries every time.
+    /// Nothing is memoized: every call queries.
     pub async fn active_space(&mut self) -> laravel::Result<Space> {
         let current = match self.current_space_id {
             Some(id) => Space::find(id).await?,
@@ -974,12 +952,10 @@ impl SoftDeletes for User {
 }
 
 impl ReceivesMail for User {
-    /// The address mail goes to, trimmed: `routeNotificationForMail`. `None` for a deleted user,
-    /// or an address PHP's `FILTER_VALIDATE_EMAIL` refuses.
+    /// The address mail goes to, trimmed. `None` for a deleted user, or an invalid address.
     ///
-    /// The PHP method also returns `null` for a suppressed address. That needs a query this sync
-    /// method can't run, so the default mailer drops such an address when it sends
-    /// (`mail::transport::Guarded`), as PHP's `DropSuppressedRecipients` does too.
+    /// A suppressed address isn't left out here: that needs a query this sync method can't run, so
+    /// the default mailer drops it when it sends (`mail::transport::Guarded`).
     fn mail_address(&self) -> Option<Address> {
         if self.is_deleted() {
             return None;
@@ -1000,8 +976,6 @@ impl ReceivesMail for User {
 /// Every new user gets a personal space and points at it, whoever created the user. It runs
 /// inside the create, so a user is never left without one; the model the create returned still
 /// has no `current_space_id` until it is refreshed.
-// @parity listener:closure:eloquent.created: App\Models\User@app/Models/User.php
-// @parity observer:App\Models\User::created
 #[listener(at_dispatch)]
 pub async fn provision_personal_space(event: Event<Created<User>>) -> laravel::Result<()> {
     event.model.clone().provision_personal_space().await?;
@@ -1009,8 +983,7 @@ pub async fn provision_personal_space(event: Event<Created<User>>) -> laravel::R
     Ok(())
 }
 
-/// `Database\Factories\UserFactory`: a verified user with two-factor columns filled, as the PHP
-/// factory leaves them (plain random strings, not encrypted secrets).
+/// A verified user with two-factor columns filled with plain random strings, not encrypted secrets.
 #[factory(User)]
 pub struct UserFactory;
 
@@ -1064,7 +1037,7 @@ impl UserFactory {
         self.state(|user, _| user.paywall_seen_at(laravel::now().timestamp()))
     }
 
-    /// A user with a `default` subscription in `status` (`active` in PHP's argument-less form).
+    /// A user with a `default` subscription in `status`.
     #[must_use]
     pub fn subscribed(self, status: &str) -> Self {
         let status = status.to_owned();

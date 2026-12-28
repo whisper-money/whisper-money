@@ -1,4 +1,4 @@
-//! The `budget_periods` table: `App\Models\BudgetPeriod`.
+//! The `budget_periods` table.
 
 use laravel::db::Condition;
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
@@ -60,27 +60,27 @@ impl BudgetPeriod {
         Ok(self.allocated_amount - self.spent_amount().await?)
     }
 
-    /// Periods sharing at least one day with `from..=to` (`scopeOverlapping`).
+    /// Periods sharing at least one day with `from..=to`.
     #[must_use]
     pub fn overlapping(from: Date, to: Date) -> Condition {
         Self::start_date.le(to) & Self::end_date.ge(from)
     }
 
-    /// Periods that include `day` (`scopeCovering`).
+    /// Periods that include `day`.
     #[must_use]
     pub fn covering(day: Date) -> Condition {
         Self::overlapping(day, day)
     }
 }
 
-/// PHP's `modify('+1 month')`, which overflows a short month: 31 January gives 3 March.
+/// A month later, overflowing a short month: 31 January gives 3 March.
 fn month_later_with_overflow(day: Date) -> Date {
     day.first_of_month()
         .saturating_add(1.month())
         .saturating_add(i64::from(day.day() - 1).days())
 }
 
-/// `Database\Factories\BudgetPeriodFactory`: a month-long window starting within a month of today.
+/// A month-long window starting within a month of today.
 #[factory(BudgetPeriod)]
 pub struct BudgetPeriodFactory;
 

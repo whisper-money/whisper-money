@@ -3,7 +3,6 @@ use serde::{Deserialize, Serialize};
 
 /// What a category books: earnings, spending, or money moved between accounts or set aside.
 /// Stored in `categories.type`.
-// @parity enum:App\Enums\CategoryType
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum CategoryType {
@@ -53,7 +52,6 @@ impl CategoryType {
 }
 
 /// How the cashflow page shows a category's movements. Stored in `categories.cashflow_direction`.
-// @parity enum:App\Enums\CategoryCashflowDirection
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum CategoryCashflowDirection {
@@ -76,7 +74,6 @@ impl CategoryCashflowDirection {
 
 /// What happens to a category's children when it is deleted: lifted to its own parent, made
 /// roots, or deleted with it.
-// @parity enum:App\Enums\CategoryDeletionStrategy
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum CategoryDeletionStrategy {
@@ -88,8 +85,6 @@ pub enum CategoryDeletionStrategy {
 
 /// The colors a category or a label may take: `CategoryColor` and `LabelColor`, which list the
 /// same values.
-// @parity enum:App\Enums\CategoryColor
-// @parity enum:App\Enums\LabelColor
 pub const PALETTE: [&str; 20] = [
     "amber", "blue", "cyan", "emerald", "fuchsia", "gray", "green", "indigo", "lime", "neutral", "orange", "pink",
     "purple", "red", "rose", "slate", "stone", "teal", "violet", "yellow",
@@ -97,7 +92,6 @@ pub const PALETTE: [&str; 20] = [
 
 /// Who put a transaction in its category. Stored in `transactions.category_source` and
 /// `category_corrections.source`.
-// @parity enum:App\Enums\CategorySource
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum CategorySource {

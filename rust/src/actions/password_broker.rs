@@ -1,10 +1,8 @@
-//! Laravel's password broker as Fortify uses it (`Password::broker('users')`), over its
-//! `DatabaseTokenRepository`: one reset token per address in `password_reset_tokens`, stored as a
-//! bcrypt hash of the token the link carries, so a link either app sent works in the other.
+//! Resetting a forgotten password: one reset token per address in `password_reset_tokens`, stored
+//! as a bcrypt hash of the token the link carries.
 //!
-//! PHP's broker runs inside a `Timebox`, which the handlers put around these
-//! ([`crate::support::timebox`]). It answers whether the address has an account anyway
-//! ([`Status::InvalidUser`]).
+//! The handlers run these inside a timebox ([`crate::support::timebox`]), which hides how long they
+//! take. The answer still says whether the address has an account ([`Status::InvalidUser`]).
 
 use laravel::auth::RememberToken;
 use laravel::db::{self, col, values};
@@ -33,7 +31,7 @@ pub enum Status {
 }
 
 impl Status {
-    /// What `trans($status)` says about it, in `language`.
+    /// The message for it, in `language`.
     pub fn message(self, language: &str) -> String {
         let key = match self {
             Self::ResetLinkSent => "sent",
@@ -48,7 +46,7 @@ impl Status {
 }
 
 /// Emails the user with that address a link to reset their password, unless the last one went out
-/// less than `auth.passwords.users.throttle` seconds ago: `PasswordBroker::sendResetLink()`.
+/// less than `auth.passwords.users.throttle` seconds ago.
 ///
 /// # Errors
 ///
@@ -67,7 +65,7 @@ pub async fn send_reset_link(email: &str) -> laravel::Result<Status> {
 
     let token = create_token(&user).await?;
 
-    // The PHP model's `routeNotificationForMail` leaves out an address that bounced...
+    // An address that bounced gets no email...
     if user.can_receive_emails().await? {
         notification::to(&user)
             .send(ResetPassword {
@@ -81,7 +79,7 @@ pub async fn send_reset_link(email: &str) -> laravel::Result<Status> {
 }
 
 /// The user a reset form is for, when `token` is the one their last link carried and it hasn't
-/// expired: `PasswordBroker::validateReset()`.
+/// expired.
 ///
 /// # Errors
 ///
@@ -103,8 +101,7 @@ pub async fn validate_reset(email: &str, token: &str) -> laravel::Result<Result<
 }
 
 /// Stores the new password, cycles the remember token so other devices are signed out, and spends
-/// the token: `ResetUserPassword`, Fortify's `CompletePasswordReset` and the end of
-/// `PasswordBroker::reset()`.
+/// the token.
 ///
 /// # Errors
 ///
@@ -128,7 +125,7 @@ pub async fn reset(mut user: User, password: &Password) -> laravel::Result<Statu
     Ok(Status::PasswordReset)
 }
 
-/// The user with that address, the way `EloquentUserProvider::retrieveByCredentials()` finds them.
+/// The user with that address, unless their account is deleted.
 async fn find_user(email: &str) -> laravel::Result<Option<User>> {
     User::query()
         .filter(User::email.eq(email) & User::not_deleted())
@@ -147,9 +144,7 @@ async fn token_of(user: &User) -> laravel::Result<Option<(String, Timestamp)>> {
     Ok(row.and_then(|(token, created_at)| Some((token, created_at?))))
 }
 
-/// Replaces the user's token with a new one, and returns it in the clear for the link:
-/// `DatabaseTokenRepository::create()`. PHP's tokens are the hex of an HMAC of random bytes; these
-/// are 64 random letters and digits, which the bcrypt hash and the link carry the same way.
+/// Replaces the user's token with a new one, and returns it in the clear for the link.
 async fn create_token(user: &User) -> laravel::Result<String> {
     let token = laravel::str::random(64);
     let hashed = hash::make(&token).await?;

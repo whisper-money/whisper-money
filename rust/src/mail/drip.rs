@@ -1,12 +1,10 @@
-//! The drip emails (`App\Mail\Drip`): what `DripMail` gives each of them (the sender, the UTM
-//! parameters on every link), the onboarding campaign, the paywall follow-up, the AI consent
-//! follow-up, the monthly summary's two, the inactive readers' two, the bank consent warning,
-//! the day's medals, the two about a payment that failed, and those about a trial, a renewal, a
-//! pause or a subscription that ends.
+//! The drip emails: what they share (the sender, the UTM parameters on every link), the onboarding
+//! campaign, the paywall follow-up, the AI consent follow-up, the monthly summary's two, the
+//! inactive readers' two, the bank consent warning, the day's medals, the two about a payment that
+//! failed, and those about a trial, a renewal, a pause or a subscription that ends.
 //!
-//! PHP queues a drip mail on `emails` with `$tries = 5` and a `RateLimited('emails')` middleware;
-//! here the framework's delivery job sends it, as [`super::OnboardingImportLinkEmail`] describes,
-//! and the rate limit is the mailer's own ([`super::transport::Guarded`]).
+//! The framework's delivery job sends them, as [`super::OnboardingImportLinkEmail`] describes, and
+//! the rate limit is the mailer's own ([`super::transport::Guarded`]).
 
 use laravel::mail::{Attachment, Mailable, Message};
 use laravel::time::Timestamp;
@@ -38,12 +36,12 @@ use crate::services::{trial_progress, year_in_review};
 use crate::support::dates::{add_months_overflowing, app_date, long_date, month_name, utc};
 use crate::support::{figures, money};
 
-/// A drip email's envelope: from the two of us, under `subject` (`DripMail::envelope()`).
+/// A drip email's envelope: from the two of us, under `subject`.
 fn message(subject: String) -> Message {
     Message::new().from(DripFrom::address()).subject(subject)
 }
 
-/// `config('app.url') . $path`, as the onboarding campaign's views build their buttons: no UTM.
+/// A link into the app, as the onboarding campaign's buttons have it: no UTM.
 fn app_link(path: &str) -> String {
     format!("{}{path}", laravel::config().app.url)
 }
@@ -68,7 +66,7 @@ fn marketing_message(
 }
 
 /// A marketing drip email that needs nothing but its reader: the struct, `new()` signing its
-/// unsubscribe link, and the PHP class it ports.
+/// unsubscribe link, and the class name it is stored under.
 macro_rules! marketing_drip_email {
     ($(#[$attribute:meta])* $name:ident => $stored_class:literal) => {
         $(#[$attribute])*
@@ -96,9 +94,8 @@ macro_rules! marketing_drip_email {
     };
 }
 
-// @parity mailable:App\Mail\Drip\WelcomeEmail
 marketing_drip_email! {
-    /// Half an hour after signing up, who we are and what the app does (`App\Mail\Drip\WelcomeEmail`).
+    /// Half an hour after signing up, who we are and what the app does.
     WelcomeEmail => "App\\Mail\\Drip\\WelcomeEmail"
 }
 
@@ -117,10 +114,8 @@ impl Mailable for WelcomeEmail {
     }
 }
 
-// @parity mailable:App\Mail\Drip\OnboardingReminderEmail
 marketing_drip_email! {
-    /// A day after signing up, to a reader who hasn't finished onboarding
-    /// (`App\Mail\Drip\OnboardingReminderEmail`).
+    /// A day after signing up, to a reader who hasn't finished onboarding.
     OnboardingReminderEmail => "App\\Mail\\Drip\\OnboardingReminderEmail"
 }
 
@@ -139,10 +134,8 @@ impl Mailable for OnboardingReminderEmail {
     }
 }
 
-// @parity mailable:App\Mail\Drip\ImportHelpEmail
 marketing_drip_email! {
-    /// A day after signing up, to an onboarded reader with nothing imported yet
-    /// (`App\Mail\Drip\ImportHelpEmail`).
+    /// A day after signing up, to an onboarded reader with nothing imported yet.
     ImportHelpEmail => "App\\Mail\\Drip\\ImportHelpEmail"
 }
 
@@ -161,9 +154,8 @@ impl Mailable for ImportHelpEmail {
     }
 }
 
-// @parity mailable:App\Mail\Drip\FeedbackEmail
 marketing_drip_email! {
-    /// Five days after signing up, asking how it is going (`App\Mail\Drip\FeedbackEmail`).
+    /// Five days after signing up, asking how it is going.
     FeedbackEmail => "App\\Mail\\Drip\\FeedbackEmail"
 }
 
@@ -182,9 +174,8 @@ impl Mailable for FeedbackEmail {
     }
 }
 
-// @parity mailable:App\Mail\Drip\PromoCodeEmail
 marketing_drip_email! {
-    /// The founder discount, to a free reader with real movements in (`App\Mail\Drip\PromoCodeEmail`).
+    /// The founder discount, to a free reader with real movements in.
     PromoCodeEmail => "App\\Mail\\Drip\\PromoCodeEmail"
 }
 
@@ -203,10 +194,9 @@ impl Mailable for PromoCodeEmail {
     }
 }
 
-// @parity mailable:App\Mail\Drip\PaywallFollowUpEmail
 marketing_drip_email! {
-    /// The day after onboarding, to a reader who saw the plans and stayed free, asking why
-    /// (`App\Mail\Drip\PaywallFollowUpEmail`). Replies come to us.
+    /// The day after onboarding, to a reader who saw the plans and stayed free, asking why. Replies
+    /// come to us.
     PaywallFollowUpEmail => "App\\Mail\\Drip\\PaywallFollowUpEmail"
 }
 
@@ -220,13 +210,13 @@ impl Mailable for PaywallFollowUpEmail {
     }
 }
 
-/// `DripMail::utmParameters()`: where a click on one of the campaign's links came from.
+/// Where a click on one of the campaign's links came from.
 fn utm_parameters(campaign: &str) -> String {
     format!("utm_source=drip&utm_medium=email&utm_campaign={campaign}")
 }
 
-/// `$url` with `DripMail::utmParameters()` and a `utm_content` naming the link, so the landing page
-/// is put down to this email.
+/// `url` with [`utm_parameters`] and a `utm_content` naming the link, so the landing page is put
+/// down to this email.
 fn with_utm(url: &str, campaign: &str, content: &str) -> String {
     let glue = if url.contains('?') { '&' } else { '?' };
 
@@ -239,13 +229,11 @@ fn unsubscribe_url(user: &User) -> laravel::Result<String> {
     laravel::url::signed_route(email_unsubscribe::monthly_summary, [("user", user.id.to_string())])
 }
 
-/// The monthly summary email: a short note in percentages that points into the report screen,
-/// where every amount lives (`App\Mail\Drip\MonthlySummaryEmail`). A designed view rather than a
-/// markdown mail, so HTML only, as PHP sends it.
+/// The monthly summary email: a short note in percentages that points into the report screen, where
+/// every amount lives. A designed view rather than a markdown mail, so HTML only.
 ///
 /// Everything it says is worked out when it is made, since the reader's medals and plan take a
-/// query; PHP works them out when the queued mail renders, a moment later.
-// @parity mailable:App\Mail\Drip\MonthlySummaryEmail
+/// query.
 #[derive(Clone, Debug, Serialize)]
 pub struct MonthlySummaryEmail {
     pub user: User,
@@ -384,10 +372,8 @@ impl PortOf for MonthlySummaryEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\Drip\\MonthlySummaryEmail";
 }
 
-/// The nudge on the first day of the window when a month isn't ready to report
-/// (`App\Mail\Drip\MonthlySummaryReminderEmail`). It never claims the reader will miss out: the
-/// report goes out on the deadline either way.
-// @parity mailable:App\Mail\Drip\MonthlySummaryReminderEmail
+/// The nudge on the first day of the window when a month isn't ready to report. It never claims the
+/// reader will miss out: the report goes out on the deadline either way.
 #[derive(Clone, Debug, Serialize)]
 pub struct MonthlySummaryReminderEmail {
     pub user: User,
@@ -419,8 +405,8 @@ impl Mailable for MonthlySummaryReminderEmail {
         let language = self.user.preferred_locale();
         let lines = Translations::of(language);
         let month = ("month", month_name(self.month, language));
-        // PHP's public `$deadline` (a Carbon) is merged into the view after `contentData()` and
-        // overrides the formatted date, so the body prints it as a Carbon string: a PHP bug, kept.
+        // The body prints the deadline as a bare date-time (`2026-12-10 00:00:00`) instead of a
+        // formatted date: a bug carried over from the PHP app, which the tests pin.
         let deadline = format!("{} 00:00:00", self.deadline);
         let label = lines.get("Turn the monthly summary off");
         let link = format!(
@@ -458,9 +444,8 @@ impl PortOf for MonthlySummaryReminderEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\Drip\\MonthlySummaryReminderEmail";
 }
 
-/// Two days after a deliberate opt-in, what the AI has been doing since
-/// (`App\Mail\Drip\AiConsentFollowUpEmail`). Marketing: it carries the one-click unsubscribe.
-// @parity mailable:App\Mail\Drip\AiConsentFollowUpEmail
+/// Two days after a deliberate opt-in, what the AI has been doing since. Marketing: it carries the
+/// one-click unsubscribe.
 #[derive(Clone, Debug, Serialize)]
 pub struct AiConsentFollowUpEmail {
     pub user: User,
@@ -513,8 +498,7 @@ impl PortOf for AiConsentFollowUpEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\Drip\\AiConsentFollowUpEmail";
 }
 
-/// A drip email's link into the app, tagged with the campaign and the link's own `utm_content`
-/// (`route($name, $emailUtm + ['utm_content' => …])`).
+/// A drip email's link into the app, tagged with the campaign and the link's own `utm_content`.
 fn campaign_link(path: &str, campaign: &str, content: &str) -> String {
     with_utm(&laravel::url::to(path), campaign, content)
 }
@@ -525,9 +509,8 @@ fn replying_message(subject: String) -> Message {
 }
 
 /// A week since the last visit, to an onboarded reader with no bank connected: their numbers are
-/// going stale (`App\Mail\Drip\InactiveNoBankEmail`). It is a reminder the reader manages in the
+/// going stale. It is a reminder the reader manages in the
 /// notification settings, not marketing, so it carries no unsubscribe link.
-// @parity mailable:App\Mail\Drip\InactiveNoBankEmail
 #[derive(Clone, Debug, Serialize)]
 pub struct InactiveNoBankEmail {
     pub user: User,
@@ -559,8 +542,7 @@ impl PortOf for InactiveNoBankEmail {
 }
 
 /// "While you were away": two weeks since the last visit, to a paying reader with a bank
-/// connected (`App\Mail\Drip\InactiveBankedEmail`). Counts and a percentage, never an amount.
-// @parity mailable:App\Mail\Drip\InactiveBankedEmail
+/// connected. Counts and a percentage, never an amount.
 #[derive(Clone, Debug, Serialize)]
 pub struct InactiveBankedEmail {
     pub user: User,
@@ -663,9 +645,7 @@ impl PortOf for InactiveBankedEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\Drip\\InactiveBankedEmail";
 }
 
-/// The bank consent runs out within the week: renew it before syncing stops
-/// (`App\Mail\Drip\ConnectionExpiringEmail`).
-// @parity mailable:App\Mail\Drip\ConnectionExpiringEmail
+/// The bank consent runs out within the week: renew it before syncing stops.
 #[derive(Clone, Debug, Serialize)]
 pub struct ConnectionExpiringEmail {
     pub user: User,
@@ -679,12 +659,12 @@ impl Mailable for ConnectionExpiringEmail {
         let lines = Translations::of(locale);
         let connection = &self.banking_connection;
         let provider = connection.aspsp_name.as_str();
-        // `isoFormat('LL')` on the stored instant, in the app's timezone (UTC).
+        // The day of the stored instant, in the app's timezone (UTC).
         let expires_on = connection
             .valid_until
             .map(|valid_until| long_date(app_date(valid_until), locale))
             .unwrap_or_default();
-        // `route('open-banking.reconnect', [$connection, ...utmParameters()])`: no `utm_content`.
+        // The campaign's parameters, but no `utm_content`.
         let reconnect_url = format!(
             "{}?{}",
             laravel::url::to(&format!("/open-banking/connections/{}/reconnect", connection.id)),
@@ -701,9 +681,7 @@ impl PortOf for ConnectionExpiringEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\Drip\\ConnectionExpiringEmail";
 }
 
-/// Some of the reader's banks stopped syncing days ago and are still broken
-/// (`App\Mail\Drip\BankReconnectEmail`).
-// @parity mailable:App\Mail\Drip\BankReconnectEmail
+/// Some of the reader's banks stopped syncing days ago and are still broken.
 #[derive(Clone, Debug, Serialize)]
 pub struct BankReconnectEmail {
     pub user: User,
@@ -780,13 +758,12 @@ impl PortOf for BankReconnectEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\Drip\\BankReconnectEmail";
 }
 
-/// The day's medals in one message, with a picture of the first few
-/// (`App\Mail\Drip\AchievementsEmail`). Amounts are written out: an inbox is the reader's own.
+/// The day's medals in one message, with a picture of the first few. Amounts are written out: an
+/// inbox is the reader's own.
 ///
 /// The pictures ride inside the message, named after their medal: they are drawn on the private
-/// disk, and an inbox has no session to prove it may read one. PHP draws them while rendering the
-/// queued mail; here they are drawn as the mail is built, in the same language, before it is queued.
-// @parity mailable:App\Mail\Drip\AchievementsEmail
+/// disk, and an inbox has no session to prove it may read one. They are drawn as the mail is built,
+/// in the reader's language, before it is queued.
 #[derive(Clone, Debug, Serialize)]
 pub struct AchievementsEmail {
     pub user: User,
@@ -807,8 +784,8 @@ impl AchievementsEmail {
     ///
     /// # Errors
     ///
-    /// Fails when the plan can't be read or the unsubscribe link can't be signed (no `APP_KEY`),
-    /// and, as PHP's subject does, when the one medal announced is not in the catalog.
+    /// Fails when the plan can't be read, the unsubscribe link can't be signed (no `APP_KEY`), or
+    /// the one medal announced is not in the catalog.
     pub async fn new(user: User, achievements: &[Achievement]) -> laravel::Result<Self> {
         let language = user.preferred_locale().to_owned();
         let lines = Translations::of(&language);
@@ -850,7 +827,7 @@ impl AchievementsEmail {
             });
         }
 
-        // PHP's subject reads the first line's name, which isn't there.
+        // The subject needs the medal's name, which isn't there.
         if achievements.len() == 1 && medals.is_empty() {
             return Err(laravel::Error::msg("the medal announced is not in the catalog"));
         }
@@ -881,9 +858,8 @@ impl AchievementsEmail {
         }
     }
 
-    /// The name a picture is referenced by: PHP names the attachment `<medal>.png` and Symfony
-    /// swaps that for a generated content ID as it sends. The framework takes the content ID as
-    /// given, and only letters, digits, `_` and `-`, so the medal's key is spelled with dashes.
+    /// The name a picture is referenced by. The framework takes the content ID as given, and only
+    /// letters, digits, `_` and `-`, so the medal's key is spelled with dashes.
     #[must_use]
     pub fn content_id(key: &str) -> String {
         format!("{}-png", key.replace('.', "-"))
@@ -925,12 +901,12 @@ impl PortOf for AchievementsEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\Drip\\AchievementsEmail";
 }
 
-/// `DunningEmail::utmParameters()`: every link of the two dunning emails says which step it was in.
+/// Every link of the two dunning emails says which step it was in.
 fn dunning_utm(step: DunningStep) -> String {
     format!("{}&utm_content={}", utm_parameters("dunning"), step.as_str())
 }
 
-/// What both dunning emails say of `invoice` in the reader's language: `DunningEmail::contentData()`.
+/// What both dunning emails say of `invoice` in the reader's language.
 fn dunning_notice<'a>(
     lines: &Translations,
     user: &'a User,
@@ -957,9 +933,7 @@ fn dunning_notice<'a>(
     }
 }
 
-/// The card was declined: Stripe will retry, and a new card can be given meanwhile
-/// (`App\Mail\Drip\PaymentFailedEmail`).
-// @parity mailable:App\Mail\Drip\PaymentFailedEmail
+/// The card was declined: Stripe will retry, and a new card can be given meanwhile.
 #[derive(Clone, Debug, Serialize)]
 pub struct PaymentFailedEmail {
     pub user: User,
@@ -997,9 +971,7 @@ impl PortOf for PaymentFailedEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\Drip\\PaymentFailedEmail";
 }
 
-/// The bank holds the payment until the reader confirms it
-/// (`App\Mail\Drip\PaymentActionRequiredEmail`).
-// @parity mailable:App\Mail\Drip\PaymentActionRequiredEmail
+/// The bank holds the payment until the reader confirms it.
 #[derive(Clone, Debug, Serialize)]
 pub struct PaymentActionRequiredEmail {
     pub user: User,
@@ -1037,8 +1009,7 @@ fn written_out(charge: Option<&Charge>) -> Option<String> {
     charge.map(|charge| money::format(charge.amount, &charge.currency))
 }
 
-/// The trial is about to end and the first charge follows (`App\Mail\Drip\TrialEndingEmail`).
-// @parity mailable:App\Mail\Drip\TrialEndingEmail
+/// The trial is about to end and the first charge follows.
 #[derive(Clone, Debug, Serialize)]
 pub struct TrialEndingEmail {
     pub user: User,
@@ -1102,9 +1073,7 @@ impl PortOf for TrialEndingEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\Drip\\TrialEndingEmail";
 }
 
-/// The trial is about to end and stops there, unless the reader takes the cancellation back
-/// (`App\Mail\Drip\TrialEndingCanceledEmail`).
-// @parity mailable:App\Mail\Drip\TrialEndingCanceledEmail
+/// The trial is about to end and stops there, unless the reader takes the cancellation back.
 #[derive(Clone, Debug, Serialize)]
 pub struct TrialEndingCanceledEmail {
     pub user: User,
@@ -1174,9 +1143,7 @@ impl PortOf for TrialEndingCanceledEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\Drip\\TrialEndingCanceledEmail";
 }
 
-/// The yearly plan is about to renew: the date, the charge, and what the year left in the app
-/// (`App\Mail\Drip\AnnualRenewalEmail`).
-// @parity mailable:App\Mail\Drip\AnnualRenewalEmail
+/// The yearly plan is about to renew: the date, the charge, and what the year left in the app.
 #[derive(Clone, Debug, Serialize)]
 pub struct AnnualRenewalEmail {
     pub user: User,
@@ -1245,9 +1212,7 @@ impl PortOf for AnnualRenewalEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\Drip\\AnnualRenewalEmail";
 }
 
-/// The pause is about to end, and the plan is charged again
-/// (`App\Mail\Drip\SubscriptionResumingEmail`).
-// @parity mailable:App\Mail\Drip\SubscriptionResumingEmail
+/// The pause is about to end, and the plan is charged again.
 #[derive(Clone, Debug, Serialize)]
 pub struct SubscriptionResumingEmail {
     pub user: User,
@@ -1282,10 +1247,8 @@ impl PortOf for SubscriptionResumingEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\Drip\\SubscriptionResumingEmail";
 }
 
-// @parity mailable:App\Mail\Drip\SubscriptionCancelledEmail
 marketing_drip_email! {
-    /// To someone who paid and lost the plan: a code to come back
-    /// (`App\Mail\Drip\SubscriptionCancelledEmail`).
+    /// To someone who paid and lost the plan: a code to come back.
     SubscriptionCancelledEmail => "App\\Mail\\Drip\\SubscriptionCancelledEmail"
 }
 
@@ -1304,9 +1267,8 @@ impl Mailable for SubscriptionCancelledEmail {
     }
 }
 
-// @parity mailable:App\Mail\Drip\CancelledBeforePayingEmail
 marketing_drip_email! {
-    /// To someone who left before the first payment (`App\Mail\Drip\CancelledBeforePayingEmail`).
+    /// To someone who left before the first payment.
     CancelledBeforePayingEmail => "App\\Mail\\Drip\\CancelledBeforePayingEmail"
 }
 
@@ -1321,9 +1283,8 @@ impl Mailable for CancelledBeforePayingEmail {
     }
 }
 
-// @parity mailable:App\Mail\Drip\CancelledAfterPayingEmail
 marketing_drip_email! {
-    /// To someone who paid and left by their own choice (`App\Mail\Drip\CancelledAfterPayingEmail`).
+    /// To someone who paid and left by their own choice.
     CancelledAfterPayingEmail => "App\\Mail\\Drip\\CancelledAfterPayingEmail"
 }
 

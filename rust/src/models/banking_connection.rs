@@ -1,4 +1,4 @@
-//! The `banking_connections` table: `App\Models\BankingConnection`.
+//! The `banking_connections` table.
 
 use std::fmt;
 
@@ -33,8 +33,8 @@ pub const ABANDONED_RECONNECT_GRACE_MINUTES: i64 = 5;
 
 /// A row of `banking_connections`: a user's link to a bank or broker through a provider.
 ///
-/// The provider credentials are encrypted with the app key as Laravel's `encrypted` cast writes
-/// them, so either app reads what the other stored. The PHP model soft-deletes: a query must add
+/// The provider credentials are encrypted with the app key in the format of Laravel's `encrypted`
+/// cast, which the rows the PHP app wrote hold. Rows are soft-deleted: a query must add
 /// [`BankingConnection::not_deleted`] itself.
 #[model(hooks)]
 pub struct BankingConnection {
@@ -101,7 +101,6 @@ pub struct BankingConnection {
     pub latest_sync_log: HasOne<Option<BankingSyncLog>>,
 }
 
-// @parity observer:App\Models\BankingConnection::saving
 impl Hooks for BankingConnection {
     async fn creating(draft: &mut Draft<Self>) -> laravel::Result<()> {
         match draft.get(Self::status).copied() {
@@ -160,8 +159,7 @@ pub struct ProviderSessionAccess {
     pub valid_until: Option<Timestamp>,
 }
 
-/// A provider's date-time as the `datetime` cast stores it: Carbon parses it with its offset, and
-/// Eloquent writes its wall-clock time (`Y-m-d H:i:s`) without converting it to UTC or keeping the
+/// A provider's date-time as its wall-clock time, without converting it to UTC or keeping the
 /// fraction. A bare day is its midnight.
 fn wall_clock<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<Timestamp>, D::Error> {
     use serde::de::Error;
@@ -174,8 +172,7 @@ fn wall_clock<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Optio
         return Ok(None);
     }
 
-    // Carbon keeps the written offset and Eloquent writes the written digits: so the wall-clock
-    // time is the text's own date and time, whatever offset follows it.
+    // The wall-clock time is the text's own date and time, whatever offset follows it.
     let written = text.get(..19).unwrap_or(text).replacen(' ', "T", 1);
     let civil = match written.parse::<laravel::time::civil::DateTime>() {
         Ok(civil) => civil,
@@ -184,7 +181,8 @@ fn wall_clock<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Optio
             .map_err(D::Error::custom)?
             .at(0, 0, 0, 0),
     };
-    // An unparseable remainder (not a fraction or an offset) is not a date Carbon reads either.
+    // This never fails: one of the two parses above already succeeded, so whatever follows the
+    // seconds is ignored.
     text.parse::<Timestamp>()
         .map(|_| ())
         .or_else(|_| written.parse::<laravel::time::civil::DateTime>().map(|_| ()))
@@ -276,7 +274,7 @@ impl ConnectionHealth {
         }
     }
 
-    /// Why the connection needs its owner, or `None` when it doesn't (`actionRequiredReason()`):
+    /// Why the connection needs its owner, or `None` when it doesn't:
     /// what the sync recorded, or what the state implies for one that broke before it did.
     #[must_use]
     pub fn required_action_reason(&self) -> Option<BankingConnectionActionReason> {
@@ -310,7 +308,7 @@ impl SoftDeletes for BankingConnection {
 }
 
 impl BankingConnection {
-    /// Connections whose owner still exists (`whereHas('user')`, which leaves soft-deleted users out).
+    /// Connections whose owner still exists: a soft-deleted user doesn't count.
     #[must_use]
     pub fn owner_exists() -> Condition {
         Self::user_id.is_in(db::table("users").select(["id"]).filter(col("deleted_at").is_null()))
@@ -625,15 +623,16 @@ impl BankingConnection {
             .collect()
     }
 
-    /// Whether a pending account is something other than an account: PHP fails on one when it
-    /// lists them, and so must whoever reads [`BankingConnection::mappable_pending_accounts`].
+    /// Whether a pending account is something other than an object or a list.
+    /// [`BankingConnection::mappable_pending_accounts`] drops one silently, so the mapping screen
+    /// checks this first and fails.
     #[must_use]
     pub fn has_malformed_pending_accounts(&self) -> bool {
         self.pending_accounts()
             .any(|account| !matches!(account, Value::Object(_) | Value::Array(_)))
     }
 
-    /// The pending accounts: a list's items, or an object's values as PHP iterates an array.
+    /// The pending accounts: a list's items, or an object's values.
     pub fn pending_accounts(&self) -> impl Iterator<Item = &Value> {
         let data = self.pending_accounts_data.as_ref();
         let listed = data.and_then(Value::as_array).into_iter().flatten();
@@ -723,7 +722,7 @@ fn reconnect_abandoned_before() -> Timestamp {
     laravel::now().timestamp() - ABANDONED_RECONNECT_GRACE_MINUTES.minutes()
 }
 
-/// PHP's `! empty($value)` for a decoded JSON value.
+/// Whether a decoded JSON value counts as filled in: `0`, `"0"` and empty values don't.
 fn is_truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,
@@ -735,7 +734,7 @@ fn is_truthy(value: &Value) -> bool {
     }
 }
 
-/// `Database\Factories\BankingConnectionFactory`: an active Enable Banking connection.
+/// An active Enable Banking connection.
 #[factory(BankingConnection)]
 pub struct BankingConnectionFactory;
 
@@ -835,8 +834,8 @@ impl BankingConnectionFactory {
         })
     }
 
-    /// A connection through an API-key provider, with the credentials, bank name, country and logo
-    /// the PHP factory's state for that provider (`binance()`, `wise()`…) gives it.
+    /// A connection through an API-key provider, with that provider's credentials, bank name,
+    /// country and logo.
     #[must_use]
     pub fn api_key_provider(self, provider: BankingProvider) -> Self {
         self.state(move |connection, fake| {

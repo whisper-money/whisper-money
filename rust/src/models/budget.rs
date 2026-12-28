@@ -1,6 +1,6 @@
-//! The `budgets` table: `App\Models\Budget`, with its `budget_category` and `budget_label` pivots
-//! and the `currentPeriods` relation (`App\Models\Relations\CurrentBudgetPeriods`), loaded through
-//! [`Budget::load_current_periods`]. What changes a budget lives in `services::budgets`.
+//! The `budgets` table, with its `budget_category` and `budget_label` pivots and the current
+//! periods, loaded through [`Budget::load_current_periods`]. What changes a budget lives in
+//! `services::budgets`.
 
 use std::collections::BTreeMap;
 
@@ -18,10 +18,10 @@ use crate::models::{BudgetPeriod, Category, Label, SavingsGoal, Space, User, mod
 
 /// A row of `budgets`: a spending limit per period over some categories and labels.
 ///
-/// It serializes as the PHP model's `toArray()` does: without `period_duration`, `space_id` and
-/// `user`, which is loaded to read the owner's today, never to be sent.
+/// It serializes without `period_duration`, `space_id` and `user`, which is loaded to read the
+/// owner's today, never to be sent.
 ///
-/// The PHP model soft-deletes: a query must add [`SoftDeletes::not_deleted`] itself.
+/// Rows are soft-deleted: a query must add [`SoftDeletes::not_deleted`] itself.
 #[model(hooks)]
 pub struct Budget {
     pub id: Uuid,
@@ -200,19 +200,16 @@ impl Budget {
             .await
     }
 
-    /// Budgets still counting: `scopeNotArchived` with the soft-delete scope.
+    /// Budgets still counting: neither archived nor deleted.
     #[must_use]
     pub fn active() -> Condition {
         Self::not_deleted() & Self::not_archived()
     }
 }
 
-// @parity policy:App\Policies\BudgetPolicy
 concerns::archivable_by_owner!(BudgetPolicy for Budget);
 
-/// `Database\Factories\BudgetFactory`. Attach categories and labels with
-/// `.has(Budget::categories, …)` and `.has(Budget::labels, …)` (PHP's `forCategories` and
-/// `forLabels`).
+/// Attach categories and labels with `.has(Budget::categories, …)` and `.has(Budget::labels, …)`.
 #[factory(Budget)]
 pub struct BudgetFactory;
 

@@ -1,10 +1,8 @@
-//! Fortify's two-factor actions (`EnableTwoFactorAuthentication`, `ConfirmTwoFactorAuthentication`,
-//! `DisableTwoFactorAuthentication`, `GenerateNewRecoveryCodes`) and the recovery-code half of
-//! its `TwoFactorAuthenticatable` trait.
+//! Two-factor authentication: turning it on, confirming it, turning it off, and its recovery codes.
 //!
-//! The columns are stored as Fortify stores them: `two_factor_secret` holds the base32 secret and
-//! `two_factor_recovery_codes` the JSON list of codes, each encrypted with PHP's `encrypt()`
-//! (serialized first), so users who set up two-factor on either backend keep it on the other.
+//! `two_factor_secret` holds the base32 secret and `two_factor_recovery_codes` the JSON list of
+//! codes. Each is PHP-serialized, then encrypted: the format Fortify stored, so users who set it up
+//! in the PHP app keep it.
 
 use laravel::model::update;
 use subtle::ConstantTimeEq;
@@ -64,9 +62,8 @@ pub async fn confirm(user: &mut User, code: Option<&str>) -> laravel::Result<boo
     Ok(true)
 }
 
-/// Whether `code` is the user's current code, not used yet: the check Fortify's
-/// `ConfirmTwoFactorAuthentication` and `TwoFactorLoginRequest::hasValidCode()` make. A missing
-/// secret or code is never valid.
+/// Whether `code` is the user's current code, not used yet. A missing secret or code is never
+/// valid.
 ///
 /// # Errors
 ///
@@ -117,7 +114,7 @@ pub async fn generate_new_recovery_codes(user: &mut User) -> laravel::Result<()>
     RecoveryCodesGenerated { user: user.clone() }.dispatch().await
 }
 
-/// The user's recovery codes, or none when they have none: `recoveryCodes()`.
+/// The user's recovery codes, or none when they have none.
 ///
 /// # Errors
 ///
@@ -129,8 +126,7 @@ pub fn recovery_codes(user: &User) -> laravel::Result<Vec<String>> {
     }
 }
 
-/// The user's recovery code matching `given`, each compared in constant time as PHP's
-/// `hash_equals` does: `TwoFactorLoginRequest::validRecoveryCode()`.
+/// The user's recovery code matching `given`, each compared in constant time.
 ///
 /// # Errors
 ///
@@ -145,9 +141,9 @@ pub fn valid_recovery_code(user: &User, given: Option<&str>) -> laravel::Result<
         .find(|code| bool::from(code.as_bytes().ct_eq(given.as_bytes()))))
 }
 
-/// Swaps a used recovery code for a new one: `replaceRecoveryCode()`, which replaces the code in the
-/// decrypted JSON as a string. That is safe because the codes are random strings of 21 characters,
-/// none of them inside another, nor inside the JSON's punctuation.
+/// Swaps a used recovery code for a new one, replacing the code in the decrypted JSON as a string.
+/// That is safe because the codes are random strings of 21 characters, none of them inside another,
+/// nor inside the JSON's punctuation.
 ///
 /// # Errors
 ///
@@ -180,8 +176,7 @@ pub fn secret(user: &User) -> laravel::Result<Option<String>> {
     user.two_factor_secret.as_deref().map(decrypt_serialized).transpose()
 }
 
-/// The `otpauth://` URL of the user's secret, with the app's name as the issuer:
-/// `twoFactorQrCodeUrl()`.
+/// The `otpauth://` URL of the user's secret, with the app's name as the issuer.
 ///
 /// # Errors
 ///
@@ -203,8 +198,7 @@ fn new_recovery_codes() -> laravel::Result<String> {
     Ok(serde_json::to_string(&codes)?)
 }
 
-/// The string, unless PHP's `empty()` would call it empty: missing, `""` or `"0"`. Fortify tests
-/// the secret and the codes it is given that way.
+/// The string, unless it counts as empty: missing, `""` or `"0"`.
 fn present(value: Option<&str>) -> Option<&str> {
     value.filter(|value| !value.is_empty() && *value != "0")
 }

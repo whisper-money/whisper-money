@@ -1,6 +1,5 @@
-//! The `accounts` table: `App\Models\Account`. Its `updated` hook, which re-weighs the budget
-//! snapshots when the ownership share changes, runs in [`crate::actions::accounts::update`], the
-//! only write of that column.
+//! The `accounts` table. Its ownership share is written only by
+//! [`crate::actions::accounts::update`], which re-weighs the budget snapshots when it changes.
 
 use laravel::model::{BelongsTo, Draft, Faker, HasMany, HasOne, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -18,12 +17,11 @@ use crate::support::ownership_share::OwnershipShare;
 
 /// A row of `accounts`: a bank account, card, loan, investment or property the user tracks.
 ///
-/// It serializes as the PHP model's `toArray()` does (see [`AccountArray`]): the hidden columns
-/// left out, `linked_loan_account_id` appended, then the loaded relations.
+/// It serializes as [`AccountArray`]: the hidden columns left out, `linked_loan_account_id`
+/// appended, then the loaded relations.
 ///
-/// The PHP model soft-deletes: a query must add [`SoftDeletes::not_deleted`] itself.
-/// Its relations to soft-deleting models leave deleted rows out, as the PHP scope does, except
-/// `user`: an account always has its owner.
+/// Rows are soft-deleted: a query must add [`SoftDeletes::not_deleted`] itself. Its relations to
+/// soft-deleting models leave deleted rows out, except `user`: an account always has its owner.
 #[model(hooks)]
 #[serde(into = "AccountArray")]
 pub struct Account {
@@ -76,7 +74,6 @@ pub struct Account {
 }
 
 impl Hooks for Account {
-    // @parity listener:closure:eloquent.creating: App\Models\Account@app/Models/Concerns/BelongsToSpace.php
     async fn creating(draft: &mut Draft<Self>) -> laravel::Result<()> {
         concerns::fill_default_space(draft).await
     }
@@ -202,8 +199,8 @@ impl Account {
     }
 }
 
-/// An [`Account`] as the PHP model's `toArray()` writes it: the visible columns in the table's
-/// order, the appended `linked_loan_account_id`, then each loaded relation.
+/// An [`Account`] as it serializes: the visible columns in the table's order, the appended
+/// `linked_loan_account_id`, then each loaded relation.
 ///
 /// Relation aggregates (`with_count`) aren't written: add them when a page needs one.
 pub struct AccountArray(Account);
@@ -254,10 +251,8 @@ impl Serialize for AccountArray {
     }
 }
 
-// @parity policy:App\Policies\AccountPolicy
 concerns::handles_user_ownership!(AccountPolicy for Account, view: owner);
 
-/// `Database\Factories\AccountFactory`.
 #[factory(Account)]
 pub struct AccountFactory;
 

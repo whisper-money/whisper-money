@@ -2,7 +2,6 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
 /// Which import an account's saved import settings are for, stored in `account_import_configs.type`.
-// @parity enum:App\Enums\ImportConfigType
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum ImportConfigType {
@@ -31,7 +30,6 @@ impl ImportConfigType {
 }
 
 /// The broker a file comes from, kept in a broker import config's `broker`.
-// @parity enum:App\Enums\BrokerImportKind
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BrokerImportKind {
     #[serde(rename = "trade_republic")]

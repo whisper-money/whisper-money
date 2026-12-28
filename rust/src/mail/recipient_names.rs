@@ -14,10 +14,9 @@ const HEADER: &str = "To: ";
 /// SES refuses the whole send when a recipient is longer than 320 characters, and it measures the
 /// encoded `Name <email>` form: a long name outside ASCII is enough to cross the limit, and that
 /// user would never get any email. The name is dropped for those recipients, so the send goes out.
-// @parity listener:App\Listeners\DropOverlongRecipientNames@handle
 #[must_use]
 pub fn without_overlong_name(address: &Address) -> Address {
-    // Symfony's `Address` takes the name without control characters or blanks around it.
+    // The name counts without control characters or blanks around it.
     let name = address
         .name()
         .unwrap_or_default()
@@ -31,12 +30,12 @@ pub fn without_overlong_name(address: &Address) -> Address {
     address.clone()
 }
 
-/// The name in quotes, as `Address::toString()` writes it.
+/// The name in quotes, its own quotes and backslashes escaped.
 fn quoted_length(name: &str) -> usize {
     name.len() + name.matches(['"', '\\']).count() + 2
 }
 
-/// The name as `MailboxHeader` writes it: the words that need it Q-encoded, over as many lines as
+/// The name as a mail header carries it: the words that need it Q-encoded, over as many lines as
 /// they take. One in plain ASCII is never longer than in quotes, so it counts as nothing here.
 fn encoded_length(name: &str) -> usize {
     if name.is_ascii() {
@@ -60,8 +59,8 @@ fn needs_encoding(word: &str) -> bool {
     word.contains(|c: char| !c.is_ascii() || "()<>[]:;@,.\"".contains(c))
 }
 
-/// `getEncodableWordTokens()`: the name split before each blank, with the words to encode that
-/// follow each other, or have only blanks between them, joined in one.
+/// The name split before each blank, with the words to encode that follow each other, or have only
+/// blanks between them, joined in one.
 fn encodable_words(name: &str) -> Vec<String> {
     let mut words: Vec<String> = Vec::new();
     let mut blanks = 0;

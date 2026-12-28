@@ -48,8 +48,7 @@ pub struct UserSetting {
     pub user: BelongsTo<User>,
 }
 
-/// `Database\Factories\UserSettingFactory`: the PHP factory's defaults, which differ from the
-/// table's for the two net-worth chart switches.
+/// Its defaults differ from the table's for the two net-worth chart switches.
 #[factory(UserSetting)]
 pub struct UserSettingFactory;
 

@@ -3,9 +3,8 @@ use crate::config::accounts::Accounts;
 use crate::http::handlers::translate;
 use crate::models::User;
 
-/// The OAuth scopes Passport hands out, one per surface: `mcp:use` opens `/mcp/oauth`, `api:use`
-/// opens `/api/v1`. PHP's `description()` only fills Passport's registry of scopes, which nothing shows.
-// @parity enum:App\Enums\OAuthScope
+/// The OAuth scopes the app hands out, one per surface: `mcp:use` opens `/mcp/oauth`, `api:use`
+/// opens `/api/v1`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OAuthScope {
     Mcp,

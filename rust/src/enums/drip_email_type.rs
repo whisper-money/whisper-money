@@ -2,7 +2,6 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
 /// Which email a `user_mail_logs` row records, stored in `user_mail_logs.email_type`.
-// @parity enum:App\Enums\DripEmailType
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum DripEmailType {
@@ -35,7 +34,7 @@ pub enum DripEmailType {
 }
 
 impl DripEmailType {
-    /// Every case, in the PHP enum's order.
+    /// Every case.
     pub const ALL: [Self; 26] = [
         Self::BankTransactionsSynced,
         Self::Welcome,

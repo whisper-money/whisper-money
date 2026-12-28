@@ -109,7 +109,6 @@ impl Space {
     }
 }
 
-/// `Database\Factories\SpaceFactory`.
 #[factory(Space)]
 pub struct SpaceFactory;
 

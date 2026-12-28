@@ -1,4 +1,4 @@
-//! The `monthly_summaries` table: `App\Models\MonthlySummary`.
+//! The `monthly_summaries` table.
 
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model, update};
 use laravel::str::Uuid;
@@ -12,7 +12,7 @@ use crate::support::dates::{add_months_overflowing, year_month};
 
 /// A frozen report of one closed month. Everything a reader sees comes out of `payload`: nothing
 /// recomputes, so a figure shared on a Tuesday still reads the same on Friday. Serializes without
-/// `space_id` and `share_token`, as the PHP model hides them.
+/// `space_id` and `share_token`.
 #[model]
 pub struct MonthlySummary {
     pub id: Uuid,
@@ -56,7 +56,7 @@ impl MonthlySummary {
             .order_by(Self::period.desc())
     }
 
-    /// The first day of the month the summary reports on (`periodStart`). The column is always
+    /// The first day of the month the summary reports on. The column is always
     /// `Y-m`; a row that isn't reads as the first month there is rather than failing a page.
     #[must_use]
     pub fn period_start(&self) -> Date {
@@ -69,7 +69,7 @@ impl MonthlySummary {
         figure(&self.payload, path)
     }
 
-    /// Mints the public link on first use (`mintShareToken`): a summary nobody asked to share has
+    /// Mints the public link on first use: a summary nobody asked to share has
     /// no public URL at all.
     ///
     /// # Errors
@@ -87,7 +87,7 @@ impl MonthlySummary {
         Ok(self.share_token.clone().unwrap_or_default())
     }
 
-    /// Withdraws the public link (`revokeShareToken`).
+    /// Withdraws the public link.
     ///
     /// # Errors
     ///
@@ -117,7 +117,7 @@ impl MonthlySummary {
     }
 }
 
-/// `data_get($payload, $path)`: `null` where the path leads nowhere.
+/// The value at the dotted `path`: `null` where the path leads nowhere.
 #[must_use]
 pub fn figure<'a>(payload: &'a Value, path: &str) -> &'a Value {
     path.split('.')
@@ -129,7 +129,7 @@ pub fn figure<'a>(payload: &'a Value, path: &str) -> &'a Value {
         .unwrap_or(&Value::Null)
 }
 
-/// `Database\Factories\MonthlySummaryFactory`: last month, sent to nobody yet, with every section
+/// Last month, sent to nobody yet, with every section
 /// of the payload filled.
 #[factory(MonthlySummary)]
 pub struct MonthlySummaryFactory;
@@ -157,7 +157,7 @@ impl MonthlySummaryFactory {
     }
 }
 
-/// `now()->addMonths($months)->format('Y-m')`, which overflows like Carbon does.
+/// The month `months` from now, as `Y-m`. A day the target month lacks overflows into the next one.
 fn months_from_now(months: i32) -> String {
     year_month(add_months_overflowing(laravel::now().date(), months))
 }

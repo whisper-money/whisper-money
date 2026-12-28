@@ -1,12 +1,12 @@
-//! The drip email jobs (`App\Jobs\Drip`): [`deliver`] is what `SendDripEmailJob::handle()` does for
-//! every one of them, and below it the onboarding campaign, the paywall follow-up, the inactive
-//! readers' two, the bank consent warning, the broken banks' reminder, the AI consent follow-up, the monthly summary's two,
-//! the day's medals, the two about a payment that failed, and those about a trial, a renewal, a pause or a
-//! subscription that ends.
+//! The drip email jobs: [`deliver`] is what every one of them does, and below it the onboarding
+//! campaign, the paywall follow-up, the inactive readers' two, the bank consent warning, the broken
+//! banks' reminder, the AI consent follow-up, the monthly summary's two, the day's medals, the two
+//! about a payment that failed, and those about a trial, a renewal, a pause or a subscription that
+//! ends.
 //!
-//! The queue reads a job's models again when it runs, as PHP's `SerializesModels` does, so a
-//! summary whose analysis was written in between is sent with it; one whose row is gone fails the
-//! job at once (`fail_when_missing_models`), like PHP's `ModelNotFoundException`.
+//! The queue reads a job's models again when it runs, so a summary whose analysis was written in
+//! between is sent with it; one whose row is gone fails the job at once
+//! (`fail_when_missing_models`).
 
 use std::collections::BTreeMap;
 
@@ -76,8 +76,8 @@ pub(crate) trait DripEmail {
         Ok(true)
     }
 
-    /// The mail to send. It may do the email's own side effects too, as PHP's `buildMail()` does:
-    /// it runs once every guard has passed, just before the mail is queued.
+    /// The mail to send. It may do the email's own side effects too: it runs once every guard has
+    /// passed, just before the mail is queued.
     async fn build_mail(&self, user: &User) -> laravel::Result<Self::Mail>;
 
     /// Queues the mail. Only an email that has several to choose from says otherwise.
@@ -95,9 +95,9 @@ async fn queue_to(user: &User, mail: impl Mailable + Serialize) -> laravel::Resu
     Ok(())
 }
 
-/// `SendDripEmailJob::handle()`: the email, unless the reader can't receive it, already has it, was
-/// nudged by another email in the last days, switched its category off or the email itself
-/// declines; then the send is logged so it never repeats.
+/// Sends the email, unless the reader can't receive it, already has it, was nudged by another email
+/// in the last days, switched its category off or the email itself declines; then the send is
+/// logged so it never repeats.
 ///
 /// # Errors
 ///
@@ -165,8 +165,8 @@ async fn muted_by_another_nudge(user: &User, email_type: DripEmailType) -> larav
         .await
 }
 
-/// A drip job: the struct, with its reader and whatever else its email needs, its `handle()` through
-/// [`deliver`] and the PHP class it ports. Its [`DripEmail`] says the rest.
+/// A drip job: the struct, with its reader and whatever else its email needs, its `handle()`
+/// through [`deliver`] and the class name it is stored under. Its [`DripEmail`] says the rest.
 macro_rules! drip_job {
     (
         $(#[$attribute:meta])*
@@ -180,7 +180,7 @@ macro_rules! drip_job {
             $($($(#[$field_attribute])* pub $field: $type,)+)?
         }
 
-        // The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+        // The tries of the `emails` queue: see `queue::worker_tries`.
         #[job(queue = "emails", tries = 5, $(backoff = [$($wait),+],)? fail_when_missing_models)]
         impl $name {
             async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
@@ -202,9 +202,8 @@ async fn has_real_transactions(user: &User) -> laravel::Result<bool> {
         .await
 }
 
-// @parity job:App\Jobs\Drip\SendWelcomeEmailJob
 drip_job! {
-    /// Half an hour after signing up (`App\Jobs\Drip\SendWelcomeEmailJob`).
+    /// Half an hour after signing up.
     SendWelcomeEmailJob => "App\\Jobs\\Drip\\SendWelcomeEmailJob"
 }
 
@@ -224,9 +223,8 @@ impl DripEmail for SendWelcomeEmailJob {
     }
 }
 
-// @parity job:App\Jobs\Drip\SendOnboardingReminderEmailJob
 drip_job! {
-    /// A day after signing up, unless onboarding is done (`App\Jobs\Drip\SendOnboardingReminderEmailJob`).
+    /// A day after signing up, unless onboarding is done.
     SendOnboardingReminderEmailJob => "App\\Jobs\\Drip\\SendOnboardingReminderEmailJob"
 }
 
@@ -246,10 +244,8 @@ impl DripEmail for SendOnboardingReminderEmailJob {
     }
 }
 
-// @parity job:App\Jobs\Drip\SendImportHelpEmailJob
 drip_job! {
-    /// A day after signing up, to an onboarded free reader with nothing real imported yet
-    /// (`App\Jobs\Drip\SendImportHelpEmailJob`).
+    /// A day after signing up, to an onboarded free reader with nothing real imported yet.
     SendImportHelpEmailJob => "App\\Jobs\\Drip\\SendImportHelpEmailJob"
 }
 
@@ -269,9 +265,8 @@ impl DripEmail for SendImportHelpEmailJob {
     }
 }
 
-// @parity job:App\Jobs\Drip\SendFeedbackEmailJob
 drip_job! {
-    /// Five days after signing up, to a free reader (`App\Jobs\Drip\SendFeedbackEmailJob`).
+    /// Five days after signing up, to a free reader.
     SendFeedbackEmailJob => "App\\Jobs\\Drip\\SendFeedbackEmailJob"
 }
 
@@ -291,10 +286,9 @@ impl DripEmail for SendFeedbackEmailJob {
     }
 }
 
-// @parity job:App\Jobs\Drip\SendPromoCodeEmailJob
 drip_job! {
-    /// The founder discount, to an onboarded free reader with real movements in
-    /// (`App\Jobs\Drip\SendPromoCodeEmailJob`). Only `email:test-scheduled-drip` queues it.
+    /// The founder discount, to an onboarded free reader with real movements in. Only
+    /// `email:test-scheduled-drip` queues it.
     SendPromoCodeEmailJob => "App\\Jobs\\Drip\\SendPromoCodeEmailJob"
 }
 
@@ -314,9 +308,8 @@ impl DripEmail for SendPromoCodeEmailJob {
     }
 }
 
-// @parity job:App\Jobs\Drip\SendPaywallFollowUpEmailJob
 drip_job! {
-    /// To a free reader who saw the plans (`App\Jobs\Drip\SendPaywallFollowUpEmailJob`).
+    /// To a free reader who saw the plans.
     SendPaywallFollowUpEmailJob => "App\\Jobs\\Drip\\SendPaywallFollowUpEmailJob"
 }
 
@@ -349,7 +342,7 @@ macro_rules! inactive_user_job {
             pub dormant_on: String,
         }
 
-        // The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+        // The tries of the `emails` queue: see `queue::worker_tries`.
         #[job(queue = "emails", tries = 5, fail_when_missing_models)]
         impl $name {
             async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
@@ -370,10 +363,9 @@ macro_rules! inactive_user_job {
     };
 }
 
-// @parity job:App\Jobs\Drip\SendInactiveNoBankEmailJob
 inactive_user_job! {
-    /// A week since the last visit, to an onboarded reader with no bank connected
-    /// (`App\Jobs\Drip\SendInactiveNoBankEmailJob`), unless they turned the reminder off.
+    /// A week since the last visit, to an onboarded reader with no bank connected, unless they
+    /// turned the reminder off.
     SendInactiveNoBankEmailJob => "App\\Jobs\\Drip\\SendInactiveNoBankEmailJob"
 }
 
@@ -398,10 +390,9 @@ impl DripEmail for SendInactiveNoBankEmailJob {
     }
 }
 
-// @parity job:App\Jobs\Drip\SendInactiveBankedEmailJob
 inactive_user_job! {
     /// Two weeks since the last visit, to a reader still being billed with a bank connected: what
-    /// synced in meanwhile (`App\Jobs\Drip\SendInactiveBankedEmailJob`).
+    /// synced in meanwhile.
     SendInactiveBankedEmailJob => "App\\Jobs\\Drip\\SendInactiveBankedEmailJob"
 }
 
@@ -430,8 +421,7 @@ impl DripEmail for SendInactiveBankedEmailJob {
     }
 }
 
-/// The bank consent runs out within the week (`App\Jobs\Drip\SendConnectionExpiringEmailJob`).
-// @parity job:App\Jobs\Drip\SendConnectionExpiringEmailJob
+/// The bank consent runs out within the week.
 #[derive(Queueable, Serialize)]
 pub struct SendConnectionExpiringEmailJob {
     pub user: User,
@@ -439,7 +429,7 @@ pub struct SendConnectionExpiringEmailJob {
     pub banking_connection: BankingConnection,
 }
 
-// The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+// The tries of the `emails` queue: see `queue::worker_tries`.
 #[job(queue = "emails", tries = 5, fail_when_missing_models)]
 impl SendConnectionExpiringEmailJob {
     async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
@@ -486,10 +476,8 @@ impl PortOf for SendConnectionExpiringEmailJob {
     const STORED_CLASS: &'static str = "App\\Jobs\\Drip\\SendConnectionExpiringEmailJob";
 }
 
-/// Reminds a user to reconnect the banks that stopped syncing a few days ago
-/// (`App\Jobs\Drip\SendBankReconnectEmailJob`): one email per user and run, listing every connection
-/// due at any step, however many banks broke.
-// @parity job:App\Jobs\Drip\SendBankReconnectEmailJob
+/// Reminds a user to reconnect the banks that stopped syncing a few days ago: one email per user
+/// and run, listing every connection due at any step, however many banks broke.
 #[derive(Queueable, Serialize)]
 pub struct SendBankReconnectEmailJob {
     pub user: User,
@@ -499,7 +487,7 @@ pub struct SendBankReconnectEmailJob {
     pub steps_by_connection: BTreeMap<Uuid, i64>,
 }
 
-// The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+// The tries of the `emails` queue: see `queue::worker_tries`.
 #[job(queue = "emails", tries = 5, fail_when_missing_models)]
 impl SendBankReconnectEmailJob {
     async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
@@ -657,15 +645,14 @@ impl PortOf for SendBankReconnectEmailJob {
     const STORED_CLASS: &'static str = "App\\Jobs\\Drip\\SendBankReconnectEmailJob";
 }
 
-/// The AI consent follow-up, two days after a deliberate opt-in
-/// (`App\Jobs\Drip\SendAiConsentFollowUpEmailJob`): only while the consent still stands.
-// @parity job:App\Jobs\Drip\SendAiConsentFollowUpEmailJob
+/// The AI consent follow-up, two days after a deliberate opt-in: only while the consent still
+/// stands.
 #[derive(Queueable, Serialize)]
 pub struct SendAiConsentFollowUpEmailJob {
     pub user: User,
 }
 
-// The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+// The tries of the `emails` queue: see `queue::worker_tries`.
 #[job(queue = "emails", tries = 5, fail_when_missing_models)]
 impl SendAiConsentFollowUpEmailJob {
     async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
@@ -693,10 +680,9 @@ impl PortOf for SendAiConsentFollowUpEmailJob {
     const STORED_CLASS: &'static str = "App\\Jobs\\Drip\\SendAiConsentFollowUpEmailJob";
 }
 
-/// Sends one frozen monthly summary (`App\Jobs\Drip\SendMonthlySummaryEmailJob`). Long, because it
+/// Sends one frozen monthly summary. Long, because it
 /// waits on the analysis the model writes and on the one card the email carries; the screen's other
 /// cards are a job of their own.
-// @parity job:App\Jobs\Drip\SendMonthlySummaryEmailJob
 #[derive(Queueable, Serialize)]
 pub struct SendMonthlySummaryEmailJob {
     pub user: User,
@@ -728,10 +714,10 @@ impl DripEmail for SendMonthlySummaryEmailJob {
         Ok(user.wants_monthly_summary_email())
     }
 
-    /// `analysisIsSettled()`: writes the analysis, and says whether the report can go out yet. A
-    /// reader entitled to one whose model can't be reached gets the report held for half an hour
-    /// rather than an analysis-less one; the last permitted attempt sends it with the "we could not
-    /// write it" block, and reports the outage then, once.
+    /// Writes the analysis, and says whether the report can go out yet. A reader entitled to one
+    /// whose model can't be reached gets the report held for half an hour rather than an
+    /// analysis-less one; the last permitted attempt sends it with the "we could not write it"
+    /// block, and reports the outage then, once.
     async fn settled(&self, user: &User, attempt: &Attempt) -> laravel::Result<bool> {
         if !analysis::enabled().await? || !analysis_eligible(user).await? {
             return Ok(true);
@@ -820,9 +806,8 @@ async fn space_name(user: &User, summary: &MonthlySummary) -> laravel::Result<Op
     Ok(Space::find(summary.space_id).await?.map(|space| space.name))
 }
 
-/// The nudge on the first day of the window when a reader's month isn't ready
-/// (`App\Jobs\Drip\SendMonthlySummaryReminderEmailJob`). A nudge, so the shared cooldown applies.
-// @parity job:App\Jobs\Drip\SendMonthlySummaryReminderEmailJob
+/// The nudge on the first day of the window when a reader's month isn't ready. A nudge, so the
+/// shared cooldown applies.
 #[derive(Queueable, Serialize)]
 pub struct SendMonthlySummaryReminderEmailJob {
     pub user: User,
@@ -832,7 +817,7 @@ pub struct SendMonthlySummaryReminderEmailJob {
     pub deadline: String,
 }
 
-// The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+// The tries of the `emails` queue: see `queue::worker_tries`.
 #[job(queue = "emails", tries = 5, fail_when_missing_models)]
 impl SendMonthlySummaryReminderEmailJob {
     async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
@@ -864,7 +849,7 @@ impl DripEmail for SendMonthlySummaryReminderEmailJob {
         MonthlySummaryReminderEmail::new(
             user.clone(),
             parse(format!("{}-01", self.period))?,
-            // `Carbon::parse()` takes a date-time too; the day is what the reminder names.
+            // It may be a date-time; the day is what the reminder names.
             parse(self.deadline.chars().take(10).collect())?,
         )
     }
@@ -874,10 +859,9 @@ impl PortOf for SendMonthlySummaryReminderEmailJob {
     const STORED_CLASS: &'static str = "App\\Jobs\\Drip\\SendMonthlySummaryReminderEmailJob";
 }
 
-/// Draws the rest of a month's cards, off the send (`App\Jobs\WarmMonthlySummaryCardsJob`), in the
+/// Draws the rest of a month's cards, off the send, in the
 /// reader's language: the copy is baked into the picture. One attempt: whatever it leaves undrawn
 /// is drawn the first time somebody asks for it.
-// @parity job:App\Jobs\WarmMonthlySummaryCardsJob
 #[derive(Queueable, Serialize)]
 pub struct WarmMonthlySummaryCardsJob {
     pub summary: MonthlySummary,
@@ -897,10 +881,9 @@ impl PortOf for WarmMonthlySummaryCardsJob {
     const STORED_CLASS: &'static str = "App\\Jobs\\WarmMonthlySummaryCardsJob";
 }
 
-/// The one email a sweep can produce (`App\Jobs\Drip\SendAchievementsEmailJob`). Keyed on the day,
+/// The one email a sweep can produce. Keyed on the day,
 /// so however often a sweep runs, that day's medals are announced once; the ids travel rather than
 /// the rows, so a medal deleted before the send drops out of the message.
-// @parity job:App\Jobs\Drip\SendAchievementsEmailJob
 #[derive(Queueable, Serialize)]
 pub struct SendAchievementsEmailJob {
     pub user: User,
@@ -908,7 +891,7 @@ pub struct SendAchievementsEmailJob {
     pub achievement_ids: Vec<Uuid>,
 }
 
-// The worker's `--tries=5` on `emails`, which PHP's job leaves the count to.
+// The tries of the `emails` queue: see `queue::worker_tries`.
 #[job(queue = "emails", tries = 5, fail_when_missing_models)]
 impl SendAchievementsEmailJob {
     async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
@@ -1022,9 +1005,8 @@ fn is_invalid_request(error: &laravel::Error) -> bool {
         .is_some_and(StripeError::is_invalid_request)
 }
 
-// @parity job:App\Jobs\Drip\SendPaymentFailedEmailJob
 drip_job! {
-    /// The card was declined (`App\Jobs\Drip\SendPaymentFailedEmailJob`).
+    /// The card was declined.
     SendPaymentFailedEmailJob { invoice: FailedInvoice, step: DunningStep } => "App\\Jobs\\Drip\\SendPaymentFailedEmailJob",
     backoff = [1.minutes(), 5.minutes(), 15.minutes()]
 }
@@ -1044,7 +1026,7 @@ impl DripEmail for SendPaymentFailedEmailJob {
     /// confirmation email covers that one, so a card never declined is not called declined. Nor
     /// is an `incomplete` subscription written to, whose checkout shows the decline itself.
     async fn should_send(&self, _user: &User) -> laravel::Result<bool> {
-        // Asked first, as in PHP: it puts the status right even when the other email covers this one.
+        // Asked first: it puts the status right even when the other email covers this one.
         Ok(is_still_dunned(&self.invoice, self.step, &BILLING_STATUSES).await?
             && self.invoice.action_required_at.is_none())
     }
@@ -1058,10 +1040,8 @@ impl DripEmail for SendPaymentFailedEmailJob {
     }
 }
 
-// @parity job:App\Jobs\Drip\SendPaymentActionRequiredEmailJob
 drip_job! {
-    /// The bank holds the payment for a 3D Secure confirmation
-    /// (`App\Jobs\Drip\SendPaymentActionRequiredEmailJob`).
+    /// The bank holds the payment for a 3D Secure confirmation.
     SendPaymentActionRequiredEmailJob { invoice: FailedInvoice, step: DunningStep } => "App\\Jobs\\Drip\\SendPaymentActionRequiredEmailJob",
     backoff = [1.minutes(), 5.minutes(), 15.minutes()]
 }
@@ -1098,10 +1078,8 @@ impl DripEmail for SendPaymentActionRequiredEmailJob {
     }
 }
 
-// @parity job:App\Jobs\Drip\SendTrialEndingEmailJob
 drip_job! {
-    /// The trial ends in three days and the first charge follows
-    /// (`App\Jobs\Drip\SendTrialEndingEmailJob`).
+    /// The trial ends in three days and the first charge follows.
     SendTrialEndingEmailJob {
         #[serde(rename = "trialEndsAt")]
         trial_ends_at: Timestamp,
@@ -1135,10 +1113,8 @@ impl DripEmail for SendTrialEndingEmailJob {
     }
 }
 
-// @parity job:App\Jobs\Drip\SendTrialEndingCanceledEmailJob
 drip_job! {
-    /// The trial ends in three days and nothing follows, since it is set to cancel
-    /// (`App\Jobs\Drip\SendTrialEndingCanceledEmailJob`).
+    /// The trial ends in three days and nothing follows, since it is set to cancel.
     SendTrialEndingCanceledEmailJob {
         #[serde(rename = "trialEndsAt")]
         trial_ends_at: Timestamp,
@@ -1170,9 +1146,8 @@ impl DripEmail for SendTrialEndingCanceledEmailJob {
     }
 }
 
-// @parity job:App\Jobs\Drip\SendAnnualRenewalEmailJob
 drip_job! {
-    /// The yearly plan is about to renew (`App\Jobs\Drip\SendAnnualRenewalEmailJob`).
+    /// The yearly plan is about to renew.
     SendAnnualRenewalEmailJob {
         #[serde(rename = "renewsAt")]
         renews_at: Timestamp,
@@ -1209,10 +1184,8 @@ impl DripEmail for SendAnnualRenewalEmailJob {
     }
 }
 
-// @parity job:App\Jobs\Drip\SendSubscriptionResumingEmailJob
 drip_job! {
-    /// The pause is about to end and the plan is charged again
-    /// (`App\Jobs\Drip\SendSubscriptionResumingEmailJob`).
+    /// The pause is about to end and the plan is charged again.
     SendSubscriptionResumingEmailJob {
         subscription: Subscription,
         #[serde(rename = "resumesAt")]
@@ -1256,11 +1229,10 @@ impl DripEmail for SendSubscriptionResumingEmailJob {
 /// by us, rather than by a failed or disputed payment.
 const CANCELLED_BY_CUSTOMER: &str = "cancellation_requested";
 
-/// An hour after a subscription is over (`App\Jobs\Drip\SendSubscriptionCancelledEmailJob`): the offer
+/// An hour after a subscription is over: the offer
 /// to come back for someone who paid and lost the plan, and a question without a discount for whoever
 /// left before paying or by their own choice. Which one is asked of Stripe, so an outage is waited out
 /// rather than guessed around.
-// @parity job:App\Jobs\Drip\SendSubscriptionCancelledEmailJob
 #[derive(Queueable, Serialize)]
 pub struct SendSubscriptionCancelledEmailJob {
     pub user: User,

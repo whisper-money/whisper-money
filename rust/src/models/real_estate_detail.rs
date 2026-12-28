@@ -43,7 +43,6 @@ pub struct RealEstateDetail {
 /// Only the owner of the account a property belongs to may view, update or delete its details.
 pub struct RealEstateDetailPolicy;
 
-// @parity policy:App\Policies\RealEstateDetailPolicy
 #[policy]
 impl RealEstateDetailPolicy {
     pub async fn view(user: &User, detail: &RealEstateDetail) -> laravel::Result<bool> {
@@ -60,8 +59,7 @@ impl RealEstateDetailPolicy {
 }
 
 impl RealEstateDetailPolicy {
-    /// A trashed account reads as no owner: PHP's soft-delete scope hides it, and the null it gets
-    /// fails the check (with an error, where this denies).
+    /// A soft-deleted account reads as no owner, so the check denies.
     async fn owns_account(user: &User, detail: &RealEstateDetail) -> laravel::Result<bool> {
         let owner = Account::query()
             .filter(Account::id.eq(detail.account_id) & Account::not_deleted())
@@ -72,7 +70,6 @@ impl RealEstateDetailPolicy {
     }
 }
 
-/// `Database\Factories\RealEstateDetailFactory`.
 #[factory(RealEstateDetail)]
 pub struct RealEstateDetailFactory;
 

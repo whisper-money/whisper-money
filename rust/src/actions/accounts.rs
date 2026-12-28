@@ -1,5 +1,5 @@
-//! `App\Services\AccountWriteService`: creating and editing an account, with its opening balance
-//! and the detail its type carries (see [`account_details`]).
+//! Creating and editing an account, with its opening balance and the detail its type carries (see
+//! [`account_details`]).
 //!
 //! Its callers are the settings forms, the public API and the MCP write tools.
 
@@ -29,8 +29,8 @@ pub struct NewAccount {
     pub credit_card: CreditCardChanges,
     /// Only for a real estate account.
     pub real_estate: Option<RealEstateDetailFields>,
-    /// The moment a property's value is drawn from, when it isn't the purchase day stored:
-    /// the row gets the date as MySQL reads it, the history starts when `Carbon::parse` says.
+    /// The moment a property's value is drawn from, when it isn't the purchase day stored: the row
+    /// gets the date as MySQL reads it, the history starts at the exact moment sent.
     pub purchase_drawn_from: Option<Moment>,
     /// Only for a loan account.
     pub loan: Option<LoanDetailFields>,
@@ -50,9 +50,9 @@ pub struct AccountChanges {
     pub ownership_applies_to_balance: Sometimes<bool>,
 }
 
-/// The detail an edit carries for the account's type, already validated. A property or a loan
-/// never has a field cleared, so only what is sent filled in is here. With a property's purchase
-/// date or a loan's start date comes how Eloquent reads it (see [`DateReadAs`]).
+/// The detail an edit carries for the account's type, already validated. A property or a loan never
+/// has a field cleared, so only what is sent filled in is here. With a property's purchase date or
+/// a loan's start date comes how it reads (see [`DateReadAs`]).
 pub enum DetailChanges {
     None,
     RealEstate(RealEstateDetailFields, DateReadAs),
@@ -61,8 +61,8 @@ pub enum DetailChanges {
 }
 
 /// Creates the account, its opening balance, the detail its type carries and the balance history
-/// they imply, and makes the first account's currency the user's own, in one transaction:
-/// `create()`. A history older than twelve months is queued once the transaction commits.
+/// they imply, and makes the first account's currency the user's own, in one transaction. A history
+/// older than twelve months is queued once the transaction commits.
 ///
 /// # Errors
 ///
@@ -123,12 +123,11 @@ pub async fn create(user: &User, form: NewAccount) -> laravel::Result<Account> {
     Ok(account)
 }
 
-/// Writes the edit to the account's own columns and to the detail of its type: `update()`. Returns
-/// the loan terms still missing when a loan without a detail gets only some of them, which are
-/// then written nowhere.
+/// Writes the edit to the account's own columns and to the detail of its type. Returns the loan
+/// terms still missing when a loan without a detail gets only some of them, which are then written
+/// nowhere.
 ///
-/// A new ownership share re-weighs the budget snapshots that already counted the account, as the
-/// PHP model's `updated` hook does (`Account::booted()`).
+/// A new ownership share re-weighs the budget snapshots that already counted the account.
 ///
 /// # Errors
 ///
@@ -138,8 +137,6 @@ pub async fn update(
     changes: AccountChanges,
     details: DetailChanges,
 ) -> laravel::Result<Vec<&'static str>> {
-    // @parity listener:closure:eloquent.updated: App\Models\Account@app/Models/Account.php
-    // @parity observer:App\Models\Account::updated
     let share_before = account.ownership_percentage;
     account.update().fill(changes).await?;
     if account.ownership_percentage != share_before {

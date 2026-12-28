@@ -1,4 +1,4 @@
-//! The `forecast_estimate_adjustments` table: `App\Models\ForecastEstimateAdjustment`.
+//! The `forecast_estimate_adjustments` table.
 
 use laravel::model::{BelongsTo, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -50,12 +50,10 @@ impl BelongsToSpace for ForecastEstimateAdjustment {
     const SPACE_ID: laravel::model::Column<Self, Option<Uuid>> = Self::space_id;
 }
 
-// @parity policy:App\Policies\ForecastEstimateAdjustmentPolicy
 concerns::handles_forecast_ownership!(ForecastEstimateAdjustmentPolicy for ForecastEstimateAdjustment, owner: |row| Some(row.user_id));
 
-/// `Database\Factories\ForecastEstimateAdjustmentFactory`: an expense figure from this month. Pass
-/// the owner with `.recycle(&user)` so the account and category are theirs too. PHP derives `kind`
-/// from a category of any type; here the category is an expense one, so `kind` always matches it.
+/// An expense figure from this month. Pass the owner with `.recycle(&user)` so the account and
+/// category are theirs too. The category is an expense one, so `kind` always matches it.
 #[factory(ForecastEstimateAdjustment)]
 pub struct ForecastEstimateAdjustmentFactory;
 

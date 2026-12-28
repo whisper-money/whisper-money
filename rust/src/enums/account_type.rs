@@ -2,7 +2,6 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
 /// What an account holds, stored in `accounts.type`.
-// @parity enum:App\Enums\AccountType
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum AccountType {
@@ -90,7 +89,7 @@ impl AccountType {
         )
     }
 
-    /// Every type with a transaction ledger, for the queries that name them (`withTransactionLedger`).
+    /// Every type with a transaction ledger, for the queries that name them.
     pub const WITH_TRANSACTION_LEDGER: [Self; 4] = [Self::Checking, Self::CreditCard, Self::Savings, Self::Others];
 
     /// Whether a bank connection can sync transactions into it.

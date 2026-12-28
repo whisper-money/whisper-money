@@ -8,7 +8,6 @@ use serde::{Deserialize, Serialize};
 /// The widgets the app ships with, mirroring `SYSTEM_WIDGETS` in
 /// `resources/js/components/dashboard/widgets/registry.ts`. The values are stored on
 /// `dashboard_widgets.system_widget`: renaming one orphans it on every saved dashboard.
-// @parity enum:App\Enums\SystemWidget
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "kebab-case")]
 pub enum SystemWidget {
@@ -21,7 +20,7 @@ pub enum SystemWidget {
 }
 
 impl SystemWidget {
-    /// Every case, in the PHP enum's order.
+    /// Every case.
     pub const ALL: [Self; 6] = [
         Self::NetWorth,
         Self::AccountBalances,
@@ -79,7 +78,6 @@ impl SystemWidget {
 }
 
 /// The fraction of a dashboard row a widget spans, on a 12-column grid.
-// @parity enum:App\Enums\WidgetWidth
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 pub enum WidgetWidth {
     #[serde(rename = "1/3")]
@@ -110,7 +108,6 @@ impl WidgetWidth {
 }
 
 /// A widget's height on a dashboard: `m` and `l` are fixed, `a` takes the height of its content.
-// @parity enum:App\Enums\WidgetHeight
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 pub enum WidgetHeight {
     #[serde(rename = "m")]
@@ -144,7 +141,6 @@ impl WidgetHeight {
 }
 
 /// What the dashboard draws around a user widget: its card, or nothing.
-// @parity enum:App\Enums\WidgetFrame
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum WidgetFrame {
@@ -164,7 +160,6 @@ impl WidgetFrame {
 }
 
 /// Where a user widget, one of its revisions or a dashboard was written: the web app or MCP.
-// @parity enum:App\Enums\WidgetOrigin
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum WidgetOrigin {

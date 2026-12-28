@@ -69,7 +69,7 @@ pub struct IntegrationRequestVote {
     pub user: BelongsTo<User>,
 }
 
-/// `Database\Factories\IntegrationRequestFactory`: a pending request.
+/// A pending request.
 #[factory(IntegrationRequest)]
 pub struct IntegrationRequestFactory;
 
@@ -83,8 +83,8 @@ impl IntegrationRequestFactory {
         })
     }
 
-    /// A request in `status`: `approved()`, `inProgress()`, `rejected()`, `done()`. `notDoable()`
-    /// is [`IntegrationRequestFactory::not_doable`], which also says why.
+    /// A request in `status`. For one that can't be done, [`IntegrationRequestFactory::not_doable`]
+    /// also says why.
     #[must_use]
     pub fn with_status(self, status: IntegrationRequestStatus) -> Self {
         self.state(move |request, _| request.status(status))
@@ -100,7 +100,6 @@ impl IntegrationRequestFactory {
     }
 }
 
-/// `Database\Factories\IntegrationRequestVoteFactory`.
 #[factory(IntegrationRequestVote)]
 pub struct IntegrationRequestVoteFactory;
 

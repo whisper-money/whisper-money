@@ -1,4 +1,4 @@
-//! Listeners of the events in [`crate::events`] that ports a PHP listener.
+//! The app's listeners, of the events in [`crate::events`] and of the framework's.
 
 use std::time::Duration;
 
@@ -43,9 +43,8 @@ use crate::services::stripe_subscription::{filled, timestamp};
 use crate::services::{billing_notices, discord, dunning, stripe_announcement};
 use crate::support::cache_store::SerializedValues;
 
-/// Reports each failed attempt of a job, as PHP's worker does. The framework reports only the one a
-/// job fails for good with, and logs a warning for the ones it retries. A timeout kills PHP's worker
-/// before it can report it.
+/// Reports each failed attempt of a job. The framework reports only the one a job fails for good
+/// with, and logs a warning for the ones it retries. An attempt that timed out isn't reported here.
 #[listener]
 pub async fn report_retried_job(event: Event<JobProcessed>) -> laravel::Result<()> {
     if event.outcome == JobOutcome::Retrying
@@ -59,10 +58,8 @@ pub async fn report_retried_job(event: Event<JobProcessed>) -> laravel::Result<(
     Ok(())
 }
 
-/// Records when the user last signed in, without firing model events:
-/// `App\Listeners\UpdateLastLoggedInAt`. The guard dispatches `LoggedIn` where PHP's dispatches
-/// `Login`: when a user signs in, and when a remember cookie signs them back in.
-// @parity listener:App\Listeners\UpdateLastLoggedInAt@handle
+/// Records when the user last signed in, without firing model events. The guard dispatches
+/// `LoggedIn` when a user signs in, and when a remember cookie signs them back in.
 #[listener]
 pub async fn update_last_logged_in_at(event: Event<LoggedIn<User>>) -> laravel::Result<()> {
     let mut user = event.user.clone();
@@ -76,9 +73,8 @@ pub async fn update_last_logged_in_at(event: Event<LoggedIn<User>>) -> laravel::
     Ok(())
 }
 
-/// Emails a new user the link that verifies their address, unless they start out verified, as
-/// they do while email verification is off: Laravel's `SendEmailVerificationNotification`, which
-/// the framework registers for `Registered`.
+/// Emails a new user the link that verifies their address, unless they start out verified, as they
+/// do while email verification is off.
 #[listener]
 pub async fn send_email_verification_notification(event: Event<Registered>) -> laravel::Result<()> {
     if event.user.email_verified_at.is_some() {
@@ -88,9 +84,7 @@ pub async fn send_email_verification_notification(event: Event<Registered>) -> l
     VerifyEmailNotification::send_to(&event.user).await
 }
 
-/// Gives a new user the default categories of their language: the `FortifyServiceProvider`
-/// closure that runs `CreateDefaultCategories`.
-// @parity listener:closure:Illuminate\Auth\Events\Registered@app/Providers/FortifyServiceProvider.php
+/// Gives a new user the default categories of their language.
 #[listener]
 pub async fn seed_default_categories(event: Event<Registered>) -> laravel::Result<()> {
     let mut user = event.user.clone();
@@ -98,9 +92,8 @@ pub async fn seed_default_categories(event: Event<Registered>) -> laravel::Resul
     create_default_categories(&mut user, &current_language()).await
 }
 
-/// Queues the onboarding emails for a new user, each on its delay: `App\Listeners\ScheduleDripEmailsListener`.
-/// Every job checks again, when it runs, whether its email still applies.
-// @parity listener:App\Listeners\ScheduleDripEmailsListener@handle
+/// Queues the onboarding emails for a new user, each on its delay. Every job checks again, when it
+/// runs, whether its email still applies.
 #[listener]
 pub async fn schedule_drip_emails(event: Event<Registered>) -> laravel::Result<()> {
     if !DripEmails::enabled().await? {
@@ -128,11 +121,8 @@ pub async fn schedule_drip_emails(event: Event<Registered>) -> laravel::Result<(
     Ok(())
 }
 
-/// Adds a user who verified their email address to the Resend contacts, on the queue:
-/// `App\Listeners\SyncUserToResendListener`. The user is read afresh, as PHP's
-/// `SerializesModels` restores them: one who has since left is not added (PHP's job fails
-/// on the missing model instead).
-// @parity listener:App\Listeners\SyncUserToResendListener@handle
+/// Adds a user who verified their email address to the Resend contacts, on the queue. The user is
+/// read afresh: one who has since left is not added.
 #[listener(queued, tries = 3)]
 pub async fn sync_user_to_resend(event: Event<Verified>) -> laravel::Result<()> {
     let Some(resend) = ResendService::configured().await? else {
@@ -152,9 +142,8 @@ pub async fn sync_user_to_resend(event: Event<Verified>) -> laravel::Result<()> 
 }
 
 /// Assigns a created or edited transaction to the budgets that track it, on the queue, with the
-/// budget emails that raises: `App\Listeners\AssignTransactionToBudget`. An import's creation is
-/// skipped: the import assigns its rows in one batch per chunk.
-// @parity listener:App\Listeners\AssignTransactionToBudget@handle
+/// budget emails that raises. An import's creation is skipped: the import assigns its rows in one
+/// batch per chunk.
 pub struct AssignTransactionToBudget;
 
 #[listener(queued, tries = 3)]
@@ -174,8 +163,8 @@ pub async fn reassign_updated_transaction_to_budget(event: Event<TransactionUpda
     assign_to_budgets(event.transaction.clone()).await
 }
 
-/// The row is read afresh, as PHP's `SerializesModels` restores it (trashed rows included): an
-/// older event handled last must not write the snapshots of a category or date since changed.
+/// The row is read afresh (trashed rows included): an older event handled last must not write the
+/// snapshots of a category or date since changed.
 async fn assign_to_budgets(transaction: Transaction) -> laravel::Result<()> {
     let Some(transaction) = Transaction::query()
         .filter(Transaction::id.eq(transaction.id))
@@ -191,10 +180,9 @@ async fn assign_to_budgets(transaction: Transaction) -> laravel::Result<()> {
         .await
 }
 
-/// Takes a deleted transaction out of its budgets, on the queue:
-/// `App\Listeners\UnassignTransactionFromBudget`. The delete can lose a deadlock to a concurrent
-/// assignment; giving up would leave the deleted transaction in the budget's spent amount.
-// @parity listener:App\Listeners\UnassignTransactionFromBudget@handle
+/// Takes a deleted transaction out of its budgets, on the queue. The delete can lose a deadlock to
+/// a concurrent assignment; giving up would leave the deleted transaction in the budget's spent
+/// amount.
 #[listener(queued, tries = 3, backoff = [1.seconds(), 5.seconds()])]
 pub async fn unassign_transaction_from_budget(event: Event<TransactionDeleted>) -> laravel::Result<()> {
     let mut transaction = event.transaction.clone();
@@ -208,8 +196,8 @@ pub async fn unassign_transaction_from_budget(event: Event<TransactionDeleted>) 
     Ok(())
 }
 
-/// What a forecast match reads: the amount, date and account, and the fields a recognition rule
-/// can test (`MatchTransactionToForecast::MATCHED_ON`).
+/// What a forecast match reads: the amount, date and account, and the fields a recognition rule can
+/// test.
 const MATCHED_ON: [&str; 8] = [
     "amount",
     "transaction_date",
@@ -221,12 +209,10 @@ const MATCHED_ON: [&str; 8] = [
     "debtor_name",
 ];
 
-/// Matches a created transaction to the forecast line it pays, on the queue:
-/// `App\Listeners\MatchTransactionToForecast`. Nothing is queued for a row a full import writes
-/// (the import matches its rows in bulk), nor for a user without the `Forecast` flag or a forecast
-/// line. PHP's `shouldQueue()` asks the database, which a queued listener's hook can't here: this
-/// listener asks it, then queues [`MatchTransactionToForecast`].
-// @parity listener:App\Listeners\MatchTransactionToForecast@handle
+/// Matches a created transaction to the forecast line it pays, on the queue. Nothing is queued for
+/// a row a full import writes (the import matches its rows in bulk), nor for a user without the
+/// `Forecast` flag or a forecast line. That takes a query, which a queued listener's `should_queue`
+/// can't make: this listener asks it, then queues [`MatchTransactionToForecast`].
 #[listener]
 pub async fn match_transaction_to_forecast(event: Event<TransactionCreated>) -> laravel::Result<()> {
     if event.transaction.import_id.is_some() {
@@ -260,16 +246,14 @@ async fn queue_forecast_match(transaction: &Transaction) -> laravel::Result<()> 
 }
 
 /// Drops a deleted transaction's forecast match, in line and whatever the flag, so a match never
-/// outlives its transaction: `App\Listeners\UnmatchTransactionFromForecast`.
-// @parity listener:App\Listeners\UnmatchTransactionFromForecast@handle
+/// outlives its transaction.
 #[listener]
 pub async fn unmatch_transaction_from_forecast(event: Event<TransactionDeleted>) -> laravel::Result<()> {
     matcher::unmatch(event.transaction.id).await
 }
 
-/// Runs the user's automation rules on a new transaction, unless a person categorized it on the
-/// way in (`manual`): the split dialog, a hand-made row. `App\Listeners\ApplyAutomationRules`.
-// @parity listener:App\Listeners\ApplyAutomationRules@handle
+/// Runs the user's automation rules on a new transaction, unless a person categorized it on the way
+/// in (`manual`): the split dialog, a hand-made row.
 #[listener]
 pub async fn apply_automation_rules(event: Event<TransactionCreated>) -> laravel::Result<()> {
     if event.transaction.category_source == Some(CategorySource::Manual) {
@@ -284,12 +268,10 @@ pub async fn apply_automation_rules(event: Event<TransactionCreated>) -> laravel
     Ok(())
 }
 
-/// Sends a new uncategorized transaction to the AI categorizer, on the `ai` queue:
-/// `App\Listeners\CategorizeTransactionWithAi`. Nothing is queued for a categorized row (the rules
-/// may have just categorized it), an import's, or a user not onboarded or not let through the gate.
-/// PHP's `shouldQueue()` asks the database, which a queued listener's hook can't here: this listener
-/// asks it, then queues [`CategorizeTransactionWithAi`].
-// @parity listener:App\Listeners\CategorizeTransactionWithAi@handle
+/// Sends a new uncategorized transaction to the AI categorizer, on the `ai` queue. Nothing is
+/// queued for a categorized row (the rules may have just categorized it), an import's, or a user
+/// not onboarded or not let through the gate. That takes a query, which a queued listener's
+/// `should_queue` can't make: this listener asks it, then queues [`CategorizeTransactionWithAi`].
 #[listener]
 pub async fn categorize_transaction_with_ai(event: Event<TransactionCreated>) -> laravel::Result<()> {
     if event.transaction.category_id.is_some() || event.transaction.import_id.is_some() {
@@ -309,9 +291,8 @@ pub async fn categorize_transaction_with_ai(event: Event<TransactionCreated>) ->
 const ANNOUNCED_FOR: Duration = Duration::from_hours(24);
 
 /// Tells the team's Discord channel about the subscriptions and payments Stripe reports, on the
-/// queue: `App\Listeners\PostStripeEventToDiscord`. Stripe sends a webhook again until it is
-/// answered and the queue may retry the job, so the first to claim the event's id announces it.
-// @parity listener:App\Listeners\PostStripeEventToDiscord@handle
+/// queue. Stripe sends a webhook again until it is answered and the queue may retry the job, so the
+/// first to claim the event's id announces it.
 #[listener(queued, tries = 3)]
 pub async fn post_stripe_event_to_discord(event: Event<WebhookReceived>) -> laravel::Result<()> {
     let payload = &event.payload;
@@ -333,9 +314,7 @@ pub async fn post_stripe_event_to_discord(event: Event<WebhookReceived>) -> lara
     discord::send(webhook_url.as_deref(), "", vec![embed]).await
 }
 
-/// Keeps the invoices Stripe can't collect in step with it, and queues the first email about each:
-/// `App\Listeners\SyncFailedInvoicesFromStripe`.
-// @parity listener:App\Listeners\SyncFailedInvoicesFromStripe@handle
+/// Keeps the invoices Stripe can't collect in step with it, and queues the first email about each.
 #[listener]
 pub async fn sync_failed_invoices_from_stripe(event: Event<WebhookReceived>) -> laravel::Result<()> {
     let object = &event.payload["data"]["object"];
@@ -353,16 +332,14 @@ pub async fn sync_failed_invoices_from_stripe(event: Event<WebhookReceived>) -> 
 }
 
 /// Keeps the local pause window in step with Stripe's `pause_collection`, so a pause set or lifted
-/// elsewhere (Stripe's dashboard, the automatic resume) counts here too:
-/// `App\Listeners\SyncSubscriptionPauseFromStripe`.
+/// elsewhere (Stripe's dashboard, the automatic resume) counts here too.
 ///
 /// Stripe doesn't deliver events in order, and an older one landing after a pause was set would
 /// lift it here while Stripe keeps voiding invoices, so the pause is read from the subscription as
 /// Stripe has it now. When Stripe can't be asked the pause is left as it is: the next event syncs
 /// it.
 ///
-/// A subscription whose owner deleted their account is left alone; PHP fails on the missing owner.
-// @parity listener:App\Listeners\SyncSubscriptionPauseFromStripe@handle
+/// A subscription whose owner deleted their account is left alone.
 #[listener]
 pub async fn sync_subscription_pause_from_stripe(event: Event<WebhookHandled>) -> laravel::Result<()> {
     if !matches!(
@@ -428,12 +405,10 @@ fn pause_window(subscription: &Subscription, current: &Value) -> (Option<Timesta
 }
 
 /// Forgets a switch to monthly once the schedule carrying it is gone: released after its first monthly
-/// month as planned, taken off in Stripe's dashboard, or the subscription ended:
-/// `App\Listeners\SyncMonthlySwitchFromStripe`.
+/// month as planned, taken off in Stripe's dashboard, or the subscription ended.
 ///
 /// An event from before the schedule was attached carries none either, and may land late, so it is read
 /// from the subscription as Stripe has it now. When Stripe can't be asked the next event syncs it.
-// @parity listener:App\Listeners\SyncMonthlySwitchFromStripe@handle
 #[listener]
 pub async fn sync_monthly_switch_from_stripe(event: Event<WebhookHandled>) -> laravel::Result<()> {
     let has_ended = match event.payload["type"].as_str() {
@@ -470,10 +445,9 @@ pub async fn sync_monthly_switch_from_stripe(event: Event<WebhookHandled>) -> la
     .await
 }
 
-/// Puts back the status of a subscription with a failed invoice open as Stripe has it now, after the
-/// webhook wrote the one in its event (see [`subscriptions::sync_billing_status`]): the payment banner and
-/// the dunning emails read that copy. `App\Listeners\SyncSubscriptionStatusFromStripe`.
-// @parity listener:App\Listeners\SyncSubscriptionStatusFromStripe@handle
+/// Puts back the status of a subscription with a failed invoice open as Stripe has it now, after
+/// the webhook wrote the one in its event (see [`subscriptions::sync_billing_status`]): the payment
+/// banner and the dunning emails read that copy.
 #[listener]
 pub async fn sync_subscription_status_from_stripe(event: Event<WebhookHandled>) -> laravel::Result<()> {
     if event.payload["type"] != "customer.subscription.updated" {
@@ -502,9 +476,7 @@ pub async fn sync_subscription_status_from_stripe(event: Event<WebhookHandled>) 
 }
 
 /// Copies the attribution the checkout put in the subscription's metadata onto its row, each column
-/// only while it is empty, so a later event never overwrites the first attribution:
-/// `App\Listeners\PersistCheckoutAttributionFromStripe`.
-// @parity listener:App\Listeners\PersistCheckoutAttributionFromStripe@handle
+/// only while it is empty, so a later event never overwrites the first attribution.
 #[listener]
 pub async fn persist_checkout_attribution_from_stripe(event: Event<WebhookHandled>) -> laravel::Result<()> {
     let is_subscription_event = event.payload["type"]
@@ -536,8 +508,7 @@ pub async fn persist_checkout_attribution_from_stripe(event: Event<WebhookHandle
     Ok(())
 }
 
-/// Warns a user whose trial is about to end, once per event: `App\Listeners\SendTrialEndingEmail`.
-// @parity listener:App\Listeners\SendTrialEndingEmail@handle
+/// Warns a user whose trial is about to end, once per event.
 #[listener]
 pub async fn send_trial_ending_email(event: Event<WebhookReceived>) -> laravel::Result<()> {
     if event.payload["type"] != "customer.subscription.trial_will_end" {
@@ -547,9 +518,7 @@ pub async fn send_trial_ending_email(event: Event<WebhookReceived>) -> laravel::
     billing_notices::trial_will_end(&event.payload).await
 }
 
-/// Warns a yearly subscriber that their plan is about to renew:
-/// `App\Listeners\SendAnnualRenewalReminder`.
-// @parity listener:App\Listeners\SendAnnualRenewalReminder@handle
+/// Warns a yearly subscriber that their plan is about to renew.
 #[listener]
 pub async fn send_annual_renewal_reminder(event: Event<WebhookReceived>) -> laravel::Result<()> {
     if event.payload["type"] != "invoice.upcoming" {
@@ -559,9 +528,7 @@ pub async fn send_annual_renewal_reminder(event: Event<WebhookReceived>) -> lara
     billing_notices::renewal_upcoming(&event.payload).await
 }
 
-/// Asks someone whose subscription is over what was missing, once Cashier's part has ended it here:
-/// `App\Listeners\SendSubscriptionCancelledEmail`.
-// @parity listener:App\Listeners\SendSubscriptionCancelledEmail@handle
+/// Asks someone whose subscription is over what was missing, once the webhook has ended it here.
 #[listener]
 pub async fn send_subscription_cancelled_email(event: Event<WebhookHandled>) -> laravel::Result<()> {
     if event.payload["type"] != "customer.subscription.deleted" {
@@ -575,10 +542,8 @@ pub async fn send_subscription_cancelled_email(event: Event<WebhookHandled>) -> 
 const CONVERTED_STATUSES: [&str; 2] = [stripe_status::TRIALING, stripe_status::ACTIVE];
 
 /// Stamps `converted_at` on a user's free-plan survey answers the moment their subscription becomes
-/// `trialing` or `active`: `App\Listeners\MarkFreePlanSurveyResponsesConverted`. An update that
-/// leaves the status alone, such as a renewal, is no conversion, and answers already stamped keep
-/// their date.
-// @parity listener:App\Listeners\MarkFreePlanSurveyResponsesConverted@handle
+/// `trialing` or `active`. An update that leaves the status alone, such as a renewal, is no
+/// conversion, and answers already stamped keep their date.
 #[listener]
 pub async fn mark_free_plan_survey_responses_converted(event: Event<WebhookHandled>) -> laravel::Result<()> {
     if !starts_subscription(&event.payload) {

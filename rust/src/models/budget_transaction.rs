@@ -1,4 +1,4 @@
-//! The `budget_transactions` table: `App\Models\BudgetTransaction`.
+//! The `budget_transactions` table.
 
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -26,7 +26,6 @@ pub struct BudgetTransaction {
     pub budget_period: BelongsTo<BudgetPeriod>,
 }
 
-/// `Database\Factories\BudgetTransactionFactory`.
 #[factory(BudgetTransaction)]
 pub struct BudgetTransactionFactory;
 

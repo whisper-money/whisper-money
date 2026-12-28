@@ -33,26 +33,26 @@ pub struct AiConsent {
 impl AiConsent {
     pub const SCOPE_FINANCE: &str = "finance";
 
-    /// Unrevoked consents to the current version of `scope`'s text (`ai_suggestions.consent_version`):
-    /// `scopeActive`.
+    /// Unrevoked consents to the current version of `scope`'s text
+    /// (`ai_suggestions.consent_version`).
     ///
     /// # Errors
     ///
-    /// Fails when a PHP test's override of the version doesn't deserialize.
+    /// Fails when a test's override of the version doesn't deserialize.
     pub async fn active(scope: &str) -> laravel::Result<Condition> {
         let version = AiSuggestions::consent_version().await?;
 
         Ok(Self::scope.eq(scope) & Self::version.eq(version) & Self::revoked_at.is_null())
     }
 
-    /// Consents accepted on `day`, in the app's timezone (UTC): `whereDate('accepted_at', $day)`.
+    /// Consents accepted on `day`, in the app's timezone (UTC).
     #[must_use]
     pub fn accepted_on(day: Date) -> Condition {
         db::raw!("date(ai_consents.accepted_at) = {day}").into()
     }
 }
 
-/// `Database\Factories\AiConsentFactory`: a consent to the current finance text, accepted now.
+/// A consent to the current finance text, accepted now.
 #[factory(AiConsent)]
 pub struct AiConsentFactory;
 

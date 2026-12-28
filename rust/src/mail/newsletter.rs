@@ -1,4 +1,4 @@
-//! `App\Mail\NewsletterMail`: one language version of a [`Newsletter`], personalised for one reader.
+//! One language version of a [`Newsletter`], personalised for one reader.
 
 use std::sync::LazyLock;
 
@@ -23,7 +23,6 @@ const NAME_PLACEHOLDER: &str = "{name}";
 /// message id. `user` is who `{name}` and the unsubscribe link are for; without one (the admin's
 /// preview, a test send to a bare address) `{name}` takes the no-name fallback and the footer
 /// keeps a placeholder link. `recipient` is the row the send is tracked on.
-// @parity mailable:App\Mail\NewsletterMail
 #[derive(Clone, Debug, Serialize)]
 pub struct NewsletterMail {
     pub newsletter: Newsletter,
@@ -92,10 +91,9 @@ impl NewsletterMail {
 }
 
 /// The no-name fallback, the same in both languages: the placeholder goes together with the comma
-/// or space that tied it to the sentence, so "Hola {name}," reads "Hola," and "Thanks,
-/// **{name}**." reads "Thanks.". PHP matches the emphasis around it with a backreference, which
-/// `regex` has no use for: each of its 15 spellings is listed instead, longest first, as PCRE's
-/// greedy `[*_]{0,3}` tries them.
+/// or space that tied it to the sentence, so "Hola {name}," reads "Hola," and "Thanks, **{name}**."
+/// reads "Thanks.". The emphasis around it must close as it opened, and `regex` has no
+/// backreferences: each of its 15 spellings is listed instead, longest first.
 fn without_placeholder(text: &str) -> String {
     static PATTERNS: LazyLock<(Regex, Regex)> = LazyLock::new(|| {
         let mut emphases = vec![String::new()];
@@ -148,7 +146,7 @@ impl Mailable for NewsletterMail {
             .newsletter
             .preheader_for(self.locale)
             .map(|preheader| self.personalize_plain_text(preheader));
-        // The view's `@if ($preheaderText)`: PHP reads "" and "0" as false.
+        // `""` and `"0"` count as no preheader.
         if let Some(preheader) = preheader.filter(|preheader| !matches!(preheader.as_str(), "" | "0")) {
             mail = mail.preheader_slot(&preheader);
         }
@@ -162,7 +160,7 @@ impl Mailable for NewsletterMail {
             slot.push_str(&image);
             mail = mail.paragraph(&image, "");
         }
-        // `renderText()` decodes the whole text part, so a `&#42;` the name was escaped into reads `*`.
+        // The whole text part is decoded, so a `&#42;` the name was escaped into reads `*`.
         let mail = mail.text_slot(html_entity_decode(&strip_tags(strings::trim(&slot))));
         let mail = match &unsubscribe {
             Some(unsubscribe) => unsubscribe.footer(mail, &lines),

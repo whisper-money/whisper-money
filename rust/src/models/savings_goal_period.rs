@@ -1,4 +1,4 @@
-//! The `savings_goal_periods` table: `App\Models\SavingsGoalPeriod`.
+//! The `savings_goal_periods` table.
 
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::numeric::Decimal;
@@ -51,7 +51,7 @@ impl SavingsGoalPeriod {
     }
 }
 
-/// `Database\Factories\SavingsGoalPeriodFactory`: this month of a monthly goal, at a fixed target.
+/// This month of a monthly goal, at a fixed target.
 #[factory(SavingsGoalPeriod)]
 pub struct SavingsGoalPeriodFactory;
 

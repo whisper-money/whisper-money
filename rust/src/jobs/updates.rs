@@ -1,5 +1,4 @@
-//! `App\Jobs\SendUpdateEmailJob`: one update email to one reader, which `email:update` queues for
-//! each user of its audience.
+//! One update email to one reader, which `email:update` queues for each user of its audience.
 
 use laravel::mail;
 use laravel::model::create;
@@ -15,7 +14,6 @@ use crate::queue::EMAILS;
 /// Sends the view `view_name` to `user`, once per `email_identifier`: unless they can't receive
 /// emails, already got this one, or, for a campaign (`marketing`), turned "Product news and
 /// offers" off. A notice goes out whatever that switch says.
-// @parity job:App\Jobs\SendUpdateEmailJob
 #[derive(Queueable, Serialize)]
 pub struct SendUpdateEmailJob {
     pub user: User,

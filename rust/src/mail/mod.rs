@@ -1,7 +1,6 @@
-//! The mailables the PHP app sends (`app/Mail`), each with the PHP class it ports, and what every
-//! mail shares: the markdown layout ([`markdown`]), the transports and the checks made before a
-//! send ([`transport`]) and the unsubscribe half of a marketing mail
-//! ([`MarketingUnsubscribe`]).
+//! The app's mailables, and what every mail shares: the markdown layout ([`markdown`]), the
+//! transports and the checks made before a send ([`transport`]) and the unsubscribe half of a
+//! marketing mail ([`MarketingUnsubscribe`]).
 
 pub mod bank_health;
 pub mod bank_notices;
@@ -34,15 +33,13 @@ use crate::parity::PortOf;
 use crate::services::forecast::calendar;
 use crate::support::{dates, money};
 
-/// The link someone on a phone asked for, to finish importing their history from a computer:
-/// `App\Mail\OnboardingImportLinkEmail`. Signed when it is built, and good for
-/// [`Self::LINK_LIFETIME_DAYS`]; it names the account, never the user.
+/// The link someone on a phone asked for, to finish importing their history from a computer. Signed
+/// when it is built, and good for [`Self::LINK_LIFETIME_DAYS`]; it names the account, never the
+/// user.
 ///
 /// Queued on [`crate::queue::EMAILS`] through the framework's delivery job, which retries three
-/// times (10 seconds, then a minute apart) where PHP's `SendQueuedMailable` takes the mailable's
-/// `$tries = 5` and `$backoff = [2, 5, 10, 30]`; the `emails` rate limit is applied by the mailer
-/// itself ([`transport::Guarded`]).
-// @parity mailable:App\Mail\OnboardingImportLinkEmail
+/// times (10 seconds, then a minute apart); the `emails` rate limit is applied by the mailer itself
+/// ([`transport::Guarded`]).
 #[derive(Clone, Debug, Serialize)]
 pub struct OnboardingImportLinkEmail {
     pub user: User,
@@ -92,15 +89,12 @@ impl PortOf for OnboardingImportLinkEmail {
 }
 
 /// A budget's news about the period in progress: a new transaction in it, or its spending close to
-/// or over the limit: `App\Mail\BudgetNotificationEmail`, sent by
-/// [`crate::services::budget_notifications`].
+/// or over the limit. Sent by [`crate::services::budget_notifications`].
 ///
-/// PHP's `SerializesModels` re-reads the user, budget, period and transaction, and the period's
-/// spending, when the queued mail is rendered; here they are all taken when the mail is queued, a
-/// moment after the assignment that triggered it, so the email describes the state that raised
-/// it (a rename or a refund landing in between doesn't show). Queued on `emails` with the framework's retries, as
-/// [`OnboardingImportLinkEmail`] is.
-// @parity mailable:App\Mail\BudgetNotificationEmail
+/// The user, budget, period and transaction, and the period's spending, are taken when the mail is
+/// queued, a moment after the assignment that triggered it, so the email describes the state that
+/// raised it (a rename or a refund landing in between doesn't show). Queued on `emails` with the
+/// framework's retries, as [`OnboardingImportLinkEmail`] is.
 #[derive(Clone, Debug, Serialize)]
 pub struct BudgetNotificationEmail {
     pub user: User,
@@ -157,12 +151,11 @@ impl PortOf for BudgetNotificationEmail {
 
 /// Told once per new strong forecast alert: one of the user's accounts could drop below zero, or
 /// below the minimum they want to keep, in a coming month. It names the month and how far off it
-/// is, and nothing else: no amount and no account (`App\Mail\ForecastAlertEmail`).
+/// is, and nothing else: no amount and no account.
 ///
-/// PHP queues the mailable itself and calls its `failed()` when delivery gives up for good, which
-/// has no counterpart on a queued Rust mailable: [`crate::jobs::SendForecastAlertEmail`] sends it
-/// from the queue instead, and hands the alerts back when it gives up.
-// @parity mailable:App\Mail\ForecastAlertEmail
+/// A queued mailable has no hook for a delivery that gives up for good, so
+/// [`crate::jobs::SendForecastAlertEmail`] sends it from the queue instead, and hands the alerts
+/// back when it gives up.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ForecastAlertEmail {
     /// The language the user reads the app in.
@@ -216,13 +209,11 @@ impl PortOf for ForecastAlertEmail {
 }
 
 /// Sent once a month, a few days before it ends, listing every monthly savings goal still short of
-/// its target, each with how far along it is and never an amount
-/// (`App\Mail\MonthlySavingsGoalReminderEmail`).
+/// its target, each with how far along it is and never an amount.
 ///
-/// PHP queues the mailable itself and, when delivery gives up for good, its `failed()` hands the
-/// goals' periods back to the next run: [`crate::jobs::SendMonthlySavingsGoalReminderEmail`] sends
-/// it from the queue instead, and does that when it gives up.
-// @parity mailable:App\Mail\MonthlySavingsGoalReminderEmail
+/// A queued mailable has no hook for a delivery that gives up for good, so
+/// [`crate::jobs::SendMonthlySavingsGoalReminderEmail`] sends it from the queue instead, and hands
+/// the goals' periods back to the next run when it gives up.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MonthlySavingsGoalReminderEmail {
     /// The language the user reads the app in.
@@ -266,9 +257,8 @@ impl PortOf for MonthlySavingsGoalReminderEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\MonthlySavingsGoalReminderEmail";
 }
 
-/// The monthly export of every active reader's address, the CSV attached, for the owners
-/// (`App\Mail\UserEmailsReportEmail`). In English: it is ours, not a reader's.
-// @parity mailable:App\Mail\UserEmailsReportEmail
+/// The monthly export of every active reader's address, the CSV attached, for the owners. In
+/// English: it is ours, not a reader's.
 #[derive(Clone, Debug, Serialize)]
 pub struct UserEmailsReportEmail {
     pub csv: String,
@@ -296,7 +286,7 @@ impl PortOf for UserEmailsReportEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\UserEmailsReportEmail";
 }
 
-/// `App\Mail\Concerns\MarketingUnsubscribe`: the signed link a marketing mail's footer points at,
+/// The signed link a marketing mail's footer points at,
 /// and the RFC 8058 headers that let a mailbox offer the same thing without opening the message.
 /// The link names the preference by its route, so it can never be edited into switching off
 /// something else.
@@ -360,7 +350,7 @@ pub fn one_click_unsubscribe(message: Message, url: &str) -> Message {
         .header("List-Unsubscribe-Post", "List-Unsubscribe=One-Click")
 }
 
-/// `App\Mail\Concerns\LocalisesTrialEnd`: the trial's end on the reader's calendar. Stripe reports
+/// The trial's end on the reader's calendar. Stripe reports
 /// it in UTC, which can be the day before or after for the reader; a timezone that doesn't parse
 /// (legacy rows) falls back to the app's, UTC.
 #[must_use]

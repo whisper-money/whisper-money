@@ -1,5 +1,4 @@
-//! `App\Actions\Subscription`: what the settings pages do to a subscription, with the calls Cashier
-//! makes to Stripe for it.
+//! What the settings pages do to a subscription, with the calls to Stripe for it.
 
 use laravel::db;
 use laravel::model::update;
@@ -14,7 +13,7 @@ use crate::services::stripe::{Stripe, StripeError, borrowed};
 use crate::services::stripe_subscription::{Price, current_period_end, items, required, sync_items, timestamp};
 use crate::support::dates;
 
-/// The statuses of a payment that waits on the user: `Payment::validate()`.
+/// The statuses of a payment that waits on the user.
 const UNFINISHED_PAYMENT: [&str; 3] = ["requires_payment_method", "requires_action", REQUIRES_CONFIRMATION];
 
 const REQUIRES_CONFIRMATION: &str = "requires_confirmation";
@@ -79,8 +78,8 @@ pub async fn resume(subscription: &mut Subscription) -> laravel::Result<()> {
     .await
 }
 
-/// Moves the subscription to another price and charges the difference right away: Cashier's
-/// `swapAndInvoice()`. Answers the payment the user still has to finish, if the charge needs them.
+/// Moves the subscription to another price and charges the difference right away. Answers the
+/// payment the user still has to finish, if the charge needs them.
 ///
 /// Prices billed by usage (`clear_usage`, meters) are left out: no plan is.
 ///
@@ -143,7 +142,7 @@ pub async fn swap_and_invoice(subscription: &mut Subscription, price_id: &str) -
     payment_to_finish(&stripe, subscription).await
 }
 
-/// `handlePaymentFailure()`: the payment of the last invoice, when it waits on the user. One that
+/// The payment of the last invoice, when it waits on the user. One that
 /// only waits to be confirmed is confirmed here first.
 async fn payment_to_finish(stripe: &Stripe, subscription: &mut Subscription) -> laravel::Result<Option<String>> {
     if !subscription.has_incomplete_payment() {
@@ -280,8 +279,8 @@ pub async fn apply_retention_coupon(user: &User, subscription: &Subscription) ->
 /// How much longer an extended trial runs: `ExtendTrial::DAYS`.
 pub const TRIAL_EXTENSION_DAYS: i64 = 14;
 
-/// Whether the user may still have their trial extended on this subscription, as far as is known here:
-/// `ExtendTrial::isAvailable()`.
+/// Whether the user may still have their trial extended on this subscription, as far as is known
+/// here.
 ///
 /// # Errors
 ///
@@ -576,7 +575,7 @@ pub async fn release_monthly_switch(subscription: &mut Subscription) -> laravel:
     .await
 }
 
-/// Takes `past_due` or `active` from Stripe as it stands now: `syncBillingStatusFromStripe()`.
+/// Takes `past_due` or `active` from Stripe as it stands now.
 ///
 /// The webhooks copy the status of every update in the order they arrive, which isn't the order Stripe
 /// made them in: one from before a renewal failed, landing late, sets the subscription back to `active`.

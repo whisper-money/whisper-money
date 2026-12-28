@@ -19,7 +19,6 @@ pub struct McpToolCall {
     pub user: BelongsTo<User>,
 }
 
-/// `Database\Factories\McpToolCallFactory`.
 #[factory(McpToolCall)]
 pub struct McpToolCallFactory;
 

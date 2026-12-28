@@ -1,5 +1,4 @@
-//! `App\Actions\Ai\StartCategorizationBackfill`: the AI pass over everything a user left
-//! uncategorized, queued when they grant AI consent.
+//! The AI pass over everything a user left uncategorized, queued when they grant AI consent.
 
 use serde::Serialize;
 
@@ -51,8 +50,8 @@ pub async fn start(user: &User) -> laravel::Result<Option<Started>> {
     }
     .put(&CategorizeUncategorizedTransactionsJob::cache_key(user.id, &job_id))
     .await?;
-    // A run already queued for the user leaves this one out, as PHP's unique lock does: the seeded
-    // progress stays pending, and the run in flight categorizes the same rows.
+    // A run already queued for the user leaves this one out: the seeded progress stays pending, and
+    // the run in flight categorizes the same rows.
     CategorizeUncategorizedTransactionsJob::dispatch_for(user.clone(), job_id.clone()).await?;
 
     Ok(Some(Started { job_id, total }))

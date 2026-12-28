@@ -2,7 +2,6 @@ use laravel::time::{Timestamp, ToSpan};
 
 /// How long a personal API token lives, picked when it is created. Stored as Sanctum's
 /// `expires_at`; `Never` leaves it null.
-// @parity enum:App\Enums\ApiTokenExpiry
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ApiTokenExpiry {
     ThirtyDays,

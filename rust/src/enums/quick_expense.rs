@@ -3,7 +3,6 @@ use serde::{Deserialize, Serialize};
 
 /// The main monthly expenses someone with no file at hand can type in during onboarding, each one
 /// stored as an estimated transaction under the default category it belongs to.
-// @parity enum:App\Enums\QuickExpense
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum QuickExpense {
@@ -44,11 +43,10 @@ impl QuickExpense {
         }
     }
 
-    /// Every name its default category may carry, in the order PHP tries them: each canonical
+    /// Every name its default category may carry, in the order they are tried: each canonical
     /// English name (the current one, then the one it was seeded under before a rename) crossed
     /// with the languages a default category may have been seeded in (`en`, `es`, `fr`, where only
-    /// `es` translates), duplicates dropped. `defaultCategoryNames()` crossed with
-    /// `CreateDefaultCategories::localizedCategoryName()`.
+    /// `es` translates), duplicates dropped.
     #[must_use]
     pub const fn category_names(self) -> &'static [&'static str] {
         match self {

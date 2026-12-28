@@ -1,5 +1,4 @@
-//! The AI categorization jobs (`App\Jobs\Categorize*TransactionsJob`,
-//! `RetryTransientAiCategorizationJob`) and the queued half of the listener that categorizes a new
+//! The AI categorization jobs and the queued half of the listener that categorizes a new
 //! transaction.
 
 use std::time::Duration;
@@ -44,19 +43,16 @@ impl CategorizationProgress {
         cache::put(key, self, 1.hours()).await
     }
 
-    /// The progress under `key`, `None` when there is none or it can't be read (such as one PHP
-    /// wrote).
+    /// The progress under `key`, `None` when there is none or it can't be read.
     pub async fn get(key: &str) -> Option<Self> {
         cache::get(key).await.ok().flatten()
     }
 }
 
 /// Categorizes everything a user left uncategorized once they grant AI consent outside the
-/// onboarding, writing its progress for the transactions page to poll. One run per user at a time
-/// (`ShouldBeUnique`): a second "Enable AI" click would bill the model again for the same rows. One
-/// attempt: a rerun would reset the progress and bill again.
-///
-// @parity job:App\Jobs\CategorizeUncategorizedTransactionsJob
+/// onboarding, writing its progress for the transactions page to poll. One run per user at a time:
+/// a second "Enable AI" click would bill the model again for the same rows. One attempt: a rerun
+/// would reset the progress and bill again.
 #[derive(Queueable, Serialize)]
 pub struct CategorizeUncategorizedTransactionsJob {
     pub user: User,
@@ -98,7 +94,7 @@ impl CategorizeUncategorizedTransactionsJob {
         format!("categorize_transactions_job_{user_id}_{job_id}")
     }
 
-    /// `failed()`'s progress: marked failed, with the counts the run had reached.
+    /// Marks the progress failed, with the counts the run had reached.
     ///
     /// # Errors
     ///
@@ -115,8 +111,8 @@ impl CategorizeUncategorizedTransactionsJob {
         .await
     }
 
-    /// Queues the job on `ai_categorization.queue` (`viaQueue()`; the `ai` of `#[job]` is its default), unless a run for the same user is
-    /// still queued or running.
+    /// Queues the job on `ai_categorization.queue` (the `ai` of `#[job]` is its default), unless a
+    /// run for the same user is still queued or running.
     ///
     /// # Errors
     ///
@@ -162,7 +158,6 @@ impl PortOf for CategorizeUncategorizedTransactionsJob {
 /// Categorizes what a full import left uncategorized, in one batch once every category from the
 /// file exists, recording the progress on the import's stats. One run per import at a time, one
 /// attempt.
-// @parity job:App\Jobs\CategorizeImportedTransactionsJob
 #[derive(Queueable, Serialize)]
 pub struct CategorizeImportedTransactionsJob {
     pub import: Import,
@@ -242,9 +237,8 @@ impl CategorizeImportedTransactionsJob {
 
 /// Has the AI tell subscriptions from fixed costs among the recurring charges of a space nobody
 /// classified yet. Queued when the transactions page sends its "Recurring charges" panel with such a
-/// charge in it; the next visit shows the result. One run per user and space at a time
-/// (`ShouldBeUnique`), and one attempt: a retry would bill Jev again for the charges it answered.
-// @parity job:App\Jobs\ClassifyRecurringChargesJob
+/// charge in it; the next visit shows the result. One run per user and space at a
+/// time, and one attempt: a retry would bill Jev again for the charges it answered.
 #[derive(Queueable, Serialize)]
 pub struct ClassifyRecurringChargesJob {
     pub user: User,
@@ -273,15 +267,15 @@ impl ClassifyRecurringChargesJob {
 }
 
 impl ClassifyRecurringChargesJob {
-    /// The unique lock outlives a worker that died mid-run (`uniqueFor`).
+    /// The unique lock outlives a worker that died mid-run.
     const UNIQUE_FOR: Duration = Duration::from_secs(600);
 
     fn unique_id(&self) -> String {
         format!("{}:{}", self.user.id, self.space_id)
     }
 
-    /// Queues the job on `ai_categorization.queue` (`viaQueue()`), unless a run for the same user
-    /// and space is still queued or running.
+    /// Queues the job on `ai_categorization.queue`, unless a run for the same user and space is
+    /// still queued or running.
     ///
     /// # Errors
     ///
@@ -323,13 +317,12 @@ impl PortOf for CategorizeImportedTransactionsJob {
 
 /// Categorizes, in one batch, whatever the rules drafted during onboarding left uncategorized, when
 /// the user leaves that step: one model request for the import rather than one per transaction.
-// @parity job:App\Jobs\CategorizeOnboardingTransactionsJob
 #[derive(Queueable, Serialize)]
 pub struct CategorizeOnboardingTransactionsJob {
     pub user: User,
 }
 
-// The `ai` worker's `--tries=3`, which PHP's job leaves the count to.
+// The tries of the `ai` queue: see `queue::worker_tries`.
 #[job(queue = "ai", tries = 3, timeout = 300.seconds())]
 impl CategorizeOnboardingTransactionsJob {
     async fn handle(self) -> laravel::Result<()> {
@@ -356,7 +349,6 @@ impl PortOf for CategorizeOnboardingTransactionsJob {
 
 /// Categorizes a user's pending transactions again, `ai_categorization.retry_delay` minutes after
 /// the provider turned a chunk away as down or busy. One run per user at a time, one attempt.
-// @parity job:App\Jobs\RetryTransientAiCategorizationJob
 #[derive(Queueable, Serialize)]
 pub struct RetryTransientAiCategorizationJob {
     pub user: User,
@@ -402,16 +394,15 @@ impl PortOf for RetryTransientAiCategorizationJob {
     const STORED_CLASS: &'static str = "App\\Jobs\\RetryTransientAiCategorizationJob";
 }
 
-/// The queued half of `App\Listeners\CategorizeTransactionWithAi`: categorizes one transaction
-/// created outside an import. Queued by [`crate::listeners::categorize_transaction_with_ai`] and
-/// recorded by the queue fakes as PHP's `CallQueuedListener`, so it has no `PortOf` of its own: its
-/// parity marker is the listener's.
+/// Categorizes one transaction created outside an import. Queued by
+/// [`crate::listeners::categorize_transaction_with_ai`]. It has no `PortOf` of its own:
+/// `test_hooks::captured` records it under the listener's class.
 #[derive(Queueable, Serialize)]
 pub struct CategorizeTransactionWithAi {
     pub transaction_id: Uuid,
 }
 
-// The `ai` worker's `--tries=3`, which PHP's listener leaves the count to.
+// The tries of the `ai` queue: see `queue::worker_tries`.
 #[job(queue = "ai", tries = 3)]
 impl CategorizeTransactionWithAi {
     async fn handle(self) -> laravel::Result<()> {
@@ -450,10 +441,9 @@ async fn backfill_if_allowed(user: &User) -> laravel::Result<()> {
     Ok(())
 }
 
-/// `CategorizeTransactionWithAi::shouldCategorize()`: the transaction's owner, when it is
-/// uncategorized, not an import's (which is categorized in one batch once every category from the
-/// file exists), and its owner is onboarded (the onboarding categorizes its import in one batch
-/// when the user leaves the AI step) and let through the gate.
+/// The transaction's owner, when it is uncategorized, not an import's (which is categorized in one
+/// batch once every category from the file exists), and its owner is onboarded (the onboarding
+/// categorizes its import in one batch when the user leaves the AI step) and let through the gate.
 ///
 /// # Errors
 ///
@@ -473,13 +463,12 @@ pub async fn should_categorize(transaction: &Transaction) -> laravel::Result<Opt
 }
 
 /// Drafts the rule suggestions of a pending run, which can wait on a slow model.
-// @parity job:App\Jobs\GenerateRuleSuggestionsJob
 #[derive(Queueable, Serialize)]
 pub struct GenerateRuleSuggestionsJob {
     pub run: SuggestionRun,
 }
 
-// The `default` worker's `--tries=3`, which PHP's job leaves the count to.
+// The tries of the `default` queue: see `queue::worker_tries`.
 #[job(tries = 3, timeout = 120.seconds(), fail_when_missing_models)]
 impl GenerateRuleSuggestionsJob {
     async fn handle(self) -> laravel::Result<()> {

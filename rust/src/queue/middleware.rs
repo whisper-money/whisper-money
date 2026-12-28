@@ -1,9 +1,9 @@
-//! The job middleware and unique-job locks the PHP app's jobs use, with PHP's lock keys and
-//! defaults: `RateLimited` ([`RateLimited`]), `WithoutOverlapping` ([`WithoutOverlapping`]) and
-//! `ShouldBeUnique` ([`dispatch_unique`], [`ReleaseUniqueLock`], [`release_unique_lock`]).
+//! The job middleware and unique-job locks the app's jobs use: a rate limit ([`RateLimited`]), one
+//! run at a time ([`WithoutOverlapping`]) and one job queued at a time ([`dispatch_unique`],
+//! [`ReleaseUniqueLock`], [`release_unique_lock`]).
 //!
 //! The locks live in the default cache store, which must be one every worker shares
-//! (`CACHE_STORE=database`, the PHP tables: [`crate::support::cache_store`]).
+//! (`CACHE_STORE=database`: [`crate::support::cache_store`]).
 
 use std::fmt::Display;
 use std::time::Duration;
@@ -15,10 +15,10 @@ use laravel::rate_limit::Limit;
 use crate::parity::PortOf;
 use crate::support::rate_limiter;
 
-/// How long a lock taken without a lifetime lasts: `DatabaseLock`'s `defaultTimeoutInSeconds`.
+/// How long a lock taken without a lifetime lasts: a day.
 const DEFAULT_LOCK_LIFETIME: Duration = Duration::from_secs(86_400);
 
-/// The limiters `AppServiceProvider` defines for jobs, by name.
+/// The limiters a job can name.
 fn limiter(name: &str) -> Option<Limit> {
     match name {
         // SES allows 10 sends a second; every mailable and job on the `emails` queue shares it.
@@ -27,8 +27,8 @@ fn limiter(name: &str) -> Option<Limit> {
     }
 }
 
-/// `Illuminate\Queue\Middleware\RateLimited`: a job over its limiter's limit goes back on the queue
-/// after `release_after` (or straight away), which spends one of its tries, as in PHP.
+/// A job over its limiter's limit goes back on the queue after `release_after` (or straight away),
+/// which spends one of its tries.
 #[derive(Debug, Clone)]
 pub struct RateLimited {
     limiter: &'static str,
@@ -51,8 +51,8 @@ impl RateLimited {
     }
 }
 
-/// `(new RateLimited('emails'))->releaseAfter(1)`, which every mailable and job on the `emails`
-/// queue declares.
+/// The `emails` limit for a job that sends its mail itself: one over it goes back on the queue for
+/// a second. Any other mail waits for its slot in [`Guarded`](crate::mail::transport::Guarded).
 #[must_use]
 pub const fn rate_limited_emails() -> RateLimited {
     RateLimited::new("emails").release_after(Duration::from_secs(1))
@@ -73,8 +73,8 @@ impl Middleware for RateLimited {
     }
 }
 
-/// `Illuminate\Queue\Middleware\WithoutOverlapping`: one run per key at a time. A run that finds the
-/// key locked goes back on the queue after `release_after`, or, without it, ends as done.
+/// One run per key at a time. A run that finds the key locked goes back on the queue after
+/// `release_after`, or, without it, ends as done.
 #[derive(Debug, Clone)]
 pub struct WithoutOverlapping {
     lock: String,
@@ -83,7 +83,7 @@ pub struct WithoutOverlapping {
 }
 
 impl WithoutOverlapping {
-    /// Locks `key` for the job `J`, under PHP's key (`laravel-queue-overlap:<class>:<key>`).
+    /// Locks `key` for the job `J`, as `laravel-queue-overlap:<class>:<key>`.
     #[must_use]
     pub fn new<J: PortOf>(key: impl Display) -> Self {
         Self {
@@ -99,7 +99,7 @@ impl WithoutOverlapping {
         self
     }
 
-    /// How long the lock outlives a worker that died holding it. Zero is PHP's default, a day.
+    /// How long the lock outlives a worker that died holding it. Zero is the default, a day.
     #[must_use]
     pub const fn expire_after(mut self, lifetime: Duration) -> Self {
         self.expire_after = if lifetime.is_zero() {
@@ -131,15 +131,15 @@ impl Middleware for WithoutOverlapping {
     }
 }
 
-/// The lock `ShouldBeUnique` takes for a job of class `J` with this `uniqueId`.
+/// The lock [`dispatch_unique`] takes for a job of class `J` with this `unique_id`.
 #[must_use]
 pub fn unique_lock_key<J: PortOf>(unique_id: impl Display) -> String {
     format!("laravel_unique_job:{}:{unique_id}", J::STORED_CLASS)
 }
 
-/// Dispatches a `ShouldBeUnique` job unless one with the same `unique_id` is still queued or running,
-/// as PHP's `PendingDispatch` does: returns `None` for a job it left out. `unique_for` is `$uniqueFor`
-/// (zero: until the job ends, or a day at most).
+/// Dispatches a job unless one with the same `unique_id` is still queued or running: returns `None`
+/// for a job it left out. `unique_for` is how long the lock lasts (zero: until the job ends, or a
+/// day at most).
 ///
 /// The job releases the lock when it ends: [`ReleaseUniqueLock`] in its middleware, and
 /// [`release_unique_lock`] in its `failed` hook.
@@ -155,8 +155,8 @@ pub async fn dispatch_unique<J: Job + PortOf>(
     dispatch_unique_pending(queue::dispatch(job), unique_id, unique_for).await
 }
 
-/// [`dispatch_unique`] for a dispatch already pointed somewhere, such as a queue named by the config
-/// (`viaQueue()`).
+/// [`dispatch_unique`] for a dispatch already pointed somewhere, such as a queue named by the
+/// config.
 ///
 /// # Errors
 ///
@@ -185,7 +185,7 @@ pub async fn dispatch_unique_pending<J: Job + PortOf>(
     }
 }
 
-/// Frees a unique job's lock, as `UniqueLock::release` does once the job ends.
+/// Frees a unique job's lock, once the job ends.
 ///
 /// # Errors
 ///
@@ -196,10 +196,10 @@ pub async fn release_unique_lock<J: PortOf>(unique_id: impl Display) -> laravel:
         .await
 }
 
-/// Frees a unique job's lock once a run of it succeeds, as `CallQueuedHandler` does. A failed run
-/// keeps it for the retry; the job's `failed` hook frees it with [`release_unique_lock`]. A job that
-/// releases itself back onto the queue frees the lock itself on the runs that end it, rather than
-/// using this middleware, which can't tell a release from a success.
+/// Frees a unique job's lock once a run of it succeeds. A failed run keeps it for the retry; the
+/// job's `failed` hook frees it with [`release_unique_lock`]. A job that releases itself back onto
+/// the queue frees the lock itself on the runs that end it, rather than using this middleware,
+/// which can't tell a release from a success.
 #[derive(Debug, Clone)]
 pub struct ReleaseUniqueLock {
     lock: String,

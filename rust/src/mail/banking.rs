@@ -2,8 +2,8 @@
 //! digest of the transactions the banks sent, the month-end notice to a free user whose connections
 //! were closed, and the admins' report of the bank logos that broke.
 //!
-//! Queued on [`crate::queue::EMAILS`] through the framework's delivery job, as every ported mail is
-//! (see [`super::OnboardingImportLinkEmail`]).
+//! Queued on [`crate::queue::EMAILS`] through the framework's delivery job (see
+//! [`super::OnboardingImportLinkEmail`]).
 
 use laravel::mail::{Mailable, Message};
 use laravel::str::Uuid;
@@ -21,7 +21,6 @@ use crate::support::loose_casts;
 /// The email a connection sends its owner once, when it comes to need them
 /// ([`crate::actions::open_banking::require_user_action`]): what happened varies with the reason,
 /// what to do with the provider.
-// @parity mailable:App\Mail\BankingConnectionActionRequiredEmail
 #[derive(Clone, Debug, Serialize)]
 pub struct BankingConnectionActionRequiredEmail {
     pub user: User,
@@ -93,7 +92,6 @@ impl Mailable for BankingConnectionActionRequiredEmail {
 }
 
 /// The day's digest: how many new transactions each bank sent.
-// @parity mailable:App\Mail\BankTransactionsSyncedEmail
 #[derive(Clone, Debug, Serialize)]
 pub struct BankTransactionsSyncedEmail {
     pub user: User,
@@ -144,7 +142,6 @@ impl Mailable for BankTransactionsSyncedEmail {
 }
 
 /// A free user's Enable Banking connections were closed at month end.
-// @parity mailable:App\Mail\EnableBankingConnectionsCancelledEmail
 #[derive(Clone, Debug, Serialize)]
 pub struct EnableBankingConnectionsCancelledEmail {
     pub user: User,
@@ -187,7 +184,6 @@ pub struct ClearedLogo {
 }
 
 /// The logos the weekly check cleared, for the admins. In English: it is ours, not a reader's.
-// @parity mailable:App\Mail\BrokenBankLogosReportEmail
 #[derive(Clone, Debug, Serialize)]
 pub struct BrokenBankLogosReportEmail {
     #[serde(rename = "updatedBanks")]

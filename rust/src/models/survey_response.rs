@@ -86,7 +86,7 @@ pub struct FreePlanSurveyResponse {
     pub user: BelongsTo<User>,
 }
 
-/// `Database\Factories\CancellationSurveyResponseFactory`: a pending response with a random reason.
+/// A pending response with a random reason.
 #[factory(CancellationSurveyResponse)]
 pub struct CancellationSurveyResponseFactory;
 
@@ -108,7 +108,7 @@ impl CancellationSurveyResponseFactory {
     }
 }
 
-/// `Database\Factories\FreePlanSurveyResponseFactory`: a random reason at a random paywall.
+/// A random reason at a random paywall.
 #[factory(FreePlanSurveyResponse)]
 pub struct FreePlanSurveyResponseFactory;
 

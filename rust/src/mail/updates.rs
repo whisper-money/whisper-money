@@ -1,6 +1,5 @@
-//! The update emails (`App\Mail\UpdateEmail`): one-off campaigns and notices written as Blade views
-//! under `resources/views/mail/updates`, which `email:update` sends by the view's name. Each view
-//! is ported here as a function, block by block, under the name of its file.
+//! The update emails: one-off campaigns and notices, which `email:update` sends by the view's name.
+//! Each view is a function here, block by block.
 
 use laravel::mail::{Mailable, Message};
 use serde::Serialize;
@@ -15,7 +14,7 @@ use crate::parity::PortOf;
 /// A view: the body it writes for a reader.
 type View = fn(&Reader<'_>) -> MarkdownMail;
 
-/// Every view `email:update` can send, by the name of its Blade file.
+/// Every view `email:update` can send, by name.
 pub const VIEWS: [(&str, View); 11] = [
     ("black-friday-2026", black_friday),
     ("black-friday-last-day-2026", black_friday_last_day),
@@ -42,7 +41,7 @@ pub const VIEWS: [(&str, View); 11] = [
     }),
 ];
 
-/// Whether `view` names one of the views: `View::exists("mail.updates.{$view}")`.
+/// Whether `view` names one of the views.
 #[must_use]
 pub fn exists(view: &str) -> bool {
     VIEWS.iter().any(|(name, _)| *name == view)
@@ -54,9 +53,9 @@ pub enum Standing {
     /// No subscription Stripe can still collect on.
     #[default]
     Free,
-    /// Cancelled, but still running until `ends_at` (`onGracePeriod()`).
+    /// Cancelled, but still running until `ends_at`.
     GracePeriod,
-    /// A subscription Stripe still collects on (`collectableSubscription()`).
+    /// A subscription Stripe still collects on.
     Billed,
 }
 
@@ -77,10 +76,9 @@ pub fn body(view: &str, reader: &Reader<'_>) -> Option<MarkdownMail> {
         .map(|(_, write)| write(reader))
 }
 
-/// One of the views above, to one reader (`App\Mail\UpdateEmail`): a campaign, which carries the
-/// unsubscribe link and headers, or a notice, which doesn't. The subject doubles as a translation
-/// key, so it reads in the reader's language when the line exists, and as given when it doesn't.
-// @parity mailable:App\Mail\UpdateEmail
+/// One of the views above, to one reader: a campaign, which carries the unsubscribe link and
+/// headers, or a notice, which doesn't. The subject doubles as a translation key, so it reads in
+/// the reader's language when the line exists, and as given when it doesn't.
 #[derive(Clone, Debug, Serialize)]
 pub struct UpdateEmail {
     pub user: User,
@@ -152,8 +150,7 @@ impl PortOf for UpdateEmail {
     const STORED_CLASS: &'static str = "App\\Mail\\UpdateEmail";
 }
 
-/// The `mail.partials.marketing-unsubscribe` subcopy: the link on a campaign; on a notice the slot
-/// is there but empty, as the partial's `@isset` leaves it.
+/// The unsubscribe subcopy: the link on a campaign; on a notice the slot is there but empty.
 #[must_use]
 pub fn with_footer(body: MarkdownMail, unsubscribe_url: Option<&str>, lines: &Translations) -> MarkdownMail {
     let Some(url) = unsubscribe_url else {
@@ -164,12 +161,12 @@ pub fn with_footer(body: MarkdownMail, unsubscribe_url: Option<&str>, lines: &Tr
     body.subcopy_slot(&format!("<a href=\"{}\">{}</a>", escape(url), escape(&label)), &label)
 }
 
-/// `route($name)`: the app's URL and the route's path.
+/// The app's URL and the route's path.
 fn route(path: &str) -> String {
     format!("{}{path}", laravel::config().app.url)
 }
 
-/// A line of markdown the view wraps a translated line in, such as `**{{ __('…') }}**`: `template`
+/// A line of markdown the view wraps a translated line in, such as `**{}**`: `template`
 /// with `{}` standing for the line, escaped in the HTML part and as it is in the text part.
 fn wrapped(mail: MarkdownMail, template: &str, line: &str) -> MarkdownMail {
     mail.paragraph(&template.replace("{}", &escape(line)), &template.replace("{}", line))
@@ -179,9 +176,8 @@ fn bold(mail: MarkdownMail, line: &str) -> MarkdownMail {
     wrapped(mail, "**{}**", line)
 }
 
-/// Lines of a view written as its Blade source: each `⟦key⟧` is `{{ __('key') }}`, translated and
-/// escaped in the HTML part, as it is in the text part; the rest is kept byte for byte, as the
-/// tables' padding is.
+/// Lines of a view: each `⟦key⟧` is the translation of `key`, escaped in the HTML part, as it is in
+/// the text part; the rest is kept byte for byte, as the tables' padding is.
 fn source(lines: &Translations, rows: &[&str]) -> (Vec<String>, Vec<String>) {
     let fill = |row: &str, escaped: bool| {
         let mut out = String::new();

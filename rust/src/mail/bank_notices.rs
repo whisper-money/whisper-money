@@ -1,8 +1,8 @@
 //! The mails the `banking:notify-*` commands send about a bank: it is down, it can't be connected,
 //! or whatever the operator wrote in a notice.
 //!
-//! Queued on [`crate::queue::EMAILS`] through the framework's delivery job, as every ported mail is
-//! (see [`super::OnboardingImportLinkEmail`]).
+//! Queued on [`crate::queue::EMAILS`] through the framework's delivery job (see
+//! [`super::OnboardingImportLinkEmail`]).
 
 use indexmap::IndexMap;
 use laravel::mail::{Mailable, Message};
@@ -18,7 +18,6 @@ use crate::support::html::{html_entity_decode, strip_tags};
 use crate::support::strings;
 
 /// The bank stopped answering: nothing to do but wait.
-// @parity mailable:App\Mail\BankOutageEmail
 #[derive(Clone, Debug, Serialize)]
 pub struct BankOutageEmail {
     pub user: User,
@@ -60,7 +59,6 @@ impl Mailable for BankOutageEmail {
 }
 
 /// The bank rejects every attempt to connect it.
-// @parity mailable:App\Mail\BankConnectFailedEmail
 #[derive(Clone, Debug, Serialize)]
 pub struct BankConnectFailedEmail {
     pub user: User,
@@ -103,7 +101,6 @@ impl Mailable for BankConnectFailedEmail {
 }
 
 /// A notice an operator wrote as Markdown, one body per locale, always including `en`.
-// @parity mailable:App\Mail\BankNoticeEmail
 #[derive(Clone, Debug, Serialize)]
 pub struct BankNoticeEmail {
     pub user: User,
@@ -135,7 +132,7 @@ impl Mailable for BankNoticeEmail {
 
         let signature = founders_signature(&lines);
         // The body is the operator's own markdown, unescaped, and the text part drops the tags of
-        // body and signature as one: a `<` left open in the body eats what follows it, as in PHP.
+        // body and signature as one: a `<` left open in the body eats what follows it.
         let slot = format!(
             "{body}\n\n{}",
             signature.each_ref().map(|line| escape(line)).join("<br>\n")

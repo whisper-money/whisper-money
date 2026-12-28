@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Where a failed payment is in its sequence of emails: `App\Enums\DunningStep`.
-// @parity enum:App\Enums\DunningStep
+/// Where a failed payment is in its sequence of emails.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub enum DunningStep {
     #[serde(rename = "first")]
