@@ -49,10 +49,6 @@ vi.mock('@/components/transactions/category-select', () => ({
     ),
 }));
 
-vi.mock('@/contexts/sync-context', () => ({
-    useSyncContext: () => ({ sync: vi.fn() }),
-}));
-
 vi.mock('@/hooks/use-locale', () => ({
     useLocale: () => 'en-US',
 }));

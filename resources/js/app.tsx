@@ -17,7 +17,6 @@ import { UncategorizedToast } from './components/achievements/uncategorized-toas
 import { AppErrorBoundary } from './components/app-error-boundary';
 import { AppToaster } from './components/app-toaster';
 import { PrivacyModeProvider } from './contexts/privacy-mode-context';
-import { SyncProvider } from './contexts/sync-context';
 import { initializeTheme } from './hooks/use-appearance';
 import { installBackClosesOverlays } from './hooks/use-back-closes';
 import { initializeChartColorScheme } from './hooks/use-chart-color-scheme';
@@ -50,6 +49,7 @@ import {
 } from './lib/sentry';
 import { installSessionExpiryRecovery } from './lib/session-expiry-recovery';
 import { trackUnattendedRequests } from './lib/unattended-requests';
+import { PostHogIdentityProvider } from './providers/posthog-identity-provider';
 import type { SharedData } from './types';
 
 // First: a visit it stops must not reach the other `before` listeners.
@@ -137,7 +137,6 @@ createInertiaApp({
         const initialPageProps = props.initialPage?.props as
             Partial<SharedData> | undefined;
         const initialUser = initialPageProps?.auth?.user ?? null;
-        const initialIsAuthenticated = Boolean(initialUser);
         const initialChallenges = initialPageProps?.challenges ?? null;
 
         const syncUserTimezone = async (pageProps?: Partial<SharedData>) => {
@@ -183,10 +182,7 @@ createInertiaApp({
             <StrictMode>
                 <AppErrorBoundary>
                     <PrivacyModeProvider>
-                        <SyncProvider
-                            initialIsAuthenticated={initialIsAuthenticated}
-                            initialUser={initialUser}
-                        >
+                        <PostHogIdentityProvider initialUser={initialUser}>
                             <App {...props} />
                             <UncategorizedToast
                                 initialChallenges={initialChallenges}
@@ -196,7 +192,7 @@ createInertiaApp({
                                 userId={initialUser?.id}
                             />
                             <AppToaster />
-                        </SyncProvider>
+                        </PostHogIdentityProvider>
                     </PrivacyModeProvider>
                 </AppErrorBoundary>
             </StrictMode>,

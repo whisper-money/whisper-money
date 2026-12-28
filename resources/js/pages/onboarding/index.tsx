@@ -19,7 +19,6 @@ import { StepReveal } from '@/components/onboarding/step-reveal';
 import { StepSyncing } from '@/components/onboarding/step-syncing';
 import { StepTarget } from '@/components/onboarding/step-target';
 import { StepToday } from '@/components/onboarding/step-today';
-import { useSyncContext } from '@/contexts/sync-context';
 import { useBankOffer } from '@/hooks/use-bank-offer';
 import { useImportLinkLanding } from '@/hooks/use-import-link-landing';
 import {
@@ -38,7 +37,7 @@ import { type SignupPlan } from '@/types/pricing';
 import { type Transaction } from '@/types/transaction';
 import { __ } from '@/utils/i18n';
 import { Head, usePage, usePoll } from '@inertiajs/react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 
 interface OnboardingProps {
     banks: Bank[];
@@ -69,9 +68,7 @@ export default function Onboarding({
     pendingMapping = null,
     timezoneCountry = null,
 }: OnboardingProps) {
-    const { sync } = useSyncContext();
     const { auth, currencies } = usePage<SharedData>().props;
-    const hasSyncedRef = useRef(false);
     const isFreePlan = signupPlan === 'free';
     const linkedAccountId = useImportLinkLanding('onboarding');
 
@@ -91,14 +88,6 @@ export default function Onboarding({
         const step = params.get('step') as OnboardingStep | null;
         return step && validSteps.includes(step) ? step : undefined;
     }, [initialStepProp, isFreePlan]);
-
-    // Sync banks on mount to ensure IndexedDB has the latest data
-    useEffect(() => {
-        if (!hasSyncedRef.current) {
-            hasSyncedRef.current = true;
-            sync();
-        }
-    }, [sync]);
 
     const hasConnectedAccount = useMemo(
         () =>
@@ -157,15 +146,12 @@ export default function Onboarding({
         }
     }, [currentStep, isFreePlan, start, stop]);
 
-    const handleAccountCreated = async (account: CreatedAccount) => {
+    const handleAccountCreated = (account: CreatedAccount) => {
         // Connected accounts already exist server-side (in existingAccounts prop);
         // don't add them to createdAccounts — they'll show via filteredExistingAccounts.
         if (!account.connected) {
             addCreatedAccount(account);
         }
-
-        // Sync with backend to get the new account in local DB
-        await sync();
 
         // Connected accounts (bank-linked) don't need manual import steps
         if (account.connected) {
@@ -193,10 +179,7 @@ export default function Onboarding({
         goToStep(account.hasBalance ? 'create-account' : 'import-balances');
     };
 
-    const handleImportComplete = async (outcome?: ImportStepOutcome) => {
-        // Sync after import to ensure data is consistent
-        await sync();
-
+    const handleImportComplete = (outcome?: ImportStepOutcome) => {
         // An account opened for its file has no balance until the file gives
         // it one. When it did not, ask for it now rather than leave the
         // dashboard reading zero; otherwise back to the hub to add more.
