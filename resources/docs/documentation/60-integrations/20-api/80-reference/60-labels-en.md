@@ -2,7 +2,7 @@
 
 A label is a free tag: a transaction can carry any number of them next to its single category. Labels are also how a savings goal counts its contributions, and budgets and automation rules can use them. Names are unique within a space.
 
-<!-- Generated from the OpenAPI spec by `cargo run -- api:docs`. Do not edit by hand. -->
+<!-- Generated from the OpenAPI spec by `cargo run -- api:docs` in `rust/`. Do not edit by hand. -->
 
 The example requests read your personal token from `$WHISPER_MONEY_TOKEN`: run `export WHISPER_MONEY_TOKEN=wm_api_your_token_here` before pasting them.
 
