@@ -716,8 +716,8 @@ mod tests {
     }
 }
 
-/// Whether the `url` rule accepts the value: with a protocol it knows, ASCII digits only, and case
-/// ignored.
+/// Whether the `url` rule accepts the value: its protocol must be one the rule knows. Case is ignored,
+/// and only ASCII digits count as digits.
 pub fn is_url(value: &str) -> bool {
     url_pattern().is_match(value)
 }
