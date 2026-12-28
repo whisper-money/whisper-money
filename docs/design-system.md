@@ -17,9 +17,6 @@ the few decisions that were never written down. It is not a redesign.
 - **Out of scope**: the marketing and legal pages (`welcome`, `terms`,
   `privacy`, `comparison`, `integrations`, `documentation/*` and
   `components/landing`) have their own look. These rules don't apply to them.
-- **Known gaps**: where the code does not follow a rule yet, the
-  [debt catalog](#debt-catalog) says so and links the issue that fixes it.
-  Don't copy a pattern listed there.
 
 ## Principles
 
@@ -180,8 +177,8 @@ some are our own. Import them; don't copy their markup.
   `icon-sm`, `icon-lg`.
 - `CreateButton`: a `Button` with a leading plus icon, for "New …" actions.
 - `ButtonGroup`: joined buttons for one choice or related actions.
-- A shortcut chip goes inside the button as a trailing `Kbd` (see the shortcut
-  rules in `.ai/rules/js.md`).
+- A shortcut chip goes inside the button as a trailing `Kbd` (`ShortcutKbd`,
+  `lib/shortcut-catalog.ts`).
 - Don't: an `<a>` or a `div` styled as a button; a button with only an icon and
   no `aria-label`.
 
@@ -255,8 +252,9 @@ renders; don't add it again).
   essential information, it does not show on touch.
 - On the phone a popover becomes a drawer: use `PopoverOrDrawer` or
   `AdaptivePopover` (see [Adaptive popover](#adaptive-popover)).
-- A dialog registers its keyboard shortcuts from inside its content (see
-  `.ai/rules/js.md`).
+- A dialog registers its keyboard shortcuts from inside its content: place
+  `<Shortcut>` in `<DialogContent>`, since the page's layer sleeps while it is
+  open.
 
 ### Navigation and data
 
@@ -496,7 +494,7 @@ switch the comboboxes use. Use these instead of writing the switch again.
 
 ### Forms
 
-- Inertia `<Form>` or `useForm`, with Wayfinder actions (see `CLAUDE.md`).
+- Inertia `<Form>` or `useForm`, with Wayfinder actions (see the `wayfinder-development` skill).
 - One column; `grid gap-2` for label + control + error, `gap-6` between
   fields.
 - `Label` above the control, `InputError` under it, the submit `Button`
@@ -522,21 +520,3 @@ switch the comboboxes use. Use these instead of writing the switch again.
 | `<EmptyState>` for "nothing here yet"                 | A hand-rolled `<p className="py-8 text-center text-muted-foreground">` |
 | Check light and dark                                  | Tokens with a `dark:` duplicate, or palette classes without one   |
 | Let the ESLint guard catch a stray palette class      | `text-green-*`, `bg-red-*`, `border-amber-*`… anywhere in `resources/js`: `bun run lint` fails on them (`no-restricted-syntax` in `eslint.config.js`) |
-
-## Debt catalog
-
-Patterns in today's code that break these rules. Each has an issue, fixed by a
-stacked PR in the design-system stack. Counts were measured over
-`resources/js` excluding tests and the out-of-scope marketing pages.
-
-|     | Debt                                                                                                                 | Evidence                                                                                                                                                                                                                                                                                                | Issue                                                               |
-| --- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| a   | ~~Hardcoded green/red/emerald/rose/amber classes instead of `success` / `warning` / `destructive` / `muted-foreground`~~ **Resolved** by t5a ([#1372](https://github.com/whisper-money/whisper-money/pull/1372), financial meaning) and t5b (feedback and status) | Money, trends, budgets and goals use `success` / `warning` / `muted-foreground`; form errors, alerts, destructive buttons and menu items, billing and connection badges, import and onboarding states use `destructive` / `warning` / `success`, through the `Badge` `success`/`warning` and `Alert` `warning` variants where they fit. The ESLint `no-restricted-syntax` guard in `eslint.config.js` fails on any `-(green\|red\|emerald\|rose\|amber)-<digit>` class across `resources/js`. Allowlisted: tests, the marketing and legal pages and their components, and the user-chosen category and label palettes (`types/category*`, `types/label*`). Disabled inline with a reason: the cashflow block tones (`lib/cashflow-block.ts`, `SAVINGS_TONE` / `INVESTMENTS_TONE`, the `free` segment), a data-viz palette that belongs on chart tokens, the `user-info.tsx` avatar tints, an identity color, and the decorative AI gradient of `ai-consent-banner.tsx`. The dark `--destructive` was raised to a readable red so `text-destructive` works in both themes | [#1358](https://github.com/whisper-money/whisper-money/issues/1358) |
-| b   | ~~Components branching on the chart theme (`isColorful` in `useChartColors`)~~ **Resolved** | `useChartColors` is gone: charts draw with the [chart role tokens](#chart-role-tokens) through `lib/chart-colors.ts`, and `lib/chart-theme-guard.test.ts` fails if code reads `chartColorScheme` or compares against a theme | [#1359](https://github.com/whisper-money/whisper-money/issues/1359) |
-| c   | ~~Ad-hoc `formatCurrency` / `Intl.NumberFormat` in JSX instead of `AmountDisplay`~~ **Resolved** | Money renders through `AmountDisplay`, or `useFormatAmount()` where it must be a string, so privacy mode masks it everywhere (it leaked in the onboarding reveal, the split and merge dialogs, chart tooltips and axes, import previews…); `lib/amount-display-guard.test.ts` fails on `formatCurrency(`, `style: 'currency'` or `notation: 'compact'` outside its allowlist | [#1360](https://github.com/whisper-money/whisper-money/issues/1360) |
-| d   | ~~No shared `EmptyState`~~ **Resolved** | `components/ui/empty-state.tsx` (shadcn's `Empty` API: `EmptyState`, `EmptyStateHeader`, `EmptyStateMedia`, `EmptyStateTitle`, `EmptyStateDescription`, `EmptyStateContent`; `size` `page` or `inline`) replaced 42 hand-rolled blocks across pages, cards, charts, drawers, pickers, `DataTable`, `SettingsTable` and the widget SDK's `EmptyState`; see [Empty states](#empty-states). `lib/empty-state-guard.test.ts` fails on a centred or dashed block around `__('No …')` / `emptyMessage` copy, allowlisting only the marketing pages | [#1361](https://github.com/whisper-money/whisper-money/issues/1361) |
-| e   | ~~No shared `PageHeader`~~ **Resolved** | `components/page-header.tsx` titles every app page (dashboard, transactions, cashflow, planning, budget and savings goal detail, accounts and account detail, notifications, progress, monthly summaries, admin, and settings through `SettingsLayout`), replacing four hand-written `<h1>` sizes and the `HeadingSmall` (`<h3>`) that left most pages with no `<h1>` at all; see [Page headers](#page-headers). `Heading` is deleted: its two page-level uses (settings, admin) are `PageHeader` now. `lib/page-header-guard.test.ts` fails on a raw `<h1>` under `pages/` outside its allowlist | [#1362](https://github.com/whisper-money/whisper-money/issues/1362) |
-| f   | ~~No generic `StatTile`~~ **Resolved** | `components/ui/stat-tile.tsx` (`StatTile`, `StatTileHeader`, `StatTileLabel`, `StatTileValue`, `StatTileTrend`, `StatTileDescription`, `StatTileSkeleton`; `size` `sm`/`md`/`lg`, `variant` `plain`/`muted`) draws the figures of the dashboard cashflow and account cards, the accounts list, the cashflow summary cards and details drawer, the account page's investment cards, the credit card usage and statement, and the category and transaction analysis drawers; see [Stat tiles](#stat-tiles). `lib/stat-tile-guard.test.ts` fails on a muted label straight before its amount, or a muted tile that opens with one, allowlisting only the marketing pages | [#1363](https://github.com/whisper-money/whisper-money/issues/1363) |
-| g   | ~~Raw `rounded-xl border` / `rounded-lg border` divs instead of `<Card>`~~ **Resolved** | The card surfaces among them (billing, budget detail, the full import page and steps, monthly summaries, notifications, progress, the cashflow drawer, onboarding, savings goal and broker import blocks) are `Card`s, with a new `size` prop (`default`, `sm`, `flush`) instead of padding overrides; see [Cards](#cards). The rest were never cards (tooltips, toasts, option tiles, tinted notices, table wrappers, list rows) and stay. `lib/card-guard.test.ts` fails on a new rounded, bordered, padded class string outside `components/ui` and an allowlist with a reason per file | [#1364](https://github.com/whisper-money/whisper-money/issues/1364) |
-| h   | ~~`@headlessui/react` next to Radix~~ **Resolved**                                                                   | The "Saved" flash in `pages/settings/account.tsx` and `pages/settings/password.tsx` now uses a `tw-animate-css` fade; the package is gone and ESLint `no-restricted-imports` forbids `@headlessui/*`                                                                                                    | [#1365](https://github.com/whisper-money/whisper-money/issues/1365) |
-| i   | ~~Unused auth layouts~~ **Resolved**                                                                                 | `layouts/auth/auth-split-layout.tsx` and `auth-card-layout.tsx` are deleted, with the `quote` shared prop only the split one read; `auth-simple-layout.tsx` stays, used through `AuthLayout`                                                                                                            | [#1366](https://github.com/whisper-money/whisper-money/issues/1366) |

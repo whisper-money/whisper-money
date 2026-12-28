@@ -45,6 +45,37 @@ fn captures(pattern: &str, text: &str) -> Vec<String> {
         .collect()
 }
 
+/// `autotests` is off: a file no suite declares compiles nowhere and never runs.
+#[laravel::test]
+async fn every_test_file_belongs_to_a_suite(_app: Application) {
+    let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
+    let suites: String = files_under(&tests.join("suites"), &["rs"])
+        .iter()
+        .map(|suite| std::fs::read_to_string(suite).expect("a suite"))
+        .collect();
+
+    let mut orphans = Vec::new();
+    for path in files_under(&tests, &["rs"]) {
+        let name = path.strip_prefix(&tests).expect("a test file");
+        // A nested file is a module of its folder's: `mail/updates.rs` of `mail.rs` or `mail/mod.rs`.
+        let folder = path.parent().expect("a folder");
+        let declaration = format!("mod {};", name.file_stem().unwrap_or_default().to_string_lossy());
+        let declared = name.starts_with("suites")
+            || suites.contains(&format!("\"../{}\"", name.display()))
+            || [folder.join("mod.rs"), folder.with_extension("rs")]
+                .iter()
+                .any(|parent| std::fs::read_to_string(parent).is_ok_and(|code| code.contains(&declaration)));
+        if !declared {
+            orphans.push(name.to_owned());
+        }
+    }
+
+    assert!(
+        orphans.is_empty(),
+        "declare {orphans:?} in one of rust/tests/suites/*.rs, or in their folder's module"
+    );
+}
+
 // LocalizationTest.php and LocalizedCopyTest.php
 
 /// Spanish is the reference: English copy without a translation must not reach production.

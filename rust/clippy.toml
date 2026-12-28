@@ -1,0 +1,9 @@
+# Conventions Clippy can check: each entry says what to use instead. A deliberate exception takes
+# `#[expect(clippy::disallowed_methods, reason = "…")]`, which fails once it is no longer needed.
+disallowed-methods = [
+    { path = "std::env::var", reason = "read the environment in a config struct (src/config/), so tests can set the value" },
+    { path = "std::env::var_os", reason = "read the environment in a config struct (src/config/), so tests can set the value" },
+    { path = "std::time::SystemTime::now", reason = "use `laravel::now()`: `app.travel(…)` does not move the wall clock" },
+    { path = "jiff::Timestamp::now", reason = "use `laravel::now()`: `app.travel(…)` does not move the wall clock" },
+    { path = "jiff::ZonedDateTime::now", reason = "use `laravel::now()`: `app.travel(…)` does not move the wall clock" },
+]

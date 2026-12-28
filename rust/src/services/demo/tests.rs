@@ -7,6 +7,7 @@ use serde_json::{Map, Value};
 
 use super::Dataset;
 use super::transactions::transactions;
+use crate::actions::default_categories::{default_categories, localized_category_name};
 use crate::support::php_random::MtRand;
 use crate::support::sha256;
 
@@ -85,5 +86,30 @@ fn the_transactions_are_the_ones_php_draws_from_the_same_seed() {
         assert_eq!(lines.len(), case.count, "{context}: how many");
         assert_eq!(sha256(lines.concat()), case.sha256, "{context}: every one");
         assert_eq!(random.mt_rand(), case.next_draw, "{context}: as many draws");
+    }
+}
+
+/// The seeder skips a transaction whose category it can't find, and leaves a rule without one,
+/// without a word.
+#[test]
+fn every_category_a_dataset_names_is_seeded() {
+    for dataset in [Dataset::demo(), Dataset::review(), Dataset::press()] {
+        let locale = dataset.locale.unwrap_or("en");
+        let named = dataset
+            .transaction_templates
+            .iter()
+            .map(|template| template.category_name)
+            .chain(dataset.budgets.iter().map(|budget| budget.category_name))
+            .chain(dataset.rules.iter().filter_map(|rule| rule.category_name));
+
+        for name in named {
+            let localized = localized_category_name(name, locale);
+            let seeded = default_categories(locale)
+                .iter()
+                .any(|category| category.name == localized)
+                || dataset.extra_categories.iter().any(|category| category.name == name);
+
+            assert!(seeded, "{}: no category is called {name}", dataset.name);
+        }
     }
 }

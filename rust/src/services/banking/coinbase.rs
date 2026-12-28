@@ -241,6 +241,7 @@ static INDEX_BEFORE_EQUALS: std::sync::LazyLock<regex::Regex> =
     std::sync::LazyLock::new(|| regex::Regex::new(r"%5B\d+%5D=").expect("a valid pattern"));
 
 /// `time()`: the wall clock, which Carbon's test clock doesn't move.
+#[expect(clippy::disallowed_methods, reason = "the token is checked against the wall clock")]
 fn wall_clock_seconds() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)

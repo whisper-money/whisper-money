@@ -11,6 +11,10 @@ export function setTranslations(translations: Record<string, string>): void {
 /**
  * Translation function - can be used anywhere (components, event handlers, callbacks).
  *
+ * Pass a literal key: the check for missing Spanish reads the source and can't
+ * see one in a variable. Call it while rendering: at a module's top level the
+ * translations have not arrived yet.
+ *
  * Usage:
  * import { __ } from '@/utils/i18n';
  * return <div>{__('Save')}</div>

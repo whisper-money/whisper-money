@@ -41,7 +41,7 @@ async fn the_committed_api_reference_is_what_the_spec_generates(app: Application
     generated.sort();
     assert_eq!(
         committed, generated,
-        "the API reference is out of date: run `php artisan api:docs`"
+        "the API reference is out of date: run `cargo run -- api:docs` in rust/"
     );
 
     for (path, contents) in &pages {

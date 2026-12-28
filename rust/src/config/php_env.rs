@@ -263,6 +263,10 @@ impl<'a> PhpEnv<'a> {
 /// A variable's raw value: the framework's reading, which holds a test's overrides, merged with
 /// the process's environment or `.env`. A test's blank override is dropped by the framework, so it
 /// reads as unset.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "what the config structs read the environment with"
+)]
 fn raw_value(env: &Env, key: &str) -> Option<String> {
     merge_raw(
         env.get::<String>(key),

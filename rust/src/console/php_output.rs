@@ -39,6 +39,10 @@ pub struct Components<'a> {
 
 impl<'a> Components<'a> {
     pub fn new(console: &'a mut Console) -> Self {
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "the terminal's width, not a setting of the app"
+        )]
         let width = std::env::var("COLUMNS")
             .ok()
             .and_then(|columns| columns.trim().parse::<usize>().ok())

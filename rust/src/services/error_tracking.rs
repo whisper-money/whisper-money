@@ -227,6 +227,7 @@ impl ErrorTracker {
             level: LogLevel::Error,
             body: error.to_string(),
             trace_id: None,
+            #[expect(clippy::disallowed_methods, reason = "Sentry orders its logs by the wall clock")]
             timestamp: SystemTime::now(),
             severity_number: None,
             attributes: protocol::Map::new(),

@@ -275,3 +275,42 @@ impl From<client::Error> for BankingError {
         Self::Http(error)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// A raw connection error or a 5xx that is not [`super::BankingError::Transient`] spends the
+    /// connection's budget of failed syncs, which ends in it never syncing again until the user
+    /// reconnects. `transport::client` and `transport::send` translate them.
+    #[test]
+    fn a_provider_client_makes_its_requests_through_transport() {
+        // `enable_banking` classifies its own failures; `wise` predates `transport`.
+        let own_client = ["enable_banking.rs", "transport.rs", "wise.rs"];
+        let raw_request =
+            regex::Regex::new(r"\bclient::(base_url|request|get|head|post|put|patch|delete)\(|\bPendingRequest::new\(")
+                .expect("a pattern");
+        let sources = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/services/banking");
+
+        let mut raw = Vec::new();
+        for entry in std::fs::read_dir(sources).expect("the banking folder") {
+            let path = entry.expect("an entry").path();
+            let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            // This file names the calls it forbids.
+            if name == "mod.rs" || own_client.contains(&name.as_str()) {
+                continue;
+            }
+            let source = std::fs::read_to_string(&path).expect("a source file");
+            // Coinbase sends through Binance's `retrying_for`, which is `send` with retries.
+            let sent = ["transport::send(", "retrying_for("]
+                .iter()
+                .any(|send| source.contains(send));
+            if raw_request.is_match(&source) || (source.contains("transport::client(") && !sent) {
+                raw.push(name);
+            }
+        }
+
+        assert!(
+            raw.is_empty(),
+            "{raw:?} make raw HTTP requests: use transport::client and transport::send"
+        );
+    }
+}
