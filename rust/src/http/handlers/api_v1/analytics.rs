@@ -187,7 +187,7 @@ pub async fn spending_by_label(
     let mut validator = range_rules(&input);
     let period = validated_period(&mut validator, &input, DEFAULT_MAX_MONTHS)?;
 
-    let labels = label_spending::compared_for_period(user.id, period, None).await?;
+    let labels = label_spending::compared_for_period(&user, period, None).await?;
     let previous = period.previous();
 
     Ok(Json(json!({
