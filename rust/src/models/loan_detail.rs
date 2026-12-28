@@ -29,7 +29,6 @@ pub struct LoanDetail {
     pub account: BelongsTo<Account>,
 }
 
-/// `Database\Factories\LoanDetailFactory`.
 #[factory(LoanDetail)]
 pub struct LoanDetailFactory;
 

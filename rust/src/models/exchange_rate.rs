@@ -20,7 +20,6 @@ pub struct ExchangeRate {
     pub updated_at: Option<Timestamp>,
 }
 
-/// `Database\Factories\ExchangeRateFactory`.
 #[factory(ExchangeRate)]
 pub struct ExchangeRateFactory;
 

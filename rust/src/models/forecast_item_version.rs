@@ -1,4 +1,4 @@
-//! The `forecast_item_versions` table: `App\Models\ForecastItemVersion`.
+//! The `forecast_item_versions` table.
 
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -25,10 +25,8 @@ pub struct ForecastItemVersion {
     pub forecast_item: BelongsTo<ForecastItem>,
 }
 
-// @parity policy:App\Policies\ForecastItemVersionPolicy
 concerns::handles_forecast_ownership!(ForecastItemVersionPolicy for ForecastItemVersion, owner: |row| ForecastItem::query().filter(ForecastItem::id.eq(row.forecast_item_id) & ForecastItem::not_deleted()).value(ForecastItem::user_id).await?);
 
-/// `Database\Factories\ForecastItemVersionFactory`.
 #[factory(ForecastItemVersion)]
 pub struct ForecastItemVersionFactory;
 

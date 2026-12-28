@@ -42,8 +42,7 @@ impl SpaceInvitation {
     }
 }
 
-/// A pending invitation into a new shared space, valid for a week. The PHP app has no factory for
-/// invitations; this one is for the Rust tests of the spaces tasks.
+/// A pending invitation into a new shared space, valid for a week.
 #[factory(SpaceInvitation)]
 pub struct SpaceInvitationFactory;
 

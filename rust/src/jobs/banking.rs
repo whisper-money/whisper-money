@@ -1,7 +1,5 @@
-//! `App\Jobs\SyncBankingConnectionJob`: syncing one bank or broker connection, the sweep that queues
-//! it for every connection (`SyncAllBankingConnectionsJob`), the daily digest a sync queues
-//! (`SendDailyBankTransactionsSyncedEmailJob`), and `RecalculateHistoricalBalancesJob`: walking a
-//! connected account's balances again.
+//! Syncing one bank or broker connection, the sweep that queues it for every connection, the daily
+//! digest a sync queues, and walking a connected account's balances again.
 
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
@@ -126,8 +124,7 @@ const EXHAUSTED_ALLOWANCE_WORDINGS: [&str; 6] = [
     "màxim d’accessos",
 ];
 
-/// Syncs a connection's accounts. One run per connection at a time (`ShouldBeUnique`), two
-/// attempts 30 seconds apart.
+/// Syncs a connection's accounts. One run per connection at a time, two attempts 30 seconds apart.
 ///
 /// Every run is recorded in `banking_sync_logs`. A failure is classified: a rate limit backs the
 /// connection off without failing the job, a refused credential hands it to the user (out of its
@@ -138,7 +135,6 @@ const EXHAUSTED_ALLOWANCE_WORDINGS: [&str; 6] = [
 /// superseded: it leaves the connection alone. The sync the user's action asked for, which this one
 /// kept out of the queue, is queued once it ends ([`DroppedSync`]); a run that starts after the action
 /// is that sync.
-// @parity job:App\Jobs\SyncBankingConnectionJob
 #[derive(Clone, Queueable, Serialize)]
 pub struct SyncBankingConnectionJob {
     #[serde(rename = "bankingConnection")]
@@ -189,10 +185,10 @@ impl SyncBankingConnectionJob {
 }
 
 impl SyncBankingConnectionJob {
-    /// The job's `failed()`, the last resort for a job that died outside `handle`'s own error
-    /// handling (a timeout, a worker restart): recorded on its connection unless `handle` already
-    /// did, and the connection left in Error without spending its scheduled retries, since none of
-    /// that is the connection's fault. Then its place in the queue is freed.
+    /// The last resort for a job that died outside `handle`'s own error handling (a timeout, a
+    /// worker restart): recorded on its connection unless `handle` already did, and the connection
+    /// left in Error without spending its scheduled retries, since none of that is the connection's
+    /// fault. Then its place in the queue is freed.
     ///
     /// The job's connection is read again for this, so what tells that the run was superseded is the
     /// sync it kept out of the queue.
@@ -331,7 +327,7 @@ struct SyncRun {
 }
 
 impl SyncRun {
-    /// The job's `setSentryContext()`: which connection a failure is about, and whose it is.
+    /// Tells Sentry which connection a failure is about, and whose it is.
     fn describe_to_sentry(&self) {
         let connection = &self.connection;
         error_tracking::set_tag("banking_connection_id", connection.id);
@@ -385,7 +381,7 @@ impl SyncRun {
                 .log(BankingSyncLogStatus::Skipped, json!({ "reason": reason }))
                 .await;
         }
-        // Only Enable Banking's consent expires: `expires()`.
+        // Only Enable Banking's consent expires.
         if self.connection.provider == BankingProvider::EnableBanking && self.connection.is_expired() {
             return self.mark_expired().await;
         }
@@ -717,8 +713,8 @@ impl SyncRun {
             && !self.connection.requires_user_action())
     }
 
-    /// The job's `failed()`: records a death `handle` didn't, and parks a syncable connection in
-    /// Error, unless the run was an online one or was superseded.
+    /// Records a death `handle` didn't, and parks a syncable connection in Error, unless the run
+    /// was an online one or was superseded.
     async fn record_death(mut self, error: &laravel::Error) -> laravel::Result<()> {
         if !self.already_recorded_this_attempt().await? {
             let metadata = json!({ "reason": "job_died_outside_handle" });
@@ -928,16 +924,14 @@ fn log_context(connection: &BankingConnection) -> Map<String, Value> {
     }
 }
 
-/// `$e->getMessage()`.
 fn error_message(error: &laravel::Error) -> String {
     error
         .downcast_ref::<BankingError>()
         .map_or_else(|| error.to_string(), ToString::to_string)
 }
 
-/// `$e::class`, for the failures PHP raises a class of its own for. Anything else is an error PHP
-/// would have raised from deep inside (a type error, a failed query): reported as the
-/// `ErrorException` it is closest to.
+/// The class name a failure is recorded under. They are PHP's names, as in the rows the PHP app
+/// wrote: `ErrorException` stands for any failure without one of its own.
 fn stored_class(error: &laravel::Error) -> &'static str {
     if let Some(failure) = error.downcast_ref::<BankingError>() {
         return failure.stored_class();
@@ -1050,7 +1044,6 @@ fn request_window(url: &str) -> Value {
 /// that synced in the last three hours (banks cap a consent at four unattended accesses a day,
 /// exactly the six-hour cadence) unless it is a full sync, and those their owner's plan leaves
 /// out. One attempt: a redelivered sweep must not queue every connection again.
-// @parity job:App\Jobs\SyncAllBankingConnectionsJob
 #[derive(Queueable, Serialize)]
 pub struct SyncAllBankingConnectionsJob {
     #[serde(rename = "fullSync")]
@@ -1109,7 +1102,6 @@ impl PortOf for SyncAllBankingConnectionsJob {
 /// Rebuilds a Binance account's past balances from its daily snapshots, half a minute after its
 /// connection's first sync recorded today's. Unique per account until it ends; a failure is only
 /// logged, the connection is left as it is.
-// @parity job:App\Jobs\SyncBinanceHistoricalBalancesJob
 #[derive(Queueable, Serialize)]
 pub struct SyncBinanceHistoricalBalancesJob {
     pub account: Account,
@@ -1158,7 +1150,7 @@ impl SyncBinanceHistoricalBalancesJob {
         Ok(())
     }
 
-    /// `failed()`: the failure is logged and the lock freed; the connection is left as it is.
+    /// The failure is logged and the lock freed; the connection is left as it is.
     ///
     /// # Errors
     ///
@@ -1180,7 +1172,6 @@ impl PortOf for SyncBinanceHistoricalBalancesJob {
 
 /// The day's digest of the transactions the banks sent the user since the last one, once a day per
 /// user, never between 23:00 and 08:00 their time. Unique per user and report date.
-// @parity job:App\Jobs\SendDailyBankTransactionsSyncedEmailJob
 #[derive(Queueable, Serialize)]
 pub struct SendDailyBankTransactionsSyncedEmailJob {
     pub user: User,
@@ -1350,9 +1341,8 @@ async fn pending_transactions_per_bank(user: &User, since: Option<Timestamp>) ->
 
 /// Rebuilds a connected account's derived balance history once transactions land on days it
 /// already covers: an import posts one row at a time, and one run per account at a time
-/// (`ShouldBeUnique`) collapses its dispatches into one. A dispatch that no longer applies (the
+/// collapses its dispatches into one. A dispatch that no longer applies (the
 /// account gone or disconnected since) does nothing.
-// @parity job:App\Jobs\RecalculateHistoricalBalancesJob
 #[derive(Queueable, Serialize)]
 pub struct RecalculateHistoricalBalancesJob {
     pub account: Account,
@@ -1365,7 +1355,7 @@ impl RecalculateHistoricalBalancesJob {
     }
 
     async fn handle(self) -> laravel::Result<()> {
-        // `fresh()` reads past the soft-delete scope: a deleted account still connected walks.
+        // A deleted account still connected walks too.
         let account = Account::query().filter(Account::id.eq(self.account.id)).first().await?;
         match account {
             Some(account) if account.is_connected() => balance_sync::calculate_historical_balances(&account).await,

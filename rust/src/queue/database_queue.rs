@@ -20,18 +20,20 @@ use serde_json::Value;
 
 use crate::services::error_tracking::without_scope;
 
-/// The start of `failed_jobs.exception` for a job PHP queued, which the Rust worker can't run.
+/// The start of `failed_jobs.exception` for a job the PHP app queued, which the worker can't run.
 pub const LEGACY_JOB_FAILURE: &str = "Queued by the PHP app";
 
-/// Where a `database` connection keeps its jobs, as `config/queue.php` reads it.
+/// Where a `database` connection keeps its jobs.
 #[derive(Debug, Clone)]
 pub struct Settings {
     /// The database connection (`DB_QUEUE_CONNECTION`), or `None` for the default one.
     pub connection: Option<String>,
     /// `DB_QUEUE_TABLE`, `jobs` by default.
     pub table: String,
-    /// `DB_QUEUE_PREFIX`: what every queue's name starts with in the tables, nothing by default. A
-    /// process that shares PHP's database has one, so neither backend's workers read the other's jobs.
+    /// `DB_QUEUE_PREFIX`: what every queue's name starts with in the tables, nothing by default.
+    /// Production sets one, from when it shared the tables with the PHP app. A worker reads only
+    /// its own prefix, so every process must have the same one, and changing it strands the jobs
+    /// already queued.
     pub prefix: String,
     /// `DB_QUEUE_RETRY_AFTER`: how long a reservation holds without being renewed.
     pub retry_after: Duration,
@@ -47,7 +49,7 @@ pub struct DatabaseQueue {
 }
 
 impl DatabaseQueue {
-    /// The connection `config/queue.php` names `name`.
+    /// The queue connection named `name`.
     ///
     /// # Errors
     ///
@@ -72,7 +74,7 @@ impl DatabaseQueue {
         })
     }
 
-    /// `DatabaseUuidFailedJobProvider::all`, the latest first, of one queue or of all.
+    /// The failed jobs, the latest first, of one queue or of all.
     ///
     /// # Errors
     ///
@@ -184,7 +186,7 @@ impl DatabaseQueue {
     }
 
     /// A job a worker may take at `now`: due and unreserved, or reserved longer ago than
-    /// `retry_after`, as `DatabaseQueue::getNextAvailableJob` reads it.
+    /// `retry_after`.
     fn available(&self, now: i64) -> db::Condition {
         let lapsed = now.saturating_sub(seconds(self.settings.retry_after));
 
@@ -376,8 +378,8 @@ impl ReservedJob for ReservedRow {
         Ok(held_if(released > 0))
     }
 
-    /// Records the failure in PHP's `failed_jobs` columns, which the framework's failed-jobs store
-    /// (`job_id`, `error`) can't write.
+    /// Records the failure in this app's `failed_jobs` columns, which the framework's failed-jobs
+    /// store (`job_id`, `error`) can't write.
     async fn fail(&self, error: &laravel::Error) -> laravel::Result<Failed> {
         // One transaction, so a job is never deleted without its failure being recorded.
         db::transaction(async |_| {
@@ -419,9 +421,9 @@ impl From<FailedColumns> for FailedJob {
 }
 
 impl FailedJob {
-    /// `ListFailedCommand::extractJobName`: the job PHP's `displayName` names, or the payload's own
-    /// `job`. A job queued by Rust has a `display_name` when its `job` doesn't tell what it is, as in
-    /// the framework's mails: there it's the mailable.
+    /// The job's class: the `displayName` of one the PHP app queued, or the payload's own `job`. A
+    /// job queued here has a `display_name` when its `job` doesn't tell what it is, as in the
+    /// framework's mails: there it's the mailable.
     #[must_use]
     pub fn class(&self) -> String {
         let Ok(payload) = serde_json::from_str::<Value>(&self.payload) else {
@@ -447,7 +449,7 @@ impl FailedJob {
     }
 }
 
-/// The class a PHP payload runs (`displayName`), when PHP queued it.
+/// The class a payload the PHP app queued runs (`displayName`); `None` for any other.
 fn legacy_job(payload: Option<&Value>) -> Option<&str> {
     let payload = payload?;
     payload

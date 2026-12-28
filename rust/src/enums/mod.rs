@@ -1,4 +1,5 @@
-//! Ports of the PHP app's `app/Enums`, stored and serialized with the same backing values.
+//! The app's enums. Where one is stored or sent, its serialized value is what the rows and the
+//! clients already hold: renaming it breaks them.
 
 mod access_token_type;
 mod account_type;

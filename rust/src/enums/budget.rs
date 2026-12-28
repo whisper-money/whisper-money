@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 /// Whether a budget covers spending that repeats at the same amount every period (rent,
 /// subscriptions) or spending the user can adjust (groceries, restaurants). Cashflow splits
 /// expenses by it. Stored in `budgets.expense_type`.
-// @parity enum:App\Enums\BudgetExpenseType
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum BudgetExpenseType {
@@ -17,7 +16,6 @@ pub enum BudgetExpenseType {
 
 /// A block of a cashflow period: the expenses fixed budgets track, the ones variable budgets track,
 /// the ones no budget tracks, and what was saved or invested.
-// @parity enum:App\Enums\CashflowBlock
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum CashflowBlock {
@@ -29,7 +27,6 @@ pub enum CashflowBlock {
 }
 
 /// The alerts a budget can send about its periods.
-// @parity enum:App\Enums\BudgetNotificationType
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum BudgetNotificationType {
@@ -51,7 +48,6 @@ impl BudgetNotificationType {
 }
 
 /// How long each period of a budget lasts. Stored in `budgets.period_type`.
-// @parity enum:App\Enums\BudgetPeriodType
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum BudgetPeriodType {
@@ -82,9 +78,9 @@ impl BudgetPeriodType {
         }
     }
 
-    /// The values `period_start_day` accepts (PHP's `startDayRules`): a day of the week for the
-    /// two week-based periods, where 0 is Sunday, and a day of the month otherwise. Yearly and
-    /// quarterly windows ignore the column, so theirs is the harmless range.
+    /// The values `period_start_day` accepts: a day of the week for the two week-based periods,
+    /// where 0 is Sunday, and a day of the month otherwise. Yearly and quarterly windows ignore the
+    /// column, so theirs is the harmless range.
     #[must_use]
     pub const fn start_day_range(self) -> RangeInclusive<i32> {
         match self {
@@ -96,7 +92,6 @@ impl BudgetPeriodType {
 
 /// What happens to what is left of a budget period when it ends. Stored in
 /// `budgets.rollover_type`.
-// @parity enum:App\Enums\RolloverType
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum RolloverType {

@@ -1,4 +1,4 @@
-//! The `savings_goals` table: `App\Models\SavingsGoal`.
+//! The `savings_goals` table.
 
 use std::collections::HashMap;
 
@@ -17,10 +17,9 @@ use crate::models::{Account, Label, SavingsGoalPeriod, Space, Transaction, User,
 /// A row of `savings_goals`: money set aside under a label, towards a total (`one_off`) or a
 /// target every calendar month (`monthly`).
 ///
-/// It serializes as the PHP model's `toArray()` does: without `space_id`, `user` and
-/// `auto_tag_rule_id`.
+/// It serializes without `space_id`, `user` and `auto_tag_rule_id`.
 ///
-/// The PHP model soft-deletes: a query must add [`SoftDeletes::not_deleted`] itself.
+/// Rows are soft-deleted: a query must add [`SoftDeletes::not_deleted`] itself.
 #[model(hooks)]
 pub struct SavingsGoal {
     pub id: Uuid,
@@ -62,8 +61,8 @@ pub struct SavingsGoal {
     pub space: BelongsTo<Option<Space>>,
     #[belongs_to(filter = Label::not_deleted())]
     pub label: BelongsTo<Option<Label>>,
-    /// `label` deleted or not: archiving deletes it, and an archived goal keeps the name it saved
-    /// under (`scopeListed`, the goal page).
+    /// `label` deleted or not: archiving deletes it, and the budgets index and the goal page still
+    /// show an archived goal under the name it had.
     #[belongs_to(foreign_key = "label_id")]
     #[serde(skip)]
     pub label_with_trashed: BelongsTo<Option<Label>>,
@@ -98,7 +97,7 @@ impl Archivable for SavingsGoal {
 const CONTRIBUTION_SUM_SQL: &str =
     "cast(sum(case when accounts.type = 'savings' then transactions.amount else -transactions.amount end) as signed)";
 
-/// What the transactions tagged with one label contributed on one day (`contributionsByDay`).
+/// What the transactions tagged with one label contributed on one day.
 #[derive(FromRow)]
 pub struct DailyContribution {
     pub label_id: Uuid,
@@ -125,8 +124,8 @@ pub enum PaceStatus {
     Starting,
 }
 
-/// A goal's linear progress and projection (`SavingsGoal::project`), serialized with PHP's keys.
-/// Amounts in minor units, `rate_per_day` in minor units per day, dates as `Y-m-d`.
+/// A goal's linear progress and projection. Amounts in minor units, `rate_per_day` in minor units
+/// per day, dates as `Y-m-d`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Projection {
     pub saved: i64,
@@ -155,21 +154,20 @@ impl SavingsGoal {
         self.kind == SavingsGoalKind::Monthly
     }
 
-    /// `scopeMonthly`.
     #[must_use]
     pub fn monthly() -> Condition {
         Self::kind.eq(SavingsGoalKind::Monthly)
     }
 
     /// A monthly goal still counting: not archived and not deleted, the ones the hourly command
-    /// moves on (`monthly()->notArchived()`).
+    /// moves on.
     #[must_use]
     pub fn running_monthly() -> Condition {
         Self::monthly() & Self::not_archived() & Self::not_deleted()
     }
 
-    /// The goal's owner, or an error when they no longer exist: PHP reads their soft-deleted row as
-    /// no owner at all, so `$goal->user->…` throws. Reads the loaded `user`.
+    /// The goal's owner, or an error when they no longer exist: a soft-deleted owner is no owner at
+    /// all. Reads the loaded `user`.
     ///
     /// # Errors
     ///
@@ -182,7 +180,6 @@ impl SavingsGoal {
         Ok(&self.user)
     }
 
-    /// `scopeOneOff`.
     #[must_use]
     pub fn one_off() -> Condition {
         Self::kind.eq(SavingsGoalKind::OneOff)
@@ -297,7 +294,7 @@ impl SavingsGoal {
             .collect())
     }
 
-    /// The progress of one-off goals (`withStats`): each goal's array with its `stats`, the
+    /// The progress of one-off goals: each goal's array with its `stats`, the
     /// contributions of every goal read in one query. An archived goal keeps its snapshot.
     ///
     /// # Errors
@@ -441,8 +438,8 @@ impl SavingsGoal {
         let estimated_date = if saved >= target {
             Some(today)
         } else if rate_per_day > 0.0 {
-            // A pace too slow to reach the target within jiff's calendar (about 20,000 years) has no
-            // date to show; PHP would print one past the year 9999.
+            // A pace too slow to reach the target within jiff's calendar (up to the year 9999) has
+            // no date to show.
             let days = (remaining as f64 / rate_per_day).ceil() as i64;
             Span::new()
                 .try_days(days)
@@ -496,13 +493,13 @@ impl SavingsGoal {
     }
 }
 
-/// Signed whole days from `from` to `to`, as Carbon's `diffInDays` between two midnights.
+/// Signed whole days from `from` to `to`.
 fn days_between(from: Date, to: Date) -> i32 {
     (to - from).get_days()
 }
 
-/// PHP's `round($value, $places)` since 8.4: half away from zero on the shortest decimal that reads
-/// back as the float, so `0.575` rounds to `0.58` although its binary value is a hair below.
+/// Rounds half away from zero on the shortest decimal that reads back as the float, so `0.575`
+/// rounds to `0.58` although its binary value is a hair below.
 fn round_to(value: f64, places: usize) -> f64 {
     let shortest = value.abs().to_string();
     let (whole, fraction) = shortest.split_once('.').unwrap_or((&shortest, ""));
@@ -559,11 +556,10 @@ fn first_month_status(status: PaceStatus, nothing_added: bool) -> PaceStatus {
     }
 }
 
-// @parity policy:App\Policies\SavingsGoalPolicy
 concerns::archivable_by_owner!(SavingsGoalPolicy for SavingsGoal);
 
-/// `Database\Factories\SavingsGoalFactory`. Its label is a savings-goal label named like the goal;
-/// pass the owner with `.recycle(&user)` so the label is theirs too, as PHP's factory makes it.
+/// Its label is a savings-goal label named like the goal; pass the owner with `.recycle(&user)` so
+/// the label is theirs too.
 #[factory(SavingsGoal)]
 pub struct SavingsGoalFactory;
 

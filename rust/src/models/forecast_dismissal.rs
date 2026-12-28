@@ -1,4 +1,4 @@
-//! The `forecast_dismissals` table: `App\Models\ForecastDismissal`.
+//! The `forecast_dismissals` table.
 
 use laravel::model::{BelongsTo, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -38,10 +38,8 @@ impl BelongsToSpace for ForecastDismissal {
     const SPACE_ID: laravel::model::Column<Self, Option<Uuid>> = Self::space_id;
 }
 
-// @parity policy:App\Policies\ForecastDismissalPolicy
 concerns::handles_forecast_ownership!(ForecastDismissalPolicy for ForecastDismissal, owner: |row| Some(row.user_id));
 
-/// `Database\Factories\ForecastDismissalFactory`.
 #[factory(ForecastDismissal)]
 pub struct ForecastDismissalFactory;
 

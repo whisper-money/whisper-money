@@ -11,7 +11,7 @@ use laravel::time::Timestamp;
 use crate::enums::SuppressionReason;
 use crate::models::model_date;
 
-/// A row of `suppressed_email_addresses`: `App\Models\SuppressedEmailAddress`.
+/// A row of `suppressed_email_addresses`.
 #[model]
 pub struct SuppressedEmailAddress {
     pub id: Uuid,
@@ -25,7 +25,7 @@ pub struct SuppressedEmailAddress {
     pub updated_at: Option<Timestamp>,
 }
 
-/// `Database\Factories\SuppressedEmailAddressFactory`: a bounced address.
+/// A bounced address.
 #[factory(SuppressedEmailAddress)]
 pub struct SuppressedEmailAddressFactory;
 

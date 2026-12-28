@@ -1,4 +1,4 @@
-//! The `forecast_account_settings` table: `App\Models\ForecastAccountSetting`.
+//! The `forecast_account_settings` table.
 
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -27,10 +27,8 @@ pub struct ForecastAccountSetting {
     pub account: BelongsTo<Account>,
 }
 
-// @parity policy:App\Policies\ForecastAccountSettingPolicy
 concerns::handles_forecast_ownership!(ForecastAccountSettingPolicy for ForecastAccountSetting, owner: |row| Account::query().filter(Account::id.eq(row.account_id) & Account::not_deleted()).value(Account::user_id).await?);
 
-/// `Database\Factories\ForecastAccountSettingFactory`.
 #[factory(ForecastAccountSetting)]
 pub struct ForecastAccountSettingFactory;
 

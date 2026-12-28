@@ -40,7 +40,6 @@ impl Dashboard {
 /// paid plan; deleting stays open to the owner, so a user who left the plan can still clean up.
 pub struct DashboardPolicy;
 
-// @parity policy:App\Policies\DashboardPolicy
 #[policy]
 impl DashboardPolicy {
     pub fn view(user: &User, dashboard: &Dashboard) -> bool {
@@ -91,7 +90,6 @@ impl DashboardPolicy {
     }
 }
 
-/// `Database\Factories\DashboardFactory`.
 #[factory(Dashboard)]
 pub struct DashboardFactory;
 

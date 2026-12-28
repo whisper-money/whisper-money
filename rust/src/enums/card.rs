@@ -1,7 +1,6 @@
 use serde::Deserialize;
 
-/// The shapes a shareable card is drawn in (`App\Enums\CardFormat`).
-// @parity enum:App\Enums\CardFormat
+/// The shapes a shareable card is drawn in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CardFormat {
@@ -24,7 +23,7 @@ impl CardFormat {
         }
     }
 
-    /// Width and height in pixels (`dimensions()`).
+    /// Width and height in pixels.
     #[must_use]
     pub const fn dimensions(self) -> (u32, u32) {
         match self {
@@ -34,15 +33,14 @@ impl CardFormat {
         }
     }
 
-    /// The shapes a reader can share: the networks' feed and story cuts (`shareable()`).
+    /// The shapes a reader can share: the networks' feed and story cuts.
     #[must_use]
     pub const fn is_shareable(self) -> bool {
         matches!(self, Self::Feed | Self::Story)
     }
 }
 
-/// The two skins of a shareable card (`App\Enums\CardTheme`).
-// @parity enum:App\Enums\CardTheme
+/// The two skins of a shareable card.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CardTheme {

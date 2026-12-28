@@ -31,9 +31,9 @@ pub struct DashboardWidget {
 }
 
 impl DashboardWidget {
-    /// Whether the widget it draws admits that size: `sizedWidget()->allowsSize()`. For a user
-    /// widget, load [`DashboardWidget::widget_definition`] first: reading it unloaded panics. A row
-    /// naming neither kind of widget admits no size.
+    /// Whether the widget it draws admits that size. For a user widget, load
+    /// [`DashboardWidget::widget_definition`] first: reading it unloaded panics. A row naming
+    /// neither kind of widget admits no size.
     #[must_use]
     pub fn allows_size(&self, width: WidgetWidth, height: WidgetHeight) -> bool {
         match self.system_widget {
@@ -46,7 +46,7 @@ impl DashboardWidget {
     }
 }
 
-/// `Database\Factories\DashboardWidgetFactory`: a random system widget at its default size.
+/// A random system widget at its default size.
 #[factory(DashboardWidget)]
 pub struct DashboardWidgetFactory;
 

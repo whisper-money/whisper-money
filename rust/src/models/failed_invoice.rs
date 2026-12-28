@@ -44,7 +44,7 @@ pub struct FailedInvoice {
 }
 
 impl FailedInvoice {
-    /// Invoices Stripe is still trying to collect: `scopeOpen`.
+    /// Invoices Stripe is still trying to collect.
     #[must_use]
     pub fn open() -> Condition {
         Self::resolved_at.is_null()
@@ -55,16 +55,15 @@ impl FailedInvoice {
         self.resolved_at.is_none()
     }
 
-    /// Invoices the bank holds for a 3D Secure confirmation, with a payment intent to confirm:
-    /// `scopeAwaitingConfirmation`.
+    /// Invoices the bank holds for a 3D Secure confirmation, with a payment intent to confirm.
     #[must_use]
     pub fn awaiting_confirmation() -> Condition {
         Self::action_required_at.is_not_null() & Self::payment_intent_id.is_not_null()
     }
 
     /// The page where the user confirms the payment with their bank, which sends them back to the
-    /// billing settings, with `return_query` (such as UTM parameters) on their address:
-    /// `confirmationUrl()`. None without a payment to confirm.
+    /// billing settings, with `return_query` (such as UTM parameters) on their address. `None`
+    /// without a payment to confirm.
     #[must_use]
     pub fn confirmation_url(&self, return_query: Option<&str>) -> Option<String> {
         let id = self.payment_intent_id.as_deref()?;
@@ -76,7 +75,7 @@ impl FailedInvoice {
     }
 }
 
-/// `Database\Factories\FailedInvoiceFactory`: a first failed monthly charge of 5.99 €.
+/// A first failed monthly charge of 5.99 €.
 #[factory(FailedInvoice)]
 pub struct FailedInvoiceFactory;
 

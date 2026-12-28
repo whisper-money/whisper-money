@@ -1,15 +1,8 @@
-//! The `transactions` table: `App\Models\Transaction`, and its `label_transaction` pivot
-//! (`App\Models\LabelTransaction`), written through [`Transaction::attach_labels`].
+//! The `transactions` table, and its `label_transaction` pivot, written through
+//! [`Transaction::attach_labels`].
 //!
-//! The `TransactionCreated`, `TransactionUpdated` and `TransactionDeleted` events the PHP model
-//! dispatches are in [`crate::events`]: Rust has no model hook after a write, so the code that writes
-//! a transaction dispatches them.
-//!
-//! Left to the tasks that port what it needs (TODO):
-//! - `scopeJoinOwningAccount`, `scopeWithoutArchivedAccountActivity`, `scopeCountingTowardsTotals`,
-//!   `scopeSetAsideInto` and `ownedAmount`, which join `accounts`: they come with the cashflow and
-//!   budget tasks that query through them (`scopeApplyFilters` is
-//!   `services::transaction_filters`, and the cashflow block filter joins `accounts` there).
+//! The events of a created, updated or deleted transaction are in [`crate::events`]: there is no
+//! model hook after a write, so the code that writes a transaction dispatches them.
 
 use laravel::db::{self, Condition};
 use laravel::model::{
@@ -34,14 +27,13 @@ const LABELS_BATCH: usize = 200;
 
 /// A row of `transactions`: one movement of money on an account.
 ///
-/// It serializes as the PHP model's `toArray()` does: the hidden columns (`space_id`,
-/// `original_description`, `external_transaction_id`, `dedup_fingerprint`, `raw_data`,
-/// `categorized_by_rule_id`, `ai_model`, `deleted_at`, `import_id`) left out, the dates as `Y-m-d`,
-/// then the loaded relations.
+/// It serializes with the hidden columns (`space_id`, `original_description`,
+/// `external_transaction_id`, `dedup_fingerprint`, `raw_data`, `categorized_by_rule_id`,
+/// `ai_model`, `deleted_at`, `import_id`) left out, the dates as `Y-m-d`, then the loaded
+/// relations.
 ///
-/// The PHP model soft-deletes: a query must add [`SoftDeletes::not_deleted`] itself. A split
-/// original is soft-deleted, so `split_parent` reads it trashed or not, as PHP's `withTrashed()`
-/// callers do.
+/// Rows are soft-deleted: a query must add [`SoftDeletes::not_deleted`] itself. A split original is
+/// soft-deleted, so `split_parent` reads it trashed or not.
 #[model(hooks)]
 pub struct Transaction {
     pub id: Uuid,
@@ -95,8 +87,7 @@ pub struct Transaction {
 
     #[belongs_to]
     pub user: BelongsTo<User>,
-    /// The account, deleted or not: unlike PHP's soft-delete scope, which reads a deleted
-    /// account as missing, a required relation always has its row.
+    /// The account, deleted or not: a required relation always has its row.
     #[belongs_to]
     pub account: BelongsTo<Account>,
     #[belongs_to]
@@ -167,7 +158,6 @@ impl Hooks for Transaction {
     /// current space otherwise.
     ///
     /// It also keeps the description it arrives with, unless the writer sets its own.
-    // @parity observer:App\Models\Transaction::creating
     async fn creating(draft: &mut Draft<Self>) -> laravel::Result<()> {
         if draft.get(Self::source_description).is_none_or(Option::is_none) {
             let description = draft.get(Self::description).cloned();
@@ -196,8 +186,6 @@ impl Hooks for Transaction {
     /// records it; manual rows have no source timeline and keep it empty.
     ///
     /// A manual row has no source text of its own either: renaming it renames its source.
-    // @parity observer:App\Models\Transaction::updating
-    // @parity observer:App\Models\Transaction::updating#2
     async fn updating(&mut self, changes: &Changes<Self>) -> laravel::Result<()> {
         if self.source == TransactionSource::ManuallyCreated && changes.has(Self::description) {
             self.source_description = Some(self.description.clone());
@@ -232,7 +220,7 @@ impl Transaction {
     }
 
     /// The description as it arrived, or the current one for a row the backfill of
-    /// `source_description` hasn't reached (`sourceDescriptionOrDescription`).
+    /// `source_description` hasn't reached.
     #[must_use]
     pub fn source_text(&self) -> &str {
         self.source_description.as_deref().unwrap_or(&self.description)
@@ -324,8 +312,8 @@ impl Transaction {
     }
 
     /// Links labels to the transaction. `label_transaction` keys its rows by a UUID the database
-    /// doesn't generate and stamps them (`LabelTransaction`, `withTimestamps`), so links are written
-    /// here rather than by a bare `attach`.
+    /// doesn't generate and has timestamps to fill in, so links are written here rather than by a
+    /// bare `attach`.
     ///
     /// # Errors
     ///
@@ -333,8 +321,7 @@ impl Transaction {
     pub async fn attach_labels(&self, label_ids: impl IntoIterator<Item = Uuid>) -> laravel::Result<()> {
         let now = laravel::now().timestamp();
         let label_ids: Vec<Uuid> = label_ids.into_iter().collect();
-        // Rising ids, as PHP's monotonic `uuid7` gives them inserted one by one: the labels read
-        // back without an order follow the links' ids.
+        // Rising ids: the labels read back without an order follow the links' ids.
         let mut ids: Vec<Uuid> = label_ids.iter().map(|_| laravel::str::uuid7()).collect();
         ids.sort();
         let links: Vec<_> = label_ids
@@ -351,9 +338,8 @@ impl Transaction {
         Ok(())
     }
 
-    /// Makes `label_ids` the transaction's only labels (`labels()->sync()`): links every one it
-    /// lacks and drops every other link, a deleted label's included, as PHP's pivot query reads
-    /// the join table alone.
+    /// Makes `label_ids` the transaction's only labels: links every one it lacks and drops every
+    /// other link, a deleted label's included.
     ///
     /// # Errors
     ///
@@ -386,8 +372,7 @@ impl Transaction {
     /// eager load on the query: that would run even when no row is a part, which is every page of
     /// every user who has never split anything.
     ///
-    /// PHP selects only `id`, `split_parent_id`, `category_id` and `amount` of each sibling
-    /// (`SPLIT_SIBLING_COLUMNS`); here they are whole rows, a superset of what the table reads.
+    /// The siblings are whole rows, a superset of what the table reads.
     ///
     /// # Errors
     ///
@@ -425,21 +410,21 @@ impl Transaction {
         Ok(())
     }
 
-    /// Rows the AI backfill can act on: still uncategorized (`scopePendingAiCategorization`).
+    /// Rows the AI backfill can act on: still uncategorized.
     #[must_use]
     pub fn pending_ai_categorization() -> Condition {
         Self::category_id.is_null()
     }
 
-    /// `scopeExpenseSide`, the SQL twin of [`Transaction::is_expense_side`].
+    /// The SQL twin of [`Transaction::is_expense_side`].
     #[must_use]
     pub fn expense_side() -> Condition {
         Self::category.exists_where(Category::r#type.eq(CategoryType::Expense))
             | (Self::category_id.is_null() & Self::amount.lt(0))
     }
 
-    /// `scopeWithoutArchivedAccountActivity`, over a joined `accounts`: a row dated on or after the
-    /// day its account was archived no longer counts.
+    /// Over a joined `accounts`: a row dated on or after the day its account was archived no longer
+    /// counts.
     #[must_use]
     pub fn without_archived_account_activity() -> Condition {
         laravel::db::col("accounts.archived_at").is_null()
@@ -447,20 +432,19 @@ impl Transaction {
     }
 
     /// Rows the user typed in as round monthly figures during onboarding: they carry the "Estimate"
-    /// label, deleted or not (`scopeEstimates`).
+    /// label, deleted or not.
     #[must_use]
     pub fn estimates() -> Condition {
         Self::labels_with_trashed.exists_where(Label::source.eq(LabelSource::Estimate))
     }
 
-    /// Everything but [`Transaction::estimates`] (`scopeWithoutEstimates`).
+    /// Everything but [`Transaction::estimates`].
     #[must_use]
     pub fn without_estimates() -> Condition {
         !Self::estimates()
     }
 
-    /// An inclusive `transaction_date` range, either end optional (`scopeTransactionDateWithin`).
-    /// PHP also takes unparseable string bounds, which match nothing; callers here parse first.
+    /// An inclusive `transaction_date` range, either end optional.
     #[must_use]
     pub fn transaction_date_within(from: Option<Date>, to: Option<Date>) -> Condition {
         db::all(
@@ -471,10 +455,8 @@ impl Transaction {
     }
 }
 
-// @parity policy:App\Policies\TransactionPolicy
 concerns::handles_user_ownership!(TransactionPolicy for Transaction);
 
-/// `Database\Factories\TransactionFactory`.
 #[factory(Transaction)]
 pub struct TransactionFactory;
 

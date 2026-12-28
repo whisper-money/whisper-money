@@ -2,7 +2,6 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
 /// Where a requested integration stands, stored in `integration_requests.status`.
-// @parity enum:App\Enums\IntegrationRequestStatus
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum IntegrationRequestStatus {
@@ -38,7 +37,7 @@ impl IntegrationRequestStatus {
         }
     }
 
-    /// `tryFrom()`: the status a value names, if any.
+    /// The status a value names, if any.
     #[must_use]
     pub fn try_from_value(value: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|status| status.value() == value)

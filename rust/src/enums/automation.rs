@@ -2,7 +2,6 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
 /// Who made an automation rule. Stored in `automation_rules.origin`.
-// @parity enum:App\Enums\RuleOrigin
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum RuleOrigin {
@@ -29,7 +28,6 @@ impl RuleOrigin {
 }
 
 /// What the user did with a rule suggestion. Stored in `rule_suggestions.status`.
-// @parity enum:App\Enums\RuleSuggestionStatus
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum RuleSuggestionStatus {
@@ -40,7 +38,6 @@ pub enum RuleSuggestionStatus {
 }
 
 /// How far a rule suggestion run got. Stored in `suggestion_runs.status`.
-// @parity enum:App\Enums\SuggestionRunStatus
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum SuggestionRunStatus {

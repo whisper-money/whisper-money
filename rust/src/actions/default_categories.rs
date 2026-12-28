@@ -1,9 +1,5 @@
-//! `App\Actions\CreateDefaultCategories`: the category tree a new user starts with, in their
-//! language.
-//!
-//! The trees are `default_categories.json`, generated from the PHP action
-//! (`tests/Unit/Actions/DefaultCategoriesRustDataTest.php` regenerates it and fails while it
-//! differs).
+//! The category tree a new user starts with, in their language. The trees are in
+//! `default_categories.json`.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -39,8 +35,7 @@ static DEFAULT_CATEGORIES: LazyLock<DefaultCategories> = LazyLock::new(|| {
     serde_json::from_str(include_str!("default_categories.json")).expect("default_categories.json is valid")
 });
 
-/// The default categories in `locale`: Spanish for `es`, English for anything else
-/// (`getDefaultCategories`).
+/// The default categories in `locale`: Spanish for `es`, English for anything else.
 #[must_use]
 pub fn default_categories(locale: &str) -> &'static [DefaultCategory] {
     if locale == "es" {
@@ -50,9 +45,9 @@ pub fn default_categories(locale: &str) -> &'static [DefaultCategory] {
     }
 }
 
-/// The name the default category called `name` in English is seeded under in `locale`:
-/// `localizedCategoryName()`. Seeders name categories in English so one dataset works in both
-/// languages; a name that isn't a default category's is kept.
+/// The name the default category called `name` in English is seeded under in `locale`. Seeders name
+/// categories in English so one dataset works in both languages; a name that isn't a default
+/// category's is kept.
 #[must_use]
 pub fn localized_category_name<'a>(name: &'a str, locale: &str) -> &'a str {
     if locale != "es" {
@@ -70,8 +65,7 @@ pub fn localized_category_name<'a>(name: &'a str, locale: &str) -> &'a str {
 /// when they have none), skipping those the space already has by name. A child whose parent
 /// the space already had nests under that one.
 ///
-/// Like the PHP action it writes the rows in two inserts, roots then children, without model
-/// hooks; new IDs are version 4 UUIDs, as `Str::uuid()` makes them.
+/// It writes the rows in two inserts, roots then children, without model hooks.
 pub async fn create_default_categories(user: &mut User, language: &str) -> laravel::Result<()> {
     let space = user.active_space().await?;
     let locale = user.locale.clone().unwrap_or_else(|| language.to_owned());

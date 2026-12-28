@@ -1,5 +1,5 @@
-//! The transports `config/mail.php` names that the framework doesn't ship (`smtp`, `array`), and
-//! the mailer every send goes through first ([`Guarded`]).
+//! The transports the framework doesn't ship (`smtp`, `array`), and the mailer every send goes
+//! through first ([`Guarded`]).
 
 use std::time::{Duration, Instant};
 
@@ -16,32 +16,30 @@ use crate::mail::recipient_names::without_overlong_name;
 use crate::models::SuppressedEmailAddress;
 use crate::support::rate_limiter;
 
-/// The mailer the app sends through: it checks each message as PHP's `MessageSending` listeners
-/// do, then hands it to the mailer `MAIL_MAILER` names.
+/// The mailer the app sends through: it checks each message, then hands it to the mailer
+/// `MAIL_MAILER` names.
 ///
-/// - `DropSuppressedRecipients`: a `To` address SES told us to stop mailing is dropped, and a
-///   message left with nobody to go to is not sent. This covers mail that never asks
-///   `User::canReceiveEmails()`, such as a verification email to an address typo'd at sign-up.
-/// - `DropOverlongRecipientNames`: a recipient too long for SES goes without their name
+/// - Suppressed recipients: a `To` address SES told us to stop mailing is dropped, and a message
+///   left with nobody to go to is not sent. This covers mail that never asks
+///   [`User::can_receive_emails`](crate::models::User::can_receive_emails), such as a verification
+///   email to an address typo'd at sign-up.
+/// - Overlong names: a recipient too long for SES goes without their name
 ///   ([`without_overlong_name`]).
-/// - `RateLimited('emails')`: SES allows 10 sends a second. PHP releases a job over the limit back
-///   to the queue for a second; here the send waits for the next slot, which keeps the same pace
-///   without spending a try. The wait is capped ([`MAX_WAIT_FOR_A_SLOT`]): a send made during a
-///   request (a verification or password reset email) is never held longer than that, and PHP,
-///   which limits only queued mail, never holds one at all.
+/// - Rate limit: SES allows 10 sends a second. A send over the limit waits for the next slot, which
+///   keeps the pace without spending a try. The wait is capped ([`MAX_WAIT_FOR_A_SLOT`]): a send
+///   made during a request (a verification or password reset email) is never held longer than that.
 #[derive(Debug, Clone)]
 pub struct Guarded {
     pub mailer: String,
 }
 
-/// The `emails` limiter of `AppServiceProvider`.
+/// What the `emails` limiter lets through, as in `queue::middleware`.
 const EMAILS_PER_SECOND: u32 = 10;
 
 /// How long a send waits for the limiter before going out anyway. A slot frees every second, so
-/// only a limiter both backends saturate at once ever reaches it.
+/// only many sends waiting at once ever reach it.
 const MAX_WAIT_FOR_A_SLOT: Duration = Duration::from_secs(3);
 
-// @parity listener:App\Listeners\DropSuppressedRecipients@handle
 impl Transport for Guarded {
     async fn send(&self, email: &Email) -> laravel::Result<SentMessage> {
         let mut kept = Vec::with_capacity(email.to().len());
@@ -58,9 +56,8 @@ impl Transport for Guarded {
 
         let sent = mail::mailer(&self.mailer).send(resend_to(email, &kept)).await?;
 
-        // PHP reads the message id off the `X-SES-Message-ID` header, which only its SES transport
-        // writes: what any other provider calls its id never reaches the app. (PHP's `roundrobin`
-        // mailer could pick SES too; this app has none, see `config::mail`.)
+        // Only SES's message id is kept: its bounce notifications name it. What any other provider
+        // calls its id never reaches the app.
         Ok(if self.mailer == SES {
             sent
         } else {
@@ -111,7 +108,7 @@ fn resend_to(email: &Email, to: &[Address]) -> Message {
     message
 }
 
-/// The `smtp` mailer of `config/mail.php` (Mailpit in development). `MAIL_SCHEME=smtps`, or port
+/// The `smtp` mailer (Mailpit in development). `MAIL_SCHEME=smtps`, or port
 /// 465 without a scheme, connects over TLS; otherwise TLS starts when the server offers it.
 ///
 /// Partial: `MAIL_URL` isn't read.
@@ -158,8 +155,7 @@ impl Transport for Smtp {
     }
 }
 
-/// The `array` mailer: keeps nothing and sends nothing. PHP's keeps the messages for its tests;
-/// Rust's tests read `mail::fake()` instead.
+/// The `array` mailer: keeps nothing and sends nothing. The tests read `mail::fake()` instead.
 #[derive(Debug, Clone, Copy)]
 pub struct Discard;
 

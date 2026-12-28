@@ -1,4 +1,4 @@
-//! `App\Actions\Fortify\CreateNewUser`: the sign-up form's rules, and the language, region,
+//! The sign-up form's rules, and the language, region,
 //! currency, timezone and price a new user starts with.
 
 use laravel::hash::Password;
@@ -12,7 +12,7 @@ use crate::{currencies, locale, pricing};
 /// The format locale browsers send by default, too common to tell where someone lives.
 const OS_DEFAULT_FORMAT_LOCALE: &str = "en-US";
 
-/// The sign-up form, as `CreateNewUser` validates it. Fortify lowercases the email first.
+/// The sign-up form. The email is lowercased first.
 #[laravel::input]
 #[validate(anyone)]
 pub struct NewUser {
@@ -67,8 +67,7 @@ pub async fn create_new_user(form: &NewUser, accept_language: Option<&str>) -> l
     .await
 }
 
-/// Which landing pricing card the user came from: `SignupPlan::fromRequest()`.
-// @parity enum:App\Enums\SignupPlan
+/// Which landing pricing card the user came from.
 pub fn signup_plan(value: Option<&str>) -> Option<&'static str> {
     match value {
         Some("free") => Some("free"),

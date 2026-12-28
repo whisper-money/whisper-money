@@ -1,4 +1,4 @@
-//! The `categories` table: `App\Models\Category`.
+//! The `categories` table.
 
 use laravel::model::{BelongsTo, Draft, Faker, HasMany, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -16,7 +16,7 @@ use crate::models::{Space, Transaction, User};
 /// `active_unique_marker` and `parent_unique_marker` columns are left out of the model, so writes
 /// never set them.
 ///
-/// The PHP model soft-deletes: a query must add [`SoftDeletes::not_deleted`] itself.
+/// Rows are soft-deleted: a query must add [`SoftDeletes::not_deleted`] itself.
 #[model(hooks, table = "categories")]
 pub struct Category {
     pub id: Uuid,
@@ -76,7 +76,7 @@ impl Category {
         self.parent_id.is_none()
     }
 
-    /// The live categories under this one, at any depth: `CategoryTree::descendantIds`.
+    /// The live categories under this one, at any depth.
     pub async fn descendant_ids(&self) -> laravel::Result<Vec<Uuid>> {
         let mut descendants = Self::expand(self.user_id, &[self.id]).await?;
         descendants.retain(|id| *id != self.id);
@@ -134,8 +134,7 @@ impl Category {
         Ok(depth)
     }
 
-    /// How many levels the category's subtree holds, itself included (a leaf is 1):
-    /// `CategoryTree::subtreeDepth`.
+    /// How many levels the category's subtree holds, itself included (a leaf is 1).
     pub async fn subtree_depth(&self) -> laravel::Result<usize> {
         let mut depth = 1;
         let mut frontier = vec![self.id];
@@ -177,7 +176,7 @@ impl Category {
     }
 
     /// Gives every descendant the category's type and cashflow direction, so a subtree stays on
-    /// one type: `CategoryTree::syncDescendantTypes`.
+    /// one type.
     pub async fn sync_descendant_types(&self) -> laravel::Result<()> {
         let descendants = self.descendant_ids().await?;
         if descendants.is_empty() {
@@ -195,7 +194,7 @@ impl Category {
     }
 
     /// Moves the category's children under `parent_id` (the root level when `None`), then deletes
-    /// the category on its own: `CategoryTree::detachChildrenAndDelete`.
+    /// the category on its own.
     ///
     /// # Errors
     ///
@@ -211,7 +210,7 @@ impl Category {
     }
 
     /// Soft-deletes the category and its whole subtree, and uncategorizes the transactions that
-    /// were in any of them: `CategoryTree::deleteSubtree`.
+    /// were in any of them.
     pub async fn delete_subtree(&self) -> laravel::Result<()> {
         let mut ids = vec![self.id];
         ids.extend(self.descendant_ids().await?);
@@ -243,7 +242,6 @@ impl Category {
     }
 }
 
-// @parity policy:App\Policies\CategoryPolicy
 concerns::handles_user_ownership!(CategoryPolicy for Category);
 
 /// Why a category can't go under a parent.
@@ -255,7 +253,7 @@ pub enum Misplacement {
     TooDeep,
 }
 
-/// `Database\Factories\CategoryFactory`. The name carries a unique number so it never matches one
+/// The name carries a unique number so it never matches one
 /// a test gives by hand for the same user, which the active-name unique index would reject.
 #[factory(Category)]
 pub struct CategoryFactory;

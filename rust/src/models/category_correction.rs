@@ -1,4 +1,4 @@
-//! The `category_corrections` table: `App\Models\CategoryCorrection`.
+//! The `category_corrections` table.
 
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::numeric::Decimal;
@@ -38,7 +38,6 @@ pub(crate) fn fake_confidence(fake: &mut Faker, min: f64) -> Decimal {
         .expect("a formatted float parses as a decimal")
 }
 
-/// `Database\Factories\CategoryCorrectionFactory`.
 #[factory(CategoryCorrection)]
 pub struct CategoryCorrectionFactory;
 

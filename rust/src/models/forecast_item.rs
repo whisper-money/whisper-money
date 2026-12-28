@@ -1,4 +1,4 @@
-//! The `forecast_items` table: `App\Models\ForecastItem`.
+//! The `forecast_items` table.
 
 use laravel::db::Condition;
 use laravel::model::{BelongsTo, Draft, Eager, Faker, HasMany, Hooks, IntoCreate, Relation, create, factory, model};
@@ -15,7 +15,7 @@ use crate::models::{
 /// A row of `forecast_items`: an expected movement on an account, once or on a schedule, with its
 /// amount in [`ForecastItemVersion`]s. Serializes without `space_id`.
 ///
-/// The PHP model soft-deletes: a query must add [`SoftDeletes::not_deleted`] itself.
+/// Rows are soft-deleted: a query must add [`SoftDeletes::not_deleted`] itself.
 #[model(hooks)]
 pub struct ForecastItem {
     pub id: Uuid,
@@ -59,9 +59,9 @@ pub struct ForecastItem {
     pub destination_account: BelongsTo<Option<Account>>,
     #[belongs_to(filter = Category::not_deleted())]
     pub category: BelongsTo<Option<Category>>,
-    /// Unordered: PHP's relation sorts by `effective_from`, which a relation here can't declare.
-    /// Read it through [`ForecastItem::versions_in_order`] or eager load
-    /// [`ForecastItem::versions_by_date`], never bare.
+    /// Unordered: a relation can't declare an order. Read it through
+    /// [`ForecastItem::versions_in_order`] or eager load [`ForecastItem::versions_by_date`], never
+    /// bare.
     #[has_many]
     pub versions: HasMany<ForecastItemVersion>,
     #[has_many]
@@ -102,13 +102,13 @@ impl ForecastItem {
             .await
     }
 
-    /// Lines the projection draws: not archived, and not merely detected (`scopeProjecting`).
+    /// Lines the projection draws: not archived, and not merely detected.
     #[must_use]
     pub fn projecting() -> Condition {
         Self::not_archived() & Self::source.ne(ForecastItemSource::Detected)
     }
 
-    /// The amount history, earliest first, as PHP's `versions` relation orders it.
+    /// The amount history, earliest first.
     ///
     /// # Errors
     ///
@@ -120,7 +120,7 @@ impl ForecastItem {
             .await
     }
 
-    /// The `versions` eager load in PHP's order, earliest first: `.with(ForecastItem::versions_by_date())`.
+    /// Eager loads `versions`, earliest first: `.with(ForecastItem::versions_by_date())`.
     pub fn versions_by_date() -> Eager<Self, ForecastItemVersion> {
         Self::versions.query(|versions| versions.order_by(ForecastItemVersion::effective_from))
     }
@@ -141,10 +141,9 @@ impl ForecastItem {
     }
 }
 
-// @parity policy:App\Policies\ForecastItemPolicy
 concerns::handles_forecast_ownership!(ForecastItemPolicy for ForecastItem, owner: |row| Some(row.user_id));
 
-/// `Database\Factories\ForecastItemFactory`: a manual monthly line anchored in the last six months.
+/// A manual monthly line anchored in the last six months.
 /// Pass the owner with `.recycle(&user)` so the account is theirs too.
 #[factory(ForecastItem)]
 pub struct ForecastItemFactory;

@@ -35,14 +35,14 @@ pub struct Achievement {
     pub space: BelongsTo<Option<Space>>,
 }
 
-/// `Database\Factories\AchievementFactory`: a net-worth milestone reached six months ago.
+/// A net-worth milestone reached six months ago.
 #[factory(Achievement)]
 pub struct AchievementFactory;
 
 impl AchievementFactory {
     fn definition(_: &mut Faker) -> impl IntoCreate<Achievement> {
-        // Carbon's `subMonths` overflows where jiff clamps: six months before December 31 is
-        // July 1 in PHP, so the month after a shorter one.
+        // Six months before December 31 is July 1, not June 30: a day the month lacks overflows
+        // into the next one, where jiff clamps.
         let today = laravel::time::today();
         let month = today.first_of_month().saturating_sub(6.months());
         let six_months_ago = if today.day() > month.days_in_month() {

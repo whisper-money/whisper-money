@@ -33,7 +33,7 @@ impl WidgetRevision {
     pub const MAX_KEPT: usize = 50;
 }
 
-/// `Database\Factories\WidgetRevisionFactory`: a second revision of a new widget.
+/// A second revision of a new widget.
 #[factory(WidgetRevision)]
 pub struct WidgetRevisionFactory;
 

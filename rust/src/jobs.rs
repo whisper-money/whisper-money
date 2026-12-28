@@ -37,7 +37,6 @@ use crate::support::date_parsing::Moment;
 
 /// The part of a loan's balance history older than the last twelve months, which the request
 /// that recorded the loan leaves to the queue.
-// @parity job:App\Jobs\GenerateHistoricalLoanBalancesJob
 #[derive(Queueable, Serialize)]
 pub struct GenerateHistoricalLoanBalancesJob {
     pub account: Account,
@@ -63,7 +62,6 @@ impl PortOf for GenerateHistoricalLoanBalancesJob {
 
 /// The part of a property's value history older than the last twelve months, which the request
 /// that created the account leaves to the queue.
-// @parity job:App\Jobs\GenerateHistoricalRealEstateBalancesJob
 #[derive(Queueable, Serialize)]
 pub struct GenerateHistoricalRealEstateBalancesJob {
     pub account: Account,
@@ -73,8 +71,7 @@ pub struct GenerateHistoricalRealEstateBalancesJob {
     pub from: Date,
     pub to: Date,
     /// The moment the value is drawn from when it isn't `purchase_date`'s midnight (a date sent
-    /// with a time or an offset, as `Carbon::parse` reads it): the line starts and the queued
-    /// part begins there.
+    /// with a time or an offset): the line starts and the queued part begins there.
     #[serde(default)]
     pub drawn_from: Option<Moment>,
 }
@@ -93,7 +90,7 @@ impl GenerateHistoricalRealEstateBalancesJob {
     }
 }
 
-/// A stored day as `Carbon::parse` reads it: midnight in UTC.
+/// Midnight in UTC of a stored day.
 fn midnight(day: Date) -> Moment {
     Moment::midnight(day, 0)
 }
@@ -103,9 +100,8 @@ impl PortOf for GenerateHistoricalRealEstateBalancesJob {
 }
 
 /// Re-derives which budgets track transactions whose category or labels changed without a model
-/// event (a mass update, a label sync): `App\Jobs\ReassignTransactionsToBudgets`. Assigned in
-/// chunks of 200, each one batch, with the budget emails when `notify`.
-// @parity job:App\Jobs\ReassignTransactionsToBudgets
+/// event (a mass update, a label sync). Assigned in chunks of 200, each one batch, with the budget
+/// emails when `notify`.
 #[derive(Queueable, Serialize)]
 pub struct ReassignTransactionsToBudgets {
     pub transaction_ids: Vec<laravel::str::Uuid>,
@@ -134,10 +130,8 @@ impl PortOf for ReassignTransactionsToBudgets {
     const STORED_CLASS: &'static str = "App\\Jobs\\ReassignTransactionsToBudgets";
 }
 
-/// Applies one automation rule to the transactions it matched, for an apply too large to run in
-/// the request, reporting its progress where the settings screen polls it:
-/// `App\Jobs\ApplySingleAutomationRuleJob`.
-// @parity job:App\Jobs\ApplySingleAutomationRuleJob
+/// Applies one automation rule to the transactions it matched, for an apply too large to run in the
+/// request, reporting its progress where the settings screen polls it.
 #[derive(Queueable, Serialize)]
 pub struct ApplySingleAutomationRuleJob {
     pub rule: AutomationRule,
@@ -231,8 +225,7 @@ impl Progress {
         cache::put(key, self, 1.hours()).await
     }
 
-    /// The progress under `key`, `None` when there is none or it can't be read (such as one PHP
-    /// wrote).
+    /// The progress under `key`, `None` when there is none or it can't be read.
     pub async fn get(key: &str) -> Option<Self> {
         cache::get(key).await.ok().flatten()
     }
@@ -250,10 +243,9 @@ pub async fn fail_progress(key: &str, counts_applied: bool) -> laravel::Result<(
     .await
 }
 
-/// Runs the user's rules again over the ticked transactions, the ones the filters match, or all
-/// of them: `App\Jobs\ReEvaluateTransactionRulesJob`. Re-evaluating history is an administrative
-/// act, not spending, so the budget reassignment it queues raises no email.
-// @parity job:App\Jobs\ReEvaluateTransactionRulesJob
+/// Runs the user's rules again over the ticked transactions, the ones the filters match, or all of
+/// them. Re-evaluating history is an administrative act, not spending, so the budget reassignment
+/// it queues raises no email.
 #[derive(Queueable, Serialize)]
 pub struct ReEvaluateTransactionRulesJob {
     pub user: User,
@@ -370,8 +362,8 @@ fn sorted_label_ids(transaction: &Transaction) -> Vec<Uuid> {
     ids
 }
 
-/// What a rule can change on a transaction, read again after the rules ran (PHP's `refresh()`,
-/// which fails when the row is gone): its category, its labels and its notes.
+/// What a rule can change on a transaction, read again after the rules ran: its category, its
+/// labels and its notes. Fails when the row is gone.
 async fn refreshed_outcome(transaction: &Transaction) -> laravel::Result<(Option<Uuid>, Vec<Uuid>, Option<String>)> {
     let mut fresh = Transaction::query()
         .filter(Transaction::id.eq(transaction.id))
@@ -385,9 +377,7 @@ async fn refreshed_outcome(transaction: &Transaction) -> laravel::Result<(Option
 }
 
 /// Backfills a budget period with the transactions already dated in it, then clears its
-/// `processing_historical` flag, which keeps the budget page spinning:
-/// `App\Jobs\AssignHistoricalTransactionsToBudget`.
-// @parity job:App\Jobs\AssignHistoricalTransactionsToBudget
+/// `processing_historical` flag, which keeps the budget page spinning.
 #[derive(Queueable, Serialize)]
 pub struct AssignHistoricalTransactionsToBudget {
     pub budget: Budget,
@@ -397,7 +387,7 @@ pub struct AssignHistoricalTransactionsToBudget {
 #[job(queue = "budgets", tries = 3, backoff = 10.seconds())]
 impl AssignHistoricalTransactionsToBudget {
     async fn handle(self) -> laravel::Result<()> {
-        // Re-read as PHP's `SerializesModels` does: the period may have moved since the dispatch.
+        // Re-read: the period may have moved since the dispatch.
         let period = BudgetPeriod::query()
             .filter(BudgetPeriod::id.eq(self.period.id))
             .first_or_fail()
@@ -427,9 +417,8 @@ impl PortOf for AssignHistoricalTransactionsToBudget {
 }
 
 /// Re-derives a user's running catch-all periods over `from..=to` after what the other budgets
-/// claim there changed (a budget created, deleted or archived), one rebuild per user at a time:
-/// `App\Jobs\RebuildCatchAllBudgetPeriods`. Dates are `Y-m-d`, as PHP passes them.
-// @parity job:App\Jobs\RebuildCatchAllBudgetPeriods
+/// claim there changed (a budget created, deleted or archived), one rebuild per user at a time.
+/// Dates are `Y-m-d`.
 #[derive(Queueable, Serialize)]
 pub struct RebuildCatchAllBudgetPeriods {
     pub user_id: String,
@@ -438,7 +427,7 @@ pub struct RebuildCatchAllBudgetPeriods {
 }
 
 // Waiting behind another rebuild releases the job, which spends a try: it is retried for a while
-// instead, and fails after three genuine errors (PHP's `retryUntil` and `$maxExceptions`).
+// instead, and fails after three genuine errors.
 #[job(queue = "budgets", retry_for = 15.minutes(), max_errors = 3, backoff = 10.seconds())]
 impl RebuildCatchAllBudgetPeriods {
     fn middleware(&self) -> impl IntoMiddleware {
@@ -504,15 +493,13 @@ async fn clear_processing_flag(period_id: laravel::str::Uuid) -> laravel::Result
     Ok(())
 }
 
-/// `Carbon::parse()` of a date, or of a date-time whose day is all that matters here.
+/// The day of a date, or of a date-time whose day is all that matters here.
 fn parse_day(value: &str) -> Option<Date> {
     value.get(..10)?.parse().ok()
 }
 
-/// Writes a staged full import: `App\Jobs\ProcessFullImportJob`. A large file takes several runs:
-/// each writes movements for a few minutes and dispatches the next, which carries on from the
-/// chunks still staged.
-// @parity job:App\Jobs\ProcessFullImportJob
+/// Writes a staged full import. A large file takes several runs: each writes movements for a few
+/// minutes and dispatches the next, which carries on from the chunks still staged.
 #[derive(Queueable, Serialize)]
 pub struct ProcessFullImportJob {
     pub import: Import,
@@ -598,8 +585,7 @@ impl PortOf for ProcessFullImportJob {
 }
 
 /// Undoes an import Settings claimed for it, taking its rows back out of the user's data. One undo
-/// per import at a time (`ShouldBeUnique`).
-// @parity job:App\Jobs\UndoImportJob
+/// per import at a time.
 #[derive(Queueable, Serialize)]
 pub struct UndoImportJob {
     pub import: Import,
@@ -622,8 +608,8 @@ impl UndoImportJob {
     }
 
     async fn failed(self, error: &laravel::Error, attempt: &Attempt) -> laravel::Result<()> {
-        // Freed first, as PHP does: once the import is back, another undo may be asked for at once,
-        // and it would be left out while the lock is held.
+        // Freed first: once the import is back, another undo may be asked for at once, and it would
+        // be left out while the lock is held.
         let freed = release_unique_lock::<Self>(self.import.id).await;
         self.give_back(error, attempt.number()).await?;
 
@@ -685,13 +671,12 @@ async fn is_resolved(import_id: Uuid) -> laravel::Result<bool> {
     Ok(plan.flatten().is_some_and(|plan| plan.get("resolved").is_some()))
 }
 
-/// `ImportFailure::describe`: enough to find the cause, nothing from the user's data. A failed
-/// query's message spells out its SQL and can quote a bound value, so of one only its SQLSTATE and
-/// driver code are kept.
+/// Enough to find the cause, nothing from the user's data. A failed query's message spells out its
+/// SQL and can quote a bound value, so of one only its SQLSTATE and driver code are kept.
 ///
-/// Partial: a Rust error has no PHP class and its message may quote the row or plan value it
-/// choked on, where PHP's rarely does. Only the importer's own messages are kept, as the
-/// `RuntimeException` they are in PHP; anything else gets a fixed one.
+/// Any other error's message may quote the row or plan value it choked on. Only the importer's own
+/// messages are kept; anything else gets a fixed one. The class names are PHP's, as in the reasons
+/// the PHP app stored.
 pub fn failure_reason(error: &laravel::Error) -> String {
     let database = error
         .chain()
@@ -717,11 +702,9 @@ pub fn failure_reason(error: &laravel::Error) -> String {
 }
 
 /// Pairs a batch of transactions with the forecast occurrences they paid: the bulk counterpart of
-/// [`MatchTransactionToForecast`], for the rows a full import writes
-/// (`App\Jobs\MatchTransactionsToForecast`). Transactions that already have a pairing are left
-/// alone, so a retry changes nothing twice, and owners without the `Forecast` flag or without a
-/// forecast line are skipped.
-// @parity job:App\Jobs\MatchTransactionsToForecast
+/// [`MatchTransactionToForecast`], for the rows a full import writes. Transactions that already
+/// have a pairing are left alone, so a retry changes nothing twice, and owners without the
+/// `Forecast` flag or without a forecast line are skipped.
 #[derive(Queueable, Serialize)]
 pub struct MatchTransactionsToForecast {
     pub transaction_ids: Vec<Uuid>,
@@ -748,8 +731,7 @@ impl MatchTransactionsToForecast {
             return Ok(());
         }
 
-        // In id order, as PHP's `chunkById()`: which of two payments takes a contested occurrence
-        // depends on it.
+        // In id order: which of two payments takes a contested occurrence depends on it.
         let mut ids = self.transaction_ids;
         ids.sort_unstable();
         ids.dedup();
@@ -767,12 +749,10 @@ impl PortOf for MatchTransactionsToForecast {
     const STORED_CLASS: &'static str = "App\\Jobs\\MatchTransactionsToForecast";
 }
 
-/// The queued half of `App\Listeners\MatchTransactionToForecast`: pairs a new or edited
-/// transaction with the forecast occurrence it paid. Queued by
-/// [`crate::listeners::match_transaction_to_forecast`] only for the forecast's audience, as PHP's
-/// `shouldQueue()` decides, and recorded by the queue fakes as PHP's `CallQueuedListener`, so it
-/// has no `PortOf` of its own: its parity marker is the listener's. Without `tries` or `backoff`,
-/// as PHP's listener.
+/// Pairs a new or edited transaction with the forecast occurrence it paid. Queued by
+/// [`crate::listeners::match_transaction_to_forecast`] only for the forecast's audience. It has no
+/// `PortOf` of its own: `test_hooks::captured` records it under the listener's class. It declares
+/// no `tries`, so it gets a single attempt.
 #[derive(Queueable, Serialize)]
 pub struct MatchTransactionToForecast {
     pub transaction_id: Uuid,
@@ -799,10 +779,9 @@ impl MatchTransactionToForecast {
     }
 }
 
-/// Sends the forecast alert email from the `emails` queue, with the mailable's own retries
-/// (`$tries = 5`, `$backoff = [2, 5, 10, 30]`), and hands the alerts it was claimed for back when
-/// it gives up, so the next refresh tells about them again. PHP queues `App\Mail\ForecastAlertEmail`
-/// itself and does this in its `failed()`; a queued Rust mailable has no such hook.
+/// Sends the forecast alert email from the `emails` queue, and hands the alerts it was claimed for
+/// back when it gives up, so the next refresh tells about them again. A queued mailable has no hook
+/// for that.
 #[derive(Queueable, Serialize)]
 pub struct SendForecastAlertEmail {
     pub to_email: String,
@@ -829,11 +808,9 @@ impl SendForecastAlertEmail {
     }
 }
 
-/// Sends the monthly savings goal reminder from the `emails` queue, with the mailable's own retries
-/// (`$tries = 5`, `$backoff = [2, 5, 10, 30]`), and hands the goals' periods back when it gives up,
-/// so the next hourly run sends it again. PHP queues `App\Mail\MonthlySavingsGoalReminderEmail`
-/// itself and does this in its `failed()`; a queued Rust mailable has no such hook. A user who left
-/// meanwhile fails it, as PHP's mailable fails restoring its `User`, and their goals are handed back.
+/// Sends the monthly savings goal reminder from the `emails` queue, and hands the goals' periods
+/// back when it gives up, so the next hourly run sends it again. A queued mailable has no hook for
+/// that. A user who left meanwhile fails it, and their goals are handed back.
 #[derive(Queueable, Serialize)]
 pub struct SendMonthlySavingsGoalReminderEmail {
     pub user_id: Uuid,

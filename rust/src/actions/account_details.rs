@@ -1,7 +1,6 @@
-//! What a real estate, loan or credit card account carries besides its balance: the parts of
-//! `App\Services\AccountWriteService` that write the detail rows, the property a mortgage pays for
-//! and the balance history a property or a loan starts with, plus the fields the detail routes and
-//! the settings forms validate them with (`ValidatesAccountDetailRules`).
+//! What a real estate, loan or credit card account carries besides its balance: the detail rows,
+//! the property a mortgage pays for and the balance history a property or a loan starts with, plus
+//! the fields the detail routes and the settings forms validate them with.
 
 use laravel::model::{create, update};
 use laravel::numeric::Decimal;
@@ -20,7 +19,6 @@ use crate::support::dates::add_months_overflowing;
 
 /// A property's fields, each left alone unless sent: the real estate detail route's form, and what
 /// the account forms write of a real estate account.
-// @parity form-request:App\Http\Requests\UpdateRealEstateDetailRequest
 #[laravel::input(fills = RealEstateDetail)]
 pub struct RealEstateDetailFields {
     #[validate(required, invalid = "The selected property type is invalid.")]
@@ -84,7 +82,6 @@ impl RealEstateDetailFields {
 
 /// A loan's terms, each left alone unless sent: the loan detail route's form
 /// (`UpdateLoanDetailRequest`), and what the account forms write of a loan account.
-// @parity form-request:App\Http\Requests\UpdateLoanDetailRequest
 #[laravel::input(fills = LoanDetail)]
 #[validate(authenticated)]
 pub struct LoanDetailFields {
@@ -168,7 +165,7 @@ pub struct CreditCardChanges {
 }
 
 /// Sets what `changes` carries of a credit card's limit, statement dates and frequency: the row
-/// goes once neither dates nor a limit are left: `syncCreditCardDetail()`.
+/// goes once neither dates nor a limit are left.
 ///
 /// # Errors
 ///
@@ -228,9 +225,8 @@ pub async fn sync_credit_card_detail(account: &Account, changes: CreditCardChang
 }
 
 /// Writes a property's detail when the form carries any of it, and draws its value from the
-/// purchase to today when both ends are known: `createRealEstateDetail()`. The value is drawn from
-/// `drawn_from` when given (the moment `Carbon::parse` reads in the date sent), from the purchase
-/// day otherwise.
+/// purchase to today when both ends are known. The value is drawn from `drawn_from` when given (the
+/// exact moment in the date sent), from the purchase day otherwise.
 pub(super) async fn create_real_estate_detail(
     account: &Account,
     fields: RealEstateDetailFields,
@@ -274,11 +270,10 @@ pub(super) async fn create_real_estate_detail(
     Ok(())
 }
 
-/// A date an edit sends to a property or a loan: how Eloquent reads it (`fromDateTime()`, as
-/// `Y-m-d H:i:s`), and whether MySQL stores what the cast hands it. `originalIsEquivalent()`
-/// compares the reading with the stored day at midnight: PHP writes the column, and touches the
-/// row, whenever the two differ, even when MySQL then stores the same day, and leaves it alone
-/// when they match, even when MySQL would store another day or refuse the date.
+/// A date an edit sends to a property or a loan: how it reads (`Y-m-d H:i:s`), and whether MySQL
+/// can store it. The reading is compared with the stored day at midnight. When the two differ the
+/// column is written and the row touched, even if MySQL then stores the same day. When they match
+/// nothing is written, even if MySQL would store another day or refuse the date.
 pub struct SentDate {
     pub read_as: String,
     pub storable: bool,
@@ -287,7 +282,7 @@ pub struct SentDate {
 /// The sent date of an edit, when one is.
 pub type DateReadAs = Option<SentDate>;
 
-/// Whether PHP writes a sent date over `stored`. Writing a date MySQL refuses fails the edit.
+/// Whether a sent date is written over `stored`. Writing a date MySQL refuses fails the edit.
 fn rewrites_date(sent: &SentDate, stored: Option<Date>) -> laravel::Result<bool> {
     let rewrites = stored.is_none_or(|day| sent.read_as != format!("{day} 00:00:00"));
     if rewrites && !sent.storable {
@@ -297,8 +292,7 @@ fn rewrites_date(sent: &SentDate, stored: Option<Date>) -> laravel::Result<bool>
     Ok(rewrites)
 }
 
-/// Writes or creates a property's detail from an edit, which never clears a field:
-/// `update()`'s `updateOrCreate`.
+/// Writes or creates a property's detail from an edit, which never clears a field.
 pub(super) async fn sync_real_estate_detail(
     account: &Account,
     mut fields: RealEstateDetailFields,
@@ -332,7 +326,7 @@ pub(super) async fn sync_real_estate_detail(
     }
 }
 
-/// Points the property a new mortgage pays for at it: `linkToRealEstateAccount()`.
+/// Points the property a new mortgage pays for at it.
 pub(super) async fn link_property(account: &Account, property_id: Option<Uuid>) -> laravel::Result<()> {
     let Some(property_id) = property_id else {
         return Ok(());
@@ -361,8 +355,7 @@ pub(super) async fn link_property(account: &Account, property_id: Option<Uuid>) 
 }
 
 /// Creates a loan's detail when the form carries its three terms (from the owner's today when it
-/// has no start date), and draws its balance from the start to `current_balance`:
-/// `createLoanDetail()`.
+/// has no start date), and draws its balance from the start to `current_balance`.
 pub(super) async fn create_loan_detail(
     account: &Account,
     mut fields: LoanDetailFields,
@@ -384,7 +377,7 @@ pub(super) async fn create_loan_detail(
 }
 
 /// Updates a loan's detail, or creates it when the account had none and the fields bring the three
-/// terms: `syncLoanDetail()`. Returns the terms still missing for that, written nowhere.
+/// terms. Returns the terms still missing for that, written nowhere.
 pub(super) async fn sync_loan_detail(
     account: &Account,
     mut fields: LoanDetailFields,
@@ -458,7 +451,7 @@ pub async fn generate_loan_history(
 
 /// The balance history of an account that existed before the app knew about it: writes the last
 /// twelve months now, so the chart has them on the next render, and returns the older days left to
-/// the queue (from the line's start day): `backfillHistoricalBalances()`.
+/// the queue (from the line's start day).
 async fn backfill(account: &Account, line: BalanceLine) -> laravel::Result<Option<(Date, Date)>> {
     let twelve_months_ago = add_months_overflowing(account.owner_today().await?, -12).first_of_month();
     let window = Moment::midnight(twelve_months_ago, 0);

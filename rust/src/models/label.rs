@@ -1,4 +1,4 @@
-//! The `labels` table: `App\Models\Label`.
+//! The `labels` table.
 
 use laravel::model::{BelongsTo, BelongsToMany, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -17,7 +17,7 @@ use crate::models::{AutomationRule, Space, Transaction, User, model_date};
 /// It serializes without `space_id` and without its join row, so it looks the same loaded on its
 /// own or through a transaction or rule.
 ///
-/// The PHP model soft-deletes: a query must add [`SoftDeletes::not_deleted`] itself.
+/// Rows are soft-deleted: a query must add [`SoftDeletes::not_deleted`] itself.
 #[model(hooks)]
 pub struct Label {
     pub id: Uuid,
@@ -71,14 +71,14 @@ impl Archivable for Label {
 
 impl Label {
     /// Labels the user manages directly: the ones they made and the onboarding's "Estimate" one,
-    /// not those backing a savings goal (`scopeUserManaged`).
+    /// not those backing a savings goal.
     #[must_use]
     pub fn user_managed() -> laravel::db::Condition {
         Self::source.is_in([LabelSource::User, LabelSource::Estimate])
     }
 
     /// The first archived label among `label_ids` that `carried` doesn't hold already: one a write
-    /// may not add (`ArchivedLabelGuard::newlyAddedArchived`). A deleted label is never one.
+    /// may not add. A deleted label is never one.
     ///
     /// # Errors
     ///
@@ -105,10 +105,8 @@ impl Label {
     }
 }
 
-// @parity policy:App\Policies\LabelPolicy
 concerns::handles_user_ownership!(LabelPolicy for Label);
 
-/// `Database\Factories\LabelFactory`.
 #[factory(Label)]
 pub struct LabelFactory;
 

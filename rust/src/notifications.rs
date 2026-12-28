@@ -1,5 +1,4 @@
-//! The notifications the PHP app sends, each with the PHP class it ports, their mail in Laravel's
-//! markdown layout ([`crate::mail::markdown`]).
+//! The notifications the app sends, their mail in the markdown layout ([`crate::mail::markdown`]).
 
 use laravel::db;
 use laravel::mail::Message;
@@ -25,8 +24,7 @@ use crate::services::savings_goals::monthly::MonthEntry;
 use crate::support::dates::now_seconds;
 use crate::support::money::json_float;
 
-/// The link to the form that resets a forgotten password: Laravel's
-/// `Illuminate\Auth\Notifications\ResetPassword`, which the PHP app sends as it is.
+/// The link to the form that resets a forgotten password.
 #[derive(Clone, Debug, Serialize)]
 pub struct ResetPassword {
     pub token: String,
@@ -51,7 +49,7 @@ impl PortOf for ResetPassword {
 
 /// The link that verifies a new user's email address, signed and good for
 /// `auth.verification.expire` minutes. It opens the public route, so it works in a browser the user
-/// isn't signed in on: `App\Notifications\VerifyEmailNotification`.
+/// isn't signed in on.
 #[derive(Clone, Debug, Serialize)]
 pub struct VerifyEmailNotification {
     #[serde(skip)]
@@ -75,8 +73,7 @@ impl VerifyEmailNotification {
         Ok(Self { url })
     }
 
-    /// Emails `user` a link that verifies their address, unless mail can't reach them:
-    /// `User::sendEmailVerificationNotification()`.
+    /// Emails `user` a link that verifies their address, unless mail can't reach them.
     ///
     /// # Errors
     ///
@@ -90,7 +87,6 @@ impl VerifyEmailNotification {
     }
 }
 
-// @parity notification:App\Notifications\VerifyEmailNotification
 #[notification]
 impl VerifyEmailNotification {
     fn mail(&self, user: &User) -> Message {
@@ -105,28 +101,27 @@ impl PortOf for VerifyEmailNotification {
     const STORED_CLASS: &'static str = "App\\Notifications\\VerifyEmailNotification";
 }
 
-/// The `{hash}` of a verification link: `sha1($user->getEmailForVerification())`, in hex.
+/// The `{hash}` of a verification link: the SHA-1 of the address, in hex.
 pub fn email_hash(email: &str) -> String {
     hex::encode(Sha1::digest(email.as_bytes()))
 }
 
-/// The `notifiable_type` of a reader's rows: the morph class of `App\Models\User`.
+/// The `notifiable_type` of a reader's rows: the PHP model's class name, which the stored rows
+/// hold.
 pub const NOTIFIABLE_USER: &str = "App\\Models\\User";
 
-/// A reader's rows of the bell, as `$user->notifications()` reads them.
+/// A reader's rows of the bell.
 pub fn rows_of(user_id: Uuid) -> db::Builder {
     db::table("notifications")
         .filter(db::col("notifiable_type").eq(NOTIFIABLE_USER) & db::col("notifiable_id").eq(user_id))
 }
 
-/// Laravel's `database` channel: a row of `notifications` for the bell, its `data` the
-/// notification's `toDatabase()`.
+/// The channel of the bell: a row of `notifications`, its `data` what the notification carries.
 #[derive(Clone, Copy)]
 pub struct Database;
 
-/// A row of the bell: the PHP class it ports, and what `toDatabase()` returns. The address isn't
-/// stored: it is how the PHP suite's notification fake recognizes the notifiable when it runs
-/// against this app, which only knows a notifiable by its address.
+/// A row of the bell: the class name it is stored under, and its data. The address isn't stored:
+/// `test_hooks::captured` tells by it which user the row is for.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DatabaseMessage {
     pub r#type: String,
@@ -172,14 +167,12 @@ impl Receives<Database> for User {
     }
 }
 
-/// One medal, one row in the bell: the medal's id and the figure that earned it
-/// (`App\Notifications\AchievementUnlocked`).
+/// One medal, one row in the bell: the medal's id and the figure that earned it.
 #[derive(Clone, Debug, Serialize)]
 pub struct AchievementUnlocked {
     pub achievement: Achievement,
 }
 
-// @parity notification:App\Notifications\AchievementUnlocked
 #[notification]
 impl AchievementUnlocked {
     #[via(Database)]
@@ -204,14 +197,12 @@ impl PortOf for AchievementUnlocked {
     const STORED_CLASS: &'static str = "App\\Notifications\\AchievementUnlocked";
 }
 
-/// The one row a reader gets when the first sweep backfills their medals, saying how many
-/// (`App\Notifications\AchievementsWelcome`).
+/// The one row a reader gets when the first sweep backfills their medals, saying how many.
 #[derive(Clone, Debug, Serialize)]
 pub struct AchievementsWelcome {
     pub count: usize,
 }
 
-// @parity notification:App\Notifications\AchievementsWelcome
 #[notification]
 impl AchievementsWelcome {
     #[via(Database)]
@@ -224,15 +215,14 @@ impl PortOf for AchievementsWelcome {
     const STORED_CLASS: &'static str = "App\\Notifications\\AchievementsWelcome";
 }
 
-/// Rings the bell for a report that has just gone out (`App\Notifications\MonthlySummaryReady`).
-/// Database only: the report itself travels by email. The headline is written in the reader's
-/// language at send time, like the email it announces.
+/// Rings the bell for a report that has just gone out. Database only: the report itself travels by
+/// email. The headline is written in the reader's language at send time, like the email it
+/// announces.
 #[derive(Clone, Debug, Serialize)]
 pub struct MonthlySummaryReady {
     pub summary: MonthlySummary,
 }
 
-// @parity notification:App\Notifications\MonthlySummaryReady
 #[notification]
 impl MonthlySummaryReady {
     #[via(Database)]
@@ -254,8 +244,7 @@ impl MonthlySummaryReady {
 
 /// A new month where one of the user's accounts could run short, in the bell: the month, the
 /// signature of the alerts it was rung for (so a retry does not ring twice) and their ids (so
-/// starting a space's forecast over takes the row away). It keeps no amount and no account
-/// (`App\Notifications\ForecastAlertRaised`).
+/// starting a space's forecast over takes the row away). It keeps no amount and no account.
 #[derive(Clone, Debug, Serialize)]
 pub struct ForecastAlertRaised {
     /// `Y-m`, the earliest month short.
@@ -264,7 +253,6 @@ pub struct ForecastAlertRaised {
     pub alerts: Vec<Uuid>,
 }
 
-// @parity notification:App\Notifications\ForecastAlertRaised
 #[notification]
 impl ForecastAlertRaised {
     #[via(Database)]
@@ -307,8 +295,7 @@ impl PortOf for ForecastAlertRaised {
 }
 
 /// Rings the bell when a month of a monthly savings goal closes: met by how much, or missed by how
-/// much. Database only, the figures as they stood at close: the goal's page has the live ones
-/// (`App\Notifications\MonthlySavingsGoalClosed`).
+/// much. Database only, the figures as they stood at close: the goal's page has the live ones.
 #[derive(Clone, Debug, Serialize)]
 pub struct MonthlySavingsGoalClosed {
     pub goal_id: Uuid,
@@ -330,7 +317,6 @@ impl MonthlySavingsGoalClosed {
     }
 }
 
-// @parity notification:App\Notifications\MonthlySavingsGoalClosed
 #[notification]
 impl MonthlySavingsGoalClosed {
     #[via(Database)]

@@ -1,4 +1,4 @@
-//! The `forecast_recurring_drops` table: `App\Models\ForecastRecurringDrop`.
+//! The `forecast_recurring_drops` table.
 
 use laravel::model::{BelongsTo, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -43,7 +43,7 @@ impl BelongsToSpace for ForecastRecurringDrop {
     const SPACE_ID: laravel::model::Column<Self, Option<Uuid>> = Self::space_id;
 }
 
-/// `Database\Factories\ForecastRecurringDropFactory`. Pass the owner with `.recycle(&user)` so the
+/// Pass the owner with `.recycle(&user)` so the
 /// adjustment is theirs too.
 #[factory(ForecastRecurringDrop)]
 pub struct ForecastRecurringDropFactory;

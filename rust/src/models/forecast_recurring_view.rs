@@ -1,4 +1,4 @@
-//! The `forecast_recurring_views` table: `App\Models\ForecastRecurringView`.
+//! The `forecast_recurring_views` table.
 
 use laravel::model::{BelongsTo, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -36,7 +36,7 @@ impl BelongsToSpace for ForecastRecurringView {
     const SPACE_ID: laravel::model::Column<Self, Option<Uuid>> = Self::space_id;
 }
 
-/// `Database\Factories\ForecastRecurringViewFactory`: seen now, in the owner's current space.
+/// Seen now, in the owner's current space.
 #[factory(ForecastRecurringView)]
 pub struct ForecastRecurringViewFactory;
 

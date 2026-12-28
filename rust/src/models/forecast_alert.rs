@@ -1,4 +1,4 @@
-//! The `forecast_alerts` table: `App\Models\ForecastAlert`.
+//! The `forecast_alerts` table.
 
 use laravel::model::{BelongsTo, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -58,17 +58,16 @@ impl BelongsToSpace for ForecastAlert {
 
 impl ForecastAlert {
     /// The key that pairs a stored alert with the evaluator's finding for the same account and
-    /// month (`ForecastAlertFinding::keyFor`): `<account id>|<Y-m>`.
+    /// month: `<account id>|<Y-m>`.
     #[must_use]
     pub fn key(&self) -> String {
         alert_key(self.account_id, &self.month.strftime("%Y-%m").to_string())
     }
 }
 
-// @parity policy:App\Policies\ForecastAlertPolicy
 concerns::handles_forecast_ownership!(ForecastAlertPolicy for ForecastAlert, owner: |row| Some(row.user_id));
 
-/// `Database\Factories\ForecastAlertFactory`: a strong alert about next month. Pass the owner with
+/// A strong alert about next month. Pass the owner with
 /// `.recycle(&user)` so the account is theirs too.
 #[factory(ForecastAlert)]
 pub struct ForecastAlertFactory;

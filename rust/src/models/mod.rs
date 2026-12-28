@@ -150,8 +150,9 @@ pub(crate) mod model_date {
         timestamp.strftime("%Y-%m-%dT%H:%M:%S%.6fZ").to_string()
     }
 
-    /// `Carbon::toIso8601String()` in the app's timezone, UTC: `2026-12-09T10:00:00+00:00`, for a
-    /// date PHP formats itself instead of leaving it to the model's serialization ([`format`]).
+    /// A timestamp in UTC, the app's timezone, with its offset written out:
+    /// `2026-12-09T10:00:00+00:00`. A model's own dates serialize as [`format`] writes them
+    /// instead.
     pub fn iso8601(timestamp: Timestamp) -> String {
         timestamp.strftime("%Y-%m-%dT%H:%M:%S+00:00").to_string()
     }
@@ -164,8 +165,8 @@ pub(crate) mod model_date {
         }
     }
 
-    /// A timestamp column the PHP model doesn't cast, which `toArray()` gives as the database holds
-    /// it: `2026-12-09 10:00:00`, in UTC as the app's connection stores it.
+    /// A timestamp column that serializes as the database holds it: `2026-12-09 10:00:00`, in UTC
+    /// as the app's connection stores it.
     #[allow(clippy::ref_option, reason = "serde's `with` passes the field by reference")]
     pub fn serialize_raw<S: Serializer>(timestamp: &Option<Timestamp>, serializer: S) -> Result<S::Ok, S::Error> {
         match timestamp {
@@ -186,9 +187,9 @@ pub(crate) mod model_date {
     }
 }
 
-/// Serializes a decimal as Laravel's `decimal:<places>` cast does: a string with exactly that
-/// many places, such as `"3.500"`. For `#[serde(serialize_with = "decimal_text::serialize::<3, _>")]`
-/// on a `Decimal`, or `decimal_text::serialize_option` on an `Option<Decimal>`.
+/// Serializes a decimal as a string with exactly `PLACES` decimal places, such as `"3.500"`. For
+/// `#[serde(serialize_with = "decimal_text::serialize::<3, _>")]` on a `Decimal`, or
+/// `decimal_text::serialize_option` on an `Option<Decimal>`.
 pub(crate) mod decimal_text {
     use laravel::numeric::Decimal;
     use serde::Serializer;
@@ -209,8 +210,8 @@ pub(crate) mod decimal_text {
     }
 }
 
-/// Serializes a JSON column under Laravel's `array` cast, which decodes to a PHP array: an empty
-/// object, at any depth, goes back out as `[]`. For `#[serde(serialize_with = "array_json::serialize")]`
+/// Serializes a JSON column with every empty object, at any depth, as `[]`: clients have always
+/// received it that way. For `#[serde(serialize_with = "array_json::serialize")]`
 /// on a `serde_json::Value`, or `array_json::serialize_option` on an `Option<serde_json::Value>`.
 pub(crate) mod array_json {
     use serde::Serializer;
@@ -243,7 +244,7 @@ pub(crate) mod array_json {
     }
 }
 
-/// Serializes a decimal column under Laravel's `float` cast: a JSON number, such as `0.85`. For
+/// Serializes a decimal column as a JSON number, such as `0.85`. For
 /// `#[serde(serialize_with = "decimal_number::serialize")]` on a `Decimal`, or
 /// `decimal_number::serialize_option` on an `Option<Decimal>`.
 pub(crate) mod decimal_number {
@@ -278,7 +279,7 @@ pub(crate) mod decimal_number {
     }
 }
 
-/// A charge key as PHP's factories make one, `sha1()` of a random value: 40 lowercase hex digits.
+/// A made-up charge key in the shape of a real one: 40 lowercase hex digits.
 pub(crate) fn fake_charge_key(fake: &mut laravel::model::Faker) -> String {
     format!("{}{}", fake.uuid().simple(), fake.uuid().simple())[..40].to_owned()
 }

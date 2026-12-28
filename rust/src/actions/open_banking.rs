@@ -201,7 +201,7 @@ fn uids_by_unique_iban(accounts: &[Value]) -> HashMap<String, String> {
         .collect()
 }
 
-/// A value PHP's `filled()`-style truthiness keeps, as the string it casts to.
+/// The value as a string, unless it counts as empty: `0`, `"0"`, `false` and empty values do.
 fn filled_text(value: &Value) -> Option<String> {
     loose_casts::bool(value).then(|| loose_casts::string(value)).flatten()
 }
@@ -306,7 +306,7 @@ pub async fn link_account(
 }
 
 /// The public bank of the connection's name, created with the connection's logo, if it is one we
-/// keep, when there is none: `Bank::firstOrCreate`.
+/// keep, when there is none.
 ///
 /// # Errors
 ///
@@ -317,7 +317,7 @@ pub async fn public_bank(connection: &BankingConnection) -> laravel::Result<Bank
     public_bank_named(&connection.aspsp_name, logo).await
 }
 
-/// The public bank of that name, created with `logo` when there is none: `Bank::firstOrCreate`.
+/// The public bank of that name, created with `logo` when there is none.
 ///
 /// # Errors
 ///
@@ -334,7 +334,7 @@ pub async fn public_bank_named(name: &str, logo: Option<String>) -> laravel::Res
     }
 }
 
-/// [`public_bank`], given the connection's logo when it has none yet: `sharedBankFor()`.
+/// [`public_bank`], given the connection's logo when it has none yet.
 ///
 /// # Errors
 ///

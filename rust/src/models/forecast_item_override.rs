@@ -1,4 +1,4 @@
-//! The `forecast_item_overrides` table: `App\Models\ForecastItemOverride`.
+//! The `forecast_item_overrides` table.
 
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -29,10 +29,9 @@ pub struct ForecastItemOverride {
     pub forecast_item: BelongsTo<ForecastItem>,
 }
 
-// @parity policy:App\Policies\ForecastItemOverridePolicy
 concerns::handles_forecast_ownership!(ForecastItemOverridePolicy for ForecastItemOverride, owner: |row| ForecastItem::query().filter(ForecastItem::id.eq(row.forecast_item_id) & ForecastItem::not_deleted()).value(ForecastItem::user_id).await?);
 
-/// `Database\Factories\ForecastItemOverrideFactory`: a different amount on an occurrence in the
+/// A different amount on an occurrence in the
 /// next six months.
 #[factory(ForecastItemOverride)]
 pub struct ForecastItemOverrideFactory;

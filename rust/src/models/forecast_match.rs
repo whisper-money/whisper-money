@@ -1,4 +1,4 @@
-//! The `forecast_matches` table: `App\Models\ForecastMatch`.
+//! The `forecast_matches` table.
 
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -33,12 +33,10 @@ pub struct ForecastMatch {
     pub transaction: BelongsTo<Transaction>,
 }
 
-// @parity policy:App\Policies\ForecastMatchPolicy
 concerns::handles_forecast_ownership!(ForecastMatchPolicy for ForecastMatch, owner: |row| ForecastItem::query().filter(ForecastItem::id.eq(row.forecast_item_id) & ForecastItem::not_deleted()).value(ForecastItem::user_id).await?);
 
-/// `Database\Factories\ForecastMatchFactory`: an automatic match in the last month. PHP books the
-/// transaction on the line's owner and account; here pass them with `.recycle(&user)` and
-/// `.recycle(&account)`.
+/// An automatic match in the last month. Pass the line's owner and account with `.recycle(&user)`
+/// and `.recycle(&account)`, so the transaction is booked on them.
 #[factory(ForecastMatch)]
 pub struct ForecastMatchFactory;
 

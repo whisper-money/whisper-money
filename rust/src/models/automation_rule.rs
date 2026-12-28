@@ -1,5 +1,5 @@
-//! The `automation_rules` table: `App\Models\AutomationRule`, and its `automation_rule_labels`
-//! pivot (`App\Models\AutomationRuleLabel`), written through [`AutomationRule::sync_labels`].
+//! The `automation_rules` table, and its `automation_rule_labels` pivot, written through
+//! [`AutomationRule::sync_labels`].
 
 use laravel::db;
 use laravel::model::{
@@ -15,7 +15,7 @@ use crate::models::{Category, Label, Space, User, model_date};
 /// A row of `automation_rules`: a JsonLogic condition (`rules_json`) and what to do to the
 /// transactions it matches (a category, a note, labels).
 ///
-/// It serializes without `space_id`, then the loaded relations. The PHP model soft-deletes: a query
+/// It serializes without `space_id`, then the loaded relations. Rows are soft-deleted: a query
 /// must add [`SoftDeletes::not_deleted`] itself.
 #[model(hooks)]
 pub struct AutomationRule {
@@ -79,14 +79,14 @@ impl SoftDeletes for AutomationRule {
 impl AutomationRule {
     pub const MAX_TITLE_LENGTH: usize = 255;
 
-    /// The title cut to the column, as `setTitleAttribute` does: generated titles are built from
-    /// bank merchant names and AI tokens nothing bounds, and must never abort the write. A user's
-    /// own title never gets here too long, the form request rejects it first.
+    /// The title cut to the column: generated titles are built from bank merchant names and AI
+    /// tokens nothing bounds, and must never abort the write. A user's own title never gets here
+    /// too long, the form request rejects it first.
     fn fitting_title(title: &str) -> String {
         title.chars().take(Self::MAX_TITLE_LENGTH).collect()
     }
 
-    /// Rules of one origin (`scopeOrigin`).
+    /// Rules of one origin.
     #[must_use]
     pub fn of_origin(origin: RuleOrigin) -> db::Condition {
         Self::origin.eq(origin)
@@ -121,15 +121,14 @@ impl AutomationRule {
     }
 
     /// Makes `label_ids` the rule's labels. Attaching or detaching one is an edit of the rule, so
-    /// it moves the rule's `updated_at` (`AutomationRuleLabel::$touches`), which tells the client
-    /// its list is stale. Links are keyed by a UUID the database doesn't generate, so new ones get
-    /// one here.
+    /// it moves the rule's `updated_at`, which tells the client its list is stale. Links are keyed
+    /// by a UUID the database doesn't generate, so new ones get one here.
     ///
     /// # Errors
     ///
     /// Fails when the links or the rule can't be written.
     pub async fn sync_labels(&mut self, label_ids: &[Uuid]) -> laravel::Result<()> {
-        // The pivot itself, as Eloquent's `sync` reads it: links to deleted labels count too.
+        // The pivot itself: links to deleted labels count too.
         let links = || db::table("automation_rule_labels").filter(db::col("automation_rule_id").eq(self.id));
         let current: Vec<Uuid> = links().pluck("label_id").await?;
         let detached: Vec<Uuid> = current.iter().copied().filter(|id| !label_ids.contains(id)).collect();
@@ -157,11 +156,9 @@ impl AutomationRule {
     }
 }
 
-// @parity policy:App\Policies\AutomationRulePolicy
 concerns::handles_user_ownership!(AutomationRulePolicy for AutomationRule);
 
-/// `Database\Factories\AutomationRuleFactory`. The PHP factory leaves the owner to each test; here
-/// it makes one, as every create needs it.
+/// Makes an owner for the rule, as every create needs one.
 #[factory(AutomationRule)]
 pub struct AutomationRuleFactory;
 

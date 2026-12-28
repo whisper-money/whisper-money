@@ -1,5 +1,3 @@
-//! `App\Actions\SetAccountArchived`.
-//!
 //! Archiving records the moment it happened, so the account stops counting from then on without
 //! touching the history it already has; unarchiving clears it. A connected account also stops
 //! syncing: it is detached from its connection, and a connection left without accounts is closed.
@@ -20,7 +18,7 @@ use crate::models::{Account, BankingConnection};
 /// Fails when the database can't be written.
 pub async fn set_archived(account: &mut Account, archived: bool) -> laravel::Result<()> {
     let orphaned_connection = db::transaction(async |_| {
-        // To the second, as Eloquent writes it: MySQL would round a fraction up into the next one.
+        // To the second: MySQL would round a fraction up into the next one.
         let archived_at = archived
             .then(|| Timestamp::from_second(laravel::now().timestamp().as_second()))
             .transpose()?;

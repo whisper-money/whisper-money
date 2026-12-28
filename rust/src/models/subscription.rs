@@ -1,6 +1,6 @@
-//! Cashier's `subscriptions` and `subscription_items`: the data model only. The webhooks that keep
-//! these rows in step are in [`crate::actions::cashier_webhooks`], and the calls that change a
-//! subscription in Stripe in [`crate::actions::subscriptions`].
+//! The `subscriptions` and `subscription_items` tables, in the schema Cashier made: the data model
+//! only. The webhooks that keep these rows in step are in [`crate::actions::cashier_webhooks`], and
+//! the calls that change a subscription in Stripe in [`crate::actions::subscriptions`].
 
 use laravel::db::Condition;
 use laravel::model::{BelongsTo, HasMany, model, update};
@@ -11,7 +11,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{User, model_date};
 use crate::support::dates::now_seconds;
 
-/// The Stripe statuses Cashier compares against.
+/// The Stripe statuses the app compares against.
 pub mod stripe_status {
     pub const ACTIVE: &str = "active";
     pub const CANCELED: &str = "canceled";
@@ -22,7 +22,7 @@ pub mod stripe_status {
     pub const UNPAID: &str = "unpaid";
 
     /// The statuses that turn a subscription off. `past_due` isn't one: the app keeps past-due
-    /// subscriptions active (`Cashier::keepPastDueSubscriptionsActive()`).
+    /// subscriptions active.
     pub const INACTIVE: [&str; 3] = [INCOMPLETE, INCOMPLETE_EXPIRED, UNPAID];
 }
 
@@ -51,7 +51,7 @@ pub const BILLING_STATUSES: [&str; 2] = [stripe_status::PAST_DUE, stripe_status:
 /// Stripe has never heard of.
 pub const SEEDED_PREFIXES: [&str; 3] = ["sub_demo_", "sub_press_", "sub_e2e_"];
 
-/// A row of `subscriptions`: Cashier's subscription, plus the pause window.
+/// A row of `subscriptions`, with the pause window.
 ///
 /// Stripe pauses with `pause_collection`: the subscription stays `active` and the invoices of the
 /// paused months are voided, so whether the plan is on right now is read from the window stored
@@ -59,17 +59,11 @@ pub const SEEDED_PREFIXES: [&str; 3] = ["sub_demo_", "sub_press_", "sub_e2e_"];
 ///
 /// `switches_to_monthly_at` is the renewal on which a yearly plan moves to the monthly price.
 ///
-/// Cashier eager-loads `items` on every query (`$with`), so PHP's `toArray()` always holds them:
-/// load [`Subscription::items`] before serializing one for the wire.
+/// `items` serializes only when loaded: load [`Subscription::items`] first.
 ///
-/// The app keeps past-due subscriptions active (`Cashier::keepPastDueSubscriptionsActive()`), and
-/// incomplete ones count as inactive, Cashier's default: [`Subscription::active`] and
-/// [`Subscription::is_active`] follow both ([`stripe_status::INACTIVE`]).
-///
-/// TODO(D6): Cashier's other query scopes (`incomplete`, `pastDue`, `recurring`, `canceled`,
-/// `notCanceled`, `ended`, `onTrial`, `expiredTrial`, `notOnTrial`, `onGracePeriod`,
-/// `notOnGracePeriod`) as callers need them; mind that `notOnTrial` and `notOnGracePeriod` `orWhere`
-/// without a group.
+/// The app keeps past-due subscriptions active, and incomplete ones count as inactive:
+/// [`Subscription::active`] and [`Subscription::is_active`] follow both
+/// ([`stripe_status::INACTIVE`]).
 #[model]
 pub struct Subscription {
     pub id: u64,
@@ -92,7 +86,7 @@ pub struct Subscription {
     pub pause_resumes_at: Option<Timestamp>,
     #[serde(serialize_with = "model_date::serialize")]
     pub switches_to_monthly_at: Option<Timestamp>,
-    /// No cast in PHP: it serializes as the database string, `2026-12-09 10:00:00`.
+    /// It serializes as the database string, `2026-12-09 10:00:00`.
     #[serde(serialize_with = "model_date::serialize_raw")]
     pub refunded_at: Option<Timestamp>,
     #[serde(serialize_with = "model_date::serialize")]
@@ -116,8 +110,7 @@ impl Subscription {
         SEEDED_PREFIXES.iter().any(|prefix| self.stripe_id.starts_with(prefix))
     }
 
-    /// Records a cancellation that takes effect now, without telling Stripe: Cashier's
-    /// `markAsCanceled()`.
+    /// Records a cancellation that takes effect now, without telling Stripe.
     ///
     /// # Errors
     ///
@@ -131,19 +124,18 @@ impl Subscription {
         .await
     }
 
-    /// `valid()`: active, on trial or on its grace period.
+    /// Active, on trial or on its grace period.
     #[must_use]
     pub fn is_valid(&self) -> bool {
         self.is_active() || self.on_trial() || self.on_grace_period()
     }
 
-    /// `active()`: not ended, and in none of the statuses that turn a subscription off.
+    /// Not ended, and in none of the statuses that turn a subscription off.
     #[must_use]
     pub fn is_active(&self) -> bool {
         !self.has_ended() && !stripe_status::INACTIVE.contains(&self.stripe_status.as_str())
     }
 
-    /// `scopeActive`.
     #[must_use]
     pub fn active() -> Condition {
         (Self::ends_at.is_null() | Self::grace_period_condition())
@@ -160,32 +152,32 @@ impl Subscription {
         self.stripe_status == stripe_status::PAST_DUE
     }
 
-    /// `hasIncompletePayment()`: its last invoice waits on the user.
+    /// Its last invoice waits on the user.
     #[must_use]
     pub fn has_incomplete_payment(&self) -> bool {
         self.is_past_due() || self.is_incomplete()
     }
 
-    /// Whether Stripe can still collect on it, whatever its payment state: not cancelled, in one
-    /// of [`COLLECTABLE_STATUSES`]. What `collectableSubscription()` keeps.
+    /// Whether Stripe can still collect on it, whatever its payment state: not cancelled, in one of
+    /// [`COLLECTABLE_STATUSES`].
     #[must_use]
     pub fn is_collectable(&self) -> bool {
         !self.is_canceled() && COLLECTABLE_STATUSES.contains(&self.stripe_status.as_str())
     }
 
-    /// `canceled()`: an end is set, whether it has come or not.
+    /// An end is set, whether it has come or not.
     #[must_use]
     pub const fn is_canceled(&self) -> bool {
         self.ends_at.is_some()
     }
 
-    /// `ended()`: canceled and past its grace period.
+    /// Canceled and past its grace period.
     #[must_use]
     pub fn has_ended(&self) -> bool {
         self.is_canceled() && !self.on_grace_period()
     }
 
-    /// `recurring()`: neither on trial nor canceled.
+    /// Neither on trial nor canceled.
     #[must_use]
     pub fn is_recurring(&self) -> bool {
         !self.on_trial() && !self.is_canceled()
@@ -225,8 +217,7 @@ impl Subscription {
         self.is_valid() && !self.is_paused()
     }
 
-    /// Whether the user paid, canceled, and the paid period is over: what `hasCanceledSubscription()`
-    /// asks of it.
+    /// Whether the user paid, canceled, and the paid period is over.
     #[must_use]
     pub fn has_lapsed(&self) -> bool {
         self.stripe_status == stripe_status::CANCELED && self.has_ended()

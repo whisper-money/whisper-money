@@ -1,4 +1,4 @@
-//! The `forecast_excluded_transactions` table: `App\Models\ForecastExcludedTransaction`.
+//! The `forecast_excluded_transactions` table.
 
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -24,10 +24,8 @@ pub struct ForecastExcludedTransaction {
     pub transaction: BelongsTo<Transaction>,
 }
 
-// @parity policy:App\Policies\ForecastExcludedTransactionPolicy
 concerns::handles_forecast_ownership!(ForecastExcludedTransactionPolicy for ForecastExcludedTransaction, owner: |row| Transaction::query().filter(Transaction::id.eq(row.transaction_id) & Transaction::not_deleted()).value(Transaction::user_id).await?);
 
-/// `Database\Factories\ForecastExcludedTransactionFactory`.
 #[factory(ForecastExcludedTransaction)]
 pub struct ForecastExcludedTransactionFactory;
 

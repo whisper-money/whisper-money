@@ -3,7 +3,6 @@ use crate::enums::OAuthScope;
 /// The surface a personal access token is issued for. Each surface owns an ability namespace
 /// (`api:*`, `mcp:*`) and a plaintext prefix, so a token of one surface is never accepted by the
 /// other and is recognisable at a glance.
-// @parity enum:App\Enums\AccessTokenType
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AccessTokenType {
     Api,

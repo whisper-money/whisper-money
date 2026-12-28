@@ -1,4 +1,4 @@
-//! The `forecast_snapshots` table: `App\Models\ForecastSnapshot`.
+//! The `forecast_snapshots` table.
 
 use laravel::model::{BelongsTo, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -41,10 +41,9 @@ impl BelongsToSpace for ForecastSnapshot {
     const SPACE_ID: laravel::model::Column<Self, Option<Uuid>> = Self::space_id;
 }
 
-// @parity policy:App\Policies\ForecastSnapshotPolicy
 concerns::handles_forecast_ownership!(ForecastSnapshotPolicy for ForecastSnapshot, owner: |row| Some(row.user_id));
 
-/// `Database\Factories\ForecastSnapshotFactory`: this month, with an empty payload.
+/// This month, with an empty payload.
 #[factory(ForecastSnapshot)]
 pub struct ForecastSnapshotFactory;
 

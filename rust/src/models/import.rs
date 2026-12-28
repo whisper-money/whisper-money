@@ -1,4 +1,4 @@
-//! The `imports` and `import_chunks` tables: `App\Models\Import` and `App\Models\ImportChunk`.
+//! The `imports` and `import_chunks` tables.
 
 use laravel::db::{self, Condition};
 use laravel::model::{BelongsTo, Draft, Faker, HasMany, Hooks, IntoCreate, Model, create, factory, model};
@@ -13,13 +13,11 @@ use crate::models::{AccountBalance, Space, Transaction, User};
 /// One full import from another app: the history row Settings lists, the progress the wizard
 /// polls, and the anchor every row it wrote points back at.
 ///
-/// `user_id`, `space_id`, `plan` and `options` are hidden, as PHP's `$hidden` keeps them out of any
-/// serialized import: the plan and the options hold what the user's file said.
+/// `user_id`, `space_id`, `plan` and `options` are hidden from any serialized import: the plan and
+/// the options hold what the user's file said.
 ///
-/// Partial: the scheduled `model:prune` that deletes [`Import::prunable`] waits for the scheduler
-/// port (TODO(E6)); `scopeUndoable` and `isRunning` have no Rust caller, and the
-/// `accounts`, `categories`, `transactions`, `banks` and `balances` relations are queries by
-/// `import_id` where they're needed.
+/// The rows it wrote are found by `import_id`: the accounts, categories, transactions, banks and
+/// balances have no relation here.
 #[model(hooks)]
 pub struct Import {
     pub id: Uuid,
@@ -57,7 +55,6 @@ impl Hooks for Import {
     }
 
     /// The movements and balances it wrote stay, no longer linked to a history row that is gone.
-    // @parity observer:App\Models\Import::deleting
     async fn deleting(&self) -> laravel::Result<()> {
         Transaction::query()
             .filter(Transaction::import_id.eq(self.id))
@@ -82,20 +79,20 @@ impl BelongsToSpace for Import {
 impl Import {
     /// Drafts abandoned mid-upload, which `model:prune` deletes: nothing was written from them, and
     /// their staged rows (cascaded with them) are the user's file, not kept for an import that
-    /// never ran. `prunable()`. Delete them one model at a time, as `model:prune` does: a query
-    /// delete skips the `deleting` hook.
+    /// never ran. Delete them one model at a time, as `model:prune` does: a query delete skips the
+    /// `deleting` hook.
     #[must_use]
     pub fn prunable() -> Condition {
         Self::status.eq(ImportStatus::Draft) & Self::updated_at.lt(laravel::now().timestamp() - 24.hours())
     }
 
-    /// Imports a worker has, or is about to have: `scopeRunning`.
+    /// Imports a worker has, or is about to have.
     #[must_use]
     pub fn running() -> Condition {
         Self::status.is_in(ImportStatus::RUNNING)
     }
 
-    /// Imports whose rows are in the user's data, on their way in or out: `scopeInUserData`.
+    /// Imports whose rows are in the user's data, on their way in or out.
     #[must_use]
     pub fn in_user_data() -> Condition {
         Self::undone_at.is_null()
@@ -207,8 +204,7 @@ impl Import {
     }
 }
 
-/// PHP's `array_replace_recursive`: lists and objects merge key by key (a list by position),
-/// anything else is replaced.
+/// Lists and objects merge key by key (a list by position), anything else is replaced.
 fn replace_recursive(base: &mut Value, replacement: Value) {
     match (base, replacement) {
         (Value::Object(base), Value::Object(replacement)) => {
@@ -242,7 +238,7 @@ fn replace_recursive(base: &mut Value, replacement: Value) {
             }
         }
         (base @ Value::Array(_), Value::Object(replacement)) => {
-            // An empty PHP array decodes as a list; keys make it an object.
+            // An empty object may be stored as a list, `[]`; keys make it an object.
             let mut object: serde_json::Map<String, Value> = match std::mem::take(base) {
                 Value::Array(items) => items
                     .into_iter()
@@ -265,10 +261,8 @@ fn replace_recursive(base: &mut Value, replacement: Value) {
     }
 }
 
-// @parity policy:App\Policies\ImportPolicy
 concerns::handles_user_ownership!(ImportPolicy for Import, view: owner);
 
-/// `Database\Factories\ImportFactory`.
 #[factory(Import)]
 pub struct ImportFactory;
 

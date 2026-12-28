@@ -1,11 +1,10 @@
-//! The theme's CSS moved into `style` attributes, as `TijsVerkoyen\CssToInlineStyles` does it for
-//! Laravel's markdown mail, and the document written back as libxml's `saveHTML` writes it, so a
-//! mail comes out byte for byte as PHP's.
+//! The theme's CSS moved into `style` attributes, and the document written back as HTML. The output
+//! matches byte for byte what the PHP app's `CssToInlineStyles` and libxml's `saveHTML` wrote.
 //!
 //! It covers what the theme and the layout use: the rules of one stylesheet, selectors made of
 //! compounds (`tag`, `*`, `.class`, `:not(tag)`, `:last-of-type`) joined by the descendant
 //! combinator, and a document whose tags are balanced. A rule with any other selector is skipped,
-//! as PHP skips one its XPath converter rejects. `@media` blocks are dropped, as in PHP.
+//! and `@media` blocks are dropped.
 
 /// Tags written without a closing tag.
 const VOID: &[&str] = &["area", "base", "br", "col", "hr", "img", "input", "link", "meta", "wbr"];
@@ -17,7 +16,7 @@ const INLINE: &[&str] = &[
 ];
 /// Tags whose content is written as it is.
 const RAW_TEXT: &[&str] = &["script", "style", "title"];
-/// The pseudo-classes PHP's specificity counts with the classes.
+/// The pseudo-classes the specificity counts with the classes.
 const PSEUDO_CLASSES: &[&str] = &[
     "link",
     "visited",
@@ -82,7 +81,7 @@ impl Property {
     }
 }
 
-/// `(ids, classes, elements)`, counted as PHP's `calculateSpecificityBasedOnASelector` counts them.
+/// `(ids, classes, elements)`.
 type Specificity = (usize, usize, usize);
 
 struct Rule {
@@ -100,7 +99,7 @@ struct Compound {
     last_of_type: bool,
 }
 
-/// `calculatePropertiesToBeApplied`: a later rule wins unless it loses on `!important`, and the
+/// A later rule wins unless it loses on `!important`, and the
 /// property it overrides moves to the end.
 fn merge(applied: &mut Vec<Property>, properties: &[Property]) {
     for property in properties {
@@ -149,8 +148,7 @@ fn parse_rules(css: &str) -> Vec<Rule> {
     rules
 }
 
-/// The `style` attribute's declarations, as `splitIntoSeparateProperties` and
-/// `convertArrayToObjects` read them.
+/// The `style` attribute's declarations.
 fn parse_properties(declarations: &str, specificity: Specificity) -> Vec<Property> {
     cleanup(declarations)
         .trim_end_matches(';')
@@ -167,7 +165,7 @@ fn parse_properties(declarations: &str, specificity: Specificity) -> Vec<Propert
         .collect()
 }
 
-/// PHP's `cleanup`: one line, single quotes, no comments, single spaces.
+/// One line, single quotes, no comments, single spaces.
 fn cleanup(css: &str) -> String {
     let mut text = css.replace(['\r', '\n'], "").replace('\t', " ").replace('"', "'");
     while let Some(start) = text.find("/*") {
@@ -452,7 +450,7 @@ impl Document {
         siblings.iter().rev().find(|&&sibling| self.name(sibling) == Some(name)) == Some(&id)
     }
 
-    /// `inlineCssOnElement`: the rules' properties the element's own `style` doesn't set, then its own.
+    /// The rules' properties the element's own `style` doesn't set, then its own.
     fn set_style(&mut self, id: usize, mut properties: Vec<Property>) {
         let own = parse_properties(self.attribute(id, "style").unwrap_or_default(), (0, 0, 0));
         properties.retain(|property| !own.iter().any(|mine| mine.name == property.name));
@@ -471,7 +469,7 @@ impl Document {
         }
     }
 
-    /// The doctype, a line break and the `html` element, as `getHtmlFromDocument` writes them.
+    /// The doctype, a line break and the `html` element.
     fn to_html(&self) -> String {
         let mut doctype = String::new();
         let mut html = String::new();
@@ -510,9 +508,9 @@ impl Document {
                 if VOID.contains(&name.as_str()) {
                     return;
                 }
-                // `htmlNodeDumpFormatOutput()`: a block element with several children breaks the
-                // line after its start tag when the first is an element, and before its end tag
-                // when the last is (`p`, `pre` and `param` never do).
+                // As libxml does, a block element with several children breaks the line after its
+                // start tag when the first is an element, and before its end tag when the last is
+                // (`p`, `pre` and `param` never do).
                 let breaks = children.len() > 1 && !INLINE.contains(&name.as_str()) && !name.starts_with('p');
                 let is_element = |child: Option<&usize>| {
                     child.is_some_and(|&child| matches!(self.nodes[child], Node::Element { .. }))

@@ -11,8 +11,7 @@ use crate::parity::PortOf;
 use crate::services::newsletters;
 use crate::support::dates::now_seconds;
 
-/// Writes a newsletter's copies and queues a send for each (`App\Jobs\DispatchNewsletterJob`).
-// @parity job:App\Jobs\DispatchNewsletterJob
+/// Writes a newsletter's copies and queues a send for each.
 #[derive(Queueable, Serialize)]
 pub struct DispatchNewsletterJob {
     pub newsletter: Newsletter,
@@ -35,11 +34,10 @@ impl PortOf for DispatchNewsletterJob {
     const STORED_CLASS: &'static str = "App\\Jobs\\DispatchNewsletterJob";
 }
 
-/// Sends one reader's copy (`App\Jobs\SendNewsletterJob`). It claims the row first, so a copy whose
+/// Sends one reader's copy. It claims the row first, so a copy whose
 /// earlier run died mid-send (left in `sending`) is never sent twice; a reader who opted out,
 /// bounced or left since the fan-out is skipped. The provider's message id is kept for SES's bounce
 /// notifications. Retried for a day while the rate limit holds it back, failing after three errors.
-// @parity job:App\Jobs\SendNewsletterJob
 #[derive(Queueable, Serialize)]
 pub struct SendNewsletterJob {
     #[serde(rename = "recipientId")]
@@ -68,13 +66,14 @@ impl SendNewsletterJob {
             .first()
             .await?
         else {
-            // `findOrFail()`: the row went between the claim and here, so the retries end in `failed()`.
+            // The row went between the claim and here. Failing spends the retries, and
+            // [`Self::give_up`] ends it.
             return Err(laravel::Error::msg(format!(
                 "No newsletter recipient {}.",
                 self.recipient_id
             )));
         };
-        // Deleted readers too, as PHP's `withTrashed()`: they are skipped below.
+        // Deleted readers are loaded too: they are skipped below.
         let (Some(newsletter), Some(user)) = (recipient.newsletter.try_loaded(), recipient.user.try_loaded()) else {
             return self.set_status(NewsletterRecipientStatus::Skipped).await;
         };
@@ -120,8 +119,8 @@ impl SendNewsletterJob {
 }
 
 impl SendNewsletterJob {
-    /// What the job does once out of retries (`failed()`): the copy is marked failed, unless it
-    /// went out meanwhile.
+    /// What the job does once out of retries: the copy is marked failed, unless it went out
+    /// meanwhile.
     ///
     /// # Errors
     ///

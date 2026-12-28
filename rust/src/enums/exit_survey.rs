@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 /// Why a subscriber says they are canceling, stored in `cancellation_survey_responses.reason`.
-// @parity enum:App\Enums\CancellationReason
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum CancellationReason {
@@ -21,7 +20,7 @@ pub enum CancellationReason {
 }
 
 impl CancellationReason {
-    /// Every case, in the PHP enum's order.
+    /// Every case.
     pub const ALL: [Self; 9] = [
         Self::NotUsingEnough,
         Self::JustTrying,
@@ -49,7 +48,6 @@ impl CancellationReason {
 }
 
 /// What the cancellation flow offers to keep a subscriber.
-// @parity enum:App\Enums\CancellationOffer
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum CancellationOffer {
@@ -64,7 +62,6 @@ pub enum CancellationOffer {
 }
 
 /// How a cancellation flow ended: the subscriber left, or took an offer and stayed.
-// @parity enum:App\Enums\CancellationOutcome
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum CancellationOutcome {
@@ -73,7 +70,6 @@ pub enum CancellationOutcome {
 }
 
 /// Why a user picks the free plan, stored in `free_plan_survey_responses.reason`.
-// @parity enum:App\Enums\FreePlanSurveyReason
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum FreePlanSurveyReason {
@@ -86,7 +82,7 @@ pub enum FreePlanSurveyReason {
 }
 
 impl FreePlanSurveyReason {
-    /// Every case, in the PHP enum's order.
+    /// Every case.
     pub const ALL: [Self; 6] = [
         Self::TooExpensive,
         Self::StillTrying,
@@ -98,7 +94,6 @@ impl FreePlanSurveyReason {
 }
 
 /// Which paywall a user met.
-// @parity enum:App\Enums\PaywallGate
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "kebab-case")]
 pub enum PaywallGate {
@@ -108,13 +103,12 @@ pub enum PaywallGate {
 }
 
 impl PaywallGate {
-    /// Every case, in the PHP enum's order.
+    /// Every case.
     pub const ALL: [Self; 3] = [Self::Soft, Self::FormerSubscriber, Self::Hard];
 }
 
 /// The upsell point a checkout started from, carried through Stripe as subscription metadata and
 /// stored in `subscriptions.upsell_source`.
-// @parity enum:App\Enums\UpsellSource
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum UpsellSource {
@@ -134,7 +128,7 @@ pub enum UpsellSource {
 }
 
 impl UpsellSource {
-    /// The point a checkout started on the paywall is credited to: `forPaywall()`. A prompt elsewhere
+    /// The point a checkout started on the paywall is credited to. A prompt elsewhere
     /// that links to the paywall passes its own point along as `?source=`, which only the ones listed
     /// here may do; anything else is the paywall itself.
     #[must_use]

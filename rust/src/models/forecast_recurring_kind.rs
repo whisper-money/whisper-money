@@ -1,5 +1,4 @@
-//! The `forecast_recurring_kinds` table: `App\Models\ForecastRecurringKind`. PHP has no factory
-//! for it.
+//! The `forecast_recurring_kinds` table.
 
 use laravel::model::{BelongsTo, Draft, Hooks, model};
 use laravel::str::Uuid;

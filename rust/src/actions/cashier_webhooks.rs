@@ -1,11 +1,10 @@
-//! What Cashier does with the webhooks it handles (`Laravel\Cashier\Http\Controllers\
-//! WebhookController`'s `handle*` methods): keeps `subscriptions`, `subscription_items` and the
+//! What the Stripe webhooks change here: they keep `subscriptions`, `subscription_items` and the
 //! user's billing columns in step with Stripe. An event about a customer we don't know changes
 //! nothing.
 //!
 //! Each does the same again when Stripe sends its event again. A subscription and its items are
-//! written together, which PHP doesn't do: one left without items, should the write stop half way,
-//! would never get them from the same event.
+//! written together: one left without items, should the write stop half way, would never get them
+//! from the same event.
 
 use laravel::db;
 use laravel::model::{create, update};
@@ -21,13 +20,13 @@ use crate::services::stripe_subscription::{
     Price, current_period_end, required, save_items, sync_items, text, timestamp,
 };
 
-/// `setMaxNetworkRetries()`: how often a request made for a webhook is sent again.
+/// How often a request made for a webhook is sent again.
 pub const NETWORK_RETRIES: u32 = 3;
 
 /// What came of an event, which decides the answer Stripe gets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
-    /// Cashier has no method for the event's type.
+    /// Nothing here handles the event's type.
     Unhandled,
     Handled,
     /// The subscription's first payment never came, so its row was removed.
@@ -36,8 +35,8 @@ pub enum Outcome {
 
 /// Acts on an event of type `event` about `object`.
 ///
-/// `invoice.payment_action_required` changes nothing here: Cashier's own email about it is off
-/// (`cashier.payment_notification`), and the app's dunning takes its place.
+/// `invoice.payment_action_required` changes nothing here: the app's dunning writes to the user
+/// about it.
 ///
 /// # Errors
 ///
@@ -59,7 +58,7 @@ pub async fn handle(event: &str, object: &Value) -> laravel::Result<Outcome> {
     Ok(Outcome::Handled)
 }
 
-/// `handleCustomerSubscriptionCreated`. A subscription already here is left as it is: the event may
+/// A subscription already here is left as it is: the event may
 /// come after the ones that changed it.
 async fn subscription_created(object: &Value) -> laravel::Result<()> {
     let Some(mut user) = billable(&object["customer"]).await? else {
@@ -87,8 +86,8 @@ async fn subscription_created(object: &Value) -> laravel::Result<()> {
         .await;
 
         match created {
-            // An update of the same subscription, sent at the same time, got here first. PHP writes
-            // this older event over it.
+            // An update of the same subscription, sent at the same time, got here first. It is
+            // newer than this event, so it stays.
             Err(error) if db::is_unique_violation(&error) && find(&user, stripe_id).await?.is_some() => {}
             created => {
                 created?;
@@ -103,8 +102,7 @@ async fn subscription_created(object: &Value) -> laravel::Result<()> {
     Ok(())
 }
 
-/// `handleCustomerSubscriptionUpdated`, which also creates a subscription whose first event never
-/// came.
+/// Also creates a subscription whose first event never came.
 async fn subscription_updated(object: &Value) -> laravel::Result<Outcome> {
     let Some(user) = billable(&object["customer"]).await? else {
         return Ok(Outcome::Handled);
@@ -179,7 +177,7 @@ async fn subscription_updated(object: &Value) -> laravel::Result<Outcome> {
     Ok(Outcome::Handled)
 }
 
-/// `handleCustomerSubscriptionDeleted`: the subscription is over, its trial too.
+/// The subscription is over, its trial too.
 async fn subscription_deleted(object: &Value) -> laravel::Result<()> {
     let Some(user) = billable(&object["customer"]).await? else {
         return Ok(());
@@ -192,7 +190,7 @@ async fn subscription_deleted(object: &Value) -> laravel::Result<()> {
     Ok(())
 }
 
-/// `handleCustomerDeleted`: every subscription is over, and the user is no longer a customer.
+/// Every subscription is over, and the user is no longer a customer.
 async fn customer_deleted(object: &Value) -> laravel::Result<()> {
     let Some(mut user) = billable(&object["id"]).await? else {
         return Ok(());
@@ -213,13 +211,13 @@ async fn customer_deleted(object: &Value) -> laravel::Result<()> {
     Ok(())
 }
 
-/// `skipTrial()->markAsCanceled()`.
+/// Ends the subscription and its trial now.
 async fn end_now(subscription: &mut Subscription) -> laravel::Result<()> {
     update!(subscription { trial_ends_at: None }).await?;
     subscription.mark_as_canceled().await
 }
 
-/// `updateDefaultPaymentMethodFromStripe()`: the card shown in billing, which is the customer's
+/// The card shown in billing, which is the customer's
 /// default payment method, an old-style source, or none.
 async fn sync_default_payment_method(customer: &Value) -> laravel::Result<()> {
     let Some(mut user) = billable(customer).await? else {
@@ -259,7 +257,7 @@ async fn sync_default_payment_method(customer: &Value) -> laravel::Result<()> {
                 text(&source["card"]["brand"]).or_else(|| text(&source["type"])),
                 text(&source["card"]["last4"]),
             ),
-            // Cashier fills in nothing for any other kind of source.
+            // Any other kind of source fills in nothing.
             Some(_) => return Ok(()),
         }
     };
@@ -273,7 +271,7 @@ async fn sync_default_payment_method(customer: &Value) -> laravel::Result<()> {
     Ok(())
 }
 
-/// `handleInvoicePaymentSucceeded`: the first invoice of a checkout is paid, so the mark that kept
+/// The first invoice of a checkout is paid, so the mark that kept
 /// its payment on the page is taken off the subscription.
 async fn invoice_paid(object: &Value) -> laravel::Result<()> {
     let details = &object["parent"]["subscription_details"];

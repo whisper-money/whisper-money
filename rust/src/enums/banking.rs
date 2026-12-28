@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 use crate::enums::{AccountType, PlanFeature};
 
 /// Where a bank connection stands, stored in `banking_connections.status`.
-// @parity enum:App\Enums\BankingConnectionStatus
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum BankingConnectionStatus {
@@ -19,7 +18,6 @@ pub enum BankingConnectionStatus {
 /// Why a bank connection stopped syncing until its owner acts, stored in
 /// `banking_connections.action_required_reason`. Only failures the user has to fix land here; an
 /// outage our retries ride out never does.
-// @parity enum:App\Enums\BankingConnectionActionReason
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 pub enum BankingConnectionActionReason {
     /// The consent the bank granted ran out, or the bank ended the session.
@@ -59,7 +57,6 @@ impl BankingConnectionActionReason {
 
 /// What the user does to bring a connection that needs them back: renew the consent at the bank, or
 /// paste new API credentials.
-// @parity enum:App\Enums\BankingConnectionUserAction
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BankingConnectionUserAction {
@@ -68,7 +65,6 @@ pub enum BankingConnectionUserAction {
 }
 
 /// How one sync attempt ended, stored in `banking_sync_logs.status`.
-// @parity enum:App\Enums\BankingSyncLogStatus
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum BankingSyncLogStatus {
@@ -78,7 +74,6 @@ pub enum BankingSyncLogStatus {
 }
 
 /// Who a bank connection goes through, stored in `banking_connections.provider`.
-// @parity enum:App\Enums\BankingProvider
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "lowercase")]
 pub enum BankingProvider {
@@ -94,7 +89,6 @@ pub enum BankingProvider {
 
 /// What asked for a banking sync, recorded as `metadata['trigger']` on every sync log. `Scheduled`
 /// is the job's default, so an unlabelled dispatch never inflates an on-demand trigger.
-// @parity enum:App\Enums\BankingSyncTrigger
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum BankingSyncTrigger {
@@ -174,9 +168,8 @@ const FLEX_QUERY_ID: CredentialField = CredentialField {
     rule: CredentialRule::Min(3),
 };
 
-/// A bank on the curated beta list: a copy of `config/banking.php`'s `beta_banks`, which has no
-/// environment override, so keep the two in step. `None` as the name means every bank of
-/// the provider, and as the countries every country.
+/// A bank on the curated beta list. `None` as the name means every bank of the provider, and as the
+/// countries every country.
 struct BetaBank {
     provider: BankingProvider,
     name: Option<&'static str>,
@@ -195,7 +188,6 @@ const fn beta(
     }
 }
 
-// @parity config:banking.beta_banks
 const BETA_BANKS: [BetaBank; 7] = [
     beta(BankingProvider::EnableBanking, Some("Trade Republic"), None),
     beta(BankingProvider::EnableBanking, Some("MyInvestor Banco"), Some(&["ES"])),

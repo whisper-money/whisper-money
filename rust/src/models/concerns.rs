@@ -1,4 +1,4 @@
-//! The PHP app's model traits (`app/Models/Concerns`), shared by the models that use them.
+//! Traits and policies the models share.
 
 use laravel::db::Condition;
 use laravel::model::{Column, Draft, Model};
@@ -16,21 +16,19 @@ pub trait BelongsToSpace: Model {
     const USER_ID: Column<Self, Uuid>;
     const SPACE_ID: Column<Self, Option<Uuid>>;
 
-    /// Rows of one space: `scopeForSpace`.
+    /// Rows of one space.
     #[must_use]
     fn for_space(space_id: Uuid) -> Condition {
         Self::SPACE_ID.eq(space_id)
     }
 }
 
-/// Gives a new row its owner's current space when the create left `space_id` empty, as
-/// `BelongsToSpace::bootBelongsToSpace` does. A soft-deleted owner, like a missing one, leaves it
-/// empty.
+/// Gives a new row its owner's current space when the create left `space_id` empty. A soft-deleted
+/// owner, like a missing one, leaves it empty.
 ///
 /// # Errors
 ///
 /// Fails when the owner's space can't be read.
-// @parity observer:App\Models\Concerns\BelongsToSpace::creating
 pub async fn fill_default_space<M: BelongsToSpace>(draft: &mut Draft<M>) -> laravel::Result<()> {
     if draft.get(M::SPACE_ID).is_some_and(Option::is_some) {
         return Ok(());
@@ -54,7 +52,7 @@ pub async fn fill_default_space<M: BelongsToSpace>(draft: &mut Draft<M>) -> lara
 pub trait SoftDeletes: Model {
     const DELETED_AT: Column<Self, Option<Timestamp>>;
 
-    /// The scope the PHP model's `SoftDeletes` applies to every query.
+    /// The filter for live rows. Nothing applies it to a query on its own.
     #[must_use]
     fn not_deleted() -> Condition {
         Self::DELETED_AT.is_null()
@@ -69,13 +67,11 @@ pub trait SoftDeletes: Model {
 pub trait Archivable: Model {
     const ARCHIVED_AT: Column<Self, Option<Timestamp>>;
 
-    /// `scopeNotArchived`.
     #[must_use]
     fn not_archived() -> Condition {
         Self::ARCHIVED_AT.is_null()
     }
 
-    /// `scopeArchived`.
     #[must_use]
     fn archived() -> Condition {
         Self::ARCHIVED_AT.is_not_null()
@@ -86,11 +82,8 @@ pub trait Archivable: Model {
     }
 }
 
-/// `App\Policies\Concerns\HandlesUserOwnership`: only the row's owner may update or delete it;
-/// listing, creating, restoring and force-deleting are refused. `view` is refused too unless the
-/// policy overrides it, which `view: owner` stands for (as `AccountPolicy` and `ImportPolicy` do).
-///
-/// The parity marker goes above the invocation, which is where the policy is declared.
+/// Only the row's owner may update or delete it; listing, creating, restoring and force-deleting
+/// are refused. `view` is refused too, unless the policy is declared with `view: owner`.
 macro_rules! handles_user_ownership {
     ($policy:ident for $model:ident) => {
         $crate::models::concerns::handles_user_ownership!(@policy $policy, $model, false);
@@ -136,10 +129,9 @@ macro_rules! handles_user_ownership {
 
 pub(crate) use handles_user_ownership;
 
-/// `BudgetPolicy` and `SavingsGoalPolicy`, which PHP writes out twice alike: anyone may list and
-/// create, only the owner may see, delete, restore or force-delete the row, and archiving is
-/// one-way, so an archived row can no longer be updated (nor archived again). The refusal lives in
-/// the policy so every caller, web or MCP, is covered.
+/// Anyone may list and create, only the owner may see, delete, restore or force-delete the row, and
+/// archiving is one-way, so an archived row can no longer be updated (nor archived again). The
+/// refusal lives in the policy so every caller, web or MCP, is covered.
 macro_rules! archivable_by_owner {
     ($policy:ident for $model:ident) => {
         pub struct $policy;
@@ -183,12 +175,10 @@ macro_rules! archivable_by_owner {
 
 pub(crate) use archivable_by_owner;
 
-/// `App\Policies\Concerns\HandlesForecastOwnership`: anyone may list and create forecast rows,
-/// and only the row's owner may see, update or delete one, also inside a shared space. Each policy
-/// names where the owner lives: on the row itself, or on the line, account or transaction it hangs
-/// off. A parent PHP's soft-delete scope hides reads as no owner, so the check fails.
-///
-/// The parity marker goes above the invocation, which is where the policy is declared.
+/// Anyone may list and create forecast rows, and only the row's owner may see, update or delete
+/// one, also inside a shared space. Each policy names where the owner lives: on the row itself, or
+/// on the line, account or transaction it hangs off. A soft-deleted parent reads as no owner, so
+/// the check fails.
 macro_rules! handles_forecast_ownership {
     ($policy:ident for $model:ident, owner: |$row:ident| $owner:expr) => {
         pub struct $policy;

@@ -1,6 +1,6 @@
-//! The queue as the PHP app runs it in production: the `database` connection over its `jobs` and
-//! `failed_jobs` tables ([`database_queue`]), the queues its workers read, and the job middleware its
-//! jobs use ([`middleware`]). See "Queue and scheduler" in `rust/README.md`.
+//! The queue: the `database` connection over the `jobs` and `failed_jobs` tables
+//! ([`database_queue`]), the queues the workers read, and the job middleware the jobs use
+//! ([`middleware`]). See "Queue and scheduler" in `rust/README.md`.
 
 pub mod database_queue;
 pub mod middleware;
@@ -17,9 +17,9 @@ pub const CARDS: &str = "cards";
 /// AI categorization (`ai_categorization.queue`).
 pub const AI: &str = "ai";
 
-/// How many attempts PHP's worker gives a job that doesn't declare `$tries`: its `--tries`. Rust's
-/// worker takes no such option, so a ported job or queued listener without `$tries` declares
-/// `#[job(tries = …)]` with this value for the queue it runs on.
+/// How many tries a job on `queue` should have, unless it has a reason for another number. The
+/// worker has no default to give it: each job or queued listener declares `#[job(tries = …)]` with
+/// this value, and one that declares none gets a single attempt.
 #[must_use]
 pub fn worker_tries(queue: &str) -> u32 {
     match queue {

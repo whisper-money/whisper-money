@@ -72,7 +72,7 @@ impl Newsletter {
     pub const LOCALES: [&'static str; 2] = ["es", "en"];
 
     /// The version a reader gets: Spanish for `es`, English for anything else, since English is
-    /// what a non-Spanish reader is likeliest to read (`localeFor`).
+    /// what a non-Spanish reader is likeliest to read.
     #[must_use]
     pub fn locale_for(user_locale: Option<&str>) -> &'static str {
         if user_locale == Some("es") { "es" } else { "en" }
@@ -126,7 +126,7 @@ fn address(sender: &NewsletterSender) -> Address {
     Address::new(sender.address.clone()).with_name(sender.name.clone())
 }
 
-/// `Database\Factories\NewsletterFactory`: a draft from hi@ in both languages.
+/// A draft from hi@ in both languages.
 #[factory(Newsletter)]
 pub struct NewsletterFactory;
 

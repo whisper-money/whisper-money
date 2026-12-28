@@ -1,4 +1,4 @@
-//! The `forecast_review_completions` table: `App\Models\ForecastReviewCompletion`.
+//! The `forecast_review_completions` table.
 
 use laravel::model::{BelongsTo, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -37,7 +37,6 @@ impl BelongsToSpace for ForecastReviewCompletion {
     const SPACE_ID: laravel::model::Column<Self, Option<Uuid>> = Self::space_id;
 }
 
-/// `Database\Factories\ForecastReviewCompletionFactory`.
 #[factory(ForecastReviewCompletion)]
 pub struct ForecastReviewCompletionFactory;
 

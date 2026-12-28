@@ -1,4 +1,4 @@
-//! `App\Models\NewsletterRecipient`: one reader's copy of a newsletter. The row is written when
+//! One reader's copy of a newsletter. The row is written when
 //! the newsletter is fanned out, and the unique (newsletter, user) pair keeps a reader from ever
 //! getting the same newsletter twice. `ses_message_id` is what SES's bounce and complaint
 //! notifications carry in `mail.messageId`; the tracking columns are filled by the tracking side.
@@ -38,12 +38,12 @@ pub struct NewsletterRecipient {
 
     #[belongs_to]
     pub newsletter: BelongsTo<Newsletter>,
-    /// Deleted readers included, as `withTrashed()` reads them.
+    /// Deleted readers included.
     #[belongs_to]
     pub user: BelongsTo<User>,
 }
 
-/// `Database\Factories\NewsletterRecipientFactory`: an English copy, queued, of a newsletter
+/// An English copy, queued, of a newsletter
 /// being sent.
 #[factory(NewsletterRecipient)]
 pub struct NewsletterRecipientFactory;
@@ -80,7 +80,7 @@ impl NewsletterRecipientFactory {
     }
 }
 
-/// `recordOpen()`: a load of the open pixel. The first sets `opened_at`, every one counts; one
+/// A load of the open pixel. The first sets `opened_at`, every one counts; one
 /// UPDATE, which is also the lookup, so an unknown id costs nothing more.
 ///
 /// # Errors
@@ -100,7 +100,7 @@ pub async fn record_open(recipient: &str) -> laravel::Result<()> {
     Ok(())
 }
 
-/// `recordBounce()`: SES reported a permanent bounce for this message. Any email that isn't a
+/// SES reported a permanent bounce for this message. Any email that isn't a
 /// newsletter copy matches no row.
 ///
 /// # Errors
@@ -110,7 +110,7 @@ pub async fn record_bounce(ses_message_id: &str) -> laravel::Result<()> {
     stamp_once("bounced_at", col("ses_message_id").eq(ses_message_id)).await
 }
 
-/// `recordUnsubscribe()`: the reader switched product news off from this copy's link. The row
+/// The reader switched product news off from this copy's link. The row
 /// must be theirs, and only the first unsubscribe counts.
 ///
 /// # Errors
@@ -120,8 +120,8 @@ pub async fn record_unsubscribe(recipient: &str, user: Uuid) -> laravel::Result<
     stamp_once("unsubscribed_at", col("id").eq(recipient) & col("user_id").eq(user)).await
 }
 
-/// Sets `column` to now on the rows `matching` picks that don't have it yet, in whole seconds as
-/// Eloquent writes it: MySQL would round a fraction up to the next second.
+/// Sets `column` to now on the rows `matching` picks that don't have it yet, in whole seconds:
+/// MySQL would round a fraction up to the next second.
 async fn stamp_once(column: &str, matching: Condition) -> laravel::Result<()> {
     let now = now_seconds()?;
     db::table(TABLE)

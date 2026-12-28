@@ -8,7 +8,7 @@ use crate::models::{Account, User};
 
 /// A row of `banks`: a public bank (no `user_id`) or one a user added for themselves.
 ///
-/// The PHP model soft-deletes: a query must add [`SoftDeletes::not_deleted`] itself.
+/// Rows are soft-deleted: a query must add [`SoftDeletes::not_deleted`] itself.
 #[model]
 pub struct Bank {
     pub id: Uuid,
@@ -35,14 +35,13 @@ impl SoftDeletes for Bank {
 }
 
 impl Bank {
-    /// The public banks plus the user's own: `scopeAvailableForUser`.
+    /// The public banks plus the user's own.
     #[must_use]
     pub fn available_for(user: &User) -> Condition {
         Self::user_id.is_null() | Self::user_id.eq(user.id)
     }
 }
 
-/// `Database\Factories\BankFactory`.
 #[factory(Bank)]
 pub struct BankFactory;
 

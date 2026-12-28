@@ -30,15 +30,14 @@ impl ApiRequest {
     /// How long a request is kept.
     pub const KEPT_DAYS: i64 = 90;
 
-    /// The rows `model:prune` deletes: `prunable()`.
-    // TODO(E6): the scheduled `model:prune --model=App\Models\ApiRequest`.
+    /// The rows `model:prune` deletes.
     #[must_use]
     pub fn prunable() -> Condition {
         Self::created_at.lt(laravel::now().minus(Self::KEPT_DAYS.days()).timestamp())
     }
 }
 
-/// `Database\Factories\ApiRequestFactory`: a successful personal-token call listing spaces.
+/// A successful personal-token call listing spaces.
 #[factory(ApiRequest)]
 pub struct ApiRequestFactory;
 

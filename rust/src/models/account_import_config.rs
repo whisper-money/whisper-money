@@ -23,7 +23,6 @@ pub struct AccountImportConfig {
     pub account: BelongsTo<Account>,
 }
 
-/// `Database\Factories\AccountImportConfigFactory`.
 #[factory(AccountImportConfig)]
 pub struct AccountImportConfigFactory;
 

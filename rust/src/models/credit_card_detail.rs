@@ -44,7 +44,7 @@ impl CreditCardDetail {
     }
 }
 
-/// `Database\Factories\CreditCardDetailFactory`: a monthly card closing this month.
+/// A monthly card closing this month.
 #[factory(CreditCardDetail)]
 pub struct CreditCardDetailFactory;
 

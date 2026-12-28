@@ -27,7 +27,6 @@ pub struct AccountBalance {
     pub account: BelongsTo<Account>,
 }
 
-/// `Database\Factories\AccountBalanceFactory`.
 #[factory(AccountBalance)]
 pub struct AccountBalanceFactory;
 
@@ -45,8 +44,7 @@ impl AccountBalanceFactory {
         self.state(|balance, _| balance.derived(true))
     }
 
-    /// A balance with `invested_amount` invested. (PHP's argument-less form, half to all of the
-    /// balance, has no caller in the tests and reads a column a state can't see here.)
+    /// A balance with `invested_amount` invested.
     #[must_use]
     pub fn with_invested_amount(self, invested_amount: i64) -> Self {
         self.state(move |balance, _| balance.invested_amount(invested_amount))

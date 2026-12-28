@@ -1,4 +1,4 @@
-//! The events the PHP app's code listens for, ported with the PHP class each one stands for.
+//! The events the app dispatches.
 
 use laravel::event::Event;
 use laravel::queue::Queueable;
@@ -8,12 +8,9 @@ use serde_json::Value;
 use crate::models::{Transaction, User};
 use crate::parity::PortOf;
 
-/// A user signed up: `Illuminate\Auth\Events\Registered`.
-///
-/// Laravel's `SendEmailVerificationNotification` is
-/// [`crate::listeners::send_email_verification_notification`], the `FortifyServiceProvider` closure
-/// that runs `CreateDefaultCategories` is [`crate::listeners::seed_default_categories`], and
-/// `ScheduleDripEmailsListener` is [`crate::listeners::schedule_drip_emails`].
+/// A user signed up. [`crate::listeners::send_email_verification_notification`],
+/// [`crate::listeners::seed_default_categories`] and [`crate::listeners::schedule_drip_emails`]
+/// listen to it.
 #[derive(Clone, Debug, Event, Serialize)]
 pub struct Registered {
     pub user: User,
@@ -23,8 +20,7 @@ impl PortOf for Registered {
     const STORED_CLASS: &'static str = "Illuminate\\Auth\\Events\\Registered";
 }
 
-/// A user verified their email address: `Illuminate\Auth\Events\Verified`, which
-/// [`crate::listeners::sync_user_to_resend`] listens to.
+/// A user verified their email address, which [`crate::listeners::sync_user_to_resend`] listens to.
 #[derive(Clone, Debug, Event, Queueable, Serialize)]
 pub struct Verified {
     pub user: User,
@@ -34,7 +30,7 @@ impl PortOf for Verified {
     const STORED_CLASS: &'static str = "Illuminate\\Auth\\Events\\Verified";
 }
 
-/// A user reset their forgotten password: `Illuminate\Auth\Events\PasswordReset`.
+/// A user reset their forgotten password.
 #[derive(Clone, Debug, Event, Serialize)]
 pub struct PasswordReset {
     pub user: User,
@@ -44,8 +40,8 @@ impl PortOf for PasswordReset {
     const STORED_CLASS: &'static str = "Illuminate\\Auth\\Events\\PasswordReset";
 }
 
-/// Declares the events of Fortify's two-factor authentication that carry only the user, each with
-/// the PHP class it ports.
+/// Declares the events of two-factor authentication that carry only the user, each with the class
+/// name `test_hooks::captured` records it under.
 macro_rules! two_factor_events {
     ($($(#[$doc:meta])* $name:ident => $stored_class:literal;)+) => {$(
         $(#[$doc])*
@@ -88,8 +84,8 @@ impl PortOf for RecoveryCodeReplaced {
     const STORED_CLASS: &'static str = "Laravel\\Fortify\\Events\\RecoveryCodeReplaced";
 }
 
-/// Stripe sent a webhook whose signature holds: `Laravel\Cashier\Events\WebhookReceived`, dispatched
-/// before anything is done about it, whatever its type.
+/// Stripe sent a webhook whose signature holds, dispatched before anything is done about it,
+/// whatever its type.
 #[derive(Clone, Debug, Event, Queueable, Serialize)]
 pub struct WebhookReceived {
     pub payload: Value,
@@ -99,8 +95,7 @@ impl PortOf for WebhookReceived {
     const STORED_CLASS: &'static str = "Laravel\\Cashier\\Events\\WebhookReceived";
 }
 
-/// A webhook Cashier acts on was acted on: `Laravel\Cashier\Events\WebhookHandled`. The local
-/// subscription is already in step with the payload.
+/// A webhook was acted on. The local subscription is already in step with the payload.
 #[derive(Clone, Debug, Event, Serialize)]
 pub struct WebhookHandled {
     pub payload: Value,
@@ -110,9 +105,8 @@ impl PortOf for WebhookHandled {
     const STORED_CLASS: &'static str = "Laravel\\Cashier\\Events\\WebhookHandled";
 }
 
-/// A transaction was created: `App\Events\TransactionCreated`, which the PHP model dispatches on
-/// `created`. Rust has no model hook after a write, so whoever creates one dispatches it.
-// @parity event:App\Events\TransactionCreated
+/// A transaction was created. There is no model hook after a write, so whoever creates one
+/// dispatches it.
 #[derive(Clone, Debug, Event, Queueable, Serialize)]
 pub struct TransactionCreated {
     pub transaction: Transaction,
@@ -122,9 +116,8 @@ impl PortOf for TransactionCreated {
     const STORED_CLASS: &'static str = "App\\Events\\TransactionCreated";
 }
 
-/// A transaction was saved with changes: `App\Events\TransactionUpdated`, dispatched by whoever
-/// updates one. `changed` names the columns the save wrote (PHP's `wasChanged()`).
-// @parity event:App\Events\TransactionUpdated
+/// A transaction was saved with changes, dispatched by whoever updates one. `changed` names the
+/// columns the save wrote.
 #[derive(Clone, Debug, Event, Queueable, Serialize)]
 pub struct TransactionUpdated {
     pub transaction: Transaction,
@@ -145,9 +138,7 @@ impl PortOf for TransactionUpdated {
     const STORED_CLASS: &'static str = "App\\Events\\TransactionUpdated";
 }
 
-/// A transaction was (soft) deleted: `App\Events\TransactionDeleted`, dispatched by whoever
-/// deletes one.
-// @parity event:App\Events\TransactionDeleted
+/// A transaction was (soft) deleted, dispatched by whoever deletes one.
 #[derive(Clone, Debug, Event, Queueable, Serialize)]
 pub struct TransactionDeleted {
     pub transaction: Transaction,

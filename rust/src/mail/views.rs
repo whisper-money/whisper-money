@@ -1,5 +1,6 @@
-//! The markdown mail views, one function per Blade view of the PHP app, in the reader's language.
-//! The mailables and notifications fill them; `rust/tests/mail.rs` renders them against PHP's.
+//! The markdown mail views, one function per view, in the reader's language. The mailables and
+//! notifications fill them. The tests compare them with fixtures byte for byte, so spacing and
+//! escaping are part of the output.
 
 use laravel::time::civil::Date;
 
@@ -9,7 +10,6 @@ use crate::enums::{BudgetNotificationType, DunningStep};
 use crate::locale::Translations;
 use crate::support::dates::short_month_day;
 
-/// `resources/views/mail/onboarding-import-link.blade.php`.
 #[must_use]
 pub fn onboarding_import_link(lines: &Translations, user_name: &str, url: &str, days: i64) -> MarkdownMail {
     MarkdownMail::new()
@@ -25,7 +25,6 @@ pub fn onboarding_import_link(lines: &Translations, user_name: &str, url: &str, 
         .lines(&founders_signature(lines))
 }
 
-/// `resources/views/mail/verify-email.blade.php`.
 #[must_use]
 pub fn verify_email(lines: &Translations, user_name: &str, url: &str) -> MarkdownMail {
     let (markdown, text) = trouble_clicking(
@@ -43,11 +42,10 @@ pub fn verify_email(lines: &Translations, user_name: &str, url: &str) -> Markdow
         .subcopy_in_body(&markdown, &text)
 }
 
-/// Laravel's `notifications::email` view as `Illuminate\Auth\Notifications\ResetPassword` fills it.
 #[must_use]
 pub fn reset_password(lines: &Translations, url: &str, expiry_minutes: i64) -> MarkdownMail {
     let action = lines.get("Reset Password");
-    // `@lang()` echoes the sentence as it is, without escaping it.
+    // The sentence goes in as it is, without escaping it.
     let (markdown, text) = trouble_clicking(
         &lines
             .get("If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:")
@@ -69,7 +67,7 @@ pub fn reset_password(lines: &Translations, url: &str, expiry_minutes: i64) -> M
         .subcopy_slot(&markdown, &text)
 }
 
-/// What `mail.budget-notification` shows: the figures already formatted with `Money::format()`.
+/// What [`budget_notification`] shows: the figures already formatted.
 #[derive(Clone, Debug)]
 pub struct BudgetNotice<'a> {
     pub kind: BudgetNotificationType,
@@ -99,8 +97,7 @@ pub struct NoticeLimit {
     pub is_over: bool,
 }
 
-/// A row of a budget email's table. A `padded` label is written inside an `@if`, which pads it
-/// with a space each side.
+/// A row of a budget email's table. A `padded` label has a space each side.
 struct Row {
     label: String,
     value: String,
@@ -117,7 +114,7 @@ impl Row {
     }
 }
 
-/// `resources/views/mail/budget-notification.blade.php`, in `language`.
+/// The budget email, in `language`.
 #[must_use]
 pub fn budget_notification(lines: &Translations, language: &str, notice: &BudgetNotice<'_>) -> MarkdownMail {
     let greeting = match notice.kind {
@@ -189,8 +186,8 @@ fn table(mail: MarkdownMail, title: String, rows: &[Row]) -> MarkdownMail {
     mail.table(&markdown, &text)
 }
 
-/// The fine print under a button: the sentence, as the view writes it, then the link spelled out,
-/// `<span class="break-all">[{{ $url }}]({{ $url }})</span>`; as markdown and as text.
+/// The fine print under a button: the sentence, as the view writes it, then the link spelled out;
+/// as markdown and as text.
 fn trouble_clicking(sentence: &str, url: &str) -> (String, String) {
     let shown = url.replace("mailto:", "").replace("tel:", "");
     let markdown = format!(
@@ -228,7 +225,6 @@ pub struct ForecastAlertNotice<'a> {
     pub notifications_url: &'a str,
 }
 
-/// `resources/views/mail/forecast-alert.blade.php`.
 #[must_use]
 pub fn forecast_alert(lines: &Translations, notice: &ForecastAlertNotice<'_>) -> MarkdownMail {
     const AHEAD: &str = "{0}We spotted it this month. Take a look when you can.|{1}We spotted it a month ahead. Take a look when you can.|[2,*]We spotted it :count months ahead. Take a look when you can.";
@@ -283,7 +279,7 @@ pub fn forecast_alert(lines: &Translations, notice: &ForecastAlertNotice<'_>) ->
         )
 }
 
-/// `resources/views/mail/drip/welcome.blade.php`, but its unsubscribe footer.
+/// Without its unsubscribe footer.
 #[must_use]
 pub fn drip_welcome(lines: &Translations, user_name: &str) -> MarkdownMail {
     MarkdownMail::new()
@@ -310,7 +306,7 @@ pub fn drip_welcome(lines: &Translations, user_name: &str) -> MarkdownMail {
         .lines(&founders_signature(lines))
 }
 
-/// `resources/views/mail/drip/onboarding-reminder.blade.php`, but its unsubscribe footer.
+/// Without its unsubscribe footer.
 #[must_use]
 pub fn drip_onboarding_reminder(lines: &Translations, user_name: &str, onboarding_url: &str) -> MarkdownMail {
     MarkdownMail::new()
@@ -335,7 +331,7 @@ pub fn drip_onboarding_reminder(lines: &Translations, user_name: &str, onboardin
         .lines(&founders_signature(lines))
 }
 
-/// `resources/views/mail/drip/import-help.blade.php`, but its unsubscribe footer.
+/// Without its unsubscribe footer.
 #[must_use]
 pub fn drip_import_help(lines: &Translations, user_name: &str, dashboard_url: &str) -> MarkdownMail {
     MarkdownMail::new()
@@ -364,7 +360,7 @@ pub fn drip_import_help(lines: &Translations, user_name: &str, dashboard_url: &s
         .lines(&founders_signature(lines))
 }
 
-/// `resources/views/mail/drip/feedback.blade.php`, but its unsubscribe footer.
+/// Without its unsubscribe footer.
 #[must_use]
 pub fn drip_feedback(lines: &Translations, user_name: &str) -> MarkdownMail {
     MarkdownMail::new()
@@ -384,7 +380,7 @@ pub fn drip_feedback(lines: &Translations, user_name: &str) -> MarkdownMail {
         .lines(&founders_signature(lines))
 }
 
-/// `resources/views/mail/drip/promo-code.blade.php`, but its unsubscribe footer.
+/// Without its unsubscribe footer.
 #[must_use]
 pub fn drip_promo_code(lines: &Translations, user_name: &str, promo_code: &str, subscribe_url: &str) -> MarkdownMail {
     let offer = lines.line_with(
@@ -411,7 +407,7 @@ pub fn drip_promo_code(lines: &Translations, user_name: &str, promo_code: &str, 
         .lines(&founders_signature(lines))
 }
 
-/// `resources/views/mail/drip/paywall-follow-up.blade.php`, but its unsubscribe footer.
+/// Without its unsubscribe footer.
 #[must_use]
 pub fn drip_paywall_follow_up(lines: &Translations, user_name: &str) -> MarkdownMail {
     MarkdownMail::new()
@@ -936,7 +932,6 @@ pub struct SavingsGoalReminder<'a> {
     pub settings_url: &'a str,
 }
 
-/// `resources/views/mail/monthly-savings-goal-reminder.blade.php`.
 #[must_use]
 pub fn monthly_savings_goal_reminder(lines: &Translations, reminder: &SavingsGoalReminder<'_>) -> MarkdownMail {
     let days = reminder.days_left.to_string();

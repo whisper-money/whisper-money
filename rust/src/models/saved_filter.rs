@@ -1,4 +1,4 @@
-//! The `saved_filters` table: `App\Models\SavedFilter`.
+//! The `saved_filters` table.
 
 use laravel::model::{BelongsTo, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
@@ -43,7 +43,6 @@ impl BelongsToSpace for SavedFilter {
     const SPACE_ID: laravel::model::Column<Self, Option<Uuid>> = Self::space_id;
 }
 
-/// `Database\Factories\SavedFilterFactory`.
 #[factory(SavedFilter)]
 pub struct SavedFilterFactory;
 

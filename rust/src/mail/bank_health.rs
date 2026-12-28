@@ -15,7 +15,6 @@ pub struct BrokenBank {
     pub notify_command: String,
 }
 
-// @parity mailable:App\Mail\BankHealthAlertEmail
 #[derive(Clone, Debug, Serialize)]
 pub struct BankHealthAlertEmail {
     pub banks: Vec<BrokenBank>,
