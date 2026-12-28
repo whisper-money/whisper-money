@@ -464,6 +464,41 @@ async fn it_puts_the_import_back_when_the_undo_cannot_be_queued(app: Application
     Ok(())
 }
 
+#[laravel::test(app = app_with_a_broken_queue)]
+async fn it_goes_back_to_a_draft_when_the_import_cannot_be_queued(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    let mut plan = plan(json!([new_account("a0", "Wise")]), "add");
+    plan["expected_transactions"] = json!(1);
+    plan["expected_balances"] = json!(0);
+    let created = app.post("/api/full-imports").acting_as(&user).json(plan).await;
+    created.assert_created();
+    let id = created.json()["id"].as_str().expect("the import id").to_owned();
+    app.post(format!("/api/full-imports/{id}/chunks"))
+        .acting_as(&user)
+        .json(json!({ "kind": "transactions", "position": 0, "rows": [row("a0", "2026-09-01", -100, "Coffee")] }))
+        .await
+        .assert_ok();
+
+    // The second start gets as far as the first: the import isn't taken for one already running.
+    for _ in 0..2 {
+        app.post(format!("/api/full-imports/{id}/start"))
+            .acting_as(&user)
+            .await
+            .assert_status(503)
+            .assert_json_path("message", json!("The import could not be sent. Try again."));
+
+        let import = Import::find(id.parse::<laravel::str::Uuid>()?)
+            .await?
+            .expect("the import");
+        assert_eq!(import.status, ImportStatus::Draft);
+        assert_eq!(import.stats.as_ref().expect("the stats")["stage"], "upload");
+        assert!(import.plan.is_some());
+        assert_eq!(import.chunks().count().await?, 1);
+    }
+
+    Ok(())
+}
+
 /// `FullImportAiTest.php`: an import of one categorized and two uncategorized movements, run to the
 /// end with the queue faked, so its AI pass is queued and not run.
 async fn imported_for_ai(app: &Application, user: &User) -> laravel::Result<(Import, queue::QueueFake)> {
@@ -732,6 +767,69 @@ async fn it_logs_the_failure_keeps_the_real_reason_and_shows_the_user_a_friendly
         .assert_ok()
         .assert_json_path("error", json!("The import stopped before it finished."))
         .assert_dont_see(imports::HALF_PREPARED);
+
+    Ok(())
+}
+
+/// The job can fail after the import it ran moved on: queueing the AI pass failed once the import
+/// was complete, and the user undid it before the retries ran out.
+#[laravel::test(app = app_with_a_queue)]
+async fn it_leaves_an_import_that_is_no_longer_running_alone_when_its_job_fails_late(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = importer().await?;
+    for (status, undone_at) in [
+        (ImportStatus::Undoing, None),
+        (ImportStatus::Failed, Some(laravel::now().timestamp())),
+        (ImportStatus::Draft, None),
+    ] {
+        let mut import = halfway(&user).await?;
+        import.update().status(status).undone_at(undone_at).await?;
+        ProcessFullImportJob { import: import.clone() }.dispatch().await?;
+        // Out of attempts before it runs: the worker fails it.
+        db::table("jobs").update(db::values! { attempts: 9 }).await?;
+
+        work_the_queue(&app).await;
+
+        assert_eq!(db::table("jobs").count().await?, 0);
+        let import = import.fresh().await?.expect("the import");
+        assert_eq!(import.status, status);
+        assert_eq!(import.error, None);
+        assert!(import.plan.is_some());
+        assert_eq!(import.chunks().count().await?, 1);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_neither_starts_nor_closes_an_import_that_moved_on_since_it_was_read(
+    _app: Application,
+) -> laravel::Result<()> {
+    let user = importer().await?;
+    let import = halfway(&user).await?;
+    let mut queued = import.clone();
+    queued.status = ImportStatus::Queued;
+    queued.plan = Some(json!({ "accounts": [new_account("a0", "Wise")] }));
+    let mut processing = import.clone();
+    let mut undoing = import.clone();
+    undoing.status = ImportStatus::Undoing;
+    Import::query()
+        .filter(Import::id.eq(import.id))
+        .update()
+        .status(ImportStatus::Failed)
+        .await?;
+
+    assert!(imports::run(&mut queued, imports::TRANSACTIONS_SECONDS_PER_RUN, 1).await?);
+    assert!(!imports::finish(&mut processing, ImportStatus::Completed, None).await?);
+    undoer::give_back(&mut undoing, "RuntimeException: boom".to_owned()).await?;
+
+    let import = import.fresh().await?.expect("the import");
+    assert_eq!(import.status, ImportStatus::Failed);
+    assert!(import.plan.is_some());
+    assert_eq!(import.stats, Some(json!({ "stage": "transactions" })));
+    assert_eq!(import.chunks().count().await?, 1);
+    assert!(!imported_accounts(&import).await?);
 
     Ok(())
 }

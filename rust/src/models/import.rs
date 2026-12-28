@@ -1,7 +1,7 @@
 //! The `imports` and `import_chunks` tables: `App\Models\Import` and `App\Models\ImportChunk`.
 
 use laravel::db::{self, Condition};
-use laravel::model::{BelongsTo, Draft, Faker, HasMany, Hooks, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Draft, Faker, HasMany, Hooks, IntoCreate, Model, create, factory, model};
 use laravel::str::Uuid;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::{Value, json};
@@ -111,6 +111,28 @@ impl Import {
     #[must_use]
     pub fn is_undoable(&self) -> bool {
         self.undone_at.is_none() && self.status.is_finished()
+    }
+
+    /// Moves the import to `to`, along with the columns `changes` sets, only if it still is in one
+    /// of the states of `from` and hasn't been undone. `false` when something else moved it first:
+    /// nothing is written then, and whatever hangs from the transition must not run. Every change
+    /// of status goes through here, so none is written from a stale copy.
+    pub async fn transition(
+        &mut self,
+        from: impl IntoIterator<Item = ImportStatus>,
+        to: ImportStatus,
+        changes: impl FnOnce(<Self as Model>::MassUpdate) -> <Self as Model>::MassUpdate,
+    ) -> laravel::Result<bool> {
+        let update = Self::query()
+            .filter(Self::id.eq(self.id) & Self::status.is_in(from) & Self::undone_at.is_null())
+            .update()
+            .status(to);
+        if changes(update).await? == 0 {
+            return Ok(false);
+        }
+        self.refresh().await?;
+
+        Ok(true)
     }
 
     /// A value of the plan, by its dotted path.

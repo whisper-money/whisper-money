@@ -571,7 +571,7 @@ impl ProcessFullImportJob {
         let Some(mut import) = self.import.fresh().await? else {
             return Ok(());
         };
-        if import.status == ImportStatus::Completed {
+        if !ImportStatus::RUNNING.contains(&import.status) {
             return Ok(());
         }
 
@@ -587,7 +587,9 @@ impl ProcessFullImportJob {
             error_message = message,
             "Full import failed"
         );
-        imports::finish(&mut import, ImportStatus::Failed, Some(reason)).await
+        imports::finish(&mut import, ImportStatus::Failed, Some(reason)).await?;
+
+        Ok(())
     }
 }
 
