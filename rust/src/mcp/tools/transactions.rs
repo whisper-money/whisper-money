@@ -24,7 +24,6 @@ const DEFAULT_LIMIT: i64 = 50;
 /// The metrics that are amounts, and so get a formatted twin.
 const AMOUNT_METRICS: [&str; 4] = ["sum", "avg", "min", "max"];
 
-// @parity mcp:tool:search_transactions
 pub static SEARCH: Tool = Tool {
     name: "search_transactions",
     description: "Search and filter the user's transactions by text, category, account, label, date range and amount. Use it to analyse spending, or to find recurring charges by grouping results by merchant.",
@@ -148,7 +147,6 @@ pub(super) async fn shown_transaction(id: Uuid) -> laravel::Result<Value> {
     shown_transactions(&[id]).await?.pop().or_abort(404)
 }
 
-// @parity mcp:tool:aggregate_transactions
 pub static AGGREGATE: Tool = Tool {
     name: "aggregate_transactions",
     description: "Group and add up the user's transactions in a space by up to two of day, week, month, year, category, label, account and type: sum, count, avg, min and max per bucket and currency.",

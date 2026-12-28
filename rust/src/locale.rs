@@ -13,14 +13,12 @@ use serde_json::{Map, Value};
 use crate::rules::cast_to_float;
 
 /// The languages the app is translated into, as `App\Enums\Locale` lists them.
-// @parity enum:App\Enums\Locale
 pub const LANGUAGES: &[&str] = &["en", "es", "fr"];
 
 /// The language nothing else names: `app.locale` and `app.fallback_locale`.
 pub const DEFAULT_LANGUAGE: &str = "en";
 
 /// The regions amounts and dates may be written in: `config/format_locales.php`'s `options`.
-// @parity config:format_locales.options
 pub const FORMAT_LOCALES: &[&str] = &[
     "ar-KW", "ar-SA", "cs-CZ", "da-DK", "de-CH", "de-DE", "en-AU", "en-CA", "en-GB", "en-GH", "en-IE", "en-IN",
     "en-NG", "en-NZ", "en-PK", "en-SG", "en-US", "es-419", "es-AR", "es-BO", "es-CL", "es-CO", "es-DO", "es-ES",
@@ -57,8 +55,6 @@ pub fn format_locale_from_header(accept_language: Option<&str>, language: Option
 }
 
 /// What a language formatted like before regions existed: `FormatLocaleOptions::fallbackFor()`.
-// @parity config:format_locales.fallbacks
-// @parity config:format_locales.default
 pub fn fallback_format_locale(language: Option<&str>) -> &'static str {
     match language.and_then(|language| language.get(..2)) {
         Some("es") => "es-ES",

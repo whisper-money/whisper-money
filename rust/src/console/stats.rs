@@ -23,7 +23,6 @@ use crate::support::money::{self, number_format};
 const EMBED_COLOR: i64 = 0x0058_65F2;
 
 /// Post yesterday's user and Stripe subscription stats to the Discord admin channel
-// @parity command:stats:daily-report
 #[command("stats:daily-report")]
 pub async fn send_daily_stats_report(
     /// Print the report to the console only, without posting to Discord
@@ -119,7 +118,6 @@ fn daily_embed(stats: &Stats, new_users: u64, total_users: u64, day: Date) -> Va
 }
 
 /// Post the weekly AI-suggestions cohort retention/conversion report to Discord
-// @parity command:stats:ai-cohort-report
 #[command("stats:ai-cohort-report")]
 pub async fn ai_cohort_report(
     /// Number of weekly cohorts to include
@@ -158,7 +156,6 @@ pub async fn ai_cohort_report(
 }
 
 /// Post the weekly paywall stuck-cohort report (banked users without a valid subscription) to Discord
-// @parity command:stats:stuck-cohort-report
 #[command("stats:stuck-cohort-report")]
 pub async fn send_stuck_cohort_report(
     /// Print the report to the console only, without posting to Discord

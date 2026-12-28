@@ -77,7 +77,6 @@ const MCP: Surface = Surface {
 };
 
 /// Show public API usage: requests per endpoint, status, credential, user and day
-// @parity command:stats:api-usage
 #[command("stats:api-usage")]
 pub async fn api_usage(
     /// Days of history to report on
@@ -92,7 +91,6 @@ pub async fn api_usage(
 }
 
 /// Show MCP usage: calls per tool, calls per user and daily totals
-// @parity command:stats:mcp-usage
 #[command("stats:mcp-usage")]
 pub async fn mcp_usage(
     /// Days of history to report on

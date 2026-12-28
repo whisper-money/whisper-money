@@ -16,7 +16,6 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountBalance, BankingConnection, Subscription, Transaction, User};
 
 /// Mark a user as deleted while preserving their data
-// @parity command:user:delete
 #[command("user:delete")]
 pub async fn delete_user(
     /// The email address of the user to delete
@@ -120,7 +119,6 @@ async fn confirm_deletion(
 }
 
 /// Delete all transactions and balances of a user's non-connected accounts
-// @parity command:user:delete-manual-account-data
 #[command("user:delete-manual-account-data")]
 pub async fn delete_manual_account_data(
     /// The email address of the user

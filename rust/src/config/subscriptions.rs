@@ -6,43 +6,33 @@ use crate::parity;
 #[derive(Clone, Debug)]
 pub struct Subscriptions {
     /// `subscriptions.enabled`, for its truth: off, every user has every feature without a plan.
-    // @parity config:subscriptions.enabled
     pub enabled: bool,
     /// `subscriptions.enabled` as PHP keeps it, `env()`'s value uncast: the shared props hand it to
     /// the frontend so.
     pub enabled_as_set: serde_json::Value,
     /// `subscriptions.latam_pricing`: whether the regional `latam` price is offered.
-    // @parity config:subscriptions.latam_pricing
     pub latam_pricing: bool,
     /// `subscriptions.default_plan`, already checked against the plans: a plan that doesn't
     /// exist falls back to `yearly`.
-    // @parity config:subscriptions.default_plan
     pub default_plan: String,
     /// `subscriptions.promo.enabled`, uncast as the shared props hand it to the frontend.
     pub promo_enabled: serde_json::Value,
     /// `subscriptions.second_offer`: the paywall waits for a user's first transactions, and the
     /// second offer follows them.
-    // @parity config:subscriptions.second_offer
     pub second_offer: bool,
     /// `subscriptions.second_offer_coupon.id`: the second offer quotes no discount without one.
-    // @parity config:subscriptions.second_offer_coupon.id
     pub second_offer_coupon: String,
     /// `subscriptions.retention_coupon.id`: the cancel flow offers no discount without one.
-    // @parity config:subscriptions.retention_coupon.id
     pub retention_coupon: String,
     /// `subscriptions.free_plan_escape_delay_hours`: how long after onboarding the paywall holds back
     /// the way down to the free plan.
-    // @parity config:subscriptions.free_plan_escape_delay_hours
     pub free_plan_escape_delay_hours: i64,
     /// `subscriptions.tax_rates`: the Stripe tax rates every subscription starts with.
-    // @parity config:subscriptions.tax_rates
     pub tax_rates: Vec<String>,
     /// `subscriptions.products.pro`: the Stripe product every price belongs to.
-    // @parity config:subscriptions.products.pro
     pub pro_product: String,
     /// `cashier.currency`. `config('cashier.currency', 'eur')` returns a null one as it is, which
     /// reads as `''`.
-    // @parity config:cashier.currency
     pub currency: String,
 }
 

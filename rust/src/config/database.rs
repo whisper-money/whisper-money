@@ -29,7 +29,6 @@ impl FromStr for DefaultConnection {
 /// `agent:db --prod`.
 #[config::section]
 fn database(env: &Env) -> Database {
-    // @parity config:database.default
     env.get::<DefaultConnection>("DB_CONNECTION");
     let mut database = Database {
         default: CONNECTION.to_owned(),

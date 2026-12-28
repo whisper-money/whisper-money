@@ -9,7 +9,6 @@ use crate::models::User;
 use crate::models::concerns::SoftDeletes;
 
 /// Email a CSV with every active user's email address to the owners.
-// @parity command:email:user-emails-report
 #[command("email:user-emails-report")]
 pub async fn send_user_emails_report(console: &mut Console) -> laravel::Result<u8> {
     let recipients = ReportRecipients::all().await?;

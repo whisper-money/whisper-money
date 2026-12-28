@@ -10,34 +10,23 @@ use crate::parity;
 #[derive(Clone, Debug)]
 pub struct AiCategorization {
     /// `ai_categorization.enabled`: the kill switch, independent of plans and consents.
-    // @parity config:ai_categorization.enabled
     pub enabled: bool,
     /// `ai_categorization.provider`: a laravel/ai provider name. `AI_PROVIDER` is the shared fallback.
-    // @parity config:ai_categorization.provider
     pub provider: String,
-    // @parity config:ai_categorization.model
     pub model: String,
     /// `ai_categorization.jev_ratio`: the share of transactions sent to TypeSafe AI's Jev instead.
-    // @parity config:ai_categorization.jev_ratio
     pub jev_ratio: f64,
-    // @parity config:ai_categorization.jev_unambiguous_threshold
     pub jev_unambiguous_threshold: f64,
     /// The confidence a category needs to be applied to one transaction.
-    // @parity config:ai_categorization.label_confidence
     pub label_confidence: f64,
     /// The higher confidence it needs to become an automation rule.
-    // @parity config:ai_categorization.rule_confidence
     pub rule_confidence: f64,
-    // @parity config:ai_categorization.recurring_kind_confidence
     pub recurring_kind_confidence: f64,
     /// How many transactions go to the model in one request.
-    // @parity config:ai_categorization.group_batch_size
     pub group_batch_size: i64,
     /// The queue the categorization jobs run on.
-    // @parity config:ai_categorization.queue
     pub queue: String,
     /// Minutes before a categorization the provider turned away is tried again.
-    // @parity config:ai_categorization.retry_delay
     pub retry_delay: i64,
 }
 
@@ -121,55 +110,40 @@ impl AiCategorization {
 pub struct AiSuggestions {
     /// `ai_suggestions.consent_version`: the version of the consent copy. Bumping it retires every
     /// consent given to an older one, so users are asked again.
-    // @parity config:ai_suggestions.consent_version
     pub consent_version: String,
     /// `ai_suggestions.noise_token_fraction`: a token in more than this share of a user's
     /// descriptions is noise, too common to key a rule on.
-    // @parity config:ai_suggestions.noise_token_fraction
     pub noise_token_fraction: f64,
     /// `ai_suggestions.overbroad_fraction`: a description rule matching more than this share of
     /// the user's uncategorized transactions is too broad to learn.
-    // @parity config:ai_suggestions.overbroad_fraction
     pub overbroad_fraction: f64,
     /// `ai_suggestions.provider`: the laravel/ai provider the suggestions are drafted by.
     /// `AI_PROVIDER` is the shared fallback.
-    // @parity config:ai_suggestions.provider
     pub provider: String,
-    // @parity config:ai_suggestions.model
     pub model: String,
     /// `ai_suggestions.min_group_count`: how many transactions a group, and a suggested rule's
     /// matches, need at least.
-    // @parity config:ai_suggestions.min_group_count
     pub min_group_count: i64,
     /// `ai_suggestions.max_groups_sent`: the largest groups sent to the model, at most.
-    // @parity config:ai_suggestions.max_groups_sent
     pub max_groups_sent: i64,
     /// `ai_suggestions.group_batch_size`: the groups sent in one prompt.
-    // @parity config:ai_suggestions.group_batch_size
     pub group_batch_size: i64,
     /// `ai_suggestions.confidence_floor`: a suggestion the model is less sure of is dropped.
-    // @parity config:ai_suggestions.confidence_floor
     pub confidence_floor: f64,
     /// `ai_suggestions.auto_select_confidence`: a shown suggestion this sure is pre-selected.
-    // @parity config:ai_suggestions.auto_select_confidence
     pub auto_select_confidence: f64,
     /// `ai_suggestions.min_match_count`: a suggestion card whose rule would match fewer of the
     /// user's uncategorized transactions is hidden.
-    // @parity config:ai_suggestions.min_match_count
     pub min_match_count: i64,
     /// `ai_suggestions.eligibility_min_transactions`: the transactions a user needs before
     /// suggestions are offered.
-    // @parity config:ai_suggestions.eligibility_min_transactions
     pub eligibility_min_transactions: i64,
     /// `ai_suggestions.throttle_days`: how long a completed run holds off the next one.
-    // @parity config:ai_suggestions.throttle_days
     pub throttle_days: i64,
     /// `ai_suggestions.report.weeks`: the weekly cohorts the AI cohort report shows.
-    // @parity config:ai_suggestions.report.weeks
     pub report_weeks: i64,
     /// `ai_suggestions.report.excluded_emails`: accounts left out of the cohort report's figures,
     /// such as staff testing the feature.
-    // @parity config:ai_suggestions.report.excluded_emails
     pub report_excluded_emails: Vec<String>,
 }
 
@@ -276,12 +250,9 @@ impl AiSuggestions {
 #[derive(Clone, Debug)]
 pub struct AiReports {
     /// `ai_reports.provider`: a laravel/ai provider name. `AI_PROVIDER` is the shared fallback.
-    // @parity config:ai_reports.provider
     pub provider: String,
-    // @parity config:ai_reports.model
     pub model: String,
     /// Seconds the summary may take before the report goes out without it.
-    // @parity config:ai_reports.timeout
     pub timeout: i64,
 }
 
@@ -342,13 +313,10 @@ impl AiProviders {
 /// of transactions `ai_categorization.jev_ratio` sets once there is a key.
 #[derive(Clone, Debug)]
 pub struct TypeSafe {
-    // @parity config:services.typesafe.key
     pub key: Option<String>,
-    // @parity config:services.typesafe.model
     pub model: String,
     /// `services.typesafe.concurrency`: requests in flight at once. Jev allows 40 a second and
     /// answers in ~0.3s, so 20 keeps a large batch under the limit.
-    // @parity config:services.typesafe.concurrency
     pub concurrency: i64,
     /// `filled(env('TYPESAFE_API_KEY'))`.
     pub has_key: bool,
@@ -383,7 +351,6 @@ impl TypeSafe {
     /// # Errors
     ///
     /// Fails when an override doesn't deserialize.
-    // @parity config:services.typesafe.enabled
     pub async fn enabled() -> laravel::Result<bool> {
         let has_key = laravel::config().section::<Self>().has_key;
 

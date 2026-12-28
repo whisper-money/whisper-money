@@ -141,7 +141,6 @@ pub fn configure() -> ApplicationBuilder {
             auth.session::<SessionUsers>();
         })
         .with_routing(|routing, _| {
-            // @parity route:GET /up
             routing
                 .web(routes::web::routes)
                 .api(routes::api::routes)
@@ -174,7 +173,6 @@ pub fn configure() -> ApplicationBuilder {
             // The middleware that writes to the user runs before the shared props are read, so the
             // page shows the user as they leave it, as in PHP, where the props are read after them.
             // The shared-account block runs inside Inertia, as in PHP, so its redirect becomes a 303.
-            // @parity middleware:group:web
             middleware.web(|web| {
                 web.prepend(reject_unrouted_paths)
                     .prepend(set_sentry_route)

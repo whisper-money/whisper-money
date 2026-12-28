@@ -17,7 +17,6 @@ use crate::mcp::tool::{DESTRUCTIVE, Tool, ToolCall, WRITE, refused};
 use crate::models::{Label, Space};
 use crate::services::transaction_splitter;
 
-// @parity mcp:tool:create_transaction
 pub static CREATE_TRANSACTION: Tool = Tool {
     name: "create_transaction",
     description: "Create a manual transaction on any account, bank-connected ones included. Amount is signed: negative for an expense, positive for income. Nothing dedups it, so add only what the bank will not sync.",
@@ -83,7 +82,6 @@ fn validate(call: &ToolCall, creating: bool) -> laravel::Result<()> {
         .finish()
 }
 
-// @parity mcp:tool:update_transaction
 pub static UPDATE_TRANSACTION: Tool = Tool {
     name: "update_transaction",
     description: "Edit a transaction; only the fields you pass change. Notes and category work on any transaction; date and description on any but a split part; the other fields only on manual ones.",
@@ -134,7 +132,6 @@ async fn update_transaction(mut call: ToolCall) -> laravel::Result<Value> {
     }))
 }
 
-// @parity mcp:tool:delete_transaction
 pub static DELETE_TRANSACTION: Tool = Tool {
     name: "delete_transaction",
     description: "Delete a transaction, bank/imported ones included: the next bank sync does not bring it back. One part of a split cannot be deleted; merge the split first.",
@@ -163,7 +160,6 @@ async fn delete_transaction(mut call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "deleted": true, "id": id, "balance_updated": balance_updated }))
 }
 
-// @parity mcp:tool:split_transaction
 pub static SPLIT_TRANSACTION: Tool = Tool {
     name: "split_transaction",
     description: "Split one transaction into 2-20 parts, each with its own category and labels. Works on bank transactions too. The parts must add up to the original and all move money the same way.",
@@ -222,7 +218,6 @@ async fn refuse_foreign_parts(call: &ToolCall, space: &Space, path: &str, kind: 
     ))
 }
 
-// @parity mcp:tool:merge_transaction_splits
 pub static MERGE_TRANSACTION_SPLITS: Tool = Tool {
     name: "merge_transaction_splits",
     description: "Merge a split back into the single transaction it came from. Pass any one of its parts. The category, labels and notes on every part are lost.",
@@ -249,7 +244,6 @@ async fn merge_transaction_splits(mut call: ToolCall) -> laravel::Result<Value> 
     }))
 }
 
-// @parity mcp:tool:categorize_transaction
 pub static CATEGORIZE_TRANSACTION: Tool = Tool {
     name: "categorize_transaction",
     description: "Set (or clear) the category of any transaction, including bank/imported ones. Marks the category as manually assigned. Pass category_id: null to remove the category.",
@@ -285,7 +279,6 @@ async fn categorize_transaction(mut call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "transaction": shown_transaction(transaction.id).await? }))
 }
 
-// @parity mcp:tool:label_transaction
 pub static LABEL_TRANSACTION: Tool = Tool {
     name: "label_transaction",
     description: "Add and/or remove labels on any transaction, including bank/imported ones. Pass add_label_ids and/or remove_label_ids.",

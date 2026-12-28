@@ -23,7 +23,6 @@ const PENNANT_USER_SCOPE: &str = "App\\Models\\User|";
 
 /// Gates the cash-flow forecast and what ships with it. Off until activated per user; guests read
 /// it as off without a lookup.
-// @parity feature:App\Features\Forecast
 #[flag(name = "App\\Features\\Forecast")]
 pub fn forecast(_user: &User) -> bool {
     false
@@ -31,7 +30,6 @@ pub fn forecast(_user: &User) -> bool {
 
 /// Gates the dashboard notice that teaches how to connect an AI assistant to the AI Connector (the
 /// MCP server). Off for everyone until activated per user.
-// @parity feature:App\Features\AiConnectorNotice
 #[flag(name = "App\\Features\\AiConnectorNotice")]
 pub fn ai_connector_notice(_user: &User) -> bool {
     false
@@ -58,7 +56,6 @@ pub enum GateCopy {
 /// A/B test on the copy of the onboarding bank and broker gate. The guest scope is the
 /// experiment's global switch: running until `feature:disable … all` stores `false` against it.
 /// A user is drawn into an arm by a salted hash of their id.
-// @parity feature:App\Features\OnboardingGateCopy
 #[flag(name = "App\\Features\\OnboardingGateCopy")]
 pub async fn onboarding_gate_copy(user: Option<&User>) -> laravel::Result<Option<GateCopy>> {
     let Some(user) = user else {

@@ -6,20 +6,15 @@ use crate::parity;
 #[derive(Clone, Debug)]
 pub struct Services {
     /// `services.enablebanking.enabled`: open banking is offered only with all of its credentials.
-    // @parity config:services.enablebanking.enabled
     pub open_banking_enabled: bool,
     /// `ai_categorization.upsell_sample_rate`.
-    // @parity config:ai_categorization.upsell_sample_rate
     pub ai_categorization_upsell_rate: i64,
     /// The SNS topic SES publishes bounce and complaint feedback to; the webhook rejects anything
     /// published by another topic.
-    // @parity config:services.ses.topic_arn
     pub ses_topic_arn: Option<String>,
     /// `services.discord.webhook_url`: the admin channel the stats reports are posted to.
-    // @parity config:services.discord.webhook_url
     pub discord_webhook_url: Option<String>,
     /// `services.discord.ai_cohort_webhook_url`: the AI cohort report's own channel, when it has one.
-    // @parity config:services.discord.ai_cohort_webhook_url
     pub discord_ai_cohort_webhook_url: Option<String>,
     /// `services.openai.apps_challenge`: what `/.well-known/openai-apps-challenge` answers.
     pub openai_apps_challenge: Option<String>,
@@ -76,11 +71,8 @@ impl Services {
 /// requests with, and where the bank sends the user back.
 #[derive(Clone, Debug)]
 pub struct EnableBanking {
-    // @parity config:services.enablebanking.app_id
     pub app_id: Option<String>,
-    // @parity config:services.enablebanking.private_key_path
     pub private_key_path: Option<String>,
-    // @parity config:services.enablebanking.redirect_url
     pub redirect_url: Option<String>,
 }
 
@@ -118,7 +110,6 @@ impl EnableBanking {
 /// Resend SDK reads from `RESEND_BASE_URL` and which points at a stand-in when one is set.
 #[derive(Clone, Debug)]
 pub struct Resend {
-    // @parity config:services.resend.key
     pub key: Option<String>,
     pub base_url: Option<String>,
 }

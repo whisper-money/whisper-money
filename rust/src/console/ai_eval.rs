@@ -23,7 +23,6 @@ const CALIBRATION_BUCKETS: [(f64, f64); 5] = [(0.0, 0.5), (0.5, 0.7), (0.7, 0.85
 ///
 /// Compares them on the same sample: accuracy, calibration, latency and cost. Meant for a local
 /// copy of prod; nothing is written to the database.
-// @parity command:ai:categorization-eval
 #[command("ai:categorization-eval")]
 pub async fn categorization_eval(
     /// Backends to evaluate: gemini, jev (default: both)

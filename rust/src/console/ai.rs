@@ -26,7 +26,6 @@ use crate::support::{json_encoding, loose_casts, strings};
 const ONBOARDING_GRACE_DAYS: i64 = 3;
 
 /// Categorize a user's existing uncategorized transactions with AI (explicit, opt-in backfill)
-// @parity command:ai:categorize-backfill
 #[command("ai:categorize-backfill")]
 pub async fn categorize_backfill(
     /// User id or email
@@ -93,7 +92,6 @@ pub(super) async fn user_by_email_or_id(identifier: &str) -> laravel::Result<Opt
 }
 
 /// Generate AI rule suggestions for a user and print what each stage produces
-// @parity command:ai:suggest-rules
 #[command("ai:suggest-rules")]
 pub async fn suggest_rules(
     /// User id or email
@@ -315,7 +313,6 @@ async fn ai_rule_count(user_id: Uuid) -> laravel::Result<i64> {
 }
 
 /// Delete a user's AI consent records, as if they had never granted it
-// @parity command:ai:delete-consent
 #[command("ai:delete-consent")]
 pub async fn delete_ai_consent(
     /// The email address of the user whose AI consent to delete
@@ -344,7 +341,6 @@ pub async fn delete_ai_consent(
 }
 
 /// Queue the AI consent follow-up email for users who opted into AI two days ago, outside of onboarding
-// @parity command:email:ai-consent-follow-up
 #[command("email:ai-consent-follow-up")]
 pub async fn send_ai_consent_follow_up_emails(console: &mut Console) -> laravel::Result<()> {
     if !DripEmails::enabled().await? {

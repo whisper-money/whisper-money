@@ -11,7 +11,6 @@ use crate::models::{Category, User};
 use crate::support::email;
 
 /// Delete all categories for a user and create the default ones
-// @parity command:categories:reset
 #[command("categories:reset")]
 pub async fn reset_categories(
     /// The ID or email of the user

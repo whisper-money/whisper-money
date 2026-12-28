@@ -14,7 +14,6 @@ use crate::services::newsletters::{self, DraftFields};
 const BODY_MAX: usize = 100_000;
 
 /// Create or update a newsletter draft from JSON (never sends or schedules it)
-// @parity command:newsletters:draft
 #[command("newsletters:draft")]
 pub async fn draft(
     /// JSON file with subject_es, subject_en, preheader_es, preheader_en, body_es, body_en and sender; "-" reads it from stdin
@@ -165,7 +164,6 @@ fn validated(input: &Map<String, Value>) -> DraftFields {
 }
 
 /// Send every scheduled newsletter whose time has come, and resume any stalled fan-out
-// @parity command:newsletters:send-scheduled
 #[command("newsletters:send-scheduled")]
 pub async fn send_scheduled(console: &mut Console) -> laravel::Result<u8> {
     let due = Newsletter::query()

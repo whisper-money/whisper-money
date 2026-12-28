@@ -24,7 +24,6 @@ const MAX_SIDE: u32 = 250;
 const MAX_DECODED_BYTES: u64 = 8192 * 8192 * 4;
 
 /// Download an image from a URL, process it, and set it as the logo for a bank
-// @parity command:banks:set-logo
 #[command("banks:set-logo")]
 pub async fn set_bank_logo(
     /// The UUID of the bank

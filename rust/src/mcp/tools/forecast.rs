@@ -17,7 +17,6 @@ use crate::services::forecast::projector::ProjectedMonth;
 
 const DEFAULT_HORIZON: i64 = 12;
 
-// @parity mcp:tool:get_forecast
 pub static FORECAST: Tool = Tool {
     name: "get_forecast",
     description: "Cash-flow forecast per account: each month's income, expenses, lowest balance and date, close and probable range, plus strong/soft low-balance alerts and their causes.",

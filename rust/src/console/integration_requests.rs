@@ -52,7 +52,6 @@ impl Row {
 }
 
 /// Review integration requests and change their status
-// @parity command:integration-requests:review
 #[command("integration-requests:review")]
 pub async fn review_integration_requests(
     /// Pick any request from the full list and change its status

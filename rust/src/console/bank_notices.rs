@@ -26,7 +26,6 @@ use crate::services::banking::failures::{
 use crate::support::{date_parsing, email, strings};
 
 /// Email the users whose Enable Banking connections are stuck on a bank-side outage
-// @parity command:banking:notify-outage
 #[command("banking:notify-outage", isolatable)]
 pub async fn notify_bank_outage(
     /// The bank name as stored on the connection, e.g. "Openbank"
@@ -131,7 +130,6 @@ async fn report_no_outage(console: &mut Console, aspsp: &str, country: Option<&s
 }
 
 /// Email the users whose attempts to connect a bank never got past its authorization
-// @parity command:banking:notify-connect-failure
 #[allow(clippy::too_many_arguments, reason = "one argument per option of the command")]
 #[command("banking:notify-connect-failure", isolatable)]
 pub async fn notify_bank_connect_failure(
@@ -315,7 +313,6 @@ async fn report_no_failures(console: &mut Console, aspsp: &str, country: Option<
 }
 
 /// Email the users connected to one Enable Banking bank a notice written as a Markdown file
-// @parity command:banking:notify-users
 #[allow(clippy::too_many_arguments, reason = "one argument per option of the command")]
 #[command("banking:notify-users", isolatable)]
 pub async fn notify_bank_users(

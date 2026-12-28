@@ -27,7 +27,6 @@ const REVIEW_RENDERS: &str = "Call render_widget (device \"both\", the default) 
 const MISSING_CONTENT: &str = "Pass the new manifest, the new source or both.";
 const MISSING_VALUES: &str = "Pass values: the state keys to write, each with its new value.";
 
-// @parity mcp:tool:get_widget_sdk
 pub static WIDGET_SDK: Tool = Tool {
     name: "get_widget_sdk",
     description: "The reference for writing a dashboard widget: manifest, sizes, data endpoints and params, SDK, allowed imports, globals, tags, attributes and CSS classes. Read it before create_widget.",
@@ -36,7 +35,6 @@ pub static WIDGET_SDK: Tool = Tool {
     ..READ
 };
 
-// @parity mcp:tool:get_widget
 pub static WIDGET: Tool = Tool {
     name: "get_widget",
     description: "Get one of the user's widgets: manifest, TSX, revisions, where it is placed and the last runtime error the dashboard caught, with the revision it came from.",
@@ -51,7 +49,6 @@ pub static WIDGET: Tool = Tool {
     ..READ
 };
 
-// @parity mcp:tool:render_widget
 pub static RENDER_WIDGET: Tool = Tool {
     name: "render_widget",
     description: "Draw a user's widget with their data on the desktop dashboard and a phone, its dialogs open if asked, and get each one's HTML, layout problems (cut-off text, overflow, empty charts) and errors.",
@@ -94,7 +91,6 @@ pub static RENDER_WIDGET: Tool = Tool {
     ..READ
 };
 
-// @parity mcp:tool:create_widget
 pub static CREATE_WIDGET: Tool = Tool {
     name: "create_widget",
     description: "Create a dashboard widget from a manifest and TSX. Errors come back with where and why. Call get_widget_sdk first; then place it with place_widget.",
@@ -116,7 +112,6 @@ pub static CREATE_WIDGET: Tool = Tool {
     ..WRITE
 };
 
-// @parity mcp:tool:update_widget
 pub static UPDATE_WIDGET: Tool = Tool {
     name: "update_widget",
     description: "Save a new revision of a widget: a new manifest, new TSX or both. Every dashboard it is on draws the new one. Use it to fix the last_error get_widget reports. Lists stored state keys it drops.",
@@ -142,7 +137,6 @@ pub static UPDATE_WIDGET: Tool = Tool {
     ..DESTRUCTIVE
 };
 
-// @parity mcp:tool:set_widget_state
 pub static SET_WIDGET_STATE: Tool = Tool {
     name: "set_widget_state",
     description: "Write state keys a widget's manifest declares (the values the user sets from the widget), checked against their types. Keys left out stay as they are. Saves no revision.",

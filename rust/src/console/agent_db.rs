@@ -18,7 +18,6 @@ use crate::support::json_encoding::{self, Flags};
 // precision and reads neither zero dates nor times outside a day: a fraction of a second shows its
 // six digits, and only when it isn't zero, those dates and times fail asking for a cast, and a
 // `YEAR` or `ZEROFILL` column is a number. The app's tables have no such columns.
-// @parity command:agent:db
 #[command("agent:db")]
 pub async fn query_database(
     /// The SQL query to run

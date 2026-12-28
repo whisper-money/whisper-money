@@ -69,7 +69,6 @@ impl Coupon {
 }
 
 /// Idempotently create the launch invitation coupons in Stripe
-// @parity command:stripe:ensure-launch-coupons
 #[command("stripe:ensure-launch-coupons")]
 pub async fn ensure_launch_coupons(
     /// Show what would happen without writing to Stripe
@@ -255,7 +254,6 @@ enum Synced {
 }
 
 /// Create or update Stripe prices from config/subscriptions.php, plus the regional latam tier, using lookup keys
-// @parity command:stripe:sync-prices
 #[command("stripe:sync-prices")]
 pub async fn sync_stripe_prices(
     /// Preview changes without creating anything in Stripe
@@ -390,7 +388,6 @@ fn step(console: &mut Console, color: &str, mark: &str, message: &str) {
 }
 
 /// Show Stripe subscription stats: active/trialing counts and current/projected MRR & ARR
-// @parity command:stripe:subscription-stats
 #[command("stripe:subscription-stats")]
 pub async fn show_subscription_stats(console: &mut Console) -> laravel::Result<u8> {
     let stats = match subscription_stats::collect().await {

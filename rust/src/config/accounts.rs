@@ -9,29 +9,23 @@ use crate::support::strings;
 #[derive(Clone, Debug, Section)]
 pub struct Accounts {
     /// `app.demo.enabled`.
-    // @parity config:app.demo.enabled
     pub demo_enabled: bool,
     /// `app.demo.email`.
-    // @parity config:app.demo.email
     pub demo_email: String,
     /// `app.demo.password`, public by design: the login page prefills it.
-    // @parity config:app.demo.password
     pub demo_password: String,
     /// `app.press.email`: the press login, and the account `email:monthly-summary-preview` builds
     /// from by default. Read through [`Accounts::current`], where a PHP test may set it.
-    // @parity config:app.press.email
     pub press_email: String,
     /// `app.press.password`: only the environment sets it, and the daily reset skips the account
     /// until it does.
     pub press_password: Option<String>,
     /// `app.review.email`: the app-store reviewer's login, which no newsletter goes to.
-    // @parity config:app.review.email
     pub review_email: String,
     /// `app.review.password`: not public, so only the environment sets it, and the daily reset
     /// skips the account until it does.
     pub review_password: Option<String>,
     /// `app.admin_email`: the admins' addresses, comma-separated, trimmed and lowercased.
-    // @parity config:app.admin_email
     pub admin_emails: Vec<String>,
 }
 

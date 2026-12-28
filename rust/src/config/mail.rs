@@ -19,9 +19,7 @@ pub const ARRAY: &str = "array";
 #[must_use]
 pub fn sender(env: &EnvValues) -> (String, String) {
     (
-        // @parity config:mail.from.address
         env.value("MAIL_FROM_ADDRESS", "no-reply@whisper.money").to_text(),
-        // @parity config:mail.from.name
         env.value("MAIL_FROM_NAME", "Whisper Money").to_text(),
     )
 }
@@ -118,9 +116,7 @@ fn app_host(url: &str) -> Option<String> {
 /// `mail.drip_from`: the drip emails come from the two of us, not from the app's no-reply address.
 #[derive(Clone, Debug)]
 pub struct DripFrom {
-    // @parity config:mail.drip_from.address
     pub address: String,
-    // @parity config:mail.drip_from.name
     pub name: String,
 }
 
@@ -147,7 +143,6 @@ impl DripFrom {
 /// `mail.drip_emails_enabled`: the switch for every lifecycle email the scheduled commands send.
 #[derive(Clone, Debug)]
 pub struct DripEmails {
-    // @parity config:mail.drip_emails_enabled
     pub enabled: bool,
 }
 
@@ -175,7 +170,6 @@ impl DripEmails {
 /// `mail.report_recipients`: who the internal owner reports go to, a comma-separated list.
 #[derive(Clone, Debug)]
 pub struct ReportRecipients {
-    // @parity config:mail.report_recipients
     pub recipients: Vec<String>,
 }
 
@@ -201,7 +195,6 @@ impl ReportRecipients {
 }
 
 /// `mail.newsletter_default_sender`: who a newsletter is from unless the admin picks another.
-// @parity config:mail.newsletter_default_sender
 pub const DEFAULT_NEWSLETTER_SENDER: &str = "hi";
 
 /// One identity a newsletter can be sent from: its key in `newsletters.sender`, its address and
@@ -216,7 +209,6 @@ pub struct NewsletterSender {
 
 /// `mail.newsletter_senders`: the closed list of identities a newsletter can be sent from. Nobody
 /// reads no-reply@, so replies to it land in the shared hi@ inbox.
-// @parity config:mail.newsletter_senders
 #[derive(Clone, Debug)]
 pub struct NewsletterSenders {
     pub hi_address: String,

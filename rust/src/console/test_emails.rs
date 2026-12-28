@@ -19,7 +19,6 @@ use crate::services::while_away_recap::Recap;
 use crate::support::email;
 
 /// Send all application emails to a specific email address for testing
-// @parity command:email:test
 #[command("email:test")]
 pub async fn send_test_emails(
     /// The email address to send all test emails to

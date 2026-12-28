@@ -29,7 +29,6 @@ use crate::support::timezone;
 /// whose whole point is that it gets opened. Each pass picks the readers for whom it is now the
 /// send hour, locally. The report goes out on the 3rd; a month still moving is retried daily, and
 /// on the last day it goes out with whatever is there, saying so.
-// @parity command:email:monthly-summary
 #[command("email:monthly-summary")]
 pub async fn send_monthly_summaries(
     /// Only this user, ignoring the send hour

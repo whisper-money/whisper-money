@@ -15,7 +15,6 @@ use crate::services::subscription_funnel::{self, Report, Week};
 const EMBED_COLOR: i64 = 0x0057_F287;
 
 /// Post the weekly registration -> subscription -> paid funnel to Discord
-// @parity command:stats:subscription-funnel
 #[command("stats:subscription-funnel")]
 pub async fn send_subscription_funnel_report(
     /// Number of weekly cohorts to include

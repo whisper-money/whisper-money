@@ -20,7 +20,6 @@ use crate::rules::cast_to_int;
 use crate::services::stripe_prices;
 
 /// Send update emails to all users using a markdown view template
-// @parity command:email:update
 #[allow(clippy::too_many_arguments, reason = "one argument per option of the command")]
 #[command("email:update")]
 pub async fn send_update_email(

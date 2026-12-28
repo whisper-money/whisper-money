@@ -16,7 +16,6 @@ use crate::services::loan_amortization;
 use crate::support::dates;
 
 /// Generate monthly balance entries for loan accounts with amortization details
-// @parity command:loans:generate-balances
 #[command("loans:generate-balances")]
 pub async fn generate_loan_balances(console: &mut Console) -> laravel::Result<u8> {
     console_output::info(console, "Generating monthly loan balances...");
@@ -67,7 +66,6 @@ pub async fn generate_loan_balances(console: &mut Console) -> laravel::Result<u8
 }
 
 /// Apply monthly revaluation to real estate accounts based on their annual revaluation percentage
-// @parity command:real-estate:apply-revaluation
 #[command("real-estate:apply-revaluation")]
 pub async fn apply_real_estate_revaluation(console: &mut Console) -> laravel::Result<u8> {
     let details = RealEstateDetail::query()

@@ -23,7 +23,6 @@ const PERIODS_KEPT_AHEAD: u64 = 2;
 /// Every running budget gets a period covering its owner's today when it has none (anchored on
 /// today, so a long-dead chain restarts there), has its ended periods closed oldest first, which
 /// rolls their leftovers forward, and is topped up to two periods ahead.
-// @parity command:budgets:generate-periods
 #[command("budgets:generate-periods")]
 pub async fn generate_budget_periods(console: &mut Console) -> laravel::Result<()> {
     console.info("Generating budget periods...");
@@ -77,7 +76,6 @@ pub async fn generate_budget_periods(console: &mut Console) -> laravel::Result<(
 ///
 /// Silent: these are historical assignments, so a limit email would announce a threshold the user
 /// crossed weeks ago.
-// @parity command:budgets:reassign-labeled
 #[command("budgets:reassign-labeled")]
 pub async fn reassign_labeled_budget_transactions(
     /// Filter by user email address
@@ -142,7 +140,6 @@ pub async fn reassign_labeled_budget_transactions(
 /// Re-derive every period of the running catch-all budgets, which used to keep the expenses a
 /// budget created, deleted or archived later should have taken or given back, after dropping what
 /// archived budgets still hold from their archive day on.
-// @parity command:budgets:rebuild-catch-all
 #[command("budgets:rebuild-catch-all")]
 pub async fn rebuild_catch_all_budgets(
     /// Only rebuild the catch-all budgets of the user with this email address
@@ -212,7 +209,6 @@ pub async fn rebuild_catch_all_budgets(
 /// Convert to the user's currency the budget rows of transactions booked in another currency,
 /// which used to be stored as booked, so budgets add up like the cashflow. Silent: no budget
 /// email is sent.
-// @parity command:budgets:resnapshot-foreign-currency
 #[command("budgets:resnapshot-foreign-currency")]
 pub async fn resnapshot_foreign_currency_budgets(
     /// Only repair the budget rows of the user with this id

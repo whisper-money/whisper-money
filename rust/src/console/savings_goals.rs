@@ -12,7 +12,6 @@ use crate::services::savings_goals::periods::{self, Targets};
 /// Opens the current month of every monthly savings goal, closes the months that are over and
 /// sends their notices (`GenerateSavingsGoalPeriods`). A goal or a user that fails is reported and
 /// holds back nobody else; a notice that fails is retried on the next run.
-// @parity command:savings-goals:generate-periods
 #[command("savings-goals:generate-periods")]
 pub async fn generate_savings_goal_periods(console: &mut Console) -> laravel::Result<()> {
     let mut closed = 0;

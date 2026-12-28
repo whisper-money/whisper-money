@@ -37,7 +37,6 @@ use crate::support::dates::diff_for_humans;
 const MIN_FAILED_RUNS: i64 = 4;
 
 /// Report how every Enable Banking bank is doing, and alert on the ones that are broken for everyone
-// @parity command:banking:health
 #[command("banking:health")]
 pub async fn report_bank_health(
     /// Also email the owners about the banks that are broken for everyone

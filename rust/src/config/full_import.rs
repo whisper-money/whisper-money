@@ -6,7 +6,6 @@ use crate::parity;
 #[derive(Clone, Debug)]
 pub struct FullImport {
     /// `full_import.enabled`: off, no one may start an import; past ones stay in Settings.
-    // @parity config:full_import.enabled
     pub enabled: bool,
 }
 

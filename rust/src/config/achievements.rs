@@ -7,14 +7,11 @@ use crate::parity;
 #[derive(Clone, Debug)]
 pub struct Achievements {
     /// `achievements.streaks_from`: the `Y-m` the "months in a row" medals start counting from.
-    // @parity config:achievements.streaks_from
     pub streaks_from: String,
     /// `achievements.rates_from`: the first `Y-m` the rate provider holds, where a reader with a
     /// foreign currency is read from.
-    // @parity config:achievements.rates_from
     pub rates_from: String,
     /// `achievements.rarity_floor`: how many members must have been evaluated before shares show.
-    // @parity config:achievements.rarity_floor
     pub rarity_floor: u64,
 }
 

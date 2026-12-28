@@ -91,7 +91,6 @@ pub async fn take_slot(key: &str, limit: Limit) -> Result<Option<Quota>, TooMany
 }
 
 /// Without this line, a store that keeps failing would go unnoticed.
-// @parity listener:App\Listeners\LogCacheFailover@handle
 fn log_failover(error: &laravel::Error) {
     tracing::warn!(store = "database", %error, "Cache store failed over");
 }

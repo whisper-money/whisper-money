@@ -10,7 +10,6 @@ use crate::services::documentation::Config;
 use crate::services::documentation::api_reference::{ApiReference, GROUPS_DIRECTORY};
 
 /// Write the API reference pages (resources/docs/documentation/60-integrations/20-api) from the OpenAPI spec
-// @parity command:api:docs
 #[command("api:docs")]
 pub async fn api_docs(console: &mut Console) -> laravel::Result<u8> {
     let root = Config::load().await?.root;

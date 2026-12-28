@@ -22,7 +22,6 @@ const ON: serde_json::Value = serde_json::Value::Bool(true);
 static PERCENTAGE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([0-9]{1,3})%\n?$").expect("a pattern"));
 
 /// Enable a feature for a specific user or all users
-// @parity command:feature:enable
 #[command("feature:enable")]
 pub async fn enable(
     /// The feature name (class name or string-based feature)
@@ -44,7 +43,6 @@ pub async fn enable(
 }
 
 /// Disable a feature for a specific user or all users
-// @parity command:feature:disable
 #[command("feature:disable")]
 pub async fn disable(
     /// The feature name (class name or string-based feature)

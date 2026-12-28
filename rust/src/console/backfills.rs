@@ -15,7 +15,6 @@ use crate::rules::cast_to_int;
 /// `users.currency_code` has been NOT NULL with a USD default since it was added, so no user
 /// is ever found and the run ends at "nothing to do". PHP's progress bar, for the users it
 /// would update, is left out with the branch that can't run.
-// @parity command:app:backfill-user-currency-code
 #[command("app:backfill-user-currency-code")]
 pub async fn backfill_user_currency_code(console: &mut Console) -> laravel::Result<u8> {
     console_output::info(console, "Starting currency code backfill...");
@@ -70,7 +69,6 @@ const OWNED_TABLES: [&str; 8] = [
 /// Soft-deleted users and rows are included, so a restored account keeps its data. A
 /// `--chunk` of 0 does nothing, as PHP's `chunkById` takes no page; any other size only
 /// paginates the same work.
-// @parity command:spaces:backfill
 #[command("spaces:backfill")]
 pub async fn backfill_spaces(
     /// Users processed per batch

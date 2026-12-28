@@ -23,7 +23,6 @@ pub struct CurrencyOption {
     pub name: String,
 }
 
-// @parity config:currencies.options
 pub const CURRENCIES: &[Currency] = &[
     Currency {
         code: "USD",
@@ -280,7 +279,6 @@ pub const CURRENCIES: &[Currency] = &[
 ];
 
 /// The currency each two-letter region keeps its money in: `config/currencies.php`'s `by_region`.
-// @parity config:currencies.by_region
 const BY_REGION: &[(&str, &str)] = &[
     ("AD", "EUR"),
     ("AR", "ARS"),

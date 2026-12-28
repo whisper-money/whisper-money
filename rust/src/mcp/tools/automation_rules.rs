@@ -18,7 +18,6 @@ use crate::services::automation_rules::applier::{self, RuleApplication};
 use crate::services::automation_rules::conditions;
 use crate::services::automation_rules::writer::{self, RuleFields};
 
-// @parity mcp:tool:create_automation_rule
 pub static CREATE_AUTOMATION_RULE: Tool = Tool {
     name: "create_automation_rule",
     description: "Create an automation rule that auto-applies a category and/or labels to matching transactions. At least one action (action_category_id or action_label_ids) is required; see rules_json for its format.",
@@ -56,7 +55,6 @@ async fn create_automation_rule(mut call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "automation_rule": automation_rule_row(&rule) }))
 }
 
-// @parity mcp:tool:update_automation_rule
 pub static UPDATE_AUTOMATION_RULE: Tool = Tool {
     name: "update_automation_rule",
     description: "Edit an automation rule. Only the fields you pass are changed. The rule must always keep at least one action (a category or labels). See create_automation_rule for the rules_json format.",
@@ -152,7 +150,6 @@ async fn shown(rule: AutomationRule) -> laravel::Result<Value> {
     Ok(automation_rule_row(&applier::loaded(rule).await?.rule))
 }
 
-// @parity mcp:tool:delete_automation_rule
 pub static DELETE_AUTOMATION_RULE: Tool = Tool {
     name: "delete_automation_rule",
     description: "Delete an automation rule. Transactions it already categorized keep their category; the rule simply stops running on future transactions.",
@@ -175,7 +172,6 @@ async fn delete_automation_rule(mut call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "deleted": true, "id": rule.id }))
 }
 
-// @parity mcp:tool:apply_automation_rule
 pub static APPLY_AUTOMATION_RULE: Tool = Tool {
     name: "apply_automation_rule",
     description: "Apply an automation rule to transactions that already exist — rules otherwise only run on new ones. Previews the matches by default; pass dry_run false to actually apply them.",

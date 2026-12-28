@@ -70,7 +70,6 @@ impl Target {
 }
 
 /// Reset the demo, press or reviewer account with fresh data
-// @parity command:demo:reset
 #[command("demo:reset")]
 #[allow(clippy::fn_params_excessive_bools, reason = "the command's own switches")]
 pub async fn reset_demo_account(

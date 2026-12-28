@@ -8,21 +8,15 @@ use crate::parity;
 pub struct AiMonthlySummary {
     /// `ai_monthly_summary.enabled`: off, no model is asked about anyone and the email drops the
     /// analysis block, unless one was already written.
-    // @parity config:ai_monthly_summary.enabled
     pub enabled: bool,
     /// `ai_monthly_summary.provider`: a laravel/ai provider name. `AI_PROVIDER` is the shared fallback.
-    // @parity config:ai_monthly_summary.provider
     pub provider: String,
-    // @parity config:ai_monthly_summary.model
     pub model: String,
     /// Seconds one attempt waits for the model.
-    // @parity config:ai_monthly_summary.timeout
     pub timeout: i64,
     /// Attempts inside one send, with a growing pause between them.
-    // @parity config:ai_monthly_summary.attempts
     pub attempts: i64,
     /// The longest analysis kept, ellipsis included.
-    // @parity config:ai_monthly_summary.max_length
     pub max_length: i64,
 }
 

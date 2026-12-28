@@ -18,7 +18,6 @@ use crate::support::json_encoding;
 const IMPORT_ORDER: [&str; 2] = ["categories.json", "automated_rules.json"];
 
 /// Import user data from JSON files in the .local directory (or --path)
-// @parity command:user:setup-main
 #[command("user:setup-main")]
 pub async fn setup_main_user(
     /// The UUID or email of the user

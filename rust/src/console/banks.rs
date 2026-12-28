@@ -31,7 +31,6 @@ const COLLAPSE_FLOOR: usize = 5;
 pub(super) const USER_AGENT: &str = "GuzzleHttp/8";
 
 /// Validate bank logo URLs and clear broken links
-// @parity command:banks:check-logos
 #[command("banks:check-logos")]
 pub async fn check_bank_logos(console: &mut Console) -> laravel::Result<u8> {
     let banks = Bank::query()
@@ -150,7 +149,6 @@ fn is_image(response: &Response) -> bool {
 }
 
 /// Refresh the committed bank catalogue for the public integrations page
-// @parity command:banks:sync-institutions
 #[command("banks:sync-institutions")]
 pub async fn sync_bank_institutions(
     /// Write somewhere other than the committed catalogue, relative to the project root

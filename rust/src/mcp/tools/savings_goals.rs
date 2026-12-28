@@ -18,7 +18,6 @@ use crate::models::{Account, SavingsGoal, Space, User};
 use crate::rules::laravel_uuid;
 use crate::services::savings_goals;
 
-// @parity mcp:tool:create_savings_goal
 pub static CREATE_SAVINGS_GOAL: Tool = Tool {
     name: "create_savings_goal",
     description: "Create a savings goal: one-off (a total, optionally by a date) or monthly (an amount or share of income each month). Monthly can auto-tag a savings account's past and future transfers.",
@@ -150,7 +149,6 @@ async fn tagged_transactions(goal: &SavingsGoal) -> laravel::Result<u64> {
         .await
 }
 
-// @parity mcp:tool:update_savings_goal
 pub static UPDATE_SAVINGS_GOAL: Tool = Tool {
     name: "update_savings_goal",
     description: "Edit a savings goal; only the fields you pass change. Its kind is fixed. A monthly target change applies to the month in progress and later ones, never to past months.",

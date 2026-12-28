@@ -8,7 +8,6 @@ use crate::models::concerns::SoftDeletes;
 use crate::services::resend::{ContactError, ResendService};
 
 /// Sync all users to Resend contacts
-// @parity command:resend:sync
 #[command("resend:sync")]
 pub async fn sync_resend_contacts(console: &mut Console) -> laravel::Result<u8> {
     let Some(resend) = ResendService::configured().await? else {
