@@ -3,7 +3,7 @@
 //! `ShouldBeUnique` ([`dispatch_unique`], [`ReleaseUniqueLock`], [`release_unique_lock`]).
 //!
 //! The locks live in the default cache store, which must be one every worker shares
-//! (`CACHE_STORE=database`, the PHP tables: [`crate::support::php_cache`]).
+//! (`CACHE_STORE=database`, the PHP tables: [`crate::support::cache_store`]).
 
 use std::fmt::Display;
 use std::time::Duration;
@@ -87,7 +87,7 @@ impl WithoutOverlapping {
     #[must_use]
     pub fn new<J: PortOf>(key: impl Display) -> Self {
         Self {
-            lock: format!("laravel-queue-overlap:{}:{key}", J::PHP_CLASS),
+            lock: format!("laravel-queue-overlap:{}:{key}", J::STORED_CLASS),
             release_after: None,
             expire_after: DEFAULT_LOCK_LIFETIME,
         }
@@ -134,7 +134,7 @@ impl Middleware for WithoutOverlapping {
 /// The lock `ShouldBeUnique` takes for a job of class `J` with this `uniqueId`.
 #[must_use]
 pub fn unique_lock_key<J: PortOf>(unique_id: impl Display) -> String {
-    format!("laravel_unique_job:{}:{unique_id}", J::PHP_CLASS)
+    format!("laravel_unique_job:{}:{unique_id}", J::STORED_CLASS)
 }
 
 /// Dispatches a `ShouldBeUnique` job unless one with the same `unique_id` is still queued or running,

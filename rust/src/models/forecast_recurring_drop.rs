@@ -5,7 +5,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::models::concerns::{self, BelongsToSpace};
-use crate::models::{ForecastEstimateAdjustment, User, fake_charge_key, php_date};
+use crate::models::{ForecastEstimateAdjustment, User, fake_charge_key, model_date};
 
 /// A row of `forecast_recurring_drops`: a recurring charge the user dropped, and the estimate
 /// adjustment that took it out of the forecast. Serializes without `space_id`.
@@ -21,9 +21,9 @@ pub struct ForecastRecurringDrop {
     pub adjustment_amount: i64,
     #[default]
     pub created_adjustment: bool,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]

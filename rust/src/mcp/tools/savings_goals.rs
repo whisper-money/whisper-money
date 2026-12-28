@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use super::planning::shown_savings_goal;
 use crate::enums::SavingsGoalKind;
-use crate::http::handlers::api_v1::input::{Rule, Validator, is_empty, php_string};
+use crate::http::handlers::api_v1::input::{Rule, Validator, is_empty, cast_to_string};
 use crate::http::handlers::api_v1::savings_goals::{
     AUTO_TAG, KINDS, MONTHLY_FIELDS, ONE_OFF_FIELDS, TARGET_TYPES, amount_limit_messages, feed_refusal, goal_changes,
     monthly_target_rules, name_taken, name_unique_message, new_goal, one_off_target_rules, other_kind_messages,
@@ -181,7 +181,7 @@ async fn update_savings_goal(mut call: ToolCall) -> laravel::Result<Value> {
             "Savings goal {} is archived and can no longer be changed. Archiving and deleting goals happen in the Whisper Money app.",
             call.arguments
                 .get("savings_goal_id")
-                .map(php_string)
+                .map(cast_to_string)
                 .unwrap_or_default()
         );
 

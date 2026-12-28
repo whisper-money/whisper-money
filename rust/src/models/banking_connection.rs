@@ -17,7 +17,7 @@ use crate::enums::{
     BankingConnectionActionReason, BankingConnectionStatus, BankingConnectionUserAction, BankingProvider, PlanFeature,
 };
 use crate::models::concerns::{self, BelongsToSpace, SoftDeletes};
-use crate::models::{Account, BankingSyncLog, Space, User, php_date};
+use crate::models::{Account, BankingSyncLog, Space, User, model_date};
 
 /// How many days before `valid_until` the consent counts as expiring soon: the window in which
 /// the user is warned and offered an early renewal.
@@ -58,21 +58,21 @@ pub struct BankingConnection {
     #[serde(skip)]
     pub aspsp_beta: Option<bool>,
     pub status: BankingConnectionStatus,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub valid_until: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub last_synced_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub ledger_synced_until: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub bank_transactions_email_cutoff_at: Option<Timestamp>,
     pub error_message: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub rate_limited_until: Option<Timestamp>,
     #[default]
     pub consecutive_sync_failures: u8,
     /// When the connection stopped working, until it syncs again: kept by the hooks below.
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub broken_at: Option<Timestamp>,
     /// Read through [`BankingConnection::required_action_reason`], which also covers a lapsed
     /// consent the sync hasn't flagged yet.
@@ -80,11 +80,11 @@ pub struct BankingConnection {
     pub action_required_reason: Option<BankingConnectionActionReason>,
     #[serde(skip)]
     pub pending_accounts_data: Option<Value>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub deleted_at: Option<Timestamp>,
     #[serde(skip)]
     pub space_id: Option<Uuid>,

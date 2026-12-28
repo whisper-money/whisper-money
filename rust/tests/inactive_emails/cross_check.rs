@@ -65,7 +65,7 @@ fn pushed_of<J: Job + PortOf>(fake: &QueueFake, describe: impl Fn(&J) -> (Uuid, 
     for pushed in fake.pushed::<J>() {
         let (user, dormant_on, connection) = describe(pushed.job());
         into.push(json!({
-            "class": J::PHP_CLASS,
+            "class": J::STORED_CLASS,
             "user": user.to_string(),
             "dormant_on": dormant_on,
             "connection": connection,

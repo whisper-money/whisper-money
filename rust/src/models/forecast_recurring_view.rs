@@ -5,7 +5,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::models::concerns::{self, BelongsToSpace};
-use crate::models::{User, fake_charge_key, php_date};
+use crate::models::{User, fake_charge_key, model_date};
 
 /// A row of `forecast_recurring_views`: when the user last saw a recurring charge, so a new one can
 /// be flagged. It has no timestamps, and serializes without `space_id`. Unlike the other forecast
@@ -18,7 +18,7 @@ pub struct ForecastRecurringView {
     #[serde(skip)]
     pub space_id: Option<Uuid>,
     pub charge_key: String,
-    #[serde(serialize_with = "php_date::serialize_required")]
+    #[serde(serialize_with = "model_date::serialize_required")]
     pub seen_at: Timestamp,
 
     #[belongs_to]

@@ -1,4 +1,4 @@
-use crate::config::php_env::PhpEnv;
+use crate::config::env_values::EnvValues;
 
 use crate::parity;
 
@@ -33,7 +33,7 @@ pub struct AiImportMapping {
 impl AiImportMapping {
     /// `config/ai_import_mapping.php`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             enabled: env.value("AI_IMPORT_MAPPING_ENABLED", true).to_bool(),
             free_users_enabled: env.value("AI_IMPORT_MAPPING_FREE_USERS_ENABLED", true).to_bool(),

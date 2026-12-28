@@ -1,4 +1,4 @@
-use crate::config::php_env::PhpEnv;
+use crate::config::env_values::EnvValues;
 use crate::parity;
 
 /// How sign-ups work: `auth.registration_enabled` and `mail.email_verification_enabled`, from the
@@ -16,7 +16,7 @@ pub struct Registration {
 impl Registration {
     /// `auth.registration_enabled` and `mail.email_verification_enabled`, read for their truth.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             enabled: env.value("REGISTRATION_ENABLED", true).to_bool(),
             verifies_email: env.value("EMAIL_VERIFICATION_ENABLED", true).to_bool(),

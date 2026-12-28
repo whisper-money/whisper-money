@@ -3,7 +3,7 @@
 
 use std::sync::LazyLock;
 
-use app::support::php_url::PhpUrl;
+use app::support::url_parts::UrlParts;
 use laravel::db;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -24,7 +24,7 @@ fn a_uri_is_read_as_parse_url_reads_it() {
         .iter()
         .filter_map(|case| {
             let url = case[0].as_str().expect("a URL");
-            let rust = PhpUrl::parse(url).map_or(Value::Null, |parts| {
+            let rust = UrlParts::parse(url).map_or(Value::Null, |parts| {
                 // PHP shows a control character as `_`. No host on the allowlist has either.
                 let shown = |part: Option<&str>| part.map(|part| part.replace(char::is_control, "_"));
                 json!([

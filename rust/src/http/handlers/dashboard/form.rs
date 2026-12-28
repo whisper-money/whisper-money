@@ -7,7 +7,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde_json::Value;
 
-use crate::rules::{RawInput, attribute, laravel_size, php_loosely_equal, trimmed_input};
+use crate::rules::{RawInput, attribute, laravel_size, loosely_equal, trimmed_input};
 
 /// The body as the `web` group's middleware leave it: strings trimmed, blank ones null.
 ///
@@ -65,7 +65,7 @@ pub async fn owned_ids(body: &Value, max: usize, table: &str, column: &str, owne
         let field = format!("ids.{key}");
         let duplicated = items
             .iter()
-            .any(|(other_key, other)| other_key != key && php_loosely_equal(item, other));
+            .any(|(other_key, other)| other_key != key && loosely_equal(item, other));
         if duplicated {
             input.reject(
                 &field,

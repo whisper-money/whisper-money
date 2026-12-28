@@ -8,7 +8,7 @@ pub mod state;
 
 use serde_json::Value;
 
-use crate::rules::{RawInput, filled, php_numeric};
+use crate::rules::{RawInput, filled, numeric_value};
 
 /// `revision: required|integer|min:1`, as the error reports and the revert send it: the number,
 /// once valid.
@@ -28,7 +28,7 @@ fn revision(input: &mut RawInput, body: &Value) -> Option<i64> {
 fn numeric_size(value: &Value) -> f64 {
     match value {
         Value::Number(number) => number.as_f64().unwrap_or_default(),
-        Value::String(text) => php_numeric(text).unwrap_or(text.chars().count() as f64),
+        Value::String(text) => numeric_value(text).unwrap_or(text.chars().count() as f64),
         Value::Bool(true) => 1.0,
         Value::Bool(false) | Value::Null => 0.0,
         Value::Array(items) => items.len() as f64,

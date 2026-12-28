@@ -5,7 +5,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::models::concerns::{self, SoftDeletes};
-use crate::models::{Account, php_date};
+use crate::models::{Account, model_date};
 
 /// A row of `forecast_account_settings`: how the forecast treats one account (included or not, the
 /// balance it should stay above, the yearly interest it earns in basis points).
@@ -17,9 +17,9 @@ pub struct ForecastAccountSetting {
     pub included: bool,
     pub minimum_balance: Option<i64>,
     pub annual_rate_bps: Option<i32>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     /// The account, deleted or not, as a required relation always has its row.

@@ -12,7 +12,7 @@ use serde::Serialize;
 
 use crate::enums::{LabelSource, MonthlyTargetType, SavingsGoalKind};
 use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
-use crate::models::{Account, Label, SavingsGoalPeriod, Space, Transaction, User, php_date, php_float};
+use crate::models::{Account, Label, SavingsGoalPeriod, Space, Transaction, User, model_date, decimal_number};
 
 /// A row of `savings_goals`: money set aside under a label, towards a total (`one_off`) or a
 /// target every calendar month (`monthly`).
@@ -38,21 +38,21 @@ pub struct SavingsGoal {
     pub target_date: Option<Date>,
     pub monthly_target_type: Option<MonthlyTargetType>,
     pub monthly_target_amount: Option<i64>,
-    #[serde(serialize_with = "php_float::serialize_option")]
+    #[serde(serialize_with = "decimal_number::serialize_option")]
     pub monthly_target_rate: Option<Decimal>,
     #[default]
     pub notify_on_month_end_reminder: bool,
     pub auto_tag_account_id: Option<Uuid>,
     #[serde(skip)]
     pub auto_tag_rule_id: Option<Uuid>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub archived_at: Option<Timestamp>,
     pub archived_saved_amount: Option<i64>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub deleted_at: Option<Timestamp>,
 
     #[belongs_to]

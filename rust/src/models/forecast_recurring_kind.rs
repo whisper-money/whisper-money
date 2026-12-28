@@ -7,7 +7,7 @@ use laravel::time::Timestamp;
 
 use crate::enums::{RecurringChargeKind, RecurringChargeKindSource};
 use crate::models::concerns::{self, BelongsToSpace};
-use crate::models::{User, php_date};
+use crate::models::{User, model_date};
 
 /// A row of `forecast_recurring_kinds`: whether a recurring charge is a subscription or a fixed
 /// cost, and who said so. Serializes without `space_id`.
@@ -21,9 +21,9 @@ pub struct ForecastRecurringKind {
     pub kind: Option<RecurringChargeKind>,
     #[default]
     pub source: RecurringChargeKindSource,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]

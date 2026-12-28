@@ -7,7 +7,7 @@ use app::models::{
 };
 use app::services::forecast::recurring;
 use app::services::wayfinder::routes::known_to_the_frontend;
-use app::support::php_cache::PhpValues;
+use app::support::cache_store::SerializedValues;
 use laravel::http::Method;
 use laravel::model::create;
 use laravel::testing::TestRequest;
@@ -308,7 +308,7 @@ async fn still_kept_after(user: &User, request: TestRequest) -> laravel::Result<
     assert!((200..400).contains(&status), "answered {status}");
 
     let key = format!("forecast:recurring-charges:v2:{}:{space_id}", user.id);
-    Ok(PhpValues::database()?.list(&key).await?.is_some())
+    Ok(SerializedValues::database()?.list(&key).await?.is_some())
 }
 
 #[laravel::test]

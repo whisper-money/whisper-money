@@ -2,7 +2,7 @@
 //! and the provider credentials laravel/ai reads from its own `config/ai.php` (the package default:
 //! the app doesn't publish one).
 
-use crate::config::php_env::PhpEnv;
+use crate::config::env_values::EnvValues;
 use crate::parity;
 
 /// `config/ai_categorization.php`: who gets their transactions categorized by the model, with which
@@ -44,7 +44,7 @@ pub struct AiCategorization {
 impl AiCategorization {
     /// `config/ai_categorization.php`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             enabled: env.value("AI_CATEGORIZATION_ENABLED", true).to_bool(),
             provider: env
@@ -176,7 +176,7 @@ pub struct AiSuggestions {
 impl AiSuggestions {
     /// `config/ai_suggestions.php`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             consent_version: env.value("AI_SUGGESTIONS_CONSENT_VERSION", "1").to_text(),
             noise_token_fraction: env.value("AI_SUGGESTIONS_NOISE_FRACTION", "0.02").to_float(),
@@ -288,7 +288,7 @@ pub struct AiReports {
 impl AiReports {
     /// `config/ai_reports.php`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             provider: env.first("AI_REPORTS_PROVIDER", "AI_PROVIDER", "gemini").to_text(),
             model: env.value("AI_REPORTS_MODEL", "gemini-flash-latest").to_text(),
@@ -318,7 +318,7 @@ impl AiProviders {
     /// laravel/ai's `config/ai.php`. Ollama's key defaults to `''`, which, as any key that isn't
     /// `filled()`, sends no token.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         let optional = |key| env.get(key).and_then(|value| value.to_optional_text());
         // A null URL falls back to the gateway's own, as `$config['url'] ?? …` does.
         let url = |key, default: &str| {
@@ -357,7 +357,7 @@ pub struct TypeSafe {
 impl TypeSafe {
     /// `services.typesafe`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             key: env.get("TYPESAFE_API_KEY").and_then(|key| key.to_optional_text()),
             model: env.value("TYPESAFE_MODEL", "jev-latest").to_text(),

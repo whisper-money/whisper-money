@@ -10,7 +10,7 @@ use std::time::UNIX_EPOCH;
 
 use serde_json::{Map, Value};
 
-use crate::rules::php_float_cast;
+use crate::rules::cast_to_float;
 
 /// The languages the app is translated into, as `App\Enums\Locale` lists them.
 // @parity enum:App\Enums\Locale
@@ -101,7 +101,7 @@ fn preferred_tags(header: &str) -> Vec<&str> {
                 .split_once('=')
                 .map_or((parameter, None), |(name, value)| (name.trim(), Some(value.trim())));
             if name.eq_ignore_ascii_case("q") {
-                quality = value.map_or(1.0, php_float_cast);
+                quality = value.map_or(1.0, cast_to_float);
             } else {
                 has_other_parameters = true;
             }
@@ -115,31 +115,31 @@ fn preferred_tags(header: &str) -> Vec<&str> {
         tags.push((tag, quality));
     }
 
-    // PHP's `<=>`: -0 and 0 tie. `php_float_cast` never gives NaN.
+    // PHP's `<=>`: -0 and 0 tie. `cast_to_float` never gives NaN.
     tags.sort_by(|(_, first), (_, second)| second.partial_cmp(first).unwrap_or(Ordering::Equal));
 
     tags.into_iter().map(|(tag, _)| tag).collect()
 }
 
 /// The lines of `lang/<language>/<file>.php`, nested keys joined with a dot (`min.string`).
-pub type PhpLines = HashMap<String, String>;
+pub type LanguageLines = HashMap<String, String>;
 
 /// `trans('<file>.<key>')` for the lines Laravel keeps in PHP files (`auth`, `pagination`,
 /// `passwords`, `validation`): the language's own, else English's, else the key itself.
 #[must_use]
-pub fn php_line(language: &str, key: &str) -> String {
+pub fn language_line(language: &str, key: &str) -> String {
     let (file, line) = key.split_once('.').unwrap_or((key, ""));
 
     [language, DEFAULT_LANGUAGE]
         .into_iter()
-        .find_map(|language| php_lines(language, file).get(line).cloned())
+        .find_map(|language| language_lines(language, file).get(line).cloned())
         .unwrap_or_else(|| key.to_owned())
 }
 
 /// Every line of `lang/<language>/<file>.php`, read once: a deploy restarts the app.
 #[must_use]
-pub fn php_lines(language: &str, file: &str) -> Arc<PhpLines> {
-    static READ: OnceLock<Mutex<HashMap<String, Arc<PhpLines>>>> = OnceLock::new();
+pub fn language_lines(language: &str, file: &str) -> Arc<LanguageLines> {
+    static READ: OnceLock<Mutex<HashMap<String, Arc<LanguageLines>>>> = OnceLock::new();
 
     let mut read = READ
         .get_or_init(Mutex::default)
@@ -158,14 +158,14 @@ pub fn php_lines(language: &str, file: &str) -> Arc<PhpLines> {
             .and_then(|path| std::fs::read_to_string(path).ok())
             .unwrap_or_default();
 
-        Arc::new(parse_php_lines(&source))
+        Arc::new(parse_language_lines(&source))
     }))
 }
 
 /// The strings of a file that returns an array of strings and arrays of them, all Laravel's
 /// language files are.
-fn parse_php_lines(source: &str) -> PhpLines {
-    let mut lines = PhpLines::new();
+fn parse_language_lines(source: &str) -> LanguageLines {
+    let mut lines = LanguageLines::new();
     let mut path: Vec<String> = Vec::new();
     let mut key: Option<String> = None;
     let mut last: Option<String> = None;
@@ -189,7 +189,7 @@ fn parse_php_lines(source: &str) -> PhpLines {
         rest = &rest[character.len_utf8()..];
         match character {
             '\'' | '"' => {
-                let (text, after) = php_string(rest, character);
+                let (text, after) = quoted_string(rest, character);
                 rest = after;
                 last = Some(text);
             }
@@ -211,7 +211,7 @@ fn parse_php_lines(source: &str) -> PhpLines {
 }
 
 /// The PHP string that ends at the next bare `quote`, and what follows it.
-fn php_string(source: &str, quote: char) -> (String, &str) {
+fn quoted_string(source: &str, quote: char) -> (String, &str) {
     let mut text = String::new();
     let mut characters = source.char_indices();
     while let Some((at, character)) = characters.next() {
@@ -446,7 +446,7 @@ mod tests {
 
     #[test]
     fn a_php_language_file_is_read_as_php_reads_it() {
-        let lines = parse_php_lines(
+        let lines = parse_language_lines(
             r#"<?php
             /* 'commented' => 'out', */
             return [

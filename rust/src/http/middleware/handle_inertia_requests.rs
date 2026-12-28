@@ -17,7 +17,7 @@ use crate::http::middleware::language::current_language;
 use crate::http::middleware::shared_collections::SharedCollections;
 use crate::http::middleware::shared_queries;
 use crate::locale::{self, TranslationFile, Translations};
-use crate::models::{Subscription, User, UserSetting, php_date};
+use crate::models::{Subscription, User, UserSetting, model_date};
 use crate::services::achievements::{catalog, challenges};
 use crate::services::ai::gate;
 use crate::services::user_collection_versions::CollectionVersions;
@@ -281,7 +281,7 @@ async fn auth(user: Option<&User>, accounts: &Accounts, subscriptions: &Subscrip
         "hasProPlan": user.is_some()
             && (!subscriptions.enabled || subscription.as_ref().is_some_and(Subscription::grants_plan)),
         "pausedSubscription": paused
-            .map(|paused| json!({ "resumesAt": paused.pause_resumes_at.map(php_date::iso8601) })),
+            .map(|paused| json!({ "resumesAt": paused.pause_resumes_at.map(model_date::iso8601) })),
         "bankAggregatorLocked": bank_aggregator_locked,
         "isDemoAccount": user.is_some_and(|user| user.is_restricted_demo_account(accounts)),
         "isSharedAccount": user.is_some_and(|user| user.is_restricted_shared_account(accounts)),

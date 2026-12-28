@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 use super::Dataset;
 use super::transactions::transactions;
 use crate::actions::default_categories::{default_categories, localized_category_name};
-use crate::support::php_random::MtRand;
+use crate::support::mersenne_twister::MtRand;
 use crate::support::sha256;
 
 #[derive(Deserialize)]

@@ -9,12 +9,12 @@ use serde_json::Value;
 use url::Url;
 
 use super::scope::{self, MAX_AMOUNT};
-use crate::http::handlers::php_boolean;
+use crate::http::handlers::boolean_input;
 use crate::http::redirects::{back, previous_url};
 use crate::models::{Account, ForecastAccountSetting, User};
 use crate::rules::RawInput;
 use crate::services::forecast::recurring;
-use crate::support::money::php_round;
+use crate::support::money::round_half_away;
 
 /// What `UpdateForecastAccountSettingRequest` reads: how one account takes part in the forecast.
 /// The balance its owner wants to keep (minor units; `None` for none), the yearly growth of an
@@ -54,7 +54,7 @@ fn validated(body: &Value) -> laravel::Result<Settings> {
             value => input.numeric("annual_rate", Some(value)).and_then(|rate| {
                 if (-100.0..=100.0).contains(&rate) {
                     #[allow(clippy::cast_possible_truncation, reason = "PHP's (int) cast, on a rate within 100")]
-                    Some(php_round(rate * 100.0) as i32)
+                    Some(round_half_away(rate * 100.0) as i32)
                 } else {
                     input.reject("annual_rate", "The annual rate field must be between -100 and 100.");
                     None
@@ -65,7 +65,7 @@ fn validated(body: &Value) -> laravel::Result<Settings> {
     if let Some(value) = body.get("included")
         && input.boolean("included", value).is_some()
     {
-        settings.included = Some(php_boolean(value));
+        settings.included = Some(boolean_input(value));
     }
 
     Ok(input.validated(Some(settings))?)

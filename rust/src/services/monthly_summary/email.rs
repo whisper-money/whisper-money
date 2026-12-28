@@ -9,7 +9,7 @@ use crate::models::{Achievement, MonthlySummary, User};
 use crate::services::achievements::catalog;
 use crate::support::dates::{add_months_overflowing, month_name};
 use crate::support::figures::{count, percent};
-use crate::support::money::php_round_to;
+use crate::support::money::round_half_away_to;
 use laravel::time::civil::Date;
 use laravel::time::tz::TimeZone;
 
@@ -326,7 +326,7 @@ fn tone(goodness: f64) -> Option<Tone> {
 }
 
 fn shown(percent: f64) -> f64 {
-    php_round_to(percent, 1)
+    round_half_away_to(percent, 1)
 }
 
 /// `Arr::join($items, ', ', $final)`.

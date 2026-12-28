@@ -15,7 +15,7 @@ use crate::locale::Translations;
 use crate::models::User;
 use crate::parity::PortOf;
 use crate::support::html::{html_entity_decode, strip_tags};
-use crate::support::php_str;
+use crate::support::strings;
 
 /// The bank stopped answering: nothing to do but wait.
 // @parity mailable:App\Mail\BankOutageEmail
@@ -142,9 +142,9 @@ impl Mailable for BankNoticeEmail {
         );
 
         Ok(MarkdownMail::new()
-            .paragraph(php_str::trim(&body), &body)
+            .paragraph(strings::trim(&body), &body)
             .lines(&signature)
-            .text_slot(html_entity_decode(&strip_tags(php_str::trim(&slot))))
+            .text_slot(html_entity_decode(&strip_tags(strings::trim(&slot))))
             .into_message(message, &lines))
     }
 }
@@ -160,21 +160,21 @@ pub fn locale_for<'a>(notices: &IndexMap<String, String>, locale: &'a str) -> &'
 /// command refuses to send.
 #[must_use]
 pub fn subject_of(notice: &str) -> Option<String> {
-    let first_line = php_str::trim_start(notice).split('\n').next().unwrap_or_default();
+    let first_line = strings::trim_start(notice).split('\n').next().unwrap_or_default();
 
-    php_str::trim(first_line)
+    strings::trim(first_line)
         .strip_prefix("# ")
-        .map(|heading| php_str::trim(heading).to_owned())
+        .map(|heading| strings::trim(heading).to_owned())
 }
 
 impl PortOf for BankOutageEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\BankOutageEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\BankOutageEmail";
 }
 
 impl PortOf for BankConnectFailedEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\BankConnectFailedEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\BankConnectFailedEmail";
 }
 
 impl PortOf for BankNoticeEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\BankNoticeEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\BankNoticeEmail";
 }

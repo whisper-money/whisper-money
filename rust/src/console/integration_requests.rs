@@ -7,7 +7,7 @@ use laravel::time::Timestamp;
 
 use crate::enums::IntegrationRequestStatus;
 use crate::models::IntegrationRequest;
-use crate::support::php_str;
+use crate::support::strings;
 
 /// The statuses a request can be moved to, by the name the admin picks.
 const DECISIONS: [(&str, IntegrationRequestStatus); 5] = [
@@ -110,7 +110,7 @@ async fn review_any(console: &mut Console) -> laravel::Result<u8> {
     );
 
     let answer = console.ask("Which request do you want to update? (number)").await?;
-    let Some(row) = php_int(&answer)
+    let Some(row) = cast_to_int(&answer)
         .checked_sub(1)
         .and_then(|index| usize::try_from(index).ok())
         .and_then(|index| requests.get(index))
@@ -157,7 +157,7 @@ async fn comment_for(console: &mut Console, status: IntegrationRequestStatus) ->
         let mut comment = console
             .ask("Why is this integration not doable? (shown to users)")
             .await?;
-        while php_str::trim(&comment).is_empty() {
+        while strings::trim(&comment).is_empty() {
             comment = console
                 .ask("A comment is required to mark an integration as not doable")
                 .await?;
@@ -200,7 +200,7 @@ async fn rows(pending_only: bool) -> laravel::Result<Vec<Row>> {
 }
 
 /// PHP's `(int)` on an answer: its leading digits, `0` when there are none.
-fn php_int(answer: &str) -> i64 {
+fn cast_to_int(answer: &str) -> i64 {
     let trimmed = answer.trim_start();
     let (sign, digits) = match trimmed.strip_prefix('-') {
         Some(rest) => (-1, rest),
@@ -213,14 +213,14 @@ fn php_int(answer: &str) -> i64 {
 
 #[cfg(test)]
 mod tests {
-    use super::php_int;
+    use super::cast_to_int;
 
     #[test]
     fn an_answer_is_read_as_php_casts_it_to_an_integer() {
-        assert_eq!(php_int("2"), 2);
-        assert_eq!(php_int(" 3rd"), 3);
-        assert_eq!(php_int("abc"), 0);
-        assert_eq!(php_int(""), 0);
-        assert_eq!(php_int("-1"), -1);
+        assert_eq!(cast_to_int("2"), 2);
+        assert_eq!(cast_to_int(" 3rd"), 3);
+        assert_eq!(cast_to_int("abc"), 0);
+        assert_eq!(cast_to_int(""), 0);
+        assert_eq!(cast_to_int("-1"), -1);
     }
 }

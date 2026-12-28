@@ -7,7 +7,7 @@ use laravel::time::{SignedDuration, Timestamp, ToSpan};
 
 use crate::models::Transaction;
 use crate::support::dates::{add_months_overflowing, end_of_day, floor_seconds, month_ends, months_between, utc};
-use crate::support::php_time::Moment;
+use crate::support::date_parsing::Moment;
 
 /// Both bounds as wall times, in the app's timezone (UTC) unless the text they were read from names
 /// another. A plain day is its midnight, as `Carbon::parse('Y-m-d')` reads it;
@@ -243,7 +243,7 @@ mod tests {
     #[test]
     fn a_range_with_times_of_day_is_compared_with_as_much_time_before() {
         let moment =
-            |text: &str| crate::support::php_time::carbon_parse(text, Timestamp::UNIX_EPOCH).expect("a moment");
+            |text: &str| crate::support::date_parsing::carbon_parse(text, Timestamp::UNIX_EPOCH).expect("a moment");
         for (from, to, previous_from, previous_to) in [
             (
                 "2026-03-10 18:30",

@@ -25,7 +25,7 @@ use crate::models::subscription::{BILLING_STATUSES, stripe_status};
 use crate::models::{BankingConnection, EXPIRY_WARNING_DAYS, FailedInvoice, Subscription, User, UserMailLog};
 use crate::services::dunning;
 use crate::support::dates::{app_date, utc};
-use crate::support::{email, php_str};
+use crate::support::{email, strings};
 
 /// The onboarding campaign's emails, which `--force` forgets were sent.
 const ONBOARDING_EMAILS: [DripEmailType; 5] = [
@@ -520,7 +520,7 @@ pub async fn send_subscription_cancelled_emails(
     console: &mut Console,
 ) -> laravel::Result<()> {
     let mut results = Vec::new();
-    for address in emails.split(',').map(php_str::trim) {
+    for address in emails.split(',').map(strings::trim) {
         results.push([address.to_owned(), queue_cancelled_email(address).await?.to_owned()]);
     }
 

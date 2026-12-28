@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::enums::AnalysisMode;
 use crate::models::{SavedFilter, User};
-use crate::rules::php_int;
+use crate::rules::integer_input;
 use crate::services::transaction_filters;
 
 /// The user's saved filters, by name.
@@ -224,9 +224,9 @@ fn validated_analysis_days(value: Option<&Value>) -> Result<Option<u32>, Invalid
             number
                 .as_f64()
                 .filter(|float| float.fract() == 0.0)
-                .and_then(|float| php_int(&float.to_string()))
+                .and_then(|float| integer_input(&float.to_string()))
         }),
-        Some(Value::String(text)) => php_int(text),
+        Some(Value::String(text)) => integer_input(text),
         Some(Value::Bool(true)) => Some(1),
         Some(_) => None,
     };

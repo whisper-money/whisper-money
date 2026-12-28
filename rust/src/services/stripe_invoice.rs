@@ -4,7 +4,7 @@
 use laravel::time::Timestamp;
 use serde_json::Value;
 
-use crate::http::handlers::php_empty;
+use crate::http::handlers::is_empty_value;
 use crate::models::Subscription;
 use crate::services::stripe::Stripe;
 use crate::services::stripe_subscription::{filled, timestamp};
@@ -107,8 +107,8 @@ impl<'a> InvoicePayload<'a> {
     #[must_use]
     pub fn is_on_session_checkout(self) -> bool {
         self.billing_reason() == Some("subscription_create")
-            && (!php_empty(&self.0["metadata"]["is_on_session_checkout"])
-                || !php_empty(&self.0["parent"]["subscription_details"]["metadata"]["is_on_session_checkout"]))
+            && (!is_empty_value(&self.0["metadata"]["is_on_session_checkout"])
+                || !is_empty_value(&self.0["parent"]["subscription_details"]["metadata"]["is_on_session_checkout"]))
     }
 
     /// The payment the bank holds: the one the payload names, or the one Stripe says pays the

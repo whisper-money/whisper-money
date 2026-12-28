@@ -41,7 +41,7 @@ use crate::models::{
     Account, Achievement, AiConsent, AutomationRule, Bank, BankingConnection, Budget, CancellationSurveyResponse,
     Category, Dashboard, FailedInvoice, FreePlanSurveyResponse, Import, IntegrationRequest, IntegrationRequestVote,
     Label, SavingsGoal, Space, SpaceMembership, Subscription, SuggestionRun, SuppressedEmailAddress, Transaction,
-    UserMailLog, UserSetting, WidgetDefinition, php_date, subscription,
+    UserMailLog, UserSetting, WidgetDefinition, model_date, subscription,
 };
 use crate::services::subscribed_plan;
 
@@ -70,7 +70,7 @@ pub struct User {
     #[serde(skip)]
     pub signup_plan: Option<String>,
     pub timezone: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: PasswordHash,
@@ -81,16 +81,16 @@ pub struct User {
     /// Like [`two_factor_secret`](Self::two_factor_secret): the encrypted JSON list of the codes.
     #[serde(skip)]
     pub two_factor_recovery_codes: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub two_factor_confirmed_at: Option<Timestamp>,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub onboarded_at: Option<Timestamp>,
     pub onboarding_answers: Option<serde_json::Value>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub last_logged_in_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub last_active_at: Option<Timestamp>,
     #[default]
     pub visit_streak: u16,
@@ -100,28 +100,28 @@ pub struct User {
     pub visit_week_streak: u16,
     #[default]
     pub longest_visit_week_streak: u16,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub transactions_last_visited_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub paywall_seen_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub second_offer_shown_at: Option<Timestamp>,
     pub trial_banner_dismissed_for: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub retention_coupon_redeemed_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub trial_extended_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub ai_consent_prompt_dismissed_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub uncategorized_prompt_snoozed_until: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub dashboard_setup_dismissed_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub ai_connector_notice_dismissed_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
     #[serde(skip)]
     pub stripe_id: Option<String>,
@@ -131,7 +131,7 @@ pub struct User {
     pub pm_last_four: Option<String>,
     #[serde(skip)]
     pub trial_ends_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub deleted_at: Option<Timestamp>,
     pub current_space_id: Option<Uuid>,
     pub default_dashboard_id: Option<Uuid>,

@@ -13,12 +13,12 @@ use serde_json::{Map, Value, json};
 use crate::config::ai::AiSuggestions;
 use crate::enums::{CategoryCashflowDirection, RuleSuggestionStatus, SuggestionRunStatus};
 use crate::jobs::ai::GenerateRuleSuggestionsJob;
-use crate::models::{RuleSuggestion, SuggestionRun, User, php_date};
-use crate::rules::{RawInput, filled, laravel_uuid, php_entries, php_loosely_equal, trimmed_object};
+use crate::models::{RuleSuggestion, SuggestionRun, User, model_date};
+use crate::rules::{RawInput, filled, laravel_uuid, array_entries, loosely_equal, trimmed_object};
 use crate::services::ai::matcher::{self, Field, Operator, TokenCondition};
 use crate::services::ai::rule_suggestions::apply::{self, AcceptedGroup, CategoryTarget};
 use crate::services::ai::rule_suggestions::availability;
-use crate::support::php_str;
+use crate::support::strings;
 
 /// The transactions a preview lists, at most.
 const PREVIEW_LIMIT: u64 = 100;
@@ -59,7 +59,7 @@ pub async fn preview(Authenticated(user): Authenticated<User>, request: Request)
     let input = read_trimmed_body(&request)?;
     let mut checks = RawInput::naming_fields_as_written();
     let conditions: Vec<(String, &Value)> = if list(&mut checks, "conditions", input.get("conditions")) {
-        php_entries(input.get("conditions"))
+        array_entries(input.get("conditions"))
             .into_iter()
             .map(|(key, condition)| (format!("conditions.{key}"), condition))
             .collect()
@@ -108,10 +108,10 @@ pub async fn accept(Authenticated(user): Authenticated<User>, request: Request) 
         .await?
         .ok_or_else(|| aborted(404))?;
 
-    let groups = php_entries(input.get("suggestions"));
+    let groups = array_entries(input.get("suggestions"));
     let referenced: Vec<Uuid> = groups
         .iter()
-        .flat_map(|(_, group)| php_entries(group.get("ids")))
+        .flat_map(|(_, group)| array_entries(group.get("ids")))
         .filter_map(|(_, id)| id.as_str().and_then(laravel_uuid))
         .collect();
     // Keyed as the table stores ids, lowercase: PHP's `keyBy('id')` misses an id sent in capitals,
@@ -160,7 +160,7 @@ fn aborted(status: u16) -> laravel::Error {
 
 /// A reviewed group as a rule to create, or `None` when none of its suggestions is still pending.
 fn accepted_group(group: &Value, pending: &HashMap<String, RuleSuggestion>) -> Option<AcceptedGroup> {
-    let rows: Vec<&RuleSuggestion> = php_entries(group.get("ids"))
+    let rows: Vec<&RuleSuggestion> = array_entries(group.get("ids"))
         .into_iter()
         .filter_map(|(_, id)| pending.get(id.as_str().unwrap_or_default()))
         .collect();
@@ -181,10 +181,10 @@ fn accepted_group(group: &Value, pending: &HashMap<String, RuleSuggestion>) -> O
             },
         },
     };
-    let conditions = parse_conditions(php_entries(group.get("values")).into_iter().map(|(_, value)| value))
+    let conditions = parse_conditions(array_entries(group.get("values")).into_iter().map(|(_, value)| value))
         .into_iter()
         .map(|condition| TokenCondition {
-            token: php_str::trim(&condition.token).to_lowercase(),
+            token: strings::trim(&condition.token).to_lowercase(),
             ..condition
         })
         .collect();
@@ -211,7 +211,7 @@ fn read_trimmed_body(request: &Request) -> laravel::Result<Map<String, Value>> {
 async fn check_accepted(input: &Map<String, Value>, user: &User) -> laravel::Result<()> {
     let mut checks = RawInput::naming_fields_as_written();
     let groups = if list(&mut checks, "suggestions", input.get("suggestions")) {
-        php_entries(input.get("suggestions"))
+        array_entries(input.get("suggestions"))
     } else {
         Vec::new()
     };
@@ -221,7 +221,7 @@ async fn check_accepted(input: &Map<String, Value>, user: &User) -> laravel::Res
         list(&mut checks, &field(key, "ids"), group.get("ids"));
     }
     for (key, group) in &groups {
-        for (index, id) in php_entries(group.get("ids")) {
+        for (index, id) in array_entries(group.get("ids")) {
             if !id.as_str().is_some_and(|id| laravel_uuid(id).is_some()) {
                 let name = field(key, &format!("ids.{index}"));
                 checks.reject(&name, &format!("The {name} field must be a valid UUID."));
@@ -234,7 +234,7 @@ async fn check_accepted(input: &Map<String, Value>, user: &User) -> laravel::Res
     let conditions: Vec<(String, &Value)> = groups
         .iter()
         .flat_map(|(key, group)| {
-            php_entries(group.get("values"))
+            array_entries(group.get("values"))
                 .into_iter()
                 .map(move |(index, value)| (field(key, &format!("values.{index}")), value))
         })
@@ -267,7 +267,7 @@ async fn check_accepted(input: &Map<String, Value>, user: &User) -> laravel::Res
     // `(array) $this->input('suggestions', [])`: a scalar is a list of one.
     let cast = match non_null(input.get("suggestions")) {
         None => Vec::new(),
-        Some(Value::Array(_) | Value::Object(_)) => php_entries(input.get("suggestions")),
+        Some(Value::Array(_) | Value::Object(_)) => array_entries(input.get("suggestions")),
         Some(scalar) => vec![("0".to_owned(), scalar)],
     };
     for (key, group) in cast {
@@ -379,7 +379,7 @@ async fn state(user: &User) -> laravel::Result<Value> {
         "min_transactions": AiSuggestions::eligibility_min_transactions().await?,
         "auto_select_confidence": AiSuggestions::auto_select_confidence().await?,
         "throttled": throttled_until.is_some(),
-        "throttled_until": throttled_until.map(php_date::iso8601),
+        "throttled_until": throttled_until.map(model_date::iso8601),
         "run": run.map(|run| json!({
             "id": run.id,
             "status": run.status,
@@ -468,8 +468,8 @@ fn suggestion_card(key: String, items: &[RuleSuggestion], group_size: u64) -> Va
 fn samples(items: &[RuleSuggestion]) -> Vec<Value> {
     let mut samples: Vec<Value> = Vec::new();
     for item in items {
-        for (_, sample) in php_entries(item.sample_descriptions.as_ref()) {
-            if !samples.iter().any(|kept| php_loosely_equal(kept, sample)) {
+        for (_, sample) in array_entries(item.sample_descriptions.as_ref()) {
+            if !samples.iter().any(|kept| loosely_equal(kept, sample)) {
                 samples.push(sample.clone());
             }
         }

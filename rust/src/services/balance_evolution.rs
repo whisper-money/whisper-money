@@ -16,7 +16,7 @@ use crate::services::exchange_rates::ExchangeRates;
 use crate::services::loan_amortization;
 use crate::services::period::Period;
 use crate::support::dates::{days_between, end_of_day, unix_seconds, utc, year_month};
-use crate::support::money::php_round;
+use crate::support::money::round_half_away;
 
 const MONTHS_PROJECTED: i64 = 12;
 
@@ -253,7 +253,7 @@ impl Chart {
                 clippy::cast_possible_truncation,
                 reason = "PHP's (int) round() of a minor-unit amount"
             )]
-            let value = php_round(base_value as f64 * (1.0 + monthly_rate).powf(month as f64)) as i64;
+            let value = round_half_away(base_value as f64 * (1.0 + monthly_rate).powf(month as f64)) as i64;
             let mut point = self.projected_point(month_end, value, today, rates).await?;
 
             if let Some(balance) = mortgage_projection.get(&year_month(month_end)) {

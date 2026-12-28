@@ -12,10 +12,10 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
-use crate::http::handlers::php_empty;
+use crate::http::handlers::is_empty_value;
 use crate::http::middleware::current_language;
 use crate::locale::Translations;
-use crate::models::{MonthlySummary, User, php_date};
+use crate::models::{MonthlySummary, User, model_date};
 use crate::notifications::{
     AchievementUnlocked, AchievementsWelcome, ForecastAlertRaised, MonthlySavingsGoalClosed, MonthlySummaryReady,
     NOTIFIABLE_USER, rows_of,
@@ -179,7 +179,7 @@ pub async fn mark_read_for_summary(summary: &MonthlySummary) -> laravel::Result<
 async fn dismiss_notices_for(rows: &[Row]) -> laravel::Result<()> {
     let summary_ids: Vec<Uuid> = rows
         .iter()
-        .filter(|row| row.r#type == MonthlySummaryReady::PHP_CLASS)
+        .filter(|row| row.r#type == MonthlySummaryReady::STORED_CLASS)
         .filter_map(|row| row.data["summary_id"].as_str()?.parse().ok())
         .collect();
     if summary_ids.is_empty() {
@@ -207,19 +207,19 @@ fn present(rows: &[Row]) -> Vec<Value> {
 fn present_row(row: &Row, lines: &Translations) -> Value {
     let mut presented = json!({
         "id": row.id,
-        "read_at": row.read_at.map(php_date::iso8601),
-        "created_at": row.created_at.map(php_date::iso8601),
+        "read_at": row.read_at.map(model_date::iso8601),
+        "created_at": row.created_at.map(model_date::iso8601),
         "figure": null,
         "rarity": null,
         "icon": null,
     });
     let data = &row.data;
     let kind = match row.r#type.as_str() {
-        MonthlySummaryReady::PHP_CLASS => monthly_summary_row(data, lines),
-        AchievementUnlocked::PHP_CLASS => achievement_row(data, lines),
-        AchievementsWelcome::PHP_CLASS => welcome_row(data, lines),
-        MonthlySavingsGoalClosed::PHP_CLASS => monthly_savings_goal_row(data, lines),
-        ForecastAlertRaised::PHP_CLASS => forecast_alert_row(data, lines),
+        MonthlySummaryReady::STORED_CLASS => monthly_summary_row(data, lines),
+        AchievementUnlocked::STORED_CLASS => achievement_row(data, lines),
+        AchievementsWelcome::STORED_CLASS => welcome_row(data, lines),
+        MonthlySavingsGoalClosed::STORED_CLASS => monthly_savings_goal_row(data, lines),
+        ForecastAlertRaised::STORED_CLASS => forecast_alert_row(data, lines),
         other => json!({
             "kind": "other",
             "title": other.rsplit('\\').next().unwrap_or(other),
@@ -239,15 +239,15 @@ fn present_row(row: &Row, lines: &Translations) -> Value {
 fn url_of(row: &Row) -> Option<String> {
     let data = &row.data;
     let path = match row.r#type.as_str() {
-        MonthlySummaryReady::PHP_CLASS => format!("/summaries/{}", data["summary_id"].as_str().unwrap_or_default()),
-        AchievementUnlocked::PHP_CLASS | AchievementsWelcome::PHP_CLASS => "/progress".to_owned(),
-        MonthlySavingsGoalClosed::PHP_CLASS => {
+        MonthlySummaryReady::STORED_CLASS => format!("/summaries/{}", data["summary_id"].as_str().unwrap_or_default()),
+        AchievementUnlocked::STORED_CLASS | AchievementsWelcome::STORED_CLASS => "/progress".to_owned(),
+        MonthlySavingsGoalClosed::STORED_CLASS => {
             format!(
                 "/savings-goals/{}",
                 data["savings_goal_id"].as_str().unwrap_or_default()
             )
         }
-        ForecastAlertRaised::PHP_CLASS => "/forecast".to_owned(),
+        ForecastAlertRaised::STORED_CLASS => "/forecast".to_owned(),
         _ => return None,
     };
 
@@ -310,7 +310,7 @@ fn monthly_savings_goal_row(data: &Value, lines: &Translations) -> Value {
     let month = month_of(data, "month");
     let goal = data["goal_name"].as_str().unwrap_or_default();
     let difference = whole(&data["difference"]);
-    let met = !php_empty(&data["met"]);
+    let met = !is_empty_value(&data["met"]);
     let streak = whole(&data["streak"]);
     let replace = [("goal", goal), ("month", month.as_str())];
 

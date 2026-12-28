@@ -17,8 +17,8 @@ use super::{BankingError, TransientFailure};
 use crate::enums::TransactionSource;
 use crate::events::TransactionCreated;
 use crate::models::{Account, AccountBalance, BankingConnection, Transaction};
-use crate::rules::php_int_cast;
-use crate::support::{dates, money, php_str, php_value};
+use crate::rules::cast_to_int;
+use crate::support::{dates, money, strings, loose_casts};
 
 const BASE_URL: &str = "https://api.wise.com";
 
@@ -112,7 +112,7 @@ impl WiseClient {
         } else {
             let pairs: Vec<String> = query
                 .iter()
-                .map(|(name, value)| format!("{name}={}", php_str::rawurlencode(value)))
+                .map(|(name, value)| format!("{name}={}", strings::rawurlencode(value)))
                 .collect();
             format!("{path}?{}", pairs.join("&"))
         };
@@ -139,7 +139,7 @@ impl WiseClient {
             Ok(body @ (Value::Array(_) | Value::Object(_))) => Ok(body),
             Ok(other) => Err(BankingError::Malformed(format!(
                 "App\\Services\\Banking\\WiseClient::{method}(): Return value must be of type array, {} returned",
-                php_type(&other)
+                value_type(&other)
             ))),
         }
     }
@@ -179,13 +179,13 @@ fn transient(message: &str, response: Option<&Response>) -> BankingError {
 fn return_type_error(method: &str, value: &Value) -> BankingError {
     BankingError::Malformed(format!(
         "App\\Services\\Banking\\WiseClient::{method}(): Return value must be of type array, {} returned",
-        php_type(value)
+        value_type(value)
     ))
 }
 
 /// The type PHP names in a type error.
 #[must_use]
-pub fn php_type(value: &Value) -> &'static str {
+pub fn value_type(value: &Value) -> &'static str {
     match value {
         Value::Null => "null",
         Value::Bool(_) => "bool",
@@ -253,7 +253,7 @@ pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> larave
 
     Ok(json!({
         "transactions_synced": synced,
-        "transactions_per_account": php_value::as_php_array(&Value::Object(per_account)),
+        "transactions_per_account": loose_casts::as_decoded_array(&Value::Object(per_account)),
         "balances_failed": balances_failed,
         "wallets_skipped_on_budget": wallets_skipped,
     }))
@@ -272,7 +272,7 @@ fn wallet(account: &Account) -> laravel::Result<Option<(i64, String)>> {
         return Err(laravel::Error::msg("Undefined array key 1"));
     };
 
-    Ok(Some((php_int_cast(profile), currency.to_owned())))
+    Ok(Some((cast_to_int(profile), currency.to_owned())))
 }
 
 /// Stores today's balance of a wallet as its borderless account reports it
@@ -304,7 +304,7 @@ pub async fn sync_balance(account: &Account, client: &WiseClient) -> laravel::Re
         return Ok(());
     }
 
-    let amount = money::to_minor(php_value::float(value), &account.currency_code);
+    let amount = money::to_minor(loose_casts::float(value), &account.currency_code);
     let today = laravel::now().date();
     AccountBalance::update_or_create(
         AccountBalance::account_id.eq(account.id) & AccountBalance::balance_date.eq(today),
@@ -326,7 +326,7 @@ fn loosely_equals(value: &Value, currency: &str) -> bool {
     match value {
         Value::String(text) => text == currency,
         Value::Null | Value::Array(_) | Value::Object(_) => false,
-        scalar => php_value::string(scalar).is_some_and(|text| text == currency),
+        scalar => loose_casts::string(scalar).is_some_and(|text| text == currency),
     }
 }
 
@@ -363,7 +363,7 @@ pub async fn sync_transactions(
             other => {
                 return Err(BankingError::Malformed(format!(
                     "App\\Services\\Banking\\WiseTransactionSyncService::importPage(): Argument #2 ($activities) must be of type array, {} given",
-                    php_type(other)
+                    value_type(other)
                 ))
                 .into());
             }
@@ -401,7 +401,7 @@ fn cursor_argument(cursor: &Value) -> laravel::Result<Option<String>> {
                 .to_owned(),
         )
         .into()),
-        scalar => Ok(php_value::string(scalar)),
+        scalar => Ok(loose_casts::string(scalar)),
     }
 }
 
@@ -420,7 +420,7 @@ async fn import(account: &Account, activity: &Value, currency: &str) -> laravel:
     if !activity.is_object() && !activity.is_array() {
         return Err(BankingError::Malformed(format!(
             "App\\Services\\Banking\\WiseTransactionSyncService::parseActivity(): Argument #1 ($activity) must be of type array, {} given",
-            php_type(activity)
+            value_type(activity)
         ))
         .into());
     }
@@ -430,9 +430,9 @@ async fn import(account: &Account, activity: &Value, currency: &str) -> laravel:
 
     let external_id = match &activity["id"] {
         Value::Null => None,
-        id => Some(php_value::string(id).ok_or_else(|| laravel::Error::msg("Array to string conversion"))?),
+        id => Some(loose_casts::string(id).ok_or_else(|| laravel::Error::msg("Array to string conversion"))?),
     };
-    let created_on = php_value::string(&activity["createdOn"]).unwrap_or_default();
+    let created_on = loose_casts::string(&activity["createdOn"]).unwrap_or_default();
     let fingerprint = fingerprint(external_id.as_deref(), &created_on, &parsed, currency);
 
     let mut same = Transaction::dedup_fingerprint.eq(&fingerprint);
@@ -465,7 +465,7 @@ async fn import(account: &Account, activity: &Value, currency: &str) -> laravel:
         source: TransactionSource::Wise,
         external_transaction_id: external_id,
         dedup_fingerprint: Some(fingerprint),
-        raw_data: Some(php_value::as_php_array(activity)),
+        raw_data: Some(loose_casts::as_decoded_array(activity)),
     })
     .await;
     let transaction = match created {
@@ -483,12 +483,12 @@ async fn import(account: &Account, activity: &Value, currency: &str) -> laravel:
 /// spend shows the wallet's equivalent there). Card payments are debits; anything else is a credit
 /// only when Wise wraps its amount in `<positive>`.
 fn parse(activity: &Value, wallet_currency: &str) -> Option<Parsed> {
-    let primary = php_value::string(&activity["primaryAmount"]).unwrap_or_default();
-    let secondary = php_value::string(&activity["secondaryAmount"]).unwrap_or_default();
+    let primary = loose_casts::string(&activity["primaryAmount"]).unwrap_or_default();
+    let secondary = loose_casts::string(&activity["secondaryAmount"]).unwrap_or_default();
     let is_positive = primary.contains("<positive>");
 
     let value = [&primary, &secondary].into_iter().find_map(|amount| {
-        amount_and_currency(php_str::trim(&php_str::strip_tags(amount)))
+        amount_and_currency(strings::trim(&strings::strip_tags(amount)))
             .filter(|(_, currency)| currency == wallet_currency)
             .map(|(value, _)| value)
     })?;
@@ -502,8 +502,8 @@ fn parse(activity: &Value, wallet_currency: &str) -> Option<Parsed> {
 
     Some(Parsed {
         amount: money::to_minor(value, wallet_currency) * sign,
-        description: php_str::trim(&php_str::strip_tags(
-            &php_value::string(&activity["title"]).unwrap_or_default(),
+        description: strings::trim(&strings::strip_tags(
+            &loose_casts::string(&activity["title"]).unwrap_or_default(),
         ))
         .to_owned(),
     })
@@ -513,13 +513,13 @@ fn parse(activity: &Value, wallet_currency: &str) -> Option<Parsed> {
 /// dropped, then a number and a three-letter code.
 fn amount_and_currency(text: &str) -> Option<(f64, String)> {
     let cleaned: String = text.chars().filter(|c| !matches!(c, '+' | '-' | ',')).collect();
-    let cleaned = php_str::trim(&cleaned);
+    let cleaned = strings::trim(&cleaned);
     let (number, currency) = cleaned.split_once([' ', '\t', '\n', '\r', '\x0b', '\x0c'])?;
     let currency = currency.trim_start_matches([' ', '\t', '\n', '\r', '\x0b', '\x0c']);
     let is_number = !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit() || b == b'.');
     let is_code = currency.len() == 3 && currency.bytes().all(|b| b.is_ascii_uppercase());
 
-    (is_number && is_code).then(|| (crate::rules::php_float_cast(number), currency.to_owned()))
+    (is_number && is_code).then(|| (crate::rules::cast_to_float(number), currency.to_owned()))
 }
 
 /// `fp_` and the SHA-256 of Wise's activity id, or, for an activity without one, of its day, amount,

@@ -6,7 +6,7 @@ use regex::Regex;
 
 use super::markdown::lines;
 use super::{FALLBACK_LOCALE, TOC_PLACEHOLDER};
-use crate::support::php_str;
+use crate::support::strings;
 
 /// `10-account-types-en.md`: an optional order, the slug, the language.
 static PAGE_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
@@ -272,7 +272,7 @@ pub fn metadata(file: &Path, locale: &str) -> (String, String) {
     let mut description = String::new();
 
     for line in lines(&contents) {
-        let line = php_str::trim(line);
+        let line = strings::trim(line);
         if title.is_empty() {
             if let Some(captures) = HEADING.captures(line) {
                 captures[1].clone_into(&mut title);
@@ -315,7 +315,7 @@ fn normalize_locale(locale: &str) -> String {
 
 /// `Str::headline()` of a directory name: its words, each capitalised.
 fn headline(id: &str) -> String {
-    php_str::title(id)
+    strings::title(id)
         .split(['-', '_', ' '])
         .filter(|word| !word.is_empty())
         .collect::<Vec<_>>()

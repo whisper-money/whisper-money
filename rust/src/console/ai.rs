@@ -19,7 +19,7 @@ use crate::models::{AiConsent, AutomationRule, Category, RuleSuggestion, Suggest
 use crate::services::ai::rule_suggestions::guard::{self, Target};
 use crate::services::ai::rule_suggestions::{self, aggregator, availability, generator};
 use crate::services::ai::{categorization, gate};
-use crate::support::{php_json, php_str, php_value};
+use crate::support::{json_encoding, strings, loose_casts};
 
 /// Consent given more than this many days after sign-up is a deliberate opt-in, after the
 /// onboarding: the audience of the follow-up.
@@ -153,7 +153,7 @@ async fn dry_run_suggestions(user: &User, console: &mut Console) -> laravel::Res
                 cell(&group["count"]),
                 cell(&group["direction"]),
                 cell(&group["avg_amount"]),
-                php_str::limit(&samples.join(" | "), 50, "..."),
+                strings::limit(&samples.join(" | "), 50, "..."),
             ]
         }),
     );
@@ -278,7 +278,7 @@ fn cell(value: &Value) -> String {
     match value {
         Value::Null => String::new(),
         Value::String(text) => text.clone(),
-        other => php_json::encode(other),
+        other => json_encoding::encode(other),
     }
 }
 
@@ -296,8 +296,8 @@ fn raw_category(suggestion: &Value, paths: &HashMap<&str, &str>) -> String {
 fn filled(value: &Value) -> Option<String> {
     match value {
         Value::Null | Value::Array(_) | Value::Object(_) => None,
-        Value::String(text) if php_str::trim(text).is_empty() => None,
-        other => php_value::string(other),
+        Value::String(text) if strings::trim(text).is_empty() => None,
+        other => loose_casts::string(other),
     }
 }
 

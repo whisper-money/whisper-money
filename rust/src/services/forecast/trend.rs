@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use crate::support::money::php_round;
+use crate::support::money::round_half_away;
 
 /// The line's slope and band, both `None` ("kept flat") under [`BalanceTrend::MIN_POINTS`] points.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
@@ -83,5 +83,5 @@ fn residual_deviation(balances: &BTreeMap<i64, i64>, slope: f64) -> i64 {
         })
         .sum();
 
-    php_round((squares / count).sqrt()) as i64
+    round_half_away((squares / count).sqrt()) as i64
 }

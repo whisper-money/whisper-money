@@ -7,10 +7,10 @@ use laravel::time::Span;
 use laravel::time::civil::{Date, DateTime};
 
 use crate::config::accounts::Accounts;
-use crate::console::php_output;
+use crate::console::console_output;
 use crate::enums::ApiCredential;
 use crate::locale::ucfirst;
-use crate::rules::php_int_cast;
+use crate::rules::cast_to_int;
 use crate::support::dates;
 
 /// What one report is about: `UsageStatsCommand`'s abstract methods and the hooks a surface
@@ -117,7 +117,7 @@ struct Report {
 impl Report {
     /// `--days` and `--top` as PHP's `(int)` reads them, at least 1.
     async fn new(surface: &'static Surface, days: &str, top: &str) -> laravel::Result<Self> {
-        let days = php_int_cast(days).max(1);
+        let days = cast_to_int(days).max(1);
         // Before year 0, MySQL can't compare a row with Carbon's date, so PHP finds no rows: the
         // window opens nowhere.
         let today = dates::app_date(laravel::now().timestamp());
@@ -130,7 +130,7 @@ impl Report {
         Ok(Self {
             surface,
             days,
-            top: php_int_cast(top).max(1),
+            top: cast_to_int(top).max(1),
             since,
             shared_emails: Accounts::current().await?.shared_account_emails(),
         })
@@ -143,7 +143,7 @@ impl Report {
 
         if total == 0 {
             let usage_name = surface.usage_name.map_or_else(|| surface.units(), str::to_owned);
-            php_output::warn(
+            console_output::warn(
                 console,
                 &format!("No {} {usage_name} in the last {window}.", surface.name),
             );
@@ -242,8 +242,8 @@ impl Report {
             .collect::<laravel::Result<_>>()?;
 
         console.new_line();
-        php_output::bold(console, breakdown.heading);
-        php_output::table(
+        console_output::bold(console, breakdown.heading);
+        console_output::table(
             console,
             [breakdown.label, &ucfirst(&self.surface.units()), "%", "Users"],
             &cells,
@@ -293,7 +293,7 @@ impl Report {
 
         console.new_line();
         console.markup(format!("<options=bold>By user</> (top {})", self.top));
-        php_output::table(
+        console_output::table(
             console,
             [
                 "User",
@@ -334,8 +334,8 @@ impl Report {
             .collect::<laravel::Result<_>>()?;
 
         console.new_line();
-        php_output::bold(console, "By day");
-        php_output::table(console, ["Day", &ucfirst(&self.surface.units()), "Users"], &cells);
+        console_output::bold(console, "By day");
+        console_output::table(console, ["Day", &ucfirst(&self.surface.units()), "Users"], &cells);
 
         Ok(())
     }

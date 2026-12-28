@@ -22,7 +22,7 @@ use super::{signals, usage};
 use crate::config::ai::{AiCategorization, TypeSafe};
 use crate::enums::CategoryCashflowDirection;
 use crate::models::Transaction;
-use crate::support::{php_json, php_value};
+use crate::support::{json_encoding, loose_casts};
 
 const ENDPOINT: &str = "https://api.typesafe.ai/v1/systemone";
 
@@ -48,7 +48,7 @@ async fn post(body: &Value, timeout_seconds: i64) -> Result<Response, HttpError>
     let sent = client::post(ENDPOINT)
         .token(key)
         .accept_json()
-        .body(php_json::encode(body), "application/json")
+        .body(json_encoding::encode(body), "application/json")
         .timeout(timeout_seconds.seconds())
         .await;
     if let Ok(response) = &sent
@@ -214,12 +214,12 @@ fn result(transaction: &Transaction, response: &Response, threshold: f64) -> Val
     let category = &answers["category"];
     let mut result = json!({
         "ref": transaction.id,
-        "confidence": php_value::float(&category["confidence"]),
-        "merchant_unambiguous": php_value::float(&answers["merchant_unambiguous"]["noul"]) >= threshold,
+        "confidence": loose_casts::float(&category["confidence"]),
+        "merchant_unambiguous": loose_casts::float(&answers["merchant_unambiguous"]["noul"]) >= threshold,
     });
     let choice = &category["choice"];
-    if php_value::is_numeric(choice) {
-        result["category_index"] = json!(php_value::int(choice));
+    if loose_casts::is_numeric(choice) {
+        result["category_index"] = json!(loose_casts::int(choice));
     }
 
     result

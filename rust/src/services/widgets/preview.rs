@@ -15,7 +15,7 @@ use super::variables::DashboardVariables;
 use crate::enums::{ChartColorScheme, WidgetOrigin};
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Category, Label, User, WidgetDefinition};
-use crate::support::php_json;
+use crate::support::json_encoding;
 
 /// The preview's address, which the tools whose answer it draws name.
 pub const URI: &str = "ui://whisper-money/widget-preview";
@@ -150,7 +150,7 @@ fn php_map(entries: Map<String, Value>) -> Value {
 /// The data and the lazy data are measured each on its own: a large lazy call never keeps the rest
 /// of the widget from drawing.
 fn is_too_large(data: &Value) -> bool {
-    php_json::encode(data).len() > MAX_DATA_BYTES
+    json_encoding::encode(data).len() > MAX_DATA_BYTES
 }
 
 /// The calls the API refused. The dashboard shows a refused call in the widget's place instead of

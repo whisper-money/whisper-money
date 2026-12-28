@@ -121,7 +121,7 @@ fn body(error: &laravel::Error, status: StatusCode, message: String) -> Value {
 }
 
 /// The `422` body when the failing fields are `0`, `1`… in order, as a JSON list's items are
-/// (`read_json_bodies_as_php`): PHP's `json_encode` writes such an `errors` array as a list.
+/// (`read_json_bodies_as_fields`): PHP's `json_encode` writes such an `errors` array as a list.
 fn listed_errors(invalid: &InvalidInput) -> Option<serde_json::Value> {
     let errors = invalid.errors();
     let listed = errors
@@ -157,7 +157,7 @@ pub fn render(status: StatusCode, body: serde_json::Value, headers: &HeaderMap) 
 
 /// Server errors never leak their message, a missing model gets the generic text where Laravel
 /// names its class, and a missing route is worded as Symfony words it. (A `405` is worded once the
-/// router has added its `Allow` header, by `match_php_api_responses`.)
+/// router has added its `Allow` header, by `normalize_api_responses`.)
 fn message(error: &laravel::Error, request: &Request, status: StatusCode) -> String {
     if status == StatusCode::NOT_FOUND && error.downcast_ref::<ApiV1Error>().is_none() && !is_routed(request) {
         return format!(

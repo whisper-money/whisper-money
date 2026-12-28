@@ -7,7 +7,7 @@
 //! applies, and parses `on`/`off`/`yes`/`no` as booleans. PHP's `env()` returns `''` for a blank
 //! variable, maps only `true`, `false`, `empty` and `null` (with or without parentheses, in any
 //! case), and leaves everything else a string, which each config file then casts its own way.
-//! [`PhpEnv`] returns PHP's value, and [`Value`] has PHP's casts.
+//! [`EnvValues`] returns PHP's value, and [`Value`] has PHP's casts.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -17,7 +17,7 @@ use laravel::config::{Config, Env};
 use laravel::cookie::SameSite;
 
 use crate::locale::DEFAULT_LANGUAGE;
-use crate::rules::{php_float_cast, php_int_cast};
+use crate::rules::{cast_to_float, cast_to_int};
 
 /// What `env()` returns for a variable that is set.
 #[derive(Clone, Debug, PartialEq)]
@@ -80,7 +80,7 @@ impl Value {
             Self::Null => false,
             Self::Bool(value) => *value,
             Self::Text(text) => matches!(
-                crate::support::php_str::trim(text).to_ascii_lowercase().as_str(),
+                crate::support::strings::trim(text).to_ascii_lowercase().as_str(),
                 "1" | "true" | "on" | "yes"
             ),
         }
@@ -102,7 +102,7 @@ impl Value {
         match self {
             Self::Null => 0,
             Self::Bool(value) => i64::from(*value),
-            Self::Text(text) => php_int_cast(text),
+            Self::Text(text) => cast_to_int(text),
         }
     }
 
@@ -120,7 +120,7 @@ impl Value {
         match self {
             Self::Null => 0.0,
             Self::Bool(value) => f64::from(u8::from(*value)),
-            Self::Text(text) => php_float_cast(text),
+            Self::Text(text) => cast_to_float(text),
         }
     }
 
@@ -147,7 +147,7 @@ impl Value {
         match self {
             Self::Null => false,
             Self::Bool(_) => true,
-            Self::Text(text) => !crate::support::php_str::trim(text).is_empty(),
+            Self::Text(text) => !crate::support::strings::trim(text).is_empty(),
         }
     }
 
@@ -157,7 +157,7 @@ impl Value {
     pub fn to_list(&self) -> Vec<String> {
         self.to_text()
             .split(',')
-            .map(crate::support::php_str::trim)
+            .map(crate::support::strings::trim)
             .filter(|item| !is_falsy(item))
             .map(str::to_owned)
             .collect()
@@ -207,11 +207,11 @@ fn unquote(raw: &str) -> &str {
 type RawLookup<'a> = Box<dyn Fn(&str) -> Option<String> + 'a>;
 
 /// The environment, read as `env()` reads it.
-pub struct PhpEnv<'a> {
+pub struct EnvValues<'a> {
     raw: RawLookup<'a>,
 }
 
-impl<'a> PhpEnv<'a> {
+impl<'a> EnvValues<'a> {
     /// The application's environment: the framework's `Env`, which holds the overrides a test
     /// gives, and for a variable it reads as unset, the process's environment and then `.env`,
     /// where a blank, `null` or `empty` one is still set as far as PHP is concerned.
@@ -224,15 +224,15 @@ impl<'a> PhpEnv<'a> {
 
     /// Fixed variables, as a test or a cross-check gives them.
     #[must_use]
-    pub fn from_vars(vars: HashMap<String, String>) -> PhpEnv<'static> {
-        PhpEnv {
+    pub fn from_vars(vars: HashMap<String, String>) -> EnvValues<'static> {
+        EnvValues {
             raw: Box::new(move |key| vars.get(key).cloned()),
         }
     }
 
-    /// [`PhpEnv::from_vars`] from pairs, for a test.
+    /// [`EnvValues::from_vars`] from pairs, for a test.
     #[must_use]
-    pub fn from_pairs(pairs: &[(&str, &str)]) -> PhpEnv<'static> {
+    pub fn from_pairs(pairs: &[(&str, &str)]) -> EnvValues<'static> {
         Self::from_vars(
             pairs
                 .iter()
@@ -336,41 +336,41 @@ fn parse_dotenv(contents: &str) -> HashMap<String, String> {
 /// In production, on a Sentry DSN that doesn't parse: PHP's SDK refuses to start on it too, and
 /// starting without it would leave the app with no error tracking unnoticed.
 pub fn apply(config: &mut Config, env: &Env) {
-    let env = PhpEnv::new(env);
+    let env = EnvValues::new(env);
     if let Err(dsn) = super::sentry::Sentry::dsn(&env) {
         panic!("`SENTRY_LARAVEL_DSN` (or `SENTRY_DSN`) isn't a DSN Sentry can read: `{dsn}`");
     }
 
     config
-        .set(super::accounts::Accounts::from_php_env(&env))
-        .set(super::cashier::Cashier::from_php_env(&env))
-        .set(super::oauth::OAuth::from_php_env(&env))
-        .set(super::proxies::Proxies::from_php_env(&env))
-        .set(super::sentry::Sentry::from_php_env(&env))
-        .set(super::subscriptions::Subscriptions::from_php_env(&env))
-        .set(super::achievements::Achievements::from_php_env(&env))
-        .set(super::ai::AiCategorization::from_php_env(&env))
-        .set(super::ai::AiSuggestions::from_php_env(&env))
-        .set(super::ai::AiReports::from_php_env(&env))
-        .set(super::ai::AiProviders::from_php_env(&env))
-        .set(super::ai::TypeSafe::from_php_env(&env))
-        .set(super::ai_import_mapping::AiImportMapping::from_php_env(&env))
-        .set(super::ai_monthly_summary::AiMonthlySummary::from_php_env(&env))
-        .set(super::assets::Assets::from_php_env(&env))
-        .set(super::full_import::FullImport::from_php_env(&env))
-        .set(super::mail::DripFrom::from_php_env(&env))
-        .set(super::mail::DripEmails::from_php_env(&env))
-        .set(super::mail::ReportRecipients::from_php_env(&env))
-        .set(super::mail::NewsletterSenders::from_php_env(&env))
-        .set(super::monthly_summary::MonthlySummary::from_php_env(&env))
-        .set(super::passwords::PasswordTimeout::from_php_env(&env))
-        .set(super::redis::RedisKeys::from_php_env(&env))
-        .set(super::registration::Registration::from_php_env(&env))
-        .set(super::services::Services::from_php_env(&env))
-        .set(super::services::EnableBanking::from_php_env(&env))
-        .set(super::services::Resend::from_php_env(&env))
-        .set(super::telemetry::Telemetry::from_php_env(&env))
-        .set(super::widgets::Widgets::from_php_env(&env));
+        .set(super::accounts::Accounts::from_env_values(&env))
+        .set(super::cashier::Cashier::from_env_values(&env))
+        .set(super::oauth::OAuth::from_env_values(&env))
+        .set(super::proxies::Proxies::from_env_values(&env))
+        .set(super::sentry::Sentry::from_env_values(&env))
+        .set(super::subscriptions::Subscriptions::from_env_values(&env))
+        .set(super::achievements::Achievements::from_env_values(&env))
+        .set(super::ai::AiCategorization::from_env_values(&env))
+        .set(super::ai::AiSuggestions::from_env_values(&env))
+        .set(super::ai::AiReports::from_env_values(&env))
+        .set(super::ai::AiProviders::from_env_values(&env))
+        .set(super::ai::TypeSafe::from_env_values(&env))
+        .set(super::ai_import_mapping::AiImportMapping::from_env_values(&env))
+        .set(super::ai_monthly_summary::AiMonthlySummary::from_env_values(&env))
+        .set(super::assets::Assets::from_env_values(&env))
+        .set(super::full_import::FullImport::from_env_values(&env))
+        .set(super::mail::DripFrom::from_env_values(&env))
+        .set(super::mail::DripEmails::from_env_values(&env))
+        .set(super::mail::ReportRecipients::from_env_values(&env))
+        .set(super::mail::NewsletterSenders::from_env_values(&env))
+        .set(super::monthly_summary::MonthlySummary::from_env_values(&env))
+        .set(super::passwords::PasswordTimeout::from_env_values(&env))
+        .set(super::redis::RedisKeys::from_env_values(&env))
+        .set(super::registration::Registration::from_env_values(&env))
+        .set(super::services::Services::from_env_values(&env))
+        .set(super::services::EnableBanking::from_env_values(&env))
+        .set(super::services::Resend::from_env_values(&env))
+        .set(super::telemetry::Telemetry::from_env_values(&env))
+        .set(super::widgets::Widgets::from_env_values(&env));
 
     apply_app(&mut config.app, &env);
     apply_session_cookie(&mut config.session, &env);
@@ -380,7 +380,7 @@ pub fn apply(config: &mut Config, env: &Env) {
 ///
 /// The framework's own messages stay in English whatever `APP_LOCALE` says: the app translates them
 /// itself, recognizing each by its English text (`http::validation_errors`).
-pub fn apply_app(app: &mut laravel::config::app::App, env: &PhpEnv) {
+pub fn apply_app(app: &mut laravel::config::app::App, env: &EnvValues) {
     app.name = env.value("APP_NAME", "Laravel").to_text();
     app.url = env
         .value("APP_URL", "http://localhost")
@@ -396,7 +396,7 @@ pub fn apply_app(app: &mut laravel::config::app::App, env: &PhpEnv) {
 /// unset one decides from the scheme. The framework validates these variables before this runs,
 /// so a `SESSION_SECURE_COOKIE` that isn't a boolean to it (`abc`, `2`) or a `SameSite` other than
 /// `lax`, `strict` and `none` still stops the app from starting; PHP refuses the last one too.
-pub fn apply_session_cookie(session: &mut laravel::config::session::Session, env: &PhpEnv) {
+pub fn apply_session_cookie(session: &mut laravel::config::session::Session, env: &EnvValues) {
     session.domain = env
         .get("SESSION_DOMAIN")
         .and_then(|domain| domain.to_optional_text())
@@ -444,7 +444,7 @@ mod tests {
     fn keeps_the_frameworks_messages_in_english() {
         let env = Env::from_iter([("APP_LOCALE", "es"), ("APP_FALLBACK_LOCALE", "es")]);
         let mut app = laravel::config::app::App::from_env(&env);
-        apply_app(&mut app, &PhpEnv::from_pairs(&[]));
+        apply_app(&mut app, &EnvValues::from_pairs(&[]));
 
         assert_eq!((app.locale.as_str(), app.fallback_locale.as_str()), ("en", "en"));
     }

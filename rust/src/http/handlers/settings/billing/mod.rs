@@ -16,7 +16,7 @@ use laravel::validation::InvalidInput;
 use serde_json::{Value, json};
 
 use crate::config::subscriptions::Subscriptions;
-use crate::models::{Subscription, User, php_date};
+use crate::models::{Subscription, User, model_date};
 use crate::pricing;
 use crate::services::{cancellation_offers, subscribed_plan};
 
@@ -52,13 +52,13 @@ async fn state(user: &User, subscription: &Subscription) -> laravel::Result<Valu
 
     Ok(json!({
         "onTrial": subscription.on_trial(),
-        "trialEndsAt": subscription.trial_ends_at.map(php_date::iso8601),
+        "trialEndsAt": subscription.trial_ends_at.map(model_date::iso8601),
         "onGracePeriod": subscription.on_grace_period(),
         // The end of the trial for one cancelled during it, of the paid period otherwise.
         "endsAt": subscription
             .ends_at
             .filter(|_| subscription.on_grace_period())
-            .map(php_date::iso8601),
+            .map(model_date::iso8601),
         "plan": subscribed_plan::of(user, subscription).await?,
         "standardUpgrade": standard_upgrade.map(|plan| pricing::quote(plan, pricing::DEFAULT_TIER)),
         "canCancel": subscribed_plan::takes_changes(user, subscription).await?,

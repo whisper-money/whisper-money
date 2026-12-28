@@ -71,5 +71,5 @@ impl Mailable for BankHealthAlertEmail {
 }
 
 impl PortOf for BankHealthAlertEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\BankHealthAlertEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\BankHealthAlertEmail";
 }

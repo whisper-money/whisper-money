@@ -8,7 +8,7 @@ use crate::enums::{CardFormat, CardTheme};
 use crate::http::handlers::enum_segment;
 use crate::http::middleware::current_language;
 use crate::models::{Achievement, User};
-use crate::rules::php_boolean;
+use crate::rules::boolean_input;
 use crate::services::achievements::card::{self, Card};
 use crate::services::achievements::catalog;
 use crate::services::achievements::progress;
@@ -58,7 +58,7 @@ pub async fn card(
         format_locale: &user.formatting_locale(),
         format,
         theme,
-        amount: amount.as_deref().is_none_or(php_boolean),
+        amount: amount.as_deref().is_none_or(boolean_input),
         pro: user.has_pro_plan().await?,
     };
     let path = match card.path().await {
@@ -74,7 +74,7 @@ pub async fn card(
         card::DISK,
         &path,
         &card.filename(),
-        preview.as_deref().is_some_and(php_boolean),
+        preview.as_deref().is_some_and(boolean_input),
     )
     .await
 }

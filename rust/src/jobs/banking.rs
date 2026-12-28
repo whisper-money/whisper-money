@@ -24,7 +24,7 @@ use crate::enums::{
 use crate::locale::translate;
 use crate::mail::banking::BankTransactionsSyncedEmail;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, BankingConnection, BankingSyncLog, MAX_SCHEDULED_RETRIES, User, UserMailLog, php_date};
+use crate::models::{Account, BankingConnection, BankingSyncLog, MAX_SCHEDULED_RETRIES, User, UserMailLog, model_date};
 use crate::parity::PortOf;
 use crate::queue::EMAILS;
 use crate::queue::middleware::{ReleaseUniqueLock, dispatch_unique, dispatch_unique_pending, release_unique_lock};
@@ -38,7 +38,7 @@ use crate::services::banking::{
 use crate::services::currency_api::CurrencyApi;
 use crate::services::error_tracking;
 use crate::services::forecast::recurring;
-use crate::support::{php_str, php_value};
+use crate::support::{strings, loose_casts};
 
 /// The unique lock outlives a worker that died mid-run, comfortably longer than tries × (timeout +
 /// backoff); without it a lock lost to a hard kill would stop that connection syncing for good.
@@ -312,7 +312,7 @@ impl SyncBankingConnectionJob {
 }
 
 impl PortOf for SyncBankingConnectionJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\SyncBankingConnectionJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\SyncBankingConnectionJob";
 }
 
 /// One attempt of a connection's sync.
@@ -464,7 +464,7 @@ impl SyncRun {
         if !self.connection.is_rate_limited() {
             return None;
         }
-        let until = self.connection.rate_limited_until.map(php_date::iso8601);
+        let until = self.connection.rate_limited_until.map(model_date::iso8601);
         tracing::info!(connection_id = %self.connection.id, rate_limited_until = until, "Banking connection rate limited, skipping sync");
 
         Some(json!({ "reason": "rate_limited", "rate_limited_until": until }))
@@ -803,7 +803,7 @@ impl SyncRun {
         let logged = serde_json::Value::Object(context.clone());
         tracing::warn!(
             context = %logged,
-            rate_limited_until = %php_date::iso8601(until),
+            rate_limited_until = %model_date::iso8601(until),
             "Banking connection rate limited, backing off"
         );
 
@@ -815,7 +815,7 @@ impl SyncRun {
     fn balance_rate_limit_backoff(&self, metadata: &Value) -> Option<Timestamp> {
         let rate_limit = metadata.get("balance_rate_limit").filter(|value| value.is_object())?;
         let retry_after = rate_limit["retry_after"].as_str();
-        let message = php_value::string(&rate_limit["message"]).unwrap_or_default();
+        let message = loose_casts::string(&rate_limit["message"]).unwrap_or_default();
         let until = backoff_until(retry_after, &message).ok()?;
 
         tracing::warn!(
@@ -824,7 +824,7 @@ impl SyncRun {
             status_code = 429,
             provider_message = %message,
             retry_after,
-            rate_limited_until = %php_date::iso8601(until),
+            rate_limited_until = %model_date::iso8601(until),
             run_recorded_as = "success",
             "Banking connection rate limited, backing off"
         );
@@ -838,7 +838,7 @@ impl SyncRun {
         let mut context = log_context(&self.connection);
         context.insert("operation".into(), json!(failure.and_then(BankingError::operation)));
         context.insert("error".into(), json!(error_message(error)));
-        context.insert("error_class".into(), json!(php_class(error)));
+        context.insert("error_class".into(), json!(stored_class(error)));
         context.insert("attempt".into(), json!(self.attempt));
         if let Some(BankingError::Transient(transient)) = failure {
             context.insert("provider".into(), json!(transient.provider));
@@ -846,7 +846,7 @@ impl SyncRun {
         }
         if let Some(reply) = failure.and_then(BankingError::underlying_reply) {
             context.insert("status_code".into(), json!(reply.status()));
-            context.insert("response_body".into(), json!(php_str::limit(&reply.text(), 500, "...")));
+            context.insert("response_body".into(), json!(strings::limit(&reply.text(), 500, "...")));
             context.insert("rate_limit_headers".into(), rate_limit_headers(&reply));
             context.insert("request_window".into(), request_window(reply.url()));
         }
@@ -882,7 +882,7 @@ impl SyncRun {
             status: status,
             attempt: attempt_column(self.attempt),
             error_message: error.map(error_message),
-            error_class: error.map(|error| php_class(error).to_owned()),
+            error_class: error.map(|error| stored_class(error).to_owned()),
             duration_ms: duration_ms,
             metadata: Some(self.metadata(metadata)),
             created_at: laravel::now().timestamp(),
@@ -938,9 +938,9 @@ fn error_message(error: &laravel::Error) -> String {
 /// `$e::class`, for the failures PHP raises a class of its own for. Anything else is an error PHP
 /// would have raised from deep inside (a type error, a failed query): reported as the
 /// `ErrorException` it is closest to.
-fn php_class(error: &laravel::Error) -> &'static str {
+fn stored_class(error: &laravel::Error) -> &'static str {
     if let Some(failure) = error.downcast_ref::<BankingError>() {
-        return failure.php_class();
+        return failure.stored_class();
     }
     if error.downcast_ref::<laravel::queue::JobTimedOut>().is_some() {
         return "Illuminate\\Queue\\TimeoutExceededException";
@@ -981,8 +981,8 @@ fn backoff_until(retry_after: Option<&str>, message: &str) -> laravel::Result<Ti
     let now = laravel::now().timestamp();
     let seconds = retry_after
         .map(|value| Value::String(value.to_owned()))
-        .filter(php_value::is_numeric)
-        .map(|value| php_value::int(&value))
+        .filter(loose_casts::is_numeric)
+        .map(|value| loose_casts::int(&value))
         .filter(|seconds| *seconds > 0);
 
     if let Some(seconds) = seconds {
@@ -1011,7 +1011,7 @@ fn is_exhausted_access_allowance(message: &str) -> bool {
 /// The `message` of a JSON error body, or nothing.
 fn body_message(reply: &FailedReply<'_>) -> String {
     match serde_json::from_str::<Value>(&reply.text()) {
-        Ok(body @ (Value::Object(_) | Value::Array(_))) => php_value::string(&body["message"]).unwrap_or_default(),
+        Ok(body @ (Value::Object(_) | Value::Array(_))) => loose_casts::string(&body["message"]).unwrap_or_default(),
         _ => String::new(),
     }
 }
@@ -1027,7 +1027,7 @@ fn rate_limit_headers(reply: &FailedReply<'_>) -> Value {
         })
         .collect();
 
-    php_value::as_php_array(&Value::Object(headers))
+    loose_casts::as_decoded_array(&Value::Object(headers))
 }
 
 /// The date range the failed call asked the bank for.
@@ -1043,7 +1043,7 @@ fn request_window(url: &str) -> Value {
         })
         .collect();
 
-    php_value::as_php_array(&Value::Object(window))
+    loose_casts::as_decoded_array(&Value::Object(window))
 }
 
 /// The scheduled sweep: queues a sync of every connection the schedule picks up, skipping those
@@ -1103,7 +1103,7 @@ impl SyncAllBankingConnectionsJob {
 }
 
 impl PortOf for SyncAllBankingConnectionsJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\SyncAllBankingConnectionsJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\SyncAllBankingConnectionsJob";
 }
 
 /// Rebuilds a Binance account's past balances from its daily snapshots, half a minute after its
@@ -1175,7 +1175,7 @@ impl SyncBinanceHistoricalBalancesJob {
 }
 
 impl PortOf for SyncBinanceHistoricalBalancesJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\SyncBinanceHistoricalBalancesJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\SyncBinanceHistoricalBalancesJob";
 }
 
 /// The day's digest of the transactions the banks sent the user since the last one, once a day per
@@ -1252,7 +1252,7 @@ impl SendDailyBankTransactionsSyncedEmailJob {
         }
 
         let per_bank = pending_transactions_per_bank(&user, last_sent.map(|log| log.sent_at)).await?;
-        let total: i64 = per_bank.values().map(php_value::int).sum();
+        let total: i64 = per_bank.values().map(loose_casts::int).sum();
         if total == 0 {
             return Ok(false);
         }
@@ -1279,7 +1279,7 @@ impl SendDailyBankTransactionsSyncedEmailJob {
 }
 
 impl PortOf for SendDailyBankTransactionsSyncedEmailJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\SendDailyBankTransactionsSyncedEmailJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\SendDailyBankTransactionsSyncedEmailJob";
 }
 
 /// How long until 08:00 on the user's wall clock when it is night there (23:00 to 08:00), at least
@@ -1395,5 +1395,5 @@ impl RecalculateHistoricalBalancesJob {
 }
 
 impl PortOf for RecalculateHistoricalBalancesJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\RecalculateHistoricalBalancesJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\RecalculateHistoricalBalancesJob";
 }

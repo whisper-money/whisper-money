@@ -9,7 +9,7 @@ use app::parity::PortOf;
 use app::queue::middleware::{
     RateLimited, ReleaseUniqueLock, WithoutOverlapping, dispatch_unique, rate_limited_emails, unique_lock_key,
 };
-use app::queue::php_database::PHP_JOB_FAILURE;
+use app::queue::database_queue::LEGACY_JOB_FAILURE;
 use app::queue::{self as queues};
 use laravel::cache;
 use laravel::db::{self, col, values};
@@ -37,7 +37,7 @@ impl Succeeds {
 }
 
 impl PortOf for Succeeds {
-    const PHP_CLASS: &'static str = "App\\Jobs\\Succeeds";
+    const STORED_CLASS: &'static str = "App\\Jobs\\Succeeds";
 }
 
 #[derive(Queueable, Serialize)]
@@ -67,7 +67,7 @@ impl UniqueSync {
 }
 
 impl PortOf for UniqueSync {
-    const PHP_CLASS: &'static str = "App\\Jobs\\SyncBankingConnectionJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\SyncBankingConnectionJob";
 }
 
 #[derive(Queueable, Serialize)]
@@ -89,7 +89,7 @@ impl RebuildForUser {
 }
 
 impl PortOf for RebuildForUser {
-    const PHP_CLASS: &'static str = "App\\Jobs\\RebuildCatchAllBudgetPeriods";
+    const STORED_CLASS: &'static str = "App\\Jobs\\RebuildCatchAllBudgetPeriods";
 }
 
 #[derive(Queueable, Serialize)]
@@ -232,7 +232,7 @@ async fn a_job_php_queued_fails_with_the_cutover_message_instead_of_vanishing(ap
     );
     assert_eq!(stored, payload);
     assert!(
-        exception.starts_with(&format!("{PHP_JOB_FAILURE} (App\\Jobs\\SyncBankingConnectionJob)")),
+        exception.starts_with(&format!("{LEGACY_JOB_FAILURE} (App\\Jobs\\SyncBankingConnectionJob)")),
         "{exception}"
     );
 

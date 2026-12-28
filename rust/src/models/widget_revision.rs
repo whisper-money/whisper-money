@@ -4,7 +4,7 @@ use laravel::time::Timestamp;
 use serde_json::json;
 
 use crate::enums::WidgetOrigin;
-use crate::models::{WidgetDefinition, php_date, php_json};
+use crate::models::{WidgetDefinition, model_date, array_json};
 
 /// A row of `widget_revisions`: one saved version of a user widget. Going back to an earlier one
 /// saves a new revision with its content, noting which one it came from in `restored_from`.
@@ -13,15 +13,15 @@ pub struct WidgetRevision {
     pub id: Uuid,
     pub widget_definition_id: Uuid,
     pub number: u32,
-    #[serde(serialize_with = "php_json::serialize")]
+    #[serde(serialize_with = "array_json::serialize")]
     pub manifest: serde_json::Value,
     pub source: String,
     pub compiled_js: String,
     pub created_via: WidgetOrigin,
     pub restored_from: Option<u32>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]

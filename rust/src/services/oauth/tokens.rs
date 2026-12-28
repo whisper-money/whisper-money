@@ -11,7 +11,7 @@ use super::authorization::AuthorizationRequest;
 use super::clients::Client;
 use super::{defuse, keys};
 use crate::support::dates::{add_months_overflowing, utc};
-use crate::support::{php_json, rs256};
+use crate::support::{json_encoding, rs256};
 
 /// Passport's `expires_at` for a code; tokens last a year.
 const CODE_LIFETIME_MINUTES: i64 = 10;
@@ -72,7 +72,7 @@ async fn off_the_executor<T: Send + 'static>(work: impl FnOnce() -> T + Send + '
 pub fn payload_json(payload: &impl Serialize) -> laravel::Result<String> {
     let payload = serde_json::to_value(payload).map_err(|error| laravel::Error::msg(error.to_string()))?;
 
-    Ok(php_json::encode(&payload))
+    Ok(json_encoding::encode(&payload))
 }
 
 /// The JSON either backend sealed, or none for anything else.

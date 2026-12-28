@@ -26,7 +26,7 @@ pub mod integration_requests;
 pub mod monthly_balances;
 pub mod monthly_summary;
 pub mod newsletters;
-pub mod php_output;
+pub mod console_output;
 pub mod prune;
 pub mod resend;
 pub mod savings_goals;

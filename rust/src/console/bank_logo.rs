@@ -12,7 +12,7 @@ use laravel::str::Uuid;
 use laravel::time::ToSpan;
 
 use super::banks::{USER_AGENT, public_directory};
-use super::php_output;
+use super::console_output;
 use crate::models::Bank;
 use crate::models::concerns::SoftDeletes;
 
@@ -55,33 +55,33 @@ pub async fn set_bank_logo(
     };
 
     let Some(mut bank) = find(&id).await? else {
-        php_output::error(console, &format!("Bank not found: {id}"));
+        console_output::error(console, &format!("Bank not found: {id}"));
         return Ok(1);
     };
     public_directory()?;
     let picture = match download(&url).await? {
         Ok(picture) => picture,
         Err(refusal) => {
-            php_output::error(console, &refusal);
+            console_output::error(console, &refusal);
             return Ok(1);
         }
     };
     let logo = match decode(&picture) {
         Ok(logo) => logo,
         Err(error) => {
-            php_output::error(console, &format!("Downloaded file is not a valid image: {error}"));
+            console_output::error(console, &format!("Downloaded file is not a valid image: {error}"));
             return Ok(1);
         }
     };
 
     let (width, height) = logo.dimensions();
     if width != height {
-        php_output::error(console, &format!("Image is not square ({width}×{height}) — skipping."));
+        console_output::error(console, &format!("Image is not square ({width}×{height}) — skipping."));
         return Ok(1);
     }
-    php_output::info(console, &format!("Image downloaded ({width}×{height}px)."));
+    console_output::info(console, &format!("Image downloaded ({width}×{height}px)."));
     let logo = if width > MAX_SIDE {
-        php_output::info(console, &format!("Resized to {MAX_SIDE}×{MAX_SIDE}px."));
+        console_output::info(console, &format!("Resized to {MAX_SIDE}×{MAX_SIDE}px."));
         scaled_down(&logo, MAX_SIDE)
     } else {
         logo
@@ -98,8 +98,8 @@ pub async fn set_bank_logo(
     })
     .await?;
 
-    php_output::info(console, &format!("Logo updated for \"{}\".", bank.name));
-    php_output::info(console, &format!("Stored at: {logo_url}"));
+    console_output::info(console, &format!("Logo updated for \"{}\".", bank.name));
+    console_output::info(console, &format!("Stored at: {logo_url}"));
 
     Ok(0)
 }

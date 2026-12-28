@@ -149,7 +149,7 @@ impl Mailable for UpdateEmail {
 }
 
 impl PortOf for UpdateEmail {
-    const PHP_CLASS: &'static str = "App\\Mail\\UpdateEmail";
+    const STORED_CLASS: &'static str = "App\\Mail\\UpdateEmail";
 }
 
 /// The `mail.partials.marketing-unsubscribe` subcopy: the link on a campaign; on a notice the slot

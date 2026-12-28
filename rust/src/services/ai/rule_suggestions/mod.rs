@@ -19,7 +19,7 @@ use laravel::str::Uuid;
 use self::guard::{Suggestion, Target};
 use crate::enums::SuggestionRunStatus;
 use crate::models::{RuleSuggestion, SuggestionRun};
-use crate::support::php_str;
+use crate::support::strings;
 
 /// `GenerateRuleSuggestions::run()`: takes a pending run to its end. Only a run with at least one
 /// usable suggestion is `completed` (and counts against the throttle); an empty or failed one may
@@ -35,7 +35,7 @@ pub async fn run(mut run: SuggestionRun) -> laravel::Result<SuggestionRun> {
     .await?;
 
     if let Err(error) = generate(&mut run).await {
-        let message = php_str::limit(&error.to_string(), 500, "...");
+        let message = strings::limit(&error.to_string(), 500, "...");
         laravel::report(error);
         update!(run {
             status: SuggestionRunStatus::Failed,
@@ -64,7 +64,7 @@ pub async fn fail_unfinished(run: &SuggestionRun, error: &laravel::Error) -> lar
 
     update!(run {
         status: SuggestionRunStatus::Failed,
-        error: Some(php_str::limit(&error.to_string(), 500, "...")),
+        error: Some(strings::limit(&error.to_string(), 500, "...")),
     })
     .await
 }

@@ -7,7 +7,7 @@ use laravel::time::{Timestamp, ToSpan};
 
 use crate::enums::{AccountType, PropertyType};
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, User, php_decimal};
+use crate::models::{Account, User, decimal_text};
 
 /// A row of `real_estate_details`: the property behind a real estate account, and the loan
 /// account that pays for it, if any.
@@ -22,12 +22,12 @@ pub struct RealEstateDetail {
     /// In the account currency's minor units.
     pub purchase_price: Option<i64>,
     pub purchase_date: Option<Date>,
-    #[serde(serialize_with = "php_decimal::serialize_option::<2, _>")]
+    #[serde(serialize_with = "decimal_text::serialize_option::<2, _>")]
     pub area_value: Option<Decimal>,
     pub area_unit: Option<String>,
     pub notes: Option<String>,
     /// The yearly change applied to the property's value, in percent.
-    #[serde(serialize_with = "php_decimal::serialize_option::<2, _>")]
+    #[serde(serialize_with = "decimal_text::serialize_option::<2, _>")]
     pub revaluation_percentage: Option<Decimal>,
     #[serde(skip)]
     pub created_at: Option<Timestamp>,

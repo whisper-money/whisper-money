@@ -11,7 +11,7 @@ use crate::http::handlers::api_v1::automation_rules::{
     LABEL_LIST_RULES, NOTE_RULES, priority_value, title_and_priority_rules,
 };
 use crate::http::handlers::api_v1::input::{Validator, filled_text};
-use crate::http::handlers::php_boolean;
+use crate::http::handlers::boolean_input;
 use crate::mcp::tool::{DESTRUCTIVE, Tool, ToolCall, WRITE, refused};
 use crate::models::{AutomationRule, Space};
 use crate::services::automation_rules::applier::{self, RuleApplication};
@@ -195,7 +195,7 @@ pub static APPLY_AUTOMATION_RULE: Tool = Tool {
 async fn apply_automation_rule(mut call: ToolCall) -> laravel::Result<Value> {
     let space = call.space().await?;
     let rule = applier::loaded(call.automation_rule(&space).await?).await?;
-    let flag = |field: &str| call.arguments.get(field).is_none_or(php_boolean);
+    let flag = |field: &str| call.arguments.get(field).is_none_or(boolean_input);
     let application = applier::apply_in_space(&rule, space.id, flag("dry_run"), flag("only_uncategorized")).await?;
     let id = rule.rule.id;
 

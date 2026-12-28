@@ -3,7 +3,7 @@
 //! `StorableDate` rule and `Carbon::parse()`, read again here.
 
 use app::http::handlers::api_v1::input::overflowing_ymd;
-use app::support::php_time::{self, Moment};
+use app::support::date_parsing::{self, Moment};
 use laravel::time::Timestamp;
 use serde_json::Value;
 
@@ -41,16 +41,16 @@ fn strings_read_as_php_reads_them() {
     for case in cases {
         let text = case["text"].as_str().unwrap();
         let expected = &case["date_parse"];
-        let parts = php_time::date_parse(text);
+        let parts = date_parsing::date_parse(text);
         let mut ours = serde_json::json!({
             "date_parse": {
                 "year": parts.year, "month": parts.month, "day": parts.day,
                 "hour": parts.hour, "minute": parts.minute, "second": parts.second,
                 "error_count": parts.error_count, "warning_count": parts.warning_count,
             },
-            "strtotime": php_time::strtotime_reads(text),
-            "date": php_time::is_date(text),
-            "storable": php_time::storable_year(text).is_none_or(|year| (1900..=9999).contains(&year)),
+            "strtotime": date_parsing::strtotime_reads(text),
+            "date": date_parsing::is_date(text),
+            "storable": date_parsing::storable_year(text).is_none_or(|year| (1900..=9999).contains(&year)),
             // A year past 9999 doesn't fit a `Date`, so those days are left out.
             "ymd": overflowing_ymd(text).map(php_day),
         });
@@ -67,14 +67,14 @@ fn strings_read_as_php_reads_them() {
             "ymd": case["ymd"].as_str().filter(|day| day.len() == 10 || day.starts_with('-')),
         });
         if case["date"].as_bool() == Some(true) {
-            ours["carbon"] = php_time::carbon_parse(text, now).as_ref().map(full).into();
-            ours["cast"] = php_time::eloquent_date(text, now)
+            ours["carbon"] = date_parsing::carbon_parse(text, now).as_ref().map(full).into();
+            ours["cast"] = date_parsing::eloquent_date(text, now)
                 .map(|moment| moment.date_time_string())
                 .into();
             let compared = |bound: &str| {
-                php_time::compare_timestamps(
-                    php_time::comparison_timestamp(text, now),
-                    php_time::comparison_timestamp(bound, now),
+                date_parsing::compare_timestamps(
+                    date_parsing::comparison_timestamp(text, now),
+                    date_parsing::comparison_timestamp(bound, now),
                 )
             };
             ours["after_1900"] = compared("1900-01-01").is_ge().into();

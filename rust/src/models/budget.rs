@@ -14,7 +14,7 @@ use laravel::time::civil::Date;
 
 use crate::enums::{BudgetExpenseType, BudgetPeriodType, RolloverType};
 use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
-use crate::models::{BudgetPeriod, Category, Label, SavingsGoal, Space, User, php_date};
+use crate::models::{BudgetPeriod, Category, Label, SavingsGoal, Space, User, model_date};
 
 /// A row of `budgets`: a spending limit per period over some categories and labels.
 ///
@@ -34,17 +34,17 @@ pub struct Budget {
     pub period_start_day: Option<i32>,
     #[default]
     pub is_catch_all: bool,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub archived_at: Option<Timestamp>,
     #[default]
     pub rollover_type: RolloverType,
     #[default]
     pub expense_type: BudgetExpenseType,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub deleted_at: Option<Timestamp>,
     #[serde(skip)]
     pub space_id: Option<Uuid>,

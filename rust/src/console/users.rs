@@ -10,7 +10,7 @@ use laravel::db;
 
 use crate::actions::open_banking::disconnect_banking_connection;
 use crate::actions::subscriptions;
-use crate::console::php_output;
+use crate::console::console_output;
 use crate::enums::BankingProvider;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountBalance, BankingConnection, Subscription, Transaction, User};
@@ -27,12 +27,12 @@ pub async fn delete_user(
     console: &mut Console,
 ) -> laravel::Result<u8> {
     let Some(mut user) = User::query().filter(User::email.eq(&email)).first().await? else {
-        php_output::error(console, &format!("User with email '{email}' not found."));
+        console_output::error(console, &format!("User with email '{email}' not found."));
         return Ok(1);
     };
 
     if user.is_deleted() {
-        php_output::info(console, &format!("User '{email}' is already marked as deleted."));
+        console_output::info(console, &format!("User '{email}' is already marked as deleted."));
         return Ok(0);
     }
 
@@ -48,7 +48,7 @@ pub async fn delete_user(
 
     let confirmed = force || confirm_deletion(console, &user, subscription.as_ref(), connections.len()).await?;
     if !confirmed {
-        php_output::info(
+        console_output::info(
             console,
             "Deletion cancelled. Pass --force to confirm without being prompted.",
         );
@@ -57,14 +57,14 @@ pub async fn delete_user(
 
     if let Some(mut subscription) = subscription {
         subscriptions::cancel_now(&user, &mut subscription).await?;
-        php_output::info(console, &format!("Cancelled Stripe subscription for '{}'.", user.email));
+        console_output::info(console, &format!("Cancelled Stripe subscription for '{}'.", user.email));
     }
 
     for connection in &mut connections {
         disconnect_banking_connection(connection, false).await?;
     }
     if !connections.is_empty() {
-        php_output::info(
+        console_output::info(
             console,
             &format!(
                 "Revoked {} Enable Banking connection(s) for '{}'.",
@@ -75,7 +75,7 @@ pub async fn delete_user(
     }
 
     user.mark_as_deleted().await?;
-    php_output::info(
+    console_output::info(
         console,
         &format!("User '{email}' has been marked as deleted. Their data remains in the database."),
     );
@@ -128,7 +128,7 @@ pub async fn delete_manual_account_data(
     console: &mut Console,
 ) -> laravel::Result<u8> {
     let Some(user) = User::query().filter(User::email.eq(&email)).first().await? else {
-        php_output::error(console, &format!("User with email '{email}' not found."));
+        console_output::error(console, &format!("User with email '{email}' not found."));
         return Ok(1);
     };
 
@@ -137,7 +137,7 @@ pub async fn delete_manual_account_data(
         .pluck(Account::id)
         .await?;
     if account_ids.is_empty() {
-        php_output::info(console, &format!("User '{email}' has no non-connected accounts."));
+        console_output::info(console, &format!("User '{email}' has no non-connected accounts."));
         return Ok(0);
     }
 
@@ -153,7 +153,7 @@ pub async fn delete_manual_account_data(
         user.email
     );
     if !console.confirm(question).default(false).await? {
-        php_output::info(console, "Deletion cancelled.");
+        console_output::info(console, "Deletion cancelled.");
         return Ok(0);
     }
 
@@ -163,7 +163,7 @@ pub async fn delete_manual_account_data(
     })
     .await?;
 
-    php_output::info(
+    console_output::info(
         console,
         &format!(
             "Deleted {transaction_count} transaction(s) and {balance_count} balance(s) for '{}'.",

@@ -12,7 +12,7 @@ use crate::enums::{AccountType, TransactionSource};
 use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
 use crate::models::{
     AccountBalance, AccountImportConfig, Bank, BankingConnection, CreditCardDetail, LoanDetail, RealEstateDetail,
-    Space, Transaction, User, php_date,
+    Space, Transaction, User, model_date,
 };
 use crate::support::ownership_share::OwnershipShare;
 
@@ -222,12 +222,12 @@ impl Serialize for AccountArray {
         map.serialize_entry("name", &account.name)?;
         map.serialize_entry("currency_code", &account.currency_code)?;
         map.serialize_entry("type", &account.r#type)?;
-        map.serialize_entry("archived_at", &account.archived_at.map(php_date::format))?;
+        map.serialize_entry("archived_at", &account.archived_at.map(model_date::format))?;
         map.serialize_entry("ownership_percentage", &account.ownership_percentage)?;
         map.serialize_entry("ownership_applies_to_balance", &account.ownership_applies_to_balance)?;
         map.serialize_entry("banking_connection_id", &account.banking_connection_id)?;
         map.serialize_entry("external_account_id", &account.external_account_id)?;
-        map.serialize_entry("linked_at", &account.linked_at.map(php_date::format))?;
+        map.serialize_entry("linked_at", &account.linked_at.map(model_date::format))?;
         map.serialize_entry("linked_loan_account_id", &account.linked_loan_account_id())?;
 
         macro_rules! loaded {

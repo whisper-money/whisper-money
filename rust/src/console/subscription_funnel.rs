@@ -4,8 +4,8 @@
 use laravel::console::{Console, command};
 use serde_json::{Value, json};
 
-use super::php_output;
-use super::stats::{pad_left, pad_right, percent, php_ratio, report_webhook_url};
+use super::console_output;
+use super::stats::{pad_left, pad_right, percent, rate_json, report_webhook_url};
 use crate::config::subscriptions::Subscriptions;
 use crate::services::ai::report_summarizer;
 use crate::services::discord;
@@ -27,7 +27,7 @@ pub async fn send_subscription_funnel_report(
     console: &mut Console,
 ) -> laravel::Result<()> {
     if !Subscriptions::current().await?.enabled {
-        php_output::info(
+        console_output::info(
             console,
             "Subscriptions are disabled; skipping the subscription funnel report.",
         );
@@ -52,13 +52,13 @@ pub async fn send_subscription_funnel_report(
     }
 
     if no_discord {
-        php_output::info(console, "Skipped Discord (--no-discord).");
+        console_output::info(console, "Skipped Discord (--no-discord).");
         return Ok(());
     }
 
     let embed = embed(&report, summary.as_deref());
     discord::send(report_webhook_url().await?.as_deref(), "", vec![embed]).await?;
-    php_output::info(console, "Subscription funnel report sent to Discord.");
+    console_output::info(console, "Subscription funnel report sent to Discord.");
 
     Ok(())
 }
@@ -109,10 +109,10 @@ fn summary_payload(report: &Report) -> Value {
                 "week": week.week,
                 "registered": week.registered,
                 "subscribed": week.subscribed,
-                "subscribed_rate": php_ratio(week.subscribed_rate, week.subscribed, week.registered),
+                "subscribed_rate": rate_json(week.subscribed_rate, week.subscribed, week.registered),
                 "paid": week.paid,
-                "paid_rate": php_ratio(week.paid_rate, week.paid, week.registered),
-                "trial_to_paid_rate": php_ratio(week.trial_to_paid_rate, week.paid, week.subscribed),
+                "paid_rate": rate_json(week.paid_rate, week.paid, week.registered),
+                "trial_to_paid_rate": rate_json(week.trial_to_paid_rate, week.paid, week.subscribed),
                 "subscribed_mature": week.subscribed_mature,
                 "paid_mature": week.paid_mature,
                 "signup_surge": week.surge,

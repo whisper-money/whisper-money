@@ -18,7 +18,7 @@ use crate::enums::NewsletterStatus;
 use crate::http::redirects::back;
 use crate::locale::translate;
 use crate::models::Newsletter;
-use crate::models::php_date::iso8601;
+use crate::models::model_date::iso8601;
 use crate::services::newsletters::{self, DraftFields};
 
 /// `SaveNewsletterRequest`: both subjects and bodies, optional preheaders and a configured sender.

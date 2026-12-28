@@ -3,7 +3,7 @@
 
 use serde_json::Value;
 
-use crate::rules::{php_float_cast, php_int_cast, php_numeric};
+use crate::rules::{cast_to_float, cast_to_int, numeric_value};
 
 /// `(int) $value`.
 #[must_use]
@@ -18,7 +18,7 @@ pub fn int(value: &Value) -> i64 {
                 .filter(|float| float.is_finite())
                 .map_or(0, |float| float as i64)
         }),
-        Value::String(text) => php_int_cast(text),
+        Value::String(text) => cast_to_int(text),
         Value::Array(items) => i64::from(!items.is_empty()),
         Value::Object(fields) => i64::from(!fields.is_empty()),
     }
@@ -32,7 +32,7 @@ pub fn float(value: &Value) -> f64 {
         Value::Null => 0.0,
         Value::Bool(flag) => f64::from(u8::from(*flag)),
         Value::Number(number) => number.as_f64().unwrap_or_default(),
-        Value::String(text) => php_float_cast(text),
+        Value::String(text) => cast_to_float(text),
         Value::Array(items) => f64::from(u8::from(!items.is_empty())),
         Value::Object(fields) => f64::from(u8::from(!fields.is_empty())),
     }
@@ -68,7 +68,7 @@ pub fn string(value: &Value) -> Option<String> {
 pub fn is_numeric(value: &Value) -> bool {
     match value {
         Value::Number(_) => true,
-        Value::String(text) => php_numeric(text).is_some(),
+        Value::String(text) => numeric_value(text).is_some(),
         _ => false,
     }
 }
@@ -76,18 +76,18 @@ pub fn is_numeric(value: &Value) -> bool {
 /// A decoded JSON value as PHP holds it after `json_decode($json, true)`, written back: an empty
 /// object becomes `[]`, and an object keyed `"0"`, `"1"`… in order becomes a list.
 #[must_use]
-pub fn as_php_array(value: &Value) -> Value {
+pub fn as_decoded_array(value: &Value) -> Value {
     match value {
-        Value::Array(items) => Value::Array(items.iter().map(as_php_array).collect()),
+        Value::Array(items) => Value::Array(items.iter().map(as_decoded_array).collect()),
         Value::Object(fields) => {
             let is_list = fields.keys().enumerate().all(|(index, key)| *key == index.to_string());
             if is_list {
-                Value::Array(fields.values().map(as_php_array).collect())
+                Value::Array(fields.values().map(as_decoded_array).collect())
             } else {
                 Value::Object(
                     fields
                         .iter()
-                        .map(|(key, field)| (key.clone(), as_php_array(field)))
+                        .map(|(key, field)| (key.clone(), as_decoded_array(field)))
                         .collect(),
                 )
             }

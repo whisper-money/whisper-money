@@ -19,7 +19,7 @@ use crate::jobs::ReassignTransactionsToBudgets;
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, AutomationRule, Transaction};
 use crate::support::money;
-use crate::support::php_str;
+use crate::support::strings;
 
 /// The relations a rule's variables read: `eagerLoadsForRuleEvaluation`.
 #[derive(Clone, Copy, Default)]
@@ -192,7 +192,7 @@ impl<'a> RuleInput<'a> {
     pub fn data(&self) -> Php {
         let text = |value: Option<&str>| match value {
             Some(text) if !text.is_empty() && text != "0" => {
-                Php::Str(php_str::collapse_whitespace(&json_logic::lowercase(text)))
+                Php::Str(strings::collapse_whitespace(&json_logic::lowercase(text)))
             }
             _ => Php::Null,
         };
@@ -200,7 +200,7 @@ impl<'a> RuleInput<'a> {
         Php::record([
             (
                 "description",
-                Php::Str(php_str::collapse_whitespace(&json_logic::lowercase(self.description))),
+                Php::Str(strings::collapse_whitespace(&json_logic::lowercase(self.description))),
             ),
             ("amount", Php::Float(money::to_major(self.amount, self.currency_code))),
             ("transaction_date", Php::Str(self.transaction_date.clone())),
@@ -210,7 +210,7 @@ impl<'a> RuleInput<'a> {
             ),
             (
                 "account_name",
-                Php::Str(json_logic::lowercase(php_str::trim(
+                Php::Str(json_logic::lowercase(strings::trim(
                     self.account_name.unwrap_or_default(),
                 ))),
             ),
@@ -393,7 +393,7 @@ mod tests {
 
     #[test]
     fn whitespace_collapses_as_php_does() {
-        assert_eq!(php_str::collapse_whitespace("  grocery \t\n store  "), "grocery store");
+        assert_eq!(strings::collapse_whitespace("  grocery \t\n store  "), "grocery store");
         assert_eq!(appended_note(Some("0"), "x"), Some("x".to_owned()));
         assert_eq!(appended_note(Some("a x b"), "x"), None);
         assert_eq!(appended_note(Some("a"), "x"), Some("a\nx".to_owned()));

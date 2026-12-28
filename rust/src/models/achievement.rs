@@ -5,7 +5,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Space, User, php_date, php_float};
+use crate::models::{Space, User, model_date, decimal_number};
 
 /// A row of `achievements`: one medal a user has earned. It is written once and never revoked.
 /// `achieved_on` is the first day of the month it happened.
@@ -21,12 +21,12 @@ pub struct Achievement {
     pub key: String,
     pub achieved_on: Date,
     pub value: Option<i64>,
-    #[serde(serialize_with = "php_float::serialize_option")]
+    #[serde(serialize_with = "decimal_number::serialize_option")]
     pub percent: Option<Decimal>,
     pub currency_code: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to(filter = User::not_deleted())]

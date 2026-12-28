@@ -10,7 +10,7 @@ use crate::config::accounts::Accounts;
 use crate::enums::ImportStatus;
 use crate::http::handlers::translate;
 use crate::jobs::UndoImportJob;
-use crate::models::{Import, ImportPolicy, User, php_date};
+use crate::models::{Import, ImportPolicy, User, model_date};
 use crate::services::imports::{self, presenter};
 
 /// Where both pages send the user back to.
@@ -28,7 +28,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         "settings/full-import",
         props! {
             "canStart" => user.can_use_full_import(&accounts).await?,
-            "windowEndsAt" => user.full_import_window_ends_at().await?.map(php_date::iso8601),
+            "windowEndsAt" => user.full_import_window_ends_at().await?.map(model_date::iso8601),
             "imports" => presenter::history(&user).await?,
         },
     ))
@@ -61,7 +61,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut import: Impor
     import
         .record_stats(json!({ "undo": {
             "previous_status": previous_status,
-            "requested_at": php_date::iso8601(laravel::now().timestamp()),
+            "requested_at": model_date::iso8601(laravel::now().timestamp()),
             "failed": false,
         }}))
         .await?;

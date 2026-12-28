@@ -6,7 +6,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 
 use crate::models::concerns::{self, SoftDeletes};
-use crate::models::{ForecastItem, php_date};
+use crate::models::{ForecastItem, model_date};
 
 /// A row of `forecast_item_versions`: a forecast line's amount from `effective_from` on.
 #[model]
@@ -15,9 +15,9 @@ pub struct ForecastItemVersion {
     pub forecast_item_id: Uuid,
     pub effective_from: Date,
     pub amount: i64,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     /// The line, deleted or not, as a required relation always has its row.

@@ -17,7 +17,7 @@ use crate::services::cashflow_budget_reserve;
 use crate::services::category_spending::{CategoryTree, Node};
 use crate::services::period::Period;
 use crate::support::dates::{month_starts, year_month};
-use crate::support::money::{php_json_float, php_round_to};
+use crate::support::money::{json_float, round_half_away_to};
 
 /// The longest trend there is: a longer range keeps its most recent months.
 pub const MAX_TREND_MONTHS: i32 = 24;
@@ -297,7 +297,7 @@ fn percentage(amount: i64, total: i64) -> Value {
         return json!(0);
     }
 
-    php_json_float(php_round_to(amount as f64 / total as f64 * 100.0, 1))
+    json_float(round_half_away_to(amount as f64 / total as f64 * 100.0, 1))
 }
 
 /// One side's rows: the side's categories netted and rolled up, oriented so that money moving the

@@ -8,8 +8,8 @@ use laravel::console::{Console, command};
 use laravel::time::{SignedDuration, Timestamp};
 use serde::Serialize;
 
-use super::php_output::Components;
-use crate::queue::php_database::PhpDatabaseQueue;
+use super::console_output::Components;
+use crate::queue::database_queue::DatabaseQueue;
 
 /// The connection whose settings say where `failed_jobs` is.
 const CONNECTION: &str = "database";
@@ -34,7 +34,7 @@ pub async fn list_failed_jobs(
     json: bool,
     console: &mut Console,
 ) -> laravel::Result<()> {
-    let jobs = PhpDatabaseQueue::configured(CONNECTION)?
+    let jobs = DatabaseQueue::configured(CONNECTION)?
         .failed(given(queue.as_deref()))
         .await?;
     let listed: Vec<ListedJob<'_>> = jobs
@@ -49,7 +49,7 @@ pub async fn list_failed_jobs(
         .collect();
 
     if json {
-        console.line(crate::support::php_json::encode(&serde_json::to_value(&listed)?));
+        console.line(crate::support::json_encoding::encode(&serde_json::to_value(&listed)?));
 
         return Ok(());
     }
@@ -85,7 +85,7 @@ pub async fn retry_failed_jobs(
     queue: Option<String>,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    let failed = PhpDatabaseQueue::configured(CONNECTION)?;
+    let failed = DatabaseQueue::configured(CONNECTION)?;
     let mut output = Components::new(console);
 
     let ids = if id == ["all"] {
@@ -126,7 +126,7 @@ pub async fn retry_failed_jobs(
             continue;
         }
 
-        PhpDatabaseQueue::configured(&job.connection)?.retry(&job).await?;
+        DatabaseQueue::configured(&job.connection)?.retry(&job).await?;
         output.done(&id);
     }
     output.new_line();
@@ -142,7 +142,7 @@ pub async fn forget_failed_jobs(
     id: Vec<String>,
     console: &mut Console,
 ) -> laravel::Result<u8> {
-    let failed = PhpDatabaseQueue::configured(CONNECTION)?;
+    let failed = DatabaseQueue::configured(CONNECTION)?;
     let mut output = Components::new(console);
     let mut missing = false;
     for id in id {
@@ -175,7 +175,7 @@ pub async fn flush_failed_jobs(
             .checked_sub(SignedDuration::from_hours(hours.into()))
             .map_or(Timestamp::UNIX_EPOCH, |until| until.max(Timestamp::UNIX_EPOCH))
     });
-    PhpDatabaseQueue::configured(CONNECTION)?
+    DatabaseQueue::configured(CONNECTION)?
         .flush_failed(until, queue.as_deref())
         .await?;
 

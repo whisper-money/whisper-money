@@ -10,7 +10,7 @@ use crate::enums::CategoryType;
 use crate::models::{Transaction, User};
 use crate::services::forecast::calendar::{month_key, month_start};
 use crate::services::forecast::{history, median_of};
-use crate::support::money::php_round;
+use crate::support::money::round_half_away;
 
 /// Months of history a category's usual spend is read from.
 const BASELINE_MONTHS: i32 = 6;
@@ -134,5 +134,5 @@ fn percentile(mut values: Vec<i64>) -> i64 {
     let position = (values.len() - 1) as f64 * PERCENTILE;
     let (lower, upper) = (position.floor() as usize, position.ceil() as usize);
 
-    php_round(values[lower] as f64 + (values[upper] - values[lower]) as f64 * (position - lower as f64)) as i64
+    round_half_away(values[lower] as f64 + (values[upper] - values[lower]) as f64 * (position - lower as f64)) as i64
 }

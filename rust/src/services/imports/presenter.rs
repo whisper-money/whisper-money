@@ -12,7 +12,7 @@ use crate::actions::default_categories::default_categories;
 use crate::enums::{CategoryType, ImportSource, ImportStatus};
 use crate::http::handlers::translate;
 use crate::models::concerns::{Archivable, BelongsToSpace, SoftDeletes};
-use crate::models::{Account, AccountBalance, Category, Import, Transaction, User, php_date, php_json};
+use crate::models::{Account, AccountBalance, Category, Import, Transaction, User, model_date, array_json};
 use crate::services::ai::gate;
 use crate::services::imports::accounts;
 
@@ -24,7 +24,7 @@ pub fn status(import: &Import) -> Value {
     if let Some(undo) = stats.get_mut("undo").and_then(Value::as_object_mut) {
         undo.remove("error");
     }
-    let date = |timestamp: Option<laravel::time::Timestamp>| timestamp.map(php_date::iso8601);
+    let date = |timestamp: Option<laravel::time::Timestamp>| timestamp.map(model_date::iso8601);
 
     json!({
         "id": import.id,
@@ -32,7 +32,7 @@ pub fn status(import: &Import) -> Value {
         "mode": import.mode,
         "status": import.status,
         "file_name": import.file_name,
-        "stats": php_json::as_php_array(&stats),
+        "stats": array_json::as_decoded_array(&stats),
         "error": import.error.as_ref().map(|_| translate("The import stopped before it finished.")),
         "created_at": date(import.created_at),
         "finished_at": date(import.finished_at),

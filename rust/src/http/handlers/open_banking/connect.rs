@@ -19,7 +19,7 @@ use crate::locale::translate;
 use crate::models::{BankingConnection, User};
 use crate::rules::{RawInput, filled};
 use crate::services::banking::BankingError;
-use crate::support::php_value;
+use crate::support::loose_casts;
 
 static COINBASE_KEY_NAME: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
@@ -148,7 +148,7 @@ pub fn laravel_size(value: &Value) -> usize {
     match value {
         Value::Array(items) => items.len(),
         Value::Object(fields) => fields.len(),
-        other => php_value::string(other).unwrap_or_default().chars().count(),
+        other => loose_casts::string(other).unwrap_or_default().chars().count(),
     }
 }
 

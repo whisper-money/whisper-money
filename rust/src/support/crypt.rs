@@ -8,7 +8,7 @@
 
 use laravel::crypt::{self, Encrypter};
 
-use crate::support::php_serialize::{serialize_string as serialize, unserialize_string};
+use crate::support::serialization::{serialize_string as serialize, unserialize_string};
 
 /// Encrypts a string as PHP's `encrypt($value)` does, so PHP's `decrypt()` reads it back.
 ///

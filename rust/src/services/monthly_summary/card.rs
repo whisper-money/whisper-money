@@ -18,7 +18,7 @@ use crate::models::{MonthlySummary, figure};
 use crate::services::cards::{self, Page};
 use crate::support::dates::{month_and_year, month_name, short_month_and_year};
 use crate::support::figures;
-use crate::support::money::{php_float_string, php_round, php_round_to};
+use crate::support::money::{float_text, round_half_away, round_half_away_to};
 
 /// Where the cards are kept: they hold nothing private, and the email links to them.
 pub const DISK: &str = "public";
@@ -125,7 +125,7 @@ impl Card<'_> {
         // The hero is one line and must never leave its column: bounded by the room available.
         #[allow(clippy::cast_precision_loss, reason = "a short figure's length")]
         let hero_fit = 912.0 / (content.hero.chars().count() as f64 * 0.56).max(1.0);
-        let hero_px = php_float_string(php_round(hero_size.min(hero_fit)));
+        let hero_px = float_text(round_half_away(hero_size.min(hero_fit)));
         let viz = content.viz.html(&colours)?;
         let chips = if content.chips.is_empty() {
             String::new()
@@ -549,7 +549,7 @@ impl Viz {
                 let blocks = slices.iter().map(|slice| {
                     format!(
                         "width: {}%; background: {}",
-                        php_float_string(slice.share),
+                        float_text(slice.share),
                         slice.colour
                     )
                 });
@@ -579,7 +579,7 @@ impl Viz {
             Self::Progress { percent, from, to } => format!(
                 "<div style=\"margin-top: 76px\">\n    <div style=\"height: 72px; border-radius: 10px; background: {track}; overflow: hidden\">\n        <div style=\"width: {percent}%; height: 100%; border-radius: 10px; background: {ink}\"></div>\n    </div>\n    <div class=\"axis mono\" style=\"margin-top: 14px\">\n        <span>{from}</span>\n        <span>{to}</span>\n    </div>\n</div>\n",
                 track = colours.track,
-                percent = php_float_string(*percent),
+                percent = float_text(*percent),
                 ink = colours.ink,
                 from = e(from),
                 to = e(to),
@@ -661,7 +661,7 @@ fn rate_series(payload: &Value, language: &str) -> Vec<Point> {
         .map(|(index, point)| {
             let index = index as i64;
             #[allow(clippy::cast_possible_truncation, reason = "a percentage")]
-            let height = php_round(as_float(&point["rate"]).max(0.0) / peak * 100.0) as i64;
+            let height = round_half_away(as_float(&point["rate"]).max(0.0) / peak * 100.0) as i64;
 
             Point {
                 label: short_month(&point["month"], language),
@@ -693,7 +693,7 @@ fn spending_slices(payload: &Value, theme: CardTheme, language: &str, lines: &Tr
             }
         })
         .collect();
-    let rest = php_round_to(100.0 - slices.iter().map(|slice| slice.share).sum::<f64>(), 1);
+    let rest = round_half_away_to(100.0 - slices.iter().map(|slice| slice.share).sum::<f64>(), 1);
 
     if rest > 0.5 {
         slices.push(Slice {
@@ -713,7 +713,7 @@ fn line_path(history: &[Value]) -> String {
     let values: Vec<i64> = history.iter().map(|point| as_int(&point["value"])).collect();
 
     if values.len() < 2 {
-        return format!("M0 150 L{} 150", php_float_string(LINE_VIEW_WIDTH));
+        return format!("M0 150 L{} 150", float_text(LINE_VIEW_WIDTH));
     }
 
     let low = values.iter().copied().min().unwrap_or(0);
@@ -726,11 +726,11 @@ fn line_path(history: &[Value]) -> String {
         .iter()
         .enumerate()
         .map(|(index, value)| {
-            let x = php_round_to(inset + index as f64 * step, 1);
-            let y = php_round_to(280.0 - (value - low) as f64 / span as f64 * 250.0, 1);
+            let x = round_half_away_to(inset + index as f64 * step, 1);
+            let y = round_half_away_to(280.0 - (value - low) as f64 / span as f64 * 250.0, 1);
             let command = if index == 0 { 'M' } else { 'L' };
 
-            format!("{command}{} {}", php_float_string(x), php_float_string(y))
+            format!("{command}{} {}", float_text(x), float_text(y))
         })
         .collect::<Vec<_>>()
         .join(" ")

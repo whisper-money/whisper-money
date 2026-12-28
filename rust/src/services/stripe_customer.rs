@@ -6,7 +6,7 @@ use serde_json::Value;
 use crate::models::User;
 use crate::services::stripe::Stripe;
 use crate::services::stripe_subscription::filled;
-use crate::support::php_str::trim;
+use crate::support::strings::trim;
 
 /// `Cashier::findBillable()`: the user Stripe knows as `customer`, one who deleted their account
 /// included.

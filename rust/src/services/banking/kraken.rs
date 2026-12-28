@@ -17,14 +17,14 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256, Sha512};
 
 use super::bitpanda::write_balance;
-use super::wise::php_type;
+use super::wise::value_type;
 use super::{BankingError, TransientFailure, transport};
 use crate::enums::BankingProvider;
 use crate::http::middleware::current_language;
 use crate::locale::Translations;
 use crate::models::{Account, AccountBalance, BankingConnection};
 use crate::services::currency_api::CurrencyApi;
-use crate::support::{money, php_value, sleep};
+use crate::support::{money, loose_casts, sleep};
 
 const BASE_URL: &str = "https://api.kraken.com";
 const PROVIDER: BankingProvider = BankingProvider::Kraken;
@@ -83,7 +83,7 @@ impl KrakenClient {
             let count = rows.len();
             union(&mut entries, rows);
             offset += count;
-            let total = page.get("count").map_or(0.0, php_value::float);
+            let total = page.get("count").map_or(0.0, loose_casts::float);
             #[allow(clippy::cast_precision_loss)]
             if count != LEDGER_PAGE_SIZE || offset as f64 >= total.trunc() {
                 break;
@@ -107,7 +107,7 @@ impl KrakenClient {
                 // The `array $ticker` closure PHP maps the pairs with, named after its line.
                 return Err(BankingError::Malformed(format!(
                     "App\\Services\\Banking\\KrakenClient::{{closure:App\\Services\\Banking\\KrakenClient::getTickerPrices():84}}(): Argument #1 ($ticker) must be of type array, {} given",
-                    php_type(&ticker)
+                    value_type(&ticker)
                 ))
                 .into());
             }
@@ -117,7 +117,7 @@ impl KrakenClient {
             let price = last
                 .get(0)
                 .ok_or_else(|| laravel::Error::msg("Undefined array key 0"))?;
-            prices.insert(pair, php_value::float(price));
+            prices.insert(pair, loose_casts::float(price));
         }
 
         Ok(prices)
@@ -191,7 +191,7 @@ impl KrakenClient {
             body @ (Value::Array(_) | Value::Object(_)) => Ok(body),
             other => Err(BankingError::Malformed(format!(
                 "App\\Services\\Banking\\KrakenClient::request(): Return value must be of type array, {} returned",
-                php_type(&other)
+                value_type(&other)
             ))),
         }
     }
@@ -221,18 +221,18 @@ fn throw_for_errors(errors: &Value) -> Result<(), BankingError> {
         Value::Array(items) => items
             .iter()
             .enumerate()
-            .map(|(index, item)| (index.to_string(), php_value::string(item).unwrap_or_default()))
+            .map(|(index, item)| (index.to_string(), loose_casts::string(item).unwrap_or_default()))
             .collect(),
         Value::Object(items) => items
             .iter()
-            .map(|(key, item)| (key.clone(), php_value::string(item).unwrap_or_default()))
+            .map(|(key, item)| (key.clone(), loose_casts::string(item).unwrap_or_default()))
             .collect(),
         // TODO: PHP's own `TypeError` here is raised inside `retry()`, whose `when:` closure
         // only takes an `Exception` and fails on it; neither message is worth copying.
         other => {
             return Err(BankingError::Malformed(format!(
                 "App\\Services\\Banking\\KrakenClient::throwForErrors(): Argument #1 ($errors) must be of type array, {} given",
-                php_type(other)
+                value_type(other)
             )));
         }
     };
@@ -319,7 +319,7 @@ fn keyed(value: &Value) -> Result<Vec<(String, Value)>, BankingError> {
         Value::Object(items) => Ok(items.iter().map(|(key, item)| (key.clone(), item.clone())).collect()),
         other => Err(BankingError::Malformed(format!(
             "Unsupported operand types: array + {}",
-            php_type(other)
+            value_type(other)
         ))),
     }
 }
@@ -350,7 +350,7 @@ fn next_nonce() -> i64 {
 #[must_use]
 pub fn sign(path: &str, nonce: i64, body: &str, secret: &str) -> String {
     let digest = Sha256::digest(format!("{nonce}{body}").as_bytes());
-    let mut mac = Hmac::<Sha512>::new_from_slice(&php_base64_decode(secret)).expect("HMAC takes a key of any length");
+    let mut mac = Hmac::<Sha512>::new_from_slice(&lenient_base64_decode(secret)).expect("HMAC takes a key of any length");
     mac.update(path.as_bytes());
     mac.update(&digest);
 
@@ -359,7 +359,7 @@ pub fn sign(path: &str, nonce: i64, body: &str, secret: &str) -> String {
 
 /// PHP's lenient `base64_decode()`: characters outside the alphabet, padding included, are skipped,
 /// and a trailing group too short for a byte is dropped.
-fn php_base64_decode(encoded: &str) -> Vec<u8> {
+fn lenient_base64_decode(encoded: &str) -> Vec<u8> {
     let mut decoded = Vec::with_capacity(encoded.len() * 3 / 4);
     let (mut bits, mut buffered) = (0u32, 0u32);
     for byte in encoded.bytes() {
@@ -431,7 +431,7 @@ pub async fn sync_account(
     rates: &mut CurrencyApi,
     is_first_sync: bool,
 ) -> laravel::Result<()> {
-    if !php_value::bool(&json!(account.external_account_id)) {
+    if !loose_casts::bool(&json!(account.external_account_id)) {
         return Ok(());
     }
     let currency = account.currency_code.to_uppercase();
@@ -501,7 +501,7 @@ async fn portfolio_value(
 ) -> laravel::Result<i64> {
     let mut total = 0.0;
     for (asset, quantity) in keyed(balances)? {
-        let quantity = php_value::float(&quantity);
+        let quantity = loose_casts::float(&quantity);
         if quantity <= 0.0 {
             continue;
         }
@@ -545,7 +545,7 @@ async fn invested_amount(
     let mut latest = cursor.map_or(0, |cursor| cursor.as_second());
     for (_, entry) in &entries {
         delta += value_on_date(entry, ticker, currency, rates).await?;
-        let time = php_value::float(entry_field(entry, "time")?);
+        let time = loose_casts::float(entry_field(entry, "time")?);
         #[allow(clippy::cast_possible_truncation)]
         let time = time.ceil() as i64;
         latest = latest.max(time);
@@ -565,9 +565,9 @@ async fn value_on_date(
     currency: &str,
     rates: &mut CurrencyApi,
 ) -> laravel::Result<f64> {
-    let asset = normalized(&php_value::string(entry_field(entry, "asset")?).unwrap_or_default());
-    let amount = php_value::float(entry_field(entry, "amount")?);
-    let time = php_value::float(entry_field(entry, "time")?);
+    let asset = normalized(&loose_casts::string(entry_field(entry, "asset")?).unwrap_or_default());
+    let amount = loose_casts::float(entry_field(entry, "amount")?);
+    let time = loose_casts::float(entry_field(entry, "time")?);
     #[allow(clippy::cast_possible_truncation)]
     let date = Timestamp::from_microsecond((time * 1_000_000.0).trunc() as i64)?
         .to_zoned_datetime(TimeZone::UTC)

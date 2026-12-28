@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use super::{dashboard, translate};
 use crate::config::accounts::Accounts;
 use crate::enums::IntegrationRequestStatus;
-use crate::models::{IntegrationRequest, IntegrationRequestVote, User, php_date};
+use crate::models::{IntegrationRequest, IntegrationRequestVote, User, model_date};
 use crate::rules::{TooLarge, url_pattern};
 use crate::support::dates;
 
@@ -65,7 +65,7 @@ struct Listed {
     url: String,
     status: IntegrationRequestStatus,
     comment: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     created_at: Option<Timestamp>,
     votes_count: i64,
     has_voted: bool,

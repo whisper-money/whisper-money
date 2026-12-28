@@ -8,7 +8,7 @@ use laravel::time::civil::Date;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use crate::models::{Account, php_date};
+use crate::models::{Account, model_date};
 use crate::services::balance_lookup::BalanceLookup;
 use crate::services::exchange_rates::ExchangeRates;
 use crate::services::period::Period;
@@ -156,7 +156,7 @@ pub async fn net_worth_evolution(
         let mut config = chart_config(account);
         config["banking_connection_id"] = json!(account.banking_connection_id);
         config["hidden_on_dashboard"] = json!(account.hidden_on_dashboard);
-        config["archived_at"] = json!(account.archived_at.map(php_date::format));
+        config["archived_at"] = json!(account.archived_at.map(model_date::format));
         if let Some(loan_id) = account.linked_loan_account_id() {
             config["linked_loan_account_id"] = json!(loan_id);
         }

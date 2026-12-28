@@ -1,6 +1,6 @@
 use sentry::types::Dsn;
 
-use crate::config::php_env::{PhpEnv, Value};
+use crate::config::env_values::{EnvValues, Value};
 
 /// The PHP app's `config/sentry.php`, as far as the Rust SDK has the option. It has no profiler
 /// (`SENTRY_PROFILES_SAMPLE_RATE`), and `SENTRY_SEND_DEFAULT_PII`, which production leaves off, is
@@ -23,12 +23,12 @@ pub struct Sentry {
 
 impl Sentry {
     /// `sentry.dsn`: in production only, and none when empty. PHP's SDK refuses to start on one it
-    /// can't parse, which [`crate::config::php_env::apply`] answers by stopping the app.
+    /// can't parse, which [`crate::config::env_values::apply`] answers by stopping the app.
     ///
     /// # Errors
     ///
     /// Fails with the DSN when it isn't one.
-    pub fn dsn(env: &PhpEnv) -> Result<Option<Dsn>, String> {
+    pub fn dsn(env: &EnvValues) -> Result<Option<Dsn>, String> {
         if env.get("APP_ENV") != Some(Value::Text("production".to_owned())) {
             return Ok(None);
         }
@@ -44,7 +44,7 @@ impl Sentry {
 
     /// `config/sentry.php`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         let rate = |name: &str, unset: f32| match env.value(name, Value::Null) {
             Value::Null => unset,
             #[allow(clippy::cast_possible_truncation)]
@@ -72,7 +72,7 @@ mod tests {
     use std::collections::HashMap;
 
     use super::Sentry;
-    use crate::config::php_env::PhpEnv;
+    use crate::config::env_values::EnvValues;
 
     fn read(variables: &[(&str, &str)]) -> Sentry {
         let vars: HashMap<String, String> = variables
@@ -80,7 +80,7 @@ mod tests {
             .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
             .collect();
 
-        Sentry::from_php_env(&PhpEnv::from_vars(vars))
+        Sentry::from_env_values(&EnvValues::from_vars(vars))
     }
 
     #[test]
@@ -104,7 +104,7 @@ mod tests {
             .is_none()
         );
         assert_eq!(
-            Sentry::dsn(&PhpEnv::from_pairs(&[("APP_ENV", "production"), ("SENTRY_DSN", "abc")])),
+            Sentry::dsn(&EnvValues::from_pairs(&[("APP_ENV", "production"), ("SENTRY_DSN", "abc")])),
             Err("abc".to_owned())
         );
     }

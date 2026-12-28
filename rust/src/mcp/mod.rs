@@ -19,7 +19,7 @@ use serde_json::{Map, Value, json};
 use crate::http::handlers::api_v1::input::{ApiInput, Rule, Validator};
 use crate::models::User;
 use crate::services::forecast::audience;
-use crate::support::php_json::{self, Flags};
+use crate::support::json_encoding::{self, Flags};
 use message::{Call, INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, Message, RpcError};
 use tool::Tool;
 
@@ -162,14 +162,14 @@ async fn forecasts(call: &Call, user: &User) -> Result<bool, RpcError> {
 fn unknown_prompt(call: &Call) -> Result<RpcError, RpcError> {
     let name = text_param(call, "name")?.unwrap_or_default();
 
-    Ok(if php_falsy(name) {
+    Ok(if is_falsy(name) {
         call.error(INVALID_PARAMS, "Missing [name] parameter.")
     } else {
         call.error(INVALID_PARAMS, format!("Prompt [{name}] not found."))
     })
 }
 
-fn php_falsy(text: &str) -> bool {
+fn is_falsy(text: &str) -> bool {
     text.is_empty() || text == "0"
 }
 
@@ -242,7 +242,7 @@ fn refused(error: &RpcError) -> Reply {
 
 /// `json_encode($message, JSON_UNESCAPED_UNICODE)`.
 fn encode(message: &Value) -> String {
-    php_json::encode_with(
+    json_encoding::encode_with(
         message,
         Flags {
             unescaped_unicode: true,

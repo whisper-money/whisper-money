@@ -100,7 +100,7 @@ struct Tally {
 fn class_of(error: &laravel::Error) -> String {
     error
         .downcast_ref::<BankingError>()
-        .map_or("ErrorException", BankingError::php_class)
+        .map_or("ErrorException", BankingError::stored_class)
         .to_owned()
 }
 

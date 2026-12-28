@@ -15,7 +15,7 @@ use sha2::{Digest, Sha256};
 use super::jev;
 use crate::config::ai_import_mapping::AiImportMapping;
 use crate::enums::ImportConfigType;
-use crate::support::{php_json, php_value};
+use crate::support::{json_encoding, loose_casts};
 
 /// The choice for "no column holds this".
 const NO_COLUMN: &str = "none";
@@ -119,7 +119,7 @@ fn cache_key(user_id: Uuid, account_id: Option<Uuid>, kind: ImportConfigType, co
         .iter()
         .map(|column| json!([column.header, column.shape]))
         .collect();
-    let digest = hex::encode(Sha256::digest(php_json::encode(&Value::Array(layout)).as_bytes()));
+    let digest = hex::encode(Sha256::digest(json_encoding::encode(&Value::Array(layout)).as_bytes()));
     let account = account_id.map_or_else(|| "none".to_owned(), |id| id.to_string());
 
     format!("ai-import-mapping:{user_id}:{account}:{}:{digest}", kind.value())
@@ -184,9 +184,9 @@ async fn report_throttled(config: &AiImportMapping, reason: &str, error: laravel
 /// The column a choice names, when it names one of the file's: `is_numeric($choice)` and
 /// `isset($columns[(int) $choice])`.
 fn chosen_column(choice: Option<&Value>, columns: &[Column]) -> Option<usize> {
-    let choice = choice.filter(|choice| php_value::is_numeric(choice))?;
+    let choice = choice.filter(|choice| loose_casts::is_numeric(choice))?;
 
-    usize::try_from(php_value::int(choice))
+    usize::try_from(loose_casts::int(choice))
         .ok()
         .filter(|index| *index < columns.len())
 }
@@ -202,7 +202,7 @@ fn answers_any_field(kind: ImportConfigType, columns: &[Column], answers: &Value
         else {
             return false;
         };
-        if !answer.get("confidence").is_some_and(php_value::is_numeric) {
+        if !answer.get("confidence").is_some_and(loose_casts::is_numeric) {
             return false;
         }
         let choice = answer.get("choice");
@@ -257,7 +257,7 @@ fn suggestions(config: &AiImportMapping, kind: ImportConfigType, columns: &[Colu
             let answer = answers.get(field);
             let confidence = answer
                 .and_then(|answer| answer.get("confidence"))
-                .map_or(0.0, php_value::float);
+                .map_or(0.0, loose_casts::float);
             let index = chosen_column(answer.and_then(|answer| answer.get("choice")), columns)
                 .filter(|_| confidence >= config.min_confidence);
 

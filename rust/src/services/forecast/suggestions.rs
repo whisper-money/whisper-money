@@ -18,7 +18,7 @@ use crate::services::forecast::calendar::{add_months, month_start};
 use crate::services::forecast::recurring::RecurringCharge;
 use crate::services::forecast::transfers::{self, TransferLeg};
 use crate::services::forecast::{enum_value, history, median_of, plan};
-use crate::support::money::{php_round, to_minor};
+use crate::support::money::{round_half_away, to_minor};
 
 /// How far back the history is read.
 const HISTORY_MONTHS: i32 = 18;
@@ -349,7 +349,7 @@ pub(crate) fn build(
 fn mean_amount(charges: &[&Transaction]) -> i64 {
     let sum: i64 = charges.iter().map(|charge| charge.amount).sum();
 
-    php_round(sum as f64 / charges.len() as f64) as i64
+    round_half_away(sum as f64 / charges.len() as f64) as i64
 }
 
 #[allow(
@@ -364,7 +364,7 @@ fn tolerance(charges: &[&Transaction], amount: i64) -> i64 {
         .max()
         .unwrap_or(0);
 
-    observed.max(php_round(amount.abs() as f64 * MIN_TOLERANCE_SHARE) as i64)
+    observed.max(round_half_away(amount.abs() as f64 * MIN_TOLERANCE_SHARE) as i64)
 }
 
 /// The median day of the month the charges land on, read across the turn of the month when they

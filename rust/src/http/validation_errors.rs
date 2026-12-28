@@ -18,7 +18,7 @@ use regex::{Captures, Regex};
 use serde_json::json;
 
 use crate::http::middleware::current_language;
-use crate::locale::{DEFAULT_LANGUAGE, PhpLines, php_lines};
+use crate::locale::{DEFAULT_LANGUAGE, LanguageLines, language_lines};
 
 /// Renders validation errors as the framework does, translated, but for the old input of a page visit:
 /// the framework keeps the body a handler read to itself, and React keeps what the reader typed. The
@@ -49,7 +49,7 @@ pub fn translated(invalid: &InvalidInput, language: &str) -> InvalidInput {
         return invalid.clone();
     }
 
-    let lines = php_lines(language, "validation");
+    let lines = language_lines(language, "validation");
     let mut errors = InvalidInput::new();
     for (field, messages) in invalid.errors() {
         for message in messages {
@@ -84,7 +84,7 @@ fn templates() -> Arc<Vec<Template>> {
     let mut read = READ.lock().unwrap_or_else(PoisonError::into_inner);
 
     Arc::clone(read.get_or_insert_with(|| {
-        let mut templates: Vec<Template> = php_lines(DEFAULT_LANGUAGE, "validation")
+        let mut templates: Vec<Template> = language_lines(DEFAULT_LANGUAGE, "validation")
             .iter()
             .filter(|(key, _)| !key.starts_with("custom.") && !key.starts_with("attributes."))
             .map(|(key, line)| template(key, line))
@@ -134,7 +134,7 @@ const LISTING_FIELDS: [&str; 3] = ["required_with", "present_with", "missing_wit
 const LEFT_IN_ENGLISH: [&str; 1] = ["The selected parent category is invalid."];
 
 /// The message in the language of `lines`, if one of Laravel's templates gave it.
-fn translated_message(message: &str, lines: &PhpLines) -> Option<String> {
+fn translated_message(message: &str, lines: &LanguageLines) -> Option<String> {
     if LEFT_IN_ENGLISH.contains(&message) {
         return None;
     }
@@ -169,7 +169,7 @@ fn translated_message(message: &str, lines: &PhpLines) -> Option<String> {
 }
 
 /// A field's name as `validation.attributes` gives it, or as it was.
-fn attribute(name: &str, lines: &PhpLines) -> String {
+fn attribute(name: &str, lines: &LanguageLines) -> String {
     lines
         .get(&format!("attributes.{}", name.replace(' ', "_")))
         .cloned()

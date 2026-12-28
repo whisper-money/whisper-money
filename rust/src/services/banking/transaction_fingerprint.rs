@@ -10,7 +10,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use super::transaction_settlement::canonical_card_code;
-use crate::support::money::php_float_string;
+use crate::support::money::float_text;
 
 /// Banks whose ids can't identify a transaction, because they mint new ones on every delivery: by
 /// lowercased name, for every country or only the listed ones. N26 everywhere, and Bankinter in
@@ -139,7 +139,7 @@ pub(super) fn string(value: &Value) -> Result<String, UnhashableField> {
     match value {
         Value::Null => Ok(String::new()),
         Value::Bool(flag) => Ok(if *flag { "1".to_owned() } else { String::new() }),
-        Value::Number(number) if number.is_f64() => Ok(php_float_string(number.as_f64().unwrap_or_default())),
+        Value::Number(number) if number.is_f64() => Ok(float_text(number.as_f64().unwrap_or_default())),
         Value::Number(number) => Ok(number.to_string()),
         Value::String(text) => Ok(text.clone()),
         Value::Array(_) | Value::Object(_) => Err(UnhashableField),

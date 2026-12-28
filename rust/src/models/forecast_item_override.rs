@@ -6,7 +6,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 
 use crate::models::concerns::{self, SoftDeletes};
-use crate::models::{ForecastItem, php_date};
+use crate::models::{ForecastItem, model_date};
 
 /// A row of `forecast_item_overrides`: one occurrence of a forecast line changed by the user (a
 /// different amount, moved to another day, or skipped).
@@ -19,9 +19,9 @@ pub struct ForecastItemOverride {
     pub moved_to: Option<Date>,
     #[default]
     pub skipped: bool,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     /// The line, deleted or not, as a required relation always has its row.

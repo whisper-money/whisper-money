@@ -7,7 +7,7 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 
 use crate::enums::MonthlyTargetType;
-use crate::models::{SavingsGoal, php_date, php_float};
+use crate::models::{SavingsGoal, model_date, decimal_number};
 
 /// A row of `savings_goal_periods`: one calendar month of a monthly savings goal.
 ///
@@ -20,7 +20,7 @@ pub struct SavingsGoalPeriod {
     pub month: Date,
     pub target_type: MonthlyTargetType,
     pub target_amount: Option<i64>,
-    #[serde(serialize_with = "php_float::serialize_option")]
+    #[serde(serialize_with = "decimal_number::serialize_option")]
     pub target_rate: Option<Decimal>,
     /// `None` while a share-of-income target has no complete month of income behind it yet, and
     /// is followed live until the month closes.
@@ -28,15 +28,15 @@ pub struct SavingsGoalPeriod {
     /// The income a share-of-income target was worked out from; `None` for a fixed amount, and
     /// while the target is followed live.
     pub income_base: Option<i64>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub closed_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub closed_notified_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub reminder_notified_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]

@@ -1,7 +1,7 @@
 //! PHP's "remember me" cookie on Rust: the cookies `fixtures/remember-cookie-by-php.php` made, whole
 //! and spoiled, sign in whom they signed in on PHP.
 
-use app::http::middleware::PHP_REMEMBER_COOKIE;
+use app::http::middleware::LEGACY_REMEMBER_COOKIE;
 use app::models::User;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
@@ -35,7 +35,7 @@ async fn visit(app: &Application, cookie: &Value) -> TestResponse {
     let cookie = cookie.as_str().expect("a cookie").replace('=', "%3D");
 
     app.get("/settings/password")
-        .header("Cookie", format!("{PHP_REMEMBER_COOKIE}={cookie}"))
+        .header("Cookie", format!("{LEGACY_REMEMBER_COOKIE}={cookie}"))
         .await
 }
 
@@ -49,7 +49,7 @@ fn assert_signs_in(response: &TestResponse, scenario: &Value) {
 #[laravel::test(app = with_phps_key)]
 async fn the_cookie_signs_in_whom_it_signs_in_on_php(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
-    assert_eq!(fixture["name"], PHP_REMEMBER_COOKIE);
+    assert_eq!(fixture["name"], LEGACY_REMEMBER_COOKIE);
 
     remembered_user(&fixture["inserts"]).await?;
     for scenario in fixture["cookies"].as_array().expect("cookies") {
@@ -75,7 +75,7 @@ async fn the_cookie_is_traded_for_rusts_own(app: Application) -> laravel::Result
     response
         .assert_ok()
         .assert_authenticated_as(&user)
-        .assert_cookie_expired(PHP_REMEMBER_COOKIE);
+        .assert_cookie_expired(LEGACY_REMEMBER_COOKIE);
     let signed_in = User::find(user.id).await?.expect("the user");
     assert!(signed_in.last_logged_in_at.is_some());
     assert_eq!(signed_in.remember_token, user.remember_token);
@@ -101,11 +101,11 @@ async fn the_cookie_never_replaces_a_signed_in_user(app: Application) -> laravel
         .acting_as(&user)
         .header(
             "Cookie",
-            format!("{PHP_REMEMBER_COOKIE}={}", cookie.replace('=', "%3D")),
+            format!("{LEGACY_REMEMBER_COOKIE}={}", cookie.replace('=', "%3D")),
         )
         .await
         .assert_ok()
-        .assert_cookie_expired(PHP_REMEMBER_COOKIE)
+        .assert_cookie_expired(LEGACY_REMEMBER_COOKIE)
         .assert_inertia()
         .equals("auth.user.id", json!(user.id));
 

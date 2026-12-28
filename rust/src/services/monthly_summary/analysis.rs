@@ -13,7 +13,7 @@ use crate::config::ai_monthly_summary::AiMonthlySummary;
 use crate::models::{MonthlySummary, User};
 use crate::services::ai::client::{self, Prompt};
 use crate::services::monthly_summary::{analysis_eligible, as_float, as_int, as_text};
-use crate::support::{dates, figures, php_json, php_str};
+use crate::support::{dates, figures, json_encoding, strings};
 
 /// `MonthlySummaryAgent::instructions()`, with `{language}` and `{month}` to fill in.
 const INSTRUCTIONS: &str = include_str!("../ai/prompts/monthly_summary.txt");
@@ -163,13 +163,13 @@ async fn prompt_once(
     .await?;
 
     // The email renders paragraphs of plain text: markdown fences would show verbatim.
-    let analysis = php_str::trim(&answer.text.replace('`', "")).to_owned();
+    let analysis = strings::trim(&answer.text.replace('`', "")).to_owned();
     if analysis.is_empty() {
         return Ok(None);
     }
     let limit = usize::try_from(config.max_length - 1).unwrap_or(0);
 
-    Ok(Some(php_str::limit(&analysis, limit, "…")))
+    Ok(Some(strings::limit(&analysis, limit, "…")))
 }
 
 /// The language the model is asked to write in, by app locale (`LANGUAGES`).
@@ -185,7 +185,7 @@ fn language_of(locale: &str) -> &'static str {
 /// sees them elsewhere, in their region's format rather than their language's.
 #[must_use]
 pub fn payload_for(payload: &Value, format_locale: &str) -> String {
-    let mut payload = as_php_array(payload.clone());
+    let mut payload = as_decoded_array(payload.clone());
     let currency = match payload.get("currency") {
         None | Some(Value::Null) => "EUR".to_owned(),
         Some(currency) => as_text(currency),
@@ -202,7 +202,7 @@ pub fn payload_for(payload: &Value, format_locale: &str) -> String {
         });
     }
 
-    php_json::encode_unescaped(&payload)
+    json_encoding::encode_unescaped(&payload)
 }
 
 /// `rewrite()`: one dotted path, a `*` standing for every item of a list, formatted where it holds
@@ -242,18 +242,18 @@ fn rewrite_at(target: &mut Value, segments: &[&str], format: &dyn Fn(&Value) -> 
 
 /// The payload as PHP holds it after `json_decode($json, true)`: an object with no keys, or with
 /// the keys `0` to `n - 1` in order, is a list, and `json_encode` writes it as one.
-fn as_php_array(value: Value) -> Value {
+fn as_decoded_array(value: Value) -> Value {
     match value {
         Value::Object(map) => {
             let is_list = map.keys().enumerate().all(|(index, key)| *key == index.to_string());
-            let items = map.into_iter().map(|(key, item)| (key, as_php_array(item)));
+            let items = map.into_iter().map(|(key, item)| (key, as_decoded_array(item)));
             if is_list {
                 Value::Array(items.map(|(_, item)| item).collect())
             } else {
                 Value::Object(items.collect::<Map<String, Value>>())
             }
         }
-        Value::Array(items) => Value::Array(items.into_iter().map(as_php_array).collect()),
+        Value::Array(items) => Value::Array(items.into_iter().map(as_decoded_array).collect()),
         other => other,
     }
 }

@@ -68,12 +68,12 @@ macro_rules! recorded_as {
 
 /// Every `M` the step queued, as the generator records a mail.
 pub fn mails_of<M: Mailable + PortOf>(fake: &MailFake, into: &mut Vec<Value>) {
-    recorded_as!(fake.queued::<M>(), M::PHP_CLASS, into);
+    recorded_as!(fake.queued::<M>(), M::STORED_CLASS, into);
 }
 
 /// Every `M` the step sent without queueing it.
 pub fn sent_mails_of<M: Mailable + PortOf>(fake: &MailFake, into: &mut Vec<Value>) {
-    recorded_as!(fake.sent::<M>(), M::PHP_CLASS, into);
+    recorded_as!(fake.sent::<M>(), M::STORED_CLASS, into);
 }
 
 /// A mail PHP recorded, in the form `mails_of` gives Rust's.

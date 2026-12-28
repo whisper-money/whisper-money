@@ -12,7 +12,7 @@ use laravel::model::{create, update};
 use laravel::time::Dates;
 use serde_json::Value;
 
-use crate::http::handlers::php_empty;
+use crate::http::handlers::is_empty_value;
 use crate::models::subscription::stripe_status;
 use crate::models::{Subscription, User};
 use crate::services::stripe::Stripe;
@@ -129,7 +129,7 @@ async fn subscription_updated(object: &Value) -> laravel::Result<Outcome> {
             .as_ref()
             .and_then(|subscription| subscription.trial_ends_at),
     };
-    let ends_at = if !php_empty(&object["cancel_at_period_end"]) {
+    let ends_at = if !is_empty_value(&object["cancel_at_period_end"]) {
         match trial_ends_at.filter(|ends| ends.is_future()) {
             Some(trial_ends_at) => Some(trial_ends_at),
             None => match &subscription {
@@ -277,8 +277,8 @@ async fn sync_default_payment_method(customer: &Value) -> laravel::Result<()> {
 /// its payment on the page is taken off the subscription.
 async fn invoice_paid(object: &Value) -> laravel::Result<()> {
     let details = &object["parent"]["subscription_details"];
-    let on_session = !php_empty(&object["metadata"]["is_on_session_checkout"])
-        || !php_empty(&details["metadata"]["is_on_session_checkout"]);
+    let on_session = !is_empty_value(&object["metadata"]["is_on_session_checkout"])
+        || !is_empty_value(&details["metadata"]["is_on_session_checkout"]);
     let Some(subscription) = details["subscription"].as_str().filter(|_| on_session) else {
         return Ok(());
     };

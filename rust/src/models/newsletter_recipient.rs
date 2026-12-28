@@ -9,7 +9,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::enums::NewsletterRecipientStatus;
-use crate::models::{Newsletter, User, php_date};
+use crate::models::{Newsletter, User, model_date};
 use crate::support::dates::now_seconds;
 
 const TABLE: &str = "newsletter_recipients";
@@ -22,18 +22,18 @@ pub struct NewsletterRecipient {
     pub locale: String,
     pub status: NewsletterRecipientStatus,
     pub ses_message_id: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub sent_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub opened_at: Option<Timestamp>,
     pub open_count: u32,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub bounced_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub unsubscribed_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]

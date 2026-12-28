@@ -60,7 +60,7 @@ pub(crate) fn list_items(list: &serde_json::Value) -> Vec<&serde_json::Value> {
 }
 
 /// PHP's `empty()` of an input value.
-pub(crate) fn php_empty(value: &serde_json::Value) -> bool {
+pub(crate) fn is_empty_value(value: &serde_json::Value) -> bool {
     match value {
         serde_json::Value::Null => true,
         serde_json::Value::Bool(flag) => !flag,
@@ -72,7 +72,7 @@ pub(crate) fn php_empty(value: &serde_json::Value) -> bool {
 }
 
 /// `$request->boolean()`: `FILTER_VALIDATE_BOOLEAN` of the value.
-pub(crate) fn php_boolean(value: &serde_json::Value) -> bool {
+pub(crate) fn boolean_input(value: &serde_json::Value) -> bool {
     match value {
         serde_json::Value::Bool(flag) => *flag,
         serde_json::Value::Number(number) => number.as_i64() == Some(1),

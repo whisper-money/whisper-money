@@ -16,7 +16,7 @@ use crate::http::handlers::list_items;
 use crate::http::handlers::transactions::{Lists, with_split_sibling_columns};
 use crate::jobs::ReassignTransactionsToBudgets;
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Account, Label, SavingsGoal, SavingsGoalPolicy, Space, Transaction, User, php_date};
+use crate::models::{Account, Label, SavingsGoal, SavingsGoalPolicy, Space, Transaction, User, model_date};
 use crate::rules::laravel_uuid;
 use crate::services::savings_goals::periods::{self, Targets};
 use crate::services::savings_goals::{self, GoalChanges, NewGoal, monthly};
@@ -193,8 +193,8 @@ async fn tagged_transactions(goal: &SavingsGoal) -> laravel::Result<Vec<Value>> 
             let pivot = json!({
                 "label_id": label_id,
                 "transaction_id": transaction.id,
-                "created_at": link.and_then(|link| link.created_at).map(php_date::format),
-                "updated_at": link.and_then(|link| link.updated_at).map(php_date::format),
+                "created_at": link.and_then(|link| link.created_at).map(model_date::format),
+                "updated_at": link.and_then(|link| link.updated_at).map(model_date::format),
             });
             let mut row = row(transaction)?;
             if let Some(fields) = row.as_object_mut() {

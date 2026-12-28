@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 use super::message::{Call, INTERNAL_ERROR, RpcError};
 use super::{header_value, message, validate};
 use crate::http::handlers::api_v1::input::Rule;
-use crate::support::php_value;
+use crate::support::loose_casts;
 
 const PER_PAGE: usize = 15;
 const MOST_PER_PAGE: usize = 50;
@@ -50,7 +50,7 @@ fn offset(cursor: &str) -> usize {
         .decode(cursor)
         .ok()
         .and_then(|decoded| message::decode(&decoded))
-        .and_then(|cursor| cursor.get("offset").map(php_value::int))
+        .and_then(|cursor| cursor.get("offset").map(loose_casts::int))
         .and_then(|offset| usize::try_from(offset).ok())
         .unwrap_or_default()
 }

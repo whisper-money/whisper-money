@@ -21,7 +21,7 @@ use crate::enums::{RecurringChargeKind, RecurringChargeKindSource};
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Category, ForecastRecurringKind, User};
 use crate::services::forecast::recurring::{self, RecurringCharge};
-use crate::support::{money, php_value};
+use crate::support::{money, loose_casts};
 
 /// `classify()`: asks about the space's charges nobody classified yet and stores the answers; how
 /// many it classified.
@@ -158,7 +158,7 @@ fn kind_of(response: &Response, threshold: f64) -> Option<RecurringChargeKind> {
         .ok()
         .and_then(|body| body.get("answers").and_then(|answers| answers.get("kind")).cloned())
         .unwrap_or(Value::Null);
-    let confidence = answer.get("confidence").map_or(0.0, php_value::float);
+    let confidence = answer.get("confidence").map_or(0.0, loose_casts::float);
     if confidence < threshold {
         return None;
     }

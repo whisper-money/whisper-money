@@ -11,7 +11,7 @@ use super::{owned, space_of};
 use crate::actions::account_balances::{self, Recorded};
 use crate::enums::AccountType;
 use crate::models::{Account, AccountBalance, User};
-use crate::support::php_time;
+use crate::support::date_parsing;
 
 /// The most recent day first.
 const LATEST_FIRST: Order = &[("balance_date", Direction::Desc), ("id", Direction::Desc)];
@@ -95,7 +95,7 @@ pub(crate) async fn record(account: &Account, input: &ApiInput) -> laravel::Resu
     // A new balance answers with the day Eloquent's date cast reads in the date sent (a number is
     // a Unix timestamp to it), as the model isn't read back.
     if let Some(sent) = sent.filter(|_| created) {
-        let held = php_time::eloquent_date(&sent, laravel::now().timestamp()).or_abort(500)?;
+        let held = date_parsing::eloquent_date(&sent, laravel::now().timestamp()).or_abort(500)?;
         data["balance_date"] = json!(held.date_string());
     }
 

@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::config::ai::AiSuggestions;
 use crate::services::ai::client::{self, Prompt};
-use crate::support::php_json;
+use crate::support::json_encoding;
 
 /// `RuleSuggestionAgent::instructions()`.
 pub const INSTRUCTIONS: &str = include_str!("../prompts/rule_suggestions.txt");
@@ -94,7 +94,7 @@ async fn generate_batch_with_retry(groups: &[Value], category_options: &[Value])
 
 /// One bounded batch: large prompts make the model skip groups silently.
 async fn generate_batch(groups: &[Value], category_options: &[Value]) -> laravel::Result<Vec<Value>> {
-    let text = php_json::encode_unescaped(&json!({ "transaction_groups": groups, "categories": category_options }));
+    let text = json_encoding::encode_unescaped(&json!({ "transaction_groups": groups, "categories": category_options }));
     let app_config = laravel::config();
     let config = app_config.section::<AiSuggestions>();
     let schema = schema();

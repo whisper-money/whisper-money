@@ -82,7 +82,7 @@ fn pushed(fake: &QueueFake) -> Vec<Value> {
             fake.pushed::<$job>().into_iter().map(|pushed| {
                 let $it = pushed.job();
                 let mut said = $said;
-                said["class"] = json!(<$job>::PHP_CLASS);
+                said["class"] = json!(<$job>::STORED_CLASS);
                 said["user"] = json!($it.user.id.to_string());
                 said["delay"] = json!(pushed.delay().as_secs());
                 said["queue"] = json!(pushed.queue());
@@ -122,13 +122,13 @@ async fn run(app: &Application, job: &Value, goes_well: bool) -> laravel::Result
     let currency = job["currency"].as_str().unwrap_or_default().to_owned();
     let class = job["class"].as_str().expect("a class");
 
-    let result = if class == SendTrialEndingEmailJob::PHP_CLASS {
+    let result = if class == SendTrialEndingEmailJob::STORED_CLASS {
         let trial_ends_at = at();
         app.job(SendTrialEndingEmailJob { user, trial_ends_at }).await
-    } else if class == SendTrialEndingCanceledEmailJob::PHP_CLASS {
+    } else if class == SendTrialEndingCanceledEmailJob::STORED_CLASS {
         let trial_ends_at = at();
         app.job(SendTrialEndingCanceledEmailJob { user, trial_ends_at }).await
-    } else if class == SendAnnualRenewalEmailJob::PHP_CLASS {
+    } else if class == SendAnnualRenewalEmailJob::STORED_CLASS {
         let renews_at = at();
         let job = SendAnnualRenewalEmailJob {
             user,
@@ -137,7 +137,7 @@ async fn run(app: &Application, job: &Value, goes_well: bool) -> laravel::Result
             currency,
         };
         app.job(job).await
-    } else if class == SendSubscriptionResumingEmailJob::PHP_CLASS {
+    } else if class == SendSubscriptionResumingEmailJob::STORED_CLASS {
         let id = job["subscription"].as_str().expect("a subscription");
         let subscription = Subscription::query()
             .filter(Subscription::stripe_id.eq(id))
@@ -152,7 +152,7 @@ async fn run(app: &Application, job: &Value, goes_well: bool) -> laravel::Result
         };
         app.job(job).await
     } else {
-        assert_eq!(class, SendSubscriptionCancelledEmailJob::PHP_CLASS);
+        assert_eq!(class, SendSubscriptionCancelledEmailJob::STORED_CLASS);
         app.job(SendSubscriptionCancelledEmailJob { user }).await
     };
 

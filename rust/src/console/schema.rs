@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use laravel::console::{Console, command};
 use laravel::db;
 
-use super::php_output;
+use super::console_output;
 
 /// The dump `migrate` loads into an empty database, which records the PHP migrations it includes.
 const DUMP: &str = include_str!("../../database/schema/mysql-schema.sql");
@@ -21,12 +21,12 @@ pub async fn check_schema(console: &mut Console) -> laravel::Result<u8> {
         .collect();
     let missing: Vec<&str> = dumped_migrations().filter(|name| !ran.contains(*name)).collect();
     if missing.is_empty() {
-        php_output::info(console, "The database has every migration.");
+        console_output::info(console, "The database has every migration.");
 
         return Ok(0);
     }
 
-    php_output::error(
+    console_output::error(
         console,
         &format!("The database is behind: it lacks {} migration(s).", missing.len()),
     );

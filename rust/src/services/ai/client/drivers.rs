@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::{AiError, Prompt, usage};
 use crate::config::ai::AiProviders;
-use crate::support::php_json::{self, Flags};
+use crate::support::json_encoding::{self, Flags};
 
 /// The drivers this client speaks, by the provider name laravel/ai's default config gives them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,12 +63,12 @@ impl Driver {
                     .clone()
                     .filter(|key| !key.is_empty())
                     .map(|key| ("x-goog-api-key", key)),
-                body: php_json::encode(&gemini_body(prompt)),
+                body: json_encoding::encode(&gemini_body(prompt)),
             },
             Self::Ollama => Outbound {
                 url: endpoint(&config.ollama_url, "api/chat"),
                 auth: bearer(&config.ollama_key),
-                body: php_json::encode(&ollama_body(prompt)),
+                body: json_encoding::encode(&ollama_body(prompt)),
             },
             Self::OpenAiCompatible => {
                 let url = config
@@ -84,7 +84,7 @@ impl Driver {
                 Outbound {
                     url: endpoint(url, "chat/completions"),
                     auth: bearer(&config.openai_compatible_key),
-                    body: php_json::encode_with(
+                    body: json_encoding::encode_with(
                         &openai_compatible_body(prompt),
                         Flags {
                             unescaped_slashes: true,
@@ -194,7 +194,7 @@ fn gemini_body(prompt: &Prompt<'_>) -> Value {
 fn ollama_body(prompt: &Prompt<'_>) -> Value {
     let system = match prompt.schema {
         Some(schema) => {
-            let schema = php_json::encode_with(
+            let schema = json_encoding::encode_with(
                 schema,
                 Flags {
                     unescaped_unicode: true,

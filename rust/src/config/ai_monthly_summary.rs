@@ -1,4 +1,4 @@
-use crate::config::php_env::PhpEnv;
+use crate::config::env_values::EnvValues;
 
 use crate::parity;
 
@@ -29,7 +29,7 @@ pub struct AiMonthlySummary {
 impl AiMonthlySummary {
     /// `config/ai_monthly_summary.php`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             enabled: env.value("AI_MONTHLY_SUMMARY_ENABLED", true).to_bool(),
             provider: env

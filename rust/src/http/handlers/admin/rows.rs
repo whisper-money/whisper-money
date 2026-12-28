@@ -8,7 +8,7 @@ use serde::{Serialize, Serializer};
 use serde_json::{Value, json};
 
 use crate::models::User;
-use crate::models::php_date::iso8601;
+use crate::models::model_date::iso8601;
 
 /// A user as the admin pages list them.
 pub fn user_row(user: &User) -> Value {

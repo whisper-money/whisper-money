@@ -12,7 +12,7 @@ use serde_json::{Map, Value};
 
 use crate::enums::BudgetPeriodType;
 use crate::http::handlers::transactions::{Lists, owned_ids, with_split_sibling_columns};
-use crate::http::handlers::{list_items, php_boolean, php_empty};
+use crate::http::handlers::{list_items, boolean_input, is_empty_value};
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, Budget, BudgetPeriod, BudgetPolicy, BudgetTransaction, SavingsGoal, Transaction, User};
 use crate::services::budget_periods;
@@ -190,7 +190,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
     )
     .await?;
     let label_ids = owned(&mut errors, &user, "labels", "label_ids", input.get("label_ids")).await?;
-    let is_catch_all = input.get("is_catch_all").is_some_and(php_boolean);
+    let is_catch_all = input.get("is_catch_all").is_some_and(boolean_input);
     check_tracking(&mut errors, &user, is_catch_all, &input).await?;
     let Some(form) = form.filter(|_| errors.is_empty()) else {
         return Err(errors.into());
@@ -485,7 +485,7 @@ async fn check_tracking(
 ) -> laravel::Result<()> {
     let tracks_nothing = ["category_ids", "label_ids"]
         .iter()
-        .all(|field| input.get(*field).is_none_or(php_empty));
+        .all(|field| input.get(*field).is_none_or(is_empty_value));
     if !is_catch_all && tracks_nothing {
         errors.add("selection", "You must select at least one category or label.");
     }

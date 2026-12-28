@@ -5,7 +5,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::models::concerns::{self, BelongsToSpace};
-use crate::models::{User, php_date};
+use crate::models::{User, model_date};
 
 /// A row of `forecast_review_completions`: when the user finished reviewing the forecast's
 /// suggestions. Serializes without `space_id`.
@@ -15,11 +15,11 @@ pub struct ForecastReviewCompletion {
     pub user_id: Uuid,
     #[serde(skip)]
     pub space_id: Option<Uuid>,
-    #[serde(serialize_with = "php_date::serialize_required")]
+    #[serde(serialize_with = "model_date::serialize_required")]
     pub completed_at: Timestamp,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]

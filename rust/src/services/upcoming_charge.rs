@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use crate::http::middleware::finished;
 use crate::models::{Subscription, User};
 use crate::services::stripe::Stripe;
-use crate::support::php_cache::PhpValues;
+use crate::support::cache_store::SerializedValues;
 
 /// How long a preview is kept: the trial's banner asks on every page of its last week.
 const CACHED_FOR: Duration = Duration::from_hours(6);
@@ -32,7 +32,7 @@ pub struct Charge {
 ///
 /// Fails when the cache can't be read or written. A Stripe that can't be asked is reported.
 pub async fn of(user: &User, subscription: &Subscription) -> laravel::Result<Option<Charge>> {
-    let cached = PhpValues::database()?.array(&cache_key(subscription)).await?;
+    let cached = SerializedValues::database()?.array(&cache_key(subscription)).await?;
     let invoice = match cached {
         Some(mut cached) => cached["invoice"].take(),
         None => preview(user, subscription).await?,
@@ -69,7 +69,7 @@ async fn preview(user: &User, subscription: &Subscription) -> laravel::Result<Va
             Value::Null
         });
         let lifetime = if invoice.is_null() { RETRY_AFTER } else { CACHED_FOR };
-        PhpValues::database()?
+        SerializedValues::database()?
             .put_array(&cache_key(&subscription), &json!({ "invoice": invoice }), lifetime)
             .await?;
 

@@ -20,17 +20,17 @@ use laravel::mail;
 use laravel::str::Uuid;
 use laravel::time::{Timestamp, ToSpan};
 
-use super::php_output;
+use super::console_output;
 use crate::config::mail::ReportRecipients;
 use crate::enums::{BankingConnectionStatus, BankingSyncLogStatus};
 use crate::mail::bank_health::{BankHealthAlertEmail, BrokenBank};
-use crate::models::php_date;
-use crate::rules::php_int_cast;
+use crate::models::model_date;
+use crate::rules::cast_to_int;
 use crate::services::banking::failures::{
     MIN_AFFECTED_USERS, bank_identifier, explained_by_an_outage, failed_authorizations, through_enable_banking,
 };
 use crate::support::dates::diff_for_humans;
-use crate::support::php_cache::PhpValues;
+use crate::support::cache_store::SerializedValues;
 
 /// How many runs must have failed before a drought counts as the bank's, rather than as a single bad
 /// cycle. The scheduler syncs every six hours, so four is a full day of them.
@@ -57,7 +57,7 @@ pub async fn report_bank_health(
     let window = Window::starting_now(at_least_one(&stale_hours), at_least_one(&history_days));
     let banks = collect_banks(&window).await?;
     if banks.is_empty() {
-        php_output::info(console, "No Enable Banking connection on record.");
+        console_output::info(console, "No Enable Banking connection on record.");
         return Ok(0);
     }
     render_report(console, &banks, &window);
@@ -69,7 +69,7 @@ pub async fn report_bank_health(
 }
 
 fn at_least_one(option: &str) -> i64 {
-    php_int_cast(option).max(1)
+    cast_to_int(option).max(1)
 }
 
 /// The moments a run measures against.
@@ -605,10 +605,10 @@ fn render_report(console: &mut Console, banks: &[BankHealth], window: &Window) {
             ]
         })
         .collect();
-    php_output::table(console, headers, &rows);
+    console_output::table(console, headers, &rows);
 
     let broken = banks.iter().filter(|bank| bank.broken(window).is_some()).count();
-    php_output::info(
+    console_output::info(
         console,
         &format!(
             "{} bank(s) on record, {broken} broken for everyone who uses them.",
@@ -627,7 +627,7 @@ async fn send_alert(
 ) -> laravel::Result<u8> {
     let recipients = ReportRecipients::all().await?;
     if recipients.is_empty() {
-        php_output::error(
+        console_output::error(
             console,
             "REPORT_RECIPIENTS is not configured. Skipping the bank health alert.",
         );
@@ -639,13 +639,13 @@ async fn send_alert(
         .filter_map(|bank| Some((bank, bank.broken(window)?)))
         .collect();
     if broken.is_empty() {
-        php_output::info(console, "No bank is broken for everyone. Nothing to alert about.");
+        console_output::info(console, "No bank is broken for everyone. Nothing to alert about.");
         return Ok(0);
     }
 
     // In PHP's `database` store and format, so with `CACHE_STORE=database` there a bank either
     // backend alerted about stays quiet in the other.
-    let alerted = PhpValues::database()?;
+    let alerted = SerializedValues::database()?;
     let mut keys = Vec::new();
     let mut fresh = Vec::new();
     for (bank, alert) in &broken {
@@ -655,7 +655,7 @@ async fn send_alert(
         }
     }
     if fresh.is_empty() {
-        php_output::info(
+        console_output::info(
             console,
             &format!(
                 "All {} broken bank(s) were already alerted about in the last {repeat_after} day(s).",
@@ -676,12 +676,12 @@ async fn send_alert(
 
     // Written only once the email is out: an alert lost to a mail failure is worse than a second
     // copy of one.
-    let sent_at = php_date::iso8601(window.now);
+    let sent_at = model_date::iso8601(window.now);
     let quiet_for = Duration::from_secs(repeat_after.unsigned_abs().saturating_mul(24 * 60 * 60));
     for key in keys {
         alerted.put_string(&key, Some(&sent_at), quiet_for).await?;
     }
-    php_output::warn(
+    console_output::warn(
         console,
         &format!("Alerted about {} bank(s): {}.", names.len(), names.join(", ")),
     );

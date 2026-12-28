@@ -4,7 +4,7 @@
 use laravel::http::StatusCode;
 use serde_json::{Map, Value, json};
 
-use crate::support::php_value;
+use crate::support::loose_casts;
 
 pub const INVALID_REQUEST: i64 = -32600;
 pub const METHOD_NOT_FOUND: i64 = -32601;
@@ -106,7 +106,7 @@ pub fn parse(raw: &[u8]) -> Result<Message, RpcError> {
 pub fn decode(raw: &[u8]) -> Option<Value> {
     serde_json::from_slice(raw)
         .ok()
-        .map(|value| php_value::as_php_array(&value))
+        .map(|value| loose_casts::as_decoded_array(&value))
 }
 
 /// The fields of a decoded object. An empty one reads as `[]`.

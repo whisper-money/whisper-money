@@ -9,7 +9,7 @@ use regex::{Captures, Regex};
 use serde::Serialize;
 
 use super::TOC_PLACEHOLDER;
-use crate::support::{commonmark, php_str};
+use crate::support::{commonmark, strings};
 
 /// The line inside a mermaid block that names the drawing the page shows in its place.
 const DIAGRAM_MARKER: &str = "%% diagram:";
@@ -62,10 +62,10 @@ pub fn render(markdown: &str, levels: &[usize], public: &Path, diagrams: &Path) 
 pub fn for_agents(markdown: &str, root: &str) -> String {
     let markdown = with_absolute_urls(&without_toc_placeholder(markdown), root);
     let kept: Vec<&str> = lines(&markdown)
-        .filter(|line| !is_layout_markup(php_str::trim(line)))
+        .filter(|line| !is_layout_markup(strings::trim(line)))
         .collect();
 
-    format!("{}\n", php_str::trim(&squeeze_blank_lines(&kept.join("\n"))))
+    format!("{}\n", strings::trim(&squeeze_blank_lines(&kept.join("\n"))))
 }
 
 /// `preg_replace('/\n{3,}/', "\n\n", …)`.
@@ -109,7 +109,7 @@ fn diagram_svg(definition: &str, diagrams: &Path) -> Option<String> {
     let name = NAMED.captures(definition)?;
     let svg = std::fs::read_to_string(diagrams.join(format!("{}.svg", &name[1]))).ok()?;
 
-    Some(php_str::trim(&svg).to_owned())
+    Some(strings::trim(&svg).to_owned())
 }
 
 /// Card blocks are HTML islands in the Markdown, lifted out, rendered on their own and put back
@@ -123,7 +123,7 @@ fn extract_card_blocks(markdown: &str) -> (String, Vec<(String, String)>) {
     let mut card_lines: Vec<&str> = Vec::new();
 
     for line in lines(markdown) {
-        let trimmed = php_str::trim(line);
+        let trimmed = strings::trim(line);
         if !inside_wrapper {
             if trimmed == "<div class=\"cards-wrapper\">" {
                 inside_wrapper = true;
@@ -146,7 +146,7 @@ fn extract_card_blocks(markdown: &str) -> (String, Vec<(String, String)>) {
         }
         if inside_card {
             inside_card = false;
-            cards.push(php_str::trim(&card_lines.join("\n")).to_owned());
+            cards.push(strings::trim(&card_lines.join("\n")).to_owned());
             card_lines.clear();
             continue;
         }
@@ -245,11 +245,11 @@ fn plain_heading_text(heading: &str) -> String {
         .replace("&quot;", "\"")
         .replace("&amp;", "&");
 
-    php_str::trim(&decoded).to_owned()
+    strings::trim(&decoded).to_owned()
 }
 
 fn unique_heading_id(title: &str, used: &mut HashMap<String, usize>) -> String {
-    let base = php_str::slug(title);
+    let base = strings::slug(title);
     let base = if base.is_empty() { "section".to_owned() } else { base };
     let count = used.entry(base.clone()).or_insert(0);
     *count += 1;

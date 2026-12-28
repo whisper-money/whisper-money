@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::enums::AccessTokenType;
 use crate::http::handlers::translate;
 use crate::http::session_users::CurrentPassword;
-use crate::models::{PersonalAccessToken, USER_MORPH_CLASS, User, php_date};
+use crate::models::{PersonalAccessToken, USER_MORPH_CLASS, User, model_date};
 use crate::services::connected_apps;
 
 /// One settings screen: the surface it hands tokens out for, and where it lives.
@@ -76,10 +76,10 @@ impl Screen {
             ("id".to_owned(), json!(token.id)),
             ("name".to_owned(), json!(token.name)),
             ("scope".to_owned(), json!(scope)),
-            ("created_at".to_owned(), json!(token.created_at.map(php_date::iso8601))),
+            ("created_at".to_owned(), json!(token.created_at.map(model_date::iso8601))),
             (
                 "last_used_at".to_owned(),
-                json!(token.last_used_at.map(php_date::iso8601)),
+                json!(token.last_used_at.map(model_date::iso8601)),
             ),
         ])
     }

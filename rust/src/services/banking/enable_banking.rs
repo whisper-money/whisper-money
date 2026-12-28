@@ -16,8 +16,8 @@ use super::psu_headers::PsuHeaders;
 use super::{AppAuthenticationFailure, BankingError};
 use crate::config::services::EnableBanking;
 use crate::enums::BankingProvider;
-use crate::models::php_date;
-use crate::support::{php_str, php_value, rs256};
+use crate::models::model_date;
+use crate::support::{strings, loose_casts, rs256};
 
 const BASE_URL: &str = "https://api.enablebanking.com";
 
@@ -132,7 +132,7 @@ impl EnableBankingProvider {
             .timestamp();
         let request = self.client()?.post("/auth").json(json!({
             "access": {
-                "valid_until": php_date::iso8601(valid_until),
+                "valid_until": model_date::iso8601(valid_until),
                 "balances": true,
                 "transactions": true,
             },
@@ -150,7 +150,7 @@ impl EnableBankingProvider {
             url: HTTP_SCHEME
                 .replace(body["url"].as_str().unwrap_or_default(), "https://")
                 .into_owned(),
-            authorization_id: php_value::string(&body["authorization_id"]).unwrap_or_default(),
+            authorization_id: loose_casts::string(&body["authorization_id"]).unwrap_or_default(),
         })
     }
 
@@ -324,7 +324,7 @@ impl EnableBankingProvider {
         let path = url::Url::parse(response.url())
             .map(|url| redact_path(url.path()))
             .unwrap_or_default();
-        let body = php_str::limit(&response.text(), 500, "...");
+        let body = strings::limit(&response.text(), 500, "...");
         if is_expected_provider_outcome(&response) {
             tracing::warn!(
                 status = response.status().as_u16(),

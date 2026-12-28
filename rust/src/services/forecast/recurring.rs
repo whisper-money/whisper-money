@@ -18,8 +18,8 @@ use crate::services::forecast::calendar::{month_key, month_start};
 use crate::services::forecast::suggestions::{ForecastCandidate, annual, build, days_between, groups, has_stopped};
 use crate::services::forecast::transfers::{self, TransferLeg};
 use crate::services::forecast::{enum_value, history, median_of, plan};
-use crate::support::money::php_round;
-use crate::support::php_cache::PhpValues;
+use crate::support::money::round_half_away;
+use crate::support::cache_store::SerializedValues;
 
 /// How far back the history is read: far enough to always hold the last two charges of a yearly
 /// payment that is still going.
@@ -85,7 +85,7 @@ impl RecurringCharge {
 ///
 /// Fails when the charges can't be worked out or kept.
 pub async fn kept(user: &User, space_id: Uuid) -> laravel::Result<Vec<RecurringCharge>> {
-    let cache = PhpValues::database()?;
+    let cache = SerializedValues::database()?;
     let key = kept_key(user.id, space_id);
     if let Some(charges) = cache
         .list(&key)
@@ -109,7 +109,7 @@ pub async fn kept(user: &User, space_id: Uuid) -> laravel::Result<Vec<RecurringC
 ///
 /// Fails when the cache can't be written.
 pub async fn forget(user_id: Uuid, space_id: Uuid) -> laravel::Result<()> {
-    PhpValues::database()?.release(&kept_key(user_id, space_id)).await
+    SerializedValues::database()?.release(&kept_key(user_id, space_id)).await
 }
 
 /// "v2" as in PHP: bump both when the charge's fields or the detection change.
@@ -204,7 +204,7 @@ fn charge_of(
     reason = "a yearly amount in minor units, divided as PHP does in floats"
 )]
 fn monthly_of(yearly: i64) -> i64 {
-    php_round(yearly as f64 / 12.0) as i64
+    round_half_away(yearly as f64 / 12.0) as i64
 }
 
 /// The lines the history repeats on a schedule (`RecurringDetector::detect()`): each fingerprint's
@@ -546,5 +546,5 @@ struct HistoryMonth {
     reason = "a sum of minor units over a few months, divided as PHP does in floats"
 )]
 fn average_of(total: i64, months: usize) -> i64 {
-    php_round(total as f64 / months as f64) as i64
+    round_half_away(total as f64 / months as f64) as i64
 }

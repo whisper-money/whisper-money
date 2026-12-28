@@ -15,9 +15,9 @@ use crate::enums::{BankingConnectionStatus, BankingSyncTrigger};
 use crate::jobs::banking::SyncBankingConnectionJob;
 use crate::locale::translate;
 use crate::models::{BankingConnection, User};
-use crate::rules::{RawInput, php_entries, trimmed_object};
+use crate::rules::{RawInput, array_entries, trimmed_object};
 use crate::services::banking::account_name;
-use crate::support::php_value;
+use crate::support::loose_casts;
 
 /// The mapping screen for a connection awaiting one. With nothing to map it goes back where the
 /// user came from, and with nothing mappable it closes the connection rather than leave it waiting
@@ -92,7 +92,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
             .rev()
             .find(|(uid, _)| *uid == mapping.bank_account_uid)
             .map(|(_, data)| *data)
-            .filter(|data| php_value::bool(data))
+            .filter(|data| loose_casts::bool(data))
         else {
             continue;
         };
@@ -142,7 +142,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
 fn pending_by_uid(connection: &BankingConnection) -> Vec<(String, &Value)> {
     connection
         .pending_accounts()
-        .map(|account| (php_value::string(&account["uid"]).unwrap_or_default(), account))
+        .map(|account| (loose_casts::string(&account["uid"]).unwrap_or_default(), account))
         .collect()
 }
 
@@ -168,7 +168,7 @@ async fn validated_mappings(user: &User, input: &Map<String, Value>) -> laravel:
     let mut checks = RawInput::naming_fields_as_written();
     let items = match input.get("mappings") {
         Some(value @ (Value::Array(_) | Value::Object(_))) if crate::rules::filled(Some(value)) => {
-            php_entries(Some(value))
+            array_entries(Some(value))
         }
         Some(value) if crate::rules::filled(Some(value)) => {
             checks.reject("mappings", "The mappings field must be an array.");
@@ -209,7 +209,7 @@ async fn validated_mappings(user: &User, input: &Map<String, Value>) -> laravel:
         let field = format!("mappings.{key}.existing_account_id");
         accounts.push(match item.get("existing_account_id") {
             None | Some(Value::Null) => {
-                if item.get("action").and_then(php_value::string).as_deref() == Some("link") {
+                if item.get("action").and_then(loose_casts::string).as_deref() == Some("link") {
                     checks.reject(&field, "Choose the account you want to link to.");
                 }
                 None

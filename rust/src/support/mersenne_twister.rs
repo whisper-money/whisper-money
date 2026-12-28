@@ -5,14 +5,14 @@
 //! replays.
 
 /// PHP's global generator as a service. Unseeded, as in production, a command draws from fresh
-/// randomness, as PHP's first `rand()` does; a test swaps in [`PhpRandom::seeded`] to draw what PHP
+/// randomness, as PHP's first `rand()` does; a test swaps in [`RandomSource::seeded`] to draw what PHP
 /// drew after `mt_srand($seed)`.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct PhpRandom {
+pub struct RandomSource {
     seed: Option<u32>,
 }
 
-impl PhpRandom {
+impl RandomSource {
     /// What `mt_srand($seed)` leaves.
     #[must_use]
     pub const fn seeded(seed: u32) -> Self {
@@ -33,8 +33,8 @@ impl PhpRandom {
 }
 
 #[laravel::container::singleton]
-async fn php_random() -> laravel::Result<PhpRandom> {
-    Ok(PhpRandom::default())
+async fn random_source() -> laravel::Result<RandomSource> {
+    Ok(RandomSource::default())
 }
 
 /// The generator's state: `ext/random`'s `php_random_status_state_mt19937` in `MT_RAND_MT19937`

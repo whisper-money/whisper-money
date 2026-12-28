@@ -92,14 +92,14 @@ mod onboarding;
 mod pages;
 #[path = "../passwords.rs"]
 mod passwords;
-#[path = "../php_cache_store.rs"]
-mod php_cache_store;
-#[path = "../php_remember_cookie.rs"]
-mod php_remember_cookie;
-#[path = "../php_sessions.rs"]
-mod php_sessions;
-#[path = "../php_time_parity.rs"]
-mod php_time_parity;
+#[path = "../cache_store.rs"]
+mod cache_store;
+#[path = "../remember_cookie.rs"]
+mod remember_cookie;
+#[path = "../session_store.rs"]
+mod session_store;
+#[path = "../date_parsing_parity.rs"]
+mod date_parsing_parity;
 #[path = "../policies.rs"]
 mod policies;
 #[path = "../public_files.rs"]

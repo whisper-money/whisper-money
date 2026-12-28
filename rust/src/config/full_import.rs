@@ -1,4 +1,4 @@
-use crate::config::php_env::PhpEnv;
+use crate::config::env_values::EnvValues;
 
 use crate::parity;
 
@@ -13,7 +13,7 @@ pub struct FullImport {
 impl FullImport {
     /// `config/full_import.php`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             enabled: env.value("FULL_IMPORT_ENABLED", true).to_bool(),
         }

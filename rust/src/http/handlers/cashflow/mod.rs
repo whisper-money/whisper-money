@@ -10,7 +10,7 @@ use laravel::time::civil::Date;
 
 use crate::features;
 use crate::models::User;
-use crate::rules::{laravel_uuid, php_boolean, strict_day};
+use crate::rules::{laravel_uuid, boolean_input, strict_day};
 use crate::services::forecast::rest_of_month;
 use crate::support::period_selection::PeriodSelection;
 
@@ -35,7 +35,7 @@ pub struct PageQuery {
 // @parity inertia:cashflow/index
 pub async fn show(Authenticated(user): Authenticated<User>, Query(query): Query<PageQuery>) -> laravel::Result<Page> {
     let forecast = user.features().active(features::forecast).await?;
-    let compare = non_blank(query.compare.as_deref()).is_some_and(php_boolean);
+    let compare = non_blank(query.compare.as_deref()).is_some_and(boolean_input);
     let category = non_blank(query.category.as_deref())
         .filter(|category| compare && laravel_uuid(category).is_some())
         .map(str::to_owned);

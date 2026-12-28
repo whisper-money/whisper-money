@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde_json::Value;
 
-use crate::support::php_str::trim;
+use crate::support::strings::trim;
 
 /// A description as the sync stores it: the formatted text, and the bank's own when it differs.
 #[derive(Debug, PartialEq, Eq)]

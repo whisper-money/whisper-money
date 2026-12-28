@@ -18,8 +18,8 @@ use super::indexa_capital::last_synced_date;
 use super::{BankingError, TransientFailure, transport};
 use crate::enums::BankingProvider;
 use crate::models::{Account, BankingConnection};
-use crate::rules::php_float_cast;
-use crate::support::{money, php_str, sleep};
+use crate::rules::cast_to_float;
+use crate::support::{money, strings, sleep};
 
 const BASE_URL: &str = "https://ndcdyn.interactivebrokers.com/AccountManagement/FlexWebService";
 const VERSION: &str = "3";
@@ -121,8 +121,8 @@ impl InteractiveBrokersClient {
         // Built by hand to encode as Guzzle does (RFC 3986: a space is `%20`, not `+`).
         let path = format!(
             "/{endpoint}?t={}&q={}&v={VERSION}",
-            php_str::rawurlencode(&self.token),
-            php_str::rawurlencode(query),
+            strings::rawurlencode(&self.token),
+            strings::rawurlencode(query),
         );
         let response = transport::send(PROVIDER, transport::client(BASE_URL).get(path), None).await?;
 
@@ -211,8 +211,8 @@ fn parse_statement(document: &Document<'_>) -> FlexStatement {
                 let Some(date) = normalize_date(&attribute(row, "reportDate")).filter(|_| !total.is_empty()) else {
                     continue;
                 };
-                nav_by_date.insert(date.clone(), php_float_cast(&total));
-                cash_by_date.insert(date, php_float_cast(&attribute(row, "cash")));
+                nav_by_date.insert(date.clone(), cast_to_float(&total));
+                cash_by_date.insert(date, cast_to_float(&attribute(row, "cash")));
             }
         }
 
@@ -225,8 +225,8 @@ fn parse_statement(document: &Document<'_>) -> FlexStatement {
             .iter()
             .map(|position| {
                 // `?: 1`: an attribute IB left empty still counts, as `0`.
-                let fx_rate = position.attribute("fxRateToBase").map_or(1.0, php_float_cast);
-                php_float_cast(&attribute(*position, "costBasisMoney")) * fx_rate
+                let fx_rate = position.attribute("fxRateToBase").map_or(1.0, cast_to_float);
+                cast_to_float(&attribute(*position, "costBasisMoney")) * fx_rate
             })
             .sum();
         let invested_amount = match nav_by_date.keys().next_back() {

@@ -14,7 +14,7 @@ use laravel::model::create;
 use laravel::numeric::Decimal;
 
 use crate::models::StuckCohortSnapshot;
-use crate::support::money::php_round_to;
+use crate::support::money::round_half_away_to;
 
 /// What `collect()` returns: the day's snapshot, the one before it and how far it moved.
 pub struct Report {
@@ -61,7 +61,7 @@ pub async fn collect() -> laravel::Result<Report> {
 
     #[allow(clippy::cast_precision_loss, reason = "user counts are far below 2^52")]
     let stuck_pct = if onboarded_count > 0 {
-        php_round_to(stuck_count as f64 / onboarded_count as f64 * 100.0, 2)
+        round_half_away_to(stuck_count as f64 / onboarded_count as f64 * 100.0, 2)
     } else {
         0.0
     };
@@ -86,7 +86,7 @@ pub async fn collect() -> laravel::Result<Report> {
 
     let pct_delta = previous
         .as_ref()
-        .map(|previous| php_round_to(stuck_pct - decimal_as_float(&previous.stuck_pct), 2));
+        .map(|previous| round_half_away_to(stuck_pct - decimal_as_float(&previous.stuck_pct), 2));
     let stuck_delta = previous
         .as_ref()
         .map(|previous| stuck_count - i64::from(previous.stuck_count));

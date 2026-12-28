@@ -20,12 +20,12 @@ use serde_json::{Value, json};
 
 use super::binance::{date_of, each, present, retrying_for, start_of_day};
 use super::bitpanda::{write_balance, write_balance_on};
-use super::wise::php_type;
+use super::wise::value_type;
 use super::{BankingError, transport};
 use crate::enums::BankingProvider;
 use crate::models::{Account, AccountBalance, BankingConnection};
 use crate::services::currency_api::CurrencyApi;
-use crate::support::{money, php_json, php_str, php_value};
+use crate::support::{money, json_encoding, strings, loose_casts};
 
 const BASE_URL: &str = "https://api.coinbase.com";
 const HOST: &str = "api.coinbase.com";
@@ -103,9 +103,9 @@ impl CoinbaseClient {
         loop {
             let response = self.accounts(cursor.as_ref(), 250).await?;
             all.extend(each(present(&response, "accounts").unwrap_or(&NO_ITEMS))?);
-            let has_next = present(&response, "has_next").is_some_and(php_value::bool);
+            let has_next = present(&response, "has_next").is_some_and(loose_casts::bool);
             cursor = has_next.then(|| present(&response, "cursor").cloned()).flatten();
-            if !cursor.as_ref().is_some_and(php_value::bool) {
+            if !cursor.as_ref().is_some_and(loose_casts::bool) {
                 return Ok(all);
             }
         }
@@ -159,7 +159,7 @@ impl CoinbaseClient {
             Value::Array(_) | Value::Object(_) => Ok(answer),
             other => Err(BankingError::Malformed(format!(
                 "App\\Services\\Banking\\CoinbaseClient::signedRequest(): Return value must be of type array, {} returned",
-                php_type(&other)
+                value_type(&other)
             ))),
         }
     }
@@ -185,14 +185,14 @@ impl CoinbaseClient {
             "exp": now + JWT_TTL_SECONDS,
             "uri": format!("GET {HOST}{path}"),
         });
-        let flags = php_json::Flags {
+        let flags = json_encoding::Flags {
             unescaped_slashes: true,
-            ..php_json::Flags::default()
+            ..json_encoding::Flags::default()
         };
         let signing_input = format!(
             "{}.{}",
-            URL_SAFE_NO_PAD.encode(php_json::encode_with(&header, flags)),
-            URL_SAFE_NO_PAD.encode(php_json::encode_with(&payload, flags))
+            URL_SAFE_NO_PAD.encode(json_encoding::encode_with(&header, flags)),
+            URL_SAFE_NO_PAD.encode(json_encoding::encode_with(&payload, flags))
         );
         let signature = if algorithm == "ES256" {
             es256(&self.private_key, signing_input.as_bytes())?
@@ -218,19 +218,19 @@ fn http_build_query(params: &[(String, Value)]) -> String {
             }
             Value::Object(fields) => {
                 for (name, item) in fields {
-                    pairs(&format!("{key}%5B{}%5D", php_str::rawurlencode(name)), item, out);
+                    pairs(&format!("{key}%5B{}%5D", strings::rawurlencode(name)), item, out);
                 }
             }
             scalar => out.push(format!(
                 "{key}={}",
-                php_str::rawurlencode(&php_value::string(scalar).unwrap_or_default())
+                strings::rawurlencode(&loose_casts::string(scalar).unwrap_or_default())
             )),
         }
     }
 
     let mut out = Vec::new();
     for (key, value) in params {
-        pairs(&php_str::rawurlencode(key), value, &mut out);
+        pairs(&strings::rawurlencode(key), value, &mut out);
     }
     let query = out.join("&");
 
@@ -338,7 +338,7 @@ fn eddsa(key: &str, message: &[u8]) -> Result<Vec<u8>, BankingError> {
         .split('\n')
         .rfind(|line| !line.is_empty() && *line != "0")
         .unwrap_or_default();
-    let secret = php_base64_decode(&line.replace('-', "+").replace('_', "/"));
+    let secret = lenient_base64_decode(&line.replace('-', "+").replace('_', "/"));
     if secret.is_empty() {
         return Err(BankingError::Domain("Key cannot be empty string".to_owned()));
     }
@@ -358,7 +358,7 @@ fn eddsa(key: &str, message: &[u8]) -> Result<Vec<u8>, BankingError> {
 /// `base64_decode($input)` without `$strict`: characters outside the alphabet (padding included)
 /// are skipped, and a last group of one character dropped.
 #[must_use]
-pub fn php_base64_decode(input: &str) -> Vec<u8> {
+pub fn lenient_base64_decode(input: &str) -> Vec<u8> {
     let mut out = Vec::new();
     let (mut bits, mut count) = (0_u32, 0_u32);
     for byte in input.bytes() {
@@ -425,7 +425,7 @@ pub async fn sync_account(
     is_first_sync: bool,
     backfill_missing_history: bool,
 ) -> laravel::Result<()> {
-    if !php_value::bool(&json!(account.external_account_id)) {
+    if !loose_casts::bool(&json!(account.external_account_id)) {
         return Ok(());
     }
     let wallets = client.all_accounts().await?;
@@ -566,16 +566,16 @@ fn partitioned(wallets: &[Value]) -> laravel::Result<(Holdings, Holdings)> {
     let (mut fiats, mut cryptos) = (Holdings::new(), Holdings::new());
     for wallet in wallets {
         let currency = present(wallet, "currency").unwrap_or(&Value::Null);
-        let Some(currency) = php_value::string(currency) else {
+        let Some(currency) = loose_casts::string(currency) else {
             return Err(BankingError::Malformed(format!(
                 "strtoupper(): Argument #1 ($string) must be of type string, {} given",
-                php_type(currency)
+                value_type(currency)
             ))
             .into());
         };
         let currency = currency.to_ascii_uppercase();
         let amount = |field: &str| {
-            php_value::float(
+            loose_casts::float(
                 present(wallet, field)
                     .and_then(|amount| present(amount, "value"))
                     .unwrap_or(&Value::Null),
@@ -681,14 +681,14 @@ fn pricebooks(response: &Value) -> laravel::Result<IndexMap<String, f64>> {
             Some(id) if *id == "" => continue,
             Some(id) => id,
         };
-        let Some(product_id) = php_value::string(product_id) else {
+        let Some(product_id) = loose_casts::string(product_id) else {
             return Err(BankingError::Malformed(
                 "explode(): Argument #2 ($string) must be of type string, array given".to_owned(),
             )
             .into());
         };
         let side = |name: &str| {
-            php_value::float(
+            loose_casts::float(
                 present(&book, name)
                     .and_then(|side| first(side))
                     .and_then(|order| present(order, "price"))
@@ -777,14 +777,14 @@ async fn closes(
 
     let mut prices = IndexMap::new();
     for candle in candles {
-        let close = php_value::float(present(&candle, "close").unwrap_or(&Value::Null));
+        let close = loose_casts::float(present(&candle, "close").unwrap_or(&Value::Null));
         let Some(time) = present(&candle, "start") else {
             continue;
         };
         if close <= 0.0 {
             continue;
         }
-        let day = date_of(Timestamp::from_second(php_value::int(time))?);
+        let day = date_of(Timestamp::from_second(loose_casts::int(time))?);
         prices.insert(day.to_string(), close);
     }
 

@@ -2,7 +2,7 @@ use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
-use crate::models::php_date;
+use crate::models::model_date;
 
 /// A row of `user_leads`: someone who joined the waiting list before signing up. A new signup whose
 /// email matches a lead still receives the lead's promo code at checkout.
@@ -10,7 +10,7 @@ use crate::models::php_date;
 pub struct UserLead {
     pub id: Uuid,
     pub email: String,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub email_verified_at: Option<Timestamp>,
     pub position: Option<u32>,
     pub referral_code: Option<String>,
@@ -20,15 +20,15 @@ pub struct UserLead {
     pub cohort: Option<String>,
     pub promo_code_monthly: Option<String>,
     pub promo_code_yearly: Option<String>,
-    #[serde(serialize_with = "php_date::serialize_raw")]
+    #[serde(serialize_with = "model_date::serialize_raw")]
     pub invitation_sent_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize_raw")]
+    #[serde(serialize_with = "model_date::serialize_raw")]
     pub re_invitation_sent_at: Option<Timestamp>,
     #[default]
     pub re_invitation_count: u32,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 }
 

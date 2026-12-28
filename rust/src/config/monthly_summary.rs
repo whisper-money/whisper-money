@@ -1,4 +1,4 @@
-use crate::config::php_env::PhpEnv;
+use crate::config::env_values::EnvValues;
 
 /// `config/monthly_summary.php`: the send window and the runtime that draws the cards.
 #[derive(Clone, Debug)]
@@ -25,7 +25,7 @@ pub struct MonthlySummary {
 impl MonthlySummary {
     /// `config/monthly_summary.php`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         let day = |key, default| env.value(key, default).to_int_as(i8::MIN, i8::MAX);
 
         Self {

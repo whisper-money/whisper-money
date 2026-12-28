@@ -16,7 +16,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, Transaction, User};
 use crate::services::category_spending::CategoryTree;
 use crate::services::transaction_currency::converted_amounts;
-use crate::support::money::php_round;
+use crate::support::money::round_half_away;
 
 /// The months the chart covers, this one included.
 const MONTHS: i32 = 12;
@@ -245,8 +245,8 @@ fn summarize(months: &[Month]) -> Value {
     let recent = average(&totals[totals.len() - half..]);
 
     json!({
-        "average_per_month": php_round(average(&totals)) as i64,
+        "average_per_month": round_half_away(average(&totals)) as i64,
         "trend_percentage": (earlier != 0.0)
-            .then(|| php_round((recent - earlier) / earlier.abs() * 100.0 * 10.0) / 10.0),
+            .then(|| round_half_away((recent - earlier) / earlier.abs() * 100.0 * 10.0) / 10.0),
     })
 }

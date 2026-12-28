@@ -5,7 +5,7 @@ use laravel::time::{Dates, Timestamp, ToSpan};
 
 use crate::enums::ApiCredential;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{User, php_date};
+use crate::models::{User, model_date};
 
 /// A row of `api_requests`: one call to the public API, kept 90 days for the usage stats. It has
 /// no `updated_at`: a log line is written once.
@@ -19,7 +19,7 @@ pub struct ApiRequest {
     pub credential: ApiCredential,
     pub oauth_client_id: Option<String>,
     pub status: u16,
-    #[serde(serialize_with = "php_date::serialize_required")]
+    #[serde(serialize_with = "model_date::serialize_required")]
     pub created_at: Timestamp,
 
     #[belongs_to(filter = User::not_deleted())]

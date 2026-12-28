@@ -2,7 +2,7 @@ use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 use laravel::time::{Dates, Timestamp, ToSpan};
 
-use crate::models::{Space, User, php_date};
+use crate::models::{Space, User, model_date};
 
 /// A row of `space_invitations`: an email invited into a space, until it accepts or expires.
 #[model]
@@ -14,13 +14,13 @@ pub struct SpaceInvitation {
     #[default]
     pub role: String,
     pub token: String,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub expires_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub accepted_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to]

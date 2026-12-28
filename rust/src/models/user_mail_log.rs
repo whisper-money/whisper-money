@@ -4,7 +4,7 @@ use laravel::time::Timestamp;
 
 use crate::enums::DripEmailType;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{User, php_date};
+use crate::models::{User, model_date};
 
 /// A row of `user_mail_logs`: an email sent to a user, so a drip email goes out once (per
 /// `email_identifier`) and the nudges share a cooldown.
@@ -14,11 +14,11 @@ pub struct UserMailLog {
     pub user_id: Uuid,
     pub email_type: DripEmailType,
     pub email_identifier: String,
-    #[serde(serialize_with = "php_date::serialize_required")]
+    #[serde(serialize_with = "model_date::serialize_required")]
     pub sent_at: Timestamp,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to(filter = User::not_deleted())]

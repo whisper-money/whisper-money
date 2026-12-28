@@ -5,7 +5,7 @@
 
 use laravel::console::{Console, escape_markup};
 
-use crate::support::php_str::mb_strwidth;
+use crate::support::strings::mb_strwidth;
 
 /// `$this->info()`: green.
 pub fn info(console: &mut Console, message: &str) {

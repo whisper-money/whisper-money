@@ -11,7 +11,7 @@ use super::newsletter_delivery::TIMEZONE;
 use super::rows::{IntegrationRequestRow, integration_request_rows, user_row};
 use crate::enums::{IntegrationRequestStatus, NewsletterStatus};
 use crate::models::concerns::SoftDeletes;
-use crate::models::php_date::iso8601;
+use crate::models::model_date::iso8601;
 use crate::models::{Newsletter, User};
 use crate::services::signup_chart::signup_chart;
 use crate::support::period_selection::PeriodSelection;

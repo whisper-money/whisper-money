@@ -13,12 +13,12 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use super::cursor::{self, NEWEST_FIRST};
-use super::input::{ApiInput, Rule, Validator, date_format, formatted_day, int_value, php_string};
+use super::input::{ApiInput, Rule, Validator, date_format, formatted_day, int_value, cast_to_string};
 use super::{Owned, enum_from, enum_value, in_space, owned, sent_ids, space_of};
 use crate::enums::{AccountType, MonthlyTargetType, SavingsGoalKind};
-use crate::http::handlers::php_boolean;
+use crate::http::handlers::boolean_input;
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Account, Label, SavingsGoal, User, php_date};
+use crate::models::{Account, Label, SavingsGoal, User, model_date};
 use crate::rules::strict_day;
 use crate::services::savings_goals::{self, GoalChanges, MonthlyTarget, NewGoal, monthly};
 use crate::space_resolver::owned_in_space;
@@ -153,7 +153,7 @@ pub async fn update(
 
 /// The kind a new goal's input names, when it is a valid one.
 pub(crate) fn sent_kind(input: &ApiInput) -> Option<SavingsGoalKind> {
-    input.get("kind").and_then(|value| enum_from(&php_string(value)))
+    input.get("kind").and_then(|value| enum_from(&cast_to_string(value)))
 }
 
 /// `ValidatesSavingsGoalName`'s `unique` rule: a live label of the user's, in any space, already
@@ -378,7 +378,7 @@ pub(crate) fn name_unique_message(reworded: bool, name: &Value) -> String {
     if reworded {
         format!(
             "A label or goal named \"{}\" already exists. Pick another name.",
-            php_string(name)
+            cast_to_string(name)
         )
     } else {
         "The :attribute has already been taken.".to_owned()
@@ -466,7 +466,7 @@ pub(crate) fn new_goal(input: &ApiInput, kind: Option<SavingsGoalKind>, account:
         notify_on_month_end_reminder: input
             .get("notify_on_month_end_reminder")
             .filter(|value| !value.is_null())
-            .map(php_boolean),
+            .map(boolean_input),
         auto_tag_account: account.filter(|_| monthly),
         count_current_balance: false,
     }
@@ -479,7 +479,7 @@ pub(crate) fn goal_changes(input: &ApiInput, goal: &SavingsGoal) -> GoalChanges 
         ..GoalChanges::default()
     };
     if goal.is_monthly() {
-        changes.notify_on_month_end_reminder = input.get("notify_on_month_end_reminder").map(php_boolean);
+        changes.notify_on_month_end_reminder = input.get("notify_on_month_end_reminder").map(boolean_input);
         changes.monthly_target = monthly_target(input);
     } else {
         changes.target_amount = input.get("target_amount").map(int_value);
@@ -496,7 +496,7 @@ pub(crate) fn goal_changes(input: &ApiInput, goal: &SavingsGoal) -> GoalChanges 
 fn monthly_target(input: &ApiInput) -> Option<MonthlyTarget> {
     let kind = input
         .get("monthly_target_type")
-        .and_then(|value| enum_from::<MonthlyTargetType>(&php_string(value)))?;
+        .and_then(|value| enum_from::<MonthlyTargetType>(&cast_to_string(value)))?;
 
     Some(MonthlyTarget {
         kind,
@@ -511,7 +511,7 @@ fn monthly_target(input: &ApiInput) -> Option<MonthlyTarget> {
 
 /// `(float) $rate`, as the two-decimal column stores it.
 fn rate_value(value: &Value) -> Option<Decimal> {
-    let text = php_string(value);
+    let text = cast_to_string(value);
     let text = text.trim();
 
     text.parse()
@@ -640,8 +640,8 @@ fn resource(user: &User, goal: &SavingsGoal, row: Value) -> Value {
         "notify_on_month_end_reminder": row["notify_on_month_end_reminder"],
         "auto_tag_account_id": goal.auto_tag_account_id,
         "monthly": row["monthly"],
-        "archived_at": goal.archived_at.map(php_date::iso8601),
-        "created_at": goal.created_at.map(php_date::iso8601),
-        "updated_at": goal.updated_at.map(php_date::iso8601),
+        "archived_at": goal.archived_at.map(model_date::iso8601),
+        "created_at": goal.created_at.map(model_date::iso8601),
+        "updated_at": goal.updated_at.map(model_date::iso8601),
     })
 }

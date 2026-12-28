@@ -8,8 +8,8 @@ use crate::enums::BankingProvider;
 use crate::models::User;
 use crate::rules::trimmed_object;
 use crate::services::banking::indexa_capital::IndexaCapitalClient;
-use crate::services::banking::wise::php_type;
-use crate::support::php_value;
+use crate::services::banking::wise::value_type;
+use crate::support::loose_casts;
 
 const INDEXA_CAPITAL: Provider<'static> = Provider {
     provider: BankingProvider::IndexaCapital,
@@ -53,7 +53,7 @@ fn pending_accounts(user: &Value) -> laravel::Result<Vec<Value>> {
         other => {
             return Err(laravel::Error::msg(format!(
                 "foreach() argument must be of type array|object, {} given",
-                php_type(other)
+                value_type(other)
             )));
         }
     };
@@ -61,7 +61,7 @@ fn pending_accounts(user: &Value) -> laravel::Result<Vec<Value>> {
 
     for account in accounts {
         let number = &account["account_number"];
-        if !php_value::bool(number) {
+        if !loose_casts::bool(number) {
             continue;
         }
         let kind = if account["type"] == json!("pension") {
@@ -69,7 +69,7 @@ fn pending_accounts(user: &Value) -> laravel::Result<Vec<Value>> {
         } else {
             "Investment Portfolio"
         };
-        let number_text = php_value::string(number).ok_or_else(|| laravel::Error::msg("Array to string conversion"))?;
+        let number_text = loose_casts::string(number).ok_or_else(|| laravel::Error::msg("Array to string conversion"))?;
         pending.push(json!({
             "uid": number,
             "currency": "EUR",

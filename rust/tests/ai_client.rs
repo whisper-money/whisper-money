@@ -215,7 +215,7 @@ async fn an_openai_compatible_endpoint_without_a_url_fails_before_sending(_app: 
         error.to_string(),
         "The [openai-compatible] openai-compatible provider requires a 'url' to be configured."
     );
-    assert_eq!(error.php_class(), "InvalidArgumentException");
+    assert_eq!(error.stored_class(), "InvalidArgumentException");
     assert!(!error.is_transient());
     fake.assert_nothing_sent();
 }

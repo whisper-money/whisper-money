@@ -83,5 +83,5 @@ impl SendUpdateEmailJob {
 }
 
 impl PortOf for SendUpdateEmailJob {
-    const PHP_CLASS: &'static str = "App\\Jobs\\SendUpdateEmailJob";
+    const STORED_CLASS: &'static str = "App\\Jobs\\SendUpdateEmailJob";
 }

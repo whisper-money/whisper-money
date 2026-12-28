@@ -9,7 +9,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::enums::SuppressionReason;
-use crate::models::php_date;
+use crate::models::model_date;
 
 /// A row of `suppressed_email_addresses`: `App\Models\SuppressedEmailAddress`.
 #[model]
@@ -17,11 +17,11 @@ pub struct SuppressedEmailAddress {
     pub id: Uuid,
     pub email: String,
     pub reason: SuppressionReason,
-    #[serde(serialize_with = "php_date::serialize_required")]
+    #[serde(serialize_with = "model_date::serialize_required")]
     pub suppressed_at: Timestamp,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 }
 

@@ -15,7 +15,7 @@ use crate::http::handlers::dashboard::{drill_parent, validated_period};
 use crate::http::handlers::private;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Category, User};
-use crate::rules::{RawInput, php_boolean, strict_day};
+use crate::rules::{RawInput, boolean_input, strict_day};
 use crate::services::cashflow_analytics::{self, MAX_TREND_MONTHS};
 use crate::services::period::Period;
 use crate::services::savings_goals::monthly;
@@ -96,7 +96,7 @@ pub async fn breakdown(Authenticated(user): Authenticated<User>, request: Reques
     } else {
         CategoryType::Expense
     };
-    let compare = input.text("compare").is_some_and(php_boolean);
+    let compare = input.text("compare").is_some_and(boolean_input);
 
     cashflow_json(cashflow_analytics::breakdown(&user, period, side, drill_parent(&input), compare).await?)
 }

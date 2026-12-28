@@ -2,7 +2,7 @@ use laravel::model::{BelongsTo, model};
 use laravel::time::Timestamp;
 
 use crate::enums::BankingSyncLogStatus;
-use crate::models::{BankingConnection, php_date};
+use crate::models::{BankingConnection, model_date};
 
 /// A row of `banking_sync_logs`: how one sync attempt of a connection ended. It has no
 /// `updated_at`: a log line is written once.
@@ -17,7 +17,7 @@ pub struct BankingSyncLog {
     pub error_class: Option<String>,
     pub duration_ms: Option<u32>,
     pub metadata: Option<serde_json::Value>,
-    #[serde(serialize_with = "php_date::serialize_required")]
+    #[serde(serialize_with = "model_date::serialize_required")]
     pub created_at: Timestamp,
 
     #[belongs_to]

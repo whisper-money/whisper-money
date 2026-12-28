@@ -2,8 +2,8 @@ use laravel::config::Section;
 use laravel::config::redis::{ConnectionConfig, Redis};
 use laravel::config::{self, Env};
 
-use crate::config::php_env::PhpEnv;
-use crate::support::php_str::slug;
+use crate::config::env_values::EnvValues;
+use crate::support::strings::slug;
 
 /// `config/database.php`'s `redis` connections, from the same variables as PHP: `REDIS_URL` as the
 /// framework reads it, or else `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME` and `REDIS_PASSWORD`,
@@ -11,7 +11,7 @@ use crate::support::php_str::slug;
 /// value are unset: `REDIS_PASSWORD=null` connects without a password.
 #[config::section]
 fn redis(env: &Env) -> Redis {
-    let php = PhpEnv::new(env);
+    let php = EnvValues::new(env);
     let filled = |name: &str| {
         php.get(name)
             .and_then(|value| value.to_optional_text())
@@ -83,7 +83,7 @@ pub struct RedisKeys {
 
 impl RedisKeys {
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         let name = env.value("APP_NAME", "laravel").to_text();
 
         Self {
@@ -100,7 +100,7 @@ mod tests {
     use laravel::config::redis::{Redis, Source};
 
     use super::{RedisKeys, redis, server_url};
-    use crate::config::php_env::PhpEnv;
+    use crate::config::env_values::EnvValues;
 
     fn connections(vars: &[(&str, &str)]) -> Vec<(String, String, Option<u32>)> {
         let env: Env = vars.iter().copied().collect();
@@ -168,8 +168,8 @@ mod tests {
 
     #[test]
     fn the_prefix_is_phps() {
-        let named = RedisKeys::from_php_env(&PhpEnv::from_pairs(&[("APP_NAME", "Whisper Money")]));
-        let set = RedisKeys::from_php_env(&PhpEnv::from_pairs(&[("REDIS_PREFIX", "")]));
+        let named = RedisKeys::from_env_values(&EnvValues::from_pairs(&[("APP_NAME", "Whisper Money")]));
+        let set = RedisKeys::from_env_values(&EnvValues::from_pairs(&[("REDIS_PREFIX", "")]));
 
         assert_eq!(named.prefix, "whisper-money-database-");
         assert_eq!(set.prefix, "");

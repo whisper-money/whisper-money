@@ -66,7 +66,7 @@ fn pushed(fake: &QueueFake) -> Vec<Value> {
         ($job:ty) => {
             fake.pushed::<$job>().into_iter().map(|pushed| {
                 json!({
-                    "class": <$job>::PHP_CLASS,
+                    "class": <$job>::STORED_CLASS,
                     "user": pushed.job().user.id.to_string(),
                     "invoice": pushed.job().invoice.stripe_invoice_id,
                     "step": pushed.job().step.as_str(),
@@ -147,7 +147,7 @@ async fn act(app: &Application, step: &Value, body: &str) -> laravel::Result<Val
             let user = User::find(invoice.user_id).await?.expect("the user");
             let step_named = serde_json::from_value(step["job"]["step"].clone())?;
             let class = step["job"]["class"].as_str().expect("a class");
-            let result = if class == SendPaymentFailedEmailJob::PHP_CLASS {
+            let result = if class == SendPaymentFailedEmailJob::STORED_CLASS {
                 let job = SendPaymentFailedEmailJob {
                     user,
                     invoice,

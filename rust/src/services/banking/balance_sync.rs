@@ -12,7 +12,7 @@ use super::enable_banking::EnableBankingProvider;
 use super::transaction_sync::{day, malformed};
 use crate::enums::TransactionSource;
 use crate::models::{Account, AccountBalance};
-use crate::support::{money, php_value};
+use crate::support::{money, loose_casts};
 
 /// The balance types the sync keeps, in order of preference: closing booked, interim available,
 /// interim booked, opening booked, expected.
@@ -41,15 +41,15 @@ pub async fn sync(provider: &EnableBankingProvider, account: &Account) -> larave
     };
     let reply = provider.balances(external_id).await?;
     let balances = key(&reply, "balances")?;
-    if !php_value::bool(balances) {
+    if !loose_casts::bool(balances) {
         return Ok(None);
     }
-    let Some(balance) = preferred_balance(balances)?.filter(|balance| php_value::bool(balance)) else {
+    let Some(balance) = preferred_balance(balances)?.filter(|balance| loose_casts::bool(balance)) else {
         return Ok(None);
     };
 
     let amount = money::to_minor(
-        php_value::float(key(key(balance, "balance_amount")?, "amount")?),
+        loose_casts::float(key(key(balance, "balance_amount")?, "amount")?),
         &account.currency_code,
     );
     let date = match &balance["reference_date"] {

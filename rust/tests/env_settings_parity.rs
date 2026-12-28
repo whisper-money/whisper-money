@@ -17,7 +17,7 @@ use app::config::mail::{
 use app::config::monthly_summary::MonthlySummary;
 use app::config::oauth::OAuth;
 use app::config::passwords::PasswordTimeout;
-use app::config::php_env::{PhpEnv, apply_app, apply_session_cookie};
+use app::config::env_values::{EnvValues, apply_app, apply_session_cookie};
 use app::config::proxies::{Proxies, TrustedProxies};
 use app::config::registration::Registration;
 use app::config::sentry::Sentry;
@@ -59,7 +59,7 @@ fn settings_read_the_environment_as_php_env_does() {
     let unset = json!({ "vars": {}, "settings": {} });
     for case in std::iter::once(&unset).chain(cases) {
         let vars: HashMap<String, String> = serde_json::from_value(case["vars"].clone()).unwrap();
-        let ours = settings(&PhpEnv::from_vars(vars));
+        let ours = settings(&EnvValues::from_vars(vars));
         assert_eq!(ours.len(), defaults.len(), "every recorded setting is compared");
 
         for (key, default) in defaults {
@@ -122,30 +122,30 @@ fn same(ours: &Value, theirs: &Value) -> bool {
     }
 }
 
-fn settings(env: &PhpEnv) -> Map<String, Value> {
-    let accounts = Accounts::from_php_env(env);
-    let subscriptions = Subscriptions::from_php_env(env);
-    let cashier = Cashier::from_php_env(env);
-    let oauth = OAuth::from_php_env(env);
-    let sentry = Sentry::from_php_env(env);
+fn settings(env: &EnvValues) -> Map<String, Value> {
+    let accounts = Accounts::from_env_values(env);
+    let subscriptions = Subscriptions::from_env_values(env);
+    let cashier = Cashier::from_env_values(env);
+    let oauth = OAuth::from_env_values(env);
+    let sentry = Sentry::from_env_values(env);
     let smtp = smtp(env);
     let mut ses = Ses::new();
     configure_ses(&mut ses, env);
-    let achievements = Achievements::from_php_env(env);
-    let categorization = AiCategorization::from_php_env(env);
-    let suggestions = AiSuggestions::from_php_env(env);
-    let reports = AiReports::from_php_env(env);
-    let providers = AiProviders::from_php_env(env);
-    let typesafe = TypeSafe::from_php_env(env);
-    let import_mapping = AiImportMapping::from_php_env(env);
-    let monthly_analysis = AiMonthlySummary::from_php_env(env);
-    let monthly = MonthlySummary::from_php_env(env);
-    let widgets = Widgets::from_php_env(env);
-    let drip_from = DripFrom::from_php_env(env);
-    let newsletter = NewsletterSenders::from_php_env(env);
-    let registration = Registration::from_php_env(env);
-    let services = Services::from_php_env(env);
-    let banking = EnableBanking::from_php_env(env);
+    let achievements = Achievements::from_env_values(env);
+    let categorization = AiCategorization::from_env_values(env);
+    let suggestions = AiSuggestions::from_env_values(env);
+    let reports = AiReports::from_env_values(env);
+    let providers = AiProviders::from_env_values(env);
+    let typesafe = TypeSafe::from_env_values(env);
+    let import_mapping = AiImportMapping::from_env_values(env);
+    let monthly_analysis = AiMonthlySummary::from_env_values(env);
+    let monthly = MonthlySummary::from_env_values(env);
+    let widgets = Widgets::from_env_values(env);
+    let drip_from = DripFrom::from_env_values(env);
+    let newsletter = NewsletterSenders::from_env_values(env);
+    let registration = Registration::from_env_values(env);
+    let services = Services::from_env_values(env);
+    let banking = EnableBanking::from_env_values(env);
     let (from_address, from_name) = sender(env);
     let mut app = App::from_env(&Env::default());
     apply_app(&mut app, env);
@@ -161,7 +161,7 @@ fn settings(env: &PhpEnv) -> Map<String, Value> {
     [
         ("app.name", json!(app.name)),
         ("app.url", json!(app.url)),
-        ("app.asset_url", json!(Assets::from_php_env(env).url)),
+        ("app.asset_url", json!(Assets::from_env_values(env).url)),
         ("app.admin_email", json!(accounts.admin_emails)),
         ("app.demo.enabled", json!(accounts.demo_enabled)),
         ("app.demo.email", json!(accounts.demo_email)),
@@ -274,7 +274,7 @@ fn settings(env: &PhpEnv) -> Map<String, Value> {
         ("ai_monthly_summary.timeout", json!(monthly_analysis.timeout)),
         ("ai_monthly_summary.attempts", json!(monthly_analysis.attempts)),
         ("ai_monthly_summary.max_length", json!(monthly_analysis.max_length)),
-        ("full_import.enabled", json!(FullImport::from_php_env(env).enabled)),
+        ("full_import.enabled", json!(FullImport::from_env_values(env).enabled)),
         ("monthly_summary.first_day", json!(monthly.first_day)),
         ("monthly_summary.last_day", json!(monthly.last_day)),
         ("monthly_summary.send_hour", json!(monthly.send_hour)),
@@ -297,10 +297,10 @@ fn settings(env: &PhpEnv) -> Map<String, Value> {
         ("mail.from.name", json!(from_name)),
         ("mail.drip_from.address", json!(drip_from.address)),
         ("mail.drip_from.name", json!(drip_from.name)),
-        ("mail.drip_emails_enabled", json!(DripEmails::from_php_env(env).enabled)),
+        ("mail.drip_emails_enabled", json!(DripEmails::from_env_values(env).enabled)),
         (
             "mail.report_recipients",
-            json!(ReportRecipients::from_php_env(env).recipients),
+            json!(ReportRecipients::from_env_values(env).recipients),
         ),
         ("mail.email_verification_enabled", json!(registration.verifies_email)),
         ("mail.newsletter_senders.hi.address", json!(newsletter.hi_address)),
@@ -323,7 +323,7 @@ fn settings(env: &PhpEnv) -> Map<String, Value> {
         ("auth.registration_enabled", json!(registration.enabled)),
         (
             "auth.password_timeout",
-            json!(PasswordTimeout::from_php_env(env).seconds),
+            json!(PasswordTimeout::from_env_values(env).seconds),
         ),
         ("services.enablebanking.app_id", json!(banking.app_id)),
         (
@@ -339,7 +339,7 @@ fn settings(env: &PhpEnv) -> Map<String, Value> {
             json!(services.discord_ai_cohort_webhook_url),
         ),
         ("services.openai.apps_challenge", json!(services.openai_apps_challenge)),
-        ("services.resend.key", json!(Resend::from_php_env(env).key)),
+        ("services.resend.key", json!(Resend::from_env_values(env).key)),
         ("session.domain", json!(session.domain)),
         ("session.secure", json!(session.secure)),
         ("session.same_site", json!(same_site)),
@@ -374,7 +374,7 @@ fn settings(env: &PhpEnv) -> Map<String, Value> {
         ("mcp.authorization_server", json!(oauth.authorization_server)),
         (
             "trusted_proxies",
-            match Proxies::from_php_env(env).trusted {
+            match Proxies::from_env_values(env).trusted {
                 TrustedProxies::Calling => json!("*"),
                 TrustedProxies::Listed(proxies) => json!(proxies),
             },

@@ -276,7 +276,7 @@ fn average_net_flow(lookup: &BalanceLookup, account_id: Uuid, cutoff: Date) -> i
     let before = cutoff.yesterday().unwrap_or(Date::MIN);
     let moved = lookup.balance_at(account_id, before) - lookup.balance_at(account_id, from);
 
-    crate::support::money::php_round(moved as f64 / f64::from(AVERAGE_MONTHS)) as i64
+    crate::support::money::round_half_away(moved as f64 / f64::from(AVERAGE_MONTHS)) as i64
 }
 
 fn flow_observations(

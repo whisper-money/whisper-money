@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::input::{ApiInput, Rule, Validator};
 use super::transactions::shown_all;
 use super::{owned, space_of};
-use crate::http::handlers::php_boolean;
+use crate::http::handlers::boolean_input;
 use crate::models::{AutomationRule, User};
 use crate::services::automation_rules::applier::{self, RuleApplication};
 
@@ -30,7 +30,7 @@ pub async fn store(
         .refuse_unknown_fields()
         .finish()?;
 
-    let flag = |field: &str| input.get(field).is_none_or(php_boolean);
+    let flag = |field: &str| input.get(field).is_none_or(boolean_input);
     let rule = applier::loaded(rule).await?;
     let application = applier::apply_in_space(&rule, space.id, flag("dry_run"), flag("only_uncategorized")).await?;
     let status = if matches!(application, RuleApplication::Queued { .. }) {

@@ -18,7 +18,7 @@ use crate::enums::TransactionSource;
 use crate::events::TransactionCreated;
 use crate::models::{Account, AccountBalance, Transaction};
 use crate::support::money;
-use crate::support::php_value::{self, as_php_array};
+use crate::support::loose_casts::{self, as_decoded_array};
 
 /// The lookback windows, in days back from the window's end, tried widest first when the bank
 /// refuses the one asked for as too wide. Past the last one the account is skipped.
@@ -113,7 +113,7 @@ pub async fn sync(
                 oldest_seen = oldest_date(oldest_seen.take(), &page.transactions)?;
                 continuation_key = page.continuation_key;
 
-                if !(php_value::bool(&continuation_key) && pages < page_budget) {
+                if !(loose_casts::bool(&continuation_key) && pages < page_budget) {
                     return Ok(());
                 }
             }
@@ -215,7 +215,7 @@ impl Import<'_> {
             source: TransactionSource::EnableBanking,
             external_transaction_id: external_id.clone(),
             dedup_fingerprint: Some(fingerprint.clone()),
-            raw_data: Some(as_php_array(data)),
+            raw_data: Some(as_decoded_array(data)),
             creditor_name: creditor_name,
             debtor_name: debtor_name,
         })
@@ -291,7 +291,7 @@ fn external_id(data: &Value) -> laravel::Result<Option<String>> {
 /// The amount in the currency's minor units, which are not always cents: a debit negative.
 fn amount(data: &Value, currency: &str) -> i64 {
     let raw = &data["transaction_amount"]["amount"];
-    let minor = money::to_minor(if raw.is_null() { 0.0 } else { php_value::float(raw) }, currency);
+    let minor = money::to_minor(if raw.is_null() { 0.0 } else { loose_casts::float(raw) }, currency);
 
     if data["credit_debit_indicator"].as_str() == Some("DBIT") {
         -minor.abs()
@@ -303,7 +303,7 @@ fn amount(data: &Value, currency: &str) -> i64 {
 /// The remittance lines joined, else the counterparty's name, else a placeholder.
 fn description(data: &Value) -> laravel::Result<String> {
     let remittance = &data["remittance_information"];
-    if php_value::bool(remittance) {
+    if loose_casts::bool(remittance) {
         let lines: Vec<&Value> = match remittance {
             Value::Array(lines) => lines.iter().collect(),
             Value::Object(lines) => lines.values().collect(),
@@ -364,13 +364,13 @@ fn iterated(transactions: &Value) -> laravel::Result<Box<dyn Iterator<Item = &Va
         Value::Object(items) => Ok(Box::new(items.values())),
         other => Err(malformed(&format!(
             "foreach() argument must be of type array|object, {} given",
-            php_type(other)
+            value_type(other)
         ))),
     }
 }
 
 /// PHP's `get_debug_type()` of a decoded scalar.
-fn php_type(value: &Value) -> &'static str {
+fn value_type(value: &Value) -> &'static str {
     match value {
         Value::Null => "null",
         Value::Bool(_) => "bool",
@@ -437,8 +437,8 @@ fn balance_after(transaction: &Value, currency: &str) -> Option<i64> {
         .as_str()
         .is_none_or(|own| own == currency);
 
-    (php_value::bool(after) && !after["amount"].is_null() && in_currency)
-        .then(|| money::to_minor(php_value::float(&after["amount"]), currency))
+    (loose_casts::bool(after) && !after["amount"].is_null() && in_currency)
+        .then(|| money::to_minor(loose_casts::float(&after["amount"]), currency))
 }
 
 /// Stores each day's closing balance as the bank's word on it (`derived` false), so the backwards

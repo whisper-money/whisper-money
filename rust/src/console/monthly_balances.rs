@@ -8,7 +8,7 @@ use laravel::model::create;
 use laravel::numeric::Decimal;
 use laravel::time::civil::Date;
 
-use crate::console::php_output;
+use crate::console::console_output;
 use crate::enums::AccountType;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountBalance, LoanDetail, RealEstateDetail};
@@ -19,7 +19,7 @@ use crate::support::dates;
 // @parity command:loans:generate-balances
 #[command("loans:generate-balances")]
 pub async fn generate_loan_balances(console: &mut Console) -> laravel::Result<u8> {
-    php_output::info(console, "Generating monthly loan balances...");
+    console_output::info(console, "Generating monthly loan balances...");
 
     let has_detail = db::exists(LoanDetail::query().filter(col("loan_details.account_id").eq(col("accounts.id"))));
     let accounts = Account::query()
@@ -52,13 +52,13 @@ pub async fn generate_loan_balances(console: &mut Console) -> laravel::Result<u8
         })
         .await?;
         generated += 1;
-        php_output::info(
+        console_output::info(
             console,
             &format!("Generated balance for: {} ({projected} cents)", account.name),
         );
     }
 
-    php_output::info(
+    console_output::info(
         console,
         &format!("Generated {generated} balance entries, skipped {skipped} (already exist)"),
     );
@@ -106,7 +106,7 @@ pub async fn apply_real_estate_revaluation(console: &mut Console) -> laravel::Re
         applied += 1;
     }
 
-    php_output::info(
+    console_output::info(
         console,
         &format!("Revaluation applied to {applied} account(s), skipped {skipped}."),
     );

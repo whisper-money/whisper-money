@@ -8,7 +8,7 @@
 use std::time::Duration;
 
 use crate::services::stripe::Stripe;
-use crate::support::php_cache::PhpValues;
+use crate::support::cache_store::SerializedValues;
 
 /// `now()->addHour()`.
 const CACHED_FOR: Duration = Duration::from_secs(60 * 60);
@@ -22,7 +22,7 @@ const CACHED_FOR: Duration = Duration::from_secs(60 * 60);
 /// Fails when the cache can't be read or written, or when Stripe is asked and fails, as the Stripe
 /// SDK throws.
 pub async fn price_id(lookup_key: &str) -> laravel::Result<Option<String>> {
-    let cache = PhpValues::database()?;
+    let cache = SerializedValues::database()?;
     let key = format!("stripe_price_id:{lookup_key}");
     if let Some(id) = cache.string(&key).await? {
         return Ok(Some(id));

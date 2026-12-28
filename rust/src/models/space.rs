@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{
     Account, AutomationRule, BankingConnection, Budget, Category, Label, SavedFilter, SpaceInvitation, Transaction,
-    User, php_date,
+    User, model_date,
 };
 
 /// The role `Space::role_for` gives the user who owns the space; members hold their `space_user` one.
@@ -20,9 +20,9 @@ pub struct Space {
     pub name: String,
     #[default]
     pub personal: bool,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to(foreign_key = "owner_id")]
@@ -56,9 +56,9 @@ pub struct SpaceMembership {
     pub id: Uuid,
     #[default]
     pub role: String,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 }
 

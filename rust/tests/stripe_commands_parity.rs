@@ -15,7 +15,7 @@ use app::mail::drip::{
 };
 use app::models::concerns::SoftDeletes;
 use app::models::{FailedInvoice, User};
-use app::support::php_cache::PhpValues;
+use app::support::cache_store::SerializedValues;
 use laravel::cache;
 use laravel::http::client::{self as http, FakeHandler, Request};
 use laravel::mail::{self, MailFake};
@@ -186,7 +186,7 @@ async fn the_stripe_commands_email_test_and_the_funnel_match_php(app: Applicatio
         restore(&TABLES, &step["sql"]).await?;
         app.travel_to(step["now"].as_str().expect("a time").parse::<Timestamp>()?);
         state.set_config(serde_json::from_value(step["config"].clone())?);
-        let prices = PhpValues::database()?;
+        let prices = SerializedValues::database()?;
         let old = [("price_old".to_owned(), "whisper_pro_monthly".to_owned())];
         prices.put_string_map(PRICES, &old, Duration::from_secs(3600)).await?;
         cache::forget(BASELINE).await?;

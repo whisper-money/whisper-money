@@ -8,7 +8,7 @@ use crate::enums::{CardFormat, CardTheme, MonthlySummaryCard};
 use crate::http::handlers::enum_segment;
 use crate::http::middleware::current_language;
 use crate::models::{MonthlySummary, User};
-use crate::rules::php_boolean;
+use crate::rules::boolean_input;
 use crate::services::cards;
 use crate::services::monthly_summary::card::{self, Card};
 use crate::services::monthly_summary::{analysis_eligible, card_picker};
@@ -68,7 +68,7 @@ pub async fn show(
         card::DISK,
         &path,
         &filename,
-        preview.as_deref().is_some_and(php_boolean),
+        preview.as_deref().is_some_and(boolean_input),
     )
     .await
 }

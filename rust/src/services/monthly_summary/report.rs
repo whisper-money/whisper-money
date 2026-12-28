@@ -12,7 +12,7 @@ use crate::mail::markdown::escape;
 use crate::models::{MonthlySummary, figure};
 use crate::support::dates::{month_and_year, month_name, short_month_and_year, short_month_name};
 use crate::support::figures::{count, money_in, percent};
-use crate::support::money::{php_json_float, php_round};
+use crate::support::money::{json_float, round_half_away};
 
 const LISTED_MONTHLY_GOALS: usize = 3;
 
@@ -182,7 +182,7 @@ impl<'a> Report<'a> {
             ),
             "viz": "bar",
             "data": {
-                "segments": [{ "width": php_json_float(rate), "colour": "#059669" }],
+                "segments": [{ "width": json_float(rate), "colour": "#059669" }],
                 "left": self.lines.get("Saved"),
                 "right": percent(rate, self.language, false, 1),
             },
@@ -211,7 +211,7 @@ impl<'a> Report<'a> {
                 "segments": top
                     .iter()
                     .zip(SPLIT_SHADES)
-                    .map(|(category, colour)| json!({ "width": php_json_float(as_float(&category["share"])), "colour": colour }))
+                    .map(|(category, colour)| json!({ "width": json_float(as_float(&category["share"])), "colour": colour }))
                     .collect::<Vec<_>>(),
                 "left": self.lines.get("Those three"),
                 "right": percent(as_float(self.figure("categories.top_share")), self.language, false, 1),
@@ -233,7 +233,7 @@ impl<'a> Report<'a> {
             reason = "amounts fit an f64"
         )]
         let height = if before > 0 {
-            php_round(now as f64 / before as f64 * 100.0) as i64
+            round_half_away(now as f64 / before as f64 * 100.0) as i64
         } else {
             0
         };
@@ -416,7 +416,7 @@ impl<'a> Report<'a> {
             ),
             "viz": "bar",
             "data": {
-                "segments": [{ "width": php_json_float(progress.min(100.0)), "colour": "#18181b" }],
+                "segments": [{ "width": json_float(progress.min(100.0)), "colour": "#18181b" }],
                 "left": name,
                 "right": written,
             },
@@ -547,12 +547,12 @@ fn normalise(values: &[i64]) -> Vec<i64> {
 
     values
         .iter()
-        .map(|value| php_round((value - low) as f64 / span as f64 * 100.0) as i64)
+        .map(|value| round_half_away((value - low) as f64 / span as f64 * 100.0) as i64)
         .collect()
 }
 
 /// A segment width, clamped: a ratio against a near-zero denominator is not a width.
 #[allow(clippy::cast_possible_truncation, reason = "clamped to 0..=100")]
 fn bar_width(percent: f64) -> i64 {
-    (php_round(percent) as i64).clamp(0, 100)
+    (round_half_away(percent) as i64).clamp(0, 100)
 }

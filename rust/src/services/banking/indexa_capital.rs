@@ -7,12 +7,12 @@ use laravel::http::client::{PendingRequest, Response};
 use serde_json::{Value, json};
 
 use super::bitpanda::write_balance_on;
-use super::wise::php_type;
+use super::wise::value_type;
 use super::{BankingError, transport};
 use crate::enums::BankingProvider;
 use crate::models::{Account, AccountBalance, BankingConnection, User};
 use crate::services::currency_api::CurrencyApi;
-use crate::support::{money, php_value};
+use crate::support::{money, loose_casts};
 
 const BASE_URL: &str = "https://api.indexacapital.com";
 const PROVIDER: BankingProvider = BankingProvider::IndexaCapital;
@@ -82,7 +82,7 @@ impl IndexaCapitalClient {
             Ok(body @ (Value::Array(_) | Value::Object(_))) => Ok(body),
             Ok(other) => Err(BankingError::Malformed(format!(
                 "App\\Services\\Banking\\IndexaCapitalClient::get(): Return value must be of type array, {} returned",
-                php_type(&other)
+                value_type(&other)
             ))),
         }
     }
@@ -145,7 +145,7 @@ pub async fn sync_balances(
     let performance = client.performance(external_id).await?;
     let portfolios = &performance["portfolios"];
     let net_amounts = &performance["net_amounts"];
-    if !php_value::bool(portfolios) {
+    if !loose_casts::bool(portfolios) {
         tracing::warn!(account_id = %account.id, external_id, "No portfolio data from Indexa Capital");
 
         return Ok(());
@@ -156,7 +156,7 @@ pub async fn sync_balances(
         other => {
             return Err(laravel::Error::msg(format!(
                 "foreach() argument must be of type array|object, {} given",
-                php_type(other)
+                value_type(other)
             )));
         }
     };
@@ -179,7 +179,7 @@ pub async fn sync_balances(
             continue;
         }
 
-        let balance = money::to_minor(php_value::float(value), &account_currency);
+        let balance = money::to_minor(loose_casts::float(value), &account_currency);
         let invested = invested_amount(entry, net_amounts, &date, &account_currency, &user_currency, rates).await?;
         write_balance(account, &date, balance, invested).await?;
         count += 1;
@@ -215,16 +215,16 @@ async fn invested_amount(
     rates: &mut CurrencyApi,
 ) -> laravel::Result<Option<i64>> {
     let mut amount = None;
-    if php_value::bool(net_amounts)
+    if loose_casts::bool(net_amounts)
         && let Value::Object(fields) = net_amounts
         && let Some(net) = fields.get(&date.replace('-', "")).and_then(present)
     {
-        amount = Some(php_value::float(net));
+        amount = Some(loose_casts::float(net));
     }
     if amount.is_none()
         && let (Some(total), Some(gain)) = (present(&entry["total_amount"]), present(&entry["return"]))
     {
-        amount = Some(php_value::float(total) - php_value::float(gain));
+        amount = Some(loose_casts::float(total) - loose_casts::float(gain));
     }
     let Some(mut amount) = amount else {
         return Ok(None);
@@ -248,5 +248,5 @@ fn present(value: &Value) -> Option<&Value> {
 
 /// A present value as the text PHP compares and stores it as a date.
 fn present_text(value: &Value) -> Option<String> {
-    present(value).and_then(php_value::string)
+    present(value).and_then(loose_casts::string)
 }

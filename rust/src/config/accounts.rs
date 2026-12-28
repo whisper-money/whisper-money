@@ -1,8 +1,8 @@
 use laravel::config::Section;
 
-use crate::config::php_env::{PhpEnv, Value};
+use crate::config::env_values::{EnvValues, Value};
 use crate::parity;
-use crate::support::php_str;
+use crate::support::strings;
 
 /// The accounts the PHP app's `config/app.php` names: the shared demo and press logins, whose
 /// credentials are public, and the admins.
@@ -39,7 +39,7 @@ pub struct Accounts {
 pub fn parse_admin_emails(emails: &str) -> Vec<String> {
     emails
         .split(',')
-        .map(|email| php_str::trim(email).to_lowercase())
+        .map(|email| strings::trim(email).to_lowercase())
         // A bare `filter()`: PHP drops "0" too.
         .filter(|email| !email.is_empty() && email != "0")
         .collect()
@@ -48,7 +48,7 @@ pub fn parse_admin_emails(emails: &str) -> Vec<String> {
 impl Accounts {
     /// `config/app.php`'s accounts. `app.demo.enabled` is read for its truth, as PHP tests it.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             demo_enabled: env.value("DEMO_ENABLED", true).to_bool(),
             demo_email: env.value("DEMO_EMAIL", "demo@whisper.money").to_text(),

@@ -6,7 +6,7 @@ use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 
-use crate::models::{Budget, BudgetTransaction, php_date};
+use crate::models::{Budget, BudgetTransaction, model_date};
 
 /// A row of `budget_periods`: one window of a budget, with its limit and what carried over into it.
 #[model]
@@ -21,9 +21,9 @@ pub struct BudgetPeriod {
     pub processing_historical: bool,
     #[default]
     pub carried_over_amount: i64,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
     #[default]
     pub close_to_limit_notified: bool,

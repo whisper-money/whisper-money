@@ -26,7 +26,7 @@ pub fn format(amount: i64, currency: &str) -> String {
 /// PHP's `number_format($value, $decimals)`: rounded as `round()` rounds, thousands grouped with
 /// commas, never `-0`.
 pub fn number_format(value: f64, decimals: u8) -> String {
-    let rounded = php_round_to(value, i32::from(decimals));
+    let rounded = round_half_away_to(value, i32::from(decimals));
     let digits = format!("{:.*}", usize::from(decimals), rounded.abs());
     let (integral, fraction) = digits
         .split_once('.')
@@ -55,20 +55,20 @@ pub fn number_format(value: f64, decimals: u8) -> String {
 /// Major units as a stored amount, rounded as PHP rounds: `Money::toMinor()`.
 #[allow(clippy::cast_possible_truncation, reason = "minor units fit an i64")]
 pub fn to_minor(major: f64, currency: &str) -> i64 {
-    php_round(major * 10_f64.powi(i32::from(currencies::decimals_of(currency)))) as i64
+    round_half_away(major * 10_f64.powi(i32::from(currencies::decimals_of(currency)))) as i64
 }
 
 /// PHP's `round($value)` (`_php_math_round` with no places, PHP 8.4 onwards): half away from
 /// zero, except that it compares the value with `integral ± 0.5` as a float, so between 2^52 and
 /// 1e16, where that sum rounds to an even integer, an even integer moves one away from zero.
-pub fn php_round(value: f64) -> f64 {
-    php_round_to(value, 0)
+pub fn round_half_away(value: f64) -> f64 {
+    round_half_away_to(value, 0)
 }
 
 /// PHP's `round($value, $places)` (PHP 8.4 onwards): the edge is `(integral ± 0.5) / 10^places`
 /// compared with the value itself, so `round(1.15, 1)` is `1.2` although `1.15 * 10` is
 /// `11.499…`.
-pub fn php_round_to(value: f64, places: i32) -> f64 {
+pub fn round_half_away_to(value: f64, places: i32) -> f64 {
     if !value.is_finite() || value == 0.0 {
         return value;
     }
@@ -116,7 +116,7 @@ pub fn php_round_to(value: f64, places: i32) -> f64 {
     clippy::cast_possible_truncation,
     reason = "checked to be whole and well within an i64"
 )]
-pub fn php_json_float(value: f64) -> serde_json::Value {
+pub fn json_float(value: f64) -> serde_json::Value {
     if value.fract() == 0.0 && value.abs() < 9_007_199_254_740_992.0 {
         return serde_json::Value::from(value as i64);
     }
@@ -127,7 +127,7 @@ pub fn php_json_float(value: f64) -> serde_json::Value {
 /// A float as PHP writes it into a string (`echo`, Blade's `{{ }}`): 14 significant digits with
 /// the trailing zeros dropped, so `125.0` reads `125` and `25 / 5.2` reads `4.8076923076923`.
 #[must_use]
-pub fn php_float_string(value: f64) -> String {
+pub fn float_text(value: f64) -> String {
     if value == 0.0 {
         return "0".to_owned();
     }
@@ -148,7 +148,7 @@ pub fn php_float_string(value: f64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{php_round, php_round_to, to_minor};
+    use super::{round_half_away, round_half_away_to, to_minor};
 
     #[test]
     fn major_units_become_the_integer_the_database_stores() {
@@ -182,7 +182,7 @@ mod tests {
             (-5_196_733_481_811_432.0, -5_196_733_481_811_433.0),
             (12_000_000_000_000_000.0, 12_000_000_000_000_000.0),
         ] {
-            assert_eq!(php_round(value), php, "{value}");
+            assert_eq!(round_half_away(value), php, "{value}");
         }
     }
 
@@ -197,7 +197,7 @@ mod tests {
             (1.149_9, 1.1),
             (-0.04, -0.0),
         ] {
-            assert_eq!(php_round_to(value, 1), php, "{value}");
+            assert_eq!(round_half_away_to(value, 1), php, "{value}");
         }
     }
 }

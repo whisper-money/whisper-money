@@ -15,18 +15,18 @@ use crate::config::redis::RedisKeys;
 use crate::config::sentry::Sentry;
 use crate::features::PennantStore;
 use crate::http::middleware::{
-    APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE, accept_php_remember_cookie,
+    APPEARANCE_COOKIE, CHART_COLOR_SCHEME_COOKIE, HandleInertiaRequests, SIDEBAR_COOKIE, accept_legacy_remember_cookie,
     add_link_headers_for_preloaded_assets, block_shared_account_hijacks, cache_fingerprinted_assets,
-    default_cache_control, gzip, handle_appearance, match_php_api_responses, reject_unreadable_paths,
+    default_cache_control, gzip, handle_appearance, normalize_api_responses, reject_unreadable_paths,
     reject_unrouted_paths, set_locale, set_sentry_request, set_sentry_route, set_sentry_user, sync_banks_on_app_open,
     track_last_active_at,
 };
 use crate::http::session_users::SessionUsers;
 use crate::mail::transport;
-use crate::queue::php_database::PhpDatabaseQueue;
+use crate::queue::database_queue::DatabaseQueue;
 use crate::services::error_tracking::ErrorTracker;
-use crate::support::php_cache::{self, PhpDatabaseCache};
-use crate::support::php_sessions::PhpDatabaseSessions;
+use crate::support::cache_store::{self, DatabaseCache};
+use crate::support::session_store::DatabaseSessions;
 use crate::support::redis_sessions::RedisSessions;
 use crate::support::vite;
 use crate::{config, queue, routes};
@@ -46,7 +46,7 @@ pub fn configure() -> ApplicationBuilder {
         // schema"). `migrate` loads it into a new database; the migrations it records are squashed.
         .with_schema(laravel::db::schema!("database/schema"))
         // The sections that mirror `config/*.php`, read as PHP's `env()` reads the same environment.
-        .with_config(crate::config::php_env::apply)
+        .with_config(crate::config::env_values::apply)
         .with_logging(move |logging, config| {
             let sentry = config.section::<Sentry>();
             if sentry.dsn.is_some() {
@@ -73,21 +73,21 @@ pub fn configure() -> ApplicationBuilder {
             });
             // The queue and cache keep PHP's tables (`rust/README.md`, "Queue and scheduler").
             app.queue()
-                .extend(config::queue::PHP_DATABASE_DRIVER, |_app, connection| async move {
-                    Ok(PhpDatabaseQueue {
+                .extend(config::queue::DATABASE_DRIVER, |_app, connection| async move {
+                    Ok(DatabaseQueue {
                         name: connection.name().to_owned(),
-                        settings: connection.settings::<queue::php_database::Settings>()?.clone(),
+                        settings: connection.settings::<queue::database_queue::Settings>()?.clone(),
                     })
                 });
             app.cache()
-                .extend(config::cache::PHP_DATABASE_DRIVER, |_app, store| async move {
-                    Ok(PhpDatabaseCache {
-                        settings: store.settings::<php_cache::Settings>()?.clone(),
+                .extend(config::cache::DATABASE_DRIVER, |_app, store| async move {
+                    Ok(DatabaseCache {
+                        settings: store.settings::<cache_store::Settings>()?.clone(),
                     })
                 });
             // In the place of the framework's driver, which can't write PHP's table.
             app.sessions().extend("database", |app| async move {
-                Ok(PhpDatabaseSessions::new(&app.config().session))
+                Ok(DatabaseSessions::new(&app.config().session))
             });
             // Under keys of Rust's own, beside PHP's (`src/support/redis_sessions.rs`).
             app.sessions().extend("redis", |app| async move {
@@ -152,7 +152,7 @@ pub fn configure() -> ApplicationBuilder {
             routing.web(routes::test_hooks::routes);
         })
         .with_middleware(|middleware, config| {
-            middleware.prepend(match_php_api_responses);
+            middleware.prepend(normalize_api_responses);
             middleware.prepend(set_sentry_request);
             // PHP's `post_max_size` and nginx's timeout: the framework's defaults are 2 MB and 30 seconds.
             middleware.append(LimitBody::megabytes(8));
@@ -179,7 +179,7 @@ pub fn configure() -> ApplicationBuilder {
                 web.prepend(reject_unrouted_paths)
                     .prepend(set_sentry_route)
                     // Before anything asks who the user is.
-                    .append(accept_php_remember_cookie)
+                    .append(accept_legacy_remember_cookie)
                     .append(handle_appearance)
                     .append(set_locale)
                     .append(set_sentry_user)

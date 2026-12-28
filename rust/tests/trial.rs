@@ -5,7 +5,7 @@
 use app::models::{Subscription, Transaction, User};
 use app::services::upcoming_charge::Charge;
 use app::services::{trial_ending_banner, upcoming_charge};
-use app::support::php_cache::PhpValues;
+use app::support::cache_store::SerializedValues;
 use laravel::config::cache::Cache;
 use laravel::http::client as http;
 use laravel::model::{create, update};
@@ -165,7 +165,7 @@ async fn the_first_charge_is_kept_when_the_browser_leaves_halfway() -> laravel::
 
     let key = format!("upcoming-charge:{}", subscription.id);
     for _ in 0..2_000 {
-        if PhpValues::database()?.array(&key).await? == Some(json!({ "invoice": null })) {
+        if SerializedValues::database()?.array(&key).await? == Some(json!({ "invoice": null })) {
             return Ok(());
         }
     }

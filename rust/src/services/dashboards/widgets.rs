@@ -7,7 +7,7 @@ use laravel::str::Uuid;
 use serde_json::{Value, json};
 
 use crate::models::{
-    Dashboard, DashboardPolicy, DashboardWidget, User, WidgetDefinition, WidgetRevision, php_date, php_json,
+    Dashboard, DashboardPolicy, DashboardWidget, User, WidgetDefinition, WidgetRevision, model_date, array_json,
 };
 
 /// The `?dashboard=` value that opens the system dashboard, whatever the default is.
@@ -144,7 +144,7 @@ pub async fn user_widgets(user: &User, requested: Option<&str>) -> laravel::Resu
 
 /// As PHP's page JSON writes it: an empty object, the state or a record in it, is `[]`.
 fn present_user_widget(widget: &WidgetDefinition) -> Value {
-    php_json::as_php_array(&json!({
+    array_json::as_decoded_array(&json!({
         "id": widget.id,
         "name": widget.name,
         "revision": widget.revision,
@@ -152,12 +152,12 @@ fn present_user_widget(widget: &WidgetDefinition) -> Value {
         "manifest": widget.manifest,
         "state": widget.state_values(),
         "last_error": widget.last_error,
-        "last_error_at": widget.last_error_at.map(php_date::iso8601),
+        "last_error_at": widget.last_error_at.map(model_date::iso8601),
         "revisions": widget.revisions.iter().map(|revision| json!({
             "number": revision.number,
             "created_via": revision.created_via,
             "restored_from": revision.restored_from,
-            "created_at": revision.created_at.map(php_date::iso8601),
+            "created_at": revision.created_at.map(model_date::iso8601),
         })).collect::<Vec<_>>(),
     }))
 }

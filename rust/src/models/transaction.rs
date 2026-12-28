@@ -23,7 +23,7 @@ use laravel::time::civil::Date;
 
 use crate::enums::{AccountType, CategorySource, CategoryType, LabelSource, RuleOrigin, TransactionSource};
 use crate::models::concerns::{self, BelongsToSpace, SoftDeletes};
-use crate::models::{Account, AutomationRule, BudgetTransaction, Category, Label, Space, User, php_date, php_float};
+use crate::models::{Account, AutomationRule, BudgetTransaction, Category, Label, Space, User, model_date, decimal_number};
 use crate::support::ownership_share::OwnershipShare;
 
 /// How many rows [`Transaction::load_labels`] reads the labels of at once.
@@ -47,12 +47,12 @@ pub struct Transaction {
     pub split_parent_id: Option<Uuid>,
     pub category_id: Option<Uuid>,
     pub category_source: Option<CategorySource>,
-    #[serde(serialize_with = "php_float::serialize_option")]
+    #[serde(serialize_with = "decimal_number::serialize_option")]
     pub ai_confidence: Option<Decimal>,
     #[serde(skip)]
     pub categorized_by_rule_id: Option<Uuid>,
     pub ai_suggested_category_id: Option<Uuid>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub ai_suggested_category_at: Option<Timestamp>,
     #[serde(skip)]
     pub ai_model: Option<String>,
@@ -65,7 +65,7 @@ pub struct Transaction {
     pub source_date: Option<Date>,
     pub amount: i64,
     /// The user's share of this row, in percent, over its account's; `None` inherits the account's.
-    #[serde(serialize_with = "php_float::serialize_share")]
+    #[serde(serialize_with = "decimal_number::serialize_share")]
     pub ownership_percentage: Option<Decimal>,
     pub currency_code: String,
     pub notes: Option<String>,
@@ -79,9 +79,9 @@ pub struct Transaction {
     pub raw_data: Option<serde_json::Value>,
     pub creditor_name: Option<String>,
     pub debtor_name: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
     #[serde(skip)]
     pub deleted_at: Option<Timestamp>,

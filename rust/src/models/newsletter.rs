@@ -5,7 +5,7 @@ use laravel::time::{Timestamp, ToSpan};
 
 use crate::config::mail::{DEFAULT_NEWSLETTER_SENDER, NewsletterSender, NewsletterSenders};
 use crate::enums::NewsletterStatus;
-use crate::models::{NewsletterRecipient, php_date};
+use crate::models::{NewsletterRecipient, model_date};
 
 /// A bilingual Markdown email written in the admin panel and sent once to every user who still
 /// takes "Product news and offers". Each text exists twice, `_es` and `_en`: Spanish readers get
@@ -21,13 +21,13 @@ pub struct Newsletter {
     pub body_en: String,
     pub sender: String,
     pub status: NewsletterStatus,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub scheduled_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub sent_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[has_many]

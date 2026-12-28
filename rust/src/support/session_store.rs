@@ -22,12 +22,12 @@ const RUST_PAYLOAD: &str = "rust:";
 /// How much of the user agent PHP keeps.
 const USER_AGENT_LENGTH: usize = 500;
 
-pub struct PhpDatabaseSessions {
+pub struct DatabaseSessions {
     connection: Option<String>,
     table: String,
 }
 
-impl PhpDatabaseSessions {
+impl DatabaseSessions {
     /// The store of `SESSION_CONNECTION` and `SESSION_TABLE`.
     #[must_use]
     pub fn new(settings: &Settings) -> Self {
@@ -49,7 +49,7 @@ impl PhpDatabaseSessions {
 
 // `destroy_others` keeps its default, which does nothing: in PHP a password change leaves the other
 // sessions signed in, and here it would delete PHP's too.
-impl SessionStore for PhpDatabaseSessions {
+impl SessionStore for DatabaseSessions {
     async fn read(&self, id: &str, lifetime: Duration) -> laravel::Result<Option<String>> {
         let payload: Option<String> = self
             .sessions()?

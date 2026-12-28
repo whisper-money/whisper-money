@@ -26,7 +26,7 @@ use crate::events::TransactionUpdated;
 use crate::jobs::ai::RetryTransientAiCategorizationJob;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Transaction, User};
-use crate::support::php_value;
+use crate::support::loose_casts;
 
 /// `App\Services\Ai\CategorizationOutcome`: the category the model chose for a transaction (resolved
 /// to a real id), how sure it was, whether the merchant is safe to turn into a rule, and whether the
@@ -116,8 +116,8 @@ async fn outcome(
     if !result.is_object() {
         return Ok(None);
     }
-    let reference = php_value::string(&result["ref"]).unwrap_or_default();
-    let index = (!result["category_index"].is_null()).then(|| php_value::int(&result["category_index"]));
+    let reference = loose_casts::string(&result["ref"]).unwrap_or_default();
+    let index = (!result["category_index"].is_null()).then(|| loose_casts::int(&result["category_index"]));
     let (Some(transaction), Some(category_id)) = (
         batch
             .iter_mut()
@@ -135,7 +135,7 @@ async fn outcome(
         transaction: transaction.clone(),
         category_id,
         confidence,
-        merchant_unambiguous: php_value::bool(&result["merchant_unambiguous"]),
+        merchant_unambiguous: loose_casts::bool(&result["merchant_unambiguous"]),
         applied,
     }))
 }
@@ -144,7 +144,7 @@ async fn outcome(
 /// overflowed the column and killed a backfill, and pulling it to 1.0 would clear both bars and
 /// teach a permanent rule off a malformed answer.
 fn confidence(result: &Value, transaction: &Transaction, model: &str) -> f64 {
-    let confidence = php_value::float(&result["confidence"]);
+    let confidence = loose_casts::float(&result["confidence"]);
     if (0.0..=1.0).contains(&confidence) {
         return confidence;
     }

@@ -16,7 +16,7 @@ use crate::http::redirects::back;
 use crate::locale::translate;
 use crate::models::{Newsletter, NewsletterTexts, User};
 use crate::services::newsletters::{self, Refusal, TestRecipient};
-use crate::support::php_str;
+use crate::support::strings;
 
 /// The zone the admin picks a send time in.
 pub const TIMEZONE: &str = "Europe/Madrid";
@@ -167,7 +167,7 @@ pub async fn unschedule(newsletter: Newsletter, request: Request) -> laravel::Re
 fn confirmed(form: &SendNewsletter) -> laravel::Result<Option<Timestamp>> {
     let mut errors = InvalidInput::new();
     let word = confirmation_word();
-    if php_str::trim(&form.confirmation).to_uppercase() != word {
+    if strings::trim(&form.confirmation).to_uppercase() != word {
         errors.add(
             "confirmation",
             translate("Type :word to confirm.").replace(":word", &word),

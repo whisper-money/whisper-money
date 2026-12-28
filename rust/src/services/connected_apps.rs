@@ -11,10 +11,10 @@ use serde::Serialize;
 
 use crate::enums::OAuthScope;
 use crate::http::handlers::translate;
-use crate::models::{User, php_date};
+use crate::models::{User, model_date};
 use crate::services::oauth::DEADLOCK_ATTEMPTS;
 use crate::services::oauth::clients::stored_redirect_uris;
-use crate::support::php_url::PhpUrl;
+use crate::support::url_parts::UrlParts;
 
 /// `mcp.verified_apps`: the verified app's name, and the exact hosts it redirects to.
 const VERIFIED_APPS: [(&str, &[&str]); 3] = [
@@ -121,7 +121,7 @@ pub async fn for_user(user: &User, scope: OAuthScope) -> laravel::Result<Vec<Con
                 verified: verified_name.is_some(),
                 redirect: redirect_uris.first().map(|uri| redirect_target(uri)),
                 scopes: scope_labels(tokens),
-                connected_at: tokens[0].created_at.map(php_date::iso8601),
+                connected_at: tokens[0].created_at.map(model_date::iso8601),
                 last_used_at: last_used.get(&id).cloned(),
                 id,
             }
@@ -204,7 +204,7 @@ async fn last_used_at(
         .get::<LastUse>()
         .await?
         .into_iter()
-        .filter_map(|row| Some((row.oauth_client_id, php_date::iso8601(row.last_used_at?))))
+        .filter_map(|row| Some((row.oauth_client_id, model_date::iso8601(row.last_used_at?))))
         .collect())
 }
 
@@ -248,7 +248,7 @@ pub fn verified_name_for(redirect_uris: &[String]) -> Option<&'static str> {
 /// Whether the URI is `https` on the default port, with no credentials, and its host is exactly
 /// one of the hosts (no subdomains).
 fn reaches_only(uri: &str, hosts: &[&str]) -> bool {
-    let Some(parts) = PhpUrl::parse(uri) else {
+    let Some(parts) = UrlParts::parse(uri) else {
         return false;
     };
 
@@ -264,12 +264,12 @@ fn reaches_only(uri: &str, hosts: &[&str]) -> bool {
 /// it has none (a custom scheme such as `myapp:callback`).
 #[must_use]
 pub fn redirect_target(uri: &str) -> String {
-    let Some(PhpUrl {
+    let Some(UrlParts {
         scheme: Some(scheme),
         host: Some(host),
         port,
         ..
-    }) = PhpUrl::parse(uri)
+    }) = UrlParts::parse(uri)
     else {
         return uri.to_owned();
     };

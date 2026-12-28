@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use crate::enums::TransactionSource;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Subscription, Transaction, User};
-use crate::support::php_cache::PhpValues;
+use crate::support::cache_store::SerializedValues;
 
 /// The sources a bank connection writes; everything else the user entered.
 const SYNCED_SOURCES: [TransactionSource; 2] = [TransactionSource::EnableBanking, TransactionSource::Wise];
@@ -30,7 +30,7 @@ const CACHED_FOR: Duration = Duration::from_secs(30 * 60);
 ///
 /// Fails when the cache or the transactions can't be read.
 pub async fn cached(user: &User, subscription: &Subscription) -> laravel::Result<Value> {
-    let cache = PhpValues::database()?;
+    let cache = SerializedValues::database()?;
     let key = format!("trial-progress:{}:{}", user.id, subscription.id);
     if let Some(mut cached) = cache.array(&key).await? {
         return Ok(cached["progress"].take());

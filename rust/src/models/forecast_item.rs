@@ -9,7 +9,7 @@ use laravel::time::{Timestamp, ToSpan};
 use crate::enums::{ForecastConfidence, ForecastFrequency, ForecastItemKind, ForecastItemSource};
 use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
 use crate::models::{
-    Account, Category, ForecastItemOverride, ForecastItemVersion, ForecastMatch, User, php_date, php_json,
+    Account, Category, ForecastItemOverride, ForecastItemVersion, ForecastMatch, User, model_date, array_json,
 };
 
 /// A row of `forecast_items`: an expected movement on an account, once or on a schedule, with its
@@ -34,20 +34,20 @@ pub struct ForecastItem {
     pub ends_on: Option<Date>,
     pub source: ForecastItemSource,
     pub confidence: ForecastConfidence,
-    #[serde(serialize_with = "php_json::serialize_option")]
+    #[serde(serialize_with = "array_json::serialize_option")]
     pub match_rules_json: Option<serde_json::Value>,
     #[default]
     pub date_window_days: u16,
     #[default]
     pub amount_tolerance: i64,
     pub fingerprint: Option<String>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub archived_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub deleted_at: Option<Timestamp>,
 
     #[belongs_to]

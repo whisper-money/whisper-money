@@ -14,9 +14,9 @@ use super::{BankingError, TransientFailure, balance_sync};
 use crate::enums::{BankingSyncLogStatus, TransactionSource};
 use crate::jobs::banking::SendDailyBankTransactionsSyncedEmailJob;
 use crate::locale::translate;
-use crate::models::{Account, BankingConnection, php_date};
+use crate::models::{Account, BankingConnection, model_date};
 use crate::parity;
-use crate::support::{dates, php_str, php_value};
+use crate::support::{dates, strings, loose_casts};
 
 /// Days of already-synced history asked for again on every run: banks post transactions with
 /// value dates in the past, so starting exactly at the watermark would miss them.
@@ -100,7 +100,7 @@ pub async fn sync(
 
     let metadata = json!({
         "transactions_synced": run.transactions_synced(),
-        "transactions_per_bank": php_value::as_php_array(&Value::Object(run.transactions_per_bank)),
+        "transactions_per_bank": loose_casts::as_decoded_array(&Value::Object(run.transactions_per_bank)),
         "balance_failed": run.balance_failed,
         "balance_rate_limit": run.balance_rate_limit.as_ref().map(rate_limit_facts),
         "served_nothing": served_nothing,
@@ -167,7 +167,7 @@ impl Run {
                     tracing::warn!(
                         context = %connection.log_context(),
                         account_id = %account.id,
-                        reason = failure.php_class(),
+                        reason = failure.stored_class(),
                         "Skipping unsyncable EnableBanking account during sync"
                     );
                     return Ok(());
@@ -256,7 +256,7 @@ impl Run {
             context = %connection.log_context(),
             account_id = %account.id,
             operation = "balances",
-            reason = failure.map_or("error", BankingError::php_class),
+            reason = failure.map_or("error", BankingError::stored_class),
             status_code = response.map(|response| response.status().as_u16()),
             rate_limited = self.balance_rate_limit.is_some(),
             error = %error,
@@ -270,7 +270,7 @@ impl Run {
     async fn tally(&mut self, account: &Account, created: usize) -> laravel::Result<()> {
         let bank = account.bank().first().await?;
         let name = bank.map_or_else(|| translate("Unknown Bank"), |bank| bank.name);
-        let count = self.transactions_per_bank.get(&name).map_or(0, php_value::int);
+        let count = self.transactions_per_bank.get(&name).map_or(0, loose_casts::int);
         self.transactions_per_bank
             .insert(name, json!(count + i64::try_from(created)?));
 
@@ -278,7 +278,7 @@ impl Run {
     }
 
     fn transactions_synced(&self) -> i64 {
-        self.transactions_per_bank.values().map(php_value::int).sum()
+        self.transactions_per_bank.values().map(loose_casts::int).sum()
     }
 
     /// Whether the run got nothing out of the bank: every linked account's balance call failed, for
@@ -342,7 +342,7 @@ async fn expire_when_consent_stopped_serving(connection: &BankingConnection) -> 
     tracing::warn!(
         context = %connection.log_context(),
         silent_runs = SILENT_RUNS_BEFORE_EXPIRING,
-        silent_since = previous.last().and_then(|run| run.created_at).map(php_date::iso8601),
+        silent_since = previous.last().and_then(|run| run.created_at).map(model_date::iso8601),
         "EnableBanking consent stopped serving data, expiring it"
     );
 
@@ -366,7 +366,7 @@ async fn expired_if_session_refused(
     };
     let status = session_of(provider, connection)
         .await
-        .and_then(|session| php_value::string(session.get("status").filter(|status| !status.is_null())?));
+        .and_then(|session| loose_casts::string(session.get("status").filter(|status| !status.is_null())?));
 
     match status {
         Some(status) if status != "AUTHORIZED" => BankingError::ExpiredSession(format!(
@@ -398,7 +398,7 @@ fn log_aborted_sync(connection: &BankingConnection, error: &laravel::Error, run:
         status_code = failure
             .and_then(BankingError::response)
             .map(|response| response.status().as_u16()),
-        reason = failure.map_or("error", BankingError::php_class),
+        reason = failure.map_or("error", BankingError::stored_class),
         error = %error,
         "EnableBanking sync aborted mid-run"
     );
@@ -584,13 +584,13 @@ async fn session_serves_without(
     let (Some(accounts), Some(status)) = (session.get("accounts"), session.get("status")) else {
         return false;
     };
-    let uids: Vec<&Value> = php_items(accounts)
+    let uids: Vec<&Value> = array_items(accounts)
         .map(|item| match item {
             Value::Object(fields) => fields.get("uid").unwrap_or(&Value::Null),
             Value::Array(_) => &Value::Null,
             other => other,
         })
-        .filter(|uid| php_value::bool(uid))
+        .filter(|uid| loose_casts::bool(uid))
         .collect();
     let external_id = account.external_account_id.clone().map(Value::String);
 
@@ -598,7 +598,7 @@ async fn session_serves_without(
 }
 
 /// `collect($value)`: a list's items, an object's values, nothing for null, a scalar on its own.
-fn php_items(value: &Value) -> Box<dyn Iterator<Item = &Value> + Send + '_> {
+fn array_items(value: &Value) -> Box<dyn Iterator<Item = &Value> + Send + '_> {
     match value {
         Value::Null => Box::new(std::iter::empty()),
         Value::Array(items) => Box::new(items.iter()),
@@ -640,7 +640,7 @@ async fn notify_run_completed(
 fn rate_limit_facts(response: &laravel::http::client::Response) -> Value {
     let message = match response.json::<Value>() {
         Ok(body @ (Value::Object(_) | Value::Array(_))) => {
-            php_str::limit(&php_value::string(&body["message"]).unwrap_or_default(), 500, "...")
+            strings::limit(&loose_casts::string(&body["message"]).unwrap_or_default(), 500, "...")
         }
         _ => String::new(),
     };

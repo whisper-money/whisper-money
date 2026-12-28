@@ -12,9 +12,9 @@ use serde_json::{Value, json};
 
 use crate::actions::account_balances::{self, Recorded};
 use crate::enums::AccountType;
-use crate::http::handlers::api_v1::input::{self, ApiInput, Rule, Validator, int_value, php_string};
+use crate::http::handlers::api_v1::input::{self, ApiInput, Rule, Validator, int_value, cast_to_string};
 use crate::models::{Account, AccountBalance, AccountPolicy, User};
-use crate::support::php_time;
+use crate::support::date_parsing;
 
 /// `StoreAccountBalanceRequest`.
 // @parity form-request:App\Http\Requests\StoreAccountBalanceRequest
@@ -115,7 +115,7 @@ pub async fn store(
     validate_store(&user, &account, &input).await?;
     user.authorize(AccountPolicy::update, &account).await?;
 
-    let sent = input.get("balance_date").map(php_string).unwrap_or_default();
+    let sent = input.get("balance_date").map(cast_to_string).unwrap_or_default();
     let Recorded { balance, created } = account_balances::record_as_sent(
         &account,
         &sent,
@@ -127,7 +127,7 @@ pub async fn store(
     // A new balance answers with the day Eloquent's date cast reads in the date sent (a number is
     // a Unix timestamp to it), as the model isn't read back.
     if created {
-        let held = php_time::eloquent_date(&sent, laravel::now().timestamp()).or_abort(500)?;
+        let held = date_parsing::eloquent_date(&sent, laravel::now().timestamp()).or_abort(500)?;
         data["balance_date"] = json!(held.date_string());
         if let Some(fields) = data.as_object_mut().filter(|_| !input.has("invested_amount")) {
             fields.remove("invested_amount");

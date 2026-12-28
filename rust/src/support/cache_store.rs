@@ -7,7 +7,7 @@
 //!
 //! Values don't carry over between the backends: PHP stores `serialize()`d values, Rust JSON, so
 //! each reads the other's as missing or undecodable. Locks do: a lock row is a key, an owner and an
-//! expiry in both. A key both backends read and write goes through [`PhpValues`] instead, which keeps
+//! expiry in both. A key both backends read and write goes through [`SerializedValues`] instead, which keeps
 //! PHP's serialization.
 
 use std::collections::{BTreeMap, HashMap};
@@ -19,7 +19,7 @@ use laravel::config::cache::{Cache, StoreConfig};
 use laravel::db::{self, Builder, Values, col, values};
 use serde_json::Value;
 
-use crate::support::php_serialize::{
+use crate::support::serialization::{
     serialize_string, serialize_string_map, serialize_value, unserialize_string, unserialize_string_map,
     unserialize_value,
 };
@@ -43,11 +43,11 @@ pub struct Settings {
     pub lock_table: String,
 }
 
-pub struct PhpDatabaseCache {
+pub struct DatabaseCache {
     pub settings: Settings,
 }
 
-impl PhpDatabaseCache {
+impl DatabaseCache {
     fn values(&self) -> Builder {
         db::table(self.settings.table.as_str()).when_some(self.settings.connection.clone(), Builder::connection)
     }
@@ -80,12 +80,12 @@ impl PhpDatabaseCache {
 /// PHP's `database` store read and written in PHP's own format, for the keys both backends share
 /// a value under (a Stripe price id checkout reads), where a JSON value would make PHP's
 /// `unserialize()` warn.
-pub struct PhpValues {
-    store: PhpDatabaseCache,
+pub struct SerializedValues {
+    store: DatabaseCache,
     prefix: String,
 }
 
-impl PhpValues {
+impl SerializedValues {
     /// The `database` store of `config/cache.php`, with the cache's prefix.
     ///
     /// # Errors
@@ -103,7 +103,7 @@ impl PhpValues {
         let settings = DriverSettings::downcast::<Settings>(store.settings.as_ref(), "the `database` cache store")?;
 
         Ok(Self {
-            store: PhpDatabaseCache {
+            store: DatabaseCache {
                 settings: settings.clone(),
             },
             prefix: cache.prefix,
@@ -228,7 +228,7 @@ impl PhpValues {
     }
 }
 
-impl Store for PhpDatabaseCache {
+impl Store for DatabaseCache {
     async fn get(&self, key: &str) -> laravel::Result<Option<String>> {
         let row: Option<(String, i64)> = self
             .values()

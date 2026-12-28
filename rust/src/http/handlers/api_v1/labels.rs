@@ -12,9 +12,9 @@ use super::cursor::{self, NEWEST_FIRST};
 use super::input::{ApiInput, Rule, Validator};
 use super::{enum_value, owned, space_of};
 use crate::enums::{LabelSource, PALETTE};
-use crate::http::handlers::php_empty;
+use crate::http::handlers::is_empty_value;
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Label, Space, User, php_date};
+use crate::models::{Label, Space, User, model_date};
 use crate::space_resolver::owned_in_space;
 
 const NAME_TAKEN: &str = "A label with that name already exists.";
@@ -176,7 +176,7 @@ pub(crate) async fn change(label: &mut Label, space: &Space, input: &ApiInput) -
         None => label.name.clone(),
     };
     let archived_at = match input.get("archived") {
-        Some(archived) if !php_empty(archived) => Some(label.archived_at.unwrap_or_else(|| laravel::now().timestamp())),
+        Some(archived) if !is_empty_value(archived) => Some(label.archived_at.unwrap_or_else(|| laravel::now().timestamp())),
         Some(_) => None,
         None => label.archived_at,
     };
@@ -210,8 +210,8 @@ fn resource(label: &Label) -> Value {
         "color": label.color,
         "source": enum_value(label.source),
         "archived": label.is_archived(),
-        "archived_at": label.archived_at.map(php_date::iso8601),
-        "created_at": label.created_at.map(php_date::iso8601),
+        "archived_at": label.archived_at.map(model_date::iso8601),
+        "created_at": label.created_at.map(model_date::iso8601),
     })
 }
 

@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 
 use app::http::validation_errors::translated;
-use app::locale::php_line;
+use app::locale::language_line;
 use app::models::User;
 use laravel::cache;
 use laravel::http::client;
@@ -57,7 +57,7 @@ async fn every_rule_refuses_in_the_language_php_does(_app: Application) {
     }
     for (key, said) in fixture["lines"].as_object().expect("lines") {
         for language in LANGUAGES {
-            let rust = php_line(language, key);
+            let rust = language_line(language, key);
             if rust != said[language] {
                 mismatches.push(format!("{language} {key}: {rust}"));
             }

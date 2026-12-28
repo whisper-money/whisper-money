@@ -264,8 +264,8 @@ fn logins(fake: &EventFake) -> Vec<Value> {
 
 /// A model's `Created`, `Updated` and `Deleted`, under the names Eloquent dispatches them by
 /// (`eloquent.updated: App\Models\User`), which PHP's `Event::fake()` records too.
-fn model_events_of<M: Serialize + Send + Sync + 'static>(fake: &EventFake, php_class: &str) -> Vec<Value> {
-    let record = |event: &str, model: &M| json!({ "class": format!("eloquent.{event}: {php_class}"), "payload": payload(model) });
+fn model_events_of<M: Serialize + Send + Sync + 'static>(fake: &EventFake, stored_class: &str) -> Vec<Value> {
+    let record = |event: &str, model: &M| json!({ "class": format!("eloquent.{event}: {stored_class}"), "payload": payload(model) });
 
     let created = fake
         .dispatched::<Created<M>>()
@@ -299,7 +299,7 @@ fn mail_of<M: Mailable + PortOf + Serialize>(fake: &MailFake) -> Vec<Value> {
 /// `queue` is `null` for an email sent straight away.
 fn email<M: PortOf>(email: &Email, mailable: &impl Serialize, queue: Value) -> Value {
     json!({
-        "class": M::PHP_CLASS,
+        "class": M::STORED_CLASS,
         "to": addresses(email.to()),
         "cc": addresses(email.cc()),
         "bcc": addresses(email.bcc()),
@@ -326,7 +326,7 @@ fn notifications_of<N: PortOf + Serialize + Send + Sync + 'static>(fake: &Notifi
                 .collect();
 
             json!({
-                "class": N::PHP_CLASS,
+                "class": N::STORED_CLASS,
                 "to": to,
                 "channels": channels,
                 "queued": sent.queued(),
@@ -341,7 +341,7 @@ fn jobs_of<J: Job + PortOf + Serialize>(fake: &QueueFake) -> Vec<Value> {
         .into_iter()
         .map(|pushed| {
             json!({
-                "class": J::PHP_CLASS,
+                "class": J::STORED_CLASS,
                 "connection": pushed.connection(),
                 "queue": pushed.queue(),
                 "payload": payload(pushed.job()),
@@ -389,7 +389,7 @@ fn listener_job_of<J: Job + Serialize>(fake: &QueueFake, php_listener: &str) -> 
 fn events_of<E: PortOf + Serialize + Send + Sync + 'static>(fake: &EventFake) -> Vec<Value> {
     fake.dispatched::<E>()
         .iter()
-        .map(|event| json!({ "class": E::PHP_CLASS, "payload": payload(&**event) }))
+        .map(|event| json!({ "class": E::STORED_CLASS, "payload": payload(&**event) }))
         .collect()
 }
 

@@ -12,17 +12,17 @@ use serde_json::{Value, json};
 use super::cursor::{self, Direction, Order};
 use laravel::validation::{Sometimes, invalid};
 
-use super::input::{self, ApiInput, Rule, Validator, filled_text, int_value, php_string};
+use super::input::{self, ApiInput, Rule, Validator, filled_text, int_value, cast_to_string};
 use super::{Owned, enum_value, found_in_space, in_space, owned, sent_ids, space_for_lookups, space_of};
 use crate::actions::transactions::{self, EditedDay, NewTransaction, TransactionChanges};
 use crate::currencies;
 use crate::enums::TransactionSource;
-use crate::http::handlers::php_boolean;
+use crate::http::handlers::boolean_input;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Account, Label, Space, Transaction, TransactionPolicy, User, php_date};
+use crate::models::{Account, Label, Space, Transaction, TransactionPolicy, User, model_date};
 use crate::rules::laravel_uuid;
 use crate::space_resolver::owned_in_space;
-use crate::support::{mysql_date, php_time};
+use crate::support::{mysql_date, date_parsing};
 
 /// The most recent day first.
 const LATEST_FIRST: Order = &[("transaction_date", Direction::Desc), ("id", Direction::Desc)];
@@ -108,7 +108,7 @@ pub async fn store(Authenticated(mut user): Authenticated<User>, mut request: Re
         Account::query(),
         &user,
         &space,
-        &input.get("account_id").map(php_string).unwrap_or_default(),
+        &input.get("account_id").map(cast_to_string).unwrap_or_default(),
     )
     .await?;
 
@@ -148,7 +148,7 @@ pub(crate) async fn record(
         invalid!(label_ids => label.archived_message());
     }
 
-    let sent_date = input.get("transaction_date").map(php_string).unwrap_or_default();
+    let sent_date = input.get("transaction_date").map(cast_to_string).unwrap_or_default();
     let (held, stored_date) = created_day(&sent_date)?;
     let update_balance = balance_asked(input);
     // A day past what MySQL holds can't move a balance: PHP's adjuster fails on it.
@@ -158,7 +158,7 @@ pub(crate) async fn record(
         None => stored_date,
     };
     let fields = NewTransaction {
-        description: input.get("description").map(php_string).unwrap_or_default(),
+        description: input.get("description").map(cast_to_string).unwrap_or_default(),
         transaction_date,
         stored_date: Some(stored_date),
         amount: input.get("amount").map(int_value).unwrap_or_default(),
@@ -237,10 +237,10 @@ pub async fn update(
 /// Fails on a date the database can't store.
 pub(crate) fn changes(input: &ApiInput) -> laravel::Result<TransactionChanges> {
     Ok(TransactionChanges {
-        description: input.get("description").map(php_string),
+        description: input.get("description").map(cast_to_string),
         amount: input.get("amount").map(int_value),
         transaction_date: input.get("transaction_date").map(edited_day).transpose()?,
-        currency_code: input.get("currency_code").map(php_string),
+        currency_code: input.get("currency_code").map(cast_to_string),
         account_id: input.get("account_id").and_then(input::uuid_value),
         notes: optional_text(input, "notes"),
         creditor_name: optional_text(input, "creditor_name"),
@@ -275,7 +275,7 @@ pub async fn destroy(
 
     let id = transaction.id;
     let balance_updated =
-        transactions::delete(transaction, input.get("update_balance").is_some_and(php_boolean)).await?;
+        transactions::delete(transaction, input.get("update_balance").is_some_and(boolean_input)).await?;
 
     Ok(Json(
         json!({ "id": id, "deleted": true, "balance_updated": balance_updated }),
@@ -373,7 +373,7 @@ fn resource(transaction: &Transaction, carried: &[CarriedLabel]) -> Value {
         "debtor_name": transaction.debtor_name,
         "notes": transaction.notes,
         "split_parent_id": transaction.split_parent_id,
-        "created_at": transaction.created_at.map(php_date::iso8601),
+        "created_at": transaction.created_at.map(model_date::iso8601),
     })
 }
 
@@ -428,14 +428,14 @@ pub(crate) fn date_rules() -> [Rule<'static>; 3] {
 
 /// `TransactionSearch::query`'s filters, already validated.
 pub(crate) fn search(input: &ApiInput) -> Condition {
-    let text = |field: &str| input.get(field).map(php_string).filter(|text| !text.is_empty());
+    let text = |field: &str| input.get(field).map(cast_to_string).filter(|text| !text.is_empty());
     // `Transaction::dateBound`: the day `Carbon::parse` reads, compared by MySQL as a string. One
     // MySQL doesn't read as a date (a year past 9999) matches no row: MySQL warns and the
     // comparison is false, as it is the first time a prepared statement runs with it (`None`).
     let bound = |field: &str| {
         text(field).filter(|sent| !sent.trim().is_empty()).map(|sent| {
             let day =
-                php_time::carbon_parse(&sent, laravel::now().timestamp()).map_or(sent, |moment| moment.date_string());
+                date_parsing::carbon_parse(&sent, laravel::now().timestamp()).map_or(sent, |moment| moment.date_string());
             mysql_date::stored(&day).is_some().then_some(day)
         })
     };
@@ -581,8 +581,8 @@ pub(crate) fn locked_core_field_error(transaction: &Transaction, locked: &[&str]
 /// `transaction_date`. `TransactionWriter::create` hands the date sent to the model as it is:
 /// MySQL reads it into the row, while the model reads it as Eloquent's date cast does (a number
 /// is a Unix timestamp), and answers with that. A date MySQL refuses fails the insert.
-pub(crate) fn created_day(sent: &str) -> laravel::Result<(php_time::Moment, Date)> {
-    let held = php_time::eloquent_date(sent, laravel::now().timestamp()).or_abort(500)?;
+pub(crate) fn created_day(sent: &str) -> laravel::Result<(date_parsing::Moment, Date)> {
+    let held = date_parsing::eloquent_date(sent, laravel::now().timestamp()).or_abort(500)?;
 
     Ok((held, mysql_date::stored(sent).or_abort(500)?))
 }
@@ -590,7 +590,7 @@ pub(crate) fn created_day(sent: &str) -> laravel::Result<(php_time::Moment, Date
 /// The day an edit writes for a validated `transaction_date`: `Carbon::parse` of it, stored as
 /// `Y-m-d H:i:s` where it was read.
 fn edited_day(value: &Value) -> laravel::Result<EditedDay> {
-    let moment = php_time::carbon_parse(&php_string(value), laravel::now().timestamp()).or_abort(500)?;
+    let moment = date_parsing::carbon_parse(&cast_to_string(value), laravel::now().timestamp()).or_abort(500)?;
     let written = moment.date_time_string();
 
     Ok(EditedDay {
@@ -609,7 +609,7 @@ fn optional_text(input: &ApiInput, field: &str) -> Sometimes<Option<String>> {
 
 /// `$request->boolean('update_balance')`.
 pub(crate) fn balance_asked(input: &ApiInput) -> bool {
-    input.get("update_balance").is_some_and(php_boolean)
+    input.get("update_balance").is_some_and(boolean_input)
 }
 
 /// A write's answer: the row as it now is, and whether a balance moved.

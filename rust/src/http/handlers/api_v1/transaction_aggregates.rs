@@ -8,7 +8,7 @@ use super::categories::TYPES;
 use super::input::{self, ApiInput, Rule, Validator, date_format, on_or_after_from};
 use super::{Owned, found_in_space, id_values, in_space, sent_ids, space_for_lookups, space_of};
 use crate::models::User;
-use crate::rules::{php_boolean, strict_day};
+use crate::rules::{boolean_input, strict_day};
 use crate::services::transaction_aggregator::{
     self, BUCKET_COLUMNS, DIMENSIONS, MAX_DIMENSIONS, MAX_IDS, METRICS, Parameters, TIME_DIMENSIONS,
 };
@@ -186,7 +186,7 @@ pub(crate) fn parameters(input: &ApiInput) -> Parameters {
     let include_subcategories = match input.get("include_subcategories") {
         None | Some(Value::Null) => true,
         Some(Value::Bool(flag)) => *flag,
-        Some(value) => php_boolean(&input::php_string(value)),
+        Some(value) => boolean_input(&input::cast_to_string(value)),
     };
 
     Parameters {

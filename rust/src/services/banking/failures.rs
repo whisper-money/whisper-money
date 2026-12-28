@@ -7,7 +7,7 @@ use laravel::db::Condition;
 use crate::enums::{BankingConnectionStatus, BankingProvider};
 use crate::models::BankingConnection;
 use crate::models::concerns::SoftDeletes;
-use crate::support::php_str;
+use crate::support::strings;
 
 /// How many distinct people must have hit the bank before its failure can be called the bank's.
 /// One user cancelling twice at their bank leaves the same trace as a broken connector.
@@ -61,5 +61,5 @@ pub fn explained_by_an_outage(to_bank: Condition) -> Condition {
 /// The ledger key for one bank, stable across re-runs.
 #[must_use]
 pub fn bank_identifier(bank_name: &str, country: &str) -> String {
-    php_str::slug(&format!("{bank_name}-{country}"))
+    strings::slug(&format!("{bank_name}-{country}"))
 }

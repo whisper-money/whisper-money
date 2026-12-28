@@ -3,7 +3,7 @@ use laravel::config::queue::AwsCredentials;
 use laravel::config::{self, Env};
 use laravel::mail::Address;
 
-use crate::config::php_env::{PhpEnv, Value};
+use crate::config::env_values::{EnvValues, Value};
 use crate::mail::transport::{Guarded, Smtp};
 
 /// The mailer every send goes through ([`Guarded`]), which hands the message to the one
@@ -17,7 +17,7 @@ pub const ARRAY: &str = "array";
 
 /// `mail.from`: the address and name every mail is sent from unless it names another.
 #[must_use]
-pub fn sender(env: &PhpEnv) -> (String, String) {
+pub fn sender(env: &EnvValues) -> (String, String) {
     (
         // @parity config:mail.from.address
         env.value("MAIL_FROM_ADDRESS", "no-reply@whisper.money").to_text(),
@@ -36,7 +36,7 @@ pub fn sender(env: &PhpEnv) -> (String, String) {
 #[config::section]
 fn mail(env: &Env) -> Mail {
     let mut mail = Mail::from_env(env);
-    let env = PhpEnv::new(env);
+    let env = EnvValues::new(env);
 
     let (address, name) = sender(&env);
     mail.from = Address::new(address).with_name(name);
@@ -64,7 +64,7 @@ fn mail(env: &Env) -> Mail {
 /// sending fails as in PHP. Naming the guarded mailer itself would make every send hand the
 /// message back to itself.
 #[must_use]
-pub fn delivery(env: &PhpEnv) -> String {
+pub fn delivery(env: &EnvValues) -> String {
     Some(env.value("MAIL_MAILER", SES).to_text())
         .filter(|mailer| mailer != GUARDED)
         .unwrap_or_else(|| SES.to_owned())
@@ -72,7 +72,7 @@ pub fn delivery(env: &PhpEnv) -> String {
 
 /// `services.resend.key`, the Resend mailer's key: empty, sending fails.
 #[must_use]
-pub fn resend_key(env: &PhpEnv) -> String {
+pub fn resend_key(env: &EnvValues) -> String {
     env.value("RESEND_API_KEY", Value::Null).to_text()
 }
 
@@ -80,7 +80,7 @@ pub fn resend_key(env: &PhpEnv) -> String {
 /// 465, and no username (or password) means no authentication. PHP hands a port that isn't a number to Symfony, which fails to send; Rust
 /// reads its leading number, and 0 fails to connect.
 #[must_use]
-pub fn smtp(env: &PhpEnv) -> Smtp {
+pub fn smtp(env: &EnvValues) -> Smtp {
     Smtp {
         scheme: env.value("MAIL_SCHEME", Value::Null).to_truthy_text(),
         host: env.value("MAIL_HOST", "127.0.0.1").to_text(),
@@ -97,7 +97,7 @@ pub fn smtp(env: &PhpEnv) -> Smtp {
 /// `services.ses` as `MailManager::addSesCredentials()` takes it: the key and secret only when
 /// neither is empty (`''`, `'0'`), else the credentials the AWS SDK finds, and the token only
 /// when it isn't empty either.
-pub fn configure_ses(ses: &mut Ses, env: &PhpEnv) {
+pub fn configure_ses(ses: &mut Ses, env: &EnvValues) {
     let filled = |name: &str| env.value(name, Value::Null).to_truthy_text();
 
     ses.region = Some(env.value("AWS_DEFAULT_REGION", "us-east-1").to_text());
@@ -112,7 +112,7 @@ pub fn configure_ses(ses: &mut Ses, env: &PhpEnv) {
 
 /// `parse_url($url, PHP_URL_HOST)`.
 fn app_host(url: &str) -> Option<String> {
-    crate::support::php_url::PhpUrl::parse(url)?.host.map(str::to_owned)
+    crate::support::url_parts::UrlParts::parse(url)?.host.map(str::to_owned)
 }
 
 /// `mail.drip_from`: the drip emails come from the two of us, not from the app's no-reply address.
@@ -127,7 +127,7 @@ pub struct DripFrom {
 impl DripFrom {
     /// `mail.drip_from`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             address: env.value("MAIL_DRIP_FROM_ADDRESS", "hi@whisper.money").to_text(),
             name: env.value("MAIL_DRIP_FROM_NAME", "Álvaro and Víctor").to_text(),
@@ -154,7 +154,7 @@ pub struct DripEmails {
 impl DripEmails {
     /// `env('DRIP_EMAILS_ENABLED', true)`, read for its truth as PHP tests it.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             enabled: env.value("DRIP_EMAILS_ENABLED", true).to_bool(),
         }
@@ -182,7 +182,7 @@ pub struct ReportRecipients {
 impl ReportRecipients {
     /// `REPORT_RECIPIENTS`, trimmed and without the falsy entries.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
             recipients: env.value("REPORT_RECIPIENTS", "").to_list(),
         }
@@ -232,7 +232,7 @@ pub struct NewsletterSenders {
 impl NewsletterSenders {
     /// `mail.newsletter_senders`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         let text = |key, default| env.value(key, default).to_text();
 
         Self {

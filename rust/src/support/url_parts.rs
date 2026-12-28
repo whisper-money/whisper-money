@@ -5,7 +5,7 @@ use std::net::Ipv6Addr;
 
 /// The parts that say where a URI leads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct PhpUrl<'a> {
+pub struct UrlParts<'a> {
     pub scheme: Option<&'a str>,
     pub user: Option<&'a str>,
     pub pass: Option<&'a str>,
@@ -13,7 +13,7 @@ pub struct PhpUrl<'a> {
     pub port: Option<u16>,
 }
 
-impl<'a> PhpUrl<'a> {
+impl<'a> UrlParts<'a> {
     /// `php_url_parse_ex2()` of `ext/standard/url.c`, or none where it answers `false`.
     #[must_use]
     pub fn parse(url: &'a str) -> Option<Self> {

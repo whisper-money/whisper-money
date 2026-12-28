@@ -297,7 +297,7 @@ pub fn carbon_timestamp(text: &str) -> Moment {
     let (mut integer, mut decimal) = (0_i64, 0_f64);
     for chunk in text.split(|c: char| !c.is_ascii_digit() && c != '.') {
         let (whole, fraction) = chunk.split_once('.').unwrap_or((chunk, ""));
-        integer = integer.saturating_add(php_int(whole));
+        integer = integer.saturating_add(cast_to_int(whole));
         decimal += format!("0.{fraction}").parse::<f64>().unwrap_or(0.0);
     }
     #[allow(clippy::cast_possible_truncation)]
@@ -313,7 +313,7 @@ pub fn carbon_timestamp(text: &str) -> Moment {
 }
 
 /// `(int)` on a run of digits (and dots): its leading digits, saturating.
-fn php_int(text: &str) -> i64 {
+fn cast_to_int(text: &str) -> i64 {
     let digits: String = text.chars().take_while(char::is_ascii_digit).collect();
     if digits.is_empty() {
         return 0;

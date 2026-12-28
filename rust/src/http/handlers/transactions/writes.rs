@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use crate::actions::transactions;
 use crate::enums::{CategorySource, TransactionSource};
 use crate::events::{TransactionCreated, TransactionUpdated};
-use crate::http::handlers::api_v1::input::{self, ApiInput, Rule, Validator, int_value, php_string};
+use crate::http::handlers::api_v1::input::{self, ApiInput, Rule, Validator, int_value, cast_to_string};
 use crate::http::handlers::api_v1::transactions::{balance_asked, created_day};
 use crate::http::handlers::api_v1::{enum_from, enum_values};
 use crate::jobs::banking::RecalculateHistoricalBalancesJob;
@@ -24,7 +24,7 @@ use crate::services::banking::balance_sync;
 use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::forecast::recurring;
 use crate::services::manual_balance::{self, BalanceContribution};
-use crate::support::{mysql_date, php_time};
+use crate::support::{mysql_date, date_parsing};
 
 /// The optional text of a transaction, each at most this long but the notes.
 const MAX_TEXT: i64 = 255;
@@ -258,7 +258,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut request: Reques
     validate_store(&user, &input).await?;
 
     let source: TransactionSource = input.text("source").and_then(enum_from).or_abort(422)?;
-    let sent_date = input.get("transaction_date").map(php_string).unwrap_or_default();
+    let sent_date = input.get("transaction_date").map(cast_to_string).unwrap_or_default();
     let (held, stored_date) = created_day(&sent_date)?;
     let text = |field: &str| input.text(field).map(str::to_owned);
 
@@ -409,7 +409,7 @@ pub async fn update(
         edit = edit.ownership_percentage(share);
     }
     let new_day = match input.get("transaction_date").filter(|_| !original.is_split_part()) {
-        Some(date) => edited_day(&original, &php_string(date))?,
+        Some(date) => edited_day(&original, &cast_to_string(date))?,
         None => None,
     };
     if let Some(EditedDay { stored, .. }) = new_day {
@@ -492,7 +492,7 @@ struct EditedDay {
 /// What a validated `transaction_date` changes, `None` when nothing: the attribute holds the date as
 /// sent, so a time of day changes it even when the day stays.
 fn edited_day(original: &Transaction, sent: &str) -> laravel::Result<Option<EditedDay>> {
-    let held = php_time::eloquent_date(sent, laravel::now().timestamp()).or_abort(500)?;
+    let held = date_parsing::eloquent_date(sent, laravel::now().timestamp()).or_abort(500)?;
     if held.date_time_string() == format!("{} 00:00:00", original.transaction_date) {
         return Ok(None);
     }

@@ -1,6 +1,6 @@
 use std::net::IpAddr;
 
-use crate::config::php_env::{PhpEnv, Value};
+use crate::config::env_values::{EnvValues, Value};
 
 /// Symfony's `IpUtils::PRIVATE_RANGES`, which `PRIVATE_SUBNETS` (or `private_ranges`) stands for.
 const PRIVATE_RANGES: [&str; 9] = [
@@ -33,12 +33,12 @@ pub struct Proxies {
 impl Proxies {
     /// `is_string($trustedProxies) ? array_map('trim', explode(',', $trustedProxies)) : '*'`.
     #[must_use]
-    pub fn from_php_env(env: &PhpEnv) -> Self {
+    pub fn from_env_values(env: &EnvValues) -> Self {
         let trusted = match env.get("TRUSTED_PROXIES") {
             Some(Value::Text(proxies)) => TrustedProxies::Listed(
                 proxies
                     .split(',')
-                    .map(|proxy| crate::support::php_str::trim(proxy).to_owned())
+                    .map(|proxy| crate::support::strings::trim(proxy).to_owned())
                     .collect(),
             ),
             _ => TrustedProxies::Calling,
@@ -86,12 +86,12 @@ fn is_network(proxy: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{Proxies, TrustedProxies};
-    use crate::config::php_env::PhpEnv;
+    use crate::config::env_values::EnvValues;
 
     fn trusted(value: Option<&str>) -> Vec<String> {
         let pairs: Vec<_> = value.map(|value| ("TRUSTED_PROXIES", value)).into_iter().collect();
 
-        Proxies::from_php_env(&PhpEnv::from_pairs(&pairs)).for_framework()
+        Proxies::from_env_values(&EnvValues::from_pairs(&pairs)).for_framework()
     }
 
     #[test]
@@ -109,7 +109,7 @@ mod tests {
         assert_eq!(trusted(Some("REMOTE_ADDR")), ["*"]);
         assert_eq!(trusted(Some("PRIVATE_SUBNETS")).len(), 9);
         assert_eq!(
-            Proxies::from_php_env(&PhpEnv::from_pairs(&[("TRUSTED_PROXIES", "")])).trusted,
+            Proxies::from_env_values(&EnvValues::from_pairs(&[("TRUSTED_PROXIES", "")])).trusted,
             TrustedProxies::Listed(vec![String::new()])
         );
     }

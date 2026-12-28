@@ -16,7 +16,7 @@ use crate::enums::{BankingConnectionStatus, RuleSuggestionStatus, SuggestionRunS
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{
     Account, BankingConnection, Budget, BudgetPeriod, MonthlySummary, SavingsGoal, SuggestionRun, Transaction, User,
-    php_date,
+    model_date,
 };
 use crate::services::balance_lookup::BalanceLookup;
 use crate::services::cashflow_aggregate;
@@ -26,7 +26,7 @@ use crate::services::net_worth;
 use crate::services::period::Period;
 use crate::services::savings_goals::monthly;
 use crate::support::dates::{end_of_day, year_month};
-use crate::support::money::{php_json_float, php_round, php_round_to};
+use crate::support::money::{json_float, round_half_away, round_half_away_to};
 
 /// Months of history the payload carries: enough for a sparkline, a trend and a streak.
 const HISTORY_MONTHS: i64 = 12;
@@ -64,7 +64,7 @@ pub async fn build(user: &User, month: Date, complete: bool) -> laravel::Result<
     Ok(json!({
         "period": year_month(month),
         "currency": currency,
-        "generated_at": php_date::iso8601(laravel::now().timestamp()),
+        "generated_at": model_date::iso8601(laravel::now().timestamp()),
         "complete": complete,
         "has_history": has_history_before(user.id, month).await?,
         "net_worth": net_worth_section(user, &accounts, &lookup, month, &mut rates).await?,
@@ -171,7 +171,7 @@ fn cashflow_section(months: &Months, month: Date) -> Value {
             "income": as_int(&summary["income"]),
             "expense": as_int(&summary["expense"]),
             "net": as_int(&summary["net"]),
-            "savings_rate": php_json_float(as_float(&summary["savings_rate"])),
+            "savings_rate": json_float(as_float(&summary["savings_rate"])),
         })
     };
 
@@ -185,7 +185,7 @@ fn cashflow_section(months: &Months, month: Date) -> Value {
 fn savings_rate_history(months: &Months) -> Vec<Value> {
     months
         .iter()
-        .map(|(month, summary)| json!({ "month": month, "rate": php_json_float(as_float(&summary["savings_rate"])) }))
+        .map(|(month, summary)| json!({ "month": month, "rate": json_float(as_float(&summary["savings_rate"])) }))
         .collect()
 }
 
@@ -426,7 +426,7 @@ async fn goal_section(user: &User, month: Date) -> laravel::Result<Value> {
         "name": goal.name,
         "saved": saved,
         "target": target,
-        "percent": php_json_float(php_round_to(percent, 1)),
+        "percent": json_float(round_half_away_to(percent, 1)),
         "monthly_pace": pace,
         "eta_month": goal_eta(month, target - saved, pace),
     }))
@@ -446,7 +446,7 @@ async fn goal_pace(goal: &SavingsGoal, month: Date) -> laravel::Result<i64> {
     let contributed =
         SavingsGoal::contributed_between(label_id, months_before(month, 2), month.last_of_month()).await?;
 
-    Ok(php_round(contributed.unwrap_or(0).max(0) as f64 / 3.0) as i64)
+    Ok(round_half_away(contributed.unwrap_or(0).max(0) as f64 / 3.0) as i64)
 }
 
 #[allow(
@@ -570,8 +570,8 @@ fn account_names(accounts: &[Account], month: Date) -> Vec<String> {
 
 #[allow(clippy::cast_precision_loss, reason = "minor units fit an f64")]
 fn share(part: i64, total: i64) -> Value {
-    php_json_float(if total > 0 {
-        php_round_to(part as f64 / total as f64 * 100.0, 1)
+    json_float(if total > 0 {
+        round_half_away_to(part as f64 / total as f64 * 100.0, 1)
     } else {
         0.0
     })
@@ -579,9 +579,9 @@ fn share(part: i64, total: i64) -> Value {
 
 #[allow(clippy::cast_precision_loss, reason = "minor units fit an f64")]
 fn percent_change(from: i64, to: i64) -> Value {
-    php_json_float(if from == 0 {
+    json_float(if from == 0 {
         0.0
     } else {
-        php_round_to((to - from) as f64 / from.abs() as f64 * 100.0, 1)
+        round_half_away_to((to - from) as f64 / from.abs() as f64 * 100.0, 1)
     })
 }

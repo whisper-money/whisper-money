@@ -1,6 +1,6 @@
 //! The address of Cashier's payment page, where the user finishes a payment their bank holds.
 
-use crate::support::php_str::rawurlencode;
+use crate::support::strings::rawurlencode;
 
 /// Cashier's page to finish the payment `id`, going to `redirect` afterwards: `route('cashier.payment')`.
 #[must_use]

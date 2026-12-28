@@ -114,7 +114,7 @@ impl AiError {
 
     /// The class of the exception PHP throws for it, as `$exception::class` names it.
     #[must_use]
-    pub const fn php_class(&self) -> &'static str {
+    pub const fn stored_class(&self) -> &'static str {
         match self {
             Self::Connection { .. } => "Laravel\\Ai\\Exceptions\\ProviderConnectionException",
             Self::RateLimited { .. } => "Laravel\\Ai\\Exceptions\\RateLimitedException",
@@ -347,11 +347,11 @@ pub fn decode_structured(text: &str) -> Map<String, Value> {
     std::iter::once(trimmed.to_owned())
         .chain(fenced)
         .chain(unfenced)
-        .find_map(|candidate| as_php_array(serde_json::from_str(&candidate).ok()?))
+        .find_map(|candidate| as_decoded_array(serde_json::from_str(&candidate).ok()?))
         .unwrap_or_default()
 }
 
-fn as_php_array(value: Value) -> Option<Map<String, Value>> {
+fn as_decoded_array(value: Value) -> Option<Map<String, Value>> {
     match value {
         Value::Object(map) => Some(map),
         Value::Array(items) => Some(

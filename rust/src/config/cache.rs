@@ -1,10 +1,10 @@
 use laravel::config::cache::{Cache, StoreConfig};
 use laravel::config::{self, Env};
 
-use crate::support::php_cache::Settings;
+use crate::support::cache_store::Settings;
 
 /// The driver of the `database` store: PHP's `cache` and `cache_locks` tables.
-pub const PHP_DATABASE_DRIVER: &str = "php-database";
+pub const DATABASE_DRIVER: &str = "php-database";
 
 /// `config/cache.php`: the `database` store keeps PHP's tables and variables, and keys carry PHP's
 /// prefix (`Str::slug(APP_NAME).'-cache-'`), so a lock one backend holds is the one the other sees.
@@ -17,7 +17,7 @@ fn cache(env: &Env) -> Cache {
     });
     cache.add_store(
         "database",
-        StoreConfig::custom(PHP_DATABASE_DRIVER).settings(Settings {
+        StoreConfig::custom(DATABASE_DRIVER).settings(Settings {
             connection: env.get("DB_CACHE_CONNECTION"),
             table: env.get("DB_CACHE_TABLE").unwrap_or_else(|| "cache".to_owned()),
             lock_connection: env.get("DB_CACHE_LOCK_CONNECTION"),

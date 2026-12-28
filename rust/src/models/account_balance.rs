@@ -3,7 +3,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 
-use crate::models::{Account, php_date};
+use crate::models::{Account, model_date};
 
 /// A row of `account_balances`: an account's balance at the end of a day, in minor units.
 #[model]
@@ -16,9 +16,9 @@ pub struct AccountBalance {
     /// Written by the backwards balance walk, which may overwrite it on a later run.
     #[default]
     pub derived: bool,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
     #[serde(skip)]
     pub import_id: Option<Uuid>,

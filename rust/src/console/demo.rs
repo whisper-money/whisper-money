@@ -6,10 +6,10 @@ use laravel::console::{Console, command};
 use laravel::prelude::*;
 
 use crate::config::accounts::Accounts;
-use crate::console::php_output;
+use crate::console::console_output;
 use crate::services::demo::Dataset;
 use crate::services::demo::seeder::{Imported, Seeder};
-use crate::support::php_random::PhpRandom;
+use crate::support::mersenne_twister::RandomSource;
 
 /// The account a run reseeds, in PHP's order of precedence: `--press`, `--review`, `--email`, and
 /// the public demo when none is given.
@@ -89,7 +89,7 @@ pub async fn reset_demo_account(
     /// Mark one account's transactions as bank-imported, so the read-only protections can be demonstrated
     #[arg(long)]
     imported: bool,
-    random: Inject<PhpRandom>,
+    random: Inject<RandomSource>,
     console: &mut Console,
 ) -> laravel::Result<u8> {
     let accounts = Accounts::current().await?;
@@ -97,12 +97,12 @@ pub async fn reset_demo_account(
 
     // Only the public demo answers to `DEMO_ENABLED`.
     if matches!(target, Target::Demo) && !accounts.demo_enabled {
-        php_output::info(console, "Demo account is not enabled");
+        console_output::info(console, "Demo account is not enabled");
         return Ok(0);
     }
 
     let Some((email, password)) = target.credentials(&accounts) else {
-        php_output::error(console, target.missing_credentials());
+        console_output::error(console, target.missing_credentials());
         return Ok(1);
     };
 

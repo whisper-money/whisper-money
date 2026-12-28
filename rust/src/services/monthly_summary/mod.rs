@@ -53,7 +53,7 @@ pub fn as_text(value: &Value) -> String {
         Value::Null | Value::Bool(false) => String::new(),
         Value::Bool(true) => "1".to_owned(),
         Value::Number(number) if number.is_f64() => {
-            crate::support::money::php_float_string(number.as_f64().unwrap_or_default())
+            crate::support::money::float_text(number.as_f64().unwrap_or_default())
         }
         other => other.to_string(),
     }

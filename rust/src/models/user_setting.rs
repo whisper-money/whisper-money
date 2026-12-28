@@ -3,7 +3,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::enums::ChartColorScheme;
-use crate::models::{User, php_date};
+use crate::models::{User, model_date};
 
 /// A row of `user_settings`: the user's chart and notification preferences, at most one per user.
 ///
@@ -15,9 +15,9 @@ pub struct UserSetting {
     pub user_id: Uuid,
     #[default]
     pub chart_color_scheme: ChartColorScheme,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
     #[default]
     pub include_loans_in_net_worth_chart: bool,

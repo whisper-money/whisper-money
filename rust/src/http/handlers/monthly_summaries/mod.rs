@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::enums::MonthlySummaryCard;
 use crate::http::middleware::current_language;
-use crate::models::{MonthlySummary, User, php_date, php_json};
+use crate::models::{MonthlySummary, User, model_date, array_json};
 use crate::services::monthly_summary::report::Report;
 use crate::services::monthly_summary::{achievements, analysis_eligible, card_picker};
 use crate::services::notification_feed;
@@ -77,9 +77,9 @@ fn list_row(summary: &MonthlySummary) -> Value {
         "period": summary.period,
         "card": summary.card,
         "complete": summary.complete,
-        "sent_at": summary.sent_at.map(php_date::iso8601),
+        "sent_at": summary.sent_at.map(model_date::iso8601),
         "shared": summary.share_token.is_some(),
-        "payload": php_json::as_php_array(&summary.payload),
+        "payload": array_json::as_decoded_array(&summary.payload),
     })
 }
 

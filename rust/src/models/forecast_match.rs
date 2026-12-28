@@ -7,7 +7,7 @@ use laravel::time::{Timestamp, ToSpan};
 
 use crate::enums::ForecastMatchedBy;
 use crate::models::concerns::{self, SoftDeletes};
-use crate::models::{ForecastItem, Transaction, php_date};
+use crate::models::{ForecastItem, Transaction, model_date};
 
 /// A row of `forecast_matches`: the transaction that fulfilled one occurrence of a forecast line,
 /// and how far its amount was from the expected one.
@@ -20,9 +20,9 @@ pub struct ForecastMatch {
     pub matched_by: ForecastMatchedBy,
     #[default]
     pub deviation: i64,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     /// The line, deleted or not, as a required relation always has its row.

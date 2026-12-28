@@ -6,7 +6,7 @@ use laravel::time::Timestamp;
 use crate::http::middleware::current_language;
 use crate::locale::Translations;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{DashboardWidget, User, php_date};
+use crate::models::{DashboardWidget, User, model_date};
 
 /// A row of `dashboards`: one the user put together from widgets. The system dashboard every user
 /// starts with is not one of these: it is what a null `users.default_dashboard_id` means.
@@ -17,9 +17,9 @@ pub struct Dashboard {
     pub name: String,
     #[default]
     pub position: u32,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub created_at: Option<Timestamp>,
-    #[serde(serialize_with = "php_date::serialize")]
+    #[serde(serialize_with = "model_date::serialize")]
     pub updated_at: Option<Timestamp>,
 
     #[belongs_to(filter = User::not_deleted())]

@@ -11,7 +11,7 @@ use app::queue::middleware::{release_unique_lock, unique_lock_key};
 use app::services::forecast::recurring;
 use app::services::imports::accounts::MAPPED_ACCOUNT_GONE;
 use app::services::imports::{self, undoer};
-use app::support::php_cache::PhpValues;
+use app::support::cache_store::SerializedValues;
 use laravel::http::client as http;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -609,7 +609,7 @@ async fn it_forgets_the_recurring_charges_kept_for_the_space_once_the_import_has
     let user = User::find(user.id).await?.expect("the user");
     let space_id = import.space_id.expect("the import's space");
     let key = format!("forecast:recurring-charges:v2:{}:{space_id}", user.id);
-    let cache = PhpValues::database()?;
+    let cache = SerializedValues::database()?;
     recurring::kept(&user, space_id).await?;
 
     assert!(!imports::run(&mut import, 0, 1).await?);
@@ -1035,7 +1035,7 @@ async fn it_queues_the_next_run_when_one_stops_at_its_deadline(app: Application)
     assert_eq!(next.len(), 1);
     assert_eq!(next[0].job().import.id, import.id);
     let key = format!("forecast:recurring-charges:v2:{}:{space_id}", user.id);
-    assert!(PhpValues::database()?.list(&key).await?.is_some());
+    assert!(SerializedValues::database()?.list(&key).await?.is_some());
 
     Ok(())
 }

@@ -18,7 +18,7 @@ use laravel::session::Session;
 
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Account, AccountPolicy, ForecastItem, ForecastReviewCompletion, User};
-use crate::rules::{laravel_uuid, php_int_cast};
+use crate::rules::{laravel_uuid, cast_to_int};
 use crate::services::forecast::context::extend;
 use crate::services::forecast::presenter::{self, ALL_ACCOUNTS, MY_ACCOUNTS};
 use crate::services::forecast::simulation::ForecastSimulation;
@@ -52,7 +52,7 @@ impl ShowForecast {
     }
 
     fn horizon(&self) -> i32 {
-        let horizon = self.horizon.as_deref().map_or(0, php_int_cast);
+        let horizon = self.horizon.as_deref().map_or(0, cast_to_int);
         let horizon = i32::try_from(horizon).unwrap_or(0);
         if HORIZONS.contains(&horizon) {
             horizon

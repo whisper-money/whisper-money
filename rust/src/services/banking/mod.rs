@@ -203,7 +203,7 @@ impl BankingError {
 
     /// The PHP exception class this failure ports, as the sync logs record it.
     #[must_use]
-    pub fn php_class(&self) -> &'static str {
+    pub fn stored_class(&self) -> &'static str {
         match self {
             Self::Transient(_) => "App\\Exceptions\\Banking\\TransientBankingProviderException",
             Self::ExpiredSession(_) => "App\\Exceptions\\Banking\\ExpiredBankingSessionException",

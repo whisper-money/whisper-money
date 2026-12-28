@@ -20,13 +20,13 @@ use sha2::Sha256;
 use super::bitpanda::{write_balance, write_balance_on};
 use super::indexa_capital::last_synced_date;
 use super::kraken::{is_rate_limited, last_invested_amount, urlencode};
-use super::wise::php_type;
+use super::wise::value_type;
 use super::{BankingError, transport};
 use crate::enums::BankingProvider;
 use crate::jobs::banking::SyncBinanceHistoricalBalancesJob;
 use crate::models::{Account, BankingConnection, User};
 use crate::services::currency_api::CurrencyApi;
-use crate::support::{money, php_value, sleep};
+use crate::support::{money, loose_casts, sleep};
 
 const BASE_URL: &str = "https://api.binance.com";
 const PROVIDER: BankingProvider = BankingProvider::Binance;
@@ -190,7 +190,7 @@ fn returned(method: &str, answer: Value) -> Result<Value, BankingError> {
         Value::Array(_) | Value::Object(_) => Ok(answer),
         other => Err(BankingError::Malformed(format!(
             "App\\Services\\Banking\\BinanceClient::{method}(): Return value must be of type array, {} returned",
-            php_type(&other)
+            value_type(&other)
         ))),
     }
 }
@@ -262,7 +262,7 @@ pub async fn sync_account(
     rates: &mut CurrencyApi,
     is_first_sync: bool,
 ) -> laravel::Result<()> {
-    if !php_value::bool(&json!(account.external_account_id)) {
+    if !loose_casts::bool(&json!(account.external_account_id)) {
         return Ok(());
     }
     if sync_historical_balances(account, client, rates, is_first_sync).await? {
@@ -293,7 +293,7 @@ pub async fn sync_current_balance(
 ) -> laravel::Result<()> {
     let account_data = client.account().await?;
     let balances = key(&account_data, "balances")?;
-    if !php_value::bool(balances) {
+    if !loose_casts::bool(balances) {
         return Ok(());
     }
     let prices = price_map(&client.ticker_prices().await?)?;
@@ -301,15 +301,15 @@ pub async fn sync_current_balance(
     if !matches!(balances, Value::Array(_) | Value::Object(_)) {
         return Err(BankingError::Malformed(format!(
             "App\\Services\\Banking\\BinanceBalanceSyncService::calculateTotalValue(): Argument #1 ($balances) must be of type array, {} given",
-            php_type(balances)
+            value_type(balances)
         ))
         .into());
     }
 
     let mut total = 0.0;
     for balance in each(balances)? {
-        let asset = php_value::string(key(&balance, "asset")?).unwrap_or_default();
-        let quantity = php_value::float(key(&balance, "free")?) + php_value::float(key(&balance, "locked")?);
+        let asset = loose_casts::string(key(&balance, "asset")?).unwrap_or_default();
+        let quantity = loose_casts::float(key(&balance, "free")?) + loose_casts::float(key(&balance, "locked")?);
         if quantity <= 0.0 {
             continue;
         }
@@ -355,7 +355,7 @@ pub async fn sync_historical_balances(
             continue;
         };
         let date = date_of_millis(update_time)?;
-        let btc = php_value::float(btc);
+        let btc = loose_casts::float(btc);
         let total = rates.convert("BTC", &currency, btc, &date.to_string()).await?;
         if btc > 0.0 && total <= 0.0 {
             unpriced += 1;
@@ -444,7 +444,7 @@ async fn history(client: &BinanceClient, kind: History) -> laravel::Result<Vec<V
             let page = client
                 .history(kind, millis(window_start), millis(window_end), offset)
                 .await?;
-            if !php_value::bool(&page) {
+            if !loose_casts::bool(&page) {
                 break;
             }
             let page = each(&page)?;
@@ -473,8 +473,8 @@ async fn completed_total(
     for record in records {
         let status = present(record, "status").map_or(Some(-1), strict_int);
         let transfer_type = present(record, "transferType").map_or(Some(0), strict_int);
-        let amount = present(record, "amount").map_or(0.0, php_value::float);
-        let coin = present(record, "coin").and_then(php_value::string).unwrap_or_default();
+        let amount = present(record, "amount").map_or(0.0, loose_casts::float);
+        let coin = present(record, "coin").and_then(loose_casts::string).unwrap_or_default();
         if status != Some(completed) || transfer_type == Some(1) || amount <= 0.0 {
             continue;
         }
@@ -497,12 +497,12 @@ async fn completed_total(
 /// The day of a record: a deposit's `insertTime` (or `completeTime`) in milliseconds, a
 /// withdrawal's `completeTime` (or `applyTime`) as text, today without one.
 fn record_date(record: &Value, kind: History) -> laravel::Result<Date> {
-    let truthy = |field: &str| present(record, field).filter(|value| php_value::bool(value));
+    let truthy = |field: &str| present(record, field).filter(|value| loose_casts::bool(value));
     match kind {
         History::Deposits => {
             if let Some(time) = present(record, "insertTime")
                 .or_else(|| present(record, "completeTime"))
-                .filter(|time| php_value::bool(time))
+                .filter(|time| loose_casts::bool(time))
             {
                 return date_of_millis(time);
             }
@@ -519,7 +519,7 @@ fn record_date(record: &Value, kind: History) -> laravel::Result<Date> {
 
 /// `Carbon::parse($text)->toDateString()` of the timestamps Binance writes, `Y-m-d H:i:s`.
 fn parsed_date(value: &Value) -> laravel::Result<Date> {
-    let text = php_value::string(value).unwrap_or_default();
+    let text = loose_casts::string(value).unwrap_or_default();
     if let Ok(datetime) = text.parse::<DateTime>() {
         return Ok(datetime.date());
     }
@@ -617,8 +617,8 @@ async fn in_dollars(
 fn price_map(ticker: &Value) -> laravel::Result<HashMap<String, f64>> {
     let mut prices = HashMap::new();
     for pair in each(ticker)? {
-        let symbol = php_value::string(key(&pair, "symbol")?).unwrap_or_default();
-        prices.insert(symbol, php_value::float(key(&pair, "price")?));
+        let symbol = loose_casts::string(key(&pair, "symbol")?).unwrap_or_default();
+        prices.insert(symbol, loose_casts::float(key(&pair, "price")?));
     }
 
     Ok(prices)
@@ -646,7 +646,7 @@ pub(super) fn each(value: &Value) -> laravel::Result<Vec<Value>> {
         Value::Object(fields) => Ok(fields.values().cloned().collect()),
         other => Err(laravel::Error::msg(format!(
             "foreach() argument must be of type array|object, {} given",
-            php_type(other)
+            value_type(other)
         ))),
     }
 }
@@ -659,7 +659,7 @@ fn strict_int(value: &Value) -> Option<i64> {
 /// `Carbon::createFromTimestampMs($time)->toDateString()`, in UTC.
 fn date_of_millis(time: &Value) -> laravel::Result<Date> {
     #[allow(clippy::cast_possible_truncation)]
-    let micros = (php_value::float(time) * 1000.0).round() as i64;
+    let micros = (loose_casts::float(time) * 1000.0).round() as i64;
 
     Ok(date_of(Timestamp::from_microsecond(micros)?))
 }

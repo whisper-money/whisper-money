@@ -14,7 +14,7 @@ use crate::http::handlers::api_v1::{Owned, enum_value, transaction_aggregates};
 use crate::mcp::tool::{READ, Tool, ToolCall};
 use crate::models::Transaction;
 use crate::models::concerns::SoftDeletes;
-use crate::rules::php_int_cast;
+use crate::rules::cast_to_int;
 use crate::services::transaction_aggregator::{self, DIMENSIONS, METRICS};
 use crate::space_resolver::owned_in_space;
 use crate::support::money;
@@ -97,7 +97,7 @@ fn intval(value: &Value) -> i64 {
     match value {
         Value::Array(items) => i64::from(!items.is_empty()),
         Value::Object(items) => i64::from(!items.is_empty()),
-        Value::String(text) => php_int_cast(text),
+        Value::String(text) => cast_to_int(text),
         _ => int_value(value),
     }
 }
