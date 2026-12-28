@@ -93,8 +93,7 @@ async fn row(
     .await
 }
 
-/// The month's expense as the figures weighed in Rust (the cashflow) and in SQL (the dashboard)
-/// report it.
+/// The month's expense as the cashflow and the dashboard report it.
 async fn expense_in_every_figure(app: &Application, user: &User) -> [Value; 5] {
     let period = "from=2026-11-01&to=2026-11-30";
     let mut figures = Vec::new();

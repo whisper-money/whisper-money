@@ -1,6 +1,9 @@
 //! A transaction's own share against PHP: the reads and writes `fixtures/transaction-shares-by-php.php`
 //! made as random users, made again over the same rows. Each answer, and after a write every row's
 //! share, every budget snapshot and every period's alerts, must be the same.
+//!
+//! Spending by category, spending by label and the monthly spending differ from PHP on purpose: PHP
+//! added up foreign amounts unconverted, and their expected answers were edited to convert them.
 
 use laravel::cache;
 use laravel::db;
