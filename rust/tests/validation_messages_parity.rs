@@ -179,7 +179,9 @@ async fn the_routes_refuse_in_the_recorded_language(app: Application) -> laravel
             for ((field, message), said) in translations(&recorded["en"], &recorded[language]) {
                 let left = translated(&InvalidInput::new().with(&field, &message), language);
                 if !is_api && said == message && left.errors()[&field] != [message.as_str()] {
-                    mismatches.push(format!("#{number} {language} {field}: {left:?} is English in PHP"));
+                    mismatches.push(format!(
+                        "#{number} {language} {field}: the app translates it as {left:?}, the recording leaves it in English"
+                    ));
                 }
             }
             let difference = if english == recorded["en"] {
@@ -189,7 +191,7 @@ async fn the_routes_refuse_in_the_recorded_language(app: Application) -> laravel
                 translations(&english, &rust)
                     .into_iter()
                     .find(|(message, said)| expected.get(message).is_some_and(|recorded| recorded != said))
-                    .map(|(message, said)| format!("{message:?}: rust {said}"))
+                    .map(|(message, said)| format!("{message:?}: actual {said}"))
             };
             if let Some(difference) = difference {
                 mismatches.push(format!("#{number} {language} {uri} {}: {difference}", call["body"]));

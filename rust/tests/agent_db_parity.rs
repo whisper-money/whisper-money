@@ -31,7 +31,7 @@ async fn agent_db_prints_what_was_recorded(app: Application) -> laravel::Result<
             None => run.output() == expected,
         };
         if !exits_alike || !prints_alike {
-            mismatches.push(format!("{case:#}\nRust: {}", run.output()));
+            mismatches.push(format!("recorded: {case:#}\nactual: {}", run.output()));
         }
     }
 

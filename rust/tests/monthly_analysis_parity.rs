@@ -184,14 +184,14 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
         for sent in &answers.unexpected {
             tally
                 .mismatches
-                .push(format!("{label}: Rust sent what PHP didn't: {sent}"));
+                .push(format!("{label}: the app sent what the recording didn't: {sent}"));
         }
         for (body, left) in &answers.pending {
             if !left.is_empty() {
                 let body: String = body.chars().take(600).collect();
                 tally
                     .mismatches
-                    .push(format!("{label}: PHP sent {} more of {body}", left.len()));
+                    .push(format!("{label}: the recording sent {} more of {body}", left.len()));
             }
         }
     }

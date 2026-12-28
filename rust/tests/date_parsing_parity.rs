@@ -84,7 +84,7 @@ fn strings_read_as_recorded() {
             }
         }
         if ours != theirs {
-            mismatches.push(format!("{text:?}\n  php:  {theirs}\n  rust: {ours}"));
+            mismatches.push(format!("{text:?}\n  recorded: {theirs}\n  actual:   {ours}"));
         }
     }
 

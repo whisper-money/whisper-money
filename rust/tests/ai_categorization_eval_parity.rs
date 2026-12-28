@@ -209,7 +209,7 @@ async fn evaluations_send_and_score_as_recorded(app: Application) -> laravel::Re
         let ran = app.command(&command(&case["options"])).await;
         if u64::from(ran.exit_code()) != case["exit"].as_u64().unwrap_or_default() {
             mismatches.push(format!(
-                "{label}: exit {} where PHP's was {}",
+                "{label}: exit {} where the recorded one was {}",
                 ran.exit_code(),
                 case["exit"]
             ));
@@ -218,7 +218,7 @@ async fn evaluations_send_and_score_as_recorded(app: Application) -> laravel::Re
         let printed = case["figures"].as_array().into_iter().chain(case["errors"].as_array());
         for figure in printed.flatten().filter_map(Value::as_str) {
             if !output.contains(figure) {
-                mismatches.push(format!("{label}: Rust printed no {figure}"));
+                mismatches.push(format!("{label}: the app printed no {figure}"));
             }
         }
 
@@ -229,19 +229,22 @@ async fn evaluations_send_and_score_as_recorded(app: Application) -> laravel::Re
             .map(|entry| std::fs::read_to_string(entry.expect("a file").path()))
             .transpose()?;
         if csv.as_deref() != case["csv"].as_str() {
-            mismatches.push(format!("{label}: CSV\n{:?}\nwhere PHP's was\n{:?}", csv, case["csv"]));
+            mismatches.push(format!(
+                "{label}: CSV\n{:?}\nwhere the recorded one was\n{:?}",
+                csv, case["csv"]
+            ));
         }
         rows += csv.map_or(0, |csv| csv.lines().count().saturating_sub(1));
         let _ = std::fs::remove_dir_all(&folder);
 
         let replies = replies.lock().expect("the replies");
         for sent in &replies.unexpected {
-            mismatches.push(format!("{label}: Rust sent what PHP didn't: {sent}"));
+            mismatches.push(format!("{label}: the app sent what the recording didn't: {sent}"));
         }
         for ((url, body), left) in &replies.pending {
             if !left.is_empty() {
                 mismatches.push(format!(
-                    "{label}: PHP sent {} more to {url}: {}",
+                    "{label}: the recording sent {} more to {url}: {}",
                     left.len(),
                     body.chars().take(400).collect::<String>()
                 ));

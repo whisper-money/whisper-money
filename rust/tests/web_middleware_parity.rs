@@ -79,7 +79,7 @@ async fn requests_are_counted_and_refused_as_recorded(app: Application) -> larav
             json!({ "status": recorded["status"], "message": recorded["message"], "limiter": recorded["limiter"] });
         if rust != expected {
             mismatches.push(format!(
-                "#{number} {} {}: rust {rust}, php {expected}",
+                "#{number} {} {}: actual {rust}, recorded {expected}",
                 recorded["user"], recorded["uri"]
             ));
         }
@@ -113,11 +113,11 @@ fn sign_ins_share_a_count_for_the_addresses_recorded_together() {
     recorded_by_rust.retain(|_, keys| keys.len() > 1);
     assert!(
         rust_by_recorded.is_empty(),
-        "apart in Rust alone: {rust_by_recorded:#?}"
+        "apart in the app alone: {rust_by_recorded:#?}"
     );
     assert!(
         recorded_by_rust.is_empty(),
-        "together in Rust alone: {recorded_by_rust:#?}"
+        "together in the app alone: {recorded_by_rust:#?}"
     );
 }
 
@@ -231,14 +231,14 @@ async fn pages_preload_the_recorded_assets(app: Application) -> laravel::Result<
         let rust = json!({ "status": response.status().as_u16(), "link": response.header("link") });
         let expected = json!({ "status": recorded["status"], "link": recorded["link"] });
         if rust != expected {
-            mismatches.push(format!("{uri} {}: rust {rust}, php {expected}", recorded["as"]));
+            mismatches.push(format!("{uri} {}: actual {rust}, recorded {expected}", recorded["as"]));
         }
     }
     for recorded in cases(&fixture, "tags") {
         let entries: Vec<String> = serde_json::from_value(recorded["entries"].clone())?;
         let rust = vite::tags(&entries);
         if json!(rust.lines().collect::<Vec<_>>()) != recorded["tags"] {
-            mismatches.push(format!("{entries:?}: rust {rust}, php {}", recorded["tags"]));
+            mismatches.push(format!("{entries:?}: actual {rust}, recorded {}", recorded["tags"]));
         }
     }
     fs::remove_dir_all(&laravel::config().app.base_path)?;

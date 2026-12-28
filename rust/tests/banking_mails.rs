@@ -127,7 +127,7 @@ fn assert_same(actual: &str, expected: &str, what: &str) {
 
     assert!(
         actual == expected,
-        "{what} differs at byte {at}:\nrust: {:?}\nphp:  {:?}",
+        "{what} differs at byte {at}:\nactual:   {:?}\nrecorded: {:?}",
         around(actual),
         around(expected)
     );

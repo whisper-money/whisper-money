@@ -36,7 +36,7 @@ fn a_uri_is_read_as_parse_url_reads_it() {
                     parts.port
                 ])
             });
-            (rust != case[1]).then(|| format!("{url:?}: rust {rust} php {}", case[1]))
+            (rust != case[1]).then(|| format!("{url:?}: actual {rust} recorded {}", case[1]))
         })
         .collect();
 
@@ -84,7 +84,7 @@ async fn an_app_is_registered_or_refused_as_recorded(app: Application) -> larave
         ] {
             if rust != *recorded {
                 mismatches.push(format!(
-                    "#{index} {} {}: {what}: rust {rust} php {recorded}",
+                    "#{index} {} {}: {what}: actual {rust} recorded {recorded}",
                     text("url"),
                     text("body")
                 ));

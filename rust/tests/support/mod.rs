@@ -191,7 +191,7 @@ pub fn first_difference(path: &str, rust: &Value, recorded: &Value) -> Option<St
                 if rust.contains_key(key) != recorded.contains_key(key) {
                     return Some(format!(
                         "{path}.{key}: only in {}",
-                        if rust.contains_key(key) { "rust" } else { "php" }
+                        if rust.contains_key(key) { "actual" } else { "recorded" }
                     ));
                 }
                 if let Some(found) = first_difference(&format!("{path}.{key}"), left, right) {
@@ -215,14 +215,14 @@ pub fn first_difference(path: &str, rust: &Value, recorded: &Value) -> Option<St
                 .count();
             let shown = |text: &str| text.chars().skip(at.saturating_sub(60)).take(240).collect::<String>();
             Some(format!(
-                "{path} (from character {at}): rust {:?} php {:?}",
+                "{path} (from character {at}): actual {:?} recorded {:?}",
                 shown(rust),
                 shown(recorded)
             ))
         }
         _ => {
             let shown = |value: &Value| value.to_string().chars().take(300).collect::<String>();
-            Some(format!("{path}: rust {} php {}", shown(rust), shown(recorded)))
+            Some(format!("{path}: actual {} recorded {}", shown(rust), shown(recorded)))
         }
     }
 }
@@ -370,7 +370,7 @@ pub fn bun(compiled: &Value) -> impl Fn(&Invocation) -> FakeResult + Send + Sync
         let input: Value = serde_json::from_slice(invocation.input().expect("the source")).expect("JSON");
         let (output, exit_code) = outputs
             .get(input["source"].as_str().expect("a source"))
-            .expect("a source PHP compiled");
+            .expect("a recorded source");
 
         process::result().output(output.clone()).exit_code(*exit_code)
     }

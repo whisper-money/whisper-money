@@ -65,7 +65,10 @@ fn settings_read_the_environment_as_recorded() {
         for (key, default) in defaults {
             let theirs = clamped(key, case["settings"].get(key).unwrap_or(default));
             if !same(&ours[key], &theirs) {
-                mismatches.push(format!("{key} with {}: PHP {theirs}, Rust {}", case["vars"], ours[key]));
+                mismatches.push(format!(
+                    "{key} with {}: recorded {theirs}, actual {}",
+                    case["vars"], ours[key]
+                ));
             }
             compared += 1;
         }

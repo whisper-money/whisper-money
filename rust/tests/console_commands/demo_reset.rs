@@ -252,7 +252,7 @@ async fn the_resets_match_the_recording_over_random_accounts_days_and_seeds(app:
                     .enumerate()
                     .find(|(_, (rust, recorded))| rust != recorded)
                 {
-                    panic!("{context}: {who}'s {name}, line {index}:\n  rust {rust}\n  php  {recorded}");
+                    panic!("{context}: {who}'s {name}, line {index}:\n  actual   {rust}\n  recorded {recorded}");
                 }
                 assert_eq!(lines.len(), expected.count, "{context}: {who}'s {name}, how many");
                 assert_eq!(sha256(lines.join("\n")), expected.sha256, "{context}: {who}'s {name}");

@@ -40,7 +40,7 @@ async fn visit(app: &Application, cookie: &Value) -> TestResponse {
 }
 
 fn assert_signs_in(response: &TestResponse, scenario: &Value) {
-    let signs_in = scenario["signs_in"].as_bool().expect("PHP's answer");
+    let signs_in = scenario["signs_in"].as_bool().expect("the recorded answer");
 
     assert_eq!(response.status() == 200, signs_in, "{}", scenario["made"]);
     assert_eq!(response.cookie(RUST_COOKIE).is_some(), signs_in, "{}", scenario["made"]);
@@ -80,7 +80,7 @@ async fn the_cookie_is_traded_for_rusts_own(app: Application) -> laravel::Result
     assert!(signed_in.last_logged_in_at.is_some());
     assert_eq!(signed_in.remember_token, user.remember_token);
 
-    let remembered = response.cookie(RUST_COOKIE).expect("Rust's cookie");
+    let remembered = response.cookie(RUST_COOKIE).expect("the app's own cookie");
     app.get("/settings/password")
         .cookie(RUST_COOKIE, &remembered)
         .await

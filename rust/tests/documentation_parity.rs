@@ -36,7 +36,7 @@ fn pages_render_as_recorded() {
         for field in ["html", "headings", "agents", "metadata"] {
             if ours[field] != case[field] {
                 mismatches.push(format!(
-                    "{name} {field}:\n--- php\n{}\n--- rust\n{}",
+                    "{name} {field}:\n--- recorded\n{}\n--- actual\n{}",
                     text(&case[field]),
                     text(&ours[field])
                 ));

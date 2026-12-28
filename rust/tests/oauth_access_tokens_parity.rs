@@ -135,7 +135,7 @@ async fn a_token_is_only_good_between_its_dates(app: Application) -> laravel::Re
         .expect("scenarios")
         .iter()
         .find(|scenario| scenario["api"]["status"] == 200)
-        .expect("a token PHP accepts");
+        .expect("a recorded token that is accepted");
     let made_at = made_at(scenario);
     replay(&scenario["inserts"]).await?;
 
