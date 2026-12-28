@@ -39,7 +39,13 @@ import {
     Sparkles,
     Undo2,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    type ReactElement,
+} from 'react';
 import { toast } from 'sonner';
 
 // Client-side give-up: the backend marks the run failed on timeout/crash, but
@@ -69,7 +75,7 @@ export function StepAiSuggestions({
     canConnectBank = false,
     onAddAccount,
     onComplete,
-}: StepAiSuggestionsProps) {
+}: StepAiSuggestionsProps): ReactElement | null {
     const {
         auth,
         subscriptionsEnabled,
