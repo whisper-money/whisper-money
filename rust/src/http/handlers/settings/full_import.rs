@@ -1,6 +1,7 @@
 //! `App\Http\Controllers\Settings\FullImportController`: the import page in Settings, with the
 //! history of past imports and their undo, and the wizard's page.
 
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::InvalidInput;
@@ -50,31 +51,30 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut import: Impor
     user.authorize(ImportPolicy::delete, &import).await?;
 
     let previous_status = import.status;
+    // In a transaction, so a claim that breaks off halfway isn't kept.
     let claimed = import.is_undoable()
-        && import
-            .transition([previous_status], ImportStatus::Undoing, |update| update)
-            .await?;
+        && db::transaction(async |_| {
+            import
+                .transition([previous_status], ImportStatus::Undoing, |update| update)
+                .await
+        })
+        .await?;
     if !claimed {
         return Ok(back_with_error("This import cannot be undone."));
     }
 
-    import
-        .record_stats(json!({ "undo": {
-            "previous_status": previous_status,
-            "requested_at": model_date::iso8601(laravel::now().timestamp()),
-            "failed": false,
-        }}))
-        .await?;
-
-    if let Err(error) = UndoImportJob::dispatch_for(import.clone()).await {
-        // Claimed but never queued, the import would stay "undoing" for good: it goes back to how
-        // it was, and the user can try again.
+    if let Err(error) = queue(&mut import, previous_status).await {
+        // Claimed but never queued, the import would stay "undoing" for good and block every later
+        // one: it goes back to how it was, and the user can try again.
         tracing::error!(import_id = %import.id, %error, "The full import undo could not be queued");
         import
             .transition([ImportStatus::Undoing], previous_status, |update| update)
             .await?;
-
-        return Ok(back_with_error("The undo could not be started. Try again."));
+        import.refresh().await?;
+        if import.is_undoable() {
+            return Ok(back_with_error("The undo could not be started. Try again."));
+        }
+        // The job got to it all the same: the import is already undone.
     }
 
     imports::log!(
@@ -85,6 +85,18 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut import: Impor
     );
 
     Ok(Redirect::to(laravel::url::to(INDEX)).with("success", translate("The import is being undone.")))
+}
+
+async fn queue(import: &mut Import, previous_status: ImportStatus) -> laravel::Result<()> {
+    import
+        .record_stats(json!({ "undo": {
+            "previous_status": previous_status,
+            "requested_at": model_date::iso8601(laravel::now().timestamp()),
+            "failed": false,
+        }}))
+        .await?;
+
+    UndoImportJob::dispatch_for(import.clone()).await
 }
 
 fn back_with_error(message: &str) -> Redirect {
