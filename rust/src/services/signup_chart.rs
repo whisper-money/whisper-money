@@ -1,7 +1,7 @@
-//! `App\Services\Admin\SignupChart`: the admin page's chart. Sign-ups per bucket of a calendar
-//! period, and how many users were active in the 30 days up to the end of each bucket, next to the
-//! same figures for the period before it. Days are UTC, like the activity log. A month or a
-//! quarter is drawn by day, a year by ISO week (Monday to Sunday, clipped to the year).
+//! The admin page's chart. Sign-ups per bucket of a calendar period, and how many users were active
+//! in the 30 days up to the end of each bucket, next to the same figures for the period before it.
+//! Days are UTC, like the activity log. A month or a quarter is drawn by day, a year by ISO week
+//! (Monday to Sunday, clipped to the year).
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -196,9 +196,8 @@ async fn figures_per_span(spans: &[(Span, Bucket)], today: Date) -> laravel::Res
         .collect())
 }
 
-/// Sign-ups per UTC day from `from` to `to`, both included. Deleted users are left out, as
-/// `User::query()` leaves them out. A table query rather than the model's, which can't select a
-/// grouped day.
+/// Sign-ups per UTC day from `from` to `to`, both included. Deleted users are left out. A table
+/// query rather than the model's, which can't select a grouped day.
 async fn signups_by_day(from: Date, to: Date) -> laravel::Result<BTreeMap<Date, i64>> {
     let days = db::table("users")
         .filter(

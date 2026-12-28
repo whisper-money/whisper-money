@@ -1,7 +1,6 @@
-//! Our own dunning, in place of Stripe's "card payment failed" email and its 3D Secure one: what
-//! `App\Listeners\SyncFailedInvoicesFromStripe` does with each webhook. It keeps [`FailedInvoice`]
-//! in step with Stripe and queues the first email of the sequence; the reminders come from
-//! `email:payment-failed-reminders`, which reads only these rows.
+//! Our own dunning, in place of Stripe's "card payment failed" email and its 3D Secure one. Each
+//! webhook keeps [`FailedInvoice`] in step with Stripe and may queue the first email of the
+//! sequence; the reminders come from `email:payment-failed-reminders`, which reads only these rows.
 //!
 //! Only renewals and first charges of a subscription we know are dunned, and only for an amount: a
 //! free invoice or a one-off one never gets here.
@@ -105,8 +104,8 @@ async fn resolve(rows: Condition) -> laravel::Result<()> {
     Ok(())
 }
 
-/// The email for where `invoice` is, for whoever owes it: `SendDunningEmailJob::for()`. A payment
-/// the bank holds for 3D Secure is not fixed by a new card, so it is asked to be confirmed.
+/// The email for where `invoice` is, for whoever owes it. A payment the bank holds for 3D Secure is
+/// not fixed by a new card, so it is asked to be confirmed.
 ///
 /// # Errors
 ///

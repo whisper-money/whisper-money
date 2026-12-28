@@ -1,7 +1,7 @@
-//! `App\Services\TransactionSplitter`: splitting a transaction into parts, and putting it back
-//! together. The original row never goes away: it is soft-deleted, which takes it out of every
-//! list, total and budget while keeping the `dedup_fingerprint` the bank sync looks for (that
-//! lookup reads trashed rows), so the next sync doesn't re-create what the user just split.
+//! Splitting a transaction into parts, and putting it back together. The original row never goes
+//! away: it is soft-deleted, which takes it out of every list, total and budget while keeping the
+//! `dedup_fingerprint` the bank sync looks for (that lookup reads trashed rows), so the next sync
+//! doesn't re-create what the user just split.
 
 use laravel::db;
 use laravel::prelude::*;
@@ -14,7 +14,7 @@ use crate::models::{CategoryProvenance, Label, Transaction};
 
 pub const MAX_PARTS: usize = 20;
 
-/// `TransactionSplitter::splitPartError`.
+/// Why a part can't be split again.
 pub const SPLIT_PART_UNSPLITTABLE: &str =
     "That transaction is already one part of a split. Merge the split back before splitting again.";
 
@@ -94,8 +94,8 @@ pub async fn merge(part: &Transaction) -> laravel::Result<Transaction> {
         .or_abort(404)
 }
 
-/// Why `part` can't be merged back (`TransactionSplitter::mergeError`): it isn't one part of a
-/// split, its original row gone or never there.
+/// Why `part` can't be merged back: it isn't one part of a split, its original row gone or never
+/// there.
 ///
 /// # Errors
 ///
@@ -135,7 +135,7 @@ pub fn parts_error(transaction: &Transaction, parts: &[Part]) -> Option<String> 
 }
 
 /// A part may carry the labels of the transaction it splits, archived ones included, but no other
-/// archived label (`ArchivedLabelGuard::ensureAssignable` per part).
+/// archived label.
 async fn ensure_part_labels_assignable(transaction: &Transaction, parts: &[Part]) -> laravel::Result<()> {
     let carried = transaction.label_ids().await?;
     for (index, part) in parts.iter().enumerate() {
@@ -187,8 +187,7 @@ async fn replace_with_parts(id: Uuid, parts: &[Part]) -> laravel::Result<Option<
 }
 
 /// One part: the original in every respect except the amount, the category and the labels. The
-/// bank's own identifiers and the AI and rule provenance stay behind on the original (PHP's
-/// `replicate([...])`).
+/// bank's own identifiers and the AI and rule provenance stay behind on the original.
 async fn create_part(original: &Transaction, part: &Part) -> laravel::Result<Transaction> {
     let created = Transaction::create()
         .user_id(original.user_id)
@@ -226,8 +225,7 @@ async fn create_part(original: &Transaction, part: &Part) -> laravel::Result<Tra
         .or_abort(500)
 }
 
-/// `$transaction->delete()` on the soft-deleting model: `deleted_at` and `updated_at`, then the
-/// `deleted` event.
+/// Sets `deleted_at` and `updated_at`, then dispatches [`TransactionDeleted`].
 async fn soft_delete(transaction: &mut Transaction) -> laravel::Result<()> {
     let now = laravel::now().timestamp();
     Transaction::query()
@@ -244,7 +242,7 @@ async fn soft_delete(transaction: &mut Transaction) -> laravel::Result<()> {
     .await
 }
 
-/// `$transaction->restore()`: a save of `deleted_at`, which fires the `updated` event.
+/// Clears `deleted_at`, then dispatches [`TransactionUpdated`].
 async fn restore(mut transaction: Transaction) -> laravel::Result<()> {
     let now = laravel::now().timestamp();
     Transaction::query()

@@ -1,6 +1,5 @@
-//! `App\Services\CashflowAggregateQuery` and `CashflowSummaryService::forComparedPeriods`: a window
-//! of transactions added up in SQL for the cashflow figures, grouped by everything the cashflow
-//! rules read (account, category, currency and, for uncategorized rows, the sign).
+//! A window of transactions added up in SQL for the cashflow figures, grouped by everything the
+//! cashflow rules read (account, category, currency and, for uncategorized rows, the sign).
 //!
 //! The totals match the row-by-row path to the cent: a row that needs a currency conversion or the
 //! user's share of it (its own, else its account's) keeps its own date and amount in the group key, so
@@ -40,41 +39,41 @@ pub struct CashflowAggregate {
 }
 
 impl CashflowAggregate {
-    /// `Transaction::isIncomeSide()`.
+    /// Whether the rows count as income: booked to an income category, or uncategorized money in.
     #[must_use]
     pub fn is_income_side(&self) -> bool {
         self.category_type == Some(CategoryType::Income) || (self.category_id.is_none() && self.sign > 0)
     }
 
-    /// `Transaction::isExpenseSide()`.
+    /// Whether the rows count as an expense: booked to an expense category, or uncategorized money
+    /// out.
     #[must_use]
     pub fn is_expense_side(&self) -> bool {
         self.category_type == Some(CategoryType::Expense) || (self.category_id.is_none() && self.sign < 0)
     }
 
-    /// `Transaction::isSetAsideAccountLeg()`.
+    /// Whether the rows are money set aside, seen from the account it is set aside in.
     #[must_use]
     pub fn is_set_aside_account_leg(&self) -> bool {
         self.category_type.is_some_and(CategoryType::is_set_aside)
             && self.account_type.is_some_and(AccountType::is_set_aside)
     }
 
-    /// The cashflow side the live category belongs to before anything is netted
-    /// (`CashflowAnalyticsService::cashflowSideOf`): savings and investments leave the cashflow on
-    /// the expense side, a transfer follows its direction, anything else is on neither.
+    /// The cashflow side the live category belongs to before anything is netted: savings and
+    /// investments leave the cashflow on the expense side, a transfer follows its direction,
+    /// anything else is on neither.
     #[must_use]
     pub fn cashflow_side(&self) -> Option<CategoryType> {
         cashflow_side_of(self.category_type?, self.category_direction.unwrap_or_default())
     }
 
-    /// `CashflowAggregate::total()`.
+    /// What the groups add up to.
     pub fn total<'a>(aggregates: impl IntoIterator<Item = &'a Self>) -> i64 {
         aggregates.into_iter().map(|aggregate| aggregate.amount).sum()
     }
 }
 
-/// The groups of a window split into a period and the one compared with it: `aggregateByPeriod`
-/// with `['current' => …, 'previous' => …]`.
+/// The groups of a window split into a period and the one compared with it.
 pub struct Compared {
     pub current: Vec<CashflowAggregate>,
     pub previous: Vec<CashflowAggregate>,
@@ -130,7 +129,7 @@ enum Bucket {
     Periods(Vec<Period>),
 }
 
-/// `cashflowSideOf` over a category's type and direction.
+/// [`CashflowAggregate::cashflow_side`] of a category's type and direction.
 #[must_use]
 pub fn cashflow_side_of(kind: CategoryType, direction: CategoryCashflowDirection) -> Option<CategoryType> {
     match (kind, direction) {
@@ -158,7 +157,7 @@ pub async fn aggregate(window: Condition, currency: &str) -> laravel::Result<Vec
         .collect())
 }
 
-/// The same groups, also split by calendar month (`aggregateByMonth`), keyed by `Y-m`.
+/// The same groups, also split by calendar month, keyed by `Y-m`.
 ///
 /// # Errors
 ///
@@ -173,7 +172,7 @@ pub async fn by_month(window: Condition, currency: &str) -> laravel::Result<Hash
 }
 
 /// The groups of the `window` rows falling in `period` or `previous`, which must not overlap, each
-/// list in first-row order (`aggregateByPeriod` with `['current' => …, 'previous' => …]`).
+/// list in first-row order.
 ///
 /// # Errors
 ///
@@ -200,7 +199,7 @@ pub async fn compared(
 }
 
 /// The groups of the `window` rows falling in each of the `periods`, which must not overlap: one
-/// list per period, in their order, each in first-row order (`aggregateByPeriod`).
+/// list per period, in their order, each in first-row order.
 ///
 /// # Errors
 ///
@@ -312,8 +311,7 @@ pub async fn converted_sums<K: FromRow>(query: Builder, currency: &str) -> larav
 
 /// `column` for a row that can't be added up in SQL, null for an exact one. A row is exact as a sum
 /// only when it is in the user's currency and the user owns all of it (its own share, else its
-/// account's); compared as binary so `MySQL`'s collation can't call two codes equal that PHP's
-/// `!==` tells apart.
+/// account's); compared as binary so `MySQL`'s collation can't call two different codes equal.
 fn unless_exact(column: &'static str, currency: &str) -> Raw {
     let column = col(column);
 
@@ -324,9 +322,8 @@ fn unless_exact(column: &'static str, currency: &str) -> Raw {
     )
 }
 
-/// A period's cashflow summary alongside the one before it, in the user's currency
-/// (`forComparedPeriods`): `{current, previous}`, each `{income, expense, net, savings_rate,
-/// savings, investments}`.
+/// A period's cashflow summary alongside the one before it, in the user's currency: `{current,
+/// previous}`, each `{income, expense, net, savings_rate, savings, investments}`.
 ///
 /// # Errors
 ///
@@ -342,8 +339,8 @@ pub async fn summary(user_id: Uuid, currency: &str, period: Period, previous: Pe
     }))
 }
 
-/// The same summary for each calendar month from `from`'s to `to`'s, keyed by `Y-m`, oldest
-/// first (`forMonths`): the owner's rows, or with `space_id` that space's, whoever recorded them.
+/// The same summary for each calendar month from `from`'s to `to`'s, keyed by `Y-m`, oldest first:
+/// the owner's rows, or with `space_id` that space's, whoever recorded them.
 ///
 /// # Errors
 ///
@@ -371,7 +368,7 @@ pub async fn for_months(
         .collect())
 }
 
-/// `forAggregates`: income and expense unclamped, so a month of refunds reads negative.
+/// The summary of the groups, income and expense unclamped, so a month of refunds reads negative.
 fn summarize(aggregates: &[CashflowAggregate]) -> Value {
     let sum_where = |counts: &dyn Fn(&CashflowAggregate) -> bool| {
         CashflowAggregate::total(aggregates.iter().filter(|aggregate| counts(aggregate)))
@@ -392,7 +389,8 @@ fn summarize(aggregates: &[CashflowAggregate]) -> Value {
     })
 }
 
-/// `round(($income - $expense) / $income * 100, 1)`, at most 100; PHP's integer `0` without income.
+/// The percentage of the income that was not spent, to one decimal and at most 100; the integer `0`
+/// without income.
 #[allow(clippy::cast_precision_loss, reason = "minor units fit an f64")]
 fn savings_rate(income: i64, expense: i64) -> Value {
     if income <= 0 {

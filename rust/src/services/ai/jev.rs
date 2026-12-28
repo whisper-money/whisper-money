@@ -1,5 +1,5 @@
-//! TypeSafe AI's Jev decision model: `JevClient`, the HTTP plumbing (endpoint, token, what counts
-//! as a transient failure, the backoff, the in-place retry), and `JevCategorizationBackend`.
+//! TypeSafe AI's Jev decision model: the HTTP plumbing (endpoint, token, what counts as a transient
+//! failure, the backoff, the in-place retry), and the categorization backend.
 //!
 //! Jev takes one `state` per request, so each transaction is its own request, sent concurrently.
 //! Its choices are the categories of the transaction's direction (and the hidden ones), which keeps
@@ -8,8 +8,7 @@
 //! its own transaction, and the rest of the chunk comes back with a [`BackendError::Transient`]. Any
 //! other failed request (401, 422) is reported and dropped.
 //!
-//! Partial: laravel-rust's requests have no per-request connect timeout, so the 5 seconds
-//! `JevClient` gives one is the client's default instead.
+//! The framework's requests have no connect timeout of their own, so the client's default applies.
 
 use laravel::http::client::{self, Error as HttpError, Response};
 use laravel::stream::{self, StreamExt};
@@ -35,13 +34,13 @@ const TIMEOUT_SECONDS: i64 = 30;
 /// The choice for "no category fits".
 const NO_CATEGORY: &str = "none";
 
-/// `JevClient::model()`: what the transactions Jev categorizes record as `ai_model`.
+/// What the transactions Jev categorizes record as `ai_model`.
 #[must_use]
 pub fn model() -> String {
     laravel::config().section::<TypeSafe>().model.clone()
 }
 
-/// One authenticated request to Jev, its body written as PHP's `json_encode` writes it.
+/// One authenticated request to Jev.
 async fn post(body: &Value, timeout_seconds: i64) -> Result<Response, HttpError> {
     let key = TypeSafe::key().await.ok().flatten().unwrap_or_default();
 
@@ -60,8 +59,7 @@ async fn post(body: &Value, timeout_seconds: i64) -> Result<Response, HttpError>
     sent
 }
 
-/// `JevClient::isTransient()`: unreachable (a `ConnectionException`), rate-limited or any server
-/// error.
+/// Whether a request failed transiently: unreachable, rate-limited or any server error.
 pub fn is_transient(sent: &Result<Response, HttpError>) -> bool {
     match sent {
         Ok(response) => response.status().as_u16() == 429 || response.server_error(),
@@ -69,9 +67,8 @@ pub fn is_transient(sent: &Result<Response, HttpError>) -> bool {
     }
 }
 
-/// `JevClient::send()`: one request, tried again in place while it fails transiently, `attempts`
-/// times at most (the first included): the response, failed or not, or `None` once every try failed
-/// transiently.
+/// One request, tried again in place while it fails transiently, `attempts` times at most (the
+/// first included): the response, failed or not, or `None` once every try failed transiently.
 ///
 /// # Errors
 ///
@@ -91,8 +88,8 @@ pub async fn send(body: &Value, timeout_seconds: i64, attempts: u32) -> Result<O
     Ok(None)
 }
 
-/// `Http::pool()` over Jev: one request per body, `services.typesafe.concurrency` at a time, each
-/// tried once; what each got, in the bodies' order.
+/// One request per body, `services.typesafe.concurrency` at a time, each tried once; what each got,
+/// in the bodies' order.
 pub async fn pool(bodies: Vec<Value>) -> Vec<Result<Response, HttpError>> {
     let concurrency = usize::try_from(laravel::config().section::<TypeSafe>().concurrency)
         .unwrap_or(1)
@@ -105,13 +102,12 @@ pub async fn pool(bodies: Vec<Value>) -> Vec<Result<Response, HttpError>> {
         .await
 }
 
-/// `JevClient::backOff()`: a second per attempt made.
+/// A second per attempt made.
 async fn back_off(attempt: u32) {
     laravel::task::sleep(i64::from(attempt).seconds()).await;
 }
 
-/// `JevCategorizationBackend::categorize()`: Jev's raw answer for each transaction of `chunk` it
-/// placed, as the Gemini backend gives them.
+/// Jev's raw answer for each transaction of `chunk` it placed, as the Gemini backend gives them.
 ///
 /// # Errors
 ///

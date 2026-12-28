@@ -1,7 +1,6 @@
-//! Bitpanda: `App\Services\Banking\BitpandaClient`, the portfolio value of one account
-//! (`BitpandaBalanceSyncService`), and the run over a connection's accounts (`Sync\BitpandaSyncer`).
-//! A Bitpanda account is one aggregated portfolio: a sync records today's value, priced with
-//! Bitpanda's own ticker, and the amount invested from the fiat deposits and withdrawals.
+//! Bitpanda: its client, the portfolio value of one account, and the run over a connection's
+//! accounts. A Bitpanda account is one aggregated portfolio: a sync records today's value, priced
+//! with Bitpanda's own ticker, and the amount invested from the fiat deposits and withdrawals.
 
 use laravel::http::client::{PendingRequest, Response};
 use laravel::model::create;
@@ -36,7 +35,7 @@ impl BitpandaClient {
         }
     }
 
-    /// The crypto wallets with their balances: `getCryptoWallets()`.
+    /// The crypto wallets with their balances.
     ///
     /// # Errors
     ///
@@ -45,7 +44,7 @@ impl BitpandaClient {
         self.get("/wallets", &[]).await
     }
 
-    /// The fiat wallets with their balances: `getFiatWallets()`.
+    /// The fiat wallets with their balances.
     ///
     /// # Errors
     ///
@@ -54,7 +53,7 @@ impl BitpandaClient {
         self.get("/fiatwallets", &[]).await
     }
 
-    /// Bitpanda's prices of every asset in each fiat it quotes: `getTickerPrices()`.
+    /// Bitpanda's prices of every asset in each fiat it quotes.
     ///
     /// # Errors
     ///
@@ -64,11 +63,11 @@ impl BitpandaClient {
     }
 
     /// Every fiat transaction of a type, oldest first, walking the cursor pages Bitpanda lists
-    /// newest first: `getAllFiatTransactions()`.
+    /// newest first.
     ///
     /// # Errors
     ///
-    /// See [`Self::get`]; PHP's warnings, turned errors, for a page it can't read.
+    /// See [`Self::get`]; or a page of an unexpected shape.
     pub async fn all_fiat_transactions(&self, kind: &str) -> laravel::Result<Vec<Value>> {
         let mut transactions = Vec::new();
         let mut cursor: Option<String> = None;
@@ -118,8 +117,8 @@ impl BitpandaClient {
     ///
     /// # Errors
     ///
-    /// The last failure, translated by [`transport::send`]; PHP's return type error for an answer
-    /// that doesn't decode to a list or an object.
+    /// The last failure, translated by [`transport::send`]; [`BankingError::Malformed`] for an
+    /// answer that doesn't decode to a list or an object.
     async fn get(&self, path: &str, query: &[(&str, String)]) -> Result<Value, BankingError> {
         let url = if query.is_empty() {
             path.to_owned()
@@ -155,7 +154,7 @@ impl BitpandaClient {
     }
 }
 
-/// A `RequestException` over a 429: what `retry(..., when:)` waits out.
+/// Whether the failure is a 429, the only one waited out.
 fn is_rate_limited(error: &BankingError) -> bool {
     matches!(error, BankingError::Http(_))
         && error
@@ -201,7 +200,7 @@ pub async fn sync(connection: &BankingConnection, _is_first_sync: bool) -> larav
 ///
 /// # Errors
 ///
-/// The provider failing, or a payload PHP's types refuse.
+/// The provider failing, or a payload of an unexpected shape.
 pub async fn sync_account(account: &Account, client: &BitpandaClient, rates: &mut CurrencyApi) -> laravel::Result<()> {
     if !loose_casts::bool(&json!(account.external_account_id)) {
         return Ok(());
@@ -354,7 +353,7 @@ async fn fiat_transactions_total(
     Ok(total)
 }
 
-/// The items of a wallets answer's `data`, as PHP's `foreach` walks them.
+/// The items of a wallets answer's `data`: a list's, or an object's values.
 fn listed(answer: &Value) -> laravel::Result<Vec<&Value>> {
     let Value::Object(fields) = answer else {
         return Err(laravel::Error::msg("Undefined array key \"data\""));
@@ -370,19 +369,19 @@ fn listed(answer: &Value) -> laravel::Result<Vec<&Value>> {
     }
 }
 
-/// `$attributes[$key]`, whose absence PHP warns about.
+/// A field that must be there: an error when it is missing.
 fn field<'a>(attributes: &'a Value, key: &str) -> laravel::Result<&'a Value> {
     attributes
         .get(key)
         .ok_or_else(|| laravel::Error::msg(format!("Undefined array key \"{key}\"")))
 }
 
-/// `updateOrCreate` of today's balance, the invested amount only when there is one.
+/// Creates or updates today's balance, with the invested amount only when there is one.
 pub(super) async fn write_balance(account: &Account, balance: i64, invested: Option<i64>) -> laravel::Result<()> {
     write_balance_on(account, laravel::now().date(), balance, invested).await
 }
 
-/// `updateOrCreate` of the day's balance, the invested amount only when there is one.
+/// Creates or updates the day's balance, with the invested amount only when there is one.
 pub(super) async fn write_balance_on(
     account: &Account,
     day: Date,

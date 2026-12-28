@@ -1,6 +1,6 @@
-//! `App\Services\Ai\UncategorizedTransactionMatcher`: how many of a user's uncategorized
-//! transactions a candidate rule condition would catch, the measure that keeps a learned or
-//! suggested rule from filing too much at once, and what a reviewed suggestion would file.
+//! How many of a user's uncategorized transactions a candidate rule condition would catch, the
+//! measure that keeps a learned or suggested rule from filing too much at once, and what a reviewed
+//! suggestion would file.
 
 use laravel::db::{self, Condition};
 use laravel::str::Uuid;
@@ -88,7 +88,7 @@ pub struct TokenCondition {
     pub token: String,
 }
 
-/// How many of the user's uncategorized transactions there are: `total()`.
+/// How many of the user's uncategorized transactions there are.
 ///
 /// # Errors
 ///
@@ -98,7 +98,7 @@ pub async fn total(user_id: Uuid) -> laravel::Result<u64> {
 }
 
 /// How many of the user's uncategorized transactions match one condition, none when its token is
-/// blank: `countMatching()`.
+/// blank.
 ///
 /// # Errors
 ///
@@ -115,7 +115,7 @@ pub async fn count_matching(user_id: Uuid, condition: &TokenCondition) -> larave
 }
 
 /// The user's uncategorized transactions matching one condition, the most recent first, at most
-/// `limit` of them; none when its token is blank: `matching()`.
+/// `limit` of them; none when its token is blank.
 ///
 /// # Errors
 ///
@@ -135,7 +135,7 @@ pub async fn matching(user_id: Uuid, condition: &TokenCondition, limit: u64) -> 
 }
 
 /// How many of the user's uncategorized transactions match every condition, a blank token's left
-/// out; none when no condition is left: `countMatchingAll()`.
+/// out; none when no condition is left.
 ///
 /// # Errors
 ///
@@ -149,7 +149,7 @@ pub async fn count_matching_all(user_id: Uuid, conditions: &[TokenCondition]) ->
 }
 
 /// How many of the user's uncategorized transactions match any of the conditions, a blank token's
-/// left out; none when no condition is left: `countMatchingAny()`.
+/// left out; none when no condition is left.
 ///
 /// # Errors
 ///
@@ -163,7 +163,7 @@ pub async fn count_matching_any(user_id: Uuid, conditions: &[TokenCondition]) ->
 }
 
 /// The user's uncategorized transactions matching any of the conditions, the most recent first, at
-/// most `limit` of them when given; none when no condition has a token: `matchingAny()`.
+/// most `limit` of them when given; none when no condition has a token.
 ///
 /// # Errors
 ///

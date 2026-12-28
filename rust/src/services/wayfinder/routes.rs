@@ -1,16 +1,15 @@
 //! The routes the frontend knows, and what it calls them.
 //!
-//! The pages import their URLs by the names PHP gives its routes, `@/routes/accounts` and
+//! The pages import their URLs by the names the routes had in the PHP app, `@/routes/accounts` and
 //! `@/actions/App/Http/Controllers/AccountController`, which Rust's routes don't have. So
-//! `resources/wayfinder/routes.txt` lists them, a line per route, in PHP's order:
+//! `resources/wayfinder/routes.txt` lists them, a line per route:
 //!
 //! ```text
 //! GET|HEAD /accounts/{account:id} accounts.show App\Http\Controllers\AccountController@show
 //! ```
 //!
 //! A parameter bound to a model names its key, with the key's type unless it's a string
-//! (`{token:id:number}`), and a route without a name has a `-`. Until the cutover
-//! `scripts/wayfinder-routes.php` writes the file; from then on, add a line for each new route a
+//! (`{token:id:number}`), and a route without a name has a `-`. Add a line for each new route a
 //! page links to.
 
 use std::collections::HashMap;
@@ -19,7 +18,7 @@ use laravel::routing::{RouteInfo, RouteTable};
 
 const ROUTES: &str = include_str!("../../../resources/wayfinder/routes.txt");
 
-/// The routes of the list that Rust's table hasn't, by URI: drop each one here once it's ported.
+/// The routes of the list that Rust's table hasn't, by URI.
 pub const NOT_IN_THE_TABLE: [&str; 4] = [
     // Answered by the framework before routing.
     "/up",
@@ -31,7 +30,7 @@ pub const NOT_IN_THE_TABLE: [&str; 4] = [
 
 #[derive(Clone, Debug)]
 pub struct Route {
-    /// In lower case, in the order PHP declares them.
+    /// In lower case, in the order the list gives them.
     pub methods: Vec<String>,
     pub uri: String,
     pub parameters: Vec<Parameter>,
@@ -94,7 +93,8 @@ pub fn known_to_the_frontend(table: &RouteTable) -> laravel::Result<Vec<Route>> 
     )))
 }
 
-/// A route by its method and the shape of its URI: the parameters' names may differ from PHP's.
+/// A route by its method and the shape of its URI: the parameters' names may differ from the
+/// list's.
 fn key(method: &str, uri: &str) -> String {
     let segments = uri
         .split('/')

@@ -1,5 +1,5 @@
-//! `App\Services\Banking\BalanceSyncService`: an Enable Banking account's balance, and the daily
-//! balances before it worked out backwards from its movements.
+//! An Enable Banking account's balance, and the daily balances before it worked out backwards from
+//! its movements.
 
 use std::collections::HashSet;
 
@@ -29,8 +29,9 @@ pub const WALKED_SOURCES: [TransactionSource; 2] = [TransactionSource::EnableBan
 ///
 /// # Errors
 ///
-/// The provider's failure (a [`super::BankingError`]), a reply PHP can't read (no `balances`, a
-/// balance without an amount, or, once the balance is stored, without a type), or a failed query.
+/// The provider's failure (a [`super::BankingError`]), a reply of an unexpected shape (no
+/// `balances`, a balance without an amount, or, once the balance is stored, without a type), or a
+/// failed query.
 pub async fn sync(provider: &EnableBankingProvider, account: &Account) -> laravel::Result<Option<Date>> {
     let Some(external_id) = account
         .external_account_id
@@ -68,7 +69,7 @@ pub async fn sync(provider: &EnableBankingProvider, account: &Account) -> larave
     )
     .await?;
 
-    // PHP logs the type without `??`: a balance without one is stored, then the log line fails.
+    // A balance without a type is stored all the same, and then the sync fails here.
     let balance_type = key(balance, "balance_type")?;
     tracing::info!(account_id = %account.id, balance = amount, date = %date, r#type = %balance_type, "Synced balance");
 
@@ -176,7 +177,7 @@ fn preferred_balance(balances: &Value) -> laravel::Result<Option<&Value>> {
         }
     }
 
-    // `$balances[0] ?? null`: the first of a list, the `"0"` key of an object.
+    // The first of a list, the `"0"` key of an object.
     Ok(match balances {
         Value::Array(items) => items.first(),
         _ => balances.get("0"),
@@ -184,8 +185,7 @@ fn preferred_balance(balances: &Value) -> laravel::Result<Option<&Value>> {
     .filter(|balance| !balance.is_null()))
 }
 
-/// `$value[$key]` without `??`: PHP warns, and the warning fails the sync, when the key is missing
-/// or the value is not an array.
+/// The field, or an error that fails the sync when it is missing or the value isn't an object.
 fn key<'a>(value: &'a Value, key: &str) -> laravel::Result<&'a Value> {
     value
         .as_object()

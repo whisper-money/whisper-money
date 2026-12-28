@@ -1,7 +1,6 @@
-//! Kraken: `App\Services\Banking\KrakenClient`, the portfolio value and net invested amount of one
-//! account (`KrakenBalanceSyncService`), and the run over a connection's accounts
-//! (`Sync\KrakenSyncer`). The invested amount is walked from the ledger once, then kept up to date
-//! from the entries after the connection's `ledger_synced_until`.
+//! Kraken: its client, the portfolio value and net invested amount of one account, and the run over
+//! a connection's accounts. The invested amount is walked from the ledger once, then kept up to
+//! date from the entries after the connection's `ledger_synced_until`.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, PoisonError};
@@ -57,8 +56,8 @@ impl KrakenClient {
         }
     }
 
-    /// Asset balances keyed by Kraken asset code (XXBT, ZEUR, DOT.S…): `getBalance()`. Needs the
-    /// "Query Funds" permission.
+    /// Asset balances keyed by Kraken asset code (XXBT, ZEUR, DOT.S…). Needs the "Query Funds"
+    /// permission.
     ///
     /// # Errors
     ///
@@ -68,11 +67,12 @@ impl KrakenClient {
     }
 
     /// Every ledger entry of one type after `after` (exclusive, unix seconds), walking all pages
-    /// and keyed by entry id: `getLedgerEntries()`. Needs the "Query Ledger Entries" permission.
+    /// and keyed by entry id. Needs the "Query Ledger Entries" permission.
     ///
     /// # Errors
     ///
-    /// See [`Self::request`]; PHP's type error for a `ledger` it can't add up.
+    /// See [`Self::request`]; [`BankingError::Malformed`] for a `ledger` that isn't a list or an
+    /// object.
     pub async fn ledger_entries(&self, kind: &str, after: Option<i64>) -> Result<Vec<(String, Value)>, BankingError> {
         let mut entries = Vec::new();
         let mut offset = 0;
@@ -93,18 +93,18 @@ impl KrakenClient {
         Ok(entries)
     }
 
-    /// The last traded price of every pair, keyed by pair name (XXBTZEUR, DOTEUR…):
-    /// `getTickerPrices()`. A public endpoint, unsigned.
+    /// The last traded price of every pair, keyed by pair name (XXBTZEUR, DOTEUR…). A public
+    /// endpoint, unsigned.
     ///
     /// # Errors
     ///
-    /// See [`Self::request`]; PHP's warning for a pair without its last trade.
+    /// See [`Self::request`]; an error for a pair without its last trade.
     pub async fn ticker_prices(&self) -> laravel::Result<HashMap<String, f64>> {
         let result = self.request(|| self.client().get("/0/public/Ticker")).await?;
         let mut prices = HashMap::new();
         for (pair, ticker) in keyed(&result)? {
             if !matches!(ticker, Value::Array(_) | Value::Object(_)) {
-                // The `array $ticker` closure PHP maps the pairs with, named after its line.
+                // Worded as the PHP client's type error, which named the closure by its line.
                 return Err(BankingError::Malformed(format!(
                     "App\\Services\\Banking\\KrakenClient::{{closure:App\\Services\\Banking\\KrakenClient::getTickerPrices():84}}(): Argument #1 ($ticker) must be of type array, {} given",
                     value_type(&ticker)
@@ -123,8 +123,8 @@ impl KrakenClient {
         Ok(prices)
     }
 
-    /// Checks the key carries both permissions the sync needs, naming the one missing:
-    /// `verifyPermissions()`. An invalid key still fails as the request it is.
+    /// Checks the key carries both permissions the sync needs, naming the one missing. An invalid
+    /// key still fails as the request it is.
     ///
     /// # Errors
     ///
@@ -169,7 +169,7 @@ impl KrakenClient {
     /// # Errors
     ///
     /// The last failure, translated by [`transport::send`] or mapped from Kraken's `error` list;
-    /// PHP's return type error for a `result` that isn't a list or an object.
+    /// [`BankingError::Malformed`] for a `result` that isn't a list or an object.
     async fn request(&self, send: impl Fn() -> PendingRequest) -> Result<Value, BankingError> {
         let mut pauses = RETRY_BACKOFF_SECONDS.iter();
         let answer = loop {
@@ -227,8 +227,6 @@ fn throw_for_errors(errors: &Value) -> Result<(), BankingError> {
             .iter()
             .map(|(key, item)| (key.clone(), loose_casts::string(item).unwrap_or_default()))
             .collect(),
-        // TODO: PHP's own `TypeError` here is raised inside `retry()`, whose `when:` closure
-        // only takes an `Exception` and fails on it; neither message is worth copying.
         other => {
             return Err(BankingError::Malformed(format!(
                 "App\\Services\\Banking\\KrakenClient::throwForErrors(): Argument #1 ($errors) must be of type array, {} given",
@@ -281,12 +279,12 @@ fn throw_for_errors(errors: &Value) -> Result<(), BankingError> {
     })
 }
 
-/// A `RequestException` over a 429, sent or made up: what `retry(..., when:)` waits out.
+/// Whether the failure is a 429, sent or made up: the only one waited out.
 pub(super) fn is_rate_limited(error: &BankingError) -> bool {
     !error.is_transient() && error.failed_reply().is_some_and(|reply| reply.status() == 429)
 }
 
-/// `requirePermission()`: a refusal naming the missing permission becomes one the user reads.
+/// A refusal naming the missing permission becomes one the user reads.
 fn required(permission: &str, checked: Result<Value, BankingError>) -> Result<(), BankingError> {
     match checked {
         Ok(_) => Ok(()),
@@ -307,7 +305,7 @@ fn required(permission: &str, checked: Result<Value, BankingError>) -> Result<()
     }
 }
 
-/// The entries of a PHP array decoded from JSON, keyed as PHP keys them.
+/// The entries of a decoded list, keyed by position, or of an object, keyed by name.
 fn keyed(value: &Value) -> Result<Vec<(String, Value)>, BankingError> {
     match value {
         Value::Null => Ok(Vec::new()),
@@ -324,7 +322,7 @@ fn keyed(value: &Value) -> Result<Vec<(String, Value)>, BankingError> {
     }
 }
 
-/// PHP's `$entries += $rows`: the rows whose keys aren't there yet.
+/// Adds the rows whose keys aren't there yet.
 fn union(entries: &mut Vec<(String, Value)>, rows: Vec<(String, Value)>) {
     let mut seen: HashSet<String> = entries.iter().map(|(key, _)| key.clone()).collect();
     for (key, row) in rows {
@@ -358,8 +356,8 @@ pub fn sign(path: &str, nonce: i64, body: &str, secret: &str) -> String {
     STANDARD.encode(mac.finalize().into_bytes())
 }
 
-/// PHP's lenient `base64_decode()`: characters outside the alphabet, padding included, are skipped,
-/// and a trailing group too short for a byte is dropped.
+/// Decodes base64 leniently: characters outside the alphabet, padding included, are skipped, and a
+/// trailing group too short for a byte is dropped.
 fn lenient_base64_decode(encoded: &str) -> Vec<u8> {
     let mut decoded = Vec::with_capacity(encoded.len() * 3 / 4);
     let (mut bits, mut buffered) = (0u32, 0u32);
@@ -383,7 +381,7 @@ fn lenient_base64_decode(encoded: &str) -> Vec<u8> {
     decoded
 }
 
-/// `http_build_query()`'s encoding of a value: RFC 1738, spaces as `+`.
+/// A form value's encoding: RFC 1738, spaces as `+`.
 pub(super) fn urlencode(value: &str) -> String {
     value
         .bytes()
@@ -409,7 +407,7 @@ pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> larave
     let api_secret = connection.api_secret.as_ref().map(|secret| secret.as_str().to_owned());
     let client = KrakenClient::new(api_key.unwrap_or_default(), api_secret.unwrap_or_default());
     let mut rates = CurrencyApi::default();
-    // PHP updates the connection it holds, so an account sees the cursor the one before it stored.
+    // One copy for the whole run, so an account sees the cursor the one before it stored.
     let mut connection = connection.clone();
     let accounts = connection.accounts().order_by(Account::id).get().await?;
     for account in &accounts {
@@ -424,7 +422,7 @@ pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> larave
 ///
 /// # Errors
 ///
-/// The provider failing, or a payload PHP's types refuse.
+/// The provider failing, or a payload of an unexpected shape.
 pub async fn sync_account(
     connection: &mut BankingConnection,
     account: &Account,
@@ -624,7 +622,7 @@ fn ticker_price(ticker: &HashMap<String, f64>, asset: &str, quote: &str) -> Opti
     })
 }
 
-/// `$entry[$key]`, whose absence PHP warns about.
+/// A field the entry must have: an error when it is missing.
 fn entry_field<'a>(entry: &'a Value, key: &str) -> laravel::Result<&'a Value> {
     entry
         .get(key)

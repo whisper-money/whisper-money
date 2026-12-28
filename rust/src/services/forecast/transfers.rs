@@ -1,6 +1,5 @@
-//! The transfers between a user's own accounts: `App\Services\Forecast\TransferPairer`, which finds
-//! them, and `TransferEstimator` with `Data\TransferEstimate`, what the user usually moves each
-//! month between two accounts.
+//! The transfers between a user's own accounts: finding them, and estimating what the user usually
+//! moves each month between two accounts.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -15,8 +14,8 @@ use crate::services::forecast::occurrences::Occurrence;
 use crate::services::forecast::timing::{self, ByMonthAndDay};
 use crate::services::forecast::{MEDIAN_MONTHS, history, past_months_since};
 
-/// One side of a transfer (`Data\TransferLeg`). Without a counterpart only this leg is in the app
-/// (its category says it is a transfer, a saving or an investment).
+/// One side of a transfer. Without a counterpart only this leg is in the app (its category says it
+/// is a transfer, a saving or an investment).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TransferLeg {
     pub counterpart_transaction_id: Option<Uuid>,
@@ -127,9 +126,9 @@ fn max_days_apart(outgoing: &Transaction, incoming: &Transaction) -> i32 {
     }
 }
 
-/// What the user usually moves from one of their accounts to another in a `Y-m` month, in
-/// positive minor units (`Data\TransferEstimate`). In the start month `amount` is what is left
-/// after what already moved (`moved`); `planned` is the month's whole figure. It lands on `date`.
+/// What the user usually moves from one of their accounts to another in a `Y-m` month, in positive
+/// minor units. In the start month `amount` is what is left after what already moved (`moved`);
+/// `planned` is the month's whole figure. It lands on `date`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TransferEstimate {
     pub from_account_id: Uuid,
@@ -176,10 +175,10 @@ impl TransferEstimate {
 }
 
 /// The usual transfers between the space's accounts, at least one of them included, over the
-/// horizon (`TransferEstimator::estimate()`). Each pair of accounts nets what went one way against
-/// what came back each month; the figure is the median of the three complete months before the
-/// start (since both accounts' first transaction) and goes the way the median says. It lands
-/// whole on its usual day, clamped to the month and, in the start month, to the days left.
+/// horizon. Each pair of accounts nets what went one way against what came back each month; the
+/// figure is the median of the three complete months before the start (since both accounts' first
+/// transaction) and goes the way the median says. It lands whole on its usual day, clamped to the
+/// month and, in the start month, to the days left.
 ///
 /// # Errors
 ///

@@ -1,4 +1,4 @@
-//! "Start from scratch": `ImportWiper` and the `AccountPurger` it hard-deletes with.
+//! "Start from scratch": hard-deletes what the user had before a full import.
 
 use laravel::db;
 use laravel::str::Uuid;
@@ -52,8 +52,8 @@ pub async fn purge(account_ids: &[Uuid]) -> laravel::Result<u64> {
     Ok(transactions)
 }
 
-/// Hard-deletes what the query matches, trashed rows included, a chunk of rows per statement so
-/// no single one locks a large import's worth of rows: `AccountPurger::deleteInChunks`.
+/// Hard-deletes what the query matches, trashed rows included, a chunk of rows per statement so no
+/// single one locks a large import's worth of rows.
 pub async fn delete_in_chunks<M: laravel::model::Model>(query: impl Fn() -> db::Builder<M>) -> laravel::Result<u64> {
     let mut deleted = 0;
     loop {

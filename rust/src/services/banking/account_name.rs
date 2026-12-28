@@ -1,6 +1,6 @@
-//! `App\Services\Banking\Formatters\AccountNameFormatter`: `name` is whose account it is (Sabadell
-//! sends the holder for every account), `product` what the bank calls it, which is what the user
-//! recognises from the consent screen.
+//! What an account is called once imported: `name` is whose account it is (Sabadell sends the
+//! holder for every account), `product` what the bank calls it, which is what the user recognises
+//! from the consent screen.
 
 use serde_json::Value;
 

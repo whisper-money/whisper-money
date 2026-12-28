@@ -1,10 +1,10 @@
-//! `App\Services\Forecast\ForecastMatchRules`: the recognition rules (JsonLogic, as automation
-//! rules store them) a forecast line is created with.
+//! The recognition rules (JsonLogic, as automation rules store them) a forecast line is created
+//! with.
 
 use serde_json::{Value, json};
 
-/// The rule a line named `name` gets: a payment whose description contains the name, in lower
-/// case; none for a blank name (`forName()`).
+/// The rule a line named `name` gets: a payment whose description contains the name, in lower case;
+/// none for a blank name.
 #[must_use]
 pub fn for_name(name: &str) -> Option<Value> {
     let needle = name.trim().to_lowercase();
@@ -13,8 +13,8 @@ pub fn for_name(name: &str) -> Option<Value> {
 }
 
 /// The rule for lines made of the charges with these fingerprints: every word of one in the
-/// charge's `field`, any of several for a line made of several payments; none when a fingerprint
-/// is missing (`forFingerprints()`).
+/// charge's `field`, any of several for a line made of several payments; none when a fingerprint is
+/// missing.
 #[must_use]
 pub fn for_fingerprints(sources: &[(Option<&str>, &str)]) -> Option<Value> {
     let mut rules = Vec::with_capacity(sources.len());

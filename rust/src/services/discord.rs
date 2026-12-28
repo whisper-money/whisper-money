@@ -1,6 +1,6 @@
-//! `App\Services\Discord\DiscordWebhook`: posts a message and its embeds to a Discord webhook,
-//! trimming embed text that would break Discord's limits. A post Discord refuses is logged, not
-//! raised; an unreachable Discord fails the caller, as in PHP.
+//! Posts a message and its embeds to a Discord webhook, trimming embed text that would break
+//! Discord's limits. A post Discord refuses is logged, not raised; an unreachable Discord fails the
+//! caller.
 
 use laravel::http::client;
 use serde_json::{Map, Value};
@@ -10,12 +10,11 @@ use serde_json::{Map, Value};
 const DESCRIPTION_LIMIT: usize = 4096;
 const FIELD_VALUE_LIMIT: usize = 1024;
 
-/// `send()`: `content` and `embeds` to `webhook_url`, skipped with a warning when there is no URL.
+/// Posts `content` and `embeds` to `webhook_url`, skipped with a warning when there is no URL.
 ///
 /// # Errors
 ///
-/// Fails when Discord can't be reached, as PHP's `ConnectionException` fails the command; a post
-/// Discord refuses is only logged.
+/// Fails when Discord can't be reached; a post Discord refuses is only logged.
 pub async fn send(webhook_url: Option<&str>, content: &str, embeds: Vec<Value>) -> laravel::Result<()> {
     let Some(webhook_url) = webhook_url.filter(|url| !url.trim().is_empty()) else {
         tracing::warn!("Discord webhook URL not configured, skipping message.");
@@ -38,8 +37,8 @@ pub async fn send(webhook_url: Option<&str>, content: &str, embeds: Vec<Value>) 
     Ok(())
 }
 
-/// `withinLimits()`: losing the tail of a legend beats losing the whole report, and the warning
-/// says which text needs shortening.
+/// Trims what is over the limits: losing the tail of a legend beats losing the whole report, and
+/// the warning says which text needs shortening.
 fn within_limits(mut embeds: Vec<Value>) -> Vec<Value> {
     for embed in &mut embeds {
         if let Some(Value::String(description)) = embed.get_mut("description") {

@@ -1,6 +1,5 @@
-//! `App\Services\Browser\HeadlessChromium`: runs the PHP app's own scripts that drive headless
-//! Chromium, the card photographs ([`super::cards`]) and `render_widget`
-//! ([`super::widgets::renderer`]).
+//! Runs the scripts that drive headless Chromium: the card photographs ([`super::cards`]) and
+//! `render_widget` ([`super::widgets::renderer`]).
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -11,8 +10,7 @@ use laravel::process::Process;
 use crate::config::monthly_summary::MonthlySummary;
 use crate::parity;
 
-/// Runs one of the scripts that drive headless Chromium under the configured JavaScript runtime
-/// (`HeadlessChromium::run()`).
+/// Runs one of the scripts that drive headless Chromium under the configured JavaScript runtime.
 ///
 /// Chromium keeps its crash database under `$HOME` and dies without a writable one, but `$HOME` is
 /// also where Playwright looks for the browsers it installed: so it is only moved when the one we
@@ -30,7 +28,7 @@ pub async fn run_script(
         laravel::config().section::<MonthlySummary>().node_binary.clone()
     })
     .await?;
-    // Absolute, as PHP's `base_path()` is: the runtime resolves a relative script as a module name.
+    // Absolute: the runtime resolves a relative script as a module name.
     let script = laravel::config().app.base_path.join(script);
     let script = std::fs::canonicalize(&script).unwrap_or(script);
     let process = Process::new([binary, script.to_string_lossy().into_owned(), argument.to_owned()])
@@ -54,8 +52,8 @@ fn with_a_writable_home(process: Process, home: Option<OsString>) -> Process {
     }
 }
 
-/// PHP's `is_writable($home)`, which asks whether *this* user may write there: the permission
-/// bits alone say yes to a home owned by somebody else.
+/// Whether *this* user may write in `home`, which is tried out: the permission bits alone say yes
+/// to a home owned by somebody else.
 fn is_writable(home: Option<OsString>) -> bool {
     let Some(home) = home.filter(|home| !home.is_empty()) else {
         return false;

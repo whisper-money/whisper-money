@@ -1,6 +1,6 @@
-//! `App\Services\Forecast\ForecastPastMonths`: the real months the chart draws before the forecast,
-//! today's month last, each with what came in and went out (a transfer between the user's accounts
-//! is neither) and the lowest and last balance known.
+//! The real months the chart draws before the forecast, today's month last, each with what came in
+//! and went out (a transfer between the user's accounts is neither) and the lowest and last balance
+//! known.
 
 use std::collections::HashMap;
 
@@ -26,7 +26,7 @@ pub struct PastMonth {
 }
 
 /// The `complete_months` months before `today`'s and today's own, oldest first, of each account,
-/// read in one pass (`forAccounts()`).
+/// read in one pass.
 ///
 /// # Errors
 ///

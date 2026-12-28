@@ -1,5 +1,5 @@
-//! `App\Services\CashflowBudgetReserveService`: what the user's budgets still hold back from a
-//! cashflow period, and how much of its spending they cover.
+//! What the user's budgets still hold back from a cashflow period, and how much of its spending
+//! they cover.
 
 use laravel::db::{self, col};
 use laravel::model::Relation;
@@ -21,9 +21,9 @@ const MAX_QUARTER_DAYS: i64 = 92;
 
 /// `reserved`, the positive margins of the budget periods overlapping the range that are in
 /// progress on the user's today, `budgets`, those periods with their margins, and the
-/// [`expense_split`] (`forPeriod`). Only the budgets whose period fits the range count: weekly,
-/// bi-weekly and monthly ones for up to a month, those plus quarterly ones for up to a quarter,
-/// yearly ones for anything longer.
+/// [`expense_split`]. Only the budgets whose period fits the range count: weekly, bi-weekly and
+/// monthly ones for up to a month, those plus quarterly ones for up to a quarter, yearly ones for
+/// anything longer.
 ///
 /// # Errors
 ///
@@ -43,8 +43,8 @@ pub async fn for_period(user: &User, period: Period, expense: i64) -> laravel::R
     Ok(figures)
 }
 
-/// `expense` split by the expense type of the budgets tracking it (`expenseSplit`): fixed,
-/// variable, and general for what no budget tracks. The three add up to `expense`.
+/// `expense` split by the expense type of the budgets tracking it: fixed, variable, and general for
+/// what no budget tracks. The three add up to `expense`.
 ///
 /// # Errors
 ///
@@ -106,7 +106,7 @@ async fn open_budget_margins(user: &User, period: Period) -> laravel::Result<Vec
         .collect())
 }
 
-/// `withSum('budgetTransactions as spent', 'amount')`, for every period at once.
+/// What each period has spent, for every period at once.
 async fn spent_by_period(ids: Vec<Uuid>) -> laravel::Result<Vec<(Uuid, i64)>> {
     #[derive(db::FromRow)]
     struct Spent {
@@ -132,7 +132,7 @@ async fn spent_by_period(ids: Vec<Uuid>) -> laravel::Result<Vec<(Uuid, i64)>> {
         .collect())
 }
 
-/// The budget period types whose margins a range of this length reserves (`periodTypesFor`).
+/// The budget period types whose margins a range of this length reserves.
 fn period_types_for(days: i64) -> Vec<BudgetPeriodType> {
     if days > MAX_QUARTER_DAYS {
         return vec![BudgetPeriodType::Yearly];
@@ -151,8 +151,8 @@ fn period_types_for(days: i64) -> Vec<BudgetPeriodType> {
 }
 
 /// Expense-side spending in the range on what `block`'s budgets track, converted row by row as the
-/// summary converts `expense`, so it is an exact part of it (`budgetedExpense`). The rows are the
-/// ones the transactions list shows for the block.
+/// summary converts `expense`, so it is an exact part of it. The rows are the ones the transactions
+/// list shows for the block.
 async fn budgeted_expense(
     user: &User,
     period: Period,

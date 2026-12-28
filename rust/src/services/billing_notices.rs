@@ -1,6 +1,5 @@
 //! The billing emails Stripe's webhooks set off: a trial about to end, a yearly plan about to renew
-//! and a subscription that is over (`App\Listeners\SendTrialEndingEmail`, `SendAnnualRenewalReminder`
-//! and `SendSubscriptionCancelledEmail`).
+//! and a subscription that is over.
 //!
 //! Stripe delivers a webhook again until it is answered, and may deliver it twice at once. The mail log
 //! is what keeps an email from going out twice; the claims here only stop a second job being queued

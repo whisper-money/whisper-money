@@ -1,6 +1,6 @@
-//! What the transactions a filter set matches add up to: `App\Services\TransactionDayTotals` (each
-//! day's count and total, for the list's day headers) and `App\Services\TransactionFilterSummary`
-//! (count, total, average, the six-month trend and the period before, for the filter summary).
+//! What the transactions a filter set matches add up to: each day's count and total, for the list's
+//! day headers, and the count, total, average, six-month trend and period before, for the filter
+//! summary.
 //!
 //! Both come from SQL aggregates rather than the rows: the user's share of each row is summed per
 //! currency over a day, then converted once at that day's rate, so the headers and the summary agree
@@ -45,9 +45,9 @@ struct Signs {
     incomes_count: Option<i64>,
 }
 
-/// The days in `dates` the `matching` rows fall on, counted over every matching row rather than
-/// the page served, so a day the pagination cuts in two shows its whole figure (`forDays`). An
-/// empty map is `[]`, as PHP writes it.
+/// The days in `dates` the `matching` rows fall on, counted over every matching row rather than the
+/// page served, so a day the pagination cuts in two shows its whole figure. An empty map is written
+/// `[]`, not `{}`.
 ///
 /// # Errors
 ///
@@ -69,8 +69,8 @@ pub async fn for_days(matching: Condition, dates: &[Date], currency: &str) -> la
     ))
 }
 
-/// Every day the `matching` rows fall on, with its figures (`forEveryDay`), in the order the
-/// database first hands each day over, as PHP keeps them.
+/// Every day the `matching` rows fall on, with its figures, in the order the database first hands
+/// each day over.
 ///
 /// # Errors
 ///
@@ -123,7 +123,7 @@ pub async fn for_every_day(matching: Condition, currency: &str) -> laravel::Resu
     Ok(days)
 }
 
-/// What every row `filters` match adds up to, in `currency` (`TransactionFilterSummary::summarize`).
+/// What every row `filters` match adds up to, in `currency`.
 ///
 /// # Errors
 ///

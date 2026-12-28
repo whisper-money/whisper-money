@@ -1,5 +1,4 @@
-//! `App\Services\ResendService`: adds a user to the Resend contacts, through the API the Resend
-//! SDK calls, with the errors it raises.
+//! Adds a user to the Resend contacts, through its API.
 
 use laravel::http::client::{self, Response};
 use serde_json::{Value, json};
@@ -8,8 +7,8 @@ use crate::config::services::Resend;
 use crate::models::User;
 use crate::support::json_encoding;
 
-/// The `name` of an error the Resend API answers with, which the SDK raises even without an
-/// `error` key.
+/// The `name` of an error the Resend API answers with, which counts as one even without an `error`
+/// key.
 const ERROR_NAMES: &[&str] = &[
     "application_error",
     "concurrent_idempotent_requests",
@@ -34,34 +33,31 @@ const ERROR_NAMES: &[&str] = &[
     "validation_error",
 ];
 
-/// The SDK's own user agent, as `resend/resend-php` 1.19.0 (the version in `composer.lock`) sends
-/// it.
+/// The user agent of Resend's PHP SDK, kept from when it sent these requests.
 const USER_AGENT: &str = "resend-php/1.19.0";
 
-/// `App\Services\ResendService`, with the key its client signs requests with.
+/// The Resend API, with the key its requests are signed with.
 pub struct ResendService {
     api_key: String,
 }
 
 impl ResendService {
-    /// The service, or none when `services.resend.key` is not set, which PHP's callers check
-    /// first.
+    /// The service, or none when `services.resend.key` is not set.
     ///
     /// # Errors
     ///
-    /// Fails when a PHP test's override of the key doesn't deserialize.
+    /// Fails when a test's override of the key doesn't deserialize.
     pub async fn configured() -> laravel::Result<Option<Self>> {
         Ok(Resend::key().await?.map(|api_key| Self { api_key }))
     }
 
-    /// `createContact()`: the user's email, and their name split at its first space into a first
-    /// and a last name.
+    /// Sends the user's email, and their name split at its first space into a first and a last
+    /// name.
     ///
     /// # Errors
     ///
-    /// [`ContactError::Exception`] when Resend can't be reached or refuses the contact, with the
-    /// message of the SDK's exception; [`ContactError::NotAnArray`] when it answers with a JSON
-    /// scalar.
+    /// [`ContactError::Exception`] when Resend can't be reached or refuses the contact, with why;
+    /// [`ContactError::NotAnArray`] when it answers with a JSON scalar.
     pub async fn create_contact(&self, user: &User) -> Result<(), ContactError> {
         let (first_name, last_name) = user.name.split_once(' ').unwrap_or((&user.name, ""));
         let response = client::post(format!("{}contacts", base_url()))
@@ -84,14 +80,13 @@ impl ResendService {
     }
 }
 
-/// What the SDK throws: an `Exception`, which a `catch (\Exception)` stops, or the `TypeError`
-/// it hits when the API answers with a JSON scalar, an `Error` nothing in the app catches.
+/// Why a contact wasn't added. `resend:sync` skips the user on the first kind and stops on the
+/// second.
 #[derive(Debug)]
 pub enum ContactError {
-    /// The message of the exception. A transport failure's is worded by this HTTP client, not
-    /// Guzzle.
+    /// What Resend answered, or why it couldn't be reached.
     Exception(String),
-    /// The PHP type of the scalar returned.
+    /// The API answered with a JSON scalar, of this type.
     NotAnArray(&'static str),
 }
 
@@ -109,7 +104,7 @@ impl std::fmt::Display for ContactError {
 
 impl std::error::Error for ContactError {}
 
-/// `BaseUri::toString()`: `RESEND_BASE_URL`, or the API's own host, as a URL ending in a slash.
+/// `RESEND_BASE_URL`, or the API's own host, as a URL ending in a slash.
 fn base_url() -> String {
     let base = laravel::config()
         .section::<Resend>()
@@ -126,8 +121,7 @@ fn base_url() -> String {
     if base.ends_with('/') { base } else { format!("{base}/") }
 }
 
-/// `HttpTransporter::request()`: the decoded body, or the message of the exception the SDK throws
-/// for it.
+/// The decoded body, or the message of the error it stands for.
 fn decoded(response: &Response) -> Result<Value, String> {
     let content_type = response.header("Content-Type").unwrap_or_default();
     let body = response.bytes();
@@ -157,7 +151,7 @@ fn decoded(response: &Response) -> Result<Value, String> {
     serde_json::from_slice(body).map_err(|error| json_encoding::last_error_msg(body, &error).to_owned())
 }
 
-/// `ErrorException`'s message: the error's `message`, or the error itself when it isn't an array.
+/// The error's `message`, or the error itself when it is a scalar.
 fn error_message(error: &Value) -> String {
     let message = match error {
         Value::Object(fields) => fields.get("message"),

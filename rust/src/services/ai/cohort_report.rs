@@ -1,6 +1,6 @@
-//! `App\Services\Ai\AiCohortReportCollector`: the weekly cohorts of users eligible for the AI
-//! suggestions (retention, trial, paid and AI-consent rates), each measured from the user's own
-//! signup so every cohort is compared at the same age.
+//! The weekly cohorts of users eligible for the AI suggestions (retention, trial, paid and
+//! AI-consent rates), each measured from the user's own signup so every cohort is compared at the
+//! same age.
 
 use std::collections::HashMap;
 
@@ -15,8 +15,7 @@ use crate::config::ai::AiSuggestions;
 use crate::models::User;
 use crate::services::weekly_cohorts::{self, start_of_week, week_label, year_week};
 
-/// What the AI summary opening the report is looking at, and which periods it must compare:
-/// `SendAiCohortReportCommand::SUMMARY_CONTEXT`.
+/// What the AI summary opening the report is looking at, and which periods it must compare.
 pub const SUMMARY_CONTEXT: &str = include_str!("prompts/ai_cohort_report_context.txt");
 
 /// Days after signup a user has to import enough transactions to be eligible.
@@ -28,7 +27,7 @@ const PAID_DAYS: i64 = 30;
 /// One weekly cohort. A rate is `None` until its horizon has elapsed, or when nobody is eligible.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Week {
-    /// `o-\WW`, such as `2026-W25`.
+    /// The ISO year and week, such as `2026-W25`.
     pub week: String,
     pub week_start: Date,
     pub eligible: i64,
@@ -73,8 +72,7 @@ struct EligibleUser {
     ai_accepted: i64,
 }
 
-/// `collect()`: the last `weeks` cohorts (`ai_suggestions.report.weeks` when `None`), this week
-/// included.
+/// The last `weeks` cohorts (`ai_suggestions.report.weeks` when `None`), this week included.
 ///
 /// # Errors
 ///
@@ -149,8 +147,8 @@ fn week(week_start: Date, counts: Counts, release_week_start: Option<Date>, now:
     }
 }
 
-/// `aggregateEligibleUsers()`: per signup week, the users who imported enough transactions in their
-/// first week, and how many of them kept coming back, trialled, paid and consented to the AI.
+/// Per signup week, the users who imported enough transactions in their first week, and how many of
+/// them kept coming back, trialled, paid and consented to the AI.
 async fn eligible_users(window_start: Date) -> laravel::Result<HashMap<i64, Counts>> {
     let threshold = AiSuggestions::eligibility_min_transactions().await?;
     let excluded = AiSuggestions::report_excluded_emails().await?;

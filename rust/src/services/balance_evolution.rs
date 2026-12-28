@@ -1,9 +1,8 @@
-//! One account's balance over a range, for its chart: what `DashboardAnalyticsController`'s
-//! `accountBalanceEvolution` and `accountDailyBalanceEvolution` answer. Monthly, a loan or a
+//! One account's balance over a range, for its chart, by month or by day. Monthly, a loan or a
 //! property also gets the next twelve months projected.
 //!
-//! Points are JSON maps rather than a struct: PHP orders their keys differently for a recorded
-//! month and a projected one, and the chart reads them in that order.
+//! Points are JSON maps rather than a struct: their keys come in a different order for a recorded
+//! month and a projected one.
 
 use laravel::time::civil::{Date, date};
 use laravel::time::{Timestamp, ToSpan};
@@ -131,7 +130,7 @@ impl Chart {
     }
 
     /// The balance, invested amount and linked mortgage on `day`, which ends at `at`, each with its equivalent in the
-    /// user's currency when that isn't the account's (`balancePointAt`), and the balance alone.
+    /// user's currency when that isn't the account's, and the balance alone.
     async fn point_at(
         &self,
         lookup: &BalanceLookup,
@@ -148,8 +147,8 @@ impl Chart {
         if self.account.r#type.supports_invested_amount() {
             let invested = lookup.invested_amount_at(self.account.id, day);
             point.insert("invested_amount".into(), json!(invested));
-            // PHP converts the invested amount from the user's currency into the account's: it
-            // reads the amount as recorded in the user's currency.
+            // The invested amount is read as recorded in the user's currency, and converted from it
+            // into the account's.
             if let (Some(display), Some(invested)) = (&self.display_currency, invested) {
                 let converted = rates.convert(display, currency, invested, day).await?;
                 point.insert("display_invested_amount".into(), json!(converted));
@@ -195,8 +194,7 @@ impl Chart {
         Ok(())
     }
 
-    /// The loan's amortization schedule for the months after the owner's current one
-    /// (`loanProjection`).
+    /// The loan's amortization schedule for the months after the owner's current one.
     async fn loan_projection(
         &self,
         today: Date,
@@ -221,7 +219,7 @@ impl Chart {
     }
 
     /// The market value grown at the revaluation rate from the last recorded month, beside the
-    /// linked mortgage's schedule (`realEstateProjection`).
+    /// linked mortgage's schedule.
     async fn real_estate_projection(
         &self,
         base_value: i64,
@@ -251,7 +249,7 @@ impl Chart {
             #[allow(
                 clippy::cast_precision_loss,
                 clippy::cast_possible_truncation,
-                reason = "PHP's (int) round() of a minor-unit amount"
+                reason = "a rounded minor-unit amount fits an i64"
             )]
             let value = round_half_away(base_value as f64 * (1.0 + monthly_rate).powf(month as f64)) as i64;
             let mut point = self.projected_point(month_end, value, today, rates).await?;
@@ -265,8 +263,8 @@ impl Chart {
         Ok(projected)
     }
 
-    /// A projected month, its display value converted at today's rate: there is none yet for a
-    /// day that hasn't come (`projectedPoint`).
+    /// A projected month, its display value converted at today's rate: there is none yet for a day
+    /// that hasn't come.
     async fn projected_point(
         &self,
         month_end: Date,
@@ -308,9 +306,9 @@ impl Chart {
     }
 }
 
-/// The month end `Carbon::createFromFormat('Y-m', $yearMonth)->endOfMonth()` gives: the missing
-/// day is the app's current one, so on the 31st a 30-day month overflows into the next one
-/// (`2026-04` on 31 January reads as 1 May, and ends on 31 May).
+/// The month end a `Y-m` key stands for. The day it lacks is the app's current one, so on the 31st
+/// a 30-day month overflows into the next one (`2026-04` on 31 January reads as 1 May, and ends on
+/// 31 May).
 fn month_end_of(year_month: &str, app_today: Date) -> Date {
     let (year, month) = year_month.split_once('-').expect("a Y-m key");
     let first = date(year.parse().expect("a Y-m key"), month.parse().expect("a Y-m key"), 1);

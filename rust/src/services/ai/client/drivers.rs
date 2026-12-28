@@ -1,5 +1,5 @@
-//! What tells one laravel/ai driver from another: where a prompt is posted, how its body is written,
-//! how an error body and an answer are read, and which failed status means a bad key.
+//! What tells one driver from another: where a prompt is posted, how its body is written, how an
+//! error body and an answer are read, and which failed status means a bad key.
 
 use serde_json::{Value, json};
 
@@ -7,14 +7,14 @@ use super::{AiError, Prompt, usage};
 use crate::config::ai::AiProviders;
 use crate::support::json_encoding::{self, Flags};
 
-/// The drivers this client speaks, by the provider name laravel/ai's default config gives them.
+/// The drivers this client speaks, by provider name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Driver {
-    /// `GeminiGateway`: the Interactions API.
+    /// The Interactions API.
     Gemini,
-    /// `OllamaGateway`: `/api/chat`, the schema both in the system message and as `format`.
+    /// `/api/chat`, the schema both in the system message and as `format`.
     Ollama,
-    /// `OpenAiCompatibleGateway`: Chat Completions with a `json_schema` response format.
+    /// Chat Completions with a `json_schema` response format.
     OpenAiCompatible,
 }
 
@@ -27,9 +27,8 @@ pub(super) struct Outbound {
 }
 
 impl Driver {
-    /// The driver behind a provider name. laravel/ai looks the name up in `ai.providers` and reads
-    /// its `driver`; the app's config only has the three default providers, each named after its
-    /// driver, so the name is the driver here.
+    /// The driver behind a provider name. Each of the three providers is named after its driver, so
+    /// the name is the driver.
     pub fn named(provider: &str) -> Option<Self> {
         match provider {
             "gemini" => Some(Self::Gemini),
@@ -43,12 +42,11 @@ impl Driver {
     ///
     /// # Errors
     ///
-    /// An OpenAI-compatible endpoint without a URL fails before anything is sent, as
-    /// `CreatesOpenAiCompatibleClient::baseUrl()` does.
+    /// An OpenAI-compatible endpoint without a URL fails before anything is sent.
     pub fn outbound(self, prompt: &Prompt<'_>) -> Result<Outbound, AiError> {
         let app_config = laravel::config();
         let config = app_config.section::<AiProviders>();
-        // `filled()`: a key of only spaces sends no header.
+        // A key of only spaces sends no header.
         let bearer = |key: &Option<String>| {
             key.as_deref()
                 .filter(|key| !key.trim().is_empty())
@@ -96,7 +94,7 @@ impl Driver {
         })
     }
 
-    /// `HandlesFailoverErrors::isInvalidApiKey()`, as each gateway has it.
+    /// Whether a failed status means the provider refused the key.
     pub fn is_invalid_api_key(self, status: u16, body: &Value) -> bool {
         match self {
             Self::Gemini => gemini_invalid_api_key(status, gemini_error(body)),
@@ -104,7 +102,7 @@ impl Driver {
         }
     }
 
-    /// `ParsesTextResponses::validateTextResponse()`.
+    /// Refuses a body that isn't an answer.
     ///
     /// # Errors
     ///
@@ -132,7 +130,7 @@ impl Driver {
         }
     }
 
-    /// `extractText()`: the model's answer.
+    /// The model's answer.
     pub fn text(self, data: &Value) -> String {
         match self {
             Self::Gemini => gemini_output(data),
@@ -141,8 +139,8 @@ impl Driver {
         }
     }
 
-    /// `extractUsage()`: the input and output tokens the answer reports. Gemini bills its thinking
-    /// tokens with the output.
+    /// The input and output tokens the answer reports. Gemini bills its thinking tokens with the
+    /// output.
     pub fn usage(self, data: &Value) -> (i64, i64) {
         match self {
             Self::Gemini => {
@@ -167,7 +165,7 @@ impl Driver {
     }
 }
 
-/// Gemini's `BuildsTextRequests::assembleRequestBody()` for a single user message and no tools.
+/// The Interactions API body for a single user message and no tools.
 fn gemini_body(prompt: &Prompt<'_>) -> Value {
     let mut body = json!({
         "model": prompt.model,
@@ -189,8 +187,8 @@ fn gemini_body(prompt: &Prompt<'_>) -> Value {
     body
 }
 
-/// Ollama's `buildChatRequestBody()`: the schema rides in the system message too
-/// (`composeInstructions()`), since a local model may not honour `format` alone.
+/// Ollama's chat body: the schema rides in the system message too, since a local model may not
+/// honour `format` alone.
 fn ollama_body(prompt: &Prompt<'_>) -> Value {
     let system = match prompt.schema {
         Some(schema) => {
@@ -225,7 +223,7 @@ fn ollama_body(prompt: &Prompt<'_>) -> Value {
     body
 }
 
-/// The OpenAI-compatible `buildStepBody()`: no agent here is `#[Strict]`.
+/// The Chat Completions body. No agent here asks for a strict schema.
 fn openai_compatible_body(prompt: &Prompt<'_>) -> Value {
     let mut body = json!({
         "model": prompt.model,
@@ -246,7 +244,7 @@ fn endpoint(base: &str, path: &str) -> String {
     format!("{}/{path}", base.trim_end_matches('/'))
 }
 
-/// `mapMessagesToChat()`: the system message when there is one, then the user's.
+/// The system message when there is one, then the user's.
 fn chat_messages(system: &str, text: &str) -> Value {
     let mut messages = Vec::new();
     if !is_blank(system) {
@@ -257,12 +255,12 @@ fn chat_messages(system: &str, text: &str) -> Value {
     Value::Array(messages)
 }
 
-/// PHP's `blank()` of a string.
+/// Whether a string is empty once trimmed.
 fn is_blank(text: &str) -> bool {
     text.trim().is_empty()
 }
 
-/// PHP's `! $data`, for a decoded body.
+/// Whether a decoded body holds nothing: null, or an empty object or list.
 fn is_empty(data: &Value) -> bool {
     match data {
         Value::Null => true,
@@ -272,7 +270,7 @@ fn is_empty(data: &Value) -> bool {
     }
 }
 
-/// A value as `sprintf('%s')` writes it, or `fallback` where PHP's `??` would take it.
+/// A scalar as text (`true` is `1`, `false` is empty), or `fallback` for null, a list or an object.
 fn scalar_or(value: &Value, fallback: &str) -> String {
     match value {
         Value::String(text) => text.clone(),
@@ -283,7 +281,7 @@ fn scalar_or(value: &Value, fallback: &str) -> String {
     }
 }
 
-/// `$message['content'] ?? ''`.
+/// A message's content as text, empty when there is none.
 fn text_of(content: &Value) -> String {
     match content {
         Value::Null => String::new(),
@@ -297,7 +295,7 @@ fn gemini_error(body: &Value) -> &Value {
     if wrapped.is_null() { &body["error"] } else { wrapped }
 }
 
-/// `HandlesGeminiErrors::isInvalidApiKey()`.
+/// Whether a Gemini error means a bad key: a 401, or a 400 whose details say so.
 fn gemini_invalid_api_key(status: u16, error: &Value) -> bool {
     let message = error["message"].as_str().unwrap_or_default();
     match status {
@@ -343,7 +341,7 @@ fn gemini_was_blocked(errors: &[Value]) -> bool {
     })
 }
 
-/// `extractText()`: the text blocks of every `model_output` step, in order.
+/// The text blocks of every `model_output` step, in order.
 fn gemini_output(data: &Value) -> String {
     let steps = data["steps"].as_array().map(Vec::as_slice).unwrap_or_default();
     steps

@@ -1,5 +1,4 @@
-//! `DemoTransactionsProvider::TRANSACTION_TEMPLATES`: the demo account's merchants, which the
-//! reviewer account reuses. One per line, as in PHP.
+//! The demo account's merchants, which the reviewer account reuses. One per line.
 
 use super::transactions::{Frequency, Template, template};
 

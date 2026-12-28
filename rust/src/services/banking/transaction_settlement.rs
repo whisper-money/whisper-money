@@ -1,5 +1,5 @@
-//! `App\Services\Banking\TransactionSettlement`: whether an Enable Banking payload is the settled
-//! delivery of a transaction or an earlier, un-settled form of the same one.
+//! Whether an Enable Banking payload is the settled delivery of a transaction or an earlier,
+//! un-settled form of the same one.
 //!
 //! Banks signal it in one of two fields, never both: `status` gates the import in the transaction
 //! sync, `bank_transaction_code` is canonicalized into the content hash of the fingerprint.

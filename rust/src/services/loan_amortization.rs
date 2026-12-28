@@ -1,8 +1,8 @@
-//! `App\Services\LoanAmortizationService`: a loan's fixed monthly payment, what is left to pay
-//! after some of them, and the months ahead projected from the last balance the user recorded.
+//! A loan's fixed monthly payment, what is left to pay after some of them, and the months ahead
+//! projected from the last balance the user recorded.
 //!
 //! Amounts are in the loan currency's minor units: the formulas are homogeneous in the principal,
-//! so they need no currency. They run in floats as PHP's do, so they round the same.
+//! so they need no currency. They run in floats.
 //!
 //! The settings and detail routes only write loans; `projection`, `balance_at` and
 //! `remaining_months` are for the account page (B2c) and the balance evolution API.
@@ -36,7 +36,7 @@ impl LoanTerms {
         }
     }
 
-    /// `M = P * r(1+r)^n / ((1+r)^n - 1)`: `calculateMonthlyPayment()`.
+    /// `M = P * r(1+r)^n / ((1+r)^n - 1)`.
     #[must_use]
     pub fn monthly_payment(self) -> i64 {
         if self.term_months <= 0 {
@@ -54,7 +54,7 @@ impl LoanTerms {
     }
 
     /// `B(k) = P * ((1+r)^n - (1+r)^k) / ((1+r)^n - 1)`, what is left after `payments_made`
-    /// payments: `calculateRemainingBalance()`.
+    /// payments.
     #[must_use]
     pub fn remaining_balance(self, payments_made: i64) -> i64 {
         if payments_made >= self.term_months {
@@ -79,7 +79,7 @@ impl LoanTerms {
 
 /// The balance at the end of each of the next `months_ahead` months, keyed `Y-m`: projected from
 /// the last balance recorded, or from the loan's own schedule when there is none (`today`, the
-/// owner's, anchors it then): `generateProjection()`.
+/// owner's, anchors it then).
 ///
 /// # Errors
 ///
@@ -105,7 +105,7 @@ pub async fn projection(detail: &LoanDetail, today: Date, months_ahead: i64) -> 
 }
 
 /// The next `months_ahead` month-ends from a balance known on `from`, amortized over what is left
-/// of the term: `projectFromBalance()`.
+/// of the term.
 #[must_use]
 pub fn projection_from_balance(
     balance: i64,
@@ -125,7 +125,7 @@ pub fn projection_from_balance(
         .collect()
 }
 
-/// How many payments are left from `from`'s month on: `calculateRemainingMonths()`.
+/// How many payments are left from `from`'s month on.
 #[must_use]
 pub fn remaining_months(detail: &LoanDetail, from: Date) -> i64 {
     let elapsed = i64::from(months_between(detail.start_date, from));
@@ -134,7 +134,7 @@ pub fn remaining_months(detail: &LoanDetail, from: Date) -> i64 {
 }
 
 /// What the loan owes on `date`: the last balance recorded by then, amortized over the months
-/// since, or the loan's own schedule when none was: `getBalanceAtDate()`.
+/// since, or the loan's own schedule when none was.
 ///
 /// # Errors
 ///
@@ -174,9 +174,8 @@ pub async fn balance_at(detail: &LoanDetail, date: Date) -> laravel::Result<i64>
     .remaining_balance(months_since))
 }
 
-/// The loan's own schedule from the owner's today, for a loan with no balance recorded:
-/// `projectFromOriginal()`. Carbon's fractional `diffInMonths` truncates to the whole months
-/// between the start's month and today's.
+/// The loan's own schedule from the owner's today, for a loan with no balance recorded. The
+/// payments made are the whole months between the start's month and today's.
 fn projection_from_original(detail: &LoanDetail, today: Date, months_ahead: i64) -> BTreeMap<String, i64> {
     let terms = LoanTerms::of(detail);
     let paid = i64::from(months_between(detail.start_date, today)).max(0);
@@ -191,7 +190,7 @@ fn projection_from_original(detail: &LoanDetail, today: Date, months_ahead: i64)
         .collect()
 }
 
-/// The stored rate as PHP reads the `decimal:3` string: `(float) "3.500"`.
+/// The stored decimal rate as a float.
 fn annual_rate(detail: &LoanDetail) -> f64 {
     detail
         .annual_interest_rate
@@ -204,7 +203,7 @@ fn monthly_rate(annual_rate: f64) -> f64 {
     (annual_rate / 100.0) / 12.0
 }
 
-/// Carbon's `addMonthsNoOverflow`, which clamps as jiff does.
+/// Clamped to the last day of a shorter month.
 fn add_months(date: Date, months: i64) -> Date {
     date.saturating_add(laravel::time::ToSpan::months(months))
 }
@@ -213,10 +212,7 @@ fn month_key(date: Date) -> String {
     format!("{:04}-{:02}", date.year(), date.month())
 }
 
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "PHP's (int) round() of a minor-unit amount"
-)]
+#[allow(clippy::cast_possible_truncation, reason = "a rounded minor-unit amount fits an i64")]
 fn round(value: f64) -> i64 {
     value.round() as i64
 }

@@ -1,5 +1,4 @@
-//! `App\Services\Ai\RuleSuggestionAvailability`: who may ask for rule suggestions, and when the
-//! last run that produced some holds off the next.
+//! Who may ask for rule suggestions, and when the last run that produced some holds off the next.
 
 use laravel::str::Uuid;
 use laravel::time::{Timestamp, ToSpan};
@@ -9,7 +8,7 @@ use crate::enums::SuggestionRunStatus;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{SuggestionRun, Transaction};
 
-/// `RuleSuggestionAvailability::transactionCount()`: the user's transactions, estimates left out.
+/// The user's transactions, estimates left out.
 ///
 /// # Errors
 ///
@@ -21,8 +20,8 @@ pub async fn transaction_count(user_id: Uuid) -> laravel::Result<u64> {
         .await
 }
 
-/// `estimateCount()`: the estimates [`transaction_count`] leaves out, so a user who just typed
-/// some in is told why they don't count.
+/// The estimates [`transaction_count`] leaves out, so a user who just typed some in is told why
+/// they don't count.
 ///
 /// # Errors
 ///
@@ -34,7 +33,7 @@ pub async fn estimate_count(user_id: Uuid) -> laravel::Result<u64> {
         .await
 }
 
-/// `isEligible()`: whether the user has enough transactions for suggestions to be worth it.
+/// Whether the user has enough transactions for suggestions to be worth it.
 ///
 /// # Errors
 ///
@@ -45,7 +44,7 @@ pub async fn is_eligible(user_id: Uuid) -> laravel::Result<bool> {
     Ok(i64::try_from(transaction_count(user_id).await?)? >= minimum)
 }
 
-/// `latestRun()`: the user's latest run, whatever came of it.
+/// The user's latest run, whatever came of it.
 ///
 /// # Errors
 ///
@@ -58,7 +57,7 @@ pub async fn latest_run(user_id: Uuid) -> laravel::Result<Option<SuggestionRun>>
         .await
 }
 
-/// `latestSuccessfulRun()`: the user's latest completed run.
+/// The user's latest completed run.
 ///
 /// # Errors
 ///
@@ -71,8 +70,7 @@ pub async fn latest_successful_run(user_id: Uuid) -> laravel::Result<Option<Sugg
         .await
 }
 
-/// `throttledUntil()`: when the latest completed run stops holding off the next one, if it still
-/// does.
+/// When the latest completed run stops holding off the next one, if it still does.
 ///
 /// # Errors
 ///
@@ -87,7 +85,7 @@ pub async fn throttled_until(user_id: Uuid) -> laravel::Result<Option<Timestamp>
     Ok((until > laravel::now().timestamp()).then_some(until))
 }
 
-/// `isThrottled()`.
+/// Whether a completed run still holds off the next one.
 ///
 /// # Errors
 ///

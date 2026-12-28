@@ -1,4 +1,4 @@
-//! The files, written as Wayfinder's `GenerateCommand` and its templates write them.
+//! The files, written as Laravel Wayfinder writes them.
 
 use std::collections::BTreeMap;
 
@@ -10,7 +10,7 @@ use super::routes::{Parameter, Route};
 /// Wayfinder's own helpers, which every generated file imports.
 const HELPERS: &str = include_str!("../../../resources/wayfinder/index.ts");
 
-/// `TypeScript::RESERVED_KEYWORDS`.
+/// The words a generated export can't be named.
 const RESERVED: [&str; 46] = [
     "await",
     "break",
@@ -97,8 +97,8 @@ fn group_by(routes: &[Route], key: impl Fn(&Route) -> Option<String>) -> IndexMa
     groups
 }
 
-/// The dotted names as directories, PHP's `Collection::undot()`: of a name and a longer one that
-/// starts with it (`login` and `login.store`), the last one listed wins.
+/// The dotted names as directories: of a name and a longer one that starts with it (`login` and
+/// `login.store`), the last one listed wins.
 #[derive(Default)]
 struct Tree(IndexMap<String, Option<Self>>);
 
@@ -517,7 +517,8 @@ fn safe_name(name: &str) -> String {
     safe(name, "Method")
 }
 
-/// `TypeScript::safeMethod()`, for names that are words: it doesn't mend one that starts with a digit.
+/// A name as a safe identifier, for names that are words: it doesn't mend one that starts with a
+/// digit.
 fn safe(name: &str, suffix: &str) -> String {
     let name = if name.contains('-') {
         name.camel()

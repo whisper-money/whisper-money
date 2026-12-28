@@ -1,5 +1,4 @@
-//! `App\Services\PeriodComparator`: the `from`/`to` range an analytics endpoint reports on, and the
-//! period it is compared against.
+//! The `from`/`to` range an analytics endpoint reports on, and the period it is compared against.
 
 use laravel::db::Condition;
 use laravel::time::civil::{Date, DateTime, Time};
@@ -10,13 +9,13 @@ use crate::support::date_parsing::Moment;
 use crate::support::dates::{add_months_overflowing, end_of_day, floor_seconds, month_ends, months_between, utc};
 
 /// Both bounds as wall times, in the app's timezone (UTC) unless the text they were read from names
-/// another. A plain day is its midnight, as `Carbon::parse('Y-m-d')` reads it;
-/// [`previous`](Self::previous) can end a period on the last microsecond of a day.
+/// another. A plain day is its midnight; [`previous`](Self::previous) can end a period on the last
+/// microsecond of a day.
 ///
-/// Unlike PHP, a bound that names a place (`2026-01-01 Europe/Madrid`) keeps the offset it was read
-/// with all year. Between two of them on either side of a clock change, a chart can miss its last
-/// point or gain one, its points can be an hour off, and a whole month can be compared with itself.
-/// An offset (`+01:00`) or an abbreviation (`CET`) has no seasons in PHP either.
+/// A bound that names a place (`2026-01-01 Europe/Madrid`) keeps the offset it was read with all
+/// year. Between two of them on either side of a clock change, a chart can miss its last point or
+/// gain one, its points can be an hour off, and a whole month can be compared with itself. An
+/// offset (`+01:00`) or an abbreviation (`CET`) has no seasons, so it is not affected.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Period {
     pub from: DateTime,
@@ -28,7 +27,7 @@ pub struct Period {
 const DAY: i64 = 86_400;
 
 impl Period {
-    /// `fromRequest()`.
+    /// From the midnight of one day to the midnight of another.
     #[must_use]
     pub fn new(from: Date, to: Date) -> Self {
         Self::at(from.to_datetime(Time::midnight()), to.to_datetime(Time::midnight()))
@@ -55,8 +54,8 @@ impl Period {
         })
     }
 
-    /// The first and last day whose transactions are in the period. PHP compares a transaction's day,
-    /// a midnight, with the bounds as they are, so a period that starts later in a day leaves that day
+    /// The first and last day whose transactions are in the period. A transaction's day is a midnight,
+    /// compared with the bounds as they are, so a period that starts later in a day leaves that day
     /// out.
     #[must_use]
     pub fn transaction_days(self) -> (Date, Date) {
@@ -97,7 +96,7 @@ impl Period {
         self.offsets.0 - self.offsets.1
     }
 
-    /// Both ends counted, as many days as from one bound's day to the other's (`days()`).
+    /// Both ends counted, as many days as from one bound's day to the other's.
     #[must_use]
     pub fn days(self) -> i64 {
         let midnights = i64::from((self.to.date() - self.from.date()).get_days()) * DAY + self.ahead();
@@ -140,8 +139,8 @@ impl Period {
         let (from, to) = (self.from.date(), self.to.date());
 
         if from.day() == 1 && to == to.last_of_month() {
-            // `diffInMonths` counts a part of a month too, and adding or subtracting months drops it
-            // once rounded to a millionth, about a second.
+            // [`Self::months_to`] counts a part of a month too, and adding or subtracting months
+            // drops it once rounded to a millionth, about a second.
             let months = self.months_to(self.to.saturating_add(1.day()));
             let months = (months * 1e6).round() / 1e6;
             let previous_from = from.saturating_sub(truncated(months).months());
@@ -152,16 +151,16 @@ impl Period {
             return self.on_from_clock(previous_from.to_datetime(self.from.time()), end_of_day(previous_to));
         }
 
-        // Carbon 3's `diffInDays` is signed, and counts parts of a day: a range given backwards moves
-        // forward.
+        // The time between the bounds is signed, and counts parts of a day: a range given backwards
+        // moves forward.
         self.on_from_clock(
             self.from.saturating_sub(self.elapsed()).saturating_sub(1.day()),
             self.from.saturating_sub(1.day()),
         )
     }
 
-    /// `$from->diffInMonths($end)`, `end` on `to`'s clock: whole months, and the part of the next one.
-    /// Carbon reads both in UTC when they name different timezones.
+    /// The months from `from` to `end`, which is on `to`'s clock: the whole ones, and the part of the
+    /// next one. Both are read in UTC when they name different timezones.
     fn months_to(self, end: DateTime) -> f64 {
         let clock = |at: DateTime, offset: i64| {
             if self.ahead() == 0 {
@@ -239,7 +238,6 @@ mod tests {
         assert_eq!(previous.to, date(2026, 3, 9).at(0, 0, 0, 0));
     }
 
-    /// As Carbon answers for the same bounds.
     #[test]
     fn a_range_with_times_of_day_is_compared_with_as_much_time_before() {
         let moment =

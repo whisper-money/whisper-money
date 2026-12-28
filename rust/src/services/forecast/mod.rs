@@ -1,8 +1,6 @@
-//! The cash-flow forecast (`App\Services\Forecast`): the engine that expands forecast lines into
-//! dated occurrences and projects each account's balance day by day, the warnings read from that
-//! projection, and the balance trend of an account with only a balance history.
-//!
-//! The page, the writes and the alerts come with the next parts of the forecast's port (C7–C10).
+//! The cash-flow forecast: the engine that expands forecast lines into dated occurrences and
+//! projects each account's balance day by day, the warnings read from that projection, and the
+//! balance trend of an account with only a balance history.
 
 use laravel::time::civil::Date;
 
@@ -61,13 +59,13 @@ fn past_months_since(start: Date, first: Date) -> Vec<String> {
         .collect()
 }
 
-/// Laravel's `Collection::median()` rounded half away from zero: the middle value, or the mean of
-/// the two middle ones; 0 for no values.
+/// The median, rounded half away from zero: the middle value, or the mean of the two middle ones; 0
+/// for no values.
 #[must_use]
 #[allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    reason = "two minor-unit amounts averaged, as PHP does in floats"
+    reason = "two minor-unit amounts averaged, far below 2^52"
 )]
 pub fn median_of(mut values: Vec<i64>) -> i64 {
     if values.is_empty() {
@@ -83,7 +81,7 @@ pub fn median_of(mut values: Vec<i64>) -> i64 {
     }
 }
 
-/// A backed enum's value, as PHP's `->value` reads it.
+/// An enum's value as it is stored and sent.
 pub(crate) fn enum_value<T: serde::Serialize>(value: &T) -> String {
     serde_json::to_value(value)
         .ok()

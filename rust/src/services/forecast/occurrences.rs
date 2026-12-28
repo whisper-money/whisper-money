@@ -1,5 +1,4 @@
-//! `App\Services\Forecast\OccurrenceExpander` and the data it reads and writes
-//! (`Data\ExpandableItem`, `ItemVersion`, `ItemOverride`, `Occurrence`).
+//! Expands the forecast's lines into dated occurrences.
 //!
 //! Each occurrence takes its date from the schedule (the anchor plus a whole number of periods,
 //! clamped to a short month) and its amount from the version in force on that date. An override
@@ -79,8 +78,8 @@ impl ExpandableItem {
         self
     }
 
-    /// The line with its loaded versions and overrides, as `ExpandableItem::fromModel()` reads it.
-    /// A transfer out of the app has no destination here, so it moves only the source account.
+    /// The line with its loaded versions and overrides. A transfer out of the app has no
+    /// destination here, so it moves only the source account.
     #[must_use]
     pub fn from_model(item: &ForecastItem) -> Self {
         Self {

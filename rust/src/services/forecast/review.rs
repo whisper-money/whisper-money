@@ -1,6 +1,5 @@
-//! What the forecast review shows (`ForecastReviewPresenter`, `ForecastReviewEstimates`,
-//! `ForecastUncategorizedShare`): next month's estimates, how much money moved without a
-//! category, and the yearly lines the history suggests.
+//! What the forecast review shows: next month's estimates, how much money moved without a category,
+//! and the yearly lines the history suggests.
 
 use std::collections::HashMap;
 
@@ -25,8 +24,8 @@ const UNCATEGORIZED_MONTHS: i32 = 3;
 /// The share of uncategorized money, in percent, above which the review warns.
 const UNCATEGORIZED_THRESHOLD_PERCENT: i64 = 20;
 
-/// The review of `account_id`, or of every included account when it is `None` or one the
-/// forecast leaves out (`ForecastReviewPresenter::present()`).
+/// The review of `account_id`, or of every included account when it is `None` or one the forecast
+/// leaves out.
 ///
 /// # Errors
 ///
@@ -100,8 +99,8 @@ fn account(accounts: &[Account], id: Uuid) -> Option<&Account> {
     accounts.iter().find(|account| account.id == id)
 }
 
-/// Next month's estimates, one row per parent category and account, with their totals in the
-/// user's currency (`ForecastReviewEstimates::for()`).
+/// Next month's estimates, one row per parent category and account, with their totals in the user's
+/// currency.
 async fn estimates(
     user: &User,
     space_id: Uuid,
@@ -244,7 +243,7 @@ async fn totals(
 }
 
 /// How much of the money the reviewed accounts moved over the last three complete months had no
-/// category, when it is over a fifth of it (`ForecastUncategorizedShare::for()`).
+/// category, when it is over a fifth of it.
 async fn uncategorized_share(user: &User, space_id: Uuid, account_ids: &[Uuid], today: Date) -> laravel::Result<Value> {
     let from = month_start(today, -UNCATEGORIZED_MONTHS);
     let to = month_start(today, 0).saturating_sub(1.day());

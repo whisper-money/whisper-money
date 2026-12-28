@@ -1,10 +1,10 @@
-//! `App\Services\Widgets\WidgetRenderer`: draws one of the user's widgets in headless Chromium, with
-//! their data, as the desktop dashboard and the phone one would, and says what came out on each:
-//! its markup and what is wrong with its layout, measured in the browser.
+//! Draws one of the user's widgets in headless Chromium, with their data, as the desktop dashboard
+//! and the phone one would, and says what came out on each: its markup and what is wrong with its
+//! layout, measured in the browser.
 //!
-//! The page is the widget preview's own HTML, opened by the PHP app's `scripts/render-widget.mjs`.
-//! The agent's TSX runs only inside that browser, which may reach nothing on the network. It runs
-//! inside the MCP request, so the agent reads the answer in the same turn.
+//! The page is the widget preview's own HTML, opened by `scripts/render-widget.mjs`. The agent's
+//! TSX runs only inside that browser, which may reach nothing on the network. It runs inside the
+//! MCP request, so the agent reads the answer in the same turn.
 
 use std::io::Write as _;
 use std::os::unix::fs::OpenOptionsExt as _;
@@ -23,7 +23,7 @@ use crate::models::{User, WidgetDefinition};
 use crate::services::browser::{self, Scratch};
 use crate::support::json_encoding::{self, Flags};
 
-/// The script that draws, relative to the PHP app's root.
+/// The script that draws, relative to the app's base path.
 const SCRIPT: &str = "scripts/render-widget.mjs";
 
 /// The widths of the cells of the desktop dashboard's grid, in CSS pixels: 1232 of twelve columns
@@ -57,7 +57,6 @@ const MAX_HTML_LENGTH: usize = 30_000;
 const CRASHED: &str = "The widget could not be drawn because of an error on our side. Try once more later; if it keeps failing, carry on without render_widget.";
 
 /// Where a widget is drawn.
-// @parity enum:App\Enums\WidgetDevice
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Device {
     Desktop,
@@ -92,8 +91,8 @@ pub struct Render {
     pub renders: Vec<(Device, Map<String, Value>)>,
 }
 
-/// Draws `widget` with the user's data (`render()`). The inner error is what the agent reads when
-/// the browser broke or is busy, which is not the widget's fault.
+/// Draws `widget` with the user's data. The inner error is what the agent reads when the browser
+/// broke or is busy, which is not the widget's fault.
 ///
 /// # Errors
 ///
@@ -165,7 +164,7 @@ async fn in_browser_slot<T>(
 }
 
 /// What the browser is given to draw the widget on `device`: its cell and the viewport around it,
-/// and the screen its dialogs are drawn open on (`renderJob()`).
+/// and the screen its dialogs are drawn open on.
 fn job(device: Device, width: WidgetWidth, height: WidgetHeight, open_dialogs: bool) -> Value {
     let phone = json!({ "width": 390, "height": 844 });
     let height = cell_height(height);
@@ -194,7 +193,7 @@ fn job(device: Device, width: WidgetWidth, height: WidgetHeight, open_dialogs: b
     job
 }
 
-/// What the browser answered for each job, in order (`draw()`).
+/// What the browser answered for each job, in order.
 async fn draw(
     page: &str,
     payload: &Value,
@@ -202,7 +201,8 @@ async fn draw(
     jobs: &[Value],
     timeout: i64,
 ) -> Result<Vec<Value>, String> {
-    // As long a name as PHP's: the browser cuts what the widget logs at a length, its page's path in it.
+    // The name's length matters: the browser cuts what the widget logs at a length, its page's path
+    // in it.
     let scratch = Scratch(std::env::temp_dir().join(format!("wm-widget-{}", laravel::str::random(19))));
     let html = Scratch(scratch.0.with_extension("html"));
     let job = json!({
@@ -257,7 +257,7 @@ fn write_private(path: &Path, contents: &str) -> std::io::Result<()> {
         .write_all(contents.as_bytes())
 }
 
-/// The renders of the script's output, or `None` when it isn't what it should be (`parse()`).
+/// The renders of the script's output, or `None` when it isn't what it should be.
 fn parsed(output: &str, jobs: &[Value], open_dialogs: bool) -> Option<Vec<Value>> {
     let mut output: Value = serde_json::from_str(output).ok()?;
     let Value::Array(renders) = output["renders"].take() else {
@@ -309,7 +309,7 @@ fn are_well_formed_dialogs(dialogs: &Value) -> bool {
     }
 }
 
-/// `presentRender()`.
+/// One render as the agent reads it.
 fn presented(output: &Value, size: &Value, cell: &Value) -> Map<String, Value> {
     let mut shown_size = json!({
         "width": size["width"],
@@ -341,7 +341,7 @@ fn presented(output: &Value, size: &Value, cell: &Value) -> Map<String, Value> {
     }
 }
 
-/// What the page drawn with every dialog open answered (`presentDialogs()`).
+/// What the page drawn with every dialog open answered.
 fn presented_dialogs(output: &Value) -> Value {
     let drawn: Vec<Value> = output["dialogs"]
         .as_array()

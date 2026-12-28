@@ -1,9 +1,9 @@
-//! `App\Services\BudgetPeriodService`: the windows a budget's periods cover, opening the next or
-//! the previous one, and closing one that ended, which rolls its leftover into its successor.
+//! The windows a budget's periods cover, opening the next or the previous one, and closing one that
+//! ended, which rolls its leftover into its successor.
 //!
-//! Dates follow Carbon's arithmetic, overflow included, because the windows already stored were
-//! computed that way: a monthly budget anchored past the 28th overflows into the next month
-//! going forward (`addMonth`) and doesn't going back (`subMonthNoOverflow`).
+//! Months overflow when a day is missing from one, because the windows already stored were computed
+//! that way: a monthly budget anchored past the 28th overflows into the next month going forward
+//! and doesn't going back.
 
 use laravel::model::{create, update};
 use laravel::time::ToSpan;
@@ -16,7 +16,6 @@ use crate::support::dates::add_months_overflowing;
 /// Opens the period of `budget` covering `start_date`, or the one after its latest period when
 /// it's left out, with `allocated_amount` (by default the latest period's, or 0). Idempotent on
 /// `(budget_id, start_date)`: the period already starting that day comes back untouched.
-/// `generatePeriod()`.
 ///
 /// # Errors
 ///
@@ -52,8 +51,7 @@ pub async fn generate_period(
     .await
 }
 
-/// Opens the period right before `period`, with its limit unless `allocated_amount` is given:
-/// `generatePreviousPeriod()`.
+/// Opens the period right before `period`, with its limit unless `allocated_amount` is given.
 ///
 /// # Errors
 ///
@@ -75,8 +73,8 @@ pub async fn generate_previous_period(
     .await
 }
 
-/// Rolls what is left of an ended period into the one that follows it, opening that one when
-/// there is none: `closePeriod()`. Looking the successor up is what makes closing twice harmless.
+/// Rolls what is left of an ended period into the one that follows it, opening that one when there
+/// is none. Looking the successor up is what makes closing twice harmless.
 ///
 /// # Errors
 ///
@@ -101,7 +99,7 @@ pub async fn close_period(budget: &mut Budget, period: &BudgetPeriod) -> laravel
     Ok(())
 }
 
-/// The first and last day of the budget's period covering `reference`: `calculatePeriodDates()`.
+/// The first and last day of the budget's period covering `reference`.
 #[must_use]
 pub fn period_dates(budget: &Budget, reference: Date) -> (Date, Date) {
     window(budget.period_type, budget.period_start_day, reference)
@@ -136,8 +134,8 @@ fn window(period_type: BudgetPeriodType, start_day: Option<i32>, reference: Date
 }
 
 /// One period back from `start`. Monthly and quarterly don't overflow going back, unlike going
-/// forward: stepping back from 29 March with an overflowing month lands inside the current
-/// window. Yearly keeps Carbon's overflowing `subYear`.
+/// forward: stepping back from 29 March with an overflowing month lands inside the current window.
+/// Yearly does overflow.
 fn one_period_earlier(period_type: BudgetPeriodType, start: Date) -> Date {
     match period_type {
         BudgetPeriodType::Weekly => start.saturating_sub(1.week()),
@@ -149,13 +147,13 @@ fn one_period_earlier(period_type: BudgetPeriodType, start: Date) -> Date {
 }
 
 /// The start day as a day of the month, at least 1: a monthly budget stored with day 0 would
-/// otherwise resolve to the previous month's last day forever. No ceiling, as in PHP.
+/// otherwise resolve to the previous month's last day forever. There is no ceiling: a day past the
+/// end of the month overflows.
 fn start_day_of_month(start_day: Option<i32>) -> i32 {
     start_day.unwrap_or(0).max(1)
 }
 
-/// Carbon's `day($day)`: the day of `reference`'s month, overflowing into the next month when
-/// the month is shorter.
+/// That `day` of `reference`'s month, overflowing into the next month when the month is shorter.
 fn carbon_day(reference: Date, day: i32) -> Date {
     reference.first_of_month().saturating_add(i64::from(day - 1).days())
 }

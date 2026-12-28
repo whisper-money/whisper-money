@@ -1,4 +1,4 @@
-//! The banks the landing page shows, as `routes/web.php` works them out for `/`.
+//! The banks the landing page shows.
 
 use std::time::Duration;
 
@@ -21,8 +21,7 @@ pub struct PopularBank {
 }
 
 /// The public banks with a logo, the ones with most accounts first, then those with an account
-/// connected in Spain, then by name. Kept for a day where and as PHP keeps them, since both
-/// backends read the entry.
+/// connected in Spain, then by name. Kept for a day.
 ///
 /// # Errors
 ///

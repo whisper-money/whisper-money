@@ -1,4 +1,4 @@
-//! `App\Services\Ai\AiRuleLearner`: the deterministic rules behind AI categorization.
+//! The deterministic rules behind AI categorization.
 //!
 //! - Tier 2 ([`RuleLearner::learn`]): a confident, unambiguous categorization keyed on its merchant
 //!   becomes an ai-owned rule, so the merchant's next transactions are categorized for free.
@@ -50,9 +50,8 @@ struct Corpus {
     count: usize,
 }
 
-/// One learner serves one request or job, like the PHP instance resolved fresh for each: it keeps
-/// each user's description corpus for its lifetime, as descriptions don't change while a bulk
-/// correction moves categories.
+/// One learner serves one request or job: it keeps each user's description corpus for its lifetime,
+/// as descriptions don't change while a bulk correction moves categories.
 #[derive(Default)]
 pub struct RuleLearner {
     corpus_by_user: HashMap<Uuid, Corpus>,
@@ -60,7 +59,7 @@ pub struct RuleLearner {
 
 impl RuleLearner {
     /// Learns an ai rule from a confident, unambiguous categorization of a transaction with a
-    /// merchant, and links the transaction to it: `learn()`.
+    /// merchant, and links the transaction to it.
     ///
     /// # Errors
     ///
@@ -80,7 +79,7 @@ impl RuleLearner {
         };
         append_clause(&mut rule, merchant_clause(field, &token)).await?;
 
-        // `saveQuietly()`: no model events, `updated_at` still moves.
+        // No model events, `updated_at` still moves.
         update!(&mut outcome.transaction {
             categorized_by_rule_id: Some(rule.id),
         })
@@ -91,9 +90,9 @@ impl RuleLearner {
 
     /// Learns the user's correction of a transaction as a rule moving the like of it to
     /// `to_category_id` from now on, keyed on its merchant or else on its description's distinctive
-    /// tokens: `learnFromCorrection()`. A key lives in one correction rule, so a change of mind moves
-    /// it. Nothing is learned for a move to uncategorized, without a usable key, or for a description
-    /// rule that would catch too much.
+    /// tokens. A key lives in one correction rule, so a change of mind moves it. Nothing is learned
+    /// for a move to uncategorized, without a usable key, or for a description rule that would
+    /// catch too much.
     ///
     /// # Errors
     ///
@@ -121,7 +120,7 @@ impl RuleLearner {
     }
 
     /// Takes the transaction's merchant out of every one of the user's ai rules, whichever labeled
-    /// it, so none can out-rank the correction: `forgetFromAiRules()`.
+    /// it, so none can out-rank the correction.
     ///
     /// # Errors
     ///
@@ -303,8 +302,7 @@ async fn release_clause_from_other_correction_rules(
     Ok(())
 }
 
-/// Drops the transaction's merchants from an ai rule, deleting the rule when nothing is left:
-/// `forget()`.
+/// Drops the transaction's merchants from an ai rule, deleting the rule when nothing is left.
 async fn forget(rule: AutomationRule, transaction: &Transaction) -> laravel::Result<()> {
     let tokens: Vec<String> = MERCHANT_FIELDS
         .into_iter()
@@ -373,8 +371,8 @@ async fn write_clauses(rule: &mut AutomationRule, mut clauses: Vec<Value>) -> la
     .await
 }
 
-/// A rule's clauses as a flat list, whether it is one clause or an OR of several: `clauses()`. An
-/// empty or non-array value (a double-encoded legacy payload) has none.
+/// A rule's clauses as a flat list, whether it is one clause or an OR of several. An empty or
+/// non-array value (a double-encoded legacy payload) has none.
 fn clauses(rules_json: &Value) -> Vec<Value> {
     match rules_json {
         Value::Object(map) if map.is_empty() => Vec::new(),

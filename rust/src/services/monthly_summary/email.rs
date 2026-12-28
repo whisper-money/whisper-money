@@ -1,6 +1,6 @@
-//! `EmailPresenter`: what the monthly email says about a frozen summary. A headline, up to three
-//! tiles and a line about what waits in the report, in percentages and counts only: an email sits in
-//! an inbox for years, so every amount stays in the app.
+//! What the monthly email says about a frozen summary. A headline, up to three tiles and a line
+//! about what waits in the report, in percentages and counts only: an email sits in an inbox for
+//! years, so every amount stays in the app.
 
 use super::report::Report;
 use super::{as_bool, as_float, as_int, as_text};
@@ -34,7 +34,7 @@ pub enum Tone {
 }
 
 impl Tone {
-    /// The tile's colour (`mail.summary.kpis`).
+    /// The tile's colour.
     #[must_use]
     pub const fn colour(tone: Option<Self>) -> &'static str {
         match tone {
@@ -45,10 +45,9 @@ impl Tone {
     }
 }
 
-/// `EmailPresenter::present()`.
+/// The email's subject, copy and figures.
 #[derive(Clone, Debug)]
 pub struct Presented {
-    /// `MonthlySummaryEmail::dripSubject()`.
     pub subject: String,
     pub month_name: &'static str,
     pub headline: String,
@@ -56,8 +55,7 @@ pub struct Presented {
     pub kpis: Vec<Tile>,
     pub analysis_teaser: String,
     pub inside: String,
-    /// Said when the month went out before every source checked in
-    /// (`MonthlySummaryEmail::incompleteNotice()`).
+    /// Said when the month went out before every source checked in.
     pub incomplete_notice: String,
 }
 
@@ -89,7 +87,7 @@ pub async fn present(user: &User, summary: &MonthlySummary, language: &str, pro:
     })
 }
 
-/// The medals the reported month earned (`AchievementsSection::earnedCount`).
+/// The medals the reported month earned.
 async fn earned_count(user: &User, summary: &MonthlySummary) -> laravel::Result<i64> {
     let month = summary.period_start();
     let earned: Vec<Achievement> = user.achievements().get().await?;
@@ -329,7 +327,7 @@ fn shown(percent: f64) -> f64 {
     round_half_away_to(percent, 1)
 }
 
-/// `Arr::join($items, ', ', $final)`.
+/// The items joined by commas, the last one by `last_glue`.
 fn join(items: &[String], last_glue: &str) -> String {
     match items {
         [] => String::new(),

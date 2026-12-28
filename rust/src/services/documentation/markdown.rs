@@ -1,5 +1,5 @@
-//! `DocumentationMarkdown`: a page's Markdown as the HTML the page renders and the heading list its
-//! "on this page" rail is built from, and as the plain Markdown served to agents.
+//! A page's Markdown as the HTML the page renders and the heading list its "on this page" rail is
+//! built from, and as the plain Markdown served to agents.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -21,7 +21,7 @@ const VIDEO_EXTENSIONS: [&str; 2] = [".mp4", ".webm"];
 
 const POSTER_SUFFIX: &str = "-poster.jpg";
 
-/// PCRE's `\s` without `/u`.
+/// ASCII whitespace only.
 const SPACE: &str = r"[\t\n\x0B\x0C\r ]";
 
 /// A heading in a page's contents, numbered.
@@ -40,8 +40,8 @@ pub struct Rendered {
     pub headings: Vec<Heading>,
 }
 
-/// `DocumentationMarkdown::render()`. `public` is where screenshots and recordings are looked up,
-/// `diagrams` where the drawings a mermaid block names are.
+/// A page's Markdown as HTML, with the headings of its contents. `public` is where screenshots and
+/// recordings are looked up, `diagrams` where the drawings a mermaid block names are.
 #[must_use]
 pub fn render(markdown: &str, levels: &[usize], public: &Path, diagrams: &Path) -> Rendered {
     let (without_diagrams, diagram_html) = extract_diagram_blocks(markdown, diagrams);
@@ -56,8 +56,8 @@ pub fn render(markdown: &str, levels: &[usize], public: &Path, diagrams: &Path) 
     }
 }
 
-/// `DocumentationMarkdown::forAgents()`: the source, minus the placeholder the HTML page fills in
-/// and the wrappers that only mean something to it, with its links made absolute on `root`.
+/// The source, minus the placeholder the HTML page fills in and the wrappers that only mean
+/// something to it, with its links made absolute on `root`.
 #[must_use]
 pub fn for_agents(markdown: &str, root: &str) -> String {
     let markdown = with_absolute_urls(&without_toc_placeholder(markdown), root);
@@ -68,7 +68,7 @@ pub fn for_agents(markdown: &str, root: &str) -> String {
     format!("{}\n", strings::trim(&squeeze_blank_lines(&kept.join("\n"))))
 }
 
-/// `preg_replace('/\n{3,}/', "\n\n", …)`.
+/// Three or more line breaks in a row become two.
 #[must_use]
 pub fn squeeze_blank_lines(text: &str) -> String {
     static BLANK_LINES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\n{3,}").expect("valid"));
@@ -174,7 +174,7 @@ fn cards_html(cards: &[String]) -> String {
     }
 }
 
-/// `str_replace(["<p>{$placeholder}</p>", $placeholder], $block, $html)`, block by block.
+/// Puts each block where its placeholder is, in place of the paragraph around it too.
 fn replace_placeholders(mut html: String, blocks: impl Iterator<Item = (String, String)>) -> String {
     for (placeholder, block) in blocks {
         html = html
@@ -189,7 +189,7 @@ fn without_toc_placeholder(markdown: &str) -> String {
 }
 
 /// Links and image paths become absolute, so a page read on its own leads to the pages it points
-/// at: `url($path)`.
+/// at.
 fn with_absolute_urls(markdown: &str, root: &str) -> String {
     static RELATIVE_LINK: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\]\((/[^)\t\n\x0B\x0C\r ]*)\)").expect("valid"));
@@ -200,8 +200,8 @@ fn with_absolute_urls(markdown: &str, root: &str) -> String {
         .into_owned()
 }
 
-/// `url($path)` for a path on the app: the root and the path, trimmed of slashes, its query kept. A
-/// protocol-relative `//host/…` is already a URL to Laravel, and stays as it is.
+/// The URL of a path on the app: the root and the path, trimmed of slashes, its query kept. A
+/// protocol-relative `//host/…` is already a URL, and stays as it is.
 #[must_use]
 pub fn url(root: &str, path: &str) -> String {
     if path.starts_with("//") {
@@ -318,7 +318,7 @@ fn add_heading_ids(html: &str, headings: &[Heading], levels: &[usize]) -> String
         output.push_str(&rest[..at]);
         let inner = &after[2..2 + end];
         match headings.get(index) {
-            // A slug is letters, digits and dashes, so `e()` leaves it as it is.
+            // A slug is letters, digits and dashes, so it needs no escaping.
             Some(heading) => output.push_str(&format!("<h{level} id=\"{}\">{inner}</h{level}>", heading.id)),
             None => output.push_str(&format!("<h{level}>{inner}</h{level}>")),
         }
@@ -405,8 +405,7 @@ fn dark_twin(src: &str, public: &Path) -> Option<String> {
     public_file(&dark, public).exists().then_some(dark)
 }
 
-/// `preg_replace('/(\.[a-z0-9]+)$/i', …)`: the source with its extension replaced, or `None` when
-/// it has none.
+/// The source with its extension replaced, or `None` when it has none.
 fn replace_extension(src: &str, replacement: impl Fn(&str) -> String) -> Option<String> {
     static EXTENSION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i-u)\.[a-z0-9]+\n?$").expect("valid"));
     let found = EXTENSION.find(src)?;
@@ -421,8 +420,8 @@ fn replace_extension(src: &str, replacement: impl Fn(&str) -> String) -> Option<
     (replaced != src).then_some(replaced)
 }
 
-/// `preg_split('/\R/', …)`. Without `/u` PHP also breaks at a lone `\x85` byte, which in UTF-8
-/// is only ever the middle of a character (`Å`, `ą`): those stay whole here.
+/// The lines of a text. A `\x85` byte breaks none: in UTF-8 it is only ever the middle of a
+/// character (`Å`, `ą`).
 pub(super) fn lines(contents: &str) -> impl Iterator<Item = &str> {
     static LINE_BREAK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\r\n|\n|\r|\x0B|\x0C").expect("valid"));
     LINE_BREAK.split(contents)

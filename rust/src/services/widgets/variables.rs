@@ -1,6 +1,5 @@
-//! `App\Services\Widgets\Gateway\DashboardVariables`: what a data call's parameters may reference
-//! as `{{range.from}}`, filled in before the call is made. The dashboard sends its range; without
-//! one, it is the user's current month.
+//! What a data call's parameters may reference as `{{range.from}}`, filled in before the call is
+//! made. The dashboard sends its range; without one, it is the user's current month.
 
 use std::sync::LazyLock;
 
@@ -11,7 +10,7 @@ use serde_json::Value;
 /// The variables a parameter may reference.
 pub const NAMES: [&str; 2] = ["range.from", "range.to"];
 
-/// PHP's pattern, without `/u`: `\s` is ASCII whitespace.
+/// `\s` would match Unicode whitespace too: only ASCII whitespace is trimmed.
 static REFERENCE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\{\{[ \t\n\x0B\x0C\r]*([^{}]*?)[ \t\n\x0B\x0C\r]*\}\}").expect("a pattern"));
 
@@ -27,13 +26,13 @@ impl DashboardVariables {
         Self { from, to }
     }
 
-    /// The month `day` falls in (`forMonthOf()`).
+    /// The month `day` falls in.
     #[must_use]
     pub fn for_month_of(day: Date) -> Self {
         Self::new(day.first_of_month(), day.last_of_month())
     }
 
-    /// The variable names `value` references, as written (`referencedIn()`).
+    /// The variable names `value` references, as written.
     #[must_use]
     pub fn referenced_in(value: &str) -> Vec<String> {
         REFERENCE
@@ -42,8 +41,8 @@ impl DashboardVariables {
             .collect()
     }
 
-    /// `value` with every variable it references filled in, through lists and objects; a
-    /// reference to no variable is left as written (`fill()`).
+    /// `value` with every variable it references filled in, through lists and objects; a reference
+    /// to no variable is left as written.
     #[must_use]
     pub fn fill(&self, value: &Value) -> Value {
         match value {

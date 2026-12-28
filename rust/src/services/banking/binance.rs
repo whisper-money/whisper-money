@@ -1,6 +1,5 @@
-//! `BinanceClient` and `BinanceBalanceSyncService`: a Binance spot account as one portfolio in its
-//! account's currency, valued from Binance's own prices today and from its daily snapshots for the
-//! days before.
+//! A Binance spot account as one portfolio in its account's currency, valued from Binance's own
+//! prices today and from its daily snapshots for the days before.
 //!
 //! Signed requests carry `timestamp` (the wall clock, in milliseconds) and an HMAC-SHA256 of their
 //! query string, both computed again on every attempt. A 429 is retried after 10, 30 and 60
@@ -80,7 +79,7 @@ impl BinanceClient {
         }
     }
 
-    /// The account and its balances, zero-balance assets left out: `getAccount()`.
+    /// The account and its balances, zero-balance assets left out.
     ///
     /// # Errors
     ///
@@ -90,7 +89,7 @@ impl BinanceClient {
             .await
     }
 
-    /// The price of every trading pair: `getTickerPrices()`.
+    /// The price of every trading pair.
     ///
     /// # Errors
     ///
@@ -101,7 +100,7 @@ impl BinanceClient {
         returned("getTickerPrices", answer)
     }
 
-    /// Daily spot snapshots between two times, in milliseconds: `getAccountSnapshots()`.
+    /// Daily spot snapshots between two times, in milliseconds.
     ///
     /// # Errors
     ///
@@ -132,7 +131,7 @@ impl BinanceClient {
         self.signed(path, &params).await
     }
 
-    /// `signedRequest()`: a fresh timestamp and signature on every attempt.
+    /// A signed request, with a fresh timestamp and signature on every attempt.
     async fn signed(&self, path: &str, params: &[(&str, String)]) -> Result<Value, BankingError> {
         let answer = retrying(
             || {
@@ -159,13 +158,13 @@ impl BinanceClient {
     }
 }
 
-/// A request with the 429 backoff, decoded as `$response->json()` does: null when it isn't JSON.
+/// A request with the 429 backoff, its answer decoded: null when it isn't JSON.
 async fn retrying(send: impl Fn() -> PendingRequest, log: Option<fn(&Response)>) -> Result<Value, BankingError> {
     retrying_for(PROVIDER, || Ok(send()), log).await
 }
 
-/// `retry([10_000, 30_000, 60_000], ..., when: a 429)` around a request built afresh on each
-/// attempt, decoded as `$response->json()` does: null when it isn't JSON.
+/// A request built afresh on each attempt, retried after 10, 30 and 60 seconds while the answer is
+/// a 429. The answer is decoded: null when it isn't JSON.
 pub(super) async fn retrying_for(
     provider: BankingProvider,
     send: impl Fn() -> Result<PendingRequest, BankingError>,
@@ -184,7 +183,8 @@ pub(super) async fn retrying_for(
     }
 }
 
-/// The `array` return type of the PHP method that answered.
+/// Refuses an answer that isn't a list or an object. The message is worded as the PHP client's type
+/// error, so `method` is the name the method had there.
 fn returned(method: &str, answer: Value) -> Result<Value, BankingError> {
     match answer {
         Value::Array(_) | Value::Object(_) => Ok(answer),
@@ -195,7 +195,7 @@ fn returned(method: &str, answer: Value) -> Result<Value, BankingError> {
     }
 }
 
-/// `(int) (microtime(true) * 1000)`.
+/// The wall clock, in milliseconds since the epoch.
 #[expect(clippy::disallowed_methods, reason = "the exchange checks the wall clock")]
 fn wall_clock_millis() -> i64 {
     SystemTime::now()
@@ -203,7 +203,7 @@ fn wall_clock_millis() -> i64 {
         .map_or(0, |elapsed| i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX))
 }
 
-/// `hash_hmac('sha256', $query, $secret)`, in hex.
+/// The HMAC-SHA256 of the query string, in hex.
 #[must_use]
 pub fn sign(query: &str, secret: &str) -> String {
     let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC takes a key of any length");
@@ -216,9 +216,9 @@ fn log_failure(response: &Response) {
     transport::log_failure("Binance", response);
 }
 
-/// `BinanceSyncer`: a first sync records today's value of each account and leaves its history to
-/// [`SyncBinanceHistoricalBalancesJob`], half a minute later; any other runs the full sync. Its
-/// sync log carries no metadata.
+/// Syncs every account of the connection: a first sync records today's value of each account and
+/// leaves its history to [`SyncBinanceHistoricalBalancesJob`], half a minute later; any other runs
+/// the full sync. Its sync log carries no metadata.
 ///
 /// # Errors
 ///
@@ -248,14 +248,13 @@ pub fn client_of(connection: &BankingConnection) -> BinanceClient {
     BinanceClient::new(api_key.unwrap_or_default(), api_secret.unwrap_or_default())
 }
 
-/// `BinanceBalanceSyncService::sync()`: the days since the last recorded balance (half a year on a
-/// first sync), then today's value with the invested amount, worked out from the deposit and
-/// withdrawal history on a first sync and carried over otherwise. An account without an external
-/// id is left alone.
+/// Syncs one account: the days since the last recorded balance (half a year on a first sync), then
+/// today's value with the invested amount, worked out from the deposit and withdrawal history on a
+/// first sync and carried over otherwise. An account without an external id is left alone.
 ///
 /// # Errors
 ///
-/// The provider failing, or a payload PHP's types refuse.
+/// The provider failing, or a payload of an unexpected shape.
 pub async fn sync_account(
     account: &Account,
     client: &BinanceClient,
@@ -284,7 +283,7 @@ pub async fn sync_account(
 ///
 /// # Errors
 ///
-/// The provider failing, or a payload PHP's types refuse.
+/// The provider failing, or a payload of an unexpected shape.
 pub async fn sync_current_balance(
     account: &Account,
     client: &BinanceClient,
@@ -326,7 +325,7 @@ pub async fn sync_current_balance(
 ///
 /// # Errors
 ///
-/// The provider failing, or a payload PHP's types refuse.
+/// The provider failing, or a payload of an unexpected shape.
 pub async fn sync_historical_balances(
     account: &Account,
     client: &BinanceClient,
@@ -388,7 +387,7 @@ async fn all_snapshots(client: &BinanceClient, start: Timestamp, end: Timestamp)
         }
         let window_end = (window_start + (SNAPSHOT_WINDOW_DAYS * 24).hours()).min(end);
         let next_day = start_of_day(date_of(window_end).tomorrow()?)?;
-        // `endOfDay()` is 23:59:59.999999, which Carbon's milliseconds round up to the next midnight.
+        // The window ends at the next midnight, so its last day is asked for whole.
         let response = client
             .account_snapshots(millis(window_start), millis(next_day), SNAPSHOT_WINDOW_DAYS)
             .await?;
@@ -519,7 +518,7 @@ fn record_date(record: &Value, kind: History) -> laravel::Result<Date> {
     Ok(laravel::now().date())
 }
 
-/// `Carbon::parse($text)->toDateString()` of the timestamps Binance writes, `Y-m-d H:i:s`.
+/// The day of a timestamp as Binance writes them, `Y-m-d H:i:s`.
 fn parsed_date(value: &Value) -> laravel::Result<Date> {
     let text = loose_casts::string(value).unwrap_or_default();
     if let Ok(datetime) = text.parse::<DateTime>() {
@@ -626,7 +625,8 @@ fn price_map(ticker: &Value) -> laravel::Result<HashMap<String, f64>> {
     Ok(prices)
 }
 
-/// `$array[$key]`, whose absence PHP warns about. Text has no such offset at all.
+/// A field the answer must have: an error when it is missing, or when there is only text to look
+/// in.
 fn key<'a>(array: &'a Value, key: &str) -> laravel::Result<&'a Value> {
     if array.is_string() {
         return Err(BankingError::Malformed("Cannot access offset of type string on string".to_owned()).into());
@@ -636,12 +636,12 @@ fn key<'a>(array: &'a Value, key: &str) -> laravel::Result<&'a Value> {
         .ok_or_else(|| laravel::Error::msg(format!("Undefined array key \"{key}\"")))
 }
 
-/// `$array[$key] ?? null`: the value, unless it is missing or null.
+/// The value, unless it is missing or null.
 pub(super) fn present<'a>(array: &'a Value, key: &str) -> Option<&'a Value> {
     array.get(key).filter(|value| !value.is_null())
 }
 
-/// The values `foreach` walks, or PHP's warning for what it can't walk.
+/// A list's items or an object's values; anything else is an error.
 pub(super) fn each(value: &Value) -> laravel::Result<Vec<Value>> {
     match value {
         Value::Array(values) => Ok(values.clone()),
@@ -653,12 +653,12 @@ pub(super) fn each(value: &Value) -> laravel::Result<Vec<Value>> {
     }
 }
 
-/// An integer `===` compares equal: a JSON float or text never matches.
+/// The value when it is a JSON integer: a float or text never matches.
 fn strict_int(value: &Value) -> Option<i64> {
     value.as_i64().filter(|_| value.is_i64() || value.is_u64())
 }
 
-/// `Carbon::createFromTimestampMs($time)->toDateString()`, in UTC.
+/// The day of a timestamp in milliseconds, in UTC.
 fn date_of_millis(time: &Value) -> laravel::Result<Date> {
     #[allow(clippy::cast_possible_truncation)]
     let micros = (loose_casts::float(time) * 1000.0).round() as i64;
@@ -677,7 +677,7 @@ pub(super) fn start_of_day(date: Date) -> laravel::Result<Timestamp> {
         .timestamp())
 }
 
-/// Carbon's `getTimestampMs()`: the microseconds rounded to the nearest millisecond.
+/// The time in milliseconds: the microseconds rounded to the nearest millisecond.
 fn millis(time: Timestamp) -> i64 {
     #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
     let millis = (time.as_microsecond() as f64 / 1000.0).round() as i64;

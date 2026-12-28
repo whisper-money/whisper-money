@@ -1,4 +1,4 @@
-//! Pairs a real transaction with the forecast occurrence it paid (`ForecastMatcher`).
+//! Pairs a real transaction with the forecast occurrence it paid.
 //!
 //! The candidates are the occurrences of the owner's live lines on the transaction's account, or on
 //! the destination account of a transfer, whose expected date is within the line's
@@ -34,9 +34,8 @@ use crate::services::forecast::occurrences::{self, ExpandableItem, Occurrence};
 const LOCK_SECONDS: i64 = 10;
 const LOCK_WAIT_SECONDS: i64 = 5;
 
-/// An occurrence a transaction could pay (`Data\MatchCandidate`): how far it is in days and in
-/// amount, and the deviation the match would store (actual minus expected, signed from the line's
-/// own account).
+/// An occurrence a transaction could pay: how far it is in days and in amount, and the deviation
+/// the match would store (actual minus expected, signed from the line's own account).
 #[derive(Clone, Copy, Debug)]
 struct Candidate {
     item_id: Uuid,
@@ -54,8 +53,8 @@ impl Candidate {
 }
 
 /// Matches transactions, reading each owner's live lines once for the lifetime of the matcher, so
-/// matching a batch reads them once. Made fresh for each job, as PHP resolves it: one kept longer
-/// would match against lines that changed since.
+/// matching a batch reads them once. Made fresh for each job: one kept longer would match against
+/// lines that changed since.
 #[derive(Default)]
 pub struct ForecastMatcher {
     items_by_user: HashMap<Uuid, Vec<ForecastItem>>,
@@ -63,7 +62,7 @@ pub struct ForecastMatcher {
 
 impl ForecastMatcher {
     /// Matches the transaction again from scratch, dropping an automatic pairing that no longer
-    /// holds (`match()`).
+    /// holds.
     ///
     /// # Errors
     ///
@@ -90,8 +89,7 @@ impl ForecastMatcher {
         self.pair(&transaction).await
     }
 
-    /// Matches each transaction that has no pairing yet, and says how many were matched
-    /// (`matchUnmatched()`).
+    /// Matches each transaction that has no pairing yet, and says how many were matched.
     ///
     /// # Errors
     ///
@@ -159,7 +157,7 @@ impl ForecastMatcher {
     }
 }
 
-/// A deleted transaction pays nothing, so its pairing goes whoever made it (`unmatch()`).
+/// A deleted transaction pays nothing, so its pairing goes whoever made it.
 ///
 /// # Errors
 ///
@@ -173,8 +171,7 @@ pub async fn unmatch(transaction_id: Uuid) -> laravel::Result<()> {
     Ok(())
 }
 
-/// The transaction as it stands, deleted or not, with what a recognition rule reads: PHP restores
-/// the queued model afresh and loads its relations as the rule asks for them.
+/// The transaction as it stands, deleted or not, with what a recognition rule reads.
 async fn fresh(transaction_id: Uuid) -> laravel::Result<Option<Transaction>> {
     EagerLoads::ALL
         .on(Transaction::query().filter(Transaction::id.eq(transaction_id)))
@@ -267,7 +264,7 @@ fn candidate(transaction: &Transaction, item: &ForecastItem, occurrence: &Occurr
     })
 }
 
-/// A line without a rule (`empty()`: none, or an empty one) is recognised by amount and date alone.
+/// A line without a rule (none, or an empty one) is recognised by amount and date alone.
 fn rule_matches(item: &ForecastItem, transaction: &Transaction) -> bool {
     match &item.match_rules_json {
         None => true,
@@ -276,7 +273,8 @@ fn rule_matches(item: &ForecastItem, transaction: &Transaction) -> bool {
     }
 }
 
-/// PHP's `empty()` on the decoded rule.
+/// Whether a stored rule says nothing: `false`, `0`, `""` and `"0"` do too, besides null and an
+/// empty list or object.
 fn is_empty(rules: &serde_json::Value) -> bool {
     match rules {
         serde_json::Value::Null => true,

@@ -1,5 +1,5 @@
-//! `App\Services\CurrencyConversionService`: the day's rates of a base currency, read from the
-//! free currency API (`@fawazahmed0/currency-api`, on jsDelivr with a Cloudflare Pages mirror).
+//! The day's rates of a base currency, read from the free currency API
+//! (`@fawazahmed0/currency-api`, on jsDelivr with a Cloudflare Pages mirror).
 //!
 //! A release missing on a day (404) walks back up to a week, an unreachable source stops the walk,
 //! and every failure degrades to no rates rather than an error. What a lookup found, empty or not,
@@ -49,8 +49,8 @@ pub struct CurrencyApi {
 }
 
 impl CurrencyApi {
-    /// `quantity` of `source` in `target` on `date` (`Y-m-d` or `latest`), or 0 when the day has
-    /// no rate for `source`: `convert()`.
+    /// `quantity` of `source` in `target` on `date` (`Y-m-d` or `latest`), or 0 when the day has no
+    /// rate for `source`.
     ///
     /// # Errors
     ///
@@ -72,8 +72,7 @@ impl CurrencyApi {
         Ok(quantity / rate)
     }
 
-    /// Every rate of `currency` on `date` (`Y-m-d` or `latest`), empty when no source has them:
-    /// `getRatesForCurrency()`.
+    /// Every rate of `currency` on `date` (`Y-m-d` or `latest`), empty when no source has them.
     ///
     /// # Errors
     ///
@@ -116,7 +115,7 @@ async fn cached_or_fetched(currency: &str, date: &str, cache_key: &str) -> larav
     Ok(fetched.rates)
 }
 
-/// Tries each source for each candidate date until one answers, `fetchRates()`.
+/// Tries each source for each candidate date until one answers.
 async fn fetch(currency: &str, date: &str) -> laravel::Result<Fetched> {
     let mut only_not_found = true;
 
@@ -204,8 +203,8 @@ fn candidate_dates(date: &str) -> laravel::Result<Vec<String>> {
         .collect())
 }
 
-/// Three letters, as every code the API publishes is. PHP requests anything three characters
-/// long; anything else could only come back as 404s, after up to 16 requests, or reshape the URL.
+/// Three letters, as every code the API publishes is. Anything else could only come back as 404s,
+/// after up to 16 requests, or reshape the URL.
 fn is_currency_code(currency: &str) -> bool {
     currency.len() == 3 && currency.bytes().all(|byte| byte.is_ascii_lowercase())
 }

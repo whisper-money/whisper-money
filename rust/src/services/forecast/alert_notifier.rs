@@ -1,6 +1,5 @@
-//! `App\Services\Forecast\ForecastAlertNotifier`: tells the user about strong forecast alerts they
-//! have not been told about: one line in the bell and, when they want it and can receive it, one
-//! email. Soft alerts are only shown in the app.
+//! Tells the user about strong forecast alerts they have not been told about: one line in the bell
+//! and, when they want it and can receive it, one email. Soft alerts are only shown in the app.
 //!
 //! Alerts found in the same run go out together, about the earliest month, so a run that finds
 //! three tight months sends one email, not three. Each alert is claimed (`notified_at`) before
@@ -30,8 +29,8 @@ use crate::services::forecast::alerts::ForecastAlertFinding;
 use crate::services::forecast::calendar::{month_key, month_start};
 use crate::support::dates::months_between;
 
-/// Rings and emails for each strong alert not yet told about, claiming them first
-/// (`notifyNew()`). `findings` is this run's, by key: they say why each month is short.
+/// Rings and emails for each strong alert not yet told about, claiming them first. `findings` is
+/// this run's, by key: they say why each month is short.
 ///
 /// # Errors
 ///
@@ -57,7 +56,7 @@ pub async fn notify_new(user: &User, findings: &HashMap<String, ForecastAlertFin
     sent
 }
 
-/// Gives claims back so the next run tries again (`release()`).
+/// Gives claims back so the next run tries again.
 ///
 /// # Errors
 ///
@@ -157,7 +156,7 @@ pub fn signature_of(alerts: impl IntoIterator<Item = (String, laravel::time::Tim
     hex::encode(Sha1::digest(parts.join(",").as_bytes()))
 }
 
-/// Carbon's `toIso8601String()` of a UTC instant: `2026-11-10T12:00:00+00:00`.
+/// A UTC instant in ISO 8601: `2026-11-10T12:00:00+00:00`.
 fn iso8601(at: laravel::time::Timestamp) -> String {
     at.strftime("%Y-%m-%dT%H:%M:%S+00:00").to_string()
 }

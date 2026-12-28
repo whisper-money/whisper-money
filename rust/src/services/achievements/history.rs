@@ -1,5 +1,4 @@
-//! `App\Services\Achievements\History` and `HistoryBuilder`: everything about one user's past
-//! the medals are read from, loaded once.
+//! Everything about one user's past the medals are read from, loaded once.
 //!
 //! The whole past on every sweep, rather than the months since the last one: a user who imports
 //! three years of statements today changes what happened in 2023. As far back as it can be
@@ -25,7 +24,7 @@ use crate::services::exchange_rates::ExchangeRates;
 use crate::services::net_worth;
 use crate::support::dates::{end_of_day, year_month};
 
-/// One month of cashflow, as `CashflowSummaryService::forMonths` sums it.
+/// One month of cashflow.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Month {
     pub expense: i64,
@@ -66,7 +65,7 @@ impl History {
         self.months.is_empty()
     }
 
-    /// One figure per month, in order (`series()`).
+    /// One figure per month, in order.
     pub fn series<T>(&self, figure: impl Fn(&Month) -> T) -> Vec<(String, T)> {
         self.months
             .iter()
@@ -80,7 +79,7 @@ impl History {
     }
 }
 
-/// Reads one user's whole past (`HistoryBuilder::for`).
+/// Reads one user's whole past.
 ///
 /// # Errors
 ///
@@ -172,7 +171,7 @@ async fn months_of(user: &User, currency: &str, first: Date, last: Date) -> lara
 }
 
 /// The first month whose money can be valued: the first transaction's, unless the reader holds a
-/// foreign currency and that predates `achievements.rates_from` (`firstConvertibleMonth`).
+/// foreign currency and that predates `achievements.rates_from`.
 async fn first_convertible_month(user: &User, accounts: &[Account], currency: &str) -> laravel::Result<Option<Date>> {
     let first: Option<Date> = Transaction::query()
         .filter(Transaction::user_id.eq(user.id) & Transaction::not_deleted())
@@ -202,7 +201,7 @@ fn foreign_currencies(accounts: &[Account], currency: &str) -> Vec<String> {
     codes
 }
 
-/// Refuses a history whose money can't all be converted at every month end (`ensureRates`).
+/// Refuses a history whose money can't all be converted at every month end.
 async fn ensure_rates(
     accounts: &[Account],
     currency: &str,
@@ -244,8 +243,8 @@ pub(super) struct Counts {
     pub uncategorized: i64,
 }
 
-/// Transactions recorded per month and how many were left without a category
-/// (`transactionCounts`, and `Standing::closedMonths` when `first` is `None`).
+/// Transactions recorded per month and how many were left without a category. From the first one
+/// recorded when `first` is `None`.
 pub(super) async fn monthly_counts(user: &User, first: Option<Date>, before: Date) -> laravel::Result<Vec<Counts>> {
     let mut window = Transaction::user_id.eq(user.id) & Transaction::not_deleted();
     if let Some(first) = first {
@@ -312,8 +311,7 @@ async fn events(
     })
 }
 
-/// The first one-off goal to reach its target: the month it was measured at, and its target
-/// (`goalReached`).
+/// The first one-off goal to reach its target: the month it was measured at, and its target.
 async fn goal_reached(user: &User) -> laravel::Result<Option<(String, i64)>> {
     let goals = SavingsGoal::query()
         .filter(SavingsGoal::user_id.eq(user.id) & SavingsGoal::not_deleted() & SavingsGoal::one_off())
@@ -330,8 +328,7 @@ async fn goal_reached(user: &User) -> laravel::Result<Option<(String, i64)>> {
     Ok(None)
 }
 
-/// The month a loan first reached zero having owed something before, the earliest across loans
-/// (`loanPaidOff`).
+/// The month a loan first reached zero having owed something before, the earliest across loans.
 fn loan_paid_off(accounts: &[Account], lookup: &BalanceLookup, months: &[String]) -> Option<String> {
     accounts
         .iter()
@@ -354,7 +351,7 @@ fn month_of(at: Timestamp) -> String {
     at.to_zoned_datetime(tz::TimeZone::UTC).strftime("%Y-%m").to_string()
 }
 
-/// The last microsecond of a `Y-m` month (`endOf`).
+/// The last microsecond of a `Y-m` month.
 pub(super) fn end_of(month: &str) -> DateTime {
     let year: i16 = month[..4].parse().unwrap_or(1970);
     let month: i8 = month[5..7].parse().unwrap_or(1);

@@ -1,5 +1,5 @@
-//! `App\Services\AccountUserCurrencyService`: the currency a user's totals are shown in follows
-//! their accounts, and an imported account always gets a currency amounts can be converted from.
+//! The currency a user's totals are shown in follows their accounts, and an imported account always
+//! gets a currency amounts can be converted from.
 
 use crate::config::subscriptions::Subscriptions;
 use crate::models::concerns::SoftDeletes;
@@ -7,7 +7,7 @@ use crate::models::{Account, User};
 
 /// The currency to store for a bank-imported account: the one the provider reported, else the
 /// user's, else the app's default (`cashier.currency`). `XXX` (ISO 4217's "no currency") and a
-/// blank code count as none: `resolveImportedCurrency()`.
+/// blank code count as none.
 ///
 /// # Errors
 ///
@@ -25,8 +25,7 @@ pub async fn resolve_imported_currency(reported: Option<&str>, user: &User) -> l
     }
 }
 
-/// The user's first account sets the currency their totals are shown in:
-/// `syncFromFirstAccount()`.
+/// The user's first account sets the currency their totals are shown in.
 ///
 /// # Errors
 ///

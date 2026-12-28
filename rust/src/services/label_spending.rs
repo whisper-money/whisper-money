@@ -1,6 +1,5 @@
-//! `App\Services\LabelSpendingService`: the labels the user spent the most on over a period, each
-//! against the period before, for the dashboard's top labels card (`topForPeriod`) and the public
-//! API (`comparedForPeriod`).
+//! The labels the user spent the most on over a period, each against the period before, for the
+//! dashboard's top labels card ([`top_for_period`]) and the public API ([`compared_for_period`]).
 
 use laravel::db::{self, FromRow, col};
 use laravel::str::Uuid;
@@ -38,8 +37,7 @@ pub async fn top_for_period(user: &User, period: Period) -> laravel::Result<Vec<
 }
 
 /// Every label spent on during the period, or the `limit` biggest, biggest first, each with the
-/// same figure for the period before and what every label spent on adds up to
-/// (`comparedForPeriod`).
+/// same figure for the period before and what every label spent on adds up to.
 ///
 /// # Errors
 ///
@@ -74,9 +72,9 @@ pub async fn compared_for_period(user: &User, period: Period, limit: Option<usiz
         .collect())
 }
 
-/// Expense spending per label over the period (`forPeriod`), as positive amounts: in the user's
-/// currency, ownership weighted, archived activity left out, savings goal labels skipped. A
-/// transaction counts towards every label it carries.
+/// Expense spending per label over the period, as positive amounts: in the user's currency,
+/// ownership weighted, archived activity left out, savings goal labels skipped. A transaction
+/// counts towards every label it carries.
 async fn for_period(user: &User, period: Period) -> laravel::Result<Vec<LabelSpending>> {
     let sources = [LabelSource::User, LabelSource::Estimate];
     let expense_side = col("categories.type").eq(CategoryType::Expense)

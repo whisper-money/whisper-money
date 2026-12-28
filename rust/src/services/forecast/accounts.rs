@@ -1,5 +1,5 @@
-//! The account types of `App\Services\Forecast\ForecastAccounts`: which accounts the forecast
-//! covers by default, which hold the day-to-day money, and which are projected only.
+//! The account types of the forecast: which accounts the forecast covers by default, which hold the
+//! day-to-day money, and which are projected only.
 
 use crate::enums::AccountType;
 

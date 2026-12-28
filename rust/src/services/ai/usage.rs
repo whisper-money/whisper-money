@@ -1,6 +1,5 @@
-//! The tokens the providers report billing, as `ai:categorization-eval` listens for them: laravel/ai's
-//! `AgentPrompted` (the model's usage, read from each answer) and the HTTP client's `ResponseReceived`
-//! for Jev (every response, a rate-limited retry included).
+//! The tokens the providers report billing, for `ai:categorization-eval`: the model's usage, read
+//! from each answer, and every response of Jev's, a rate-limited retry included.
 //!
 //! The count is kept per task, so only the work [`measure`] wraps is counted, and two evaluations
 //! running at once (or a test beside another) never add to each other's. A task the measured work
@@ -46,7 +45,7 @@ pub fn record_jev(response: &Value) {
     record(count(usage, "input_tokens"), count(usage, "output_tokens"));
 }
 
-/// A token count of a provider's `usage`, as PHP's `(int)` reads it.
+/// A token count of a provider's `usage`, cast to an integer.
 pub fn count(usage: &Value, key: &str) -> i64 {
     usage.get(key).map_or(0, loose_casts::int)
 }

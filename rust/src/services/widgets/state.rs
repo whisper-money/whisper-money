@@ -1,11 +1,10 @@
-//! `App\Services\Widgets\WidgetStateSchema` and `WidgetDefinitionService::setState()`: the state a
-//! widget's manifest declares under `state`, each key with its type and default, and the values
-//! the user (from the widget) or their agent writes to it.
+//! The state a widget's manifest declares under `state`, each key with its type and default, and
+//! the values the user (from the widget) or their agent writes to it.
 //!
 //! A key is a string, a number, a boolean, a list of one of those (`array`) or an object of one of
-//! those by string keys (`record`); `of` names the item type of the last two. The values are read
-//! as PHP decodes them, into arrays: `{"0": "a"}` is a list and `[1, 2]` a record keyed `0` and
-//! `1`, and each is stored as PHP encodes it back.
+//! those by string keys (`record`); `of` names the item type of the last two. Only the keys tell a
+//! list from an object: `{"0": "a"}` is a list and `[1, 2]` a record keyed `0` and `1`, and each is
+//! stored as [`reencoded`] writes it.
 
 use laravel::db;
 use laravel::prelude::*;
@@ -61,8 +60,8 @@ impl<'a> WidgetStateSchema<'a> {
         value_error(declaration, value)
     }
 
-    /// Every declared key's value: the stored one, else the default (`values()`). A record is an
-    /// object, even an empty one.
+    /// Every declared key's value: the stored one, else the default. A record is an object, even an
+    /// empty one.
     #[must_use]
     pub fn values(&self, stored: Option<&Value>) -> Map<String, Value> {
         self.declarations()
@@ -82,7 +81,7 @@ impl<'a> WidgetStateSchema<'a> {
     }
 
     /// The stored keys this schema still declares with a value it accepts: what a widget keeps when
-    /// its manifest changes (`keep()`).
+    /// its manifest changes.
     #[must_use]
     pub fn keep(&self, stored: Option<&Value>) -> Map<String, Value> {
         stored
@@ -99,7 +98,7 @@ fn kind(declaration: &Value) -> &str {
     declaration["type"].as_str().unwrap_or_default()
 }
 
-/// Why `value` is not of the type `declaration` says, or `None` when it is (`valueError()`).
+/// Why `value` is not of the type `declaration` says, or `None` when it is.
 #[must_use]
 pub fn value_error(declaration: &Value, value: &Value) -> Option<String> {
     let kind = kind(declaration);
@@ -115,7 +114,7 @@ pub fn value_error(declaration: &Value, value: &Value) -> Option<String> {
     }
 }
 
-/// The default of a declaration: its own, else the empty value of its type (`defaultOf()`).
+/// The default of a declaration: its own, else the empty value of its type.
 #[must_use]
 pub fn default_of(declaration: &Value) -> Value {
     if let Some(default) = declaration.get("default") {
@@ -130,14 +129,13 @@ pub fn default_of(declaration: &Value) -> Value {
     }
 }
 
-/// How much `values` weigh together, as PHP's JSON (`bytes()`).
+/// How much `values` weigh together, as JSON.
 #[must_use]
 pub fn bytes(values: &Map<String, Value>) -> usize {
     json_encoding::encode(&Value::Object(values.clone())).len()
 }
 
-/// A JSON array or object as a PHP array: its keys (an object's numeric ones read as integers, as
-/// `json_decode` does) and whether they run `0, 1, 2…` (`array_is_list()`).
+/// The keys and values of a JSON array or object, and whether the keys run `0, 1, 2…`.
 pub(crate) fn array_entries(value: &Value) -> Option<(bool, Vec<(String, &Value)>)> {
     let items: Vec<(String, &Value)> = match value {
         Value::Array(items) => items
@@ -156,8 +154,8 @@ pub(crate) fn array_entries(value: &Value) -> Option<(bool, Vec<(String, &Value)
     Some((is_list, items))
 }
 
-/// `value` as PHP's `json_encode` writes back what `json_decode` read: an object whose keys run
-/// `0, 1, 2…` becomes a list, an empty object `[]`, and a whole float an integer (`2.0` is `2`).
+/// `value` as it is stored: an object whose keys run `0, 1, 2…` becomes a list, an empty object
+/// `[]`, and a whole float an integer (`2.0` is `2`).
 #[must_use]
 pub fn reencoded(value: Value) -> Value {
     match value {
@@ -175,8 +173,7 @@ pub fn reencoded(value: Value) -> Value {
     }
 }
 
-/// A whole float as PHP's `json_encode` writes it, without its fraction, short of the exponent
-/// form it takes from `1.0e+15`.
+/// A whole float below 1e15 as an integer.
 #[allow(
     clippy::cast_possible_truncation,
     reason = "only whole floats short of 1e15 are cast"
@@ -188,7 +185,7 @@ fn reencoded_number(value: Value) -> Value {
     }
 }
 
-/// PHP's `(object)` of an array: a list keyed by position.
+/// A list as an object keyed by position.
 fn as_object(value: Value) -> Value {
     match value {
         Value::Array(items) => Value::Object(
@@ -222,7 +219,7 @@ fn has_record_keys(items: &[(String, &Value)]) -> bool {
 }
 
 /// Writes state keys of `widget`: each value checked against the key its manifest declares, the
-/// latest write of a key winning and the others left as they are (`setState()`).
+/// latest write of a key winning and the others left as they are.
 ///
 /// # Errors
 ///
@@ -288,7 +285,7 @@ pub async fn set_state(
             )));
         }
 
-        // An Eloquent builder update, which stamps `updated_at` too.
+        // `updated_at` is stamped too.
         WidgetDefinition::query()
             .filter(WidgetDefinition::id.eq(widget))
             .update()
@@ -306,7 +303,7 @@ pub async fn set_state(
     }
 }
 
-/// PHP's `number_format()` of a count: thousands set apart by commas.
+/// A count with its thousands set apart by commas.
 fn with_thousands_separators(count: usize) -> String {
     let digits = count.to_string();
     let mut out = String::new();

@@ -1,5 +1,5 @@
-//! `App\Services\Banking\EnableBankingProvider`: Enable Banking's API, signed with a short-lived
-//! RS256 JWT, and the classification of what it answers when it fails.
+//! Enable Banking's API, signed with a short-lived RS256 JWT, and the classification of what it
+//! answers when it fails.
 //!
 //! Every request goes through `laravel::http::client`, which the tests fake: nothing here may reach
 //! the real provider outside production.
@@ -26,7 +26,7 @@ const BASE_URL: &str = "https://api.enablebanking.com";
 /// as being about.
 pub const WIDE_WINDOW_DAYS: i64 = 90;
 
-/// One bank of the picker, as `getInstitutions()` lists it.
+/// One bank of the picker.
 pub type Institution = Value;
 
 /// Where to send the user to authorize, and the id Enable Banking gave the attempt.
@@ -36,9 +36,8 @@ pub struct Authorization {
     pub authorization_id: String,
 }
 
-/// A page of transactions as `getTransactions()` hands it over: the decoded body's
-/// `transactions` (`[]` when missing) and `continuation_key` (`null` when missing), whatever their
-/// type, for the sync to read as PHP does.
+/// A page of transactions: the decoded body's `transactions` (`[]` when missing) and
+/// `continuation_key` (`null` when missing), whatever their type: the sync checks it.
 #[derive(Debug)]
 pub struct TransactionsPage {
     pub transactions: Value,
@@ -71,8 +70,8 @@ impl EnableBankingProvider {
     }
 
     /// The client for the configured application. Missing credentials only fail once a request
-    /// needs them, as PHP's container builds the provider from whatever the config holds. The key's
-    /// path is under the app's base path, absolute or not, as PHP's `base_path()` reads it.
+    /// needs them. The key's path is always under the app's base path, even when it starts with
+    /// `/`.
     ///
     /// # Errors
     ///
@@ -101,7 +100,7 @@ impl EnableBankingProvider {
             .get("/aspsps")
             .query([("country", country), ("psu_type", "personal")]);
         let response = translate_outage("institutions", self.send(request).await)?;
-        // A body that isn't JSON reads as no banks, as `$response->json('aspsps', [])` does.
+        // A body that isn't JSON reads as no banks.
         let body: Value = response.json().unwrap_or(Value::Null);
         let aspsps: Vec<&Value> = match body.get("aspsps") {
             None | Some(Value::Null) => Vec::new(),
@@ -179,7 +178,7 @@ impl EnableBankingProvider {
         strategy: Option<&str>,
     ) -> Result<TransactionsPage, BankingError> {
         let mut query = vec![("date_from", date_from), ("date_to", date_to)];
-        // `if ($continuationKey)`: PHP leaves out a falsy one, `"0"` included.
+        // An empty key or strategy is left out, and `"0"` counts as empty.
         let truthy = |value: &&str| !value.is_empty() && *value != "0";
         if let Some(key) = continuation_key.filter(truthy) {
             query.push(("continuation_key", key));
@@ -214,7 +213,7 @@ impl EnableBankingProvider {
             }
             Err(error) => return Err(error),
         };
-        // `$response->json()`: a body that isn't JSON decodes to null, an empty page.
+        // A body that isn't JSON decodes to null, an empty page.
         let body: Value = serde_json::from_str(&response.text()).unwrap_or(Value::Null);
         let transactions = &body["transactions"];
 
@@ -309,15 +308,15 @@ impl EnableBankingProvider {
 
     fn client(&self) -> Result<PendingRequest, BankingError> {
         Ok(client::base_url(BASE_URL)
-            // PHP also connects within 5 seconds; the client's connect timeout is app-wide (10).
+            // The connect timeout is app-wide, 10 seconds.
             .timeout(20.seconds())
             .token(self.jwt()?)
             .accept_json())
     }
 
-    /// Sends the request, logging a failed answer as PHP's `throw` callback does: a warning when an
-    /// unattended sync expects it, an error otherwise. A refusal of our own credentials is told apart
-    /// here, where every call goes through, so no endpoint can pass it off as the user's.
+    /// Sends the request, logging a failed answer: a warning when an unattended sync expects it, an
+    /// error otherwise. A refusal of our own credentials is told apart here, where every call goes
+    /// through, so no endpoint can pass it off as the user's.
     async fn send(&self, request: PendingRequest) -> Result<Response, BankingError> {
         let response = request.await?;
         if response.successful() {
@@ -357,7 +356,7 @@ impl EnableBankingProvider {
     }
 
     /// The bearer token: `{"typ":"JWT","alg":"RS256","kid":<app id>}` over the issuer, audience and
-    /// an hour of validity, as `Firebase\JWT\JWT::encode` writes it.
+    /// an hour of validity.
     fn jwt(&self) -> Result<String, BankingError> {
         let now = laravel::now().timestamp().as_second();
         let header = json!({ "typ": "JWT", "alg": "RS256", "kid": self.app_id });
@@ -411,7 +410,7 @@ fn translate_outage(operation: &str, result: Result<Response, BankingError>) -> 
     }
 }
 
-/// `rethrowRequestFailure`: a failed account request as the classified error the sync expects.
+/// A failed account request as the classified error the sync expects.
 fn classify_account_failure(response: Box<Response>, operation: &'static str) -> BankingError {
     let status = response.status().as_u16();
 
@@ -556,7 +555,7 @@ fn transient(
 }
 
 /// A bank of `/aspsps` as the picker lists it. One without a name or a country, or not a bank at
-/// all, fails the list, as PHP's `$aspsp['name']` and `isBetaBank(string …)` do.
+/// all, fails the whole list.
 fn institution(aspsp: &Value) -> Result<Institution, BankingError> {
     let malformed = || BankingError::Malformed("a bank of the list has no name or country".to_owned());
     let fields = aspsp.as_object().ok_or_else(malformed)?;

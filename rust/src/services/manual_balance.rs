@@ -1,5 +1,5 @@
-//! `App\Services\ManualBalanceAdjuster`: moving a manual account's balance snapshots with the
-//! transactions written on it, when the user asks for it.
+//! Moving a manual account's balance snapshots with the transactions written on it, when the user
+//! asks for it.
 
 use laravel::db;
 use laravel::model::create;
@@ -9,9 +9,8 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, AccountBalance, Transaction};
 use crate::services::exchange_rates::ExchangeRates;
 
-/// What a transaction contributes to its account's balance: an edit of any of these moves it
-/// (`BALANCE_AFFECTING_ATTRIBUTES`). The currency belongs with the amount, as the snapshots are held
-/// in the account's own currency.
+/// What a transaction contributes to its account's balance: an edit of any of these moves it. The
+/// currency belongs with the amount, as the snapshots are held in the account's own currency.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BalanceContribution {
     pub account_id: laravel::str::Uuid,

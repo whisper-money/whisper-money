@@ -1,5 +1,5 @@
-//! The OAuth server that replaces Passport, over the same `oauth_*` tables, signing keys, token
-//! format and encryption, so a code or token either backend issued works on the other.
+//! The OAuth server, over the `oauth_*` tables, signing keys, token format and encryption of the
+//! PHP app's (Laravel Passport), so the clients and tokens it issued still work.
 
 pub mod access_token;
 pub mod authorization;
@@ -17,8 +17,8 @@ use crate::enums::OAuthScope;
 
 use refusal::Refusal;
 
-/// `validateScopes()`: the scopes a space-separated list names, each once, known or the `*` wildcard.
-/// `redirect` is where the client can be told of an unknown one.
+/// The scopes a space-separated list names, each once, known or the `*` wildcard. `redirect` is
+/// where the client can be told of an unknown one.
 fn known_scopes(scopes: &str, redirect: Option<&str>) -> Result<Vec<String>, Refusal> {
     let mut known: Vec<String> = Vec::new();
     for scope in scopes.split(' ').filter(|scope| !scope.is_empty()) {

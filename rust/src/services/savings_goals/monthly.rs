@@ -1,15 +1,10 @@
-//! `App\Services\SavingsGoals\MonthlySavingsGoalStats`, with `MonthlySavingsGoalTotals` and
-//! `CurrentMonthSavings`' running goals and last month: where a monthly goal stands, month by
-//! month.
+//! Where a monthly goal stands, month by month, and what every goal of a user adds up to.
 //!
 //! What was saved is summed live from the tagged transactions, so a transaction that syncs after
 //! its month closed still moves that month; only the target is frozen, on the period. A month is
 //! judged once it is over, with no carry-over. A partial or archived month is shown, never judged.
 //!
-//! `SavingsGoalPresenter`'s API shape lives with `/api/v1/savings-goals`
-//! (`http::handlers::api_v1::savings_goals`).
-//!
-//! Partial: its MCP shape (D9) is not ported.
+//! The API shape lives with `/api/v1/savings-goals` (`http::handlers::api_v1::savings_goals`).
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -66,7 +61,7 @@ pub struct Monthly {
     pub best_streak: usize,
 }
 
-/// The stats of one goal (`forGoal`). The goal's `user` must be loaded.
+/// The stats of one goal. The goal's `user` must be loaded.
 ///
 /// # Errors
 ///
@@ -77,8 +72,8 @@ pub async fn for_goal(goal: &SavingsGoal) -> laravel::Result<Monthly> {
     Ok(stats.remove(&goal.id).unwrap_or_else(|| summarize(goal, Vec::new())))
 }
 
-/// The stats of several goals of one user, every goal's contributions read in one query
-/// (`forGoals`). Their `user` must be loaded.
+/// The stats of several goals of one user, every goal's contributions read in one query. Their
+/// `user` must be loaded.
 ///
 /// # Errors
 ///
@@ -228,8 +223,8 @@ async fn saved_by_month(
     Ok(saved)
 }
 
-/// A user's monthly goals with their stats, oldest first (`present`), from goals read in the
-/// order the pages list them.
+/// A user's monthly goals with their stats, oldest first, from goals read in the order the pages
+/// list them.
 ///
 /// # Errors
 ///
@@ -248,8 +243,7 @@ pub async fn present(mut goals: Vec<SavingsGoal>) -> laravel::Result<Vec<(Saving
         .collect())
 }
 
-/// The user's monthly goals in the budgets index's order (`scopeListed`), archived ones too
-/// unless `running_only`.
+/// The user's monthly goals in the budgets index's order, archived ones too unless `running_only`.
 async fn listed_monthly_goals(user: &User, running_only: bool) -> laravel::Result<Vec<SavingsGoal>> {
     let mut scope = SavingsGoal::user_id.eq(user.id) & SavingsGoal::monthly() & SavingsGoal::not_deleted();
     if running_only {
@@ -264,8 +258,7 @@ async fn listed_monthly_goals(user: &User, running_only: bool) -> laravel::Resul
         .await
 }
 
-/// The running monthly goals with this month only, as the dashboard card draws them
-/// (`CurrentMonthSavings::runningGoals`).
+/// The running monthly goals with this month only, as the dashboard card draws them.
 ///
 /// # Errors
 ///
@@ -284,8 +277,8 @@ pub async fn running_goals(user: &User) -> laravel::Result<Vec<Value>> {
         .collect()
 }
 
-/// How every monthly goal did last month on the owner's calendar, archived ones included:
-/// `{month, met, total}`, or `None` when no goal was judged in it (`CurrentMonthSavings::lastMonth`).
+/// How every monthly goal did last month on the owner's calendar, archived ones included, as
+/// `{month, met, total}`, or `None` when no goal was judged in it.
 ///
 /// # Errors
 ///
@@ -296,9 +289,8 @@ pub async fn last_month(user: &User) -> laravel::Result<Option<Value>> {
     Ok(verdicts(&goals, user.local_today().saturating_sub(1.month())))
 }
 
-/// How the goals did in the month holding `day`, met of judged (`MonthlySavingsGoalTotals::verdicts`):
-/// partial and archived months add nothing, and a month still running whose target follows an
-/// income not in yet is not reached.
+/// How the goals did in the month holding `day`, met of judged: partial and archived months add
+/// nothing, and a month still running whose target follows an income not in yet is not reached.
 #[must_use]
 pub fn verdicts(goals: &[(SavingsGoal, Monthly)], day: Date) -> Option<Value> {
     let totals = totals(goals, day, 1)?;
@@ -308,8 +300,7 @@ pub fn verdicts(goals: &[(SavingsGoal, Monthly)], day: Date) -> Option<Value> {
 }
 
 /// Every monthly goal of the user, archived ones included, added up for the month holding `day`,
-/// with the five months before it, oldest first (`MonthlySavingsGoalTotals::forMonth`). `None`
-/// when no goal had any of those months.
+/// with the five months before it, oldest first. `None` when no goal had any of those months.
 ///
 /// # Errors
 ///
@@ -324,8 +315,7 @@ pub async fn totals_for_month(user: &User, day: Date) -> laravel::Result<Option<
 }
 
 /// Every monthly goal that ran in the month holding `day`, each judged against that month's own
-/// target, as the monthly summary freezes them (`SummaryBuilder::monthlyGoalsSection`). `None` when
-/// no goal was judged that month.
+/// target, as the monthly summary freezes them. `None` when no goal was judged that month.
 ///
 /// # Errors
 ///
@@ -409,7 +399,7 @@ struct Totals {
     history: Vec<MonthTotals>,
 }
 
-/// `forGoals`: the month holding `day` and the `history_months - 1` before it.
+/// The month holding `day` and the `history_months - 1` before it.
 fn totals(goals: &[(SavingsGoal, Monthly)], day: Date, history_months: i32) -> Option<Totals> {
     let key = year_month(day);
     let from = year_month(

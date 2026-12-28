@@ -1,7 +1,6 @@
 //! What the plan has done for a trialing user so far: the movements their banks synced since the trial
-//! started, and the share of those that already carry a category:
-//! `App\Services\Subscriptions\TrialProgress`. Only bank-synced rows count, because syncing is what the
-//! plan sells.
+//! started, and the share of those that already carry a category. Only bank-synced rows count, because
+//! syncing is what the plan sells.
 
 use std::time::Duration;
 
@@ -23,8 +22,8 @@ const MIN_SYNCED: i64 = 2;
 /// be about right.
 const CACHED_FOR: Duration = Duration::from_secs(30 * 60);
 
-/// The figures for the screens that ask on every request, or `null` when there is too little to say:
-/// `cachedFor()`. Cached where and as PHP does, so either backend reads what the other counted.
+/// The figures for the screens that ask on every request, or `null` when there is too little to say.
+/// They are cached for half an hour.
 ///
 /// # Errors
 ///
@@ -44,7 +43,7 @@ pub async fn cached(user: &User, subscription: &Subscription) -> laravel::Result
     Ok(progress)
 }
 
-/// The same figures as of now, for an email that is written once: `for()`.
+/// The same figures as of now, for an email that is written once.
 ///
 /// # Errors
 ///

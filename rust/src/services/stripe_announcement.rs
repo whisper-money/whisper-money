@@ -1,5 +1,4 @@
-//! What the team's Discord channel hears of a Stripe webhook: the embeds
-//! `App\Listeners\PostStripeEventToDiscord` builds.
+//! What the team's Discord channel hears of a Stripe webhook, as embeds.
 
 use laravel::time::tz::TimeZone;
 use serde_json::{Value, json};
@@ -161,7 +160,7 @@ fn plan_changed(previous: &Value) -> bool {
     changed(previous, "items") || changed(previous, "plan")
 }
 
-/// Carbon's `toDayDateTimeString()` of a Unix time of Stripe's (`Thu, Dec 25, 1975 2:15 PM`).
+/// A Unix time of Stripe's, written out (`Thu, Dec 25, 1975 2:15 PM`).
 fn day_and_time(value: &Value) -> Option<String> {
     timestamp(value).map(|at| {
         at.to_zoned_datetime(TimeZone::UTC)

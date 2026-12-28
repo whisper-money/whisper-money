@@ -1,6 +1,6 @@
-//! `App\Services\OnboardingRevealService`: the answer to the question the guess step made the user
-//! commit to, what they actually spent against what they guessed they had. Nothing is categorized
-//! yet when it runs, so it reads merchants off the raw rows rather than categories.
+//! The answer to the question the guess step made the user commit to, what they actually spent
+//! against what they guessed they had. Nothing is categorized yet when it runs, so it reads
+//! merchants off the raw rows rather than categories.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -31,8 +31,8 @@ const TOP_MERCHANTS: usize = 3;
 /// Months a charge has to repeat in, unchanged, to count as recurring.
 const RECURRING_MONTHS: i32 = 3;
 
-/// What this user has to be shown (`for`): the spending month, or what they are worth for someone
-/// who only added a pension and a mortgage.
+/// What this user has to be shown: the spending month, or what they are worth for someone who only
+/// added a pension and a mortgage.
 ///
 /// # Errors
 ///
@@ -45,8 +45,8 @@ pub async fn reveal(user: &User) -> laravel::Result<Value> {
 }
 
 /// The month the reveal is written about, or `None` when no month holds enough movements for the
-/// number to mean anything (`spending`). Not necessarily last month: a file exported months ago is
-/// still a real import.
+/// number to mean anything. Not necessarily last month: a file exported months ago is still a real
+/// import.
 ///
 /// # Errors
 ///
@@ -132,8 +132,8 @@ fn estimate_lines(rows: &[(&Transaction, i64)]) -> Value {
 }
 
 /// Every movement that took money out over the window, on an account that keeps a ledger and
-/// without what an archived account stopped contributing (`countingTowardsTotals`). Loaded rather
-/// than summed in SQL so each amount is converted and weighted as every other total is.
+/// without what an archived account stopped contributing. Loaded rather than summed in SQL so each
+/// amount is converted and weighted as every other total is.
 async fn recent_outgoings(user: &User, since: Date) -> laravel::Result<Vec<Transaction>> {
     Transaction::query()
         .join("accounts", col("accounts.id").eq(col("transactions.account_id")))
@@ -176,8 +176,8 @@ fn top_merchants(rows: &[(&Transaction, i64)]) -> Value {
         .collect()
 }
 
-/// Who a movement was paid to: the counterparty a bank names, else the description a file
-/// carries. PHP's `?:`, so a counterparty of `"0"` reads as none.
+/// Who a movement was paid to: the counterparty a bank names, else the description a file carries.
+/// A counterparty of `"0"` reads as none.
 fn merchant_of(transaction: &Transaction) -> &str {
     match transaction.creditor_name.as_deref() {
         Some(name) if !name.is_empty() && name != "0" => name,
@@ -201,8 +201,8 @@ async fn merchant_count(user: &User) -> laravel::Result<i64> {
 }
 
 /// How many merchants charged the same amount in each of the three months ending with `month`.
-/// Grouped by merchant and exact amount under PHP's `merchant|amount` key, whose merchant is read
-/// back as the text before the first `|`.
+/// Grouped by merchant and exact amount under a `merchant|amount` key, whose merchant is read back
+/// as the text before the first `|`.
 fn recurring_merchants(by_month: &BTreeMap<String, Vec<Transaction>>, month: &str) -> usize {
     let first = Date::strptime("%Y-%m-%d", format!("{month}-01")).expect("a month key is a valid date");
     let mut months_by_charge: HashMap<String, HashSet<&str>> = HashMap::new();
@@ -229,8 +229,8 @@ fn recurring_merchants(by_month: &BTreeMap<String, Vec<Transaction>>, month: &st
 }
 
 /// The other half of the flow: someone with no spending to read is shown what they are worth,
-/// every account included with no chart preference applied (a mortgage typed in two steps ago is
-/// on its receipt), and offered the half they are missing (`assets`).
+/// every account included with no chart preference applied (a mortgage typed in two steps ago is on
+/// its receipt), and offered the half they are missing.
 async fn assets(user: &User) -> laravel::Result<Value> {
     let accounts = user.accounts().get().await?;
     let now: DateTime = laravel::now().with_time_zone(tz::TimeZone::UTC).datetime();

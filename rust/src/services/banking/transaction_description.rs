@@ -1,6 +1,4 @@
-//! `App\Services\Banking\TransactionDescriptionFormatter` and its formatters, plus
-//! `TransactionCounterpartyExtractor`: what a bank transaction is called once imported, and who
-//! is on the other side of it.
+//! What a bank transaction is called once imported, and who is on the other side of it.
 
 use std::sync::LazyLock;
 
@@ -40,8 +38,8 @@ pub fn format(description: &str, bank_name: Option<&str>) -> Description {
     }
 }
 
-/// `Formatters\RemittanceTagFormatter`: the ISO 20022 `/TXT/` tag some banks (Bankinter, Unicaja)
-/// leave in the remittance text, stripped down to the merchant or counterparty.
+/// The ISO 20022 `/TXT/` tag some banks (Bankinter, Unicaja) leave in the remittance text, stripped
+/// down to the merchant or counterparty.
 mod remittance_tag {
     use super::{LazyLock, Regex, trim};
 
@@ -50,8 +48,8 @@ mod remittance_tag {
     /// The `D`/`H` (debe/haber) marker before the text, which only repeats the amount's sign.
     static CREDIT_DEBIT_MARKER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[DH]\|").expect("valid pattern"));
     /// A card payment's settlement date after a pipe, maybe after the purchase date glued to the
-    /// merchant: `CONDIS SANT JUST DESV07/07/26|20260714`. PHP's `$` also matches before a final
-    /// newline, which is kept.
+    /// merchant: `CONDIS SANT JUST DESV07/07/26|20260714`. A final newline after the date is
+    /// allowed, and kept.
     static CARD_DATES_SUFFIX: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"[\t\n\x0B\x0C\r ]*([0-9]{2}/[0-9]{2}/[0-9]{2})?\|[0-9]{8}(\n?)\z").expect("valid pattern")
     });
@@ -73,8 +71,8 @@ mod remittance_tag {
     }
 }
 
-/// `Formatters\BbvaFormatter`: BBVA's shouted descriptions in title case, keeping acronyms, company
-/// suffixes and references as they are.
+/// BBVA's shouted descriptions in title case, keeping acronyms, company suffixes and references as
+/// they are.
 mod bbva {
     use super::trim;
 
@@ -147,12 +145,12 @@ mod bbva {
             .map_or_else(String::new, |first| first.to_uppercase().chain(characters).collect())
     }
 
-    /// PCRE's `\s` without `/u`: ASCII whitespace only.
+    /// ASCII whitespace only.
     const fn is_space(character: char) -> bool {
         matches!(character, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r')
     }
 
-    /// `preg_replace('/\s+/', ' ', $text)`.
+    /// The text with every run of whitespace turned into one space.
     fn collapse(text: &str) -> String {
         let mut collapsed = String::with_capacity(text.len());
         let mut in_space = false;
@@ -171,7 +169,7 @@ mod bbva {
         collapsed
     }
 
-    /// `preg_split('/\s+/', $text)`: empty pieces kept, as PHP keeps them.
+    /// The text split at every run of whitespace, empty pieces kept.
     fn split(text: &str) -> impl Iterator<Item = &str> {
         let mut pieces = Vec::new();
         let mut start = 0;
@@ -193,8 +191,8 @@ mod bbva {
     }
 }
 
-/// `TransactionCounterpartyExtractor::fromPayload()`: the creditor's and the debtor's names,
-/// cleaned up, or `None` when there is no name worth keeping.
+/// The creditor's and the debtor's names, cleaned up, or `None` when there is no name worth
+/// keeping.
 #[must_use]
 pub fn counterparties(data: &Value) -> (Option<String>, Option<String>) {
     (name(&data["creditor"]["name"]), name(&data["debtor"]["name"]))

@@ -1,5 +1,4 @@
-//! `App\Services\Notifications\NotificationFeed`: what the bell shows, and what reading a row
-//! does.
+//! What the bell shows, and what reading a row does.
 //!
 //! Every notification type lands in the same `notifications` table, so this is the one place
 //! that turns a stored row into a line the reader can act on: a kind for the glyph, a title, a
@@ -72,9 +71,9 @@ async fn fetch(query: db::Builder) -> laravel::Result<Vec<Row>> {
     Ok(rows.into_iter().map(Row::from).collect())
 }
 
-/// The badge and the latest rows, shared with every page (`forBell`). One query, not two: this
-/// runs on every render of every screen, so the unread count rides along as a column on the rows.
-/// With no rows there is nothing unread either.
+/// The badge and the latest rows, shared with every page. One query, not two: this runs on every
+/// render of every screen, so the unread count rides along as a column on the rows. With no rows
+/// there is nothing unread either.
 ///
 /// # Errors
 ///
@@ -106,7 +105,7 @@ pub async fn for_bell(user: &User) -> laravel::Result<Value> {
     Ok(json!({ "unread": unread, "recent": present(&rows) }))
 }
 
-/// The full page's rows (`page`).
+/// The full page's rows.
 ///
 /// # Errors
 ///
@@ -141,7 +140,7 @@ pub async fn open(user: &User, id: &str) -> laravel::Result<String> {
     Ok(url_of(&row).unwrap_or_else(|| laravel::url::to("/notifications")))
 }
 
-/// Marks every row read (`markAllRead`), putting away the notices of the summaries among them.
+/// Marks every row read, putting away the notices of the summaries among them.
 ///
 /// # Errors
 ///
@@ -157,8 +156,7 @@ pub async fn mark_all_read(user: &User) -> laravel::Result<()> {
     dismiss_notices_for(&unread).await
 }
 
-/// Reads the bell's row for the report, wherever it was opened or put away
-/// (`NotificationFeed::markReadForSummary`).
+/// Reads the bell's row for the report, wherever it was opened or put away.
 ///
 /// # Errors
 ///
@@ -203,7 +201,7 @@ fn present(rows: &[Row]) -> Vec<Value> {
     rows.iter().map(|row| present_row(row, &lines)).collect()
 }
 
-/// `presentRow`: the row's id and dates, then what its type says.
+/// A row as the reader sees it: its id and dates, then what its type says.
 fn present_row(row: &Row, lines: &Translations) -> Value {
     let mut presented = json!({
         "id": row.id,
@@ -264,8 +262,8 @@ fn month_of(data: &Value, key: &str) -> String {
     month_name(first, &current_language()).to_owned()
 }
 
-/// `(int)` of a stored number.
-#[allow(clippy::cast_possible_truncation, reason = "PHP's (int) truncates")]
+/// A stored number without its decimals.
+#[allow(clippy::cast_possible_truncation, reason = "the decimals are dropped on purpose")]
 fn whole(value: &Value) -> i64 {
     as_float(value) as i64
 }

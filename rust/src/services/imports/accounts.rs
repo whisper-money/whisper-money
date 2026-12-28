@@ -1,5 +1,4 @@
-//! The accounts side of a full import: `ImportAccountWriter`, `ImportAccountMap`, `ImportIban` and
-//! the accounts `ImportPlanValidator` lets an import write into.
+//! The accounts side of a full import: the ones it creates, and the user's own it may write into.
 
 use std::collections::{HashMap, HashSet};
 
@@ -24,7 +23,7 @@ pub const TRANSACTIONAL_TYPES: [AccountType; 4] = [
 ];
 
 /// The accounts an import may write into: the user's own live manual ones in the space, not
-/// archived, that keep a ledger (`ImportPlanValidator::mappableAccounts`).
+/// archived, that keep a ledger.
 #[must_use]
 pub fn mappable(user_id: Uuid, space_id: Option<Uuid>) -> Condition {
     let space = space_id.map_or_else(|| Account::space_id.is_null(), Account::for_space);
@@ -203,8 +202,8 @@ async fn in_creation_order<'a>(user: &User, mut creates: Vec<&'a Value>) -> lara
     Ok(creates)
 }
 
-/// Created and tied to the import in one transaction, as PHP writes it at once: an account left
-/// without its `import_id` would be one the undo can't find.
+/// Created and tied to the import in one transaction: an account left without its `import_id` would
+/// be one the undo can't find.
 async fn create(import: &Import, user: &User, entry: &Value, bank_id: Option<Uuid>) -> laravel::Result<Account> {
     let r#type: AccountType = serde_json::from_value(entry["type"].clone())?;
     let iban = normalize_iban(entry["iban"].as_str());
@@ -324,8 +323,8 @@ pub async fn archive_marked(import: &Import, map: &AccountMap) -> laravel::Resul
     Ok(())
 }
 
-/// `ImportIban::normalize`: the IBAN without spaces, upper case, or `None` when it is masked or
-/// not an IBAN at all (the wrong shape, or check digits that don't add up).
+/// The IBAN without spaces, upper case, or `None` when it is masked or not an IBAN at all (the
+/// wrong shape, or check digits that don't add up).
 #[must_use]
 pub fn normalize_iban(iban: Option<&str>) -> Option<String> {
     let raw = iban.unwrap_or_default();

@@ -1,6 +1,5 @@
-//! Wise: `App\Services\Banking\WiseClient`, the balance and transaction syncs of one currency
-//! wallet (`WiseBalanceSyncService`, `WiseTransactionSyncService`), and the run over a connection's
-//! wallets (`Sync\WiseSyncer`).
+//! Wise: its client, the balance and transaction syncs of one currency wallet, and the run over a
+//! connection's wallets.
 //!
 //! A wallet's account is keyed `"{profileId}:{currency}"`: Wise holds one wallet per currency per
 //! profile, personal and business alike.
@@ -53,7 +52,8 @@ impl WiseClient {
     ///
     /// # Errors
     ///
-    /// See [`Self::get`]; and PHP's type error when the first account isn't an object.
+    /// See [`Self::get`]; [`BankingError::Malformed`] when the first account isn't a list or an
+    /// object.
     pub async fn borderless_account(&self, profile_id: i64) -> Result<Value, BankingError> {
         let accounts = self
             .get(
@@ -145,7 +145,7 @@ impl WiseClient {
     }
 
     fn client(&self) -> PendingRequest {
-        // PHP also connects within 5 seconds; the client's connect timeout is app-wide (10).
+        // The connect timeout is app-wide, 10 seconds.
         client::base_url(BASE_URL)
             .timeout(15.seconds())
             .token(&self.api_token)
@@ -153,7 +153,7 @@ impl WiseClient {
     }
 }
 
-/// PHP's `throw` callback: a warning for a Wise outage, an error for anything else.
+/// Logs a failed response: a warning for a Wise outage, an error for anything else.
 fn log_failure(response: &Response) {
     let status = response.status().as_u16();
     let body = response.json::<Value>().ok();
@@ -164,7 +164,7 @@ fn log_failure(response: &Response) {
     }
 }
 
-/// `TransientBankingProviderException` as Wise's client raises it: no provider code, no operation.
+/// A transient failure with no provider code and no operation.
 fn transient(message: &str, response: Option<&Response>) -> BankingError {
     BankingError::Transient(TransientFailure {
         message: message.to_owned(),
@@ -183,7 +183,7 @@ fn return_type_error(method: &str, value: &Value) -> BankingError {
     ))
 }
 
-/// The type PHP names in a type error.
+/// The value's type, as the error messages name it.
 #[must_use]
 pub fn value_type(value: &Value) -> &'static str {
     match value {
@@ -245,8 +245,8 @@ pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> larave
         }
 
         let created = sync_transactions(account, &client, &date_from, &date_to, Some(deadline)).await?;
-        // Keyed by name, as PHP's array: a later wallet of the same name replaces the count of an
-        // earlier one, in its place, and the total sums what is left.
+        // Keyed by name: a later wallet of the same name replaces the count of an earlier one, in
+        // its place, and the total sums what is left.
         per_account.insert(account.name.clone(), json!(created));
     }
     let synced: u64 = per_account.values().filter_map(Value::as_u64).sum();
@@ -259,7 +259,7 @@ pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> larave
     }))
 }
 
-/// The wallet a `"{profileId}:{currency}"` key names, or PHP's warning when it has no colon.
+/// The wallet a `"{profileId}:{currency}"` key names, or an error when it has no colon.
 fn wallet(account: &Account) -> laravel::Result<Option<(i64, String)>> {
     let Some(key) = account
         .external_account_id
@@ -275,8 +275,7 @@ fn wallet(account: &Account) -> laravel::Result<Option<(i64, String)>> {
     Ok(Some((cast_to_int(profile), currency.to_owned())))
 }
 
-/// Stores today's balance of a wallet as its borderless account reports it
-/// (`WiseBalanceSyncService::sync`).
+/// Stores today's balance of a wallet as its borderless account reports it.
 ///
 /// # Errors
 ///
@@ -321,7 +320,7 @@ pub async fn sync_balance(account: &Account, client: &WiseClient) -> laravel::Re
     Ok(())
 }
 
-/// `data_get($item, 'currency') == $currency` for a currency code.
+/// Whether the value is the currency code, a number or a boolean compared as its text.
 fn loosely_equals(value: &Value, currency: &str) -> bool {
     match value {
         Value::String(text) => text == currency,
@@ -331,12 +330,11 @@ fn loosely_equals(value: &Value, currency: &str) -> bool {
 }
 
 /// Imports a wallet's activities between `date_from` and `date_to`, page by page until Wise has no
-/// more or the deadline passes, and returns how many transactions it created
-/// (`WiseTransactionSyncService::sync`).
+/// more or the deadline passes, and returns how many transactions it created.
 ///
 /// # Errors
 ///
-/// The provider failing, or a payload PHP's types refuse.
+/// The provider failing, or a payload of an unexpected shape.
 pub async fn sync_transactions(
     account: &Account,
     client: &WiseClient,
@@ -391,8 +389,7 @@ pub async fn sync_transactions(
     Ok(created)
 }
 
-/// The cursor as `getActivities(?string $cursor)` takes it: a scalar coerced to a string, an array
-/// refused.
+/// The cursor as text. A list or an object is refused.
 fn cursor_argument(cursor: &Value) -> laravel::Result<Option<String>> {
     match cursor {
         Value::Null => Ok(None),

@@ -10,8 +10,8 @@ pub struct WidgetProblem {
     pub hint: Option<String>,
 }
 
-/// `App\Services\Widgets\InvalidWidget`: a widget that was not saved, with every reason why in the
-/// one shape the agent that wrote it reads. The MCP widget tools hand these to the agent as they are.
+/// A widget that was not saved, with every reason why in the one shape the agent that wrote it
+/// reads. The MCP widget tools hand these to the agent as they are.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InvalidWidget {
     pub errors: Vec<WidgetProblem>,
@@ -30,8 +30,7 @@ impl InvalidWidget {
         }
     }
 
-    /// The same errors for a web form, under `field`, each with where it is and what to do:
-    /// `toValidationException`.
+    /// The same errors for a web form, under `field`, each with where it is and what to do.
     #[must_use]
     pub fn into_validation(self, field: &str) -> InvalidInput {
         let mut input = InvalidInput::new();

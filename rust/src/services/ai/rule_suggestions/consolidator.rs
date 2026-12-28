@@ -1,7 +1,6 @@
-//! `App\Services\Ai\RuleSuggestionConsolidator`: of two `contains` tokens on the same field into
-//! the same category, one inside the other, the narrower is dropped, as the broader already files
-//! everything it would ("endesa" covers "endesa energia"). Tokens heading to different categories
-//! are left to rule priority.
+//! Of two `contains` tokens on the same field into the same category, one inside the other, the
+//! narrower is dropped, as the broader already files everything it would ("endesa" covers "endesa
+//! energia"). Tokens heading to different categories are left to rule priority.
 
 use std::collections::HashSet;
 
@@ -9,7 +8,7 @@ use super::guard::{Suggestion, Target};
 use crate::services::ai::matcher::Operator;
 use crate::support::strings;
 
-/// `consolidate()`.
+/// Drops the suggestions a broader one covers.
 #[must_use]
 pub fn consolidate(validated: Vec<Suggestion>) -> Vec<Suggestion> {
     let mut by_category: Vec<(String, Vec<usize>)> = Vec::new();

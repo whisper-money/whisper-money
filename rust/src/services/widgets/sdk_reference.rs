@@ -1,6 +1,5 @@
-//! `App\Services\Widgets\WidgetSdkReference`: everything an agent needs to write a widget that
-//! passes on the first try, read from the same sources the save checks against. The prose is
-//! `resources/mcp/widget-sdk.json`, a copy of PHP's: change both until the cutover.
+//! Everything an agent needs to write a widget that passes on the first try, read from the same
+//! sources the save checks against. The prose is `resources/mcp/widget-sdk.json`.
 
 use indexmap::IndexMap;
 use serde_json::{Map, Value, json};
@@ -19,7 +18,7 @@ const CLASSES: &str = include_str!("../../../../resources/js/widgets/widget-clas
 /// The container variants an agent is told of, narrowest first.
 const CONTAINER_VARIANTS: [&str; 5] = ["@sm:", "@md:", "@lg:", "@xl:", "@3xl:"];
 
-/// The whole reference (`toArray()`).
+/// The whole reference.
 ///
 /// # Errors
 ///
@@ -132,7 +131,7 @@ fn endpoints() -> Value {
                     ((*name).to_owned(), json!(kind))
                 })
                 .collect();
-            // PHP writes an empty array, which has no keys, as a list.
+            // An endpoint without parameters lists `[]`.
             let params = if params.is_empty() {
                 json!([])
             } else {

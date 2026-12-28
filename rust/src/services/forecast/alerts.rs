@@ -1,7 +1,7 @@
-//! `App\Services\Forecast\ForecastAlertEvaluator`: reads the projected months of one account for
-//! the forecast's warnings. A month is a strong problem when its lowest balance falls below the
-//! account's threshold, and a soft one when only the pessimistic minimum does. The strong month
-//! reported is the lowest one; `level` is `ok` with no problem at all, or no threshold.
+//! Reads the projected months of one account for the forecast's warnings. A month is a strong
+//! problem when its lowest balance falls below the account's threshold, and a soft one when only
+//! the pessimistic minimum does. The strong month reported is the lowest one; `level` is `ok` with
+//! no problem at all, or no threshold.
 
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
@@ -95,10 +95,10 @@ fn serialize_level<S: Serializer>(level: &Option<ForecastAlertLevel>, serializer
     }
 }
 
-/// `Data\ForecastAlertFinding`: a low-balance problem found in one account's projected month.
-/// `below_minimum` tells a balance that stays above zero but under the minimum the owner wants to
-/// keep from one that goes below zero. A strong finding also carries what the dashboard's card
-/// says about it: the lowest balance, the day it falls on and the charges behind it.
+/// A low-balance problem found in one account's projected month. `below_minimum` tells a balance
+/// that stays above zero but under the minimum the owner wants to keep from one that goes below
+/// zero. A strong finding also carries what the dashboard's card says about it: the lowest balance,
+/// the day it falls on and the charges behind it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ForecastAlertFinding {
     pub account_id: Uuid,
@@ -151,7 +151,7 @@ impl ForecastAlertFinding {
         alert_key(self.account_id, &self.month)
     }
 
-    /// `ForecastAlert::detailsFrom()`: what the alert keeps of the finding for the dashboard's card.
+    /// What the alert keeps of the finding for the dashboard's card.
     #[must_use]
     pub fn details(&self) -> (Option<i64>, Option<Date>, Option<serde_json::Value>) {
         let causes = self
@@ -168,8 +168,8 @@ impl ForecastAlertFinding {
     }
 }
 
-/// `ForecastAlertFinding::keyFor()`: the key of an account's alert for a `Y-m` month, which
-/// pairs a stored alert with the finding for the same account and month.
+/// The key of an account's alert for a `Y-m` month, which pairs a stored alert with the finding for
+/// the same account and month.
 #[must_use]
 pub fn alert_key(account_id: Uuid, month: &str) -> String {
     format!("{account_id}|{month}")

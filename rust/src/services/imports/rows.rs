@@ -1,4 +1,4 @@
-//! The staged rows of a full import: `ImportTransactionWriter` and `ImportBalanceWriter`.
+//! The staged rows of a full import, written as transactions and balances.
 
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -107,8 +107,8 @@ impl TransactionWriter {
             .dispatch()
             .await?;
 
-            // Both wait for the chunk's commit (PHP's `afterCommit()`): the rows only exist then.
-            // Boxed: asking the flag store would otherwise grow every import future on the stack.
+            // Both wait for the chunk's commit: the rows only exist then. Boxed: asking the flag
+            // store would otherwise grow every import future on the stack.
             if Box::pin(self.matches_forecast(import)).await? {
                 MatchTransactionsToForecast {
                     transaction_ids: created_ids,

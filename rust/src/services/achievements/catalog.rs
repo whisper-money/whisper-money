@@ -1,6 +1,5 @@
-//! `App\Services\Achievements\Catalog`, `Definition` and `Ladders`, with the enums the medals are
-//! described by: the 59 medals in the order the progress screen draws them, and the money
-//! thresholds of each currency.
+//! The 59 medals in the order the progress screen draws them, and the money thresholds of each
+//! currency.
 //!
 //! Keys are `track.position`, so a medal keeps its identity when a threshold moves, and a money
 //! medal means the same rung for every currency. Names are English source strings, translated
@@ -12,9 +11,8 @@ use serde::Serialize;
 
 use crate::support::money::to_minor;
 
-/// The tier assigned to each medal by hand (`App\Enums\AchievementRarity`).
-// @parity enum:App\Enums\AchievementRarity
-// `metal()`, `medalShape()` and `label()` are in `medal.rs`, beside the drawing that reads them.
+/// The tier assigned to each medal by hand.
+// `metal()`, `shape()` and `label()` are in `medal.rs`, beside the drawing that reads them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Rarity {
@@ -36,9 +34,7 @@ impl Rarity {
     }
 }
 
-/// What the number on a medal is, so the frontend knows how to write it
-/// (`App\Enums\AchievementFigure`).
-// @parity enum:App\Enums\AchievementFigure
+/// What the number on a medal is, so the frontend knows how to write it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Figure {
@@ -81,7 +77,7 @@ pub struct Definition {
 }
 
 impl Definition {
-    /// The ladder a money medal reads its threshold from (`ladder()`).
+    /// The ladder a money medal reads its threshold from.
     #[must_use]
     pub fn ladder(&self) -> Option<Ladder> {
         match self.track {
@@ -93,11 +89,10 @@ impl Definition {
     }
 }
 
-/// The tracks a visit run feeds, the only ones awarded off a column rather than a history
-/// (`Catalog::VISIT_TRACKS`).
+/// The tracks a visit run feeds, the only ones awarded off a column rather than a history.
 pub const VISIT_TRACKS: [&str; 2] = ["visits", "visit_weeks"];
 
-/// Track keys and their English labels, in display order (`tracks()`).
+/// Track keys and their English labels, in display order.
 pub const TRACKS: [(&str, &str); 13] = [
     ("visits", "Visit streaks"),
     ("visit_weeks", "Weekly visits"),
@@ -135,7 +130,7 @@ macro_rules! medal {
     };
 }
 
-/// Every medal, in the order the progress screen draws them (`definitions()`).
+/// Every medal, in the order the progress screen draws them.
 #[rustfmt::skip]
 pub const ALL: [Definition; 59] = [
     medal!("visits.1", "visits", 1, Common, Days, "calendar-days", "Visit streak", 3),
@@ -199,13 +194,13 @@ pub const ALL: [Definition; 59] = [
     medal!("momentum.2", "momentum", 2, Rare, Percent, "chart-line", "Net worth in a year", 10),
 ];
 
-/// The medal with this key (`find()`).
+/// The medal with this key.
 #[must_use]
 pub fn find(key: &str) -> Option<&'static Definition> {
     ALL.iter().find(|definition| definition.key == key)
 }
 
-/// The threshold of a medal with a fixed one, `0` otherwise (`Evaluator::threshold`).
+/// The threshold of a medal with a fixed one, `0` otherwise.
 #[must_use]
 pub fn threshold(key: &str) -> i64 {
     find(key).and_then(|definition| definition.threshold).unwrap_or(0)
@@ -217,7 +212,7 @@ pub fn of_track(track: &str) -> impl Iterator<Item = &'static Definition> + use<
 }
 
 /// The rung of each track that is next to fall, the first one not earned; a finished track is
-/// absent (`next()`).
+/// absent.
 #[must_use]
 pub fn next(earned: &HashSet<String>) -> HashMap<&'static str, &'static Definition> {
     let mut next = HashMap::new();
@@ -237,13 +232,11 @@ pub enum Ladder {
     NetWorth,
 }
 
-/// `achievements.fallback_currency`: what a currency without a ladder is measured in.
-// @parity config:achievements.fallback_currency
+/// What a currency without a ladder is measured in.
 pub const FALLBACK_CURRENCY: &str = "USD";
 
-/// `achievements.ladders`: per currency, the `monthly`, `yearly` and `net_worth` rungs in major
-/// units, scaled to what a salary buys locally rather than to the exchange rate.
-// @parity config:achievements.ladders
+/// Per currency, the `monthly`, `yearly` and `net_worth` rungs in major units, scaled to what a
+/// salary buys locally rather than to the exchange rate.
 #[rustfmt::skip]
 const LADDERS: [CurrencyLadders; 7] = [
     ("USD", [100, 1000, 2500, 5000], [1200, 6000, 12000, 24000], [10000, 25000, 50000, 100_000, 250_000, 500_000, 1_000_000]),
@@ -264,7 +257,7 @@ pub fn ladder_currencies() -> impl Iterator<Item = &'static str> {
 }
 
 /// The currency a reader's figures are measured in: their own when a ladder exists for it, the
-/// fallback otherwise (`currencyFor()`).
+/// fallback otherwise.
 #[must_use]
 pub fn currency_for(currency: &str) -> &'static str {
     let currency = currency.to_uppercase();
@@ -275,8 +268,7 @@ pub fn currency_for(currency: &str) -> &'static str {
         .map_or(FALLBACK_CURRENCY, |(code, ..)| code)
 }
 
-/// The ascending thresholds of a ladder, in the minor units of the currency it is measured in
-/// (`rungs()`).
+/// The ascending thresholds of a ladder, in the minor units of the currency it is measured in.
 #[must_use]
 #[allow(clippy::cast_precision_loss, reason = "major-unit thresholds fit an f64")]
 pub fn rungs(ladder: Ladder, currency: &str) -> Vec<i64> {
@@ -293,7 +285,7 @@ pub fn rungs(ladder: Ladder, currency: &str) -> Vec<i64> {
     major.iter().map(|value| to_minor(*value as f64, currency)).collect()
 }
 
-/// The threshold of one rung, 1-based, or `None` past the top (`rung()`).
+/// The threshold of one rung, 1-based, or `None` past the top.
 #[must_use]
 pub fn rung(ladder: Ladder, tier: u8, currency: &str) -> Option<i64> {
     rungs(ladder, currency).get(usize::from(tier).checked_sub(1)?).copied()

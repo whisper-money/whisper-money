@@ -1,5 +1,5 @@
-//! `App\Services\Banking\TransactionSyncService`: importing an Enable Banking account's
-//! transactions, deduplicated, with the balance the bank reports after each one.
+//! Importing an Enable Banking account's transactions, deduplicated, with the balance the bank
+//! reports after each one.
 
 use std::collections::HashSet;
 
@@ -53,8 +53,8 @@ pub struct SyncWindow<'a> {
 ///
 /// # Errors
 ///
-/// The provider's failure (a [`BankingError`], the last refused window's included), a payload PHP
-/// can't read, or a failed query.
+/// The provider's failure (a [`BankingError`], the last refused window's included), a payload of an
+/// unexpected shape, or a failed query.
 pub async fn sync(
     provider: &EnableBankingProvider,
     account: &mut Account,
@@ -279,7 +279,8 @@ impl DedupKeys {
     }
 }
 
-/// `$data['transaction_id'] ?? $data['entry_reference'] ?? null`, as the string column stores it.
+/// The bank's `transaction_id`, or its `entry_reference` without one, as the string column stores
+/// it.
 fn external_id(data: &Value) -> laravel::Result<Option<String>> {
     let id = [&data["transaction_id"], &data["entry_reference"]]
         .into_iter()
@@ -336,7 +337,7 @@ pub fn stated_date(data: &Value) -> Option<&Value> {
         .find(|value| !value.is_null())
 }
 
-/// The day a date the bank wrote falls on, as Carbon parses it for the `date` cast.
+/// The day a date the bank wrote falls on. A time may follow the date.
 pub(super) fn day(date: &str) -> laravel::Result<Date> {
     date.get(..10)
         .and_then(|day| day.parse::<Date>().ok())
@@ -344,8 +345,7 @@ pub(super) fn day(date: &str) -> laravel::Result<Date> {
         .ok_or_else(|| malformed(&format!("Could not parse '{date}': Failed to parse time string")))
 }
 
-/// The earliest booking date across a page and everything seen before it. Dates compare as text,
-/// as PHP compares them.
+/// The earliest booking date across a page and everything seen before it. Dates compare as text.
 fn oldest_date(mut oldest: Option<String>, transactions: &Value) -> laravel::Result<Option<String>> {
     for transaction in iterated(transactions)? {
         let date = booking_date(transaction)?;
@@ -357,7 +357,7 @@ fn oldest_date(mut oldest: Option<String>, transactions: &Value) -> laravel::Res
     Ok(oldest)
 }
 
-/// `foreach` over a page's transactions, which PHP refuses for anything but an array.
+/// A page's transactions: a list's items or an object's values. Anything else is an error.
 fn iterated(transactions: &Value) -> laravel::Result<Box<dyn Iterator<Item = &Value> + Send + '_>> {
     match transactions {
         Value::Array(items) => Ok(Box::new(items.iter())),
@@ -369,7 +369,7 @@ fn iterated(transactions: &Value) -> laravel::Result<Box<dyn Iterator<Item = &Va
     }
 }
 
-/// PHP's `get_debug_type()` of a decoded scalar.
+/// The value's type, as the error messages name it.
 fn value_type(value: &Value) -> &'static str {
     match value {
         Value::Null => "null",
@@ -381,7 +381,7 @@ fn value_type(value: &Value) -> &'static str {
     }
 }
 
-/// The continuation key passed back to the bank, as PHP coerces it into a `?string`.
+/// The continuation key passed back to the bank as text. A list or an object is an error.
 fn continuation_argument(key: &Value) -> laravel::Result<Option<String>> {
     match key {
         Value::Null => Ok(None),
@@ -550,7 +550,7 @@ fn next_narrower_date_from(date_from: &str, date_to: &str) -> laravel::Result<Op
     Ok(None)
 }
 
-/// A payload PHP can't read into what it expects: its type error or warning, turned into an error.
+/// The error for a payload of an unexpected shape.
 pub(super) fn malformed(message: &str) -> laravel::Error {
     laravel::Error::msg(message.to_owned())
 }

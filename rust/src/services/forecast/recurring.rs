@@ -1,6 +1,4 @@
-//! The charges the user keeps paying (`RecurringDetector`, `RecurringCharges`,
-//! `RecurringChargesPresenter`, `RecurringChargeHistory`, `Data/RecurringCharge`): what the
-//! Transactions page's "Recurring charges" panel shows.
+//! The charges the user keeps paying: what the Transactions page's "Recurring charges" panel shows.
 
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
@@ -48,8 +46,8 @@ const GAP_DAYS: [(i32, i64, i64, ForecastFrequency); 5] = [
     (12, 350, 380, ForecastFrequency::Yearly),
 ];
 
-/// A charge the user keeps paying (`Data\RecurringCharge`): `amount` what it takes each time, in
-/// positive minor units of its account's currency, `monthly` and `yearly` what that comes to.
+/// A charge the user keeps paying: `amount` what it takes each time, in positive minor units of its
+/// account's currency, `monthly` and `yearly` what that comes to.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RecurringCharge {
@@ -77,9 +75,9 @@ impl RecurringCharge {
     }
 }
 
-/// The charges the user pays in the space as they were worked out in the last three days, or now
-/// (`RecurringCharges::for()`): everyday transactions and scheduled syncs don't bring them up to
-/// date, [`forget`] does. None is kept too. PHP keeps them under the same key.
+/// The charges the user pays in the space as they were worked out in the last three days, or now:
+/// everyday transactions and scheduled syncs don't bring them up to date, [`forget`] does. An empty
+/// list is kept too.
 ///
 /// # Errors
 ///
@@ -102,8 +100,7 @@ pub async fn kept(user: &User, space_id: Uuid) -> laravel::Result<Vec<RecurringC
     Ok(charges)
 }
 
-/// Drops the kept charges of the space, so the next ask works them out again
-/// (`RecurringCharges::forget()`).
+/// Drops the kept charges of the space, so the next ask works them out again.
 ///
 /// # Errors
 ///
@@ -114,14 +111,13 @@ pub async fn forget(user_id: Uuid, space_id: Uuid) -> laravel::Result<()> {
         .await
 }
 
-/// "v2" as in PHP: bump both when the charge's fields or the detection change.
+/// Bump "v2" when the charge's fields or the detection change.
 fn kept_key(user_id: Uuid, space_id: Uuid) -> String {
     format!("forecast:recurring-charges:v2:{user_id}:{space_id}")
 }
 
 /// The charges the user pays out of the forecast's accounts in the space, worked out afresh for a
-/// day, the most a month costs first (`RecurringCharges::for()` with its own `$today`): what
-/// repeats, and the yearly charges two payments prove.
+/// day, the most a month costs first: what repeats, and the yearly charges two payments prove.
 ///
 /// # Errors
 ///
@@ -160,7 +156,7 @@ pub async fn for_user(user_id: Uuid, space_id: Uuid, today: Date) -> laravel::Re
     Ok(charges)
 }
 
-/// The charge with `key`, if the user still pays it in the space (`RecurringCharges::find()`).
+/// The charge with `key`, if the user still pays it in the space.
 ///
 /// # Errors
 ///
@@ -203,16 +199,16 @@ fn charge_of(
 #[allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    reason = "a yearly amount in minor units, divided as PHP does in floats"
+    reason = "a yearly amount in minor units, far below 2^52"
 )]
 fn monthly_of(yearly: i64) -> i64 {
     round_half_away(yearly as f64 / 12.0) as i64
 }
 
-/// The lines the history repeats on a schedule (`RecurringDetector::detect()`): each fingerprint's
-/// charges, then the charges without one clustered by amount and day of the month. The incoming
-/// side of a transfer between the user's accounts is left out.
-/// Public because the recurring detector tests call it with the history they built.
+/// The lines the history repeats on a schedule: each fingerprint's charges, then the charges
+/// without one clustered by amount and day of the month. The incoming side of a transfer between
+/// the user's accounts is left out. Public because the recurring detector tests call it with the
+/// history they built.
 pub fn detect(
     groups: &[(String, Vec<&Transaction>)],
     legs: &HashMap<Uuid, TransferLeg>,
@@ -270,10 +266,7 @@ fn amount_and_day_groups<'a>(transactions: &[&'a Transaction]) -> Vec<Vec<&'a Tr
     clusters.into_iter().flat_map(|(_, clusters)| clusters).collect()
 }
 
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "minor-unit amounts compared in floats, as PHP does"
-)]
+#[allow(clippy::cast_precision_loss, reason = "minor-unit amounts, far below 2^52")]
 fn fits(reference: &Transaction, transaction: &Transaction) -> bool {
     let amount_gap = (transaction.amount.abs() - reference.amount.abs()).abs();
     let day_gap = i64::from((transaction.transaction_date.day() - reference.transaction_date.day()).abs());
@@ -310,7 +303,7 @@ fn candidate_for(
 }
 
 /// The period most gaps between the charges fit, when enough of them do, and whether all do.
-#[allow(clippy::cast_precision_loss, reason = "a count of gaps, as PHP compares it")]
+#[allow(clippy::cast_precision_loss, reason = "a small count of gaps")]
 fn schedule(charges: &[&Transaction]) -> Option<(i32, ForecastFrequency, bool)> {
     let gaps: Vec<i64> = charges
         .windows(2)
@@ -332,10 +325,7 @@ fn schedule(charges: &[&Transaction]) -> Option<(i32, ForecastFrequency, bool)> 
 }
 
 /// Whether the amounts moved at most `band` of the largest one.
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "minor-unit amounts compared in floats, as PHP does"
-)]
+#[allow(clippy::cast_precision_loss, reason = "minor-unit amounts, far below 2^52")]
 fn amount_within(charges: &[&Transaction], band: f64) -> bool {
     let amounts = charges.iter().map(|charge| charge.amount.abs());
     let (largest, smallest) = (amounts.clone().max().unwrap_or(0), amounts.min().unwrap_or(0));
@@ -354,8 +344,7 @@ fn is_incoming_transfer(charges: &[&Transaction], legs: &HashMap<Uuid, TransferL
 }
 
 /// The panel's charges with what the user made of them, what they cost by currency, how many are
-/// still to review, and apart, so they can be restored, the ones the user said are not recurring
-/// (`RecurringChargesPresenter::present()`).
+/// still to review, and apart, so they can be restored, the ones the user said are not recurring.
 ///
 /// # Errors
 ///
@@ -475,7 +464,7 @@ fn totals(charges: &[RecurringCharge]) -> Vec<Value> {
 
 /// What one charge took each of the last 12 calendar months, the month in progress included, and
 /// every transaction it was detected from, newest first: a yearly charge last paid a year ago still
-/// shows its payments (`RecurringChargeHistory::of()`).
+/// shows its payments.
 ///
 /// # Errors
 ///
@@ -545,7 +534,7 @@ struct HistoryMonth {
 #[allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    reason = "a sum of minor units over a few months, divided as PHP does in floats"
+    reason = "a sum of minor units over a few months, far below 2^52"
 )]
 fn average_of(total: i64, months: usize) -> i64 {
     round_half_away(total as f64 / months as f64) as i64

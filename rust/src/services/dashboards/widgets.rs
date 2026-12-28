@@ -1,5 +1,4 @@
-//! The dashboard on screen and the user's own widgets on it (`DashboardController`'s
-//! `selectedDashboard`, `presentDashboard`, `userWidgets` and `widgetDefinitions`).
+//! The dashboard on screen and the user's own widgets on it.
 
 use laravel::model::ModelList;
 use laravel::prelude::*;
@@ -13,7 +12,7 @@ use crate::models::{
 /// The `?dashboard=` value that opens the system dashboard, whatever the default is.
 const SYSTEM_DASHBOARD: &str = "system";
 
-/// Building and choosing dashboards is the paid plan's (`DashboardPolicy::create`).
+/// Building and choosing dashboards is the paid plan's.
 ///
 /// # Errors
 ///
@@ -142,7 +141,7 @@ pub async fn user_widgets(user: &User, requested: Option<&str>) -> laravel::Resu
     ))
 }
 
-/// As PHP's page JSON writes it: an empty object, the state or a record in it, is `[]`.
+/// The widget as the page reads it: an empty object, the state or a record in it, is `[]`.
 fn present_user_widget(widget: &WidgetDefinition) -> Value {
     array_json::as_decoded_array(&json!({
         "id": widget.id,

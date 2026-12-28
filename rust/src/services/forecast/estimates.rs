@@ -1,6 +1,5 @@
-//! `App\Services\Forecast\EstimateCalculator` with `ForecastBudgetTargets`, `Data\EstimateRow` and
-//! `Data\CategoryEstimate`: what each parent category is expected to move on each account, income
-//! and spend apart, month by month over the horizon.
+//! What each parent category is expected to move on each account, income and spend apart, month by
+//! month over the horizon.
 //!
 //! Each figure is the median of the three complete months before the start, over every
 //! transaction but transfers between the user's accounts, one-offs and what paid a line the
@@ -33,10 +32,10 @@ use crate::support::money;
 
 const SMALL_ROW_MAJOR_UNITS: f64 = 30.0;
 
-/// What one parent category is expected to move on one account in a `Y-m` month beyond the
-/// concrete lines, in positive minor units (`Data\CategoryEstimate`). `category_id` is `None` for
-/// "Other income" or "Other spending". `planned` is the month's whole figure, `spent` what the
-/// start month already moved, `budget_amount` this account's share of the budget it stands on.
+/// What one parent category is expected to move on one account in a `Y-m` month beyond the concrete
+/// lines, in positive minor units. `category_id` is `None` for "Other income" or "Other spending".
+/// `planned` is the month's whole figure, `spent` what the start month already moved,
+/// `budget_amount` this account's share of the budget it stands on.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CategoryEstimate {
@@ -82,7 +81,7 @@ impl CategoryEstimate {
 /// A row's side and parent category, `None` for "Other".
 type Bucket = (ForecastEstimateKind, Option<Uuid>);
 
-/// One row of an account's estimates before it is spread over the months (`Data\EstimateRow`).
+/// One row of an account's estimates before it is spread over the months.
 #[derive(Clone, Debug)]
 struct EstimateRow {
     median: i64,
@@ -123,7 +122,7 @@ impl EstimateRow {
     #[allow(
         clippy::cast_possible_truncation,
         clippy::cast_precision_loss,
-        reason = "PHP floors a float"
+        reason = "a share of a minor-unit amount, far below 2^52"
     )]
     fn budget_amount(&self) -> Option<i64> {
         self.budget
@@ -135,7 +134,7 @@ impl EstimateRow {
     #[allow(
         clippy::cast_possible_truncation,
         clippy::cast_precision_loss,
-        reason = "PHP floors a float"
+        reason = "a share of a minor-unit amount, far below 2^52"
     )]
     fn amount_for(&self, concrete_spend: i64) -> i64 {
         self.budget.map_or(self.median, |budget| {
@@ -144,7 +143,7 @@ impl EstimateRow {
     }
 }
 
-/// Every account's estimates over the horizon (`EstimateCalculator::estimate()`).
+/// Every account's estimates over the horizon.
 ///
 /// `accounts` are every account of the space the forecast includes, `occurrences` the concrete
 /// lines' occurrences over the horizon and `item_categories` each line's category by line id.
@@ -264,8 +263,7 @@ struct ParentBudget {
 /// An account's money by row, in the order the rows were first seen.
 type AccountFlows = Vec<(Bucket, ByMonthAndDay)>;
 
-/// Which side a transaction counts on, or `None` for a transfer, saving or investment
-/// (`EstimateCalculator::sideOf()`).
+/// Which side a transaction counts on, or `None` for a transfer, saving or investment.
 #[must_use]
 pub fn side_of(transaction: &Transaction) -> Option<ForecastEstimateKind> {
     if transaction.is_expense_side() {
@@ -381,7 +379,7 @@ async fn budget_shares(
 }
 
 /// Each account's part of the accounts' total weight, or `None` when every account weighs nothing.
-#[allow(clippy::cast_precision_loss, reason = "PHP divides in floats")]
+#[allow(clippy::cast_precision_loss, reason = "minor-unit amounts, far below 2^52")]
 fn weights(accounts: &[&Account], weigh: impl Fn(Uuid) -> i64) -> Option<HashMap<Uuid, f64>> {
     let weights: Vec<(Uuid, i64)> = accounts
         .iter()
@@ -398,9 +396,9 @@ fn weights(accounts: &[&Account], weigh: impl Fn(Uuid) -> i64) -> Option<HashMap
     })
 }
 
-/// The monthly limit of each parent category a budget fits (`ForecastBudgetTargets::monthlyByParent()`):
-/// a live monthly budget that is not a catch-all, tracks no label and only categories under one
-/// parent. Several fitting the same parent add up; amounts are the latest period's limit.
+/// The monthly limit of each parent category a budget fits: a live monthly budget that is not a
+/// catch-all, tracks no label and only categories under one parent. Several fitting the same parent
+/// add up; amounts are the latest period's limit.
 async fn monthly_budgets_by_parent(
     user_id: Uuid,
     space_id: Uuid,
@@ -436,9 +434,8 @@ async fn monthly_budgets_by_parent(
     Ok(targets)
 }
 
-/// The names of the live budgets that are not catch-alls the forecast can't stand on: not
-/// monthly, tracking a label, or over categories under more than one parent
-/// (`ForecastBudgetTargets::unusableNames()`).
+/// The names of the live budgets that are not catch-alls the forecast can't stand on: not monthly,
+/// tracking a label, or over categories under more than one parent.
 ///
 /// # Errors
 ///

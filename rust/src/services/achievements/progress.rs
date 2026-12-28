@@ -1,5 +1,5 @@
-//! `App\Services\Achievements\Progress`, `Standing`, `Presenter` and `Rarity`: the progress screen,
-//! where a reader stands on the tracks a page can read cheaply, and how a medal is drawn.
+//! The progress screen, where a reader stands on the tracks a page can read cheaply, and how a
+//! medal is drawn.
 //!
 //! Every medal is sent, earned or not. A locked one is a silhouette: no name, pictogram or figure.
 //! The exception is the next rung of each track, which arrives named, with the figure to reach and,
@@ -44,7 +44,7 @@ impl Report {
         }
     }
 
-    /// `figure('streak_months')`: the live saving streak the report froze.
+    /// The live saving streak the report froze.
     fn streak_months(&self) -> i64 {
         let figure = &self.payload["streak_months"];
 
@@ -60,7 +60,7 @@ impl Report {
     }
 }
 
-/// The last report sent to the user (`Progress::lastReport`).
+/// The last report sent to the user.
 ///
 /// # Errors
 ///
@@ -74,7 +74,7 @@ pub async fn last_report(user: &User) -> laravel::Result<Option<Report>> {
         .await
 }
 
-/// The progress screen's props (`Progress::for`).
+/// The progress screen's props.
 ///
 /// # Errors
 ///
@@ -95,7 +95,7 @@ pub async fn for_user(user: &User) -> laravel::Result<Value> {
 }
 
 fn overview(earned: &[Achievement], report: Option<&Report>, lines: &Translations) -> Value {
-    // Laravel's `sortByDesc` is stable, so the first of the latest day wins.
+    // `max_by_key` keeps the last of equal days: reversed, the first medal of the latest day wins.
     let latest = earned.iter().rev().max_by_key(|achievement| achievement.achieved_on);
 
     json!({
@@ -109,7 +109,7 @@ fn overview(earned: &[Achievement], report: Option<&Report>, lines: &Translation
     })
 }
 
-/// The saving streak as it stands, read off the last report (`activeStreak`).
+/// The saving streak as it stands, read off the last report.
 fn active_streak(report: Option<&Report>) -> Value {
     let Some(report) = report else {
         return Value::Null;
@@ -215,7 +215,7 @@ async fn note(track: &str, lines: &Translations) -> laravel::Result<Option<Strin
 }
 
 /// The milestone a medal stands for: the rung of its ladder, the rate, the count; `None` for an
-/// event (`Presenter::milestone`).
+/// event.
 #[must_use]
 pub fn milestone(definition: &Definition, currency: &str) -> Option<Value> {
     if let Some(ladder) = definition.ladder() {
@@ -234,9 +234,12 @@ pub fn milestone(definition: &Definition, currency: &str) -> Option<Value> {
 }
 
 /// A milestone in words: money in the reader's region, a rate, a run of months, days or weeks, or
-/// a count (`Presenter::write`).
+/// a count.
 #[must_use]
-#[allow(clippy::cast_possible_truncation, reason = "PHP casts the figure to int")]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "a milestone is written as a whole number"
+)]
 pub fn write(figure: Option<&Value>, locale: &str, lines: &Translations) -> Option<String> {
     let figure = figure?;
     let value = as_float(&figure["value"]);
@@ -252,7 +255,7 @@ pub fn write(figure: Option<&Value>, locale: &str, lines: &Translations) -> Opti
     })
 }
 
-/// How far along the reader is towards a medal (`Presenter::progress`).
+/// How far along the reader is towards a medal.
 #[must_use]
 pub fn progress(figure: Option<&Value>, now: Option<i64>) -> Option<Value> {
     let (figure, now) = (figure?, now?);
@@ -265,7 +268,7 @@ pub fn progress(figure: Option<&Value>, now: Option<i64>) -> Option<Value> {
     }))
 }
 
-/// What the reader reached, read off the column the row filled (`Presenter::reached`).
+/// What the reader reached, read off the column the row filled.
 fn reached(achievement: &Achievement) -> Option<Value> {
     if let Some(percent) = achievement.percent.as_ref().and_then(Decimal::to_f64) {
         return Some(figure(Figure::Percent, json_float(percent), None));
@@ -284,14 +287,13 @@ fn figure(kind: Figure, value: Value, currency: Option<&str>) -> Value {
 }
 
 /// The share of evaluated members holding each medal, as a percentage, or nothing while fewer than
-/// `achievements.rarity_floor` have been evaluated. The same for everyone, cached for an hour
-/// (`Rarity::shares`).
+/// `achievements.rarity_floor` have been evaluated. The same for everyone, cached for an hour.
 ///
 /// # Errors
 ///
 /// Fails when the medals can't be read.
 pub async fn shares() -> laravel::Result<HashMap<String, f64>> {
-    // A PHP-written entry doesn't decode, so it reads as a miss.
+    // An entry PHP wrote doesn't decode, so it reads as a miss.
     if let Some(shares) = cache::get::<HashMap<String, f64>>(SHARES_CACHE_KEY)
         .await
         .ok()
@@ -340,8 +342,8 @@ async fn count_shares() -> laravel::Result<HashMap<String, f64>> {
         .collect())
 }
 
-/// Where a reader stands right now on the five tracks a page can read cheaply, keyed by track
-/// (`Standing::for`). The money tracks only exist inside the history the sweep builds.
+/// Where a reader stands right now on the five tracks a page can read cheaply, keyed by track. The
+/// money tracks only exist inside the history the sweep builds.
 ///
 /// # Errors
 ///
@@ -358,8 +360,7 @@ pub async fn standing(user: &User, report: Option<&Report>) -> laravel::Result<H
     ]))
 }
 
-/// The categorized run on its own, for the prompt that draws that one bar
-/// (`Standing::categorized`).
+/// The categorized run on its own, for the prompt that draws that one bar.
 ///
 /// # Errors
 ///
@@ -403,7 +404,7 @@ impl ClosedMonths {
 }
 
 /// The rung a track is working towards, named and with the figure to reach, for the chrome's
-/// challenges (`Challenges::medal`).
+/// challenges.
 #[must_use]
 pub fn challenge_medal(definition: &Definition, currency: &str, now: Option<i64>, lines: &Translations) -> Value {
     let figure = milestone(definition, currency);

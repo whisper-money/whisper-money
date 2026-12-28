@@ -1,6 +1,5 @@
-//! `App\Services\MonthlySummary\AnalysisWriter` and its `MonthlySummaryAgent`: the "why this
-//! happened" paragraphs that open a reader's monthly summary, written once by the model and stored
-//! on the summary.
+//! The "why this happened" paragraphs that open a reader's monthly summary, written once by the
+//! model and stored on the summary.
 //!
 //! The model gets the frozen figures with every amount and percentage already written the way the
 //! reader sees them, and never a transaction, a merchant or a description: the email promises so.
@@ -15,7 +14,7 @@ use crate::services::ai::client::{self, Prompt};
 use crate::services::monthly_summary::{analysis_eligible, as_float, as_int, as_text};
 use crate::support::{dates, figures, json_encoding, strings};
 
-/// `MonthlySummaryAgent::instructions()`, with `{language}` and `{month}` to fill in.
+/// The model's instructions, with `{language}` and `{month}` to fill in.
 const INSTRUCTIONS: &str = include_str!("../ai/prompts/monthly_summary.txt");
 
 /// Every money figure in the payload, by path.
@@ -65,23 +64,22 @@ const PERCENT_PATHS: [&str; 11] = [
     "goal.percent",
 ];
 
-/// Whether the analysis is switched on at all (`enabled()`).
+/// Whether the analysis is switched on at all.
 ///
 /// # Errors
 ///
-/// Fails when a PHP test's override doesn't deserialize.
+/// Fails when a test's config override doesn't deserialize.
 pub async fn enabled() -> laravel::Result<bool> {
     AiMonthlySummary::enabled().await
 }
 
-/// `write()`: the analysis onto the summary, unless it already has one, the analysis is switched
-/// off, or the reader isn't entitled to it. The text, or `None` when there is none.
+/// Writes the analysis onto the summary, unless it already has one, the analysis is switched off,
+/// or the reader isn't entitled to it. The text, or `None` when there is none.
 ///
 /// # Errors
 ///
-/// The last [`AiError`](client::AiError) when every attempt found the model unreachable, as PHP hands back its
-/// `ConnectionException` or `FailoverableException`; or a failure to read the reader or store the
-/// text.
+/// The last [`AiError`](client::AiError) when every attempt found the model unreachable; or a
+/// failure to read the reader or store the text.
 pub async fn write(summary: &mut MonthlySummary, user: &User) -> laravel::Result<Option<String>> {
     if summary.ai_analysis.is_some() {
         return Ok(summary.ai_analysis.clone());
@@ -105,10 +103,10 @@ pub async fn write(summary: &mut MonthlySummary, user: &User) -> laravel::Result
     Ok(Some(analysis))
 }
 
-/// `draft()`: the analysis, stored nowhere. A model that can't be reached is tried
+/// Drafts the analysis, stored nowhere. A model that can't be reached is tried
 /// `ai_monthly_summary.attempts` times with a growing pause; once they are spent the last failure
-/// is handed back, since only the caller knows whether another pass is coming. Any other failure
-/// is a bug: reported, and no analysis.
+/// is handed back, since only the caller knows whether another pass is coming. Any other failure is
+/// a bug: reported, and no analysis.
 ///
 /// # Errors
 ///
@@ -129,7 +127,7 @@ pub async fn draft(summary: &MonthlySummary, user: &User) -> laravel::Result<Opt
                     "Monthly summary analysis attempt failed."
                 );
                 last_transient = Some(error);
-                // After the last attempt too, as PHP's `Sleep::for()` does.
+                // The last attempt pauses too.
                 laravel::task::sleep((attempt * 500).milliseconds()).await;
             }
             Err(error) => {
@@ -181,8 +179,8 @@ fn language_of(locale: &str) -> &'static str {
     }
 }
 
-/// `payloadFor()`: the frozen figures with every amount and percentage written the way the reader
-/// sees them elsewhere, in their region's format rather than their language's.
+/// The frozen figures with every amount and percentage written the way the reader sees them
+/// elsewhere, in their region's format rather than their language's.
 #[must_use]
 pub fn payload_for(payload: &Value, format_locale: &str) -> String {
     let mut payload = as_decoded_array(payload.clone());
@@ -205,8 +203,8 @@ pub fn payload_for(payload: &Value, format_locale: &str) -> String {
     json_encoding::encode_unescaped(&payload)
 }
 
-/// `rewrite()`: one dotted path, a `*` standing for every item of a list, formatted where it holds
-/// a number and left alone where it is absent.
+/// Rewrites one dotted path, a `*` standing for every item of a list, formatted where it holds a
+/// number and left alone where it is absent.
 fn rewrite(payload: &mut Value, path: &str, format: &dyn Fn(&Value) -> String) {
     let segments: Vec<&str> = path.split('.').collect();
     rewrite_at(payload, &segments, format);
@@ -240,8 +238,8 @@ fn rewrite_at(target: &mut Value, segments: &[&str], format: &dyn Fn(&Value) -> 
     }
 }
 
-/// The payload as PHP holds it after `json_decode($json, true)`: an object with no keys, or with
-/// the keys `0` to `n - 1` in order, is a list, and `json_encode` writes it as one.
+/// The payload with its lists restored: an object with no keys, or with the keys `0` to `n - 1` in
+/// order, is a list.
 fn as_decoded_array(value: Value) -> Value {
     match value {
         Value::Object(map) => {

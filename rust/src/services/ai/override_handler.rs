@@ -1,8 +1,8 @@
-//! `App\Services\Ai\CategoryOverrideHandler`: what happens when a user replaces a transaction's
-//! category the system gave it (the AI directly, an ai rule, or a rule learned from an earlier
-//! correction). The choice is learned as a rule, so the same mistake isn't made again; a correction
-//! of the AI is also logged for calibration, and the ai rules carrying the merchant let go of it.
-//! A user's own rules, bank categories and manual categories are never learned from.
+//! What happens when a user replaces a transaction's category the system gave it (the AI directly,
+//! an ai rule, or a rule learned from an earlier correction). The choice is learned as a rule, so
+//! the same mistake isn't made again; a correction of the AI is also logged for calibration, and
+//! the ai rules carrying the merchant let go of it. A user's own rules, bank categories and manual
+//! categories are never learned from.
 
 use laravel::model::create;
 use laravel::str::Uuid;
@@ -21,9 +21,9 @@ pub struct CategoryOverrideHandler {
 
 impl CategoryOverrideHandler {
     /// Learns from the user moving `transaction` to `new_category_id`, to be called while it still
-    /// holds its previous categorization: `record()`. Returns the rule now carrying the correction,
-    /// or `None` when nothing was learned. Learning never fails the correction: an error is reported
-    /// and nothing is returned.
+    /// holds its previous categorization. Returns the rule now carrying the correction, or `None`
+    /// when nothing was learned. Learning never fails the correction: an error is reported and
+    /// nothing is returned.
     ///
     /// # Errors
     ///

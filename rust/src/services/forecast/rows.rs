@@ -1,9 +1,8 @@
-//! `App\Services\Forecast\ForecastPlanRows` and `TransferEstimateRows`: the forecast plan as the page
-//! lists it. Income and spend are grouped under the user's parent categories, each group with its
-//! concrete lines and its estimate, and the transfers are kept apart. Amounts are signed from the
-//! account's side (a transfer into it is positive) and keyed by `Y-m` month, only for the months
-//! shown. The month in progress also says what really happened: a line is `matched` once a
-//! transaction paid it, `pending` while it is still to come.
+//! The forecast plan as the page lists it. Income and spend are grouped under the user's parent
+//! categories, each group with its concrete lines and its estimate, and the transfers are kept
+//! apart. Amounts are signed from the account's side (a transfer into it is positive) and keyed by
+//! `Y-m` month, only for the months shown. The month in progress also says what really happened: a
+//! line is `matched` once a transaction paid it, `pending` while it is still to come.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -29,7 +28,7 @@ const OTHER: &str = "other";
 /// Payments of a line listed as "planned vs real" in its edit sheet.
 const RECENT_PAYMENTS: usize = 3;
 
-/// Amounts by `Y-m` month, sent as PHP sends an array: a list when empty.
+/// Amounts by `Y-m` month, sent as `[]` rather than `{}` when there are none.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MonthMap<V>(pub BTreeMap<String, V>);
 
@@ -167,7 +166,7 @@ pub struct PlanRows {
     pub transfers: Vec<LineRow>,
 }
 
-/// The plan of one account (`build()`).
+/// The plan of one account.
 ///
 /// # Errors
 ///
@@ -194,8 +193,7 @@ pub async fn build(
 }
 
 /// The plan of every included account at once: each line is seen from its own account, a transfer
-/// from its destination, and each group lists the estimate of every account that has one
-/// (`buildAll()`).
+/// from its destination, and each group lists the estimate of every account that has one.
 ///
 /// # Errors
 ///
@@ -227,7 +225,7 @@ fn projected_ids(plan: &ForecastPlan) -> HashSet<Uuid> {
 
 #[allow(
     clippy::too_many_lines,
-    reason = "one pass over the lines, then one over the estimates, as PHP's"
+    reason = "one pass over the lines, then one over the estimates"
 )]
 async fn assemble(
     user_id: Uuid,
@@ -380,8 +378,7 @@ fn definition(line: &ExpandableItem, until: Date) -> ExpandableItem {
     }
 }
 
-/// The text a line is recognised by, when its rule is a plain "description contains"
-/// (`ForecastMatchRules::needle()`).
+/// The text a line is recognised by, when its rule is a plain "description contains".
 fn needle(rules: Option<&serde_json::Value>) -> Option<String> {
     let operands = rules?.get("in")?.as_array()?;
     if operands.len() != 2 || operands[1] != serde_json::json!({ "var": "description" }) {
@@ -566,7 +563,7 @@ fn group_key(category_id: Option<Uuid>, parents: &HashMap<Uuid, Uuid>) -> String
 }
 
 /// The estimates by side (income first seen or not), group, then account, in the order seen.
-#[allow(clippy::type_complexity, reason = "PHP's nested arrays, kept in insertion order")]
+#[allow(clippy::type_complexity, reason = "nested maps, kept in insertion order")]
 fn estimates_by_group<'a>(
     estimates: &[&'a CategoryEstimate],
 ) -> Vec<(bool, Vec<(String, Vec<(Uuid, Vec<&'a CategoryEstimate>)>)>)> {
@@ -602,7 +599,7 @@ fn is_set_to_nothing(estimates: &[&CategoryEstimate], months: &[String]) -> bool
         .any(|estimate| months.contains(&estimate.month) && (estimate.amount > 0 || estimate.spent > 0))
 }
 
-/// The estimate of a group over the months shown (`estimateRow()`).
+/// The estimate of a group over the months shown.
 fn estimate_line(estimates: &[&CategoryEstimate], months: &[String]) -> EstimateLine {
     let mut amounts = MonthMap::default();
     let mut current = None;
@@ -694,7 +691,7 @@ fn group_rows(
 
 /// The usual transfers between the user's accounts as plan rows, one per pair, signed from
 /// `account_id` or, for every account at once, from the destination when the forecast projects it
-/// and from the source otherwise (`TransferEstimateRows::rows()`).
+/// and from the source otherwise.
 pub fn transfer_rows(
     estimates: &[TransferEstimate],
     account_id: Option<Uuid>,

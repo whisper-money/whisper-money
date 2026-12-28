@@ -1,5 +1,5 @@
-//! `ImportCategoryWriter`: the categories plan of a full import turned into category ids, reusing
-//! the ones matched to the user's own and creating the rest, parents before their children.
+//! The categories plan of a full import turned into category ids, reusing the ones matched to the
+//! user's own and creating the rest, parents before their children.
 
 use std::collections::HashMap;
 
@@ -49,8 +49,7 @@ pub async fn write(import: &mut Import, plan: &[Value]) -> laravel::Result<Categ
     Ok(ids)
 }
 
-/// The plan keyed by `key` as `keyBy` keeps it: each key at its first position, with its last
-/// entry.
+/// The plan keyed by `key`, each key at its first position with its last entry.
 fn unique_in_order(plan: &[Value]) -> Vec<(&str, &Value)> {
     let mut entries: Vec<(&str, &Value)> = Vec::new();
     let mut positions: HashMap<&str, usize> = HashMap::new();

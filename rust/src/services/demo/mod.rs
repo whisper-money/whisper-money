@@ -1,7 +1,5 @@
 //! The seeded accounts' data: the public demo, the app-store reviewer and the press account, each
-//! described in one shape (`ResetDemoAccountCommand`'s `DEMO_ACCOUNTS` and `DEMO_BUDGETS`,
-//! `DemoLabelsProvider`, `DemoAutomationRulesProvider` and `PressDataset`). Add an account by adding
-//! a dataset, never by copying the seeder.
+//! described in one shape. Add an account by adding a dataset, never by copying the seeder.
 //!
 //! Category names are canonical English: the seeder resolves them to the account's locale.
 
@@ -206,7 +204,6 @@ const DEMO_BUDGETS: [SeedBudget; 2] = [
     },
 ];
 
-/// `DemoLabelsProvider::getLabels()`.
 const DEMO_LABELS: [SeedLabel; 3] = [
     label("Essential", "green", 40),
     label("Recurring", "blue", 25),
@@ -238,7 +235,6 @@ const fn rule(title: &'static str, priority: i64, rules_json: Value, category_na
     }
 }
 
-/// `DemoAutomationRulesProvider::getRules()`.
 fn demo_rules() -> Vec<SeedRule> {
     vec![
         rule("Categorize Grocery Stores", 10, description_has("grocery"), "Groceries"),
@@ -265,7 +261,7 @@ fn demo_rules() -> Vec<SeedRule> {
 }
 
 impl Dataset {
-    /// `demoDataset()`: the public demo, in dollars, on the user's own locale.
+    /// The public demo, in dollars, on the user's own locale.
     #[must_use]
     pub fn demo() -> Self {
         Self {
@@ -282,10 +278,10 @@ impl Dataset {
         }
     }
 
-    /// `reviewDataset()`: the demo shaped to the test cases stored with the ChatGPT submission, in
-    /// euros, pinned to English (a Spanish account would seed category names the English templates
-    /// no longer resolve to), with a Cash account to log a cash expense on and a few Uber rides
-    /// misfiled under Shopping for the reviewer to move.
+    /// The demo shaped to the test cases stored with the ChatGPT submission, in euros, pinned to
+    /// English (a Spanish account would seed category names the English templates no longer resolve
+    /// to), with a Cash account to log a cash expense on and a few Uber rides misfiled under
+    /// Shopping for the reviewer to move.
     #[must_use]
     pub fn review() -> Self {
         let demo = Self::demo();
@@ -309,7 +305,7 @@ impl Dataset {
         }
     }
 
-    /// `PressDataset::get()`: the press account's plausible Spanish financial life.
+    /// The press account's plausible Spanish financial life.
     #[must_use]
     pub fn press() -> Self {
         press::dataset()

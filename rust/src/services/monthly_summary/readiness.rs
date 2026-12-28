@@ -1,4 +1,4 @@
-//! `App\Services\MonthlySummary\Readiness`: whether a user's closed month can be reported yet.
+//! Whether a user's closed month can be reported yet.
 //!
 //! There is no "I have finished importing" signal in the product, and most onboarded users have no
 //! bank connected, so the proxy is one condition rather than one per account type: has anything
@@ -15,7 +15,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{BankingConnection, Transaction, User};
 use crate::support::dates::utc;
 
-/// The month is worth reporting and every source has reported in (`isReady`).
+/// The month is worth reporting and every source has reported in.
 ///
 /// # Errors
 ///
@@ -24,8 +24,8 @@ pub async fn is_ready(user: &User, month: Date) -> laravel::Result<bool> {
     Ok(has_data_for(user.id, month).await? && has_activity_after(user, month).await?)
 }
 
-/// Whether the user has a transaction dated inside the month (`hasDataFor`): without one there is
-/// no report to write.
+/// Whether the user has a transaction dated inside the month: without one there is no report to
+/// write.
 ///
 /// # Errors
 ///
@@ -41,7 +41,7 @@ pub async fn has_data_for(user_id: Uuid, month: Date) -> laravel::Result<bool> {
         .await
 }
 
-/// Whether the user has a month before this one to compare it with (`hasHistoryBefore`).
+/// Whether the user has a month before this one to compare it with.
 ///
 /// # Errors
 ///
@@ -54,8 +54,8 @@ pub async fn has_history_before(user_id: Uuid, month: Date) -> laravel::Result<b
 }
 
 /// Signs of life in the month after the closed one: a bank that synced, or a transaction the user
-/// created (`hasActivityAfter`). `last_synced_at` is only written when a sync succeeds, so its
-/// presence already means a satisfactory one.
+/// created. `last_synced_at` is only written when a sync succeeds, so its presence already means a
+/// satisfactory one.
 ///
 /// # Errors
 ///
@@ -85,9 +85,9 @@ pub async fn has_activity_after(user: &User, month: Date) -> laravel::Result<boo
         .await
 }
 
-/// Who is worth nudging: someone already using the app and caught mid-month, not a dormant account
-/// (`deservesReminder`). "Update your data" to every onboarded user without a closed month would be
-/// a reactivation blast dressed up as an operational notice.
+/// Who is worth nudging: someone already using the app and caught mid-month, not a dormant account.
+/// "Update your data" to every onboarded user without a closed month would be a reactivation blast
+/// dressed up as an operational notice.
 ///
 /// # Errors
 ///

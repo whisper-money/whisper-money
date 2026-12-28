@@ -1,8 +1,7 @@
-//! `App\Services\CategorySpendingService` (`comparedExpense`, `topLevelExpense`, `uncategorizedExpenseCount`,
-//! `hasEstimates`), the `CategoryTree::rollUp` it ranks with, and the dashboard API's monthly
-//! spending: where the money went, by category.
+//! Where the money went, by category: a period's spending ranked and compared, the [`CategoryTree`] it is
+//! rolled up, and the dashboard API's monthly spending.
 //!
-//! `forPeriod` ranks the public API's spending by category.
+//! [`for_period`] ranks the public API's spending by category.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -39,8 +38,8 @@ pub struct ComparedExpense {
 
 /// A period's expense side as the cashflow card adds it up (user's currency, owner's share,
 /// archived activity left out, refunds netted, onboarding estimates left out), ranked by category
-/// up the tree and compared with the period before (`comparedExpense`). Drilling into a parent
-/// ranks its children, `total` is what its subtree spent and `uncategorized` is 0.
+/// up the tree and compared with the period before. Drilling into a parent ranks its children,
+/// `total` is what its subtree spent and `uncategorized` is 0.
 ///
 /// # Errors
 ///
@@ -114,8 +113,8 @@ pub struct TopLevelExpense {
     pub uncategorized: Vec<i64>,
 }
 
-/// What each top-level category spent in several periods, by the rules of [`compared_expense`]
-/// (`topLevelExpense`). The periods must not overlap and go from the oldest to the newest.
+/// What each top-level category spent in several periods, by the rules of [`compared_expense`]. The
+/// periods must not overlap and go from the oldest to the newest.
 ///
 /// # Errors
 ///
@@ -156,8 +155,8 @@ fn measured_window(user: &User, oldest: Period, newest: Period) -> Condition {
         & Transaction::transaction_date.between(oldest.transaction_days().0, newest.transaction_days().1)
 }
 
-/// Expense spending per category over the period, rolled up the tree and kept where it is positive
-/// (`forPeriod`), by the rules of [`categorized_expense`]. Drilling into a parent ranks its children.
+/// Expense spending per category over the period, rolled up the tree and kept where it is positive,
+/// by the rules of [`categorized_expense`]. Drilling into a parent ranks its children.
 ///
 /// # Errors
 ///
@@ -180,7 +179,7 @@ async fn categorized_expense(user: &User, period: Period) -> laravel::Result<Vec
 }
 
 /// How many movements make up [`compared_expense`]'s `uncategorized` figure: outflows with no
-/// category, counted by the same rules (`uncategorizedExpenseCount`).
+/// category, counted by the same rules.
 ///
 /// # Errors
 ///
@@ -202,7 +201,7 @@ pub async fn uncategorized_expense_count(user: &User, period: Period) -> laravel
 }
 
 /// Whether the period holds onboarding estimates, which [`compared_expense`] leaves out and the
-/// cashflow card counts (`hasEstimates`).
+/// cashflow card counts.
 ///
 /// # Errors
 ///
@@ -220,7 +219,7 @@ pub async fn has_estimates(user: &User, period: Period) -> laravel::Result<bool>
 }
 
 /// What was spent on expense categories over the period, by the rules of [`categorized_expense`],
-/// refunds netted and never below 0 (`DashboardAnalyticsController::calculateSpending`).
+/// refunds netted and never below 0.
 ///
 /// # Errors
 ///
@@ -229,7 +228,7 @@ pub async fn expense_total(user: &User, period: Period) -> laravel::Result<i64> 
     Ok((-CashflowAggregate::total(&categorized_expense(user, period).await?)).max(0))
 }
 
-/// The categorized groups' amounts by category, in the order the groups come (`perCategory`).
+/// The categorized groups' amounts by category, in the order the groups come.
 fn per_category<'a>(aggregates: impl IntoIterator<Item = &'a CashflowAggregate>) -> Vec<(Uuid, i64)> {
     let mut spent: Vec<(Uuid, i64)> = Vec::new();
     for aggregate in aggregates {
@@ -245,7 +244,7 @@ fn per_category<'a>(aggregates: impl IntoIterator<Item = &'a CashflowAggregate>)
     spent
 }
 
-/// The user's live categories, by id, for rolling spending up the tree (`CategoryTree`).
+/// The user's live categories, by id, for rolling spending up the tree.
 pub struct CategoryTree {
     categories: HashMap<Uuid, Category>,
     child_counts: HashMap<Uuid, usize>,
@@ -342,17 +341,17 @@ impl CategoryTree {
     }
 
     /// The top of the chain above `category_id`: itself for a top-level category, else its
-    /// furthest ancestor, a deleted one ending the walk (`end(ancestorAndSelfIds())`).
+    /// furthest ancestor, a deleted one ending the walk.
     #[must_use]
     pub fn root_of(&self, category_id: Uuid) -> Uuid {
         self.chain_from_root(category_id)[0]
     }
 
-    /// A two-level breakdown (`spendingBreakdown`): each top-level category with its rolled-up
-    /// amount and the sub-categories under it, grand-children folded into their level-two
-    /// ancestor, and what sits on a parent split across children as a "Direct" child. Drilled into
-    /// a parent, its children are the rows and its own amount a "Direct" row; categories outside
-    /// it drop out. Rows come in the order their first amounts do, children richest first.
+    /// A two-level breakdown: each top-level category with its rolled-up amount and the
+    /// sub-categories under it, grand-children folded into their level-two ancestor, and what sits
+    /// on a parent split across children as a "Direct" child. Drilled into a parent, its children
+    /// are the rows and its own amount a "Direct" row; categories outside it drop out. Rows come in
+    /// the order their first amounts do, children richest first.
     #[must_use]
     pub fn spending_breakdown(&self, per_category: &[(Uuid, i64)], drill_parent_id: Option<Uuid>) -> Vec<BreakdownRow> {
         struct Root {
@@ -370,7 +369,7 @@ impl CategoryTree {
             let Some((row_id, is_direct)) = self.display_node_for(category_id, drill_parent_id) else {
                 continue;
             };
-            // A root whose category was deleted under a live child has nothing to show (PHP fails).
+            // A root whose category was deleted under a live child has nothing to show.
             let Some(category) = self.categories.get(&row_id) else {
                 continue;
             };
@@ -429,8 +428,8 @@ impl CategoryTree {
             .collect()
     }
 
-    /// The rolled-up rows that spent something (`spentCategories`): a top spending list has no
-    /// place for a category refunds net below zero.
+    /// The rolled-up rows that spent something: a top spending list has no place for a category
+    /// refunds net below zero.
     fn spent(&self, per_category: &[(Uuid, i64)], drill_parent_id: Option<Uuid>) -> Vec<Node> {
         let mut nodes = self.roll_up(per_category, drill_parent_id);
         nodes.retain(|node| node.amount > 0);
@@ -438,8 +437,9 @@ impl CategoryTree {
         nodes
     }
 
-    /// `rollUp`: undrilled, child spending folds into its root ancestor; drilled into a parent, its
-    /// children become the rows, plus a "Parent" node for what sits on the parent itself.
+    /// The spending rolled up the tree. Undrilled, child spending folds into its root ancestor;
+    /// drilled into a parent, its children become the rows, plus a "Parent" node for what sits on
+    /// the parent itself.
     #[must_use]
     pub fn roll_up(&self, per_category: &[(Uuid, i64)], drill_parent_id: Option<Uuid>) -> Vec<Node> {
         let mut nodes: Vec<(String, Node)> = Vec::new();
@@ -499,8 +499,8 @@ impl CategoryTree {
         nodes.into_iter().map(|(_, node)| node).collect()
     }
 
-    /// Which node a category's amount goes to, and whether it is the drilled parent's own
-    /// (`displayNodeFor`). `None` when the category is outside the drilled subtree.
+    /// Which node a category's amount goes to, and whether it is the drilled parent's own. `None`
+    /// when the category is outside the drilled subtree.
     fn display_node_for(&self, category_id: Uuid, drill_parent_id: Option<Uuid>) -> Option<(Uuid, bool)> {
         let chain = self.chain_from_root(category_id);
         let offset = match drill_parent_id {

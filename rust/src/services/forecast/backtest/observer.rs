@@ -1,7 +1,6 @@
-//! `ForecastBacktester`: builds a user's forecast as it would have been at each cut-off, from what
-//! was known then, and sets it next to what really happened, along with two baselines: the
-//! balance staying flat, and the balance moving by the average net flow of the three complete
-//! months before the cut-off.
+//! Builds a user's forecast as it would have been at each cut-off, from what was known then, and
+//! sets it next to what really happened, along with two baselines: the balance staying flat, and
+//! the balance moving by the average net flow of the three complete months before the cut-off.
 //!
 //! A cut-off is the first day of a month and the forecast starts on it: that day's balance is its
 //! opening, and the months after it are compared at their close (the month of the cut-off itself

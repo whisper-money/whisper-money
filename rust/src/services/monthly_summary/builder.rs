@@ -1,6 +1,6 @@
-//! `App\Services\MonthlySummary\SummaryBuilder`: freezes one closed month into the payload every
-//! surface reads from, with the same services the app itself uses, so the report cannot quote a
-//! number the reader cannot find in the product. Everything is scoped by `user_id`.
+//! Freezes one closed month into the payload every surface reads from, with the same services the
+//! app itself uses, so the report cannot quote a number the reader cannot find in the product.
+//! Everything is scoped by `user_id`.
 
 use std::collections::BTreeMap;
 
@@ -83,8 +83,7 @@ pub async fn build(user: &User, month: Date, complete: bool) -> laravel::Result<
     }))
 }
 
-/// Last month's frozen percentage for the same goal, to spot a crossed decile
-/// (`previousGoalPercent`).
+/// Last month's frozen percentage for the same goal, to spot a crossed decile.
 ///
 /// # Errors
 ///
@@ -191,7 +190,7 @@ fn savings_rate_history(months: &Months) -> Vec<Value> {
 
 /// Consecutive months ending at the closed one where more came in than went out. Past the
 /// payload's window, older months are loaded a year at a time until one breaks the run or the
-/// history runs out (`streakMonths`).
+/// history runs out.
 async fn streak_months(mut months: Months, month: Date, user: &User) -> laravel::Result<i64> {
     let mut streak = 0;
     let mut cursor = month;
@@ -224,7 +223,7 @@ async fn streak_months(mut months: Months, month: Date, user: &User) -> laravel:
     Ok(streak)
 }
 
-#[allow(clippy::float_cmp, reason = "PHP compares the rates as they are")]
+#[allow(clippy::float_cmp, reason = "the frozen rates are compared as they are")]
 fn is_best_savings_rate(months: &Months, month: Date) -> bool {
     let key = year_month(month);
     let rate = months
@@ -246,7 +245,7 @@ async fn spending_in(user: &User, month: Date) -> laravel::Result<Vec<Node>> {
     category_spending::for_period(user, period, None).await
 }
 
-/// The amounts in descending order, ties kept in the order they came (`sortByDesc`).
+/// The amounts in descending order, ties kept in the order they came.
 fn ranked<T>(items: impl IntoIterator<Item = T>, key: impl Fn(&T) -> i64) -> Vec<T> {
     let mut items: Vec<T> = items.into_iter().collect();
     items.sort_by_key(|item| std::cmp::Reverse(key(item)));
@@ -261,7 +260,7 @@ fn amount_for(spending: &[Node], category_id: Option<Uuid>) -> i64 {
 }
 
 /// The three biggest categories, against the month's whole expense side, which counts what has
-/// no category too (`categoriesSection`).
+/// no category too.
 fn categories_section(current: &[Node], previous: &[Node], spent: i64) -> Value {
     let top: Vec<&Node> = ranked(current, |spent| spent.amount).into_iter().take(3).collect();
     let top_amount: i64 = top.iter().map(|spent| spent.amount).sum();
@@ -287,7 +286,7 @@ fn categories_section(current: &[Node], previous: &[Node], spent: i64) -> Value 
     })
 }
 
-/// The category that fell the most in money, not in percent (`biggestDrop`).
+/// The category that fell the most in money, not in percent.
 fn biggest_drop(current: &[Node], previous: &[Node]) -> Value {
     let drops = current
         .iter()
@@ -307,8 +306,7 @@ fn biggest_drop(current: &[Node], previous: &[Node]) -> Value {
 }
 
 /// What the investment accounts were paid in and are worth, in the reader's currency. An emptied
-/// account is left out: its last invested amount is carried forward over a zero balance
-/// (`investedSection`).
+/// account is left out: its last invested amount is carried forward over a zero balance.
 async fn invested_section(
     accounts: &[Account],
     lookup: &BalanceLookup,
@@ -345,8 +343,7 @@ fn end_of_month(month: Date) -> laravel::time::Timestamp {
     crate::support::dates::utc(end_of_day(month.last_of_month()))
 }
 
-/// The budgets judged on the periods that sit entirely inside the month, counted by budget
-/// (`budgetsSection`).
+/// The budgets judged on the periods that sit entirely inside the month, counted by budget.
 async fn budgets_section(user: &User, month: Date) -> laravel::Result<Value> {
     let budgets = db::table("budgets")
         .filter(Budget::user_id.eq(user.id) & Budget::not_archived() & Budget::not_deleted())
@@ -390,8 +387,7 @@ async fn budgets_section(user: &User, month: Date) -> laravel::Result<Value> {
     }))
 }
 
-/// The one-off goal furthest along, with its three-month pace and when that pace lands it
-/// (`goalSection`).
+/// The one-off goal furthest along, with its three-month pace and when that pace lands it.
 #[allow(clippy::cast_precision_loss, reason = "minor units fit an f64")]
 async fn goal_section(user: &User, month: Date) -> laravel::Result<Value> {
     let mut goals = SavingsGoal::query()
@@ -433,7 +429,7 @@ async fn goal_section(user: &User, month: Date) -> laravel::Result<Value> {
 }
 
 /// The average monthly contribution over the three months ending with the closed one; zero for a
-/// goal without a label (`goalPace`).
+/// goal without a label.
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
@@ -494,7 +490,7 @@ async fn todos_section(user: &User, month: Date) -> laravel::Result<Value> {
 }
 
 /// The suggestions of the latest completed run still waiting on the user, with how many
-/// transactions they match (`pendingRuleSuggestions`).
+/// transactions they match.
 async fn pending_rule_suggestions(user: &User) -> laravel::Result<Value> {
     #[derive(laravel::db::FromRow)]
     struct Pending {
@@ -524,7 +520,7 @@ async fn pending_rule_suggestions(user: &User) -> laravel::Result<Value> {
     Ok(json!({ "count": count, "transactions": transactions }))
 }
 
-/// The active connections whose access runs out within three weeks (`expiringConnections`).
+/// The active connections whose access runs out within three weeks.
 async fn expiring_connections(user: &User) -> laravel::Result<Vec<Value>> {
     let now = laravel::now().timestamp();
     let until = now.saturating_add((EXPIRY_WARNING_DAYS * 24).hours()).unwrap_or(now);
@@ -551,7 +547,7 @@ async fn expiring_connections(user: &User) -> laravel::Result<Vec<Value>> {
 }
 
 /// Bank and account names for the analysis, without the accounts archived by the end of the
-/// month (`accountNames`).
+/// month.
 fn account_names(accounts: &[Account], month: Date) -> Vec<String> {
     accounts
         .iter()

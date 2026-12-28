@@ -1,5 +1,4 @@
-//! `App\Services\Forecast\ForecastDrift` and `Data\DriftSuggestion`: the update a line's last
-//! payments suggest ("your rent is now 950: update it?").
+//! The update a line's last payments suggest ("your rent is now 950: update it?").
 
 use std::collections::HashMap;
 
@@ -27,7 +26,7 @@ pub struct DriftSuggestion {
     pub last_paid_on: Option<Date>,
 }
 
-/// The suggestion of each line that has one, by line id (`suggestions()`).
+/// The suggestion of each line that has one, by line id.
 ///
 /// # Errors
 ///
@@ -59,7 +58,7 @@ pub async fn suggestions(items: &[ForecastItem]) -> laravel::Result<HashMap<Uuid
         .collect())
 }
 
-/// The suggestion for one line, if it has one (`suggestionFor()`).
+/// The suggestion for one line, if it has one.
 ///
 /// # Errors
 ///
@@ -69,7 +68,7 @@ pub async fn suggestion_for(item: &ForecastItem) -> laravel::Result<Option<Drift
 }
 
 /// The scheduled date the new amount starts on: the first occurrence after the last payment, and
-/// not before today (`startsOn()`).
+/// not before today.
 ///
 /// # Errors
 ///

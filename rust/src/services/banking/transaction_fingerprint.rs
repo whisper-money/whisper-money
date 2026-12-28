@@ -1,10 +1,10 @@
-//! `App\Services\Banking\TransactionFingerprint`: the key an Enable Banking transaction is
-//! deduplicated on, even when the bank sends no stable id for it.
+//! The key an Enable Banking transaction is deduplicated on, even when the bank sends no stable id
+//! for it.
 //!
 //! The bank's `transaction_id` keys it when there is one, then its `entry_reference`, then a hash of
 //! its content. A positional reference (`2026-01-02.3`) is no key: some banks only fill it in on a
-//! later sync. Two same-day transactions with byte-identical content collapse to one row, the
-//! trade-off PHP documents.
+//! later sync. Two same-day transactions with byte-identical content collapse to one row, an
+//! accepted trade-off.
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -17,7 +17,7 @@ use crate::support::money::float_text;
 /// Portugal (#1058).
 const UNSTABLE_ID_BANKS: [(&str, Option<&[&str]>); 2] = [("n26", None), ("bankinter", Some(&["PT"]))];
 
-/// Why a payload can't be fingerprinted: PHP's "Array to string conversion", turned into an error.
+/// Why a payload can't be fingerprinted: a field it hashes is a list or an object.
 #[derive(Debug)]
 pub struct UnhashableField;
 
@@ -33,7 +33,7 @@ impl std::error::Error for UnhashableField {}
 ///
 /// # Errors
 ///
-/// A field it hashes is a list or an object, which PHP can't turn into a string.
+/// A field it hashes is a list or an object.
 pub fn for_transaction(
     data: &Value,
     bank_name: Option<&str>,
@@ -123,7 +123,7 @@ fn remittance(value: &Value) -> Result<Value, UnhashableField> {
         Value::Object(lines) => Ok(Value::String(
             lines.values().map(string).collect::<Result<Vec<_>, _>>()?.join("|"),
         )),
-        // PHP's `array|string` parameter takes a scalar as a string.
+        // A scalar counts as its text.
         Value::Bool(_) | Value::Number(_) => Ok(Value::String(string(value)?)),
     }
 }
@@ -134,7 +134,8 @@ fn hash(parts: &[Value]) -> Result<String, UnhashableField> {
     Ok(format!("fp_{}", hex::encode(Sha256::digest(joined.as_bytes()))))
 }
 
-/// `strval()` of a decoded JSON value.
+/// A decoded JSON value as the text the stored fingerprints were hashed from: `true` is `1`,
+/// `false` and `null` are empty.
 pub(super) fn string(value: &Value) -> Result<String, UnhashableField> {
     match value {
         Value::Null => Ok(String::new()),
@@ -146,12 +147,12 @@ pub(super) fn string(value: &Value) -> Result<String, UnhashableField> {
     }
 }
 
-/// `$value ?? ''`.
+/// The value, or an empty text when it is missing or null.
 fn or_empty(value: &Value) -> Value {
     present(value).cloned().unwrap_or_else(|| text(""))
 }
 
-/// The value unless it is missing or null, as `??` reads it.
+/// The value unless it is missing or null.
 fn present(value: &Value) -> Option<&Value> {
     (!value.is_null()).then_some(value)
 }

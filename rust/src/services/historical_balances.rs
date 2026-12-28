@@ -1,6 +1,6 @@
-//! `LoanBalanceGeneratorService` and `RealEstateBalanceGeneratorService`, which are the same
-//! interpolation: what a loan was taken out for or a property bought for, on the day it happened,
-//! drawn as a straight line to what it is worth today.
+//! A loan's and a property's past balances, which are the same interpolation: what a loan was taken
+//! out for or a property bought for, on the day it happened, drawn as a straight line to what it is
+//! worth today.
 
 use laravel::model::row;
 use laravel::prelude::*;
@@ -17,15 +17,15 @@ const UPSERT_CHUNK_SIZE: usize = 500;
 /// `current_amount` on the owner's today.
 #[derive(Clone, Copy, Debug)]
 pub struct BalanceLine {
-    /// The Carbon moment the line starts at: a day's midnight in UTC, or the moment a property's
-    /// purchase date was read at when it carries a time or an offset.
+    /// The moment the line starts at: a day's midnight in UTC, or the moment a property's purchase
+    /// date was read at when it carries a time or an offset.
     pub start: Moment,
     pub start_amount: i64,
     pub current_amount: i64,
 }
 
 impl BalanceLine {
-    /// A line from midnight (UTC) of `day`, as `Carbon::parse` reads a stored date.
+    /// A line from midnight (UTC) of `day`.
     #[must_use]
     pub fn from_day(day: Date, start_amount: i64, current_amount: i64) -> Self {
         Self {
@@ -39,8 +39,7 @@ impl BalanceLine {
 /// Writes the line's balances at its start, on the 1st of every month after it, and on today,
 /// keeping only those from `from` through `to` (the whole line when left out); each is
 /// interpolated against the whole line all the same. A balance already on one of those days is
-/// overwritten: `generateHistoricalBalances()`. Today is midnight (UTC) of the owner's day, as
-/// `localToday()` is.
+/// overwritten. Today is midnight (UTC) of the owner's day.
 ///
 /// # Errors
 ///
@@ -56,7 +55,7 @@ pub async fn generate(
         return Ok(());
     }
 
-    #[allow(clippy::cast_possible_truncation, reason = "PHP's `(int)` truncates the days")]
+    #[allow(clippy::cast_possible_truncation, reason = "a part of a day doesn't count")]
     let total_days = line.start.days_until(&today) as i64;
     if total_days == 0 {
         return upsert(account, &[(day_of(&today)?, line.current_amount)]).await;
@@ -78,14 +77,14 @@ pub async fn generate(
     Ok(())
 }
 
-/// The day a balance at `point` is written on: `toDateString()` where it is.
+/// The day a balance at `point` is written on, on its own clock.
 fn day_of(point: &Moment) -> laravel::Result<Date> {
     point.date().or_abort(500)
 }
 
 /// The start, the 1st of each month after it (at midnight where the start is) until today, and
-/// today, within `range_start` through `range_end`. The month after the start is reached with
-/// Carbon's overflowing `addMonth`, so a start on 30 January skips February.
+/// today, within `range_start` through `range_end`. The month after the start is reached with an
+/// overflow, so a start on 30 January skips February.
 fn points_between(start: Moment, today: Moment, range_start: Moment, range_end: Moment) -> Vec<Moment> {
     let in_range = |point: &Moment| point.instant() >= range_start.instant() && point.instant() <= range_end.instant();
     let same_day = |point: &Moment, other: &Moment| point.date_string() == other.date_string();
@@ -116,12 +115,12 @@ fn points_between(start: Moment, today: Moment, range_start: Moment, range_end: 
     points
 }
 
-/// PHP's `(int) round($start + ($current - $start) * ($elapsed / $total))`, in the same float
-/// operations so it rounds the same.
+/// The balance `elapsed_days` into the line, rounded half away from zero. The stored balances were
+/// computed with these float operations in this order: another one may round differently.
 #[allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    reason = "PHP computes the balance in floats too"
+    reason = "a minor-unit amount, interpolated in floats"
 )]
 fn interpolate(line: BalanceLine, elapsed_days: f64, total_days: i64) -> i64 {
     let ratio = elapsed_days / total_days as f64;

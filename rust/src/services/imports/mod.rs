@@ -1,7 +1,7 @@
-//! `App\Services\Imports\FullImporter`: runs a full import from another app once the browser has
-//! staged all of it, in the only order that works: wipe (when asked), accounts, categories parents
-//! first, movements, balances, archiving the new accounts marked as no longer in use, and the
-//! decision on what stays uncategorized.
+//! Runs a full import from another app once the browser has staged all of it, in the only order
+//! that works: wipe (when asked), accounts, categories parents first, movements, balances,
+//! archiving the new accounts marked as no longer in use, and the decision on what stays
+//! uncategorized.
 //!
 //! The movements can take longer than one job may run: [`run`] returns `false` when it stopped at
 //! its deadline, and the job dispatches the next run, which picks up the accounts and categories
@@ -26,8 +26,8 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Import, Transaction, User};
 use crate::services::ai::gate;
 
-/// Logs a line about an import with what every one of them carries: `Import::logContext()`, ids and
-/// counts only, never anything the user's file said.
+/// Logs a line about an import with what every one of them carries: ids and counts only, never
+/// anything the user's file said.
 macro_rules! log {
     ($level:ident, $import:expr, $($rest:tt)+) => {{
         let import: &$crate::models::Import = &$import;
@@ -43,7 +43,7 @@ macro_rules! log {
 }
 pub(crate) use log;
 
-/// An enum as the database and PHP's logs write it.
+/// An enum as the database and the logs write it.
 pub(crate) fn text(value: impl Serialize) -> String {
     json!(value).as_str().unwrap_or_default().to_owned()
 }
@@ -193,8 +193,7 @@ async fn prepare(import: &mut Import, attempt: u32) -> laravel::Result<bool> {
     Ok(true)
 }
 
-/// `ImportAiScheduler::decide`: what happens to the movements left uncategorized, recorded on the
-/// import.
+/// What happens to the movements left uncategorized, recorded on the import.
 async fn decide_ai(import: &mut Import) -> laravel::Result<ImportAiStatus> {
     let uncategorized = Transaction::query()
         .filter(Transaction::import_id.eq(import.id) & Transaction::category_id.is_null() & Transaction::not_deleted())

@@ -1,6 +1,6 @@
-//! `AchievementsSection`: the medals half of the monthly report, what the month earned and what
-//! is within reach now. Worked out when the report is read rather than frozen into the payload:
-//! "how far off the next one is" is a figure of today.
+//! The medals half of the monthly report, what the month earned and what is within reach now.
+//! Worked out when the report is read rather than frozen into the payload: "how far off the next
+//! one is" is a figure of today.
 
 use std::collections::{HashMap, HashSet};
 
@@ -19,7 +19,7 @@ use crate::support::dates::month_name;
 const SUGGESTIONS: usize = 3;
 
 /// The report's `achievements` prop: `{title, lines}` groups, `None` when neither half has
-/// anything to say (`AchievementsSection::for`).
+/// anything to say.
 ///
 /// # Errors
 ///
@@ -113,7 +113,7 @@ async fn next(
     Ok((!written.is_empty()).then(|| json!({ "title": lines.get("What you can unlock next"), "lines": written })))
 }
 
-/// The tracks in the order the catalog first lists them, as `groupBy` keeps them.
+/// The tracks in the order the catalog first lists them.
 fn tracks_in_catalog_order() -> Vec<&'static str> {
     let mut tracks: Vec<&'static str> = Vec::new();
     for definition in &catalog::ALL {

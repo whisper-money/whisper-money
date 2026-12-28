@@ -1,7 +1,6 @@
-//! `App\Services\Forecast\BalanceTrendFitter` and `Data\BalanceTrend`: the straight line an
-//! account's month-end balances drew, for an account the forecast has balances for but no
-//! movements. The slope is worked out in integers and rounded half away from zero; the band is the
-//! population standard deviation of the residuals, rounded the same way.
+//! The straight line an account's month-end balances drew, for an account the forecast has balances
+//! for but no movements. The slope is worked out in integers and rounded half away from zero; the
+//! band is the population standard deviation of the residuals, rounded the same way.
 
 use std::collections::BTreeMap;
 
@@ -31,10 +30,7 @@ impl BalanceTrend {
 /// Fits the line through the month-end balances, keyed by month index (0 the oldest); missing
 /// months are left out.
 #[must_use]
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "the residuals are worked out in floats, as in PHP"
-)]
+#[allow(clippy::cast_precision_loss, reason = "the residuals are worked out in floats")]
 pub fn fit(balances: &BTreeMap<i64, i64>) -> BalanceTrend {
     let points = balances.len();
     if points < BalanceTrend::MIN_POINTS {
@@ -69,7 +65,7 @@ const fn rounded_division(dividend: i64, divisor: i64) -> i64 {
 #[allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    reason = "the residuals are worked out in floats, as in PHP"
+    reason = "the residuals are worked out in floats"
 )]
 fn residual_deviation(balances: &BTreeMap<i64, i64>, slope: f64) -> i64 {
     let count = balances.len() as f64;

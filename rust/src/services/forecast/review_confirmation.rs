@@ -1,5 +1,5 @@
-//! `App\Services\Forecast\ForecastReviewConfirmation`: what the review stores once the user
-//! answers it: the yearly suggestions they add, the ones they dismiss and the payments they type in.
+//! What the review stores once the user answers it: the yearly suggestions they add, the ones they
+//! dismiss and the payments they type in.
 
 use std::collections::HashMap;
 
@@ -41,8 +41,7 @@ pub struct Answers {
     pub manual: Vec<ManualPayment>,
 }
 
-/// Stores the answers, one user at a time, and forgets the count of suggestions waiting
-/// (`confirm()`).
+/// Stores the answers, one user at a time, and forgets the count of suggestions waiting.
 ///
 /// # Errors
 ///
@@ -108,7 +107,7 @@ async fn apply(user: &User, space_id: Uuid, answers: &Answers) -> laravel::Resul
     .await
 }
 
-/// Marks the review answered in the space (`ForecastReviewCompletion`).
+/// Marks the review answered in the space.
 async fn complete(user: &User, space_id: Uuid) -> laravel::Result<()> {
     ForecastReviewCompletion::update_or_create(
         ForecastReviewCompletion::user_id.eq(user.id) & ForecastReviewCompletion::space_id.eq(Some(space_id)),

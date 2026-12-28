@@ -1,6 +1,5 @@
-//! Passport's `laravel_token` cookie (`ApiTokenCookieFactory`): a JWT that stands for the session's
-//! user, tied to its CSRF token. `/oauth/token/refresh` sets it, and `/mcp/oauth` takes it in place
-//! of a bearer token.
+//! The `laravel_token` cookie: a JWT that stands for the session's user, tied to its CSRF token.
+//! `/oauth/token/refresh` sets it, and `/mcp/oauth` takes it in place of a bearer token.
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -21,7 +20,7 @@ use crate::models::concerns::SoftDeletes;
 
 pub const TRANSIENT_TOKEN_COOKIE: &str = "laravel_token";
 
-/// The hex HMAC-SHA1 and the `|` that `CookieValuePrefix` puts before a cookie's value.
+/// The hex HMAC-SHA1 and the `|` put before a cookie's value when it is encrypted.
 const COOKIE_PREFIX_LENGTH: usize = 41;
 
 #[derive(Deserialize)]
@@ -32,7 +31,7 @@ struct Claims {
 }
 
 /// The cookie, which lasts as long as an idle session. It takes the session cookie's path, domain,
-/// `Secure` and `SameSite` and is `HttpOnly`, as PHP's.
+/// `Secure` and `SameSite` and is `HttpOnly`.
 ///
 /// # Errors
 ///
@@ -55,9 +54,8 @@ pub fn cookie(user_id: &str, session: &Session) -> laravel::Result<Cookie> {
     Ok(Cookie::new(TRANSIENT_TOKEN_COOKIE, format!("{signed}.{signature}")).max_age(lifetime.seconds()))
 }
 
-/// `TokenGuard::authenticateViaCookie()`: the user of the request's cookie, when the request also
-/// carries the CSRF token it was made for. The route has to be outside the `web` group, whose
-/// cookies are already decrypted.
+/// The user of the request's cookie, when the request also carries the CSRF token it was made for.
+/// The route has to be outside the `web` group, whose cookies are already decrypted.
 ///
 /// # Errors
 ///
@@ -82,9 +80,8 @@ pub async fn authenticate(request: &Request) -> laravel::Result<Option<User>> {
     User::first_where(User::id.eq(user_id) & User::not_deleted()).await
 }
 
-/// `PassportServiceProvider::deleteCookieOnLogout()`: the answer to a request that signed its user
-/// out, which also forgets the cookie if the browser had it. PHP listens for the sign-out; here every
-/// `auth.logout()` needs this.
+/// The answer to a request that signed its user out, which also forgets the cookie if the browser
+/// had it. Nothing listens for the sign-out: every `auth.logout()` needs this.
 pub fn forget(request: &Request, response: Response) -> Response {
     if request.cookie(TRANSIENT_TOKEN_COOKIE).is_none() {
         return response;
@@ -93,7 +90,7 @@ pub fn forget(request: &Request, response: Response) -> Response {
     response.without_cookie(TRANSIENT_TOKEN_COOKIE)
 }
 
-/// A cookie's value as `EncryptCookies` wrote it.
+/// The value of an encrypted cookie, without its prefix.
 fn decrypted(cookie: &str) -> Option<String> {
     let value = crypt::decrypt_string(cookie).ok()?;
 
@@ -121,8 +118,7 @@ fn verified_claims(jwt: &str) -> laravel::Result<Option<Claims>> {
     Ok((is_ours && laravel::now().timestamp().as_second() < claims.exp).then_some(claims))
 }
 
-/// `TokenGuard::getTokenFromRequest()`: the `X-CSRF-TOKEN` header, or the `XSRF-TOKEN` cookie sent
-/// back in `X-XSRF-TOKEN`.
+/// The `X-CSRF-TOKEN` header, or the `XSRF-TOKEN` cookie sent back in `X-XSRF-TOKEN`.
 fn csrf_token_of(request: &Request) -> Option<String> {
     request
         .header("x-csrf-token")

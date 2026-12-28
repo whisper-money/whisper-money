@@ -1,5 +1,5 @@
-//! `App\Services\Achievements\Evaluator` and `Unlock`: reads a user's history and says which
-//! medals it contains, and when. Nothing here writes; the awarder decides what is new.
+//! Reads a user's history and says which medals it contains, and when. Nothing here writes; the
+//! awarder decides what is new.
 //!
 //! A milestone is looked for across the whole history and dated to the month it happened; a
 //! streak only counts months from `achievements.streaks_from` on.
@@ -89,7 +89,8 @@ impl Unlock {
     }
 }
 
-/// What a history holds, keyed by medal key, in the order PHP's `array_merge` builds it.
+/// What a history holds, keyed by medal key, in the order it was found; a key found again keeps its
+/// place.
 pub type Unlocks = Vec<(String, Unlock)>;
 
 fn put(unlocks: &mut Unlocks, key: String, unlock: Unlock) {
@@ -103,8 +104,8 @@ fn has(unlocks: &Unlocks, key: &str) -> bool {
     unlocks.iter().any(|(known, _)| known == key)
 }
 
-/// Every medal the user's history holds (`for()`). Visits need no history: somebody who has
-/// recorded nothing yet is still showing up.
+/// Every medal the user's history holds. Visits need no history: somebody who has recorded nothing
+/// yet is still showing up.
 ///
 /// # Errors
 ///
@@ -272,7 +273,7 @@ fn ladder(history: &History, track: &str, ladder: Ladder, series: &[(String, f64
         .collect()
 }
 
-/// The series as a running total that restarts every January (`runningYears`).
+/// The series as a running total that restarts every January.
 fn running_years(series: &[(String, i64)]) -> Vec<(String, i64)> {
     let (mut total, mut year) = (0, "");
 
@@ -321,7 +322,7 @@ fn safety(history: &History) -> Unlocks {
 }
 
 /// The first month whose liquid balance covered `months` months of the average spending of the
-/// six months before it (`firstMonthCovering`).
+/// six months before it.
 #[allow(clippy::cast_precision_loss, reason = "minor units fit an f64")]
 fn first_month_covering(history: &History, months: i64) -> Option<(String, i64)> {
     let expenses: Vec<f64> = history.months.values().map(|month| month.expense as f64).collect();
@@ -346,8 +347,8 @@ fn streaks(history: &History, streaks_from: &str) -> Unlocks {
     )
 }
 
-/// The visit medals the longest runs have passed, dated to the last visit (`visitRuns`). Public
-/// because they read two columns rather than a history, so a visit can settle them.
+/// The visit medals the longest runs have passed, dated to the last visit. Public because they read
+/// two columns rather than a history, so a visit can settle them.
 #[must_use]
 pub fn visit_runs(user: &User) -> Unlocks {
     let on = user

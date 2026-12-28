@@ -1,5 +1,5 @@
-//! `App\Services\Concerns\ConvertsTransactionCurrency`: loaded transactions' amounts in the user's
-//! currency, reduced to the user's share of the row, for whoever adds them up row by row.
+//! Loaded transactions' amounts in the user's currency, reduced to the user's share of the row, for
+//! whoever adds them up row by row.
 
 use laravel::time::civil::Date;
 
@@ -7,9 +7,8 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Transaction};
 use crate::services::exchange_rates::ExchangeRates;
 
-/// Each row's amount in `currency` at the owner's share (`convertTransactionAmount`), in the
-/// rows' order, the rates of every foreign day read up front (`preloadExchangeRates`). Reads the
-/// loaded `account`.
+/// Each row's amount in `currency` at the owner's share, in the rows' order, the rates of every
+/// foreign day read up front. Reads the loaded `account`.
 ///
 /// # Errors
 ///
@@ -39,14 +38,13 @@ pub async fn converted_amounts(transactions: &[Transaction], currency: &str) -> 
     Ok(amounts)
 }
 
-/// The loaded account unless it was deleted, which PHP's soft-delete scope reads as missing.
+/// The loaded account unless it was deleted.
 #[must_use]
 pub fn live_account(transaction: &Transaction) -> Option<&Account> {
     transaction.account.try_loaded().filter(|account| !account.is_deleted())
 }
 
-/// The currency an amount is booked in: the row's own, else its account's, else the user's
-/// (`sourceCurrency`).
+/// The currency an amount is booked in: the row's own, else its account's, else the user's.
 #[must_use]
 pub fn source_currency<'a>(row_currency: Option<&'a str>, account: Option<&'a Account>, currency: &'a str) -> &'a str {
     row_currency

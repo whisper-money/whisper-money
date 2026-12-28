@@ -1,8 +1,7 @@
-//! `App\Services\Forecast\ForecastDashboardAlert`: the forecast warning the dashboard opens with:
-//! the soonest month an account of the active space falls short in, from the stored alerts, so the
-//! dashboard never projects the forecast. Only a strong alert that is open, not snoozed, and in a
-//! month the user's plan shows counts (the month in progress and the twelve after it with Pro, the
-//! next one without).
+//! The forecast warning the dashboard opens with: the soonest month an account of the active space
+//! falls short in, from the stored alerts, so the dashboard never projects the forecast. Only a
+//! strong alert that is open, not snoozed, and in a month the user's plan shows counts (the month
+//! in progress and the twelve after it with Pro, the next one without).
 //!
 //! Snoozing ("remind me in March") hides the card until the first day of the month before the
 //! problem one. It covers the account's problem from that month on, so the months after it, usually
@@ -18,7 +17,7 @@ use crate::models::{Account, ForecastAlert, User};
 use crate::services::forecast::alert_service::months_for;
 use crate::services::forecast::calendar::{add_months, month_key, month_start};
 
-/// The warning card's contents, or `None` when no strong alert is due (`for()`).
+/// The warning card's contents, or `None` when no strong alert is due.
 ///
 /// # Errors
 ///
@@ -67,8 +66,7 @@ pub async fn for_user(user: &mut User) -> laravel::Result<Option<Value>> {
 }
 
 /// Puts the alert's account away until the first day of the month before the alert's, from the
-/// alert's month on (`snooze()`). False when that day has already come: there is nothing to put
-/// off.
+/// alert's month on. False when that day has already come: there is nothing to put off.
 ///
 /// # Errors
 ///

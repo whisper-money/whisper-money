@@ -1,5 +1,5 @@
-//! `App\Services\CreditCards\StatementSchedule` and `StatementCycle`: the statement cycles of a
-//! credit card, monthly or weekly, projected from one anchor closing date and its due date.
+//! The statement cycles of a credit card, monthly or weekly, projected from one anchor closing date
+//! and its due date.
 //!
 //! Every cycle is projected from the anchor itself, never from the cycle before it: chaining month
 //! by month would let a closing on the 31st fall to the 28th in February and stay there for good.
@@ -12,7 +12,7 @@ use crate::enums::StatementFrequency;
 use crate::models::CreditCardDetail;
 
 /// One statement: the purchases from the day after the previous closing through its own closing
-/// date, both inclusive, charged on its due date. Serializes as PHP's `toArray()`.
+/// date, both inclusive, charged on its due date.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct StatementCycle {
     pub period_from: Date,

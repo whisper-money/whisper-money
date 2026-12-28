@@ -1,7 +1,7 @@
-//! `App\Services\AutomationRules\RuleConditions`: which JsonLogic condition objects a rule written
-//! through `/api/v1/automation-rules` (and the rule MCP tools) may hold. Anything outside the
-//! operators and variables both rule engines understand would save fine and then silently match
-//! nothing, so it is refused with a message the caller can act on.
+//! Which JsonLogic condition objects a rule written through `/api/v1/automation-rules` (and the
+//! rule MCP tools) may hold. Anything outside the operators and variables both rule engines
+//! understand would save fine and then silently match nothing, so it is refused with a message the
+//! caller can act on.
 
 use serde_json::Value;
 
@@ -22,7 +22,7 @@ const SUPPORTED_VARIABLES: [&str; 9] = [
     "amount",
 ];
 
-/// The format, for the MCP schema (`RuleConditions::Description`).
+/// The format, for the MCP schema.
 pub const DESCRIPTION: &str = r#"A single JsonLogic object. {"and":[...]} and {"or":[...]} take a list of
 conditions and nest freely, so an "any of these, but not that" rule is one
 "and" whose items are an "or" and a negation.
@@ -58,8 +58,8 @@ const MAX_DEPTH: usize = 20;
 /// How many objects and lists a condition may hold in all.
 const MAX_NODES: usize = 500;
 
-/// `RuleConditions::error`: why `conditions` (as `json_decode($json, true)` reads it) isn't a
-/// condition object the rule engines can act on, or `None` when it is. `key` names the field.
+/// Why `conditions` isn't a condition object the rule engines can act on, or `None` when it is.
+/// `key` names the field.
 #[must_use]
 pub fn error(conditions: &Value, key: &str) -> Option<String> {
     let conditions = LooseValue::from(conditions);
@@ -127,14 +127,14 @@ fn entry(entries: &[(Key, LooseValue)], index: i64) -> Option<&LooseValue> {
         .map(|(_, value)| value)
 }
 
-/// `array_is_list`.
+/// Whether the keys run `0, 1, 2…`.
 fn is_list(entries: &[(Key, LooseValue)]) -> bool {
     (0_i64..).zip(entries).all(|(index, (key, _))| *key == Key::Int(index))
 }
 
-/// `RuleConditions::decoded($rules_json) ?: (object) []` as a response writes it: conditions the web
-/// form stored double-encoded come out of their JSON string, and a rule with none (or with
-/// anything but an object or a list) shows `{}`.
+/// A rule's conditions as a response writes them: conditions the web form stored double-encoded
+/// come out of their JSON string, and a rule with none (or with anything but an object or a list)
+/// shows `{}`.
 #[must_use]
 pub fn shown(stored: &Value) -> Value {
     let decoded = match stored {
@@ -148,8 +148,8 @@ pub fn shown(stored: &Value) -> Value {
     }
 }
 
-/// The PHP value back as JSON, as `json_encode` writes it: a list as a list, any other array as an
-/// object, a whole float without its fraction.
+/// The value back as JSON: a list as a list, any other array as an object, a whole float without
+/// its fraction.
 fn to_json(value: &LooseValue) -> Value {
     match value {
         LooseValue::Null => Value::Null,

@@ -1,7 +1,6 @@
-//! `App\Services\Ai\ReportSummarizer` and its `ReportSummaryAgent`: the best-effort summary that
-//! opens a scheduled stats report on Discord, comparing the report's figures with the previous
-//! run's. A missing key, an outage or a slow answer never keeps the report from being posted: every
-//! failure gives no summary.
+//! The best-effort summary that opens a scheduled stats report on Discord, comparing the report's
+//! figures with the previous run's. A missing key, an outage or a slow answer never keeps the
+//! report from being posted: every failure gives no summary.
 
 use laravel::cache;
 use laravel::time::ToSpan;
@@ -11,7 +10,7 @@ use crate::config::ai::AiReports;
 use crate::services::ai::client::{self, Prompt};
 use crate::support::{json_encoding, strings};
 
-/// `ReportSummaryAgent::instructions()`, with `{context}` to fill in.
+/// The agent's system prompt, with `{context}` to fill in.
 const INSTRUCTIONS: &str = include_str!("prompts/report_summary.txt");
 
 /// How long a run's figures are kept for the next run to compare against: comfortably longer than
@@ -21,9 +20,8 @@ const BASELINE_DAYS: i64 = 70;
 /// The longest summary, ellipsis included: the report's table takes most of a Discord embed.
 const MAX_SUMMARY_LENGTH: usize = 900;
 
-/// `summarize()`: the summary of `payload`, the figures of the report `report_key` describes with
-/// `context`, or `None`. Unless `remember` is off (a dry run), the figures become the next run's
-/// baseline.
+/// The summary of `payload`, the figures of the report `report_key` describes with `context`, or
+/// `None`. Unless `remember` is off (a dry run), the figures become the next run's baseline.
 pub async fn summarize(report_key: &str, context: &str, payload: &Value, remember: bool) -> Option<String> {
     let answer = match prompt(report_key, context, payload, remember).await {
         Ok(answer) => answer,
@@ -73,11 +71,11 @@ async fn prompt(report_key: &str, context: &str, payload: &Value, remember: bool
     Ok(answer.text)
 }
 
-/// `baseline()`: the previous run's figures and when they were captured; unless this is a dry run,
-/// the current ones are left as the next run's. A same-day re-run keeps the stored baseline, so a
-/// report re-run by hand can't overwrite the period the next scheduled run compares against.
+/// The previous run's figures and when they were captured; unless this is a dry run, the current
+/// ones are left as the next run's. A same-day re-run keeps the stored baseline, so a report re-run
+/// by hand can't overwrite the period the next scheduled run compares against.
 ///
-/// A value PHP's cache wrote (`serialize()`d) doesn't decode here and reads as no baseline.
+/// A stored value that doesn't decode reads as no baseline.
 async fn baseline(report_key: &str, payload: &Value, remember: bool) -> laravel::Result<Option<Value>> {
     let key = format!("report_summary_baseline:{report_key}");
     let previous = cache::get::<Value>(&key).await.ok().flatten().filter(Value::is_object);

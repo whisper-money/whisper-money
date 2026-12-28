@@ -1,6 +1,5 @@
-//! Reading the data user widgets declare (`WidgetDefinitionService::data()` and `loadLazy()`): the
-//! calls of their manifests, answered by the gateway as the user, with a line for the feature's
-//! metrics.
+//! Reading the data user widgets declare: the calls of their manifests, answered by the gateway as
+//! the user, with a line for the feature's metrics.
 
 use laravel::validation::InvalidInput;
 use serde_json::{Map, Value};
@@ -27,7 +26,7 @@ pub async fn data(
 }
 
 /// What every lazy call of `widget` answers with its manifest's own params, as the agent's preview
-/// hands them to `useLazyWidgetData()` (`lazyData()`).
+/// hands them to `useLazyWidgetData()`.
 ///
 /// # Errors
 ///
@@ -50,7 +49,7 @@ async fn resolve_calls(
     origin: WidgetOrigin,
     lazy: bool,
 ) -> laravel::Result<Vec<Vec<(String, Answer)>>> {
-    // Keyed `{position}.{key}`, as PHP keys them `{id}.{key}`, so the gateway dedupes across widgets.
+    // Keyed `{position}.{key}`, so the gateway dedupes across widgets.
     let mut calls = Vec::new();
     for (position, widget) in widgets.iter().enumerate() {
         for (key, call) in widget.manifest["data"].as_object().into_iter().flatten() {
@@ -121,8 +120,8 @@ pub async fn load_lazy(
     Ok(answers.remove(0).1)
 }
 
-/// `[...$manifest, ...$overrides]`: a string key of the overrides replaces the manifest's, and an
-/// integer one is appended, numbered after the others.
+/// The manifest's params under the overrides: a string key of the overrides replaces the
+/// manifest's, and an integer one is appended, numbered after the others.
 fn merged(manifest: Option<&Value>, overrides: &Map<String, Value>) -> Map<String, Value> {
     let mut merged = Map::new();
     let mut next = 0_u64;
@@ -139,7 +138,7 @@ fn merged(manifest: Option<&Value>, overrides: &Map<String, Value>) -> Map<Strin
     merged
 }
 
-/// Whether PHP reads an array key as an integer: `5` and `-5`, not `05` or `5.0`.
+/// Whether a key counts as an integer: `5` and `-5`, not `05` or `5.0`.
 fn is_integer_key(key: &str) -> bool {
     let digits = key.strip_prefix('-').unwrap_or(key);
     !digits.is_empty()

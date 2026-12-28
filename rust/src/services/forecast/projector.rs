@@ -1,17 +1,14 @@
-//! `App\Services\Forecast\ForecastProjector` with `MonthAccumulator` and the data it reads
-//! (`Data\ProjectionInput`, `ProjectionAccount`, `MonthlyEstimate`, `CalendarMonth`).
-//!
-//! Projects each account's balance day by day from its opening balance, and sums them into a
-//! total, month by month. Each day takes that day's occurrences and its share of the month's
-//! estimates (in the start month, of what is left of them over the days left): an income estimate
-//! lands whole on its day, a spend estimate is spread by its day profile, or evenly without one; a
-//! transfer moves money between two accounts, leaving the total untouched. An account with a yearly
-//! rate grows by a twelfth of it on the close of every whole month; one with a balance trend grows
-//! by the trend's slope instead, plus the return the trend implies on money the plan moves in or out
-//! on top of it, and its band widens by the trend's. All in integer minor units,
-//! as the page's client engine (`resources/js/lib/forecast/project.ts`) does. Exact while amounts
-//! times a profile's total weight (or times a rate in basis points) stay below 2^53, PHP's limit
-//! too: past `PHP_INT_MAX` PHP turns the product into a float, where Rust would overflow.
+//! Projects each account's balance day by day from its opening balance, and sums them into a total,
+//! month by month. Each day takes that day's occurrences and its share of the month's estimates (in
+//! the start month, of what is left of them over the days left): an income estimate lands whole on
+//! its day, a spend estimate is spread by its day profile, or evenly without one; a transfer moves
+//! money between two accounts, leaving the total untouched. An account with a yearly rate grows by
+//! a twelfth of it on the close of every whole month; one with a balance trend grows by the trend's
+//! slope instead, plus the return the trend implies on money the plan moves in or out on top of it,
+//! and its band widens by the trend's. All in integer minor units, as the page's client engine
+//! (`resources/js/lib/forecast/project.ts`) does. Exact while amounts times a profile's total
+//! weight (or times a rate in basis points) stay below 2^53, the client engine's limit; here the
+//! product overflows only past 2^63.
 
 use std::collections::HashMap;
 
@@ -61,7 +58,7 @@ pub struct MonthlyEstimate {
 }
 
 impl MonthlyEstimate {
-    /// A spend estimate spread evenly, as `new MonthlyEstimate($account, $month, $amount)`.
+    /// A spend estimate spread evenly, without a category.
     #[must_use]
     pub fn expense(account_id: &str, month: &str, amount: i64) -> Self {
         Self {
@@ -94,10 +91,10 @@ pub struct ProjectionInput {
     pub horizon_months: i32,
 }
 
-/// One projected month (`MonthAccumulator::toArray()`). `min` is the lowest end-of-day balance and
-/// `close` the last one; `income` and `expenses` leave transfers out and include the estimates,
-/// which `estimated_income` and `estimated` report on their own. `band` is the uncertainty of the
-/// estimates plus the trend's; `pessimistic_min` is the minimum less the estimates' band alone.
+/// One projected month. `min` is the lowest end-of-day balance and `close` the last one; `income`
+/// and `expenses` leave transfers out and include the estimates, which `estimated_income` and
+/// `estimated` report on their own. `band` is the uncertainty of the estimates plus the trend's;
+/// `pessimistic_min` is the minimum less the estimates' band alone.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectedMonth {
@@ -259,8 +256,8 @@ impl MonthAccumulator {
     }
 }
 
-/// The band put around an estimate of `amount` on its own: what a month's accumulator reports
-/// after `addEstimate()` and nothing else.
+/// The band put around an estimate of `amount` on its own: what a month's accumulator reports after
+/// that estimate and nothing else.
 #[must_use]
 pub fn band_of_estimate(kind: ForecastEstimateKind, amount: i64) -> i64 {
     let mut month = MonthAccumulator::new("");

@@ -1,11 +1,10 @@
-//! `App\Services\Stats\StuckCohortReportCollector`: this week's paywall stuck cohort, saved as the
-//! day's snapshot and compared with the latest earlier one.
+//! This week's paywall stuck cohort, saved as the day's snapshot and compared with the latest
+//! earlier one.
 //!
 //! A user is stuck when they finished onboarding and have a banking connection that isn't
 //! deleted, but no valid subscription: active, trialing or past due, or canceled and still in its
 //! grace period. The share is over the onboarded users, the population that reached the paywall.
-//! Deleted users and connections are left out, as the models' `SoftDeletes` scopes leave them out
-//! in PHP.
+//! Deleted users and connections are left out.
 
 use std::str::FromStr;
 
@@ -16,7 +15,7 @@ use laravel::numeric::Decimal;
 use crate::models::StuckCohortSnapshot;
 use crate::support::money::round_half_away_to;
 
-/// What `collect()` returns: the day's snapshot, the one before it and how far it moved.
+/// What [`collect`] returns: the day's snapshot, the one before it and how far it moved.
 pub struct Report {
     pub snapshot: StuckCohortSnapshot,
     pub previous: Option<StuckCohortSnapshot>,
@@ -26,14 +25,14 @@ pub struct Report {
 }
 
 impl Report {
-    /// The day's share, as PHP holds it once saved: the float it computed.
+    /// The day's share.
     #[must_use]
     pub fn stuck_pct(&self) -> f64 {
         decimal_as_float(&self.snapshot.stuck_pct)
     }
 }
 
-/// `collect()`: counts today's cohort, upserts the day's snapshot and compares it.
+/// Counts today's cohort, upserts the day's snapshot and compares it.
 ///
 /// # Errors
 ///
@@ -109,7 +108,6 @@ async fn count(sql: String, binding: Option<laravel::time::Timestamp>) -> larave
     Ok(query.scalar::<i64>().await?.unwrap_or_default())
 }
 
-/// The `float` cast PHP reads `stuck_pct` through.
 fn decimal_as_float(value: &Decimal) -> f64 {
     value.to_string().parse().unwrap_or_default()
 }

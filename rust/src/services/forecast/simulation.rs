@@ -1,6 +1,6 @@
-//! `App\Services\Forecast\ForecastSimulation`: what the user is simulating on the forecast page: a
-//! new line they are thinking of, or a change to one they have. It is never stored with the
-//! forecast: it lives in the session, one per space, and simulating one thing replaces the other.
+//! What the user is simulating on the forecast page: a new line they are thinking of, or a change
+//! to one they have. It is never stored with the forecast: it lives in the session, one per space,
+//! and simulating one thing replaces the other.
 //!
 //! It holds the fields of the sheet as they were validated: the "add" sheet's for a new line, or
 //! the line sheet's and the line's `item_id` for a change, so the sheet can open on them again.

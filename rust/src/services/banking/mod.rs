@@ -1,5 +1,4 @@
-//! `App\Services\Banking`: the providers a bank or broker connection goes through, and the
-//! failures they classify (`App\Exceptions\Banking`).
+//! The providers a bank or broker connection goes through, and the failures they classify.
 
 pub mod account_name;
 pub mod app_open_sync;
@@ -31,50 +30,45 @@ use laravel::http::client::{self, Response};
 use crate::locale::translate;
 use crate::support::request_exception;
 
-/// Why a provider request failed, as `App\Exceptions\Banking` classifies it: the sync job and the
-/// controllers act on the kind, never on the raw HTTP error.
+/// Why a provider request failed. The sync job and the controllers act on the kind, never on the
+/// raw HTTP error.
 #[derive(Clone, Debug)]
 pub enum BankingError {
-    /// The provider is down or flaky, not the user's to fix: `TransientBankingProviderException`.
+    /// The provider is down or flaky, not the user's to fix.
     Transient(TransientFailure),
-    /// The provider serves nothing more until the user authorizes the connection again:
-    /// `ExpiredBankingSessionException`.
+    /// The provider serves nothing more until the user authorizes the connection again.
     ExpiredSession(String),
-    /// Enable Banking refused our application's own credentials:
-    /// `EnableBankingAppAuthenticationException`.
+    /// Enable Banking refused our application's own credentials.
     AppAuthentication(AppAuthenticationFailure),
-    /// One account is no longer reachable: `InaccessibleBankAccountException`.
+    /// One account is no longer reachable.
     InaccessibleAccount(String),
-    /// The bank refused the transactions window as too wide: `WrongTransactionsPeriodException`.
+    /// The bank refused the transactions window as too wide.
     WrongPeriod(String),
-    /// A failed response none of the above covers, tagged with the endpoint it came from:
-    /// `BankingRequestException`, which the sync job reads as a `RequestException` (a 429 lands
-    /// here).
+    /// A failed response none of the above covers, tagged with the endpoint it came from. The sync
+    /// job reads it as any other failed response (a 429 lands here).
     Request {
         response: Box<Response>,
         operation: &'static str,
     },
     /// Anything else the HTTP client raised, unclassified: a 4xx on an interactive path, a body
-    /// that isn't JSON. PHP lets these escape, so they become a 500.
+    /// that isn't JSON. On an interactive path these become a 500.
     Http(client::Error),
-    /// The credentials can't sign a request (no key file, not an RSA key): PHP's warning turned
-    /// error, a 500.
+    /// The credentials can't sign a request (no key file, not an RSA key): a 500.
     Configuration(String),
-    /// A reply PHP can't read into what it expects (a bank without a name, say): its type error, a
-    /// 500.
+    /// A reply of an unexpected shape (a bank without a name, say): a 500.
     Malformed(String),
-    /// A `RequestException` a client raises over a response it makes up, with only a status and a
-    /// body: Interactive Brokers answers `200` with the failure inside its XML.
+    /// A failed response a client makes up, with only a status and a body: Interactive Brokers
+    /// answers `200` with the failure inside its XML.
     Raised { status: u16, body: String },
     /// The credentials authenticate, but the key lacks a permission the sync needs; the message
-    /// names it for the user: `MissingProviderPermissionException`.
+    /// names it for the user.
     MissingPermission(String),
-    /// The JWT library refusing the key it was given to sign with: `DomainException`.
+    /// The key can't sign the request's token.
     Domain(String),
 }
 
-/// The failed response a `RequestException` carries: one the provider sent, or one a client made
-/// up from what the provider said ([`BankingError::Raised`]), which has no headers and no URL.
+/// The failed response behind a failure: one the provider sent, or one a client made up from what
+/// the provider said ([`BankingError::Raised`]), which has no headers and no URL.
 #[derive(Clone, Copy, Debug)]
 pub enum FailedReply<'a> {
     Sent(&'a Response),
@@ -116,8 +110,8 @@ impl FailedReply<'_> {
     }
 }
 
-/// `TransientBankingProviderException`'s properties, and the failed response it wraps (its
-/// `previous` `RequestException`) when the provider answered at all.
+/// What is known of a transient failure, and the failed response behind it when the provider
+/// answered at all.
 #[derive(Clone, Debug)]
 pub struct TransientFailure {
     pub message: String,
@@ -129,8 +123,8 @@ pub struct TransientFailure {
 }
 
 /// A 401 or 403 of Enable Banking that names no session or bank-side reason: what was rejected is
-/// the token signed with our app key. Not a `RequestException`, whose 401 the sync job blames on the
-/// user, and reported (once an hour), since nothing retries it away.
+/// the token signed with our app key. Kept apart from the other failed responses, whose 401 the
+/// sync job blames on the user, and reported (once an hour), since nothing retries it away.
 #[derive(Clone, Debug)]
 pub struct AppAuthenticationFailure {
     pub status_code: u16,
@@ -159,7 +153,7 @@ impl BankingError {
         })
     }
 
-    /// The failed response, for the failures that are one (a `RequestException`).
+    /// The failed response, for the failures that are one.
     #[must_use]
     pub fn response(&self) -> Option<&Response> {
         match self {
@@ -169,7 +163,7 @@ impl BankingError {
         }
     }
 
-    /// The failed reply of a `RequestException`, sent or made up.
+    /// The failed reply, sent or made up, for the failures that are one.
     #[must_use]
     pub fn failed_reply(&self) -> Option<FailedReply<'_>> {
         match self {
@@ -179,7 +173,7 @@ impl BankingError {
     }
 
     /// The failed reply behind the failure, whether it is the failure itself or the one a
-    /// transient failure wraps: the sync job's `requestFailure()`.
+    /// transient failure wraps.
     #[must_use]
     pub fn underlying_reply(&self) -> Option<FailedReply<'_>> {
         match self {
@@ -189,8 +183,7 @@ impl BankingError {
         }
     }
 
-    /// The endpoint the failure came from, for the failures that carry one
-    /// (`CarriesBankingOperation`).
+    /// The endpoint the failure came from, for the failures that carry one.
     #[must_use]
     pub fn operation(&self) -> Option<&str> {
         match self {
@@ -201,7 +194,7 @@ impl BankingError {
         }
     }
 
-    /// The PHP exception class this failure ports, as the sync logs record it.
+    /// The PHP exception class name the sync logs record this failure under.
     #[must_use]
     pub fn stored_class(&self) -> &'static str {
         match self {

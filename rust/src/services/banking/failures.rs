@@ -1,6 +1,5 @@
-//! `App\Console\Commands\Concerns\QueriesBankFailures`: which Enable Banking connections are the
-//! bank's fault, for the commands that write to their owners about it. Each is a condition on
-//! `banking_connections`.
+//! Which Enable Banking connections are the bank's fault, for the commands that write to their
+//! owners about it. Each is a condition on `banking_connections`.
 
 use laravel::db::Condition;
 

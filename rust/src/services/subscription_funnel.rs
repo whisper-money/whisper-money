@@ -1,5 +1,5 @@
-//! `App\Services\Stats\SubscriptionFunnelCollector`: the weekly registration -> subscription -> paid
-//! funnel, every stage measured from each user's own signup so that weeks are compared at the same age.
+//! The weekly registration -> subscription -> paid funnel, every stage measured from each user's own
+//! signup so that weeks are compared at the same age.
 //!
 //! "Subscribed" is a default subscription started within the window, and "paid" one of those that
 //! billed at least once: active, or canceled only after outliving its trial. Both stages look at the
@@ -18,8 +18,7 @@ use crate::models::User;
 use crate::pricing;
 use crate::services::weekly_cohorts::{self, start_of_week, week_label, year_week};
 
-/// What the AI summary opening the report is looking at, and which periods it must compare:
-/// `SendSubscriptionFunnelReportCommand::SUMMARY_CONTEXT`.
+/// What the AI summary opening the report is looking at, and which periods it must compare.
 pub const SUMMARY_CONTEXT: &str = include_str!("ai/prompts/subscription_funnel_context.txt");
 
 /// Days after signup a user has to start a subscription.
@@ -31,7 +30,7 @@ const DEFAULT_WEEKS: i64 = 26;
 /// One weekly cohort. A rate is `None` until its horizon has elapsed, or with nobody to divide by.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Week {
-    /// `o-\WW`, such as `2026-W25`.
+    /// The ISO year and week, such as `2026-W25`.
     pub week: String,
     pub registered: i64,
     pub subscribed: i64,
@@ -64,7 +63,7 @@ struct Signup {
     paid: i64,
 }
 
-/// `collect()`: the last `weeks` cohorts, this week included.
+/// The last `weeks` cohorts, this week included.
 ///
 /// # Errors
 ///
@@ -127,7 +126,7 @@ fn week(week_start: Date, counts: Counts, longest_trial_days: i64, now: DateTime
     }
 }
 
-/// `aggregateUsers()`: per signup week, how many registered, subscribed and paid.
+/// Per signup week, how many registered, subscribed and paid.
 async fn signups(window_start: Date) -> laravel::Result<HashMap<i64, Counts>> {
     let excluded = AiSuggestions::report_excluded_emails().await?;
     let accounts = Accounts::current().await?;

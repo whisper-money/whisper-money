@@ -86,7 +86,7 @@ impl Node {
     }
 }
 
-/// `DocumentationTree`: the navigation, read from the file layout under the documentation root.
+/// The navigation, read from the file layout under the documentation root.
 ///
 /// The directory structure is the tree: `<name>-<lang>.md` is a page, a directory holding a
 /// `section.md` is a titled group, and a directory named after a page holds its children. A
@@ -186,8 +186,7 @@ fn scan(directory: &Path, prefix: &str, locale: &str) -> Vec<Node> {
     nodes
 }
 
-/// File or directory names in a directory, sorted the way Symfony's Finder sorts them and, as it
-/// does by default, without hidden ones.
+/// File or directory names in a directory, sorted by name, without hidden ones.
 fn entries(directory: &Path, directories: bool) -> Vec<PathBuf> {
     let mut entries: Vec<PathBuf> = std::fs::read_dir(directory)
         .into_iter()
@@ -313,7 +312,7 @@ fn normalize_locale(locale: &str) -> String {
     locale.replace('_', "-").to_lowercase()
 }
 
-/// `Str::headline()` of a directory name: its words, each capitalised.
+/// The title of a directory name: its words, each capitalised.
 fn headline(id: &str) -> String {
     strings::title(id)
         .split(['-', '_', ' '])

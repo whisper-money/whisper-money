@@ -1,9 +1,8 @@
-//! `App\Services\Widgets\Gateway\WidgetDataGateway`: resolves the data a widget's manifest
-//! declares, as the user. Each call is answered by the `/api/v1` handler of its endpoint, called in
-//! process (never over HTTP, so neither the API's middleware nor its 60-a-minute limit run), and
-//! answers what the API would: status and body alike, errors included. The same call twice within
-//! one resolution is read once; each call made counts towards the gateway's own limit and is
-//! recorded in `api_requests` as a `dashboard` one.
+//! Resolves the data a widget's manifest declares, as the user. Each call is answered by the
+//! `/api/v1` handler of its endpoint, called in process (never over HTTP, so neither the API's
+//! middleware nor its 60-a-minute limit run), and answers what the API would: status and body
+//! alike, errors included. The same call twice within one resolution is read once; each call made
+//! counts towards the gateway's own limit and is recorded in `api_requests` as a `dashboard` one.
 
 use std::collections::HashMap;
 use std::pin::Pin;
@@ -56,7 +55,7 @@ impl Answer {
 }
 
 /// Every call of `data` (a validated manifest's, by key) answered as the API would answer it, in
-/// the same order (`resolve()`).
+/// the same order.
 ///
 /// # Errors
 ///
@@ -100,7 +99,7 @@ async fn answer(user: &User, name: &str, params: &Value, read_all: bool) -> lara
             .into_error(),
         ));
     };
-    // A failure of the limiter is this call's alone, as PHP catches it with the call's own.
+    // A failure of the limiter is this call's alone.
     let answered = match throttle(user).await {
         Ok(Some(throttled)) => Ok(throttled),
         Ok(None) => call(endpoint, user, params, read_all).await,
@@ -210,7 +209,7 @@ async fn handle(
 }
 
 /// The request the endpoint's handler would get over HTTP, never dispatched: the parameters go
-/// through a query string, as `http_build_query()` writes it.
+/// through a query string.
 fn request(endpoint: &Endpoint, path: &[String], query: &Map<String, Value>) -> laravel::Result<Request> {
     let mut ids = path.iter();
     let concrete: String = endpoint
@@ -242,7 +241,7 @@ fn request(endpoint: &Endpoint, path: &[String], query: &Map<String, Value>) -> 
     Ok(Request::from_http(request))
 }
 
-/// PHP's `http_build_query()`: nulls left out, booleans as `1`/`0`, arrays as `key[sub]`.
+/// A query string: nulls left out, booleans as `1`/`0`, arrays as `key[sub]`.
 fn http_build_query(query: &Map<String, Value>) -> String {
     fn add(pairs: &mut Vec<String>, key: &str, value: &Value) {
         match value {
@@ -269,7 +268,7 @@ fn http_build_query(query: &Map<String, Value>) -> String {
     pairs.join("&")
 }
 
-/// A scalar as PHP's `(string)` writes it.
+/// A scalar as text: booleans as `1`/`0`, a whole float without its fraction.
 fn query_text(value: &Value) -> String {
     match value {
         Value::Bool(true) => "1".to_owned(),
@@ -336,14 +335,14 @@ fn failure(error: laravel::Error) -> Answer {
     answer
 }
 
-/// One `api_requests` row per call made, all or none, as PHP's single insert. Never fails the
-/// dashboard: usage stats are not worth it.
+/// One `api_requests` row per call made, all or none. Never fails the dashboard: usage stats are
+/// not worth it.
 async fn record(user: &User, calls: &[(String, u16)]) {
     if calls.is_empty() {
         return;
     }
     let recorded = laravel::db::transaction(async |_| {
-        // An endpoint the port does not serve (`501`) is no call the API made.
+        // An endpoint this app does not serve (`501`) is no call the API made.
         for (endpoint, status) in calls.iter().filter(|(_, status)| *status != 501) {
             create!(ApiRequest {
                 user_id: user.id,
@@ -365,7 +364,7 @@ async fn record(user: &User, calls: &[(String, u16)]) {
 
 /// The name of the `/api/v1` route an endpoint stands for, as the API's usage metric stores it:
 /// `GET /accounts/{account}/balances` is `api.v1.accounts.balances.index`. Only the path counts,
-/// whatever the method; one no `GET` route has is stored as its URI (`routeName()`).
+/// whatever the method; one no `GET` route has is stored as its URI.
 fn route_name(endpoint: &str) -> String {
     let path = endpoint.split_once(' ').map_or(endpoint, |(_, path)| path);
     if endpoints::find(&format!("GET {path}")).is_none() {
@@ -411,7 +410,7 @@ fn sorted(params: &Value) -> Value {
 mod tests {
     use super::*;
 
-    /// The names PHP's route table gives every endpoint a widget may call.
+    /// Every endpoint a widget may call, by the route name the API's usage metric stores.
     #[test]
     fn every_endpoint_is_recorded_under_its_api_route_name() {
         let names: Vec<String> = endpoints::ENDPOINTS

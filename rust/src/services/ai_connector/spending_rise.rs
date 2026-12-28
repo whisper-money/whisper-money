@@ -1,5 +1,5 @@
-//! `App\Services\AiConnector\SpendingRise`: the top-level expense category that rose most this month,
-//! up to the user's today, against the same days of last month, with its last six months.
+//! The top-level expense category that rose most this month, up to the user's today, against the
+//! same days of last month, with its last six months.
 //!
 //! A rise is only told when it is clear. All of:
 //!

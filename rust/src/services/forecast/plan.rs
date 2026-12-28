@@ -1,6 +1,5 @@
-//! What a user's forecast in one space is projected from: `App\Services\Forecast\ForecastAccounts`
-//! (the accounts it covers), `ForecastBalanceTrends` (the trend of an account with only balances)
-//! and `ForecastPlanBuilder` with `Data\ForecastPlan`.
+//! What a user's forecast in one space is projected from: the accounts it covers, the trend of an
+//! account with only balances, and the plan built from them.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -27,7 +26,7 @@ const QUIET_DAYS: i64 = 90;
 /// Complete months a balance trend is fitted over.
 const TREND_MONTHS: i32 = 12;
 
-/// The spaces the user holds live accounts in (`ForecastAccounts::spaceIds()`).
+/// The spaces the user holds live accounts in.
 ///
 /// # Errors
 ///
@@ -101,7 +100,7 @@ pub async fn included(
         .collect())
 }
 
-/// One live account the page lets the user switch on and off (`ForecastAccounts::choices()`).
+/// One live account the page lets the user switch on and off.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AccountChoice {
@@ -137,7 +136,7 @@ pub async fn choices(user_id: Uuid, space_id: Uuid) -> laravel::Result<Vec<Accou
 /// The balance trend of each account that only has a balance history: no transaction in the
 /// `QUIET_DAYS` before the start, but balances on file. Each of the last `TREND_MONTHS` complete
 /// months gives its month-end balance, the last one known on or before that day; a month with
-/// nothing known yet is left out (`ForecastBalanceTrends::for()`).
+/// nothing known yet is left out.
 ///
 /// # Errors
 ///
@@ -216,9 +215,9 @@ impl PlanItem {
     }
 }
 
-/// What the forecast is worked out from (`Data\ForecastPlan`): the projector's input, the
-/// per-category estimates and usual transfers behind its estimates and transfer occurrences, the
-/// lines of the included accounts and the trends of the selected balance-only accounts.
+/// What the forecast is worked out from: the projector's input, the per-category estimates and
+/// usual transfers behind its estimates and transfer occurrences, the lines of the included
+/// accounts and the trends of the selected balance-only accounts.
 #[derive(Clone, Debug)]
 pub struct ForecastPlan {
     pub input: ProjectionInput,
@@ -246,11 +245,10 @@ impl ForecastPlan {
     }
 }
 
-/// The plan of the user's forecast in one space from `start` (`ForecastPlanBuilder::build()`).
-/// Estimates are worked out over every included account, because a budget is split across them,
-/// and only then narrowed to `account_ids` (every included account when `None`). A transfer counts
-/// when either of its accounts is selected. `horizon_months` is at least 1: the page asks for the
-/// month in progress plus 3, 6 or 12.
+/// The plan of the user's forecast in one space from `start`. Estimates are worked out over every
+/// included account, because a budget is split across them, and only then narrowed to `account_ids`
+/// (every included account when `None`). A transfer counts when either of its accounts is selected.
+/// `horizon_months` is at least 1: the page asks for the month in progress plus 3, 6 or 12.
 ///
 /// # Errors
 ///

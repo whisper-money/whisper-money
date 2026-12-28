@@ -1,4 +1,4 @@
-//! Passport's signing keys, in the PEM files `passport:keys` writes or their environment variables.
+//! The OAuth signing keys, in PEM files or their environment variables.
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -14,7 +14,7 @@ const RSA_ENCRYPTION: &[u8] = &[
 const SEQUENCE: u8 = 0x30;
 const BIT_STRING: u8 = 0x03;
 
-/// The RS256 key access tokens are verified with: `PassportServiceProvider::makeCryptKey('public')`.
+/// The RS256 key access tokens are verified with.
 ///
 /// # Errors
 ///
@@ -28,7 +28,7 @@ pub fn public_key() -> laravel::Result<UnparsedPublicKey<Vec<u8>>> {
     Ok(UnparsedPublicKey::new(&RSA_PKCS1_2048_8192_SHA256, key))
 }
 
-/// The RS256 key access tokens are signed with: `PassportServiceProvider::makeCryptKey('private')`.
+/// The RS256 key access tokens are signed with.
 ///
 /// # Errors
 ///
@@ -59,7 +59,7 @@ pub fn encryption_key() -> laravel::Result<Vec<u8>> {
     Ok(key)
 }
 
-/// A key's PEM: the configured one, or the file `passport:keys` wrote.
+/// A key's PEM: the configured one, or the one in the file.
 fn pem_of(configured: Option<String>, file: &str) -> laravel::Result<String> {
     match configured.filter(|key| !key.is_empty()) {
         Some(key) => Ok(key.replace("\\n", "\n")),

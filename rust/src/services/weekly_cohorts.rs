@@ -6,7 +6,7 @@ use laravel::time::civil::Date;
 /// A week with more than this many times the median volume is a surge.
 const SURGE_MULTIPLIER: f64 = 2.5;
 
-/// `startOfWeek(MONDAY)`.
+/// The Monday of the day's week.
 #[must_use]
 pub fn start_of_week(day: Date) -> Date {
     day.saturating_sub(i64::from(day.weekday().to_monday_zero_offset()).days())
@@ -19,15 +19,15 @@ pub fn year_week(day: Date) -> i64 {
     i64::from(iso.year()) * 100 + i64::from(iso.week())
 }
 
-/// `format('o-\WW')`.
+/// The ISO year and week, as `2026-W25`.
 #[must_use]
 pub fn week_label(day: Date) -> String {
     let iso = day.iso_week_date();
     format!("{}-W{:02}", iso.year(), iso.week())
 }
 
-/// `flagSurges()`: which weeks' volume is an outlier (a launch, a video), so that a different
-/// acquisition wave isn't read as an organic trend. The median leaves the empty weeks out.
+/// Which weeks' volume is an outlier (a launch, a video), so that a different acquisition wave
+/// isn't read as an organic trend. The median leaves the empty weeks out.
 #[must_use]
 #[allow(clippy::cast_precision_loss, reason = "head counts")]
 pub fn surges(volumes: &[i64]) -> Vec<bool> {

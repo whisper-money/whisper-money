@@ -1,12 +1,11 @@
-//! `App\Services\Forecast\EstimateTiming`: when in the month an estimate lands, learnt from the
-//! months its median is taken over. Income comes as one lump on its usual day (the median of each
-//! month's payday, the day most of that month's income came in); spend follows its day profile,
-//! integer weights adding up to `PROFILE_TOTAL`, or is spread evenly with too little history.
+//! When in the month an estimate lands, learnt from the months its median is taken over. Income
+//! comes as one lump on its usual day (the median of each month's payday, the day most of that
+//! month's income came in); spend follows its day profile, integer weights adding up to
+//! `PROFILE_TOTAL`, or is spread evenly with too little history.
 
 use std::collections::BTreeMap;
 
-/// What moved on each day of a month, in the order the days were first seen: PHP's array of a
-/// month's days, whose order breaks ties.
+/// What moved on each day of a month, in the order the days were first seen, which breaks ties.
 pub type DayAmounts = Vec<(i8, i64)>;
 
 /// What a month's days add up to.

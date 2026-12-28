@@ -1,5 +1,5 @@
-//! The authorization request a client sends the user with, and what goes back to the client:
-//! League's `AuthCodeGrant`, for its first half.
+//! The authorization request a client sends the user with, and what goes back to the client: the
+//! first half of the authorization code grant.
 
 use std::sync::LazyLock;
 
@@ -31,7 +31,7 @@ pub struct AuthorizationRequest {
 }
 
 impl AuthorizationRequest {
-    /// `validateAuthorizationRequest()`, with the client that made the request.
+    /// The request these parameters make, checked, with the client that made it.
     ///
     /// # Errors
     ///
@@ -112,7 +112,7 @@ impl AuthorizationRequest {
         Refusal::consent_required(&self.destination, self.state.clone())
     }
 
-    /// `failAuthorization()`: the client told of an error of the app's own rules.
+    /// The refusal that tells the client of an error of the app's own rules.
     #[must_use]
     pub fn failed(&self, error: &'static str, description: &str) -> Refusal {
         let redirect = match &self.state {

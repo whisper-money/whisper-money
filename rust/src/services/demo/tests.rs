@@ -1,4 +1,4 @@
-//! The datasets and the generated transactions against PHP's, from
+//! The datasets and the generated transactions against the ones recorded in
 //! `tests/fixtures/demo-transactions.json`.
 
 use laravel::time::civil::DateTime;

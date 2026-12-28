@@ -1,6 +1,6 @@
-//! `App\Services\Ai\CategoryCatalog`: the closed, indexed list of a user's leaf categories the
-//! categorization models choose from. A category is named by its position, never its id, so a
-//! model can't make an id up; the catalog maps the position back.
+//! The closed, indexed list of a user's leaf categories the categorization models choose from. A
+//! category is named by its position, never its id, so a model can't make an id up; the catalog
+//! maps the position back.
 
 use std::collections::{HashMap, HashSet};
 
@@ -11,7 +11,7 @@ use crate::enums::{CategoryCashflowDirection, CategoryType};
 use crate::models::Category;
 use crate::models::concerns::SoftDeletes;
 
-/// How many ancestors a path climbs at most: `Category::MAX_DEPTH`.
+/// How many ancestors a path climbs at most.
 const MAX_DEPTH: usize = 3;
 
 /// One choice, as the models read it.
@@ -31,11 +31,10 @@ pub struct CategoryCatalog {
 }
 
 impl CategoryCatalog {
-    /// The user's categories no other category nests under, along the user's unique name index:
-    /// the indexes the model answers with are positions in this list. PHP leaves the query
-    /// unordered and MySQL usually reads it along that index, but may scan the table instead
-    /// (in primary-key order) when its statistics say the user holds most of it; the order is
-    /// spelled out here so the list, and the requests built from it, never depend on the plan.
+    /// The user's categories no other category nests under, along the user's unique name index: the
+    /// indexes the model answers with are positions in this list. The order is spelled out because
+    /// MySQL may otherwise read them by that index or by primary key, depending on its statistics,
+    /// and the requests built from the list must not depend on the plan.
     ///
     /// # Errors
     ///

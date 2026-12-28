@@ -1,9 +1,8 @@
-//! The plan a subscriber is actually paying for, read off the Stripe price of their subscription:
-//! `App\Services\Subscriptions\SubscribedPlan` and `SubscriptionPauseDetails`.
+//! The plan a subscriber is actually paying for, read off the Stripe price of their subscription.
 //!
 //! The config only knows lookup keys and a subscription only a price id, so the two are joined
-//! through one Stripe call for every tier's keys, cached for a day under PHP's key and in PHP's
-//! format: either backend reads what the other wrote.
+//! through one Stripe call for every tier's keys, cached for a day as a PHP-serialized value
+//! ([`SerializedValues`]).
 
 use std::time::Duration;
 
@@ -58,10 +57,10 @@ pub async fn takes_changes(user: &User, subscription: &Subscription) -> laravel:
         && !subscription.has_incomplete_payment())
 }
 
-/// The plan a latam subscriber moves up to at the standard price, which bills over the same period,
-/// or none for anyone else: `SwapLatamToStandard::standardPlanFor()`. Whether latam is still offered
-/// doesn't matter: someone paying it can always leave it. Not with a switch to monthly on record, whose
-/// schedule would put the latam price back at the renewal.
+/// The plan a latam subscriber moves up to at the standard price, which bills over the same period, or
+/// none for anyone else. Whether latam is still offered doesn't matter: someone paying it can always
+/// leave it. Not with a switch to monthly on record, whose schedule would put the latam price back at
+/// the renewal.
 ///
 /// # Errors
 ///
@@ -123,7 +122,7 @@ pub async fn tier_and_plan(
         .and_then(|(_, lookup_key)| pricing::plan_of_lookup_key(&lookup_key)))
 }
 
-/// `forgetLookupKeys()`: Stripe is asked again for the prices on the next read.
+/// Forgets the cached prices: Stripe is asked again for the prices on the next read.
 ///
 /// # Errors
 ///

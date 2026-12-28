@@ -1,5 +1,5 @@
-//! `App\Services\BalanceLookup`: every balance a chart asks for over a range of dates, read in a
-//! handful of queries and answered from memory.
+//! Every balance a chart asks for over a range of dates, read in a handful of queries and answered
+//! from memory.
 
 use std::collections::{HashMap, HashSet};
 
@@ -10,7 +10,7 @@ use laravel::time::civil::Date;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Transaction};
 
-/// Values keyed by day, sorted by that day: `App\Support\DatedSeries`.
+/// Values keyed by day, sorted by that day.
 #[derive(Debug, Default)]
 struct DatedSeries(Vec<(Date, i64)>);
 
@@ -58,7 +58,7 @@ pub struct BalanceLookup {
 impl BalanceLookup {
     /// Loads the accounts' balances from `range_start` to `range_end`, seeded with the last one
     /// before the range (and the last invested amount before it), each scaled to the owner's share
-    /// on an account whose share applies to its balance: `forAccounts`.
+    /// on an account whose share applies to its balance.
     ///
     /// # Errors
     ///

@@ -1,5 +1,5 @@
-//! `App\Services\Transactions\TransactionAggregator`: a user's own transactions of a space added
-//! up per bucket, grouped by up to two dimensions (at most one a period), for charts.
+//! A user's own transactions of a space added up per bucket, grouped by up to two dimensions (at
+//! most one a period), for charts.
 
 use std::collections::HashMap;
 
@@ -170,8 +170,8 @@ pub const BUCKET_COLUMNS: [&str; 12] = [
 /// dimensions and metrics were asked for.
 type Bucket = IndexMap<String, Value>;
 
-/// The caller's own transactions of the space added up as `parameters` ask (`aggregate`):
-/// `{group_by, metrics, from, to, buckets}`.
+/// The caller's own transactions of the space added up as `parameters` ask: `{group_by, metrics,
+/// from, to, buckets}`.
 ///
 /// # Errors
 ///
@@ -305,7 +305,7 @@ async fn query(
 }
 
 /// Every live label of each transaction, one row per pair, narrowed to `label_ids` when the
-/// transactions are filtered by label (`labelsOfTransactions`).
+/// transactions are filtered by label.
 fn labels_of_transactions(label_ids: &[Uuid]) -> db::Builder {
     let mut labels = db::table("label_transaction")
         .join("labels", col("labels.id").eq(col("label_transaction.label_id")))
@@ -358,8 +358,8 @@ fn bucket(row: &BucketRow, group_by: &[String], metrics: &[String]) -> Bucket {
 }
 
 /// Every period of the range for every series the rows hold (the other dimension's value and the
-/// currency), with zeros where there were none (`fillPeriods`). With nothing booked and no other
-/// dimension, the periods come back as zeros in the user's currency.
+/// currency), with zeros where there were none. With nothing booked and no other dimension, the
+/// periods come back as zeros in the user's currency.
 fn fill_periods(
     buckets: Vec<Bucket>,
     time_dimension: &str,
@@ -457,7 +457,7 @@ fn periods(dimension: &str, from: Date, to: Date) -> laravel::Result<Vec<String>
             return Err(too_many_buckets());
         }
         periods.push(period.strftime(format).to_string());
-        // Carbon steps past the year 9999 and the loop ends; a civil date can't.
+        // A date can't go past the year 9999.
         let Ok(next) = period.checked_add(step) else {
             break;
         };

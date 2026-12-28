@@ -1,5 +1,5 @@
-//! `App\Services\SavingsGoals\SavingsGoalService`: creating, editing and retiring a savings goal,
-//! so every surface creates the label, opens the first month and carries an edited target alike.
+//! Creating, editing and retiring a savings goal, so every surface creates the label, opens the
+//! first month and carries an edited target alike.
 
 pub mod monthly;
 pub mod notifier;
@@ -22,7 +22,7 @@ use crate::services::automation_rules::applier;
 use crate::services::automation_rules::json_logic::lowercase;
 use crate::space_resolver::owned_in_space;
 
-/// The colour every goal's label gets (`LabelColor::Emerald`).
+/// The colour every goal's label gets.
 const LABEL_COLOR: &str = "emerald";
 
 /// A monthly goal's target: a fixed amount, or a share of income in percent.
@@ -34,7 +34,7 @@ pub struct MonthlyTarget {
 }
 
 impl MonthlyTarget {
-    /// Only the value its type uses is kept (`monthlyTarget`).
+    /// Only the value its type uses is kept.
     #[must_use]
     pub fn normalized(self) -> Self {
         match self.kind {
@@ -69,10 +69,9 @@ pub struct GoalChanges {
     pub notify_on_month_end_reminder: Option<bool>,
 }
 
-/// Creates a goal in `space` with its label and, given an account, its auto-tag rule
-/// (`createFromInput`). A monthly goal opens its first month, and its rule also picks up the
-/// transfers already made since then; a one-off goal counts the account from now on, its balance
-/// today as already saved when asked for.
+/// Creates a goal in `space` with its label and, given an account, its auto-tag rule. A monthly
+/// goal opens its first month, and its rule also picks up the transfers already made since then; a
+/// one-off goal counts the account from now on, its balance today as already saved when asked for.
 ///
 /// # Errors
 ///
@@ -145,9 +144,9 @@ pub async fn create_from_input(user: &User, space: &Space, input: NewGoal) -> la
 }
 
 /// Changes how a one-off goal counts what is saved: follows `account` from now on, or with none
-/// only the transactions tagged by hand (`changeCounting`). The previous account's rule goes; what
-/// it tagged stays. With `count_balance`, saved becomes the account's balance today, without
-/// counting twice what the goal already tagged.
+/// only the transactions tagged by hand. The previous account's rule goes; what it tagged stays.
+/// With `count_balance`, saved becomes the account's balance today, without counting twice what the
+/// goal already tagged.
 ///
 /// # Errors
 ///
@@ -185,7 +184,7 @@ fn counts_in_goal_currency(user: &User, account: &Account) -> bool {
 }
 
 /// The savings accounts of `space` a goal's auto-tag rule can watch, each with its balance today
-/// and the running goal it already feeds other than `except` (`autoTagAccounts`).
+/// and the running goal it already feeds other than `except`.
 ///
 /// # Errors
 ///
@@ -218,7 +217,7 @@ pub async fn auto_tag_accounts(
 
     let mut listed = Vec::with_capacity(accounts.len());
     for account in &accounts {
-        // The last goal read wins, as PHP's `pluck('name', 'auto_tag_account_id')` keys them.
+        // The last goal read wins.
         let used_by = used_by
             .iter()
             .rev()
@@ -237,9 +236,9 @@ pub async fn auto_tag_accounts(
     Ok(listed)
 }
 
-/// Edits a goal (`update`). A monthly goal's new target applies to the month in progress only.
-/// Only what differs is written, the goal and its label alike, as Eloquent's dirty check does: an
-/// edit that changes nothing leaves `updated_at` alone.
+/// Edits a goal. A monthly goal's new target applies to the month in progress only. Only what
+/// differs is written, the goal and its label alike: an edit that changes nothing leaves
+/// `updated_at` alone.
 ///
 /// # Errors
 ///
@@ -327,8 +326,8 @@ pub async fn update(goal: &mut SavingsGoal, changes: GoalChanges) -> laravel::Re
     .await
 }
 
-/// Archives the goal, one-way (`archive`): its saved amount is snapshotted, a monthly goal's open
-/// months close, and its label goes, all in one transaction.
+/// Archives the goal, one-way: its saved amount is snapshotted, a monthly goal's open months close,
+/// and its label goes, all in one transaction.
 ///
 /// # Errors
 ///
@@ -353,7 +352,7 @@ pub async fn archive(goal: &mut SavingsGoal) -> laravel::Result<()> {
     .await
 }
 
-/// Deletes the goal with its label and its bell notices (`delete`).
+/// Deletes the goal with its label and its bell notices.
 ///
 /// # Errors
 ///
@@ -379,7 +378,7 @@ pub async fn delete(goal: &mut SavingsGoal) -> laravel::Result<()> {
     .await
 }
 
-/// Soft-deletes the goal's label and takes it off every rule of the user's (`retireLabel`).
+/// Soft-deletes the goal's label and takes it off every rule of the user's.
 async fn retire_label(goal: &SavingsGoal) -> laravel::Result<()> {
     let Some(label_id) = goal.label_id else {
         return Ok(());
@@ -413,7 +412,7 @@ async fn retire_label(goal: &SavingsGoal) -> laravel::Result<()> {
 }
 
 /// Stops following the goal's savings account: its rule no longer tags the goal, and goes if that
-/// was all it did (`retireAutoTagRule`).
+/// was all it did.
 async fn retire_auto_tag_rule(goal: &mut SavingsGoal) -> laravel::Result<()> {
     if let (Some(rule_id), Some(label_id)) = (goal.auto_tag_rule_id, goal.label_id) {
         let rule = AutomationRule::query()
@@ -433,7 +432,7 @@ async fn retire_auto_tag_rule(goal: &mut SavingsGoal) -> laravel::Result<()> {
 }
 
 /// Takes the label off the rule (an edit of the rule, which moves its `updated_at`), and deletes
-/// the rule when tagging with it was all it did (`takeLabelOffRule`).
+/// the rule when tagging with it was all it did.
 async fn take_label_off_rule(mut rule: AutomationRule, label_id: Uuid) -> laravel::Result<()> {
     let live_labels = rule.labels().get().await?.len();
     db::table("automation_rule_labels")
@@ -455,9 +454,9 @@ async fn take_label_off_rule(mut rule: AutomationRule, label_id: Uuid) -> larave
 }
 
 /// Tags every transfer that lands in `account` with the goal's label from now on, with a rule
-/// placed last in the user's order (`createAutoTagRule`). The bank's name is matched too, so a
-/// same-named account elsewhere is left alone. With `include_this_month`, a monthly goal's rule
-/// also tags the transfers already in since its first month that no other goal counts.
+/// placed last in the user's order. The bank's name is matched too, so a same-named account
+/// elsewhere is left alone. With `include_this_month`, a monthly goal's rule also tags the
+/// transfers already in since its first month that no other goal counts.
 async fn create_auto_tag_rule(
     goal: &mut SavingsGoal,
     account: &Account,

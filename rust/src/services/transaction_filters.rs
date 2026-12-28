@@ -1,5 +1,5 @@
-//! The transactions list's filters: `IndexTransactionRequest` (reading and validating them from the
-//! query string) and `Transaction::scopeApplyFilters` (the rows they match). The page, the API's
+//! The transactions list's filters: reading and validating them from the query string
+//! ([`ListQuery`]), and the rows they match ([`TransactionFilters::matching`]). The page, the API's
 //! count and summary, and the writes that act on "all matching" rows share them.
 
 use laravel::db::{self, Condition};
@@ -20,9 +20,9 @@ use crate::rules::{TransactionShare, parse_day};
 use crate::services::cashflow_block;
 use crate::services::period::Period;
 
-/// The `filters.*` of `BulkReEvaluateRulesRequest`, which `ReEvaluateTransactionRulesJob` applies
-/// as sent: lists are arrays, ids aren't checked against the user's rows, and a `category_source`
-/// nothing validates still filters, so one no row holds matches nothing (`None`).
+/// The `filters.*` of a bulk re-evaluation of the rules, which its job applies as sent: lists are
+/// arrays, ids aren't checked against the user's rows, and a `category_source` nothing validates
+/// still filters, so one no row holds matches nothing (`None`).
 pub(crate) fn re_evaluation_filters(
     check: &mut Checker<'_>,
     filters: &Map<String, Value>,
@@ -87,9 +87,9 @@ pub struct RawFilters {
     per_page: Option<Value>,
 }
 
-/// What the list's filters ask for, `IndexTransactionRequest::filters()`. Dates are kept as
-/// written: a saved filter or a queued re-evaluation may carry a time of day, or something that
-/// isn't a date at all, which then matches nothing.
+/// What the list's filters ask for. Dates are kept as written: a saved filter or a queued
+/// re-evaluation may carry a time of day, or something that isn't a date at all, which then matches
+/// nothing.
 #[derive(Clone, Debug, Default)]
 pub struct TransactionFilters {
     pub user_id: Uuid,
@@ -114,10 +114,9 @@ pub struct ListQuery {
     pub per_page: Option<u64>,
 }
 
-// @parity form-request:App\Http\Requests\IndexTransactionRequest
 impl ListQuery {
-    /// Validates the query string as `IndexTransactionRequest` does: an invalid one is a `422` for
-    /// a JSON request and a redirect back with the errors for a page.
+    /// Validates the query string: an invalid one is a `422` for a JSON request and a redirect back
+    /// with the errors for a page.
     ///
     /// # Errors
     ///
@@ -147,7 +146,7 @@ impl ListQuery {
     }
 
     /// [`Self::from_input`], adding the errors to `errors` for a caller that validates more fields.
-    /// A list may be a comma-separated string, as `prepareForValidation` reads it.
+    /// A list may be a comma-separated string.
     pub fn check(errors: &mut InvalidInput, input: &Map<String, Value>, user_id: Uuid) -> Self {
         let mut check = Checker::new(errors, Source::QueryString);
         let field = |name: &str| input.get(name);
@@ -206,10 +205,10 @@ const SAVED_KEYS: [&str; 12] = [
 /// The saved filters that are lists.
 const LIST_KEYS: [&str; 4] = ["category_ids", "category_types", "account_ids", "label_ids"];
 
-/// The `filters.*` rules of `StoreSavedFilterRequest` and `UpdateSavedFilterRequest`: the list's
-/// own filters, nested under `filters` and sent as JSON, so a list is never a comma-separated
-/// string and the ids are any text. Gives back what `validated('filters')` holds: the keys with a
-/// rule, as sent: none at all when the filters hold none of them. Errors go to `errors`.
+/// The `filters.*` rules of a saved filter, stored or updated: the list's own filters, nested under
+/// `filters` and sent as JSON, so a list is never a comma-separated string and the ids are any
+/// text. Gives back the keys with a rule, as sent: none at all when the filters hold none of them.
+/// Errors go to `errors`.
 ///
 /// The filters themselves must already be an object or a list (`filters` is `required|array`).
 pub fn validate_saved(filters: &Value, errors: &mut InvalidInput) -> serde_json::Map<String, Value> {
@@ -235,8 +234,7 @@ pub fn validate_saved(filters: &Value, errors: &mut InvalidInput) -> serde_json:
     check.string(&field("debtor_name"), get("debtor_name"), Some(255));
     check.string(&field("search"), get("search"), Some(200));
 
-    // Laravel sets a list holding items through its expanded `.*` rules, which come after the
-    // others: such lists go last, and an answer's keys come in the same order as PHP's.
+    // The lists holding items go last: that is the order an answer's keys come in.
     let expanded = |key: &str| {
         LIST_KEYS.contains(&key)
             && get(key).is_some_and(|value| match value {
@@ -256,8 +254,8 @@ pub fn validate_saved(filters: &Value, errors: &mut InvalidInput) -> serde_json:
 }
 
 impl TransactionFilters {
-    /// Whether a filter the page counts as one narrows the list (`hasFilters`): the AI-only toggle
-    /// aside, which no saved filter keeps.
+    /// Whether a filter the page counts as one narrows the list: the AI-only toggle aside, which no
+    /// saved filter keeps.
     #[must_use]
     pub fn narrows(&self) -> bool {
         self.date_from.is_some()
@@ -274,8 +272,8 @@ impl TransactionFilters {
             || self.cashflow_block.is_some()
     }
 
-    /// The filters as the page reads them back (`appliedFilters`): every key present, lists empty
-    /// and texts blank when unset.
+    /// The filters as the page reads them back: every key present, lists empty and texts blank when
+    /// unset.
     #[must_use]
     pub fn applied(&self) -> Value {
         json!({
@@ -295,8 +293,7 @@ impl TransactionFilters {
         })
     }
 
-    /// The owner's live rows these filters match: `Transaction::query()->where('user_id', …)
-    /// ->applyFilters(…)`.
+    /// The owner's live rows these filters match.
     ///
     /// # Errors
     ///
@@ -305,7 +302,7 @@ impl TransactionFilters {
         Ok(Transaction::user_id.eq(self.user_id) & Transaction::not_deleted() & self.condition().await?)
     }
 
-    /// `scopeApplyFilters`: the rows these filters match, whoever owns them.
+    /// The rows these filters match, whoever owns them.
     ///
     /// # Errors
     ///
@@ -382,18 +379,18 @@ enum End {
     To,
 }
 
-/// A text filter PHP's `empty()` doesn't skip: `""` and `"0"` filter nothing.
+/// A text filter, unless it is `""` or `"0"`, which filter nothing.
 fn filled(text: Option<&str>) -> Option<&str> {
     text.filter(|text| !text.is_empty() && *text != "0")
 }
 
-/// The search text as a `LIKE` pattern. Like PHP, `%` and `_` in it stay wildcards.
+/// The search text as a `LIKE` pattern. `%` and `_` in it stay wildcards.
 fn pattern(term: &str) -> String {
     format!("%{term}%")
 }
 
-/// One end of the date range (`scopeTransactionDateWithin`): cut to its day when it reads as one,
-/// compared as written otherwise, where MySQL matches nothing against it.
+/// One end of the date range: cut to its day when it reads as one, compared as written otherwise,
+/// where MySQL matches nothing against it.
 fn date_bound(bound: Option<&str>, end: End) -> Option<Condition> {
     let bound = bound.filter(|bound| !bound.is_empty())?;
     let value: db::Value<'static> = match parse_day(bound) {
@@ -449,15 +446,14 @@ fn amount_bound(major_units: f64, end: End) -> Condition {
 /// Where the filters come from, which decides how a list may be written.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Source {
-    /// The list's query string, where `prepareForValidation` reads a comma-separated string as a
-    /// list.
+    /// The list's query string, where a comma-separated string reads as a list.
     QueryString,
     /// A saved filter's JSON body, where a list is a JSON array or object.
     Json,
 }
 
-/// Laravel's rules over the raw input values, collecting the errors with PHP's default messages.
-/// Callers name each field in full (`filters.date_from` in a saved filter).
+/// Laravel's rules over the raw input values, collecting the errors with Laravel's default
+/// messages. Callers name each field in full (`filters.date_from` in a saved filter).
 pub(crate) struct Checker<'a> {
     errors: &'a mut InvalidInput,
     source: Source,
@@ -510,8 +506,8 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// `nullable|array` with no `.*` rule of its own: the items of a list (or of an object, as PHP
-    /// arrays are both), or `None` when it is missing, null or not a list.
+    /// `nullable|array` with no `.*` rule of its own: the items of a list (or of an object), or
+    /// `None` when it is missing, null or not a list.
     pub fn array<'v>(&mut self, field: &str, value: Option<&'v Value>) -> Option<Vec<&'v Value>> {
         match Self::present(value)? {
             Value::Array(items) => Some(items.iter().collect()),
@@ -586,7 +582,7 @@ impl<'a> Checker<'a> {
         Some(text.to_owned())
     }
 
-    /// `nullable|numeric`, as PHP's `is_numeric` reads a string.
+    /// `nullable|numeric`: a number, or a string [`is_numeric`] takes.
     pub fn number(&mut self, field: &str, value: Option<&Value>) -> Option<f64> {
         let value = Self::present(value)?;
         let number = match value {
@@ -638,8 +634,8 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// `nullable|array` with a rule for each item. A comma-separated string is a list too
-    /// (`prepareForValidation`), its blank parts dropped.
+    /// `nullable|array` with a rule for each item. A comma-separated string is a list too, its
+    /// blank parts dropped.
     pub fn list<T>(
         &mut self,
         field: &str,
@@ -704,8 +700,8 @@ impl<'a> Checker<'a> {
     }
 }
 
-/// PHP's numeric strings: an optional sign, digits with an optional fraction (or a bare fraction),
-/// and an optional exponent.
+/// Whether a string reads as a number: an optional sign, digits with an optional fraction (or a
+/// bare fraction), and an optional exponent.
 fn is_numeric(text: &str) -> bool {
     let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
     let (mantissa, exponent) = unsigned

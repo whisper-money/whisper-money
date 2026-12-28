@@ -1,10 +1,10 @@
-//! Tier 1 of the AI categorization (`App\Services\Ai\CategorizeTransactions`): the model places each
-//! transaction in one of the user's leaf categories, and the category is applied when the model is
-//! sure enough. [`run`] (`AiCategorizer`) then lets tier 2, the rule learner, learn from what it
-//! placed; [`backfill`] runs that over everything a user left uncategorized.
+//! Tier 1 of the AI categorization: the model places each transaction in one of the user's leaf
+//! categories, and the category is applied when the model is sure enough. [`run`] then lets tier 2,
+//! the rule learner, learn from what it placed; [`backfill`] runs that over everything a user left
+//! uncategorized.
 //!
 //! Each transaction goes to TypeSafe AI's Jev with probability `ai_categorization.jev_ratio` (once
-//! there is a key), and to the configured laravel/ai provider otherwise, both in chunks of
+//! there is a key), and to the configured AI provider otherwise, both in chunks of
 //! `ai_categorization.group_batch_size`. A chunk that fails is tried once more; one that still
 //! fails is dropped: when the provider was down or busy a retry of the user's pending transactions
 //! is queued, any other failure is reported.
@@ -28,9 +28,9 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Transaction, User};
 use crate::support::loose_casts;
 
-/// `App\Services\Ai\CategorizationOutcome`: the category the model chose for a transaction (resolved
-/// to a real id), how sure it was, whether the merchant is safe to turn into a rule, and whether the
-/// category was applied (it cleared the label bar).
+/// The category the model chose for a transaction (resolved to a real id), how sure it was, whether
+/// the merchant is safe to turn into a rule, and whether the category was applied (it cleared the
+/// label bar).
 #[derive(Clone, Debug)]
 pub struct CategorizationOutcome {
     pub transaction: Transaction,
@@ -40,8 +40,8 @@ pub struct CategorizationOutcome {
     pub applied: bool,
 }
 
-/// `CategorizeTransactions::forTransactions()`: records the model's suggestion on each transaction
-/// it placed, applying the category when it clears `ai_categorization.label_confidence`.
+/// Records the model's suggestion on each transaction it placed, applying the category when it
+/// clears `ai_categorization.label_confidence`.
 ///
 /// # Errors
 ///
@@ -92,7 +92,7 @@ async fn routes(transactions: Vec<Transaction>) -> laravel::Result<Vec<(Backend,
         .collect())
 }
 
-/// `Lottery::odds($chance)` for a chance between 0 and 1, to a millionth.
+/// The odds of a chance between 0 and 1, to a millionth.
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
@@ -268,8 +268,7 @@ async fn resolve_chunk_with_retry(
     }
 }
 
-/// `AiCategorizer::run()`: categorizes the transactions, then lets the rule learner learn from what
-/// the model placed.
+/// Categorizes the transactions, then lets the rule learner learn from what the model placed.
 ///
 /// # Errors
 ///
@@ -303,9 +302,9 @@ impl ProgressSink for () {
     }
 }
 
-/// `AiCategorizer::backfill()`: [`run`] over every transaction the user left uncategorized (only
-/// those of `import_id` when given), the most recent first, in chunks of `group_batch_size`. The
-/// ids are taken once, so a transaction left blank below the label bar is never sent twice.
+/// [`run`] over every transaction the user left uncategorized (only those of `import_id` when
+/// given), the most recent first, in chunks of `group_batch_size`. The ids are taken once, so a
+/// transaction left blank below the label bar is never sent twice.
 ///
 /// # Errors
 ///

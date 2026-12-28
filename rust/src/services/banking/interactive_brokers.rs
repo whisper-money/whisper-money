@@ -1,6 +1,4 @@
-//! `InteractiveBrokersClient`, `InteractiveBrokersBalanceSyncService` and
-//! `InteractiveBrokersSyncer`: an Interactive Brokers account's daily net asset value, read from a
-//! Flex statement.
+//! An Interactive Brokers account's daily net asset value, read from a Flex statement.
 //!
 //! Flex is a two-step pull: `SendRequest` answers a reference code, and `GetStatement` the XML once
 //! IB has generated it. IB answers `200` even to a failure, which it reports inside the XML, so the
@@ -57,8 +55,8 @@ impl InteractiveBrokersClient {
         }
     }
 
-    /// `fetchStatement()`: requests the Flex statement, polls until IB has generated it, and reads
-    /// one entry per account.
+    /// Requests the Flex statement, polls until IB has generated it, and reads one entry per
+    /// account.
     ///
     /// # Errors
     ///
@@ -130,7 +128,7 @@ impl InteractiveBrokersClient {
     }
 }
 
-/// `simplexml_load_string()` failing.
+/// The failure for an answer that isn't readable XML.
 fn unreadable() -> BankingError {
     transient("Interactive Brokers returned an unreadable response".into(), None)
 }
@@ -156,13 +154,13 @@ fn is_still_generating(code: &str, message: &str) -> bool {
     ["1005", "1006", "1019"].contains(&code) || text.contains("in progress") || text.contains("try again shortly")
 }
 
-/// `throwForError()`: an IB failure as the failure the job acts on. IB's codes drift across its
-/// endpoints, so its message decides too. Throttling comes first: its message says "from this
-/// token", which would read as a credentials problem.
+/// An IB failure as the failure the job acts on. IB's codes drift across its endpoints, so its
+/// message decides too. Throttling comes first: its message says "from this token", which would
+/// read as a credentials problem.
 fn error_for(code: &str, message: &str) -> BankingError {
     tracing::warn!(code, message, "Interactive Brokers Flex error");
     let text = format!("{code} {message}").to_ascii_lowercase();
-    // PHP's `?:`: a message of "0" is as good as none.
+    // A message of "0" is as good as none.
     let said = |fallback: &str| {
         if message.is_empty() || message == "0" {
             fallback.to_owned()
@@ -191,7 +189,7 @@ fn error_for(code: &str, message: &str) -> BankingError {
     transient(message, (!code.is_empty()).then_some(code))
 }
 
-/// `parseStatement()`: each account's daily NAV, and what it has invested.
+/// Each account's daily NAV, and what it has invested.
 fn parse_statement(document: &Document<'_>) -> FlexStatement {
     let mut accounts = FlexStatement::new();
     let Some(statements) = child(document.root_element(), "FlexStatements") else {
@@ -224,7 +222,8 @@ fn parse_statement(document: &Document<'_>) -> FlexStatement {
         let cost_basis: f64 = positions
             .iter()
             .map(|position| {
-                // `?: 1`: an attribute IB left empty still counts, as `0`.
+                // The rate is 1 only when the attribute is missing: one IB left empty still counts,
+                // as `0`.
                 let fx_rate = position.attribute("fxRateToBase").map_or(1.0, cast_to_float);
                 cast_to_float(&attribute(*position, "costBasisMoney")) * fx_rate
             })
@@ -270,7 +269,7 @@ fn normalize_date(date: &str) -> Option<String> {
     None
 }
 
-/// `$node->Name`: the first child element of that name.
+/// The first child element of that name.
 fn child<'a, 'input>(node: Node<'a, 'input>, name: &str) -> Option<Node<'a, 'input>> {
     node.children()
         .find(|candidate| candidate.is_element() && candidate.tag_name().name() == name)
@@ -281,7 +280,7 @@ fn children<'a, 'input: 'a>(node: Node<'a, 'input>, name: &'a str) -> impl Itera
         .filter(move |candidate| candidate.is_element() && candidate.tag_name().name() == name)
 }
 
-/// `(string) $node`: the element's own text, without its children's; empty for none.
+/// The element's own text, without its children's; empty for none.
 fn text(node: Option<Node<'_, '_>>) -> String {
     node.map(|node| {
         node.children()
@@ -292,7 +291,7 @@ fn text(node: Option<Node<'_, '_>>) -> String {
     .unwrap_or_default()
 }
 
-/// `(string) $node['name']`: empty for a missing attribute.
+/// The attribute's value, empty when it is missing.
 fn attribute(node: Node<'_, '_>, name: &str) -> String {
     node.attribute(name).unwrap_or_default().to_owned()
 }
@@ -325,8 +324,8 @@ pub async fn sync(connection: &BankingConnection, is_first_sync: bool) -> larave
     Ok(json!([]))
 }
 
-/// `InteractiveBrokersBalanceSyncService::sync()`: every daily NAV of the account on a first sync,
-/// and from the last recorded balance on after it. Only the latest day records the amount invested.
+/// Stores every daily NAV of the account on a first sync, and from the last recorded balance on
+/// after it. Only the latest day records the amount invested.
 ///
 /// # Errors
 ///

@@ -1,13 +1,12 @@
-//! What Sentry gets, as `sentry/sentry-laravel` sends it from PHP: the errors the app reports, its
-//! log lines and its traces, with the user, request and job they belong to.
+//! What Sentry gets: the errors the app reports, its log lines and its traces, with the user,
+//! request and job they belong to.
 //!
 //! That scope lives in Laravel's context, not in the SDK's hub: the hub of a tracing span is made
 //! anew each time its task resumes, so what is set on it is gone after the next `.await`, and a
 //! job's failure is reported after its span ended. The queue leaves it out of the payloads it
 //! stores ([`without_scope`]), so a job doesn't start as the user who queued it.
 //!
-//! The breadcrumbs and feature flags PHP's SDK adds on its own are not sent. An error's type is
-//! Rust's, so its issues are new ones in Sentry.
+//! Breadcrumbs and feature flags are not sent. An error's type is its Rust type.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
@@ -41,7 +40,7 @@ use crate::services::memory_usage::MemoryUsage;
 /// The hidden context value the scope is kept in.
 const SCOPE: &str = "sentry";
 
-/// Headers whose value PHP's SDK filters out (`HttpHeaderCollector::DEFAULT_PII_SANITIZE_HEADERS`).
+/// Headers whose value is not sent: credentials, cookies and the user's IP address.
 const FILTERED_HEADERS: [&str; 6] = [
     "authorization",
     "proxy-authorization",
@@ -84,8 +83,8 @@ fn current_span() -> Option<TransactionOrSpan> {
     Hub::current().configure_scope(|scope| scope.get_span())
 }
 
-/// The request being handled, without its cookies, nor the body, which PHP does send: it holds what the
-/// user typed, passwords and amounts included.
+/// The request being handled, without its cookies, nor the body: it holds what the user typed,
+/// passwords and amounts included.
 pub fn set_request(request: &Request) {
     record(|recorded| {
         let request = protocol::Request {
@@ -191,7 +190,7 @@ impl ErrorTracker {
             .maybe_release(config.release.clone())
             .environment(config.environment.clone())
             .sample_rate(config.sample_rate.clamp(0.0, 1.0))
-            // Traced as in PHP: requests and jobs. Anything else a span starts on its own, such as
+            // Only requests and jobs are traced. Anything else a span starts on its own, such as
             // the queries a worker polls its queue with, is not.
             .traces_sampler(move |transaction| match transaction.operation() {
                 "http.server" | "queue.process" => traces_sample_rate,
@@ -240,7 +239,7 @@ impl ErrorTracker {
         // The count is in the cache every process shares, which can't be read from here.
         let tracker = self.clone();
         let counted = task::background(async move {
-            // One that can't be counted is sent, as in PHP.
+            // One that can't be counted is sent.
             let over = matches!(rate_limit::attempt(&limit, Limit::per_hour(1)).await, Ok(Err(_)));
             if !over && let Some(connection) = tracker.0.get() {
                 connection.send(event, line, &scope);
@@ -271,8 +270,8 @@ impl ErrorTracker {
         MemoryUsage(SpanLayer::new()).with_filter(framework.with_max_level_hint(LevelFilter::DEBUG))
     }
 
-    /// Sends the log lines from `level` up, PHP's `sentry_logs` channel. Never below `info`: the
-    /// SDK's own HTTP client logs there, and each line it sent would log another.
+    /// Sends the log lines from `level` up. Never below `info`: the SDK's own HTTP client logs
+    /// there, and each line it sent would log another.
     pub fn logs<S>(&self, level: &str) -> impl Layer<S>
     where
         S: Subscriber + for<'a> LookupSpan<'a>,
@@ -302,8 +301,8 @@ fn hourly_limit(error: &laravel::Error) -> Option<String> {
     ))
 }
 
-/// The SDK's transport with the time limits of PHP's. It has none of its own, and the process waits
-/// for the request under way when it ends, so a Sentry that never answers would keep it alive.
+/// The SDK's transport with time limits. It has none of its own, and the process waits for the
+/// request under way when it ends, so a Sentry that never answers would keep it alive.
 struct BoundedTransport;
 
 impl TransportFactory for BoundedTransport {
@@ -348,7 +347,7 @@ fn is_reported_error(metadata: &Metadata<'_>) -> bool {
 fn scope(recorded: Recorded) -> Scope {
     let mut scope = Hub::current().configure_scope(|scope| scope.clone());
 
-    // PHP's `CommandStarting` tag, which its queue worker's jobs carry too.
+    // The command this process runs, which a queue worker's jobs carry too.
     if recorded.request.is_none()
         && let Some(command) = command(std::env::args().skip(1))
     {
@@ -412,10 +411,10 @@ fn stacktrace(error: &laravel::Error) -> Option<Stacktrace> {
     })
 }
 
-/// What PHP never reports. Laravel leaves out every `abort()`, like the `503` of an export with no
-/// browser to draw it; a `500` stays in, since the port writes `abort(500)` where PHP crashes. And
-/// `bootstrap/app.php` leaves out the bank syncs that ran out of attempts, which the connection
-/// records itself, as it does the bank's own failures PHP marks `ShouldntReport`.
+/// What is never reported. Every `abort()` is left out, like the `503` of an export with no browser
+/// to draw it, except a `500`: the code writes `abort(500)` for what should never happen. The bank
+/// syncs that ran out of attempts are left out too, as the connection records them itself, and so
+/// are the bank's own failures.
 #[must_use]
 pub fn is_expected(error: &laravel::Error) -> bool {
     if let Some(error) = error.downcast_ref::<BankingError>() {
