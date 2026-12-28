@@ -1,6 +1,7 @@
 //! `App\Http\Controllers\Settings\FullImportController`: the import page in Settings, with the
 //! history of past imports and their undo, and the wizard's page.
 
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::InvalidInput;
@@ -50,10 +51,14 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut import: Impor
     user.authorize(ImportPolicy::delete, &import).await?;
 
     let previous_status = import.status;
+    // In a transaction, so a claim that breaks off halfway isn't kept.
     let claimed = import.is_undoable()
-        && import
-            .transition([previous_status], ImportStatus::Undoing, |update| update)
-            .await?;
+        && db::transaction(async |_| {
+            import
+                .transition([previous_status], ImportStatus::Undoing, |update| update)
+                .await
+        })
+        .await?;
     if !claimed {
         return Ok(back_with_error("This import cannot be undone."));
     }

@@ -632,14 +632,17 @@ impl UndoImportJob {
 }
 
 impl UndoImportJob {
-    /// Queues the undo unless the import has one queued or running already.
+    /// Queues the undo of an import just claimed for it.
     ///
     /// # Errors
     ///
-    /// Fails when the lock or the queue can't be reached; the lock is free again then.
+    /// Fails when the lock or the queue can't be reached, and the lock is free again then; or when
+    /// the lock is taken, as nothing is queued then.
     pub async fn dispatch_for(import: Import) -> laravel::Result<()> {
         let id = import.id;
-        dispatch_unique(Self { import }, id, Duration::ZERO).await?;
+        if dispatch_unique(Self { import }, id, Duration::ZERO).await?.is_none() {
+            return Err(laravel::Error::msg("the lock of the import's undo is taken"));
+        }
 
         Ok(())
     }
