@@ -345,6 +345,21 @@ describe('ApplyAutomationRuleFlow with a queued apply', () => {
         expectBackOnPreview();
     });
 
+    it('keeps the rows on screen when the matches cannot be reloaded either', async () => {
+        mockQueuedApply({ status: 'processing' });
+        await applyWithoutUberEats();
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => Promise.reject(new Error('offline'))),
+        );
+        await advance(1000);
+
+        expect(screen.getByText('Apply to 1 transaction(s)')).toBeEnabled();
+        expect(
+            screen.getByRole('checkbox', { name: 'Include Uber Eats' }),
+        ).not.toBeChecked();
+    });
+
     it('ticks everything again when the filter changes after a failure', async () => {
         mockQueuedApply({ status: 'failed' });
         await applyWithoutUberEats();

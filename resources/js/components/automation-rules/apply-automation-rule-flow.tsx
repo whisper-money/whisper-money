@@ -161,8 +161,8 @@ export function ApplyAutomationRuleFlow({
         [onlyUncategorized, rule.id],
     );
 
-    // Reset list when entering preview or toggling filter. The unticked rows
-    // stay: a failed apply comes back here and must not tick them again.
+    // Reload the list when entering preview or toggling filter. A failed apply
+    // comes back here, so the rows and the unticked ones stay until it loads.
     useEffect(() => {
         if (step !== 'preview') {
             return;
@@ -170,7 +170,6 @@ export function ApplyAutomationRuleFlow({
         activeOnlyUncategorizedRef.current = onlyUncategorized;
         loadingOffsetsRef.current.clear();
         loadedOffsetsRef.current.clear();
-        setTransactions([]);
         setNextOffset(null);
         setInitialLoad(true);
         fetchPage(0, true).finally(() => setInitialLoad(false));
@@ -320,6 +319,7 @@ export function ApplyAutomationRuleFlow({
 
     const changeFilter = (next: boolean) => {
         setOnlyUncategorized(next);
+        setTransactions([]);
         setExcludedIds(new Set());
     };
 
