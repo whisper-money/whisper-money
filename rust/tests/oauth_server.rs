@@ -1,5 +1,5 @@
-//! What the cross-check with PHP (`oauth_server_parity.rs`) doesn't reach of the OAuth server: a
-//! forced sign-in, what is reported and what isn't offered.
+//! What the cross-check (`oauth_server_parity.rs`) doesn't reach of the OAuth server: a forced
+//! sign-in, what is reported and what isn't offered.
 
 use app::models::User;
 use app::support::crypt::encrypt_serialized;

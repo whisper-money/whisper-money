@@ -1,5 +1,5 @@
-//! `ai:categorization-eval` (`EvaluateCategorizationCommandTest.php`): the backends scored against
-//! the categories users picked by hand. Gemini and Jev are faked: no provider is ever reached.
+//! `ai:categorization-eval`: the backends scored against the categories users picked by hand.
+//! Gemini and Jev are faked: no provider is ever reached.
 
 use app::enums::{CategoryCashflowDirection, CategorySource, CategoryType};
 use app::models::{Account, Category, Transaction, User};

@@ -1,8 +1,8 @@
-//! New credentials for a connection against PHP: the form submissions
-//! `fixtures/connection-credentials.json` made for random users, made again here from the
-//! same rows with the provider giving the same replies, comparing each response (where it
-//! redirects, the message and errors it flashes), what was sent to the provider, the connections
-//! afterwards (credentials decrypted) and the sync jobs queued. No provider is reached.
+//! New credentials for a connection: the form submissions `fixtures/connection-credentials.json`
+//! made for random users, made again here from the same rows with the provider giving the same
+//! replies, comparing each response (where it redirects, the message and errors it flashes), what
+//! was sent to the provider, the connections afterwards (credentials decrypted) and the sync jobs
+//! queued. No provider is reached.
 
 use crate::support::provider_replay::{
     compared, fake_replying, jwt_of, missing_model_message, rows, signed, unsigned_url, without_nonce,
@@ -50,7 +50,7 @@ fn seen(response: &laravel::testing::TestResponse) -> Value {
     seen
 }
 
-/// The connections, as the fixture's `$effects` reads them, credentials decrypted.
+/// The connections, as the fixture records them, credentials decrypted.
 async fn effects(ids: &[String]) -> laravel::Result<Value> {
     let ids = ids.iter().map(|id| format!("'{id}'")).collect::<Vec<_>>().join(", ");
     let mut connections = rows(format!(
@@ -79,7 +79,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
     let group = &fixture["groups"][index];
     app.travel_to("2026-12-01T10:00:00Z".parse::<Timestamp>()?);
     let queue = queue::fake();
-    // Bitpanda's 429s are retried after a backoff; PHP's fixture skips it too.
+    // Bitpanda's 429s are retried after a backoff; the recording skips it too.
     let _pauses = sleep::fake();
     let mut mismatches = Vec::new();
     let (mut steps, mut requests, mut jobs, mut missing) = (0, 0, 0, 0);
@@ -124,7 +124,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
             let response = app
                 .patch(&uri)
                 .json(step["body"].clone())
-                // A form submitted from the page, as PHP's was: `json()` asks for JSON back.
+                // A form submitted from the page: `json()` asks for JSON back.
                 .header("Accept", "text/html")
                 .header("Referer", "http://localhost/settings/connections")
                 .acting_as(&user)

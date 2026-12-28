@@ -1,6 +1,5 @@
-//! The balances the scheduler writes each month: `loans:generate-balances`, ported from the command
-//! tests of `tests/Feature/LoanTest.php`, and `real-estate:apply-revaluation`, ported from
-//! `tests/Feature/ApplyRealEstateRevaluationTest.php`.
+//! The balances the scheduler writes each month: `loans:generate-balances` and
+//! `real-estate:apply-revaluation`.
 
 use app::models::{Account, AccountBalance, LoanDetail, RealEstateDetail};
 use app::support::dates::add_months_overflowing;

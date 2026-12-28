@@ -1,6 +1,5 @@
-//! `App\Services\Widgets\Gateway\WidgetDataGateway`, ported from
-//! `tests/Feature/Widgets/Gateway/WidgetDataGatewayTest.php`. What each endpoint answers is compared
-//! with PHP's in `widget_data_parity.rs`.
+//! The gateway a widget reads its data through. What each endpoint answers is compared with
+//! recorded answers in `widget_data_parity.rs`.
 
 use crate::support::QueryLog;
 use crate::support::logs::Logs;
@@ -214,7 +213,7 @@ async fn another_members_rows_in_a_shared_space_are_not_read(_app: Application) 
     Ok(())
 }
 
-/// PHP reads chunks of any size; here one is a page of the API, a hundred rows.
+/// One chunk is a page of the API, a hundred rows.
 #[laravel::test(app = reading_150_rows_at_most)]
 async fn a_whole_list_is_read_in_chunks_up_to_the_row_cap(_app: Application) -> laravel::Result<()> {
     let whole = json!({ "endpoint": "GET /transactions", "paginate": "all" });

@@ -1,6 +1,4 @@
-//! The props every page shares and the `web` middleware around them, ported from the PHP app's
-//! `tests/Feature/InertiaSharedDataTest.php` and `WelcomeLanguageTest.php` onto the pages Rust
-//! serves.
+//! The props every page shares and the `web` middleware around them.
 
 use app::enums::{AccountType, TransactionSource};
 use app::models::{Account, Transaction, User};
@@ -266,8 +264,8 @@ async fn a_hand_entry_user_gets_the_header_button_and_their_live_connections(app
     Ok(())
 }
 
-/// `HeaderAddTransactionTest`: what counts as adding by hand, by how many transactions the reader
-/// typed or imported and how many days ago.
+/// What counts as adding by hand, by how many transactions the reader typed or imported and how
+/// many days ago.
 #[laravel::test]
 async fn the_header_button_needs_a_quarter_of_the_last_month_typed_by_hand(app: Application) -> laravel::Result<()> {
     const TYPED: TransactionSource = TransactionSource::ManuallyCreated;
@@ -383,9 +381,8 @@ fn app_with_an_asset_url() -> Application {
         .create()
 }
 
-/// The asset version is the one PHP's Inertia middleware gives for the same build, so that a
-/// client's `X-Inertia-Version` from either backend matches the other's. The expected hashes are
-/// PHP's `hash('xxh128', …)` and `hash_file('xxh128', …)`.
+/// The asset version is the `xxh128` hash of the build's manifest, or of the asset URL when one is
+/// set. The expected hashes were worked out apart from the app.
 #[laravel::test(app = app_with_a_built_manifest)]
 async fn the_asset_version_hashes_the_vite_manifest(app: Application) {
     // An Inertia visit: the fixture has no root view, and a stale version would answer `409`.

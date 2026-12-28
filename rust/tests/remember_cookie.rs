@@ -1,5 +1,5 @@
-//! PHP's "remember me" cookie on Rust: the cookies `fixtures/remember-cookie.json` made, whole
-//! and spoiled, sign in whom they signed in on PHP.
+//! The "remember me" cookie the PHP app wrote, which browsers still hold: the cookies of
+//! `fixtures/remember-cookie.json`, whole and spoiled, sign in whom they were recorded to.
 
 use app::http::middleware::LEGACY_REMEMBER_COOKIE;
 use app::models::User;
@@ -22,7 +22,7 @@ fn with_recorded_key() -> Application {
         .create()
 }
 
-/// The user PHP remembered, who has two-factor authentication on.
+/// The recorded user, who has two-factor authentication on.
 async fn remembered_user(inserts: &Value) -> laravel::Result<User> {
     User::query().delete().await?;
     replay(inserts).await?;
@@ -30,7 +30,7 @@ async fn remembered_user(inserts: &Value) -> laravel::Result<User> {
     Ok(User::query().first().await?.expect("the user"))
 }
 
-/// A page for signed-in users, asked for with the cookie as PHP sent it.
+/// A page for signed-in users, asked for with the cookie as the browser sends it.
 async fn visit(app: &Application, cookie: &Value) -> TestResponse {
     let cookie = cookie.as_str().expect("a cookie").replace('=', "%3D");
 

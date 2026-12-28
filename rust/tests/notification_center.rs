@@ -1,6 +1,6 @@
 //! The bell: one table for everything that happens in an account, a badge and a panel on every
-//! page, and a full page behind it (`NotificationCenterTest.php`), and the cross-check against
-//! PHP's feed over random rows of every kind in [`cross_check`].
+//! page, and a full page behind it, and the cross-check with a recorded feed over random rows of
+//! every kind in [`cross_check`].
 
 #[path = "notification_center/cross_check.rs"]
 mod cross_check;

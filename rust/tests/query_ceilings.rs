@@ -1,5 +1,4 @@
-//! `tests/Performance/PageQueryCountTest.php` and `ApiQueryCountTest.php`: the most queries each
-//! page and analytics API may run, with PHP's ceilings; `dashboard_page.rs` has the dashboard's.
+//! The most queries each page and analytics API may run; `dashboard_page.rs` has the dashboard's.
 //! Each is counted again as the data grows: a query per row shows, even under the ceiling.
 
 use app::enums::{AccountType, CategoryType};
@@ -16,7 +15,7 @@ use crate::support::QueryLog;
 
 const RANGE: &str = "from=2026-09-15&to=2026-10-15";
 
-/// `performanceSeedUser()`, on a day in the middle of a month.
+/// A user with the rows of [`seed`]'s first round, on a day in the middle of a month.
 async fn seeded_user(app: &Application) -> laravel::Result<User> {
     app.travel_to("2026-10-15T12:00:00Z".parse::<Timestamp>()?);
     let user = create!(User::factory().onboarded() { currency_code: "EUR", timezone: "UTC" }).await?;
@@ -25,9 +24,9 @@ async fn seeded_user(app: &Application) -> laravel::Result<User> {
     Ok(user)
 }
 
-/// The rows of `performanceSeedUser()`, once more for each `round`. The later rounds add a rule and
-/// a spending budget that tracks a category and a label, which PHP's ceilings leave out, and more
-/// rows to the budgets and accounts already there.
+/// A user's rows, once more for each `round`. The later rounds add a rule and a spending budget
+/// that tracks a category and a label, which the ceilings leave out, and more rows to the budgets
+/// and accounts already there.
 async fn seed(user: &User, round: usize) -> laravel::Result<()> {
     let mut transactions = Vec::new();
     let mut categories = Vec::new();
@@ -291,7 +290,7 @@ async fn the_budget_page_keeps_to_its_query_ceiling(app: Application) -> laravel
     assert_ceiling(&app, &user, &format!("/budgets/{}", budget.id), 27).await
 }
 
-/// PHP lets twelve months run as many queries as the default; here they must run the same.
+/// However many the months, the trend runs the same queries, and no more than the default.
 #[laravel::test]
 async fn the_cashflow_trend_api_runs_no_more_queries_for_more_months(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;

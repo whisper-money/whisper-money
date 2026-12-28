@@ -1,5 +1,5 @@
-//! `App\Models\Account`, its balances, details and banks, and the `BelongsToSpace` and
-//! `Archivable` concerns.
+//! The account model, its balances, details and banks, and the concerns it shares: belonging to a
+//! space and being archived.
 
 use app::enums::{AccountType, PropertyType};
 use app::models::concerns::{Archivable, BelongsToSpace, SoftDeletes};
@@ -378,7 +378,6 @@ async fn account_relations_leave_soft_deleted_rows_out(_app: Application) -> lar
     Ok(())
 }
 
-/// The errors are the ones PHP's validator gives the same values.
 #[laravel::test]
 async fn a_broker_link_checks_its_account_number_and_isin(app: Application) -> laravel::Result<()> {
     let user = User::factory().onboarded().create().await?;

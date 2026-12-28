@@ -1,5 +1,5 @@
-//! `queue:failed`, `queue:retry`, `queue:forget` and `queue:flush` against what PHP's do over the same
-//! rows: `fixtures/failed-jobs.json`.
+//! `queue:failed`, `queue:retry`, `queue:forget` and `queue:flush` over the rows of
+//! `fixtures/failed-jobs.json`.
 
 use laravel::db::{self, values};
 use laravel::testing::prelude::*;
@@ -48,7 +48,8 @@ fn utc(time: DateTime) -> laravel::Result<Timestamp> {
     Ok(time.in_tz("UTC")?.timestamp())
 }
 
-/// The output without the time PHP says each retry took, nor the dots that make room for it.
+/// The output without the time each retry took in the recording, nor the dots that make room for
+/// it.
 fn untimed(output: &str) -> String {
     output
         .lines()
@@ -118,7 +119,7 @@ async fn the_failed_job_commands_do_what_was_recorded(app: Application) -> larav
         let left: Vec<String> = db::table("failed_jobs").order_by("id").pluck("uuid").await?;
         assert_eq!(left, case.left, "{context}");
 
-        // The window of a job's `retry_until`, which starts over on Rust alone.
+        // The window of a job's `retry_until`, which starts over here but not in the recording.
         let mut jobs = queued().await?;
         let mut expected = case.jobs;
         for job in jobs.iter_mut().chain(&mut expected) {

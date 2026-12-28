@@ -1,6 +1,5 @@
-//! `/api/v1/categories` and `/api/v1/labels`: the writes, the nesting rules, the delete
-//! strategies and the savings-goal labels. The PHP suite (`tests/Feature/Api/V1`) covers the rest
-//! against this app.
+//! `/api/v1/categories` and `/api/v1/labels`: the writes, the nesting rules, the delete strategies
+//! and the savings-goal labels.
 
 use app::enums::{CategoryCashflowDirection, CategoryType, LabelSource};
 use app::models::{Category, Label, PersonalAccessToken, User};
@@ -141,8 +140,8 @@ async fn archiving_a_label_keeps_its_first_archive_time(app: Application) -> lar
     Ok(())
 }
 
-/// PHP reads a JSON body through `(array) json_decode(...)`: a list's items are fields `0`, `1`…,
-/// which the endpoint refuses, and a body that isn't JSON is no input at all.
+/// A JSON body that isn't an object is read as one: a list's items are fields `0`, `1`…, which the
+/// endpoint refuses, a scalar is field `0`, and a body that isn't JSON is no input at all.
 #[laravel::test]
 async fn a_body_that_isnt_a_json_object_reads_as_an_array_of_it(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -168,7 +167,7 @@ async fn a_body_that_isnt_a_json_object_reads_as_an_array_of_it(app: Application
     Ok(())
 }
 
-/// PHP's `json_encode` writes an `errors` array keyed `0`, `1`… as a list.
+/// An `errors` object keyed `0`, `1`… is written as a list.
 #[laravel::test]
 async fn errors_keyed_by_position_are_a_list(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;

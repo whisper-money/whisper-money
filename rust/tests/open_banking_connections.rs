@@ -1,6 +1,5 @@
-//! The connections page and which of a connection's accounts sync (`ConnectionControllerTest.php`,
-//! `AccountMappingTest.php`, `ConnectionAccountTest.php`). The provider is always faked: no test
-//! reaches Enable Banking.
+//! The connections page and which of a connection's accounts sync. The provider is always faked: no
+//! test reaches Enable Banking.
 
 use crate::support;
 use crate::support::logs::Logs;
@@ -172,7 +171,7 @@ async fn the_connections_page_lists_the_users_connections_with_their_state(app: 
         })
         .collect();
 
-    // The scheduler reads the wall clock, as PHP's does, not the travelled one.
+    // The scheduler reads the wall clock, not the travelled one.
     let next_run = next_scheduled_sync_at(Timestamp::now())
         .strftime("%Y-%m-%dT%H:%M:%S%.6fZ")
         .to_string();

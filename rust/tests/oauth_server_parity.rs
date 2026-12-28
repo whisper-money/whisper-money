@@ -1,9 +1,9 @@
-//! The OAuth server against PHP's: random authorization requests, the consent screens they show and
-//! what those answer, and random token requests with codes and refresh tokens Passport issued, with
-//! the rows PHP had. `fixtures/oauth-server.json` recorded PHP's answers.
+//! The OAuth server: random authorization requests, the consent screens they show and what those
+//! answer, and random token requests with codes and refresh tokens Passport issued, over the
+//! recorded rows. `fixtures/oauth-server.json` recorded the answers.
 //!
-//! The other way round, that PHP takes what Rust issues, is proven by writing: from the same
-//! contents, salt and IV, Rust writes the bytes PHP wrote.
+//! What the app issues keeps Passport's format: from the same contents, salt and IV, it writes the
+//! recorded bytes.
 
 use std::net::Ipv4Addr;
 use std::sync::LazyLock;
@@ -86,7 +86,7 @@ fn now() -> f64 {
     now / 1e6
 }
 
-/// The answer as the fixture records PHP's: a code opened, its ID by its length.
+/// The answer as the fixture records it: a code opened, its ID by its length.
 fn seen(response: &TestResponse) -> Value {
     static CODE: LazyLock<Regex> = LazyLock::new(|| Regex::new("([?&]code=)([0-9a-f]+)").expect("a pattern"));
     let location = response.header("location");
@@ -113,7 +113,7 @@ fn seen(response: &TestResponse) -> Value {
 }
 
 /// A content type is compared but for its charset's case, and not on a redirect, whose body is
-/// nothing on Rust and an HTML link on PHP.
+/// nothing here and an HTML link in the recording.
 fn comparable(answer: &Value) -> Value {
     let mut answer = answer.clone();
     let is_redirect = answer["status"] == 302;
@@ -247,7 +247,7 @@ async fn an_app_is_authorized_as_recorded_without_plans(app: Application) -> lar
     authorize_as_recorded(app, false).await
 }
 
-/// The tokens of an answer opened, as the fixture records PHP's. The access token has to open this
+/// The tokens of an answer opened, as the fixture records them. The access token has to open this
 /// very server.
 async fn opened(issued: &Value) -> laravel::Result<Value> {
     let jwt = text(issued, "access_token");
@@ -283,7 +283,7 @@ async fn opened(issued: &Value) -> laravel::Result<Value> {
     }))
 }
 
-/// The rows of the exchange's clients, an ID PHP's rows didn't have named `new`.
+/// The rows of the exchange's clients, an ID the recorded rows didn't have named `new`.
 async fn rows_left(exchange: &Value) -> laravel::Result<Value> {
     let known = exchange["inserts"].to_string();
     let named = |rows: Vec<Value>| {
@@ -368,8 +368,8 @@ async fn a_token_request_is_answered_as_recorded(app: Application) -> laravel::R
     Ok(())
 }
 
-/// Rust seals what PHP sealed into the same bytes, and writes a token's claims as PHP does, so PHP
-/// takes the codes and tokens Rust issues.
+/// What Passport sealed is sealed here into the same bytes, and a token's claims are written the
+/// same way.
 #[test]
 fn codes_and_tokens_are_written_byte_for_byte_as_recorded() {
     let key = URL_SAFE_NO_PAD
@@ -418,7 +418,7 @@ fn codes_and_tokens_are_written_byte_for_byte_as_recorded() {
             text(&recorded, "sub"),
             &scopes,
         );
-        // PHP reads the clock again for `nbf`.
+        // The recording read the clock again for `nbf`.
         let recorded = claims.as_str().expect("JSON").replace(
             &format!("\"nbf\":{}", recorded["nbf"]),
             &format!("\"nbf\":{}", recorded["iat"]),

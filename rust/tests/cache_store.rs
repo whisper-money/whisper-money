@@ -1,4 +1,4 @@
-//! The `database` cache store over PHP's `cache` table: `add` as `DatabaseStore::add` runs it.
+//! The `database` cache store: `add` when several requests arrive together.
 
 use laravel::db;
 use laravel::prelude::*;
@@ -11,7 +11,7 @@ use laravel::time::{Timestamp, ToSpan};
 /// have to be committed.
 const COMMITTED: &str = "whisper_money_cache_test";
 
-/// The test application with the cache production uses: PHP's table.
+/// The test application with the cache production uses: the `cache` table.
 fn shared_cache() -> Application {
     app::testing::configure().with_env("CACHE_STORE", "database").create()
 }

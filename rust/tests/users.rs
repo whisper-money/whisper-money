@@ -1,6 +1,5 @@
-//! `App\Models\User`, ported from the PHP app's model tests: `SpaceFoundationTest`,
-//! `RouteNotificationForMailTest`, `BudgetOwnerTimezoneTest`'s `User::localToday` and
-//! `SesFeedbackTest`'s suppression check.
+//! The user model: the personal space, where notifications are mailed, the user's local day and the
+//! suppressed addresses.
 
 use app::config::accounts::Accounts;
 use app::models::concerns::SoftDeletes;
@@ -323,7 +322,7 @@ async fn users_press_account_is_recognised_without_the_demo_restrictions(_app: A
     Ok(())
 }
 
-/// `BackfillUserCurrencyCodeCommandTest`: the currency is read everywhere without a fallback.
+/// The currency is read everywhere without a fallback.
 #[laravel::test]
 async fn it_relies_on_a_currency_column_that_cannot_be_null(_app: Application) -> laravel::Result<()> {
     let column: (String, Option<String>) = db::table("information_schema.columns")
@@ -343,7 +342,7 @@ async fn it_relies_on_a_currency_column_that_cannot_be_null(_app: Application) -
     Ok(())
 }
 
-/// `ForecastModelsTest`: a settings row that never named the preference.
+/// A settings row that never named the preference.
 #[laravel::test]
 async fn the_forecast_email_preference_defaults_to_on(_app: Application) -> laravel::Result<()> {
     let mut user = User::factory().create().await?;

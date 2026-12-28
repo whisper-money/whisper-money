@@ -1,5 +1,4 @@
-//! `RealEstateDetailController`, `LoanDetailController` and `CreditCardDetailController`, ported
-//! from `tests/Feature/RealEstateTest.php`, `LoanTest.php` and `CreditCardStatementTest.php`.
+//! The details of real estate, loan and credit card accounts.
 
 use app::enums::{AccountType, PropertyType, StatementFrequency};
 use app::jobs::GenerateHistoricalLoanBalancesJob;

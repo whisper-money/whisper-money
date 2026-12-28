@@ -1,5 +1,5 @@
-//! A month's shareable cards: drawn ahead of the screen (`CardRenderTest.php`), served from the
-//! report and behind the public link (`SharedCardPageTest.php`).
+//! A month's shareable cards: drawn ahead of the screen, served from the report and behind the
+//! public link.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};

@@ -1,5 +1,5 @@
-//! `GET /forecast` (`ForecastController@index`, `ShowForecastRequest`): behind its flag, the page
-//! with its review prompt, the count deferred and the review only when asked for.
+//! `GET /forecast`: behind its flag, the page with its review prompt, the count deferred and the
+//! review only when asked for.
 
 use app::enums::{AccountType, ForecastFrequency};
 use app::features;

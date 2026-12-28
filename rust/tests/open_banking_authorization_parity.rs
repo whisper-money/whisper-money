@@ -1,8 +1,8 @@
-//! The Enable Banking authorization flow against PHP: the steps
-//! `fixtures/open-banking-authorization.json` took for random users (the bank picker,
-//! starting, renewing and reconnecting an authorization, the bank's callback), taken again here from
-//! the same rows with the provider giving the same replies, comparing each response, what was sent
-//! to the provider, the rows left and the sync jobs queued. No provider is reached.
+//! The Enable Banking authorization flow: the steps `fixtures/open-banking-authorization.json` took
+//! for random users (the bank picker, starting, renewing and reconnecting an authorization, the
+//! bank's callback), taken again here from the same rows with the provider giving the same replies,
+//! comparing each response, what was sent to the provider, the rows left and the sync jobs queued.
+//! No provider is reached.
 
 use crate::support;
 use std::collections::HashMap;
@@ -83,7 +83,7 @@ fn sent(request: &http::Request, known: &[String]) -> Value {
     })
 }
 
-/// What the browser would see of a response, as the fixture's `$call` records it.
+/// What the browser would see of a response, as the fixture records it.
 fn seen(response: &laravel::testing::TestResponse) -> Value {
     let status = response.status().as_u16();
     let mut seen = json!({ "status": status });
@@ -110,7 +110,7 @@ fn seen(response: &laravel::testing::TestResponse) -> Value {
     seen
 }
 
-/// Names rows a step made in the order they appear, as the fixture's `$label` does.
+/// Names rows a step made in the order they appear, as the fixture does.
 #[derive(Default)]
 struct Labels(HashMap<String, String>);
 
@@ -127,7 +127,7 @@ impl Labels {
     }
 }
 
-/// The rows of the users the flow reads and writes, as the fixture's `$effects` records them.
+/// The rows of the users the flow reads and writes, as the fixture records them.
 async fn effects(user_ids: &[String], known: &[String], labels: &mut Labels) -> laravel::Result<Value> {
     let users = user_ids
         .iter()

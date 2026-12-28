@@ -1,5 +1,5 @@
-//! Turning two-factor on, confirming it and off from the settings page: Fortify's two-factor routes
-//! under `/user/*` and the `settings/two-factor` page.
+//! Turning two-factor on, confirming it and off from the settings page: the routes under `/user/*`
+//! and the `settings/two-factor` page.
 
 use app::actions::two_factor::{recovery_codes, secret};
 use app::events::{
@@ -345,8 +345,8 @@ async fn the_settings_page_shows_whether_two_factor_is_on(app: Application) -> l
     Ok(())
 }
 
-/// Fortify's `ensureStateIsValid()`: the page right after enabling keeps the pending secret for
-/// the user to confirm, a later visit turns it off, unless a wrong code is there to retry.
+/// The page right after enabling keeps the pending secret for the user to confirm, a later visit
+/// turns it off, unless a wrong code is there to retry.
 #[laravel::test]
 async fn the_settings_page_turns_off_a_secret_left_unconfirmed(app: Application) -> laravel::Result<()> {
     let user = user_without_two_factor(&app).await?;

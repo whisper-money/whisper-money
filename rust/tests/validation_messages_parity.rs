@@ -1,10 +1,10 @@
-//! What PHP says when it refuses an input, in English, Spanish and French: the refusals of
-//! `fixtures/validation-messages.json`, translated from the same English, and the same bodies
-//! sent to the same routes by readers of each language.
+//! What the app says when it refuses an input, in English, Spanish and French: the refusals of
+//! `fixtures/validation-messages.json`, translated from the same English, and the same bodies sent
+//! to the same routes by readers of each language.
 //!
-//! Some bodies are refused for other reasons in English already: a value of the wrong type fails every
-//! rule of its field in Laravel, and stops at the first in Rust. There, each message both give is
-//! compared; everywhere else, the whole answer.
+//! Some bodies are refused for other reasons in English already: a value of the wrong type fails
+//! every rule of its field in the recording, and stops at the first here. There, each message both
+//! give is compared; everywhere else, the whole answer.
 
 use std::collections::BTreeMap;
 
@@ -174,7 +174,8 @@ async fn the_routes_refuse_in_the_recorded_language(app: Application) -> laravel
                 english = rust.clone();
                 same_in_english += usize::from(english == recorded["en"]);
             }
-            // Not every message is said by both, so what PHP leaves in English is looked at apart.
+            // Not every message is said by both, so what the recording leaves in English is looked
+            // at apart.
             for ((field, message), said) in translations(&recorded["en"], &recorded[language]) {
                 let left = translated(&InvalidInput::new().with(&field, &message), language);
                 if !is_api && said == message && left.errors()[&field] != [message.as_str()] {

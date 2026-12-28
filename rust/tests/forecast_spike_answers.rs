@@ -1,4 +1,4 @@
-//! `ForecastSpikeAnswers`, ported from `tests/Feature/Forecast/ForecastSpikeAnswersTest.php`.
+//! The user's answers about a month's unusual spending.
 
 use app::enums::{
     AccountType, CategoryType, ForecastConfidence, ForecastExclusionReason, ForecastFrequency, ForecastSpikeAnswer,
@@ -15,7 +15,7 @@ struct World {
     spike: Transaction,
 }
 
-/// `beforeEach()`: a 1,200.00 charge in a category.
+/// A 1,200.00 charge in a category.
 async fn world() -> laravel::Result<World> {
     let user = create!(User::factory() {}).await?;
     let account =

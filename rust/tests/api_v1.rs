@@ -342,8 +342,8 @@ mod with_test_routes {
     }
 }
 
-/// `whereUuid`: an id that isn't a UUID matches no route, so it is a `404` before the token is
-/// even looked at, and nothing is recorded. A wrong method on such a path is the same `404`.
+/// An id that isn't a UUID matches no route, so it is a `404` before the token is even looked at,
+/// and nothing is recorded. A wrong method on such a path is the same `404`.
 #[laravel::test]
 async fn an_id_that_is_not_a_uuid_matches_no_route(app: Application) -> laravel::Result<()> {
     for method in [Method::GET, Method::PUT] {

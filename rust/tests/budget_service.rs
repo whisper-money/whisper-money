@@ -1,6 +1,4 @@
-//! `App\Services\BudgetService`: creating, archiving and deleting a budget, with the backfills and
-//! catch-all rebuilds they queue (`CatchAllBudgetRebuildTest.php`,
-//! `BudgetHistoricalAssignmentTest.php`).
+//! Creating, archiving and deleting a budget, with the backfills and catch-all rebuilds they queue.
 
 use app::enums::{BudgetPeriodType, CashflowBlock, CategoryType, RolloverType};
 use app::jobs::{AssignHistoricalTransactionsToBudget, RebuildCatchAllBudgetPeriods};

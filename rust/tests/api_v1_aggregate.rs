@@ -1,5 +1,4 @@
-//! `GET /api/v1/analytics/aggregate`: what `tests/Feature/Api/V1/AggregateTest.php` can't check
-//! against this app.
+//! `GET /api/v1/analytics/aggregate`.
 
 use app::enums::CategoryType;
 use app::models::{Account, Category, PersonalAccessToken, Transaction, User};

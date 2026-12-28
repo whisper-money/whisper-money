@@ -1,7 +1,5 @@
-//! The analysis drawers: `TransactionAnalysisController` (the transactions page's, over its
-//! filters) and `CategoryMonthlyBreakdownController` (a category's twelve months). The PHP suite
-//! checks both end to end against this app (`TransactionAnalysisTest.php`,
-//! `CategoryMonthlyBreakdownTest.php`); these pin the tree rollups and the currency rules.
+//! The analysis drawers: the transactions page's, over its filters, and a category's twelve months.
+//! These pin the tree rollups and the currency rules.
 
 use app::enums::CategoryType;
 use app::models::{Account, Category, ExchangeRate, Transaction, User};

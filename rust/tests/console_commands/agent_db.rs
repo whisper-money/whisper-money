@@ -1,5 +1,4 @@
-//! `agent:db`, ported from `tests/Feature/Console/AgentDatabaseCommandTest.php`. What it prints for
-//! each type of value is checked against PHP in `agent_db_parity.rs`.
+//! `agent:db`. What it prints for each type of value is checked in `agent_db_parity.rs`.
 
 use app::models::User;
 use laravel::model::create;

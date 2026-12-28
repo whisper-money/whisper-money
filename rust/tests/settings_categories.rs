@@ -1,6 +1,4 @@
-//! Categories: `CreateDefaultCategories`, the category tree and the name's unique index, ported
-//! from the in-process tests of `tests/Feature/Settings/CategoryTest.php` and
-//! `CategoryTreeTest.php`. Their HTTP tests run against this app as they are.
+//! Categories: the default ones, the category tree and the name's unique index.
 
 use std::collections::HashMap;
 

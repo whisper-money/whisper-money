@@ -1,4 +1,4 @@
-//! Who the MCP tools work for, and the calls they count. What they answer is checked against PHP in
+//! Who the MCP tools work for, and the calls they count. What they answer is checked in
 //! `mcp_parity.rs`.
 
 use std::sync::Arc;
@@ -289,7 +289,7 @@ async fn list_savings_goals_shows_a_month_the_daily_command_has_not_opened_witho
     Ok(())
 }
 
-/// `OutOfRangeDateValidationTest`: a year the database can't store is refused by the tool.
+/// A year the database can't store is refused by the tool.
 #[laravel::test]
 async fn the_write_tools_refuse_a_six_digit_year(app: Application) -> laravel::Result<()> {
     let user = User::factory().onboarded().create().await?;

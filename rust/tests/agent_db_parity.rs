@@ -1,5 +1,4 @@
-//! `agent:db` against PHP's: `fixtures/agent-db.json` ran random queries through it, as JSON
-//! and as a table.
+//! `agent:db` over the random queries of `fixtures/agent-db.json`, as JSON and as a table.
 
 use laravel::testing::prelude::*;
 use serde_json::Value;
@@ -13,8 +12,9 @@ async fn agent_db_prints_what_was_recorded(app: Application) -> laravel::Result<
     for case in &cases {
         let query = case["query"].as_str().unwrap_or_default();
         let expected = case["output"].as_str().unwrap_or_default();
-        // PHP's table prints bytes that aren't text raw, which the fixture can't hold, and counts a
-        // line separator or a control character as no column wide, where Rust counts one.
+        // The recorded table prints bytes that aren't text raw, which the fixture can't hold, and
+        // counts a line separator or a control character as no column wide, where the app counts
+        // one.
         if case["format"] == "table" && expected.contains(['\u{fffd}', '\u{2028}', '\u{5}']) {
             continue;
         }
@@ -46,8 +46,8 @@ async fn agent_db_prints_what_was_recorded(app: Application) -> laravel::Result<
     Ok(())
 }
 
-/// MySQL's message in PHP's `SQLSTATE[…]: …: <code> <message> (Connection: …)`, up to the first
-/// name of the database it ran on.
+/// MySQL's message in a recorded `SQLSTATE[…]: …: <code> <message> (Connection: …)`, up to the
+/// first name of the database it ran on.
 fn mysql_error(output: &str) -> Option<&str> {
     let message = output.strip_prefix("SQLSTATE[42")?.split_once(" (Connection:")?.0;
     let message = message.split_once(": ")?.1.split_once(": ")?.1.split_once(' ')?.1;

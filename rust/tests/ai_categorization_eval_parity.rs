@@ -1,7 +1,7 @@
-//! `ai:categorization-eval` against PHP: the ledgers `fixtures/ai-categorization-eval.json`
-//! evaluated, rebuilt here with the same ids and evaluated again, each request answered as PHP's
-//! fake answered the same bytes. The requests, the exit code, the CSV the run wrote and the token
-//! counts, costs and errors it printed must all match. No provider is reached.
+//! `ai:categorization-eval` over the ledgers `fixtures/ai-categorization-eval.json` evaluated,
+//! rebuilt here with the same ids and evaluated again, each request given the answer recorded for
+//! the same bytes. The requests, the exit code, the CSV the run wrote and the token counts, costs
+//! and errors it printed must all match. No provider is reached.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
@@ -42,7 +42,7 @@ fn uuid(row: &Value, key: &str) -> Uuid {
         .unwrap_or_else(|| panic!("{key}: a uuid"))
 }
 
-/// The ledger PHP built, with its ids.
+/// The recorded ledger, with its ids.
 async fn rebuild(ledger: &Value) -> laravel::Result<()> {
     let mut accounts: HashMap<Uuid, Uuid> = HashMap::new();
     for user in ledger["users"].as_array().expect("users") {
@@ -141,7 +141,8 @@ fn reply(response: &Value) -> FakeHandler {
         .into()
 }
 
-/// PHP's replies, by request, in the order it gave them; and what PHP was never sent.
+/// The recorded replies, by request, in the order they were given; and the requests the recording
+/// doesn't have.
 #[derive(Default)]
 struct Replies {
     pending: HashMap<(String, String), VecDeque<Value>>,
@@ -176,7 +177,7 @@ async fn evaluations_send_and_score_as_recorded(app: Application) -> laravel::Re
     for (number, case) in cases.iter().enumerate() {
         let label = format!("case {number}");
         app.travel_to(case["now"].as_str().expect("a time").parse::<Timestamp>()?);
-        // PHP rolled each case back: start every case from the same empty ledger.
+        // Each recorded case was rolled back: start every case from the same empty ledger.
         laravel::db::query!("DELETE FROM ai_consents").delete().await?;
         laravel::db::query!("DELETE FROM transactions").delete().await?;
         // Leaves first: a parent deleted before its children would orphan them into duplicates.

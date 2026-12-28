@@ -1,5 +1,5 @@
-//! Cashier's `subscriptions` with the pause window, `App\Models\FailedInvoice`, and the
-//! `subscribed` and `formerSubscriber` user factory states.
+//! The subscriptions with their pause window, the failed invoices, and the user factory's
+//! `subscribed` and `former_subscriber` states.
 
 use app::models::{FailedInvoice, Subscription, SubscriptionItem, User};
 use app::services::subscription_funnel;

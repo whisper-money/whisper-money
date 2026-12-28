@@ -1,8 +1,7 @@
-//! `wayfinder:generate` against the files PHP's Wayfinder wrote for the routes of
-//! `resources/wayfinder/routes.txt`, hashed in `tests/fixtures/wayfinder.json` before the PHP
-//! app was removed. After changing the list on purpose, rerun `the_files_are_the_recorded_ones`
-//! with `UPDATE_WAYFINDER_FIXTURE=1` (`cargo test --features test-hooks --test console wayfinder::`),
-//! which rewrites the hashes.
+//! `wayfinder:generate` for the routes of `resources/wayfinder/routes.txt`, against the hashes of
+//! its files in `tests/fixtures/wayfinder.json`. After changing the list on purpose, rerun
+//! `the_files_are_the_recorded_ones` with `UPDATE_WAYFINDER_FIXTURE=1` (`cargo test --features
+//! test-hooks --test console wayfinder::`), which rewrites the hashes.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;

@@ -1,4 +1,4 @@
-//! `NewsletterServiceTest`.
+//! A newsletter's trip from draft to sent.
 
 use std::collections::BTreeMap;
 

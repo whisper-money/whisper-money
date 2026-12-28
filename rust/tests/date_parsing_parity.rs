@@ -1,6 +1,6 @@
-//! PHP's date strings against PHP: the strings `fixtures/date-strings.json` read through
-//! `date_parse()`, `strtotime()`, Laravel's `date`, date comparison rules and date casts, the
-//! `StorableDate` rule and `Carbon::parse()`, read again here.
+//! The date strings of `fixtures/date-strings.json`, read here as PHP reads them: the parser is a
+//! port of its `date_parse()` and `strtotime()`. Also the `date` rule, the date comparison rules,
+//! the date casts and the storable-date rule over the same strings.
 
 use app::http::handlers::api_v1::input::overflowing_ymd;
 use app::support::date_parsing::{self, Moment};

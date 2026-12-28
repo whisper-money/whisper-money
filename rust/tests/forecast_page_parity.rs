@@ -1,5 +1,5 @@
-//! `ForecastPresenter` against PHP: the pages `fixtures/forecast-pages.json` presented from
-//! random users' rows, presented here again from the same rows at the same instants.
+//! The forecast page's props: the pages `fixtures/forecast-pages.json` presented from random users'
+//! rows, presented here again from the same rows at the same instants.
 
 use crate::support::{first_difference, replay};
 use app::models::User;
@@ -15,7 +15,7 @@ fn app_with_subscriptions() -> Application {
         .create()
 }
 
-/// Replays every scenario: its rows inserted as PHP left them, then each page PHP presented.
+/// Replays every scenario: its recorded rows inserted, then each recorded page.
 #[laravel::test(app = app_with_subscriptions)]
 async fn forecast_pages_match_the_recorded_ones(app: Application) -> laravel::Result<()> {
     let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-pages.json"))?;

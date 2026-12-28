@@ -1,8 +1,6 @@
-//! The forecast alerts, ported from `tests/Feature/Forecast/ForecastAlertsTest.php` and the stored
-//! details of `ForecastEntryCardsTest.php`: what `forecast:refresh` stores, tells and resolves.
-//! The queue runs in line, so the email job has run by the time the command returns; the bell is
-//! read from the `notifications` table, as the page that lists it (`NotificationFeed`) is not
-//! ported yet.
+//! The forecast alerts: what `forecast:refresh` stores, tells and resolves. The queue runs in line,
+//! so the email job has run by the time the command returns; the bell is read from the
+//! `notifications` table.
 
 use app::enums::{AccountType, ForecastAlertLevel, ForecastFrequency, ForecastItemKind};
 use app::jobs::SendForecastAlertEmail;
@@ -38,9 +36,9 @@ fn travel_to(app: &Application, instant: &str) -> laravel::Result<()> {
     Ok(())
 }
 
-/// `alertsUser()`: a Pro user whose checking account starts November with 1.000,00 and pays 300,00
-/// rent on the 15th: it drops below zero in February 2027, the fourth month of the forecast, and
-/// stays there to its end (November 2027).
+/// A Pro user whose checking account starts November with 1.000,00 and pays 300,00 rent on the
+/// 15th: it drops below zero in February 2027, the fourth month of the forecast, and stays there to
+/// its end (November 2027).
 async fn alerts_user(pro: bool) -> laravel::Result<(User, Account)> {
     let user = if pro {
         create!(User::factory().onboarded().subscribed("active") { timezone: "Europe/Madrid", currency_code: "EUR", locale: "es" }).await?
@@ -427,7 +425,7 @@ fn app_with_a_broken_queue() -> Application {
         .create()
 }
 
-/// `Mail::shouldReceive('to')->andThrow()`: here the email can't be queued.
+/// The email can't be queued.
 #[laravel::test(app = app_with_a_broken_queue)]
 async fn it_releases_the_claim_when_sending_throws(app: Application) -> laravel::Result<()> {
     travel_to(&app, "2026-11-10T12:00:00Z")?;
@@ -565,8 +563,8 @@ async fn it_never_raises_an_alert_for_a_credit_card_without_a_wanted_minimum_by_
     Ok(())
 }
 
-/// `ForecastEntryCardsTest`'s "stored alert details": a refresh that finds the same thing writes
-/// nothing, and one that finds the dip changed follows it.
+/// A refresh that finds the same thing writes nothing, and one that finds the dip changed follows
+/// it.
 #[laravel::test(app = app_with_subscriptions)]
 async fn it_writes_nothing_when_a_refresh_finds_the_same_thing(app: Application) -> laravel::Result<()> {
     travel_to(&app, "2026-11-26T12:00:00Z")?;
@@ -607,9 +605,9 @@ async fn it_follows_the_forecast_when_the_dip_changes(app: Application) -> larav
     Ok(())
 }
 
-/// `ForecastEntryCardsTest`'s `beforeEach()`: a checking account with 1,000 on 26 Nov 2026, paid
-/// 3,000 on the 1st of each month, rent of 1,900 on the 5th, and a yearly car insurance of 7,000
-/// every 10 April: April 2027 is the only month it runs short.
+/// A checking account with 1,000 on 26 Nov 2026, paid 3,000 on the 1st of each month, rent of 1,900
+/// on the 5th, and a yearly car insurance of 7,000 every 10 April: April 2027 is the only month it
+/// runs short.
 async fn entry_cards_user() -> laravel::Result<(User, Account)> {
     let user = create!(User::factory().onboarded().paywall_seen().subscribed("active") {
         currency_code: "EUR",
@@ -644,8 +642,8 @@ async fn entry_cards_user() -> laravel::Result<(User, Account)> {
     Ok((user, account))
 }
 
-/// `ForecastAccountsByTypeTest`: a projection-only account that falls below zero never stores an
-/// alert, so no email, bell or dashboard card.
+/// A projection-only account that falls below zero never stores an alert, so no email, bell or
+/// dashboard card.
 #[laravel::test(app = app_with_subscriptions)]
 async fn it_never_stores_an_alert_for_a_projection_only_account_that_falls_below_zero(
     app: Application,

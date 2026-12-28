@@ -1,8 +1,7 @@
-//! What the dashboard sends back about the user widgets it draws, against PHP: the runtime error
-//! reports and state writes `fixtures/widget-writes.json` sent for random owners (on the paid
-//! plan or not, or the shared demo account) about their widgets and a stranger's, sent again here
-//! from the same rows. Each answer (status, JSON body) and the widgets' rows at the end are
-//! compared.
+//! What the dashboard sends back about the user widgets it draws: the runtime error reports and
+//! state writes `fixtures/widget-writes.json` sent for random owners (on the paid plan or not, or
+//! the shared demo account) about their widgets and a stranger's, sent again here from the same
+//! rows. Each answer (status, JSON body) and the widgets' rows at the end are compared.
 
 use std::collections::HashMap;
 
@@ -61,9 +60,9 @@ async fn widgets(users: &[Uuid]) -> laravel::Result<Value> {
     Ok(json!({ "widget_definitions": rows }))
 }
 
-/// The differences every route that binds a model has, not this port's: Laravel for Rust answers a
-/// missing model with `Not Found` where PHP names it, and binds it in the handler, after the
-/// paywall and the shared-account block, where PHP's `SubstituteBindings` runs before both.
+/// Where every route that binds a model parts from the recording: the framework answers a missing
+/// model with `Not Found` where the recording names it, and binds it in the handler, after the
+/// paywall and the shared-account block, where the recording bound it before both.
 fn known_difference(rust: &Value, recorded: &Value, plan: Option<&str>) -> Option<&'static str> {
     if recorded["status"] != 404 {
         return None;

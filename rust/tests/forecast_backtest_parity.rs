@@ -1,6 +1,6 @@
-//! The forecast backtester against PHP's, over random users: the observations of each space (the
-//! forecast, the flat balance and the net-flow baseline next to what happened) at several "today"
-//! dates, and the aggregate rows over them. `fixtures/forecast-backtest.json` recorded PHP's.
+//! The forecast backtester over random users: the observations of each space (the forecast, the
+//! flat balance and the net-flow baseline next to what happened) at several "today" dates, and the
+//! aggregate rows over them. `fixtures/forecast-backtest.json` recorded them.
 
 use crate::support::{first_difference, replay};
 use app::models::User;
@@ -29,8 +29,8 @@ fn row(row: &Row) -> Value {
     })
 }
 
-/// Floats compare to 11 significant digits: the JSON parser reads the last digit of a float with
-/// an error of one unit, so PHP's own figure may not come back as printed, nor round the same way.
+/// Floats compare to 11 significant digits: the JSON parser reads the last digit of a float with an
+/// error of one unit, so the recorded figure may not come back as printed, nor round the same way.
 fn normalised(value: Value) -> Value {
     match value {
         Value::Number(number) => {

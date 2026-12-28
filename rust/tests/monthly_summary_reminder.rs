@@ -1,5 +1,5 @@
-//! The nudge for a month that isn't ready to report (`MonthlySummaryReminderEmailTest.php`), and
-//! the cooldown it shares with the other nudges (`NudgeCooldownTest.php`).
+//! The nudge for a month that isn't ready to report, and the cooldown it shares with the other
+//! nudges.
 
 use crate::support::with_a_refusing_mailer;
 use app::enums::DripEmailType;
@@ -28,8 +28,8 @@ async fn reminder_for(user: &User) -> laravel::Result<QueuedEmail<MonthlySummary
     Ok(fake.queued::<MonthlySummaryReminderEmail>().remove(0))
 }
 
-/// The deadline prints as a Carbon string: PHP's public `$deadline` overrides the formatted one in
-/// the view, a bug the PHP test pins down and this keeps.
+/// The deadline prints as a raw date and time instead of a formatted day: a known bug, not fixed
+/// yet.
 #[laravel::test]
 async fn it_names_the_month_and_the_deadline_the_summary_goes_out_on_anyway(_app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { name: "Ana" }).await?;
@@ -85,7 +85,7 @@ async fn it_carries_a_signed_one_click_unsubscribe_link_in_the_body_and_the_head
     Ok(())
 }
 
-/// PHP's test switches the app's locale; here the reader's own is what the queued mail renders in.
+/// The queued mail renders in the reader's own language.
 #[laravel::test]
 async fn it_is_translated_the_month_name_included(_app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { locale: Some("es".to_owned()) }).await?;
@@ -157,9 +157,8 @@ fn queueing_on_a_refusing_mailer() -> Application {
     with_a_refusing_mailer(app::testing::configure().with_env("QUEUE_CONNECTION", "database")).create()
 }
 
-/// Rust's delivery job tries three times (after 10 seconds and a minute more) where PHP's mailable
-/// says five (after 2, 5, 10 and 30 seconds). The `emails` rate limit is the mailer's, and costs
-/// no try.
+/// The delivery job tries three times, after 10 seconds and a minute more. The `emails` rate limit
+/// is the mailer's, and costs no try.
 #[laravel::test(app = queueing_on_a_refusing_mailer)]
 async fn it_goes_out_on_the_emails_queue_and_is_retried(app: Application) -> laravel::Result<()> {
     let user = User::factory().onboarded().create().await?;

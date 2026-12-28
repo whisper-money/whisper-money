@@ -1,6 +1,6 @@
 //! What the drip cross-checks share: wiping the tables a step starts from, recording the mails a
 //! step queued, the mail logs and a command's output as both sides can compare them, and bringing
-//! PHP's recorded mails to the same form.
+//! the recorded mails to the same form.
 
 use app::models::UserMailLog;
 use app::parity::PortOf;
@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use super::replay;
 
-/// Starts a step from the rows PHP had before it, the `tables` it may have written emptied first.
+/// Starts a step from the rows recorded before it, the `tables` it may have written emptied first.
 ///
 /// # Errors
 ///
@@ -32,7 +32,7 @@ pub async fn restore(tables: &[&str], sql: &Value) -> laravel::Result<()> {
 }
 
 /// The parts of a mail that can't match byte for byte: a signed link's signature (each side signs
-/// with its own key) and the footer's year (PHP's real clock).
+/// with its own key) and the footer's year (the real clock's in the recording).
 pub fn normalized(text: &str) -> String {
     let signature = Regex::new("signature=[0-9a-f]{64}").expect("a pattern");
     let year = Regex::new("\u{a9} \\d{4} ").expect("a pattern");
@@ -76,19 +76,19 @@ pub fn sent_mails_of<M: Mailable + PortOf>(fake: &MailFake, into: &mut Vec<Value
     recorded_as!(fake.sent::<M>(), M::STORED_CLASS, into);
 }
 
-/// A mail PHP recorded, in the form `mails_of` gives Rust's.
+/// A recorded mail, in the form `mails_of` gives this app's.
 pub fn recorded_mail(mut mail: Value) -> Value {
-    // The generator's libxml (2.14 and later) writes a no-break space as is; the one CI and
-    // production run, and so the Rust inliner, as `&nbsp;`.
+    // The recording's libxml (2.14 and later) wrote a no-break space as is; the app's inliner
+    // writes it as `&nbsp;`.
     let html = mail["html"].as_str().unwrap_or_default().replace('\u{a0}', "&nbsp;");
     mail["html"] = json!(normalized(&html));
     mail["text"] = json!(normalized(mail["text"].as_str().unwrap_or_default()));
-    // The framework writes a recipient's domain in its IDNA form, lower case, where Symfony keeps
-    // the case; domains match regardless, and sign-up stores emails in lower case anyway.
+    // The framework writes a recipient's domain in its IDNA form, lower case, where the recording
+    // keeps the case; domains match regardless, and sign-up stores emails in lower case anyway.
     if let Some((local, domain)) = mail["to"][0].as_str().and_then(|to| to.rsplit_once('@')) {
         mail["to"][0] = json!(format!("{local}@{}", domain.to_lowercase()));
     }
-    // PHP encodes no headers as an empty list.
+    // The fixture holds no headers as an empty list.
     if mail["headers"] == json!([]) {
         mail["headers"] = json!({});
     }
@@ -125,8 +125,8 @@ pub async fn logs(user: Uuid) -> laravel::Result<Value> {
     Ok(json!(logs))
 }
 
-/// A command's lines as words and cells: the framework draws tables with box characters where
-/// Symfony draws ASCII, and PHP's buffered output squeezes the spacing and the ellipsis.
+/// A command's lines as words and cells: the framework draws tables with box characters where the
+/// recording has ASCII ones, and squeezed spacing and ellipses.
 pub fn output_lines(output: &str) -> Vec<String> {
     let spaces = Regex::new(r"\s+").expect("a pattern");
     let dots = Regex::new(r"\.{2,}").expect("a pattern");

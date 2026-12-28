@@ -1,4 +1,4 @@
-//! `support::rate_limiter` when its cache fails, as `ThrottleCacheFailoverTest` checks it.
+//! `support::rate_limiter` when its cache fails.
 
 use std::fmt::Debug;
 use std::sync::{Arc, Mutex};

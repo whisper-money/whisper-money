@@ -1,5 +1,4 @@
-//! The model policies of `app/Policies`, ported from `tests/Feature/RealEstateDetailPolicyTest.php`
-//! and checked against the PHP policies' rules.
+//! The model policies: who may see and change each model.
 
 use app::enums::AccountType;
 use app::models::{
@@ -46,7 +45,7 @@ async fn owned_rows_are_updated_and_deleted_only_by_their_owner(_app: Applicatio
     assert!(!stranger.can(CategoryPolicy::update, &category).await?);
     assert!(!stranger.can(CategoryPolicy::delete, &category).await?);
 
-    // `HandlesUserOwnership` refuses everything else, even to the owner.
+    // Everything else is refused, even to the owner.
     assert!(!owner.can(CategoryPolicy::view, &category).await?);
     assert!(!owner.can(CategoryPolicy::view_any, ()).await?);
     assert!(!owner.can(CategoryPolicy::create, ()).await?);

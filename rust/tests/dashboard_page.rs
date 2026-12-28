@@ -1,7 +1,5 @@
-//! `App\Http\Controllers\DashboardController`, `DashboardSetupDismissalController`, the dashboard
-//! API's spending figures and the services behind them, ported from `tests/Feature/DashboardTest.php`,
-//! `DashboardAnalyticsTest.php`, `DashboardSpendingLimitTest.php`,
-//! `Dashboards/DashboardSetupChecklistTest.php` and `Dashboards/FirstDashboardStateTest.php`.
+//! The dashboard page, its setup checklist, the dashboard API's spending figures and the services
+//! behind them.
 
 use app::enums::{AccountType, CategoryType, LabelSource};
 use app::models::{Account, AccountBalance, Budget, BudgetPeriod, Category, ExchangeRate, Label, Transaction, User};
@@ -496,7 +494,7 @@ async fn the_cashflow_summary_splits_income_expense_and_savings(_app: Applicatio
     Ok(())
 }
 
-/// More of what `performanceSeedUser()` gives a user: accounts with their movements and balances.
+/// Accounts with their movements and balances.
 async fn seed_accounts(user: &User, category: &Category, accounts: usize) -> laravel::Result<()> {
     for _ in 0..accounts {
         let account = checking(user).await?;
@@ -523,7 +521,6 @@ async fn counted_visit(app: &Application, user: &User, held: &str) -> (Value, Ve
     (response.json(), queries.take())
 }
 
-/// `PageQueryCountTest.php`, with the ceilings PHP's dashboard keeps to.
 #[laravel::test]
 async fn the_dashboard_keeps_to_its_query_ceilings_however_many_accounts(app: Application) -> laravel::Result<()> {
     let user = onboarded_user().await?;

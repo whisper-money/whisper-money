@@ -1,4 +1,4 @@
-//! `forecast:backtest`, ported from `tests/Feature/Forecast/ForecastBacktestCommandTest.php`.
+//! `forecast:backtest`.
 //!
 //! A user as steady as a clock: 2,000 of salary on the 25th and 500 of groceries every month since
 //! January 2026, with the balance noted at each month end (1,000 at the end of 2025, 1,500 more
@@ -33,7 +33,6 @@ async fn category(user: &User, kind: CategoryType, name: &str) -> laravel::Resul
     create!(Category::factory() { user_id: user.id, r#type: kind, name: name }).await
 }
 
-/// `backtestSteadyAccount()`.
 async fn steady_account(user: &User, name: &str, first_month: &str) -> laravel::Result<Account> {
     let account = create!(Account::factory() {
         user_id: user.id,
@@ -107,7 +106,7 @@ async fn steady_saver() -> laravel::Result<(User, Account)> {
 
 const FAST: &str = "forecast:backtest --cutoffs 1 --min-count 1 --min-users 1";
 
-/// The report's cells by row title and months (`backtestRows()`).
+/// The report's cells by row title and months.
 fn rows(output: &str) -> HashMap<String, Vec<String>> {
     output
         .lines()
@@ -312,7 +311,7 @@ fn app_with_a_broken_cache() -> Application {
         .create()
 }
 
-/// PHP keeps the cache in memory while it measures; here nothing the backtest runs touches it.
+/// Nothing the backtest runs touches the cache.
 #[laravel::test(app = app_with_a_broken_cache)]
 async fn it_measures_without_the_cache(app: Application) -> laravel::Result<()> {
     today(&app)?;

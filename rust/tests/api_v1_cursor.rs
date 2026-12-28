@@ -1,6 +1,5 @@
-//! Cursor pagination of the `/api/v1` lists (`CursorPaginator`), walked through the labels list:
-//! newest first, ties on `created_at` broken by the id. Ports `tests/Feature/Api/V1/CursorPaginatorTest.php`,
-//! which calls the paginator in process.
+//! Cursor pagination of the `/api/v1` lists, walked through the labels list: newest first, ties on
+//! `created_at` broken by the id.
 
 use app::models::{Label, PersonalAccessToken, Space, User};
 use laravel::model::create;

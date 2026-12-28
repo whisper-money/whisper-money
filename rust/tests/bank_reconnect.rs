@@ -1,5 +1,5 @@
-//! `email:bank-reconnect`, `email:bank-reconnect-backfill` and their job: a bank stopped syncing days
-//! ago and is still broken (`SendBankReconnectEmailsCommandTest.php`).
+//! `email:bank-reconnect`, `email:bank-reconnect-backfill` and their job: a bank stopped syncing
+//! days ago and is still broken.
 
 use app::enums::{BankingConnectionStatus, BankingProvider, DripEmailType};
 use app::jobs::drip::SendBankReconnectEmailJob;
@@ -43,7 +43,7 @@ fn days_ago(days: i64) -> Timestamp {
     laravel::now().timestamp() - (days * 24).hours()
 }
 
-/// `brokenConnection()`: an expired Enable Banking connection of its own user's that broke `days` ago.
+/// An expired Enable Banking connection of its own user's that broke `days` ago.
 async fn broken_connection(days: i64) -> laravel::Result<BankingConnection> {
     create!(BankingConnection::factory().expired() { broken_at: Some(days_ago(days)) }).await
 }
@@ -413,7 +413,8 @@ async fn it_only_reaches_users_whose_plan_lets_them_reconnect(app: Application) 
     Ok(())
 }
 
-/// Not a PHP test: there a credential is only decrypted when something reads it.
+/// A connection's credentials are decrypted as it is loaded, so one that can't be read could stop
+/// the whole run.
 #[laravel::test(app = with_drip_emails)]
 async fn a_credential_that_cant_be_read_keeps_nobody_from_being_reminded(app: Application) -> laravel::Result<()> {
     let fake = mail::fake();

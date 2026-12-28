@@ -1,5 +1,5 @@
-//! `BankingSyncTelemetryTest.php`: what a bank sync says of itself in the logs and in the
-//! connection's history. The bank is faked over HTTP: no test reaches it.
+//! What a bank sync says of itself in the logs and in the connection's history. The bank is faked
+//! over HTTP: no test reaches it.
 
 use app::enums::{BankingConnectionStatus, BankingSyncLogStatus, BankingSyncTrigger};
 use app::jobs::banking::SyncBankingConnectionJob;
@@ -323,8 +323,7 @@ fn refusing_bank() -> HttpFake {
     )
 }
 
-/// `SyncRetryAndLoggingTest.php`, whose 500 no client lets through as it came, in either backend:
-/// an outage is transient, and spends no retry.
+/// The bank refuses with a 400 on purpose: an outage would be transient, and spend no retry.
 #[laravel::test(app = with_enable_banking)]
 async fn an_error_is_logged_and_spends_a_retry_only_on_the_final_attempt(app: Application) -> laravel::Result<()> {
     let connection = connection(1).await?;

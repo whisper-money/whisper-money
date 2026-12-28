@@ -1,6 +1,6 @@
-//! What Sentry gets, compared with what PHP sends it (`fixtures/sentry.json`): the errors of
-//! requests, commands and jobs, the scope they carry, what is left out, and the log lines. The DSN
-//! points at a server of the test's own, so nothing leaves the machine.
+//! What Sentry gets, compared with `fixtures/sentry.json`: the errors of requests, commands and
+//! jobs, the scope they carry, what is left out, and the log lines. The DSN points at a server of
+//! the test's own, so nothing leaves the machine.
 
 use std::error::Error;
 use std::fmt;
@@ -34,7 +34,7 @@ const FIXTURE: &str = include_str!("fixtures/sentry.json");
 
 const PATH: &str = "/sentry-probe/42?tab=all&token=secret";
 
-/// The headers of PHP's requests, those `Request::create` adds included.
+/// The headers of the recorded requests.
 const HEADERS: [(&str, &str); 4] = [
     ("host", "localhost"),
     ("user-agent", "probe/1"),
@@ -189,7 +189,7 @@ fn log(line: &Value) -> Value {
     })
 }
 
-/// What PHP sent in a case, with this run's ids.
+/// What was recorded in a case, with this run's ids.
 fn recording_of(case: &str, ids: &[(&str, String)]) -> Vec<Value> {
     let mut fixture = FIXTURE.to_owned();
     for (placeholder, id) in ids {
@@ -203,7 +203,7 @@ fn recording_of(case: &str, ids: &[(&str, String)]) -> Vec<Value> {
         .clone()
 }
 
-/// PHP sends what the user typed too, which the port leaves out.
+/// The recording has what the user typed too, which this app leaves out.
 fn recording_without_body_of(case: &str, ids: &[(&str, String)]) -> Vec<Value> {
     let mut sent = recording_of(case, ids);
     let request = sent[0]["event"]["request"].as_object_mut().expect("the request");
@@ -455,8 +455,8 @@ async fn sentry_gets_the_recorded_scope_of_each_job(app: Application) -> laravel
     Ok(())
 }
 
-/// PHP's worker reports every failed attempt, not only the last, and a job doesn't start as the
-/// user whose request queued it, whose email must not reach the `jobs` table either.
+/// The worker reports every failed attempt, not only the last, and a job doesn't start as the user
+/// whose request queued it, whose email must not reach the `jobs` table either.
 #[laravel::test(app = with_sentry)]
 async fn each_failed_attempt_is_sent_without_the_user_who_queued_the_job(app: Application) -> laravel::Result<()> {
     let fake = laravel::resolve::<FakeSentry>().await?;
@@ -486,7 +486,7 @@ async fn each_failed_attempt_is_sent_without_the_user_who_queued_the_job(app: Ap
     Ok(())
 }
 
-/// `bootstrap/app.php` keeps out of Sentry the bank syncs that ran out of attempts.
+/// The bank syncs that ran out of attempts are kept out of Sentry.
 #[laravel::test(app = with_sentry)]
 async fn a_bank_sync_out_of_attempts_is_not_sent_but_another_job_is(app: Application) -> laravel::Result<()> {
     let fake = laravel::resolve::<FakeSentry>().await?;
@@ -516,7 +516,7 @@ async fn a_bank_sync_out_of_attempts_is_not_sent_but_another_job_is(app: Applica
     Ok(())
 }
 
-/// The connection records these itself, and PHP marks them `ShouldntReport`.
+/// The connection records these itself, so they aren't reported.
 #[laravel::test(app = with_sentry)]
 async fn what_the_bank_itself_fails_with_is_not_sent(_app: Application) -> laravel::Result<()> {
     let fake = laravel::resolve::<FakeSentry>().await?;

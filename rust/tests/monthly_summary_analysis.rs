@@ -1,6 +1,5 @@
-//! The analysis that opens the monthly summary: `AnalysisWriterTest.php`, the send's hold and
-//! give-up from `MonthlySummaryEmailTest.php`, and `--ai` from `PreviewMonthlySummaryCommandTest.php`.
-//! The model is a faked Gemini: no provider is ever reached.
+//! The analysis that opens the monthly summary, the send's hold and give-up while it is written,
+//! and the preview's `--ai`. The model is a faked Gemini: no provider is ever reached.
 
 use app::enums::CategoryType;
 use app::jobs::drip::SendMonthlySummaryEmailJob;
@@ -63,9 +62,8 @@ fn written(text: &str) -> http::FakeResponse {
     }))
 }
 
-/// The failures laravel/ai fails over on (`transient provider failures`): overloaded and
-/// unreachable. A 503 with no `Retry-After` isn't waited out in place.
-/// A named failure Gemini answers with.
+/// A named failure Gemini answers with. The ones below are transient, overloaded and unreachable, so
+/// the analysis is tried again after them. A 503 with no `Retry-After` isn't waited out in place.
 type Failure = (&'static str, fn() -> FakeHandler);
 
 fn transient_failures() -> [Failure; 2] {
@@ -80,7 +78,8 @@ fn transient_failures() -> [Failure; 2] {
     ]
 }
 
-/// `readerAwaitingAnalysis()`, consenting: billing is off in tests, so everyone is on the plan.
+/// A reader whose summary awaits its analysis, consenting: billing is off in tests, so everyone is
+/// on the plan.
 async fn reader_awaiting_analysis() -> laravel::Result<(MonthlySummary, User)> {
     let mut user = create!(User::factory().onboarded() { currency_code: "EUR", locale: Some("en".to_owned()) }).await?;
     user.record_ai_consent().await?;
@@ -329,7 +328,7 @@ async fn the_send_carries_the_analysis_it_just_wrote(app: Application) -> larave
     Ok(())
 }
 
-/// A Spanish reader with the last two months booked (`previewSource()`).
+/// A Spanish reader with the last two months booked.
 async fn preview_source() -> laravel::Result<User> {
     let user = create!(User::factory().onboarded() { currency_code: "EUR", locale: Some("es".to_owned()) }).await?;
     let account = create!(Account::factory() { user_id: user.id, currency_code: "EUR" }).await?;

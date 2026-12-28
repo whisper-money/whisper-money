@@ -9,18 +9,18 @@ use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::json;
 
-/// The `APP_KEY` the PHP app signed the fixture links below with.
+/// The `APP_KEY` the fixture links below are signed with.
 const FIXTURE_KEY: &str = "base64:d2hpc3Blci1tb25leS1wYXJpdHktZml4dHVyZS1rZXk=";
 const FIXTURE_USER: &str = "0193a5b8-0000-7000-8000-000000000001";
 const FIXTURE_EMAIL: &str = "fixture@example.com";
 /// 2100-01-01, the links' `expires`.
 const FIXTURE_EXPIRES: i64 = 4_102_444_800;
 
-/// `URL::temporarySignedRoute('verification.verify.public', …)`, as PHP signed it with
-/// [`FIXTURE_KEY`] for [`FIXTURE_USER`] at `http://localhost`.
+/// A link to `verification.verify.public` that the PHP app signed with [`FIXTURE_KEY`] for
+/// [`FIXTURE_USER`] at `http://localhost`: the links in emails already sent have to go on working.
 const LEGACY_SIGNED_PUBLIC_LINK: &str = "http://localhost/verify-email/0193a5b8-0000-7000-8000-000000000001/47878acdae19469d6c74e052b9b17c316a60dc00?expires=4102444800&signature=6ba577ff382edbe2b03b3f2f7b4f35da880a712f7b1a4c842a87d112429661b5";
 
-/// The same, for Fortify's `verification.verify`.
+/// The same, for `verification.verify`.
 const LEGACY_SIGNED_LINK: &str = "http://localhost/email/verify/0193a5b8-0000-7000-8000-000000000001/47878acdae19469d6c74e052b9b17c316a60dc00?expires=4102444800&signature=1c0beb8c1362db4d9eb2a5601c33b2a0af223e2b92ba66d6014d3b45644453a4";
 
 fn app_with_the_fixture_key() -> Application {
@@ -129,7 +129,6 @@ async fn a_tampered_link_is_forbidden(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
-/// Port of `VerificationNotificationTest`'s "verification email links to the public signed route".
 #[laravel::test]
 async fn verification_email_links_to_the_public_signed_route(_app: Application) -> laravel::Result<()> {
     let user = User::factory().unverified().create().await?;

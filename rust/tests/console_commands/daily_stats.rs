@@ -1,6 +1,6 @@
-//! `stats:daily-report` against PHP's, replaying `fixtures/daily-stats.json`: at the same
-//! moment, with the same signups and Stripe giving the same answers, it must ask Stripe the same,
-//! print the same lines and post the same report to the faked Discord.
+//! `stats:daily-report` replaying `fixtures/daily-stats.json`: at the same moment, with the same
+//! signups and Stripe giving the same answers, it must ask Stripe the same, print the same lines
+//! and post the same report to the faked Discord.
 
 // The replay sets config through the test hooks, which CI builds the tests with.
 #![cfg_attr(not(feature = "test-hooks"), allow(dead_code, unused_imports))]
@@ -28,7 +28,7 @@ fn app_with_stripe() -> Application {
     app::test_hooks::register(builder, std::sync::Arc::default()).create()
 }
 
-/// A `Y-m-d H:i:s` moment in UTC, as PHP's `toDateTimeString()` wrote it.
+/// A `Y-m-d H:i:s` moment in UTC, as the fixture writes it.
 fn moment(value: &Value) -> Timestamp {
     let text = value.as_str().expect("a moment");
 

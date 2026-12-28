@@ -1,4 +1,4 @@
-//! `App\Services\BalanceLookup`, ported from `tests/Feature/BalanceLookupTest.php`.
+//! Looking up an account's balance on a day.
 
 use app::enums::AccountType;
 use app::models::{Account, AccountBalance, Label, Transaction, User};

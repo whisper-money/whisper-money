@@ -1,5 +1,4 @@
-//! Interactive Brokers: its Flex client (`InteractiveBrokersTransientErrorTest.php`), syncing an
-//! account's daily NAV (`InteractiveBrokersBalanceSyncTest.php`), the sync job over an IB
+//! Interactive Brokers: its Flex client, syncing an account's daily NAV, the sync job over an IB
 //! connection, and an empty statement at connect time. IB is faked: no test reaches it.
 
 use crate::support::logs::Logs;

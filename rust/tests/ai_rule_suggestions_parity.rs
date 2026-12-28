@@ -1,7 +1,7 @@
-//! The AI rule suggestions against PHP: the steps `fixtures/ai-rule-suggestions.json` took on
-//! random users (their availability, the groups and category options built for the model, and
-//! whole `GenerateRuleSuggestions::run()`s), taken again here from the same rows, with each request
-//! answered as PHP's fake answered the same bytes. No provider is reached.
+//! The AI rule suggestions over the steps `fixtures/ai-rule-suggestions.json` took on random users
+//! (their availability, the groups and category options built for the model, and whole generation
+//! runs), taken again here from the same rows, with each request given the answer recorded for the
+//! same bytes. No provider is reached.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
@@ -62,9 +62,9 @@ fn no_floors_at_all() -> Application {
     configured(3)
 }
 
-/// A request's body with the categories offered to the model in one order, as neither backend orders
-/// them: MySQL returns them by the plan it picks. With its length, so that text the parsing would
-/// read the same (an escaped character, a space) still tells two bodies apart.
+/// A request's body with the categories offered to the model in one order, as nothing orders them:
+/// MySQL returns them by the plan it picks. With its length, so that text the parsing would read
+/// the same (an escaped character, a space) still tells two bodies apart.
 fn settled(body: &str) -> (usize, String) {
     let Ok(mut parsed) = serde_json::from_str::<Value>(body) else {
         return (body.len(), body.to_owned());
@@ -85,8 +85,8 @@ fn sort_categories(value: &mut Value) {
     }
 }
 
-/// The answers PHP's fake gave, by settled body, in the order it gave them; and the requests PHP
-/// never got.
+/// The recorded answers, by settled body, in the order they were given; and the requests the
+/// recording doesn't have.
 #[derive(Default)]
 struct Answers {
     pending: HashMap<(usize, String), VecDeque<Value>>,
@@ -103,7 +103,7 @@ fn answer(response: &Value) -> FakeHandler {
         .into()
 }
 
-/// What PHP records of a run: its row and its suggestions, sorted by their matcher.
+/// What is recorded of a run: its row and its suggestions, sorted by their matcher.
 async fn run_state(run: &SuggestionRun) -> laravel::Result<Value> {
     let run = run.fresh().await?.expect("the run");
     let mut suggestions: Vec<RuleSuggestion> = RuleSuggestion::query()
@@ -181,8 +181,9 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
     let mut tally = Tally::default();
 
     for (number, scenario) in group["scenarios"].as_array().expect("scenarios").iter().enumerate() {
-        // PHP ran each scenario alone: MySQL reads the uncategorized rows (unordered) by the plan
-        // their own count picks, so another scenario's rows would reorder the groups and samples.
+        // Each scenario was recorded alone: MySQL reads the uncategorized rows (unordered) by the
+        // plan their own count picks, so another scenario's rows would reorder the groups and
+        // samples.
         db::default_connection()?
             .query(db::AssertSqlSafe("DELETE FROM transactions".to_owned()))
             .unprepared()

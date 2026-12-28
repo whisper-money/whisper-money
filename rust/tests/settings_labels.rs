@@ -1,5 +1,4 @@
-//! `App\Http\Controllers\Settings\LabelController`. Its HTTP tests (`tests/Feature/LabelTest.php`,
-//! `ArchivedLabelsTest.php`) run against this app as they are; these cover what they leave out.
+//! The labels settings.
 
 use app::locale::Translations;
 use app::models::{Label, User};

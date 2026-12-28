@@ -1,7 +1,5 @@
-//! The unit tests of what an imported bank transaction is keyed and called by:
-//! `TransactionFingerprintTest.php`, `TransactionSettlementTest.php`,
-//! `TransactionDescriptionFormatterTest.php`, `BbvaFormatterTest.php`,
-//! `RemittanceTagFormatterTest.php` and `TransactionCounterpartyExtractorTest.php`.
+//! What an imported bank transaction is keyed and called by: its fingerprint, its settlement, its
+//! description and its counterparty.
 
 use app::services::banking::transaction_description::{self, counterparties};
 use app::services::banking::transaction_fingerprint::for_transaction;

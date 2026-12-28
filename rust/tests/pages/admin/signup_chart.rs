@@ -1,5 +1,4 @@
-//! `SignupChartTest.php`: the admin page's sign-up chart, called directly, at 2026-11-27 12:00
-//! UTC.
+//! The admin page's sign-up chart, called directly, at 2026-11-27 12:00 UTC.
 
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;

@@ -1,7 +1,7 @@
-//! The review of the AI's rule suggestions against PHP: the requests
-//! `fixtures/ai-rule-suggestion-review.json` made of random users (show, preview, accept, and
-//! generate where it reaches no model), made again here from the same rows, comparing each response
-//! and what it left in the user's rows. No provider is reached.
+//! The review of the AI's rule suggestions: the requests `fixtures/ai-rule-suggestion-review.json`
+//! made of random users (show, preview, accept, and generate where it reaches no model), made again
+//! here from the same rows, comparing each response and what it left in the user's rows. No
+//! provider is reached.
 
 use std::collections::HashMap;
 
@@ -93,8 +93,8 @@ struct StatusRow {
     status: String,
 }
 
-/// What a step left in the user's rows, as the fixture's `$effects` records it: the rows it made
-/// named by their name, those it was given by their id.
+/// What a step left in the user's rows, as the fixture records it: the rows it made named by their
+/// name, those it was given by their id.
 async fn effects(user_id: Uuid, known: &[String]) -> laravel::Result<Value> {
     let categories: Vec<CategoryRow> = db::table("categories")
         .select(["id", "name", "type", "cashflow_direction", "parent_id", "deleted_at"])

@@ -1,10 +1,10 @@
-//! `/api/cashflow/*` and `/api/dashboard/*` against PHP: the requests
-//! `fixtures/analytics-routes.json` sent as random users, sent again over the same rows. Every
-//! status, redirect, error and figure must be the same, but for the text of a refusal that is no validation
-//! error (403, 404, 500), which is compared by its status.
+//! `/api/cashflow/*` and `/api/dashboard/*`: the requests `fixtures/analytics-routes.json` sent as
+//! random users, sent again over the same rows. Every status, redirect, error and figure must be
+//! the same, but for the text of a refusal that is no validation error (403, 404, 500), which is
+//! compared by its status.
 //!
-//! Spending by category and the monthly spending differ from PHP on purpose: PHP added up foreign
-//! amounts unconverted, and their expected answers were edited to convert them.
+//! The recording added up foreign amounts unconverted in the spending by category and the monthly
+//! spending. Their expected answers were edited to convert them, as the app does.
 
 use std::collections::BTreeMap;
 
@@ -44,7 +44,7 @@ fn settled(mut answer: Value) -> Value {
 
 #[laravel::test]
 async fn the_analytics_routes_answer_as_recorded(app: Application) -> laravel::Result<()> {
-    // No rate is ever fetched: PHP had none but those stored either.
+    // No rate is ever fetched: the recording had none but those stored either.
     let _rates = client::fake().with("*", client::response().status(404));
     let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/analytics-routes.json"))?;
     let mut mismatches = Vec::new();

@@ -1,7 +1,5 @@
-//! The support and backfill commands: `categories:reset`, ported from
-//! `tests/Feature/Console/ResetUserCategoriesCommandTest.php`; `app:backfill-user-currency-code`,
-//! from `tests/Feature/Console/BackfillUserCurrencyCodeCommandTest.php`; and `spaces:backfill`,
-//! from `tests/Feature/Spaces/SpaceFoundationTest.php`.
+//! The support and backfill commands: `categories:reset`, `app:backfill-user-currency-code` and
+//! `spaces:backfill`.
 
 use app::enums::{CategoryCashflowDirection, CategoryType};
 use app::models::concerns::SoftDeletes;

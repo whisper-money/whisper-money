@@ -1,5 +1,4 @@
-//! The medal catalog, its ladders and the evaluator's rules, ported from the in-process tests of
-//! `tests/Feature/Achievements/AchievementCatalogTest.php` and `AchievementEvaluatorTest.php`.
+//! The medal catalog, its ladders and the evaluator's rules.
 
 use std::collections::{BTreeMap, HashSet};
 

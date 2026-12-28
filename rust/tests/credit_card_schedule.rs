@@ -1,5 +1,4 @@
-//! `App\Services\CreditCards\StatementSchedule`, ported from
-//! `tests/Unit/Services/CreditCards/StatementScheduleTest.php`.
+//! A credit card's statement and charge dates.
 
 use app::enums::StatementFrequency::{self, Monthly, Weekly};
 use app::services::credit_cards::{StatementCycle, StatementSchedule};

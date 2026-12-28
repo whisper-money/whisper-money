@@ -1,6 +1,5 @@
 //! `email:inactive-banked`, its job and the recap it is written from: two weeks since the last
-//! visit, to a reader still being billed with a bank connected
-//! (`SendInactiveBankedEmailsCommandTest.php`).
+//! visit, to a reader still being billed with a bank connected.
 
 use app::enums::{CategoryType, DripEmailType};
 use app::jobs::drip::SendInactiveBankedEmailJob;
@@ -38,7 +37,7 @@ fn days_ago(days: i64) -> Timestamp {
     laravel::now().timestamp() - (days * 24).hours()
 }
 
-/// `dormantBankedUser()`: onboarded, subscribed, a bank connected, last seen `days` days ago.
+/// Onboarded, subscribed, a bank connected, last seen `days` days ago.
 async fn dormant_banked_user(days: i64) -> laravel::Result<User> {
     let user = create!(User::factory().onboarded().subscribed("active") {
         last_active_at: Some(days_ago(days)),
@@ -50,7 +49,7 @@ async fn dormant_banked_user(days: i64) -> laravel::Result<User> {
     Ok(user)
 }
 
-/// `syncedExpense()`: a bank-synced row of `amount` minor units on `date`, stored at `created_at`.
+/// A bank-synced row of `amount` minor units on `date`, stored at `created_at`.
 async fn synced_expense(
     user: &User,
     amount: i64,

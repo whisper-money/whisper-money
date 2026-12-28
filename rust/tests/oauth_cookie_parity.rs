@@ -1,6 +1,5 @@
-//! Passport's `laravel_token` cookie against PHP: random cookies, whole and spoiled, sent to
-//! `/api/v1` and `/mcp/oauth` as `fixtures/oauth-cookie.json` sent them to PHP; and the
-//! requests that forget it.
+//! Passport's `laravel_token` cookie: random cookies, whole and spoiled, sent to `/api/v1` and
+//! `/mcp/oauth` as `fixtures/oauth-cookie.json` recorded them; and the requests that forget it.
 
 use std::net::Ipv4Addr;
 
@@ -24,7 +23,7 @@ fn with_recorded_key() -> Application {
         .create()
 }
 
-/// Rust's answer as the fixture records PHP's.
+/// The answer as the fixture records it.
 async fn seen(request: laravel::testing::TestRequest, scenario: &Value) -> Value {
     let mut request = request;
     for (name, value) in scenario["headers"].as_object().expect("headers") {

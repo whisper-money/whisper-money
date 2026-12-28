@@ -1,5 +1,5 @@
-//! The `redis` session driver: Rust's sessions under keys of their own, beside PHP's. Needs a Redis
-//! server at `REDIS_HOST` (127.0.0.1 unless set); each test keeps its keys under a prefix of its own.
+//! The `redis` session driver. Needs a Redis server at `REDIS_HOST` (127.0.0.1 unless set); each
+//! test keeps its keys under a prefix of its own.
 
 use std::time::Duration;
 
@@ -107,7 +107,7 @@ async fn a_destroyed_session_isnt_written_back_and_others_are_kept(_app: Applica
     store()
         .write("ended", "{}".into(), LIFETIME, &identity, Write::Existing)
         .await?;
-    // A password change elsewhere, as PHP: the other sessions stay signed in.
+    // A password change elsewhere: the other sessions stay signed in.
     store().destroy_others(&json!("someone"), "ended").await?;
 
     assert_eq!(store().read("ended", LIFETIME).await?, None);

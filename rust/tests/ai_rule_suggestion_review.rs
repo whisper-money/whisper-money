@@ -1,6 +1,5 @@
-//! The review of the AI's rule suggestions: `ApplyRuleSuggestionsTest.php` and the cases of
-//! `RuleSuggestionControllerTest.php` that fake the model (here a faked Gemini: no provider is ever
-//! reached). The rest of that file runs against this app as it is.
+//! The review of the AI's rule suggestions, with the model a faked Gemini: no provider is ever
+//! reached.
 
 use app::enums::{CategoryCashflowDirection, CategoryType, RuleSuggestionStatus, SuggestionRunStatus};
 use app::models::{Account, AutomationRule, Category, Label, RuleSuggestion, SuggestionRun, Transaction, User};
@@ -465,7 +464,7 @@ async fn it_asks_for_conditions_to_preview(app: Application) -> laravel::Result<
     Ok(())
 }
 
-/// A request without a body is checked as an empty form, as PHP checks it.
+/// A request without a body is checked as an empty form.
 #[laravel::test(app = configured)]
 async fn it_asks_for_suggestions_when_the_body_is_empty(app: Application) -> laravel::Result<()> {
     let setup = onboarding_user().await?;

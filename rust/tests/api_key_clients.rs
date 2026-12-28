@@ -1,7 +1,6 @@
-//! What the banking providers share, one by one: how the API-key clients classify a failure
-//! (`BankingClientTransientErrorTest.php`), which provider a connection syncs through
-//! (`BankingConnectionSyncerFactoryTest.php`) and that an account without an external id is left
-//! alone (`BalanceSyncSkipsUnlinkedAccountTest.php`). Every provider is faked: no test reaches one.
+//! What the banking providers share, one by one: how the API-key clients classify a failure, which
+//! provider a connection syncs through and that an account without an external id is left alone.
+//! Every provider is faked: no test reaches one.
 
 use crate::support;
 use crate::support::logs::Logs;

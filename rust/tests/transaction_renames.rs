@@ -1,6 +1,5 @@
-//! `tests/Feature/TransactionSourceDescriptionTest.php` and
-//! `TransactionSourceDescriptionConsumersTest.php`: renaming a transaction keeps the description it
-//! arrived with, which import dedup and recurring charges go on reading.
+//! Renaming a transaction keeps the description it arrived with, which import dedup and recurring
+//! charges go on reading.
 
 use app::models::{Account, Transaction, User};
 use app::services::forecast::suggestions;

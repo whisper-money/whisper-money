@@ -1,5 +1,4 @@
-//! `TransactionSplitController` with `TransactionSplitter`, and `TransactionExportController` with
-//! `TransactionCsvExporter`, ported from `SplitTransactionTest.php` and `TransactionExportTest.php`.
+//! Splitting a transaction into parts, and the CSV export.
 
 use app::enums::{CategorySource, TransactionSource};
 use app::events::{TransactionCreated, TransactionDeleted, TransactionUpdated};

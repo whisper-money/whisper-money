@@ -1,7 +1,7 @@
-//! The AI's column-mapping suggestions against PHP: the calls `fixtures/ai-import-columns.json`
-//! made of random users to `POST /api/import/column-suggestions`, made again here from the same
-//! rows, Jev given the answer PHP's request got for the same bytes, comparing each response and the
-//! requests sent. No provider is reached.
+//! The AI's column-mapping suggestions: the calls `fixtures/ai-import-columns.json` made of random
+//! users to `POST /api/import/column-suggestions`, made again here from the same rows, Jev giving
+//! the answer recorded for the same bytes, comparing each response and the requests sent. No
+//! provider is reached.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
@@ -48,7 +48,7 @@ fn switched_off() -> Application {
     configured(3)
 }
 
-/// The answers PHP's requests got, by URL and body, and what Rust sent that PHP didn't.
+/// The recorded answers, by URL and body, and what was sent that the recording doesn't have.
 #[derive(Default)]
 struct Answers {
     pending: HashMap<(String, String), VecDeque<Value>>,

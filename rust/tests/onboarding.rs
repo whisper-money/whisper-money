@@ -1,5 +1,4 @@
-//! The onboarding (`/onboarding/*`): the ports of the PHP tests the parity driver can't run against
-//! the Rust server.
+//! The onboarding (`/onboarding/*`).
 
 use app::enums::AccountType;
 use app::mail::OnboardingImportLinkEmail;
@@ -7,8 +6,7 @@ use app::models::{Account, Label, Transaction, User};
 use laravel::mail;
 use laravel::testing::prelude::*;
 
-/// `OnboardingGuestAccessTest`'s "sends a guest to register from an onboarding step": the steps
-/// that save as a form redirect a guest like any page.
+/// The steps that save as a form redirect a guest like any page.
 #[laravel::test]
 async fn a_guest_is_sent_to_register_from_an_onboarding_step(app: Application) -> laravel::Result<()> {
     app.post("/onboarding/answers")
@@ -23,8 +21,7 @@ async fn a_guest_is_sent_to_register_from_an_onboarding_step(app: Application) -
     Ok(())
 }
 
-/// `OnboardingGuestAccessTest`'s "answers a guest with 401 on an onboarding JSON endpoint": the steps
-/// the screen reads as JSON get a JSON refusal rather than a redirect.
+/// The steps the screen reads as JSON get a JSON refusal rather than a redirect.
 #[laravel::test]
 async fn a_guest_is_answered_with_401_on_an_onboarding_json_endpoint(app: Application) -> laravel::Result<()> {
     for path in ["/onboarding/reveal", "/onboarding/summary", "/onboarding/sync-status"] {
@@ -41,8 +38,6 @@ async fn a_guest_is_answered_with_401_on_an_onboarding_json_endpoint(app: Applic
     Ok(())
 }
 
-/// `OnboardingImportLinkTest`'s "puts a signed link to that account in the email, and nothing about
-/// the user in it".
 #[laravel::test]
 async fn the_import_link_email_holds_a_signed_link_to_the_account_and_nothing_about_the_user(
     app: Application,
@@ -82,8 +77,8 @@ async fn the_import_link_email_holds_a_signed_link_to_the_account_and_nothing_ab
     Ok(())
 }
 
-/// `TransactionWriter::create()` asks `ArchivedLabelGuard`: an "Estimate" label the user archived
-/// is never added anew, so the step answers 422 and the month already typed stays.
+/// An "Estimate" label the user archived is never added anew, so the step answers 422 and the month
+/// already typed stays.
 #[laravel::test]
 async fn quick_expenses_refuse_an_archived_estimate_label(app: Application) -> laravel::Result<()> {
     let user = User::factory().not_onboarded().create().await?;

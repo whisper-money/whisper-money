@@ -1,5 +1,5 @@
-//! A savings goal's page against PHP: the pages `fixtures/savings-goal-pages.json` got for
-//! random users, asked for again over the same rows.
+//! A savings goal's page: the pages `fixtures/savings-goal-pages.json` got for random users, asked
+//! for again over the same rows.
 
 use app::models::User;
 use laravel::testing::prelude::*;

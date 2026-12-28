@@ -1,4 +1,4 @@
-//! `App\Models\Budget`, its periods and their budget transactions, and `App\Models\SavingsGoal`.
+//! The budget model, its periods and their budget transactions, and the savings goal model.
 
 use app::enums::{BudgetExpenseType, BudgetPeriodType, LabelSource, RolloverType, SavingsGoalMonthStatus};
 use app::models::{
@@ -425,11 +425,11 @@ async fn savings_goals_auto_tagging_an_account_are_the_running_ones(_app: Applic
 
 #[test]
 fn savings_goal_projection_rounds_half_away_from_zero() {
-    // 23 over 40 days is 0.575 a day, a hair below in binary: PHP 8.4+ still rounds it up.
+    // 23 over 40 days is 0.575 a day, a hair below in binary: it is still rounded up.
     let stats = SavingsGoal::project(23, 500_000, date(2026, 6, 1), None, date(2026, 7, 11), 0);
     assert_eq!(stats.rate_per_day, 0.58);
 
-    // 9 of 2000 is 0.44999999999999996 %: PHP rounds the float it has, down.
+    // 9 of 2000 is 0.44999999999999996 %: the float is rounded as it is, down.
     let stats = SavingsGoal::project(9, 2_000, date(2026, 6, 1), None, date(2026, 7, 11), 0);
     assert_eq!(stats.percentage, 0.4);
 }

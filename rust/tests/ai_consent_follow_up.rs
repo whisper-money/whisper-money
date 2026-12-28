@@ -1,5 +1,4 @@
-//! The follow-up email two days after a deliberate AI opt-in
-//! (`SendAiConsentFollowUpEmailsCommandTest.php`).
+//! The follow-up email two days after a deliberate AI opt-in.
 
 use app::enums::DripEmailType;
 use app::jobs::drip::SendAiConsentFollowUpEmailJob;
@@ -122,7 +121,7 @@ async fn it_is_not_sent_once_the_consent_is_gone(app: Application) -> laravel::R
     Ok(())
 }
 
-/// PHP's test switches the app's locale; here the reader's own is what the queued mail renders in.
+/// The queued mail renders in the reader's own language.
 #[laravel::test]
 async fn it_renders_in_the_readers_language_with_its_link_and_unsubscribe(_app: Application) -> laravel::Result<()> {
     let fake = mail::fake();

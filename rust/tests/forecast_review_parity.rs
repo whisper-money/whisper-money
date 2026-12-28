@@ -1,6 +1,6 @@
-//! The forecast review, the yearly suggestions, the rest of the month on the cash-flow page and
-//! the description fingerprints against PHP: what `fixtures/forecast-reviews.json` built
-//! from random users' rows, built here again from the same rows at the same instants.
+//! The forecast review, the yearly suggestions, the rest of the month on the cash-flow page and the
+//! description fingerprints: what `fixtures/forecast-reviews.json` built from random users' rows,
+//! built here again from the same rows at the same instants.
 
 use crate::support::{first_difference, replay};
 use app::models::User;
@@ -44,7 +44,7 @@ fn descriptions_give_the_recorded_tokens_and_fingerprints() {
     );
 }
 
-/// Replays every scenario: its rows inserted as PHP left them, then each day PHP built.
+/// Replays every scenario: its recorded rows inserted, then each recorded day.
 #[laravel::test]
 async fn forecast_reviews_match_the_recorded_ones(app: Application) -> laravel::Result<()> {
     let fixture = fixture();

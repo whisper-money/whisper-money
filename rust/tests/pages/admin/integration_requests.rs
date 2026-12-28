@@ -1,4 +1,4 @@
-//! The integration requests page and its status form (`AdminIntegrationRequestTest.php`).
+//! The integration requests page and its status form.
 //! `the_page_and_its_form_match_the_recording_over_random_requests` replays
 //! `fixtures/admin-integration-requests.json`.
 
@@ -244,8 +244,8 @@ async fn the_page_and_its_form_match_the_recording_over_random_requests(app: App
         let response = patch.json(case.body.clone()).await;
         let status = response.status().as_u16();
 
-        // PHP reads a listed `status` with `$request->enum()`, which throws on an array: reported
-        // in the pull request. Here the list is refused as any status the enum doesn't have.
+        // The recording has a crash (`500`) where `status` is sent as a list. Here the list is
+        // refused as any status the enum doesn't have.
         if case.status == 500 {
             assert_eq!(status, 422, "case {index}: {}", case.body);
             assert!(response.json()["errors"]["status"].is_array(), "case {index}");

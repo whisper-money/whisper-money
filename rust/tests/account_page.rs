@@ -1,6 +1,4 @@
-//! `AccountController::show`, the account's own page, ported from the show cases of
-//! `tests/Feature/AccountControllerTest.php`, `LoanTest.php`, `RealEstateTest.php` and
-//! `CreditCardStatementTest.php`.
+//! The account's own page.
 
 use app::enums::AccountType;
 use app::models::{
@@ -107,7 +105,7 @@ async fn an_account_without_a_ledger_sends_no_rows(app: Application) -> laravel:
     Ok(())
 }
 
-/// A split part carries only the columns PHP selects of its siblings.
+/// A split part carries only the columns the page selects of its siblings.
 #[laravel::test]
 async fn a_split_part_carries_its_siblings(app: Application) -> laravel::Result<()> {
     let user = onboarded_user().await?;

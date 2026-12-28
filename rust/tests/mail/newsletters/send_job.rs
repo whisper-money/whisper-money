@@ -1,4 +1,4 @@
-//! `SendNewsletterJobTest`.
+//! The job that sends one copy of a newsletter.
 
 use app::config::mail::{GUARDED, SES};
 use app::enums::{NewsletterRecipientStatus, SuppressionReason};
@@ -99,7 +99,7 @@ async fn sends_the_copy_and_stores_the_ses_message_id(app: Application) -> larav
     Ok(())
 }
 
-// The provider here answers with an id, as Resend does: PHP never reads it.
+// The provider here answers with an id, as Resend does: it isn't SES's, so it isn't kept.
 #[laravel::test(app = app_on_another_provider)]
 async fn leaves_the_message_id_empty_on_a_mailer_that_is_not_ses(app: Application) -> laravel::Result<()> {
     let recipient = queued_recipient().await?;

@@ -1,8 +1,6 @@
-//! The AI telling subscriptions from fixed costs among the recurring charges
-//! (`RecurringChargeKindClassifier`, `ClassifyRecurringChargesJob`): the in-process tests of
-//! `tests/Feature/Ai/ClassifyRecurringChargesTest.php`, Jev faked (no provider is ever reached).
-//! `recurringChargesHistory()` books, on 26 Nov 2026, Mapfre (quarterly insurance), Basic Fit and
-//! Netflix (monthly).
+//! The AI telling subscriptions from fixed costs among the recurring charges, Jev faked (no
+//! provider is ever reached). `recurring_charges_history()` books, on 26 Nov 2026, Mapfre
+//! (quarterly insurance), Basic Fit and Netflix (monthly).
 
 use std::collections::BTreeMap;
 
@@ -40,7 +38,7 @@ fn day(text: &str) -> Date {
     text.parse().expect("a Y-m-d date")
 }
 
-/// `beforeEach()`: it is 26 Nov 2026 and an AI-eligible user has `recurringChargesHistory()`.
+/// It is 26 Nov 2026 and an AI-eligible user has the charges of [`recurring_charges_history`].
 async fn world(app: &Application) -> laravel::Result<(User, Uuid)> {
     app.travel_to("2026-11-26T12:00:00Z".parse::<Timestamp>()?);
     let user = User::factory().onboarded().create().await?;
@@ -90,9 +88,9 @@ async fn charge(
     .await
 }
 
-/// `recurringChargesHistory()`: a checking account paying a gym (45.00) and Netflix (14.99, then
-/// 15.99) every month in "Leisure", a home insurance (300.00) every quarter, and transferring 500
-/// to savings every month; it is also paid a salary.
+/// A checking account paying a gym (45.00) and Netflix (14.99, then 15.99) every month in
+/// "Leisure", a home insurance (300.00) every quarter, and transferring 500 to savings every month;
+/// it is also paid a salary.
 async fn recurring_charges_history(user: &User) -> laravel::Result<()> {
     let checking = create!(Account::factory() {
         user_id: user.id,
@@ -189,8 +187,8 @@ async fn recurring_charges_history(user: &User) -> laravel::Result<()> {
 /// A choice and its confidence, or the status of a failed request.
 type JevAnswer = Result<(&'static str, f64), u16>;
 
-/// `fakeJevKinds()`: Jev's answer for each charge, by name: a choice and a confidence, or the
-/// status of a failed request.
+/// Jev's answer for each charge, by name: a choice and a confidence, or the status of a failed
+/// request.
 fn fake_jev_kinds(answers: &'static [(&'static str, JevAnswer)]) -> HttpFake {
     http::fake().with(JEV, move |request: &Request| {
         let body = request.data();
@@ -209,7 +207,7 @@ fn fake_jev_kinds(answers: &'static [(&'static str, JevAnswer)]) -> HttpFake {
     })
 }
 
-/// `storedKinds()`: the kind and source stored for each charge, by name.
+/// The kind and source stored for each charge, by name.
 async fn stored_kinds(user: &User, space_id: Uuid) -> laravel::Result<BTreeMap<String, Value>> {
     let names: BTreeMap<String, String> = recurring::for_user(user.id, space_id, day("2026-11-26"))
         .await?

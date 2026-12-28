@@ -1,6 +1,5 @@
-//! Indexa Capital: its client's failures (`BankingClientTransientErrorTest.php`), syncing an
-//! account's daily portfolio values (`IndexaCapitalBalanceSyncTest.php`), and the sync job and
-//! `banking:sync --sync` over an Indexa connection. Indexa is faked: no test reaches it.
+//! Indexa Capital: its client's failures, syncing an account's daily portfolio values, and the sync
+//! job and `banking:sync --sync` over an Indexa connection. Indexa is faked: no test reaches it.
 
 use app::enums::{BankingProvider, BankingSyncTrigger};
 use app::jobs::banking::SyncBankingConnectionJob;

@@ -1,6 +1,5 @@
 //! The monthly summary screens: the history, one month's report with its medals and cards, the
-//! public link, and the dashboard notice (`MonthlySummaryPagesTest.php`,
-//! `MonthlySummaryAchievementsTest.php` and the app half of `SharedCardPageTest.php`).
+//! public link, and the dashboard notice.
 
 use app::models::{Achievement, Category, MonthlySummary, Transaction, User};
 use laravel::model::{create, update};

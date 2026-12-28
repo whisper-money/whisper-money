@@ -1,4 +1,4 @@
-//! `App\Models\Space`, `SpaceInvitation` and the `space_user` memberships.
+//! The space model, its invitations and its members.
 
 use app::models::{Category, OWNER_ROLE, Space, SpaceInvitation, User};
 use app::space_resolver;

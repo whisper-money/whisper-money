@@ -1,7 +1,6 @@
 //! What the cross-check of the billing settings (`billing_parity.rs`) doesn't reach: a move to the
-//! standard price asked for twice, the limit on asking, and the ways out of the app that PHP's
-//! `parse_url()` misses on the payment page; and what the PHP tests can't ask of the Rust server, for
-//! they compare addresses on their own host or seed the session or the cache. Stripe is always faked.
+//! standard price asked for twice, the limit on asking, and the ways out of the app a URL parser
+//! can miss on the payment page. Stripe is always faked.
 
 use app::models::{FailedInvoice, User};
 use laravel::http::client as http;
@@ -134,7 +133,8 @@ async fn asking_over_and_over_is_held_back(app: Application) -> laravel::Result<
     Ok(())
 }
 
-/// A browser goes to `evil.example` from each of these, though PHP reads no host in them.
+/// A browser goes to `evil.example` from each of these, though a URL parser can read no host in
+/// them.
 #[laravel::test(app = with_stripe)]
 async fn the_payment_page_never_leads_out_of_the_app(app: Application) -> laravel::Result<()> {
     let _stripe = http::fake().prevent_stray_requests().with(

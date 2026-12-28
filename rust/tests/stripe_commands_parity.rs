@@ -1,7 +1,7 @@
-//! The commands that set up and read Stripe, `email:test` and `stats:subscription-funnel` against PHP's:
-//! what `fixtures/stripe-commands.json` ran them over, run again here from the same rows with
-//! Stripe and the AI giving the same answers, comparing every request, exit code, line of output,
-//! email and row left behind.
+//! The commands that set up and read Stripe, `email:test` and `stats:subscription-funnel`: what
+//! `fixtures/stripe-commands.json` ran them over, run again here from the same rows with Stripe and
+//! the AI giving the same answers, comparing every request, exit code, line of output, email and
+//! row left behind.
 
 // The replay sets config through the test hooks, which CI builds the tests with.
 #![cfg_attr(not(feature = "test-hooks"), allow(dead_code, unused_imports))]
@@ -65,7 +65,7 @@ fn app_with_stripe() -> Application {
     app::test_hooks::register(builder, std::sync::Arc::default()).create()
 }
 
-/// Stripe, the AI and Discord, each giving the answers PHP got.
+/// Stripe, the AI and Discord, each giving the recorded answers.
 fn providers(step: &Value) -> http::HttpFake {
     let answer = step["answer"].clone();
     let fake = http::fake().with("discord.test/*", http::response().status(204)).with(

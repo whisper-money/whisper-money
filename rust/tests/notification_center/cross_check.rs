@@ -1,7 +1,6 @@
-//! The bell against PHP's `NotificationFeed` over random readers
-//! (`fixtures/notification-feed.json`): the badge and its rows on a page, the full page, and
-//! what opening a row (the reader's or a stranger's) or marking all read did to the rows and the
-//! reports.
+//! The bell over random readers (`fixtures/notification-feed.json`): the badge and its rows on a
+//! page, the full page, and what opening a row (the reader's or a stranger's) or marking all read
+//! did to the rows and the reports.
 
 use app::models::User;
 use laravel::db::{self, col};
@@ -30,7 +29,7 @@ fn app() -> Application {
         .create()
 }
 
-/// A timestamp column as PHP's query builder hands it back.
+/// A timestamp column as the fixture writes it.
 fn column(timestamp: Option<Timestamp>) -> Value {
     timestamp.map_or(Value::Null, |timestamp| {
         json!(timestamp.strftime("%Y-%m-%d %H:%M:%S").to_string())

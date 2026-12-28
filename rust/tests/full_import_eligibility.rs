@@ -1,5 +1,4 @@
-//! Who may start a full import from another app, ported from the in-process tests of
-//! `tests/Feature/FullImport/FullImportEligibilityTest.php` and `FullImportKillSwitchTest.php`.
+//! Who may start a full import from another app.
 
 use app::config::accounts::Accounts;
 use app::models::User;
@@ -13,7 +12,7 @@ fn import_switched_off() -> Application {
         .create()
 }
 
-/// Onboarded that many days ago, to the second, as PHP writes the date.
+/// Onboarded that many days ago, to the second, as the column keeps it.
 async fn onboarded(days_ago: Option<i64>) -> laravel::Result<User> {
     let now = Timestamp::from_second(laravel::now().timestamp().as_second())?;
     let onboarded_at: Option<Timestamp> = days_ago.map(|days| now - (days * 24).hours());

@@ -1,7 +1,5 @@
-//! `App\Services\BudgetTransactionService`, the listeners that run it on a transaction's events
-//! and the budget jobs (`BudgetTransactionServiceTest.php`, `CatchAllBudgetTest.php`,
-//! `BudgetSnapshotCurrencyTest.php`, `BudgetHistoricalAssignmentTest.php`,
-//! `Listeners/AssignTransactionToBudgetTest.php`).
+//! Assigning transactions to budgets, the listeners that do it on a transaction's events, and the
+//! budget jobs.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -1271,8 +1269,8 @@ fn announced(mail: &mail::MailFake) -> Vec<(Uuid, Uuid)> {
     announced
 }
 
-/// PHP swaps the notification service for one that records its calls. Here the emails tell which
-/// periods were passed as newly joined, and the limit flags it clears which ones as matching.
+/// The emails tell which periods were passed as newly joined, and the limit flags it clears which
+/// ones as matching.
 #[laravel::test]
 async fn a_batch_announces_the_periods_each_transaction_newly_joined(app: Application) -> laravel::Result<()> {
     let owner = an_owner(&app).await?;
@@ -1287,8 +1285,7 @@ async fn a_batch_announces_the_periods_each_transaction_newly_joined(app: Applic
         spend(&owner, Some(&groceries), day, -1_000).await?,
     );
     create!(BudgetTransaction::factory() { transaction_id: half_assigned.id, budget_period_id: first.id }).await?;
-    // PHP's transaction has no user at all, which the column doesn't allow. One whose owner was deleted
-    // is the nearest: Rust skips it on purpose, where PHP would fail the batch on it.
+    // A transaction whose owner was deleted is skipped, so it doesn't fail the batch.
     let mut gone = an_owner(&app).await?;
     let theirs = category(&gone, CategoryType::Expense).await?;
     announcing(&gone, &theirs).await?;

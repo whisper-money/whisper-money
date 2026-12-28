@@ -1,5 +1,4 @@
-//! The monthly summary: the figures its builder freezes (`SummaryBuilderTest.php`) and the card it
-//! earns (`CardPickerTest.php`).
+//! The monthly summary: the figures its builder freezes and the card it earns.
 
 use app::enums::{AccountType, CategoryType, MonthlySummaryCard};
 use app::models::{
@@ -474,7 +473,7 @@ async fn the_summary_leaves_an_emptied_account_out_of_investments(app: Applicati
     Ok(())
 }
 
-/// `CardPickerTest`'s base payload with `overrides` merged in, as `array_replace_recursive` does.
+/// A payload for the card picker, with `overrides` merged in, nested objects included.
 fn payload(overrides: Value) -> Value {
     let mut base = json!({
         "has_history": true,
@@ -692,7 +691,7 @@ async fn save(goal: &SavingsGoal, savings: &Account, amount: i64, day: Date) -> 
     transaction.attach_labels(goal.label_id).await
 }
 
-/// The two goals of `MonthlySavingsGoalSurfacesTest.php`: one met September, the other fell short.
+/// Two goals: one met September, the other fell short.
 #[laravel::test]
 async fn the_summary_judges_each_monthly_goal_against_that_month(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-08-10T00:00:00Z".parse::<Timestamp>()?);

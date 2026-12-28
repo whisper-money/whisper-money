@@ -1,7 +1,7 @@
-//! The AI cohort report against PHP: the signups `fixtures/ai-cohort-report.json` ran
-//! `stats:ai-cohort-report` over, run again here with Gemini answering as PHP's fake did. The
-//! prompt must match PHP's byte for byte, the Discord post as JSON, and the baseline left for the
-//! next run as JSON. No provider and no Discord is reached.
+//! The AI cohort report over the signups `fixtures/ai-cohort-report.json` ran
+//! `stats:ai-cohort-report` over, run again here with Gemini giving the recorded answers. The
+//! prompt must match the recorded one byte for byte, the Discord post as JSON, and the baseline
+//! left for the next run as JSON. No provider and no Discord is reached.
 
 use std::sync::{Arc, Mutex};
 
@@ -73,7 +73,7 @@ fn at(value: &Value) -> Option<Timestamp> {
     Some(format!("{}Z", text.replace(' ', "T")).parse().expect("a time"))
 }
 
-/// The answer PHP's fake gave Gemini.
+/// The answer recorded for Gemini.
 fn answer(response: &Value) -> FakeHandler {
     if response == "connection" {
         return http::failed_connection();
@@ -84,7 +84,7 @@ fn answer(response: &Value) -> FakeHandler {
         .into()
 }
 
-/// The users PHP made, with their transactions, subscriptions and consents.
+/// The recorded users, with their transactions, subscriptions and consents.
 async fn sign_up(users: &Value) -> laravel::Result<()> {
     for spec in users.as_array().expect("users") {
         let user = create!(User::factory() {
@@ -127,7 +127,8 @@ async fn sign_up(users: &Value) -> laravel::Result<()> {
     Ok(())
 }
 
-/// Takes the previous case's users and consents out of the figures, as PHP's rollback did.
+/// Takes the previous case's users and consents out of the figures: each case was recorded on its
+/// own.
 async fn forget_the_previous_case() -> laravel::Result<()> {
     db::query!(
         "UPDATE users SET email = CONCAT('gone-', id, '@example.test'), deleted_at = COALESCE(deleted_at, NOW())"
@@ -148,7 +149,7 @@ struct Tally {
     mismatches: Vec<String>,
 }
 
-/// One request as both apps are compared on it: the prompt as bytes, a post as JSON.
+/// One request as it is compared with the recorded one: the prompt as bytes, a post as JSON.
 fn comparable(url: &str, body: &str) -> Value {
     if url.contains("discord.test") {
         serde_json::json!({ "url": url, "post": serde_json::from_str::<Value>(body).unwrap_or(Value::Null) })

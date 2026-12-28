@@ -1,7 +1,6 @@
-//! The forecast matcher and month snapshots against PHP: the steps
-//! `fixtures/forecast-matching.json` took on random users' payments, taken again here from the
-//! same rows, each step's result and the matches table at the end compared, and the snapshots PHP
-//! froze frozen again.
+//! The forecast matcher and month snapshots: the steps `fixtures/forecast-matching.json` took on
+//! random users' payments, taken again here from the same rows, each step's result and the matches
+//! table at the end compared, and the recorded snapshots frozen again.
 
 use crate::support::{first_difference, replay};
 use app::models::concerns::SoftDeletes;
@@ -30,7 +29,7 @@ fn shape(found: Option<&ForecastMatch>) -> Value {
     })
 }
 
-/// Writes an edit PHP made without events.
+/// Writes an edit that was recorded without events.
 async fn edit(id: Uuid, changes: &Value) -> laravel::Result<()> {
     let sets: Vec<String> = changes
         .as_object()

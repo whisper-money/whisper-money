@@ -1,5 +1,4 @@
-//! The public documentation and `robots.txt`, ported from the PHP app's
-//! `tests/Feature/DocumentationTest.php`: the page, its Markdown twin, the index for agents, a
+//! The public documentation and `robots.txt`: the page, its Markdown twin, the index for agents, a
 //! moved page and the slugs the routes refuse.
 
 use laravel::testing::prelude::*;

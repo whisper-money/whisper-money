@@ -1,6 +1,5 @@
-//! The budget repair commands: `budgets:resnapshot-foreign-currency`
-//! (`ResnapshotForeignCurrencyBudgetsTest.php`) and `budgets:reassign-labeled`
-//! (`CatchAllBudgetTest.php`).
+//! The budget repair commands: `budgets:resnapshot-foreign-currency` and
+//! `budgets:reassign-labeled`.
 
 use app::enums::CategoryType;
 use app::models::{Account, Budget, BudgetPeriod, BudgetTransaction, Category, ExchangeRate, Label, Transaction, User};
@@ -13,9 +12,8 @@ use laravel::time::Timestamp;
 use laravel::time::civil::date;
 use serde_json::json;
 
-/// An EUR user's October budget holding, as the bug stored them, a 100 USD expense left
-/// unconverted and a 30 EUR one already right (`staleForeignCurrencyBudget()`). 1 EUR buys 2 USD
-/// on the day, so the USD one should weigh 50 EUR.
+/// An EUR user's October budget holding, as the bug stored them, a 100 USD expense left unconverted
+/// and a 30 EUR one already right. 1 EUR buys 2 USD on the day, so the USD one should weigh 50 EUR.
 struct Stale {
     user: User,
     period: BudgetPeriod,

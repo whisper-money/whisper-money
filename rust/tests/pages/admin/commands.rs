@@ -1,6 +1,5 @@
-//! The commands page (`AdminTest.php`'s commands tests), with every run faked: nothing here starts
-//! a real command. `the_runs_match_the_recording_over_random_input` replays
-//! `fixtures/admin-commands.json`.
+//! The commands page, with every run faked: nothing here starts a real command.
+//! `the_runs_match_the_recording_over_random_input` replays `fixtures/admin-commands.json`.
 
 use laravel::process::{self, Invocation};
 use laravel::testing::prelude::*;
@@ -223,9 +222,8 @@ async fn the_runs_match_the_recording_over_random_input(app: Application) -> lar
         let response = app.post("/admin/run").acting_as(&admin).json(case.body.clone()).await;
         let status = response.status().as_u16();
 
-        // PHP looks a listed `command` up as an array key when `arguments` is there too, and
-        // crashes; that is reported in the pull request. Here the list is refused as any other
-        // command off the list.
+        // The recording has a crash (`500`) where `command` is sent as a list along with
+        // `arguments`. Here the list is refused as any other command off the list.
         if case.status == 500 {
             assert_eq!(status, 422, "case {index}: {}", case.body);
             assert!(response.json()["errors"]["command"].is_array(), "case {index}");

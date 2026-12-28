@@ -1,6 +1,5 @@
-//! `App\Services\CashflowAggregateQuery`, `CashflowSummaryService::forComparedPeriods` and
-//! `CategorySpendingService`, ported from `tests/Feature/CashflowSummaryServiceTest.php`,
-//! `CategorySpendingServiceTest.php` and the summary side of `CashflowAggregateQueryTest.php`.
+//! The cashflow figures: the aggregate query, the summary of the compared periods and the spending
+//! by category.
 
 use app::enums::{AccountType, CategoryType};
 use app::models::{Account, Category, ExchangeRate, Label, Transaction, User};

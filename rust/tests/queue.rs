@@ -1,6 +1,6 @@
-//! The queue as production runs it: the `database` connection over PHP's `jobs` and `failed_jobs`
-//! tables, the worker's retries and backoff, the PHP payloads left at the cutover, and the job
-//! middleware of `app::queue::middleware`. Also ports `tests/Feature/QueueConfigTest.php`.
+//! The queue as production runs it: the `database` connection over the `jobs` and `failed_jobs`
+//! tables, the worker's retries and backoff, the jobs the PHP app left queued, and the job
+//! middleware of `app::queue::middleware`.
 
 use std::time::Duration;
 
@@ -17,7 +17,7 @@ use laravel::queue::{IntoMiddleware, Job, Queueable, job};
 use laravel::testing::prelude::*;
 use serde::Serialize;
 
-/// The test application with the queue and cache production uses: PHP's tables.
+/// The test application with the queue and cache production uses: their tables.
 fn production_queue() -> Application {
     app::testing::configure()
         .with_envs([("QUEUE_CONNECTION", "database"), ("CACHE_STORE", "database")])
@@ -441,9 +441,8 @@ async fn the_cache_keeps_unix_second_expirations(app: Application) -> laravel::R
     Ok(())
 }
 
-/// `tests/Feature/QueueConfigTest.php`: a job that outlives `retry_after` is handed to a second
-/// worker. Rust's worker renews its reservation while a job runs, but a job's ceiling still stays
-/// below it, as in PHP.
+/// A job that outlives `retry_after` is handed to a second worker. The worker renews its
+/// reservation while a job runs, but a job's ceiling still stays below it.
 #[laravel::test]
 async fn every_queued_job_timeout_stays_below_the_database_queue_retry_after() {
     let retry_after = Duration::from_secs(900);
@@ -485,8 +484,8 @@ async fn a_production_worker_reads_the_budget_backfill_queue() {
     }
 }
 
-/// PHP's queued listeners run on the `budgets,default` worker, which tries a job three times; one that
-/// declares no tries here gets a single attempt.
+/// Queued listeners run on the `budgets,default` worker, which tries a job three times; one that
+/// declares no tries gets a single attempt.
 #[test]
 fn every_queued_listener_is_tried_as_often_as_its_worker_tries_jobs() {
     let source = include_str!("../src/listeners.rs");
@@ -502,7 +501,7 @@ fn every_queued_listener_is_tried_as_often_as_its_worker_tries_jobs() {
     assert!(queued.iter().all(|options| options.contains(&tries)), "{queued:?}");
 }
 
-/// A Rust process beside PHP on its database, with queues of its own.
+/// A process that shares its database with another app, with queues of its own.
 fn prefixed_queue() -> Application {
     app::testing::configure()
         .with_envs([

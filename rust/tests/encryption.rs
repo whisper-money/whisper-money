@@ -1,9 +1,9 @@
-//! Rust reads what PHP encrypts with APP_KEY, and writes what PHP reads: the PHP app's
-//! `tests/Unit/Support/RustEncryptionTest.php` decrypts `tests/fixtures/encrypted-by-rust.json`.
+//! The app reads what the PHP app encrypted with `APP_KEY`, which stored rows still hold, and
+//! writes the same format.
 //!
-//! The fixture is a snapshot of Rust's output: after a change to how Rust encrypts, write it again
-//! with the encrypter of [`encrypter`] (each payload of `encrypt_string`, `encrypt_serialized_with`
-//! and `encrypt`) so the PHP test checks the new format.
+//! `fixtures/encrypted-by-rust.json` is a snapshot of what this app encrypts: after a change to how
+//! it encrypts, write it again with the encrypter of [`encrypter`] (each payload of
+//! `encrypt_string`, `encrypt_serialized_with` and `encrypt`).
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -11,17 +11,17 @@ use laravel::crypt::{Cipher, Encrypter};
 
 use app::support::crypt::{decrypt_serialized_with, encrypt_serialized_with};
 
-/// The test key both suites use: `base64_encode('whisper-money-parity-test-key-32')`.
+/// The test key: `whisper-money-parity-test-key-32` in base64.
 const KEY: &str = "base64:d2hpc3Blci1tb25leS1wYXJpdHktdGVzdC1rZXktMzI=";
 
-/// `Crypt::encryptString('sk_live_Ñandú/secret+token')`, the payload of an `encrypted` cast column
-/// such as `banking_connections.api_token`, written by PHP 8.5 with [`KEY`].
+/// An encrypted `sk_live_Ñandú/secret+token`, the payload of a column such as
+/// `banking_connections.api_token`, written by PHP 8.5 with [`KEY`].
 const STORED_STRING: &str = "eyJpdiI6ImxQN1FDZ2kzUlY3ZWNYbVZPbHBqb2c9PSIsInZhbHVlIjoicktxbklMYU1GR0dTT1hMZnFUVmlRRTQzb1g0TDZyNkl3QStQMXVwQ1NrOD0iLCJtYWMiOiJhYTNjYWQxYmExMDMwNzBjZTNmNDllODE1YjAyMWZiY2MzYzZiZDA3OWY4ZTM3OWU1ZTRkNzE3NDY4ZWQxYjcyIiwidGFnIjoiIn0=";
 
-/// `encrypt('JBSWY3DPEHPK3PXP')`, serialized first, as Fortify stores `users.two_factor_secret`.
+/// `JBSWY3DPEHPK3PXP` PHP-serialized, then encrypted, as `users.two_factor_secret` is stored.
 const STORED_SERIALIZED: &str = "eyJpdiI6IldUbFkwNTZtWnY4dVUzR09tOWxOVUE9PSIsInZhbHVlIjoiOUdGR3dWbnR3cDdnajcyUk9jN1pzeDFBMUdQY09UdU1ERXhsYXo1YmR1OD0iLCJtYWMiOiIyMjYyMTUxMDAwY2QzNTQ1Njc3YTZjM2Y4YmE2ZDIwNzMxYWY0Mjc4OGViNzZhODk1ZDdhNjc5MWUyZThhYWNlIiwidGFnIjoiIn0=";
 
-/// `Crypt::encryptString(json_encode(['a1b2-c3d4', 'e5f6-g7h8']))`, an `encrypted:array` column.
+/// The JSON list `["a1b2-c3d4","e5f6-g7h8"]`, encrypted, as a column that holds a list is stored.
 const STORED_JSON: &str = "eyJpdiI6IlU1dmNzMFNSbkg4dnczdUsxN3F0R1E9PSIsInZhbHVlIjoiYnI4VnFxc0JzejdPVG9LanZiVVlLUWVEMThOaFhRZ1MyYkw5MWtGeWFUdz0iLCJtYWMiOiIzNmM0YTQ0NmZhNjBjZjU4N2NkNTMxYzNmODQzMGZjODU1ZGFkMzA1NGEzNTRlNjg3NzE4OTE3Y2E5ZjhhMjc5IiwidGFnIjoiIn0=";
 
 fn encrypter() -> Encrypter {

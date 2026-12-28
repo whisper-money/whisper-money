@@ -1,4 +1,4 @@
-//! `App\Http\Controllers\Settings\BankController`, ported from `tests/Feature/Settings/BankTest.php`.
+//! The banks a user adds by hand.
 
 use app::models::{Bank, User};
 use laravel::http::client::Attachment;

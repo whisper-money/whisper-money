@@ -1,15 +1,15 @@
-//! The sync job against PHP: the runs the `fixtures/banking-sync-*.json` files made of
+//! The sync job: the runs the `fixtures/banking-sync-*.json` files made of
 //! `SyncBankingConnectionJob` over random Enable Banking, Wise, Indexa Capital, Bitpanda, Kraken,
 //! Binance, Coinbase and Interactive Brokers connections (and, for Binance, of the historical job
-//! its first sync queues), made again here from the same rows with the provider giving the
-//! same replies, comparing how each run ended, what it sent to the provider, and the connection,
-//! sync logs, accounts, mails and daily digests it left behind (for Wise, every transaction too). A
-//! run that ended the job is followed by its `failed()` hook, as the worker does. No provider is
+//! its first sync queues), made again here from the same rows with the provider giving the same
+//! replies, comparing how each run ended, what it sent to the provider, and the connection, sync
+//! logs, accounts, mails and daily digests it left behind (for Wise, every transaction too). A run
+//! that ended the job is followed by its `failed()` hook, as the worker does. No provider is
 //! reached.
 //!
-//! Two differences are PHP's own and left out of the comparison: how long a run took (only whether
-//! it was timed), and the message and class of a job killed from outside (a timeout PHP's worker
-//! raises and names, which the framework's own `JobTimedOut` stands for here).
+//! Two things are left out of the comparison: how long a run took (only whether it was timed), and
+//! the message and class of a job killed from outside (the recording's worker raised a timeout of
+//! its own, which the framework's `JobTimedOut` stands for here).
 
 use crate::support;
 use std::collections::HashMap;
@@ -97,7 +97,7 @@ struct Tally {
     mismatches: Vec<String>,
 }
 
-/// `get_class($e)` of what a run threw, as the sync logs name it.
+/// The class of what a run threw, as the sync logs name it.
 fn class_of(error: &laravel::Error) -> String {
     error
         .downcast_ref::<BankingError>()
@@ -105,8 +105,8 @@ fn class_of(error: &laravel::Error) -> String {
         .to_owned()
 }
 
-/// The connection, its sync logs and accounts, as the fixture's `$effects` reads them. MySQL's
-/// `JSON_ARRAYAGG` keeps no order, so the lists are sorted here.
+/// The connection, its sync logs and accounts, as the fixture records them. MySQL's `JSON_ARRAYAGG`
+/// keeps no order, so the lists are sorted here.
 async fn rows_of(connection_id: Uuid) -> laravel::Result<Value> {
     let id = connection_id;
     let connection = rows(format!(
@@ -160,7 +160,7 @@ async fn rows_of(connection_id: Uuid) -> laravel::Result<Value> {
     }))
 }
 
-/// A death's message and class are each worker's own: the fixture's are PHP's timeout.
+/// A death's message and class are each worker's own.
 fn without_death_details(effects: &mut Value) {
     for log in effects["sync_logs"].as_array_mut().into_iter().flatten() {
         if log["metadata"]["reason"] == "job_died_outside_handle" {
@@ -170,8 +170,8 @@ fn without_death_details(effects: &mut Value) {
     }
 }
 
-/// The transactions of a connection's accounts, as the Wise fixture's `$effects` lists them, in its
-/// order: by fingerprint (null last, as `json_encode` sorts it), account, id, description, amount.
+/// The transactions of a connection's accounts, as the Wise fixture lists them, in its order: by
+/// fingerprint (null last, as `json_encode` sorts it), account, id, description, amount.
 async fn transactions_of(connection_id: Uuid) -> laravel::Result<Vec<Value>> {
     let mut transactions = rows(format!(
         "SELECT COALESCE(CAST(JSON_ARRAYAGG(JSON_OBJECT('account_id', account_id, 'description', description, \
@@ -201,7 +201,7 @@ async fn transactions_of(connection_id: Uuid) -> laravel::Result<Vec<Value>> {
 }
 
 /// The invested amount of every balance of a connection's accounts, by account and day, as the
-/// Indexa fixture's `$effects` lists them.
+/// Indexa fixture lists them.
 async fn ledger_cursor_of(connection_id: Uuid) -> laravel::Result<Option<String>> {
     let cursor = rows(format!(
         "SELECT CAST(JSON_ARRAYAGG(DATE_FORMAT(ledger_synced_until, '%Y-%m-%d %H:%i:%s')) AS CHAR) \
@@ -260,7 +260,7 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
         }
         let connection_id: Uuid = scenario["connection"].as_str().expect("a connection").parse()?;
         let user_id: Uuid = scenario["user"].as_str().expect("a user").parse()?;
-        // Once a run stored the balances PHP's bug got wrong, later runs build on them.
+        // Once a run stored the balances the recording got wrong, later runs build on them.
         let mut balances_part = false;
 
         for (step_number, step) in scenario["steps"].as_array().expect("steps").iter().enumerate() {
@@ -460,7 +460,7 @@ async fn running_the_sync_job_on_random_indexa_capital_connections_matches_the_r
 async fn running_the_sync_job_on_random_bitpanda_connections_matches_the_recording(
     app: Application,
 ) -> laravel::Result<()> {
-    // Bitpanda's 429s are retried after 10, 30 and 60 seconds; PHP's fixture skips them too.
+    // Bitpanda's 429s are retried after 10, 30 and 60 seconds; the recording skips them too.
     let _pauses = sleep::fake();
     assert_matches_recording(&app, BITPANDA).await
 }
@@ -469,8 +469,8 @@ async fn running_the_sync_job_on_random_bitpanda_connections_matches_the_recordi
 async fn running_the_sync_job_on_random_kraken_connections_matches_the_recording(
     app: Application,
 ) -> laravel::Result<()> {
-    // Kraken's 429s, sent or listed in a 200, are retried after 10, 30 and 60 seconds; PHP's
-    // fixture skips them too.
+    // Kraken's 429s, sent or listed in a 200, are retried after 10, 30 and 60 seconds; the
+    // recording skips them too.
     let _pauses = sleep::fake();
     assert_matches_recording(&app, KRAKEN).await
 }
@@ -480,7 +480,7 @@ async fn running_the_sync_job_on_random_binance_connections_matches_the_recordin
     app: Application,
 ) -> laravel::Result<()> {
     // Binance's 429s are retried after 10, 30 and 60 seconds, and its sync pauses a second between
-    // calls; PHP's fixture skips them too.
+    // calls; the recording skips them too.
     let _pauses = sleep::fake();
     assert_matches_recording(&app, BINANCE).await
 }
@@ -489,7 +489,7 @@ async fn running_the_sync_job_on_random_binance_connections_matches_the_recordin
 async fn running_the_sync_job_on_random_coinbase_connections_matches_the_recording(
     app: Application,
 ) -> laravel::Result<()> {
-    // Coinbase's 429s are retried after 10, 30 and 60 seconds; PHP's fixture skips them too.
+    // Coinbase's 429s are retried after 10, 30 and 60 seconds; the recording skips them too.
     let _pauses = sleep::fake();
     assert_matches_recording(&app, COINBASE).await
 }
@@ -498,7 +498,7 @@ async fn running_the_sync_job_on_random_coinbase_connections_matches_the_recordi
 async fn running_the_sync_job_on_random_interactive_brokers_connections_matches_the_recording(
     app: Application,
 ) -> laravel::Result<()> {
-    // PHP fakes `Sleep` too: IB's polls follow each other at once.
+    // The recording doesn't wait either: IB's polls follow each other at once.
     let _pauses = sleep::fake();
     assert_matches_recording(&app, INTERACTIVE_BROKERS).await
 }

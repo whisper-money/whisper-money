@@ -1,7 +1,7 @@
-//! `forecast:refresh` against PHP's, over random users: what each hourly run leaves in the alerts
-//! table, the bell, the emails (subject and HTML), the dashboard's card, what a "remind me later"
-//! does, the snapshots and the matches. `fixtures/forecast-alerts.json` ran the same
-//! scenarios, with the same clock and the same changes in between, and recorded the results.
+//! `forecast:refresh` over random users: what each hourly run leaves in the alerts table, the bell,
+//! the emails (subject and HTML), the dashboard's card, what a "remind me later" does, the
+//! snapshots and the matches. `fixtures/forecast-alerts.json` ran the same scenarios, with the same
+//! clock and the same changes in between, and recorded the results.
 
 use crate::support::{first_difference, replay};
 use app::mail::ForecastAlertEmail;
@@ -132,7 +132,7 @@ async fn refreshing_stores_tells_and_snoozes_as_recorded(app: Application) -> la
                 replay(&run["ops"]).await?;
             }
 
-            // Mail goes through the `emails` rate limit, which PHP's queue fake never reaches.
+            // Mail goes through the `emails` rate limit, which the recording never reached.
             laravel::rate_limit::clear("emails").await?;
             app.command("forecast:refresh").await.assert_successful();
 
@@ -151,7 +151,8 @@ async fn refreshing_stores_tells_and_snoozes_as_recorded(app: Application) -> la
             for row in &mut recorded_bell {
                 let row = row.as_object_mut().expect("a row");
                 row.remove("created_at");
-                // PHP's signature, recomputed from its own ids and first-seen times by our formula.
+                // The recorded signature, recomputed from its own ids and first-seen times by our
+                // formula.
                 let ids = row.remove("ids").expect("ids");
                 let pairs = row["parts"].as_array().expect("parts").iter().map(|part| {
                     let key = part[0].as_str().expect("a key");
@@ -198,7 +199,7 @@ async fn refreshing_stores_tells_and_snoozes_as_recorded(app: Application) -> la
             for mail in &mut recorded_mails {
                 let mail = mail.as_object_mut().expect("a mail");
                 mail.remove("text");
-                // The footer's year is PHP's `date('Y')`, the real clock; ours follows the app's.
+                // The recorded footer has the real clock's year; ours follows the app's.
                 let html = mail["html"]
                     .as_str()
                     .unwrap_or_default()

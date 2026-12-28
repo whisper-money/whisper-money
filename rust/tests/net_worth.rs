@@ -1,6 +1,5 @@
-//! `App\Services\NetWorthCalculator`, `NetWorthAnalyticsService` and the dashboard's net worth and
-//! balance evolution endpoints, ported from `tests/Feature/NetWorthCalculatorDefaultsTest.php`,
-//! `DashboardNetWorthHistoryTest.php` and `DashboardAnalyticsTest.php`.
+//! The net worth: its calculator, its history, and the dashboard's net worth and balance evolution
+//! endpoints.
 
 use app::enums::AccountType;
 use app::models::{
@@ -323,7 +322,7 @@ async fn a_loan_projection_dates_its_months_as_carbon_does_on_the_31st(app: Appl
         .map(|point| point["month"].as_str().unwrap_or_default().to_owned())
         .collect();
 
-    // `createFromFormat('Y-m', '2026-02')` on the 31st reads 31 February, that is 3 March.
+    // `2026-02` read on the 31st is 31 February, that is 3 March.
     assert_eq!(&months[..4], ["2026-01", "2026-03", "2026-03", "2026-05"]);
 
     Ok(())

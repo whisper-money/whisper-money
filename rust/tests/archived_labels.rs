@@ -1,5 +1,4 @@
-//! Archived labels can't be added but stay where they are: the MCP tools and the automation rules
-//! (`ArchivedLabelsTest.php`).
+//! Archived labels can't be added but stay where they are: the MCP tools and the automation rules.
 
 use app::enums::CategoryType;
 use app::models::{Account, AutomationRule, Category, Label, Transaction, User};

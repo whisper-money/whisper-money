@@ -1,5 +1,4 @@
-//! `stats:api-usage` and `stats:mcp-usage`, ported from `tests/Feature/Api/V1/UsageMetricsTest.php`,
-//! `tests/Feature/Mcp/McpUsageMetricsTest.php` and `SharedAccountsExcludedFromMetricsTest.php`.
+//! `stats:api-usage` and `stats:mcp-usage`.
 
 use app::enums::ApiCredential;
 use app::models::{ApiRequest, McpToolCall, User};
@@ -226,8 +225,8 @@ async fn marks_a_deleted_api_caller(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
-/// Carbon's date for a window this long falls before year 0, which MySQL can't compare a row with,
-/// so PHP reports nothing.
+/// A window this long opens before year 0, which MySQL can't compare a row with, so nothing is
+/// reported.
 #[laravel::test]
 async fn a_window_opening_before_year_zero_finds_nothing(app: Application) -> laravel::Result<()> {
     create!(McpToolCall::factory() { created_at: days_ago(1) }).await?;

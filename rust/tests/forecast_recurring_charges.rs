@@ -1,8 +1,4 @@
-//! The recurring charges the user pays (`App\Services\Forecast\RecurringCharges`) and what one of
-//! them cost (`RecurringChargeHistory`), ported from the in-process tests of
-//! `tests/Feature/Forecast/ForecastRecurringChargesTest.php`, `RecurringChargeDetailTest.php`
-//! and `RecurringChargesCacheTest.php`. The tests that go through HTTP are ported with the
-//! controllers.
+//! The recurring charges the user pays, what one of them cost, and how they are cached.
 
 use app::enums::{AccountType, CategoryType, ForecastFrequency, ForecastSuggestionKind};
 use app::models::{
@@ -26,7 +22,7 @@ fn day(text: &str) -> Date {
 
 const TODAY: &str = "2026-11-26";
 
-/// `beforeEach()`: it is 26 Nov 2026 and the user has `recurringChargesHistory()`.
+/// It is 26 Nov 2026 and the user has a history of recurring charges.
 struct World {
     user: User,
     space_id: Uuid,
@@ -65,7 +61,7 @@ async fn category_of(
     .await
 }
 
-/// `forecastCharge()` with the names the bank gives.
+/// A charge with the names the bank gives.
 async fn charge(
     account: &Account,
     on: &str,
@@ -88,9 +84,9 @@ async fn charge(
     .await
 }
 
-/// `recurringChargesHistory()`: a checking account paying a gym (45.00) and Netflix (14.99, then
-/// 15.99) every month in "Leisure", a home insurance (300.00) every quarter, and transferring 500
-/// to savings every month; it is also paid a salary.
+/// A checking account paying a gym (45.00) and Netflix (14.99, then 15.99) every month in
+/// "Leisure", a home insurance (300.00) every quarter, and transferring 500 to savings every month;
+/// it is also paid a salary.
 async fn recurring_charges_history(user: &User) -> laravel::Result<(Account, Category)> {
     let checking = create!(Account::factory() {
         user_id: user.id,
@@ -175,7 +171,7 @@ async fn recurring_charges_history(user: &User) -> laravel::Result<(Account, Cat
     Ok((checking, leisure))
 }
 
-/// `recurringChargeNamed()` and `detailChargeNamed()`.
+/// The user's recurring charge called `name`.
 async fn charge_named(world: &World, name: &str) -> laravel::Result<RecurringCharge> {
     Ok(recurring::for_user(world.user.id, world.space_id, day(TODAY))
         .await?
@@ -184,7 +180,6 @@ async fn charge_named(world: &World, name: &str) -> laravel::Result<RecurringCha
         .expect("a charge by that name"))
 }
 
-/// `leisurePlanned()`.
 async fn leisure_planned(world: &World, month: &str) -> laravel::Result<Option<i64>> {
     let plan = plan::build(&world.user, world.space_id, Some(&[world.checking.id]), 3, day(TODAY)).await?;
 
@@ -197,8 +192,8 @@ async fn leisure_planned(world: &World, month: &str) -> laravel::Result<Option<i
         .and_then(|estimate| estimate.planned))
 }
 
-/// `pastNetflixDrop()`: what "I'm dropping it" left behind on Netflix before it went: next month's
-/// Leisure estimate lowered by the charge, and the drop that did it.
+/// What "I'm dropping it" left behind on Netflix before it went: next month's Leisure estimate
+/// lowered by the charge, and the drop that did it.
 async fn past_netflix_drop(world: &World) -> laravel::Result<ForecastRecurringDrop> {
     let adjustment = create!(ForecastEstimateAdjustment::factory() {
         user_id: world.user.id,
@@ -340,14 +335,14 @@ async fn forecast_recurring_charges_clears_past_drops_and_kept_charges_when_the_
     Ok(())
 }
 
-/// `recurringChargeNames()`: what the space's charges are, kept or not.
+/// What the space's charges are, kept or not.
 async fn kept_names(world: &World) -> laravel::Result<Vec<String>> {
     let charges = recurring::kept(&world.user, world.space_id).await?;
 
     Ok(charges.into_iter().map(|charge| charge.name).collect())
 }
 
-/// `bookSpotify()`: what tells a kept answer from a fresh one.
+/// What tells a kept answer from a fresh one.
 async fn book_spotify(world: &World) -> laravel::Result<()> {
     for month in ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"] {
         let (date, names) = (format!("{month}-15"), (Some("Spotify"), None));
@@ -411,7 +406,7 @@ async fn recurring_charges_keep_each_space_apart(app: Application) -> laravel::R
     Ok(())
 }
 
-/// PHP reads and writes the same row, so what Rust keeps must be an array PHP can unserialize.
+/// The charges are cached as a PHP-serialized list.
 #[laravel::test]
 async fn recurring_charges_are_kept_as_a_serialized_list(app: Application) -> laravel::Result<()> {
     let world = world(&app).await?;

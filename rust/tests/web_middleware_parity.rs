@@ -1,5 +1,5 @@
-//! What Laravel's own middleware and timebox add around the PHP app's routes, against what PHP did
-//! (`tests/fixtures/web-middleware.json`).
+//! What the web middleware and the timebox add around the app's routes, against what
+//! `tests/fixtures/web-middleware.json` recorded.
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -95,7 +95,8 @@ async fn requests_are_counted_and_refused_as_recorded(app: Application) -> larav
     Ok(())
 }
 
-/// The keys themselves may differ: Rust spells a few letters its own way, such as the Hebrew alef.
+/// The keys themselves may differ: a few letters are spelled another way than in the recording,
+/// such as the Hebrew alef.
 #[test]
 fn sign_ins_share_a_count_for_the_addresses_recorded_together() {
     let fixture = fixture();
@@ -196,7 +197,7 @@ async fn a_timebox_waits_for_errors_and_whatever_does_not_return_early(_app: App
     }
 }
 
-/// The PHP app's root with the fixture's manifest as its build. The test removes it.
+/// The app's root with the fixture's manifest as its build. The test removes it.
 fn with_the_build() -> Application {
     let root = root_without_a_build();
     fs::create_dir_all(root.join("public/build")).expect("a folder");

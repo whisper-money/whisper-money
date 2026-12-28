@@ -1,9 +1,10 @@
-//! A transaction's own share against PHP: the reads and writes `fixtures/transaction-shares.json`
-//! made as random users, made again over the same rows. Each answer, and after a write every row's
-//! share, every budget snapshot and every period's alerts, must be the same.
+//! A transaction's own share: the reads and writes `fixtures/transaction-shares.json` made as
+//! random users, made again over the same rows. Each answer, and after a write every row's share,
+//! every budget snapshot and every period's alerts, must be the same.
 //!
-//! Spending by category, spending by label and the monthly spending differ from PHP on purpose: PHP
-//! added up foreign amounts unconverted, and their expected answers were edited to convert them.
+//! The recording added up foreign amounts unconverted in the spending by category, the spending by
+//! label and the monthly spending. Their expected answers were edited to convert them, as the app
+//! does.
 
 use laravel::cache;
 use laravel::db;
@@ -110,7 +111,7 @@ async fn send(app: &Application, user: &User, token: &str, step: &Value) -> lara
     Ok((response.status().as_u16(), response.json()))
 }
 
-/// The ids PHP gave the parts of its splits, with the ones the same parts got here.
+/// The recorded ids of the parts of its splits, with the ones the same parts got here.
 #[derive(Default)]
 struct PartIds(Vec<(String, String)>);
 
@@ -125,12 +126,12 @@ impl PartIds {
         self.0.extend(ids(recorded).into_iter().zip(ids(rust)));
     }
 
-    /// A step of PHP's over the rows here.
+    /// A recorded step over the rows here.
     fn to_rust(&self, step: &Value) -> Value {
         self.replaced(step, |(recorded, rust)| (recorded, rust))
     }
 
-    /// What came out here as PHP names it.
+    /// What came out here with the recorded ids.
     fn to_recorded(&self, value: &Value) -> Value {
         self.replaced(value, |(recorded, rust)| (rust, recorded))
     }
@@ -146,8 +147,8 @@ impl PartIds {
     }
 }
 
-/// `source_description` waits for the port of the renames. The `user` in the parts of a split is a
-/// relation PHP happens to have loaded, which no client reads.
+/// Without `source_description`, which `transaction_renames.rs` checks, and the `user` in the parts
+/// of a split, a relation the recording happens to have loaded and no client reads.
 fn settled(mut answer: Value) -> Value {
     whole_floats_as_integers(&mut answer);
     let rows = match answer.get_mut("data") {
@@ -164,7 +165,7 @@ fn settled(mut answer: Value) -> Value {
 
 #[laravel::test]
 async fn transaction_shares_weigh_every_figure_as_recorded(app: Application) -> laravel::Result<()> {
-    // No rate is ever fetched: PHP had none but those stored either.
+    // No rate is ever fetched: the recording had none but those stored either.
     let _rates = http::fake().with("*", http::response().status(404));
     let _queue = queue::fake();
     let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/transaction-shares.json"))?;

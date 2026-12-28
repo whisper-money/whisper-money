@@ -1,4 +1,4 @@
-//! The `database` session driver over PHP's `sessions` table, with PHP's own rows in it.
+//! The `database` session driver over the `sessions` table, with rows the PHP app wrote in it.
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -25,7 +25,7 @@ fn store() -> DatabaseSessions {
     DatabaseSessions::new(laravel::config().section::<Session>())
 }
 
-/// A row as `DatabaseSessionHandler` writes it.
+/// A row as the PHP app wrote it.
 async fn legacy_session(id: &str, last_activity: i64) -> laravel::Result<String> {
     let payload = STANDARD.encode(r#"a:1:{s:6:"_token";s:3:"php";}"#);
     db::table("sessions")

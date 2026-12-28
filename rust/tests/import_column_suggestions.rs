@@ -1,5 +1,5 @@
-//! `POST /api/import/column-suggestions`: the gate's answer, a suggestion from a faked Jev, and the
-//! in-process tests of `tests/Feature/Api/ImportColumnSuggestionTest.php`. No provider is reached.
+//! `POST /api/import/column-suggestions`: the gate's answer, a suggestion from a faked Jev, and
+//! what happens when Jev fails. No provider is reached.
 
 use crate::support::logs::Logs;
 use app::models::User;
@@ -23,7 +23,7 @@ fn app_with_typesafe() -> Application {
         .create()
 }
 
-/// PHP's `ai_import_mapping.report_every_minutes` of 15, pinned rather than left to the default.
+/// Reports every 15 minutes, pinned rather than left to the default.
 fn fifteen_minute_reports() -> Application {
     app::testing::configure()
         .with_env("TYPESAFE_API_KEY", "test-key")
@@ -31,7 +31,6 @@ fn fifteen_minute_reports() -> Application {
         .create()
 }
 
-/// `bankExportColumns()`.
 fn bank_export_columns() -> Value {
     json!([
         { "header": "Fecha operación", "shape": "date (dd/mm/yyyy)" },
@@ -99,8 +98,8 @@ async fn column_suggestions_map_each_field_to_the_column_jev_picked(app: Applica
     Ok(())
 }
 
-/// The PHP test mocks `JevClient::send` to see it called with a 5-second timeout and two attempts;
-/// here Jev keeps failing transiently, so the two attempts show as two requests.
+/// Jev keeps failing transiently, so the two attempts show as two requests. Each one's timeout, 5
+/// seconds by default, isn't checked here.
 #[laravel::test(app = app_with_typesafe)]
 async fn it_gives_the_user_facing_request_two_short_attempts_by_default(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() {}).await?;
@@ -129,7 +128,7 @@ fn transaction_columns() -> Value {
     json!({ "kind": "transaction", "columns": bank_export_columns() })
 }
 
-/// Exactly one error was reported, and it says `says`: PHP's `assertReported(ImportMappingUnavailableException)`.
+/// Exactly one error was reported, and it says `says`.
 fn assert_reported_once(logs: &Logs, says: &str) {
     let reported = logs.reported();
     assert_eq!(reported.len(), 1, "{reported:?}");

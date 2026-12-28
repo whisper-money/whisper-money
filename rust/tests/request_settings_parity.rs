@@ -1,6 +1,6 @@
-//! The settings read against a request, against PHP: the language and format locale
-//! (`format_locales.*`) of random `Accept-Language` headers, the `SignupPlan` a `?plan=` names
-//! and the admins an `ADMIN_EMAIL` lists, as `fixtures/request-settings.json` wrote them.
+//! The settings read against a request: the language and format locale (`format_locales.*`) of
+//! random `Accept-Language` headers, the plan a `?plan=` names and the admins an `ADMIN_EMAIL`
+//! lists, as `fixtures/request-settings.json` recorded them.
 
 use app::actions::create_new_user::signup_plan;
 use app::config::accounts::parse_admin_emails;

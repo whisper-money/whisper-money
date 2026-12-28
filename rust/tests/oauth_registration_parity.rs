@@ -1,5 +1,5 @@
-//! Registering an app (`POST /oauth/register`) as PHP does: the answer to random requests and the
-//! client each leaves, which `fixtures/oauth-register.json` wrote.
+//! Registering an app (`POST /oauth/register`): the answer to the random requests of
+//! `fixtures/oauth-register.json` and the client each leaves.
 
 use std::sync::LazyLock;
 
@@ -25,7 +25,8 @@ fn a_uri_is_read_as_parse_url_reads_it() {
         .filter_map(|case| {
             let url = case[0].as_str().expect("a URL");
             let rust = UrlParts::parse(url).map_or(Value::Null, |parts| {
-                // PHP shows a control character as `_`. No host on the allowlist has either.
+                // The recording shows a control character as `_`. No host on the allowlist has
+                // either.
                 let shown = |part: Option<&str>| part.map(|part| part.replace(char::is_control, "_"));
                 json!([
                     shown(parts.scheme),

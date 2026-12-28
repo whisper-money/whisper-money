@@ -1,5 +1,4 @@
-//! `App\Services\CreditCards\CreditCardStatementService` and the accounts page's `creditCardUsage`,
-//! ported from `tests/Feature/CreditCardStatementTest.php` and `CreditCardNoBalanceTest.php`.
+//! The credit card statements and what the accounts page shows of a card's usage.
 
 use app::enums::{AccountType, CategoryType, StatementFrequency};
 use app::models::{Account, Category, CreditCardDetail, ExchangeRate, Transaction, User};
@@ -15,8 +14,8 @@ fn d(day: &str) -> Date {
     day.parse().expect("a Y-m-d date")
 }
 
-/// The PHP test's `beforeEach`: a EUR card whose statement closes on the 5th and is charged on
-/// the 20th, with an expense and a transfer category.
+/// A EUR card whose statement closes on the 5th and is charged on the 20th, with an expense and a
+/// transfer category.
 struct Card {
     user: User,
     card: Account,
@@ -115,7 +114,7 @@ impl Card {
     }
 }
 
-/// Pest's `toMatchArray`: every key of `expected` is in `actual` with that value.
+/// Every key of `expected` is in `actual` with that value.
 #[track_caller]
 fn assert_matches(actual: &Value, expected: Value) {
     for (key, value) in expected.as_object().expect("an object") {
@@ -360,8 +359,8 @@ async fn it_attributes_a_payment_made_after_the_due_date_to_the_last_statement_c
     Ok(())
 }
 
-/// The `describe` block's `beforeEach`: a weekly statement closing every Thursday and charged that
-/// same Thursday, with one purchase and its repayment on the closing day.
+/// A weekly statement closing every Thursday and charged that same Thursday, with one purchase and
+/// its repayment on the closing day.
 async fn charged_the_day_it_closes() -> laravel::Result<(Card, Transaction)> {
     let mut card = Card::new().await?;
     card.dates("2026-10-15", "2026-10-15", StatementFrequency::Weekly)
@@ -745,7 +744,7 @@ async fn it_leaves_the_available_credit_empty_while_no_limit_is_set(_app: Applic
     Ok(())
 }
 
-// The account row (`presentFor`), read by the account page once it is ported (B2c).
+// The account row (`present_for`), read by the account page, the API and the MCP tools
 
 #[laravel::test]
 async fn the_account_row_carries_the_details_the_estimate_and_the_usage(app: Application) -> laravel::Result<()> {
@@ -784,7 +783,7 @@ async fn the_account_row_carries_the_details_the_estimate_and_the_usage(app: App
     Ok(())
 }
 
-// The accounts list, from `CreditCardNoBalanceTest.php`
+// The accounts list
 
 async fn card_with_purchase(user: &User, purchase: i64, limit: Option<i64>) -> laravel::Result<Account> {
     let card = create!(Account::factory().credit_card() { user_id: user.id, currency_code: "EUR" }).await?;

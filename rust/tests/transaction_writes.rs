@@ -1,5 +1,4 @@
-//! `TransactionController@store/update/destroy` and `ManualBalanceAdjuster`, ported from the write
-//! cases of `tests/Feature/TransactionTest.php` and `IdorVulnerabilityTest.php`.
+//! Creating, editing and deleting a transaction, and the manual account's balance that follows it.
 
 use app::actions::transactions::{self, TransactionChanges};
 use app::enums::{AccountType, CategorySource, TransactionSource};

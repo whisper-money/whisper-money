@@ -1,5 +1,5 @@
-//! `forecast:refresh`, ported from `tests/Feature/Forecast/RefreshForecastsCommandTest.php`: the
-//! month's snapshot, the rematching of recent transactions, and who the command reads at all.
+//! `forecast:refresh`: the month's snapshot, the rematching of recent transactions, and who the
+//! command reads at all.
 
 use app::enums::AccountType;
 use app::models::{Account, ForecastItem, ForecastMatch, ForecastSnapshot, Transaction, User};
@@ -26,7 +26,7 @@ fn travel_to(app: &Application, instant: &str) -> laravel::Result<()> {
     Ok(())
 }
 
-/// `forecastCharge()`: a charge booked without events.
+/// A charge booked without events.
 async fn charge(account: &Account, on: &str, amount: i64, description: &str) -> laravel::Result<Transaction> {
     create!(Transaction::factory() {
         user_id: account.user_id,
@@ -39,8 +39,8 @@ async fn charge(account: &Account, on: &str, amount: i64, description: &str) -> 
     .await
 }
 
-/// `forecastUserWithUnmatchedRent()`: a user with a monthly rent line, and a rent payment booked
-/// without events, as if it arrived before the line was created.
+/// A user with a monthly rent line, and a rent payment booked without events, as if it arrived
+/// before the line was created.
 async fn user_with_unmatched_rent() -> laravel::Result<(User, Transaction)> {
     let user = create!(User::factory() { timezone: "Europe/Madrid" }).await?;
     let account = create!(Account::factory() {

@@ -1,7 +1,6 @@
-//! What a test reads of the logs, as PHP's `Log::spy()` and `Exceptions::fake()` let it: every
-//! line of `INFO` and up logged on the test's thread while a capture is on, each as its fields. An
-//! error passed to `laravel::report` is logged at `ERROR`, so its absence is how a test sees that
-//! nothing was reported.
+//! What a test reads of the logs: every line of `INFO` and up logged on the test's thread while a
+//! capture is on, each as its fields. An error passed to `laravel::report` is logged at `ERROR`, so
+//! its absence is how a test sees that nothing was reported.
 //!
 //! One global subscriber hands each event to the capture of the thread that logged it: the test
 //! runtime is single-threaded, so that thread runs the whole test. What a `spawn_blocking` logs is
@@ -81,7 +80,7 @@ impl Logs {
             .collect()
     }
 
-    /// The errors reported (`Exceptions::assertReported`).
+    /// The errors reported.
     #[must_use]
     pub fn reported(&self) -> Vec<Logged> {
         self.at(Level::ERROR)

@@ -1,8 +1,8 @@
-//! The onboarding drip campaign and the paywall follow-up against PHP's, over random users: what
-//! signing up queues, what each job sends when it runs (recipient, sender, reply-to, subject, the
-//! unsubscribe headers, HTML and text) and logs, what the paywall follow-up's morning run and
-//! `email:test-scheduled-drip` queue. `fixtures/drip.json` ran the same steps from the same
-//! rows and recorded the results.
+//! The onboarding drip campaign and the paywall follow-up over random users: what signing up
+//! queues, what each job sends when it runs (recipient, sender, reply-to, subject, the unsubscribe
+//! headers, HTML and text) and logs, what the paywall follow-up's morning run and
+//! `email:test-scheduled-drip` queue. `fixtures/drip.json` ran the same steps from the same rows
+//! and recorded the results.
 
 use crate::support::drip_replay::{logs, mails_of, output_lines, recorded_mail, restore, sorted};
 use crate::support::first_difference;
@@ -151,7 +151,7 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
             }
             app.travel_to(step["now"].as_str().expect("an instant").parse::<Timestamp>()?);
             restore(&TABLES, &step["sql"]).await?;
-            // Mail goes through the `emails` rate limit, which PHP's mail fake never reaches.
+            // Mail goes through the `emails` rate limit, which the recording never reached.
             laravel::rate_limit::clear("emails").await?;
 
             let rust = run_step(app, user_id, step).await?;

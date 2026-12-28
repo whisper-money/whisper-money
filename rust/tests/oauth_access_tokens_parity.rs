@@ -1,8 +1,7 @@
-//! OAuth access tokens against PHP: random tokens Passport minted (live, expired, revoked, without
-//! their row, of deleted users and unusable clients) and forged ones, sent to `/api/v1` and
-//! `/mcp/oauth` with the rows PHP had, comparing who gets in, how the others are refused and the
-//! usage row left; and the discovery documents. `fixtures/oauth-access-tokens.json` recorded
-//! PHP's answers.
+//! OAuth access tokens: random tokens Passport minted (live, expired, revoked, without their row,
+//! of deleted users and unusable clients) and forged ones, sent to `/api/v1` and `/mcp/oauth` over
+//! the recorded rows, comparing who gets in, how the others are refused and the usage row left; and
+//! the discovery documents. `fixtures/oauth-access-tokens.json` recorded the answers.
 
 use std::net::Ipv4Addr;
 
@@ -18,7 +17,8 @@ fn fixture() -> Value {
     serde_json::from_str(FIXTURE).expect("the fixture")
 }
 
-/// The app verifying with PHP's key, written on one line as an environment variable holds it.
+/// The app verifying with the recorded key, written on one line as an environment variable holds
+/// it.
 fn verifying_recorded_tokens() -> Application {
     let key = fixture()["public_key"].as_str().expect("the key").replace('\n', "\\n");
 
@@ -51,7 +51,8 @@ fn seen(response: &laravel::testing::TestResponse) -> Value {
     })
 }
 
-/// The API caps the requests of one IP address: PHP's counters were emptied before each request.
+/// The API caps the requests of one IP address, which the recording never reached: its counters
+/// were emptied before each request.
 async fn call_api(app: &Application, scenario: &Value, ip: Ipv4Addr) -> laravel::Result<Value> {
     ApiRequest::query().delete().await?;
     let response = app
@@ -74,7 +75,7 @@ async fn call_api(app: &Application, scenario: &Value, ip: Ipv4Addr) -> laravel:
     Ok(seen)
 }
 
-/// Rust's answer as the fixture records PHP's: past the token check it is the MCP server's
+/// The answer as the fixture records it: past the token check it is the MCP server's
 /// (`mcp_parity.rs`), and a `403` for a client that doesn't take JSON is a page.
 async fn call_mcp(app: &Application, scenario: &Value) -> Value {
     let response = app
@@ -155,7 +156,7 @@ async fn a_token_is_only_good_between_its_dates(app: Application) -> laravel::Re
     Ok(())
 }
 
-/// The documents PHP served with the authorization server set to `server`, by URL.
+/// The recorded documents with the authorization server set to `server`, by URL.
 async fn assert_documents(app: &Application, server: &Value) {
     let fixture = fixture();
     let documents = fixture["documents"].as_array().expect("documents");

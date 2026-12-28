@@ -1,4 +1,4 @@
-//! `NewsletterAudienceTest`.
+//! Who gets a newsletter.
 
 use app::config::accounts::Accounts;
 use app::enums::SuppressionReason;

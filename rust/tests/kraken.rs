@@ -1,6 +1,6 @@
-//! Kraken: syncing an account's portfolio value and invested amount from the ledger
-//! (`KrakenBalanceSyncTest.php`), its client's signing, error mapping and rate limit retries, and
-//! the sync job over a Kraken connection. Kraken is faked: no test reaches it.
+//! Kraken: syncing an account's portfolio value and invested amount from the ledger, its client's
+//! signing, error mapping and rate limit retries, and the sync job over a Kraken connection. Kraken
+//! is faked: no test reaches it.
 
 use app::enums::{BankingProvider, BankingSyncTrigger};
 use app::jobs::banking::SyncBankingConnectionJob;
@@ -51,7 +51,7 @@ async fn fresh(connection: &BankingConnection) -> laravel::Result<BankingConnect
         .expect("the connection"))
 }
 
-/// `syncKraken()`: the account synced with the connection as stored.
+/// The account synced with the connection as stored.
 async fn sync(connection: &BankingConnection, account: &Account, is_first_sync: bool) -> laravel::Result<()> {
     let mut connection = fresh(connection).await?;
     let secret = |value: Option<String>| value.unwrap_or_default();
@@ -108,7 +108,7 @@ fn ledger_entry(asset: &str, amount: &str, time: f64, kind: &str) -> Value {
     json!({ "refid": "R", "time": time, "type": kind, "subtype": "", "asset": asset, "amount": amount, "fee": "0" })
 }
 
-/// `fakeKraken()`: Kraken answering a sync, the ledger per entry type.
+/// Kraken answering a sync, the ledger per entry type.
 fn fake_kraken(balances: Value, ticker: &[(&str, &str)], deposits: Value, withdrawals: Value) -> http::HttpFake {
     let ticker: Map<String, Value> = ticker
         .iter()
@@ -128,9 +128,9 @@ fn fake_kraken(balances: Value, ticker: &[(&str, &str)], deposits: Value, withdr
         })
 }
 
-/// `fakeRates()`: the rate provider valuing one unit of each currency in euros, on any day or on
-/// the day given (`"BTC:2026-01-06"`). The provider answers a target currency's rates, the units
-/// of each source one euro buys.
+/// The rate provider valuing one unit of each currency in euros, on any day or on the day given
+/// (`"BTC:2026-01-06"`). The provider answers a target currency's rates, the units of each source
+/// one euro buys.
 fn with_rates(fake: http::HttpFake, rates: &[(&str, f64)]) -> http::HttpFake {
     let mut dated: Vec<(String, Map<String, Value>)> = Vec::new();
     let mut any_day = Map::new();

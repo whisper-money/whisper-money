@@ -1,6 +1,6 @@
-//! `savings-goals:generate-periods` against PHP's, over random users and month ends: what each run
-//! closes, rings in the bell and prints, the reminder emails it sends (recipient, sender, subject,
-//! HTML, text, the goals and periods they carry), and a reminder's delivery giving up.
+//! `savings-goals:generate-periods` over random users and month ends: what each run closes, rings
+//! in the bell and prints, the reminder emails it sends (recipient, sender, subject, HTML, text,
+//! the goals and periods they carry), and a reminder's delivery giving up.
 //! `fixtures/savings-goal-notices.json` ran the same steps and recorded the results.
 
 use crate::support::drip_replay::{output_lines, recorded_mail, restore, sorted};
@@ -117,7 +117,7 @@ async fn mails(fake: &MailFake) -> laravel::Result<Value> {
     Ok(sorted(mails))
 }
 
-/// PHP's recording of a step, the parts it left out (unchanged since the step before) filled in.
+/// A recorded step, the parts it left out (unchanged since the step before) filled in.
 fn expected(step: &Value, last: &mut (Value, Value)) -> Value {
     if !step["bell"].is_null() {
         last.0 = sorted(step["bell"].as_array().expect("bell").clone());

@@ -1,5 +1,5 @@
 //! The cached count of suggestions waiting for an answer, forgotten once the review is answered or
-//! the user starts over (the PHP tests check it through their own process's cache).
+//! the user starts over.
 
 use app::services::forecast::review_confirmation::{self, Answers};
 use app::services::forecast::start_over;

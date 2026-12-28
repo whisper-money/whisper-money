@@ -1,7 +1,7 @@
 //! The emails about a trial that ends, a yearly plan that renews, a pause that is over and a
-//! subscription that is gone, against PHP's: what `fixtures/billing-emails.json` put random users
-//! through, taken again here from the same rows with Stripe giving the same answers, comparing what each
-//! webhook, command and email answers, asks Stripe, queues, sends and logs.
+//! subscription that is gone: what `fixtures/billing-emails.json` put random users through, taken
+//! again here from the same rows with Stripe giving the same answers, comparing what each webhook,
+//! command and email answers, asks Stripe, queues, sends and logs.
 
 use app::jobs::drip::{
     SendAnnualRenewalEmailJob, SendSubscriptionCancelledEmailJob, SendSubscriptionResumingEmailJob,
@@ -219,7 +219,7 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
                 continue;
             }
             steps += 1;
-            // Mail goes through the `emails` rate limit, which PHP's mail fake never reaches.
+            // Mail goes through the `emails` rate limit, which the recording never reached.
             laravel::rate_limit::clear("emails").await?;
 
             let queue = queue::fake();

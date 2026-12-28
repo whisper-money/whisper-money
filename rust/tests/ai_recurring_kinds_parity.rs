@@ -1,8 +1,7 @@
-//! The AI telling subscriptions from fixed costs against PHP: what
-//! `fixtures/ai-recurring-kinds.json` made of the users of `forecast-recurring.json`,
-//! made again here from the same rows at the same instants, Jev given the answer PHP's request got
-//! for the same bytes, comparing each run's count, the requests it sent and the kinds it left. No
-//! provider is reached.
+//! The AI telling subscriptions from fixed costs: what `fixtures/ai-recurring-kinds.json` made of
+//! the users of `forecast-recurring.json`, made again here from the same rows at the same instants,
+//! Jev giving the answer recorded for the same bytes, comparing each run's count, the requests it
+//! sent and the kinds it left. No provider is reached.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
@@ -49,7 +48,7 @@ fn no_bar() -> Application {
     configured(3)
 }
 
-/// The answers PHP's requests got, by URL and body, and what Rust sent that PHP didn't.
+/// The recorded answers, by URL and body, and what was sent that the recording doesn't have.
 #[derive(Default)]
 struct Answers {
     pending: HashMap<(String, String), VecDeque<Value>>,

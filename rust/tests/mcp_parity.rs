@@ -1,6 +1,6 @@
-//! The MCP server against PHP: random messages of both protocol generations, whole and spoiled,
-//! sent as `fixtures/mcp.json` sent them to laravel/mcp, with the rows PHP had. The answers
-//! must be the same byte for byte, but for the order of the fields of a tool's schema.
+//! The MCP server: random messages of both protocol generations, whole and spoiled, sent as
+//! `fixtures/mcp.json` recorded them, over the same rows. The answers must be the same byte for
+//! byte, but for the order of the fields of a tool's schema.
 
 use app::models::McpToolCall;
 use base64::Engine as _;
@@ -39,7 +39,7 @@ fn comparable(call: &Value, answer: &Value) -> Value {
         answer["body"] = Value::Null;
         answer["type"] = Value::Null;
     }
-    // Blade leaves blank lines and an indentation of its own in the widget preview.
+    // The recorded widget preview has blank lines and an indentation of its own.
     if let Some(body) = answer["body"].as_str().filter(|body| body.contains("<!DOCTYPE html>")) {
         answer["body"] = body
             .split("\\n")
@@ -47,7 +47,7 @@ fn comparable(call: &Value, answer: &Value) -> Value {
             .filter(|line| !line.is_empty())
             .collect();
     }
-    // Laravel indents the JSON of its own errors.
+    // The recorded errors have their JSON indented.
     if String::from_utf8_lossy(&raw).contains("tools\\/list")
         || [401, 403].iter().any(|status| answer["status"] == *status)
     {
@@ -83,7 +83,7 @@ async fn send(app: &Application, call: &Value) -> Value {
 
 #[laravel::test(app = as_the_fixture)]
 async fn the_server_answers_each_message_as_laravel_mcp_does(app: Application) -> laravel::Result<()> {
-    // The forecast converts between currencies, and PHP had no rate.
+    // The forecast converts between currencies, and the recording had no rate.
     let _rates = http::fake().with("*", http::response().status(404));
     let worlds: Vec<Value> = serde_json::from_str(FIXTURE).expect("the fixture");
     let mut mismatches = Vec::new();

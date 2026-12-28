@@ -1,6 +1,6 @@
-//! The model client against what laravel/ai sends and reads: every case of
-//! `fixtures/ai-prompts.json`, prompted through a faked Gemini, Ollama or OpenAI-compatible
-//! endpoint that answers as PHP's fake did. No provider is ever reached.
+//! What the model client sends and reads: every case of `fixtures/ai-prompts.json`, prompted
+//! through a faked Gemini, Ollama or OpenAI-compatible endpoint that gives the recorded answers. No
+//! provider is ever reached.
 
 use app::services::ai::client::{self, AiError, Prompt};
 use laravel::http::client as http;

@@ -1,4 +1,4 @@
-//! `App\Models\Dashboard`, `DashboardWidget`, `WidgetDefinition` and `WidgetRevision`.
+//! The dashboard, its widgets, and the widgets a user defines with their revisions.
 
 use app::enums::{SystemWidget, WidgetFrame, WidgetHeight, WidgetOrigin, WidgetWidth};
 use app::models::{Dashboard, DashboardWidget, User, WidgetDefinition, WidgetRevision};

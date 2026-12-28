@@ -1,5 +1,5 @@
-//! `ForecastPlanBuilder` against PHP: the plans `fixtures/forecast-plans.json` built from
-//! random users' rows, rebuilt here from the same rows.
+//! The forecast plans `fixtures/forecast-plans.json` built from random users' rows, rebuilt here
+//! from the same rows.
 
 use app::models::User;
 use app::services::forecast::plan::{self, ForecastPlan};
@@ -9,7 +9,7 @@ use laravel::testing::prelude::*;
 use laravel::time::civil::Date;
 use serde_json::{Map, Value, json};
 
-/// The plan in the shape the fixture records it, an empty map as PHP's empty array.
+/// The plan in the shape the fixture records it, an empty map as an empty list.
 fn recorded(plan: &ForecastPlan) -> Value {
     let map_or_list = |map: Map<String, Value>| if map.is_empty() { json!([]) } else { Value::Object(map) };
 
@@ -33,7 +33,7 @@ fn recorded(plan: &ForecastPlan) -> Value {
     })
 }
 
-/// Replays every scenario: its rows inserted as PHP left them, then each plan PHP built from them.
+/// Replays every scenario: its recorded rows inserted, then each recorded plan built from them.
 #[laravel::test]
 async fn forecast_plans_match_the_recorded_ones(_app: Application) -> laravel::Result<()> {
     let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-plans.json"))?;

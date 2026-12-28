@@ -1,4 +1,4 @@
-//! `NewsletterMailTest`.
+//! The newsletter each reader gets.
 
 use app::config::mail::NewsletterSenders;
 use app::locale::Translations;

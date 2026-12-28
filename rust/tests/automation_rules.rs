@@ -1,5 +1,4 @@
-//! `AutomationRuleService` and the `ApplyAutomationRules` listener, ported from
-//! `tests/Feature/AutomationRuleEvaluationTest.php` and `RuleEngineParityTest.php`.
+//! The automation rules' engine and the listener that applies them to a new transaction.
 
 use app::enums::CategorySource;
 use app::events::{TransactionCreated, TransactionUpdated};

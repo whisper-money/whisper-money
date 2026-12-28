@@ -1,7 +1,7 @@
-//! The day's medal email against PHP's, over random readers: what `SendAchievementsEmailJob` queues
-//! (recipient, sender, subject, the unsubscribe headers, the pictures it carries, HTML and text) and
-//! logs, and what a visit run's medals queue. `fixtures/achievements-email.json` ran the same
-//! steps from the same rows and recorded the results.
+//! The day's medal email over random readers: what `SendAchievementsEmailJob` queues (recipient,
+//! sender, subject, the unsubscribe headers, the pictures it carries, HTML and text) and logs, and
+//! what a visit run's medals queue. `fixtures/achievements-email.json` ran the same steps from the
+//! same rows and recorded the results.
 
 use app::jobs::drip::SendAchievementsEmailJob;
 use app::mail::drip::AchievementsEmail;
@@ -162,8 +162,8 @@ async fn run_step(app: &Application, user_id: Uuid, step: &Value) -> laravel::Re
     }))
 }
 
-/// PHP's HTML names each picture `<medal>.png`, which Symfony swaps for a generated content ID as
-/// it sends; Rust writes the content ID it embeds the picture under.
+/// The recorded HTML names each picture `<medal>.png`; the app writes the content ID it embeds the
+/// picture under.
 fn with_rust_content_ids(mut mail: Value) -> Value {
     let reference = Regex::new(r"cid:([a-z0-9_]+(?:\.[0-9]+)?)\.png").expect("a pattern");
     let html = mail["html"].as_str().unwrap_or_default().to_owned();

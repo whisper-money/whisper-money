@@ -1,6 +1,6 @@
-//! Checks of the files both apps share, which PHP's suite reads straight from the repository: the
-//! translations, the installed app's manifest, the documentation's pictures, the marketing copy and
-//! the frontend sources they have to agree with.
+//! Checks of the files the backend and the frontend share: the translations, the installed app's
+//! manifest, the documentation's pictures, the marketing copy and the frontend sources they have to
+//! agree with.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -76,7 +76,7 @@ async fn every_test_file_belongs_to_a_suite(_app: Application) {
     );
 }
 
-// LocalizationTest.php and LocalizedCopyTest.php
+// Translations
 
 /// Spanish is the reference: English copy without a translation must not reach production.
 #[laravel::test]
@@ -135,7 +135,7 @@ async fn an_account_balance_is_saldo_and_an_amount_importe_in_spanish(_app: Appl
     assert!(untranslated.is_empty(), "{untranslated:#?}");
 }
 
-// PwaTest.php
+// The installed app
 
 /// The manifest as the app serves it.
 async fn manifest(app: &Application) -> Value {
@@ -201,7 +201,7 @@ async fn the_background_tokens_the_hard_coded_copies_come_from_have_not_drifted(
     assert!(css.contains("--background: oklch(0.225 0 0);"));
 }
 
-// AuthenticatedLayoutSafeAreaTest.php and PopoverSafeAreaTest.php
+// Safe areas
 
 #[laravel::test]
 async fn the_signed_in_layout_applies_the_safe_area_on_the_scrolling_shell(_app: Application) {
@@ -222,7 +222,7 @@ async fn a_popover_keeps_clear_of_the_top_safe_area(_app: Application) {
     assert!(repository_file("resources/css/app.css").contains("--safe-area-top: env(safe-area-inset-top, 0px);"));
 }
 
-// DocumentationImagesTest.php and DocumentationTest.php
+// The documentation's pictures and links
 
 /// The files the documentation embeds with `![...](...)`: its recordings, or its screenshots.
 async fn documentation_embeds(recordings: bool) -> laravel::Result<BTreeSet<String>> {
@@ -303,7 +303,7 @@ async fn every_mermaid_block_of_the_documentation_names_a_diagram_that_is_drawn(
     assert!(drawn > 0);
 }
 
-// IntegrationsPageTest.php
+// The integrations page
 
 #[laravel::test]
 async fn the_integrations_copy_names_the_connect_flows_providers_with_the_same_logos(_app: Application) {

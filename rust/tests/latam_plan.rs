@@ -1,5 +1,5 @@
-//! What the regional latam price leaves out (`LatamPlanBankAggregatorTest.php`): the banks through the
-//! aggregator, told from the Stripe price the subscriber pays. Stripe and the banks are always faked.
+//! What the regional latam price leaves out: the banks through the aggregator, told from the Stripe
+//! price the subscriber pays. Stripe and the banks are always faked.
 
 use crate::support;
 use app::enums::{BankingConnectionStatus, BankingProvider, BankingSyncLogStatus, BankingSyncTrigger, PlanFeature};

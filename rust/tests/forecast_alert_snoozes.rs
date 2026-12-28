@@ -1,5 +1,4 @@
-//! `POST /forecast/alerts/{alert}/snooze` and the dashboard's forecast card, as
-//! `tests/Feature/Forecast/ForecastEntryCardsTest.php` has them.
+//! `POST /forecast/alerts/{alert}/snooze` and the dashboard's forecast card.
 
 use app::enums::{AccountType, ForecastAlertLevel};
 use app::models::{Account, AccountBalance, ForecastAlert, User};
@@ -20,7 +19,7 @@ fn day(text: &str) -> Date {
     text.parse().expect("a Y-m-d date")
 }
 
-/// `beforeEach()`: a Pro user on 26 November 2026 with a checking account.
+/// A Pro user on 26 November 2026 with a checking account.
 async fn world(app: &Application) -> laravel::Result<(User, Account)> {
     app.travel_to("2026-11-26T12:00:00Z".parse::<Timestamp>()?);
     let user = create!(User::factory().onboarded().paywall_seen().subscribed("active") {
@@ -48,7 +47,6 @@ async fn account_of(user: &User, name: &str) -> laravel::Result<Account> {
     Ok(account)
 }
 
-/// `entryCardsAlert()`.
 async fn alert_in(user: &User, account: &Account, month: &str) -> laravel::Result<ForecastAlert> {
     create!(ForecastAlert {
         user_id: user.id,

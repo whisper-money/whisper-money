@@ -1,5 +1,5 @@
-//! The forecast models' policies, ported from `tests/Feature/Forecast/ForecastPoliciesTest.php`:
-//! only the owner views, updates and deletes a forecast row, whoever else shares their space.
+//! The forecast models' policies: only the owner views, updates and deletes a forecast row, whoever
+//! else shares their space.
 
 use app::enums::AccountType;
 use app::models::{
@@ -23,8 +23,8 @@ macro_rules! abilities {
     };
 }
 
-/// `ownedForecastRows()`: every forecast model owned by `$owner`, checked by `$check`, which gets
-/// the row's name and what each ability of `$user` says.
+/// Every forecast model owned by `$owner`, checked by `$check`, which gets the row's name and what
+/// each ability of `$user` says.
 macro_rules! each_row {
     ($owner:expr, $user:expr, $check:expr) => {{
         let owner: &User = $owner;

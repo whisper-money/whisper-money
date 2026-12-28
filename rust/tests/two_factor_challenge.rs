@@ -1,5 +1,5 @@
 //! The two-factor challenge that finishes a login (`/two-factor-challenge`), and the TOTP codes it
-//! checks, which must be the ones PHP's Google2FA computes.
+//! checks.
 
 use app::events::{
     RecoveryCodeReplaced, TwoFactorAuthenticationChallenged, TwoFactorAuthenticationFailed,
@@ -21,8 +21,8 @@ const RECOVERY_CODES: [&str; 2] = ["abcDEF1234-XYZxyz5678", "Qwerty0987-Asdfgh65
 /// The time the tests run at, so the codes below are known: Unix second 1,700,000,000.
 const NOW: i64 = 1_700_000_000;
 
-/// `encrypt(json_encode(RECOVERY_CODES))`, as Fortify stores `users.two_factor_recovery_codes`,
-/// written by PHP 8.5 with the test key of `tests/encryption.rs`.
+/// The JSON of `RECOVERY_CODES`, PHP-serialized and encrypted by PHP 8.5 with the test key of
+/// `tests/encryption.rs`: what `users.two_factor_recovery_codes` holds.
 const STORED_RECOVERY_CODES: &str = "eyJpdiI6ImthNGMwc29KQlJhVkZKeVZ2enJQUWc9PSIsInZhbHVlIjoieG1NSGhsZndLUXJIMm9GR2RGV1VZTUVQRDFoU04rb1RSM2g4Tlc5cjd2Rk9WRzU1VnQ3TisxditGRjg5NG5CeWx4aWVjVHJrWUxBU0pPalJGL1RJYlE9PSIsIm1hYyI6ImQ0ZDFhNjgyYzE1NzU4NjRlMTUxODk5ZjRjYmU5NzA3ZTU0YmM1N2IzZjBlMGEzNDFlMWUxMGI4ODg2YjQ0NjQiLCJ0YWciOiIifQ==";
 
 /// The code of `SECRET` `steps` steps of 30 seconds from [`NOW`].
@@ -59,7 +59,7 @@ fn codes_match_the_known_ones_for_a_stored_secret() {
     )
     .unwrap();
 
-    // `(new Google2FA)->oathTotp($secret, intdiv($time, 30))` for each time, with PHP 8.5.
+    // The code Google2FA gives for each time.
     assert_eq!(totp(&secret, 1_700_000_000 / 30).unwrap(), "324550");
     assert_eq!(totp(&secret, 1_234_567_890 / 30).unwrap(), "742275");
     assert_eq!(totp(&secret, 59 / 30).unwrap(), "996554");
@@ -70,7 +70,7 @@ fn codes_match_the_known_ones_for_a_stored_secret() {
 
 #[test]
 fn the_qr_code_url_is_the_one_google2fa_builds() {
-    // `(new Google2FA)->getQRCodeUrl('Whisper Money', 'ana+2fa@example.com', 'JBSWY3DPEHPK3PXP')`.
+    // The QR code's address for this secret, as Google2FA builds it.
     assert_eq!(
         app::totp::qr_code_url("Whisper Money", "ana+2fa@example.com", SECRET),
         "otpauth://totp/Whisper%20Money:ana%2B2fa%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Whisper%20Money&algorithm=SHA1&digits=6&period=30"

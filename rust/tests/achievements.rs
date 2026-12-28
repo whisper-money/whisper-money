@@ -1,4 +1,4 @@
-//! `App\Models\Achievement` and `App\Models\UserActiveDay`.
+//! The medals a user holds and the days they were active.
 
 use app::models::{Achievement, User, UserActiveDay};
 use laravel::db::{self, values};

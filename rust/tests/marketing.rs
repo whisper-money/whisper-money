@@ -1,5 +1,4 @@
-//! The public marketing pages, `llms.txt` and the sitemap, ported from the PHP app's
-//! `tests/Feature/ComparisonPageTest.php`, `IntegrationsPageTest.php` and `SitemapTest.php`.
+//! The public marketing pages, `llms.txt` and the sitemap.
 
 use app::models::{Bank, User};
 use laravel::db::{self, col, values};
@@ -149,7 +148,7 @@ async fn the_sitemap_lists_every_public_page_with_its_languages(app: Application
         .assert_dont_see(".md</loc>");
 }
 
-/// Both backends read the entry: PHP's `unserialize()` fails on anything it didn't write.
+/// The banks are cached PHP-serialized, and an entry in that format is read back.
 #[laravel::test]
 async fn the_landing_page_keeps_its_banks_serialized_in_the_cache(app: Application) -> laravel::Result<()> {
     let entry = || db::table("cache").filter(col("key").like("%popular-banks"));

@@ -1,6 +1,5 @@
-//! `App\Services\Widgets\WidgetDefinitionService` and the state a manifest declares, ported from
-//! `tests/Feature/Widgets/WidgetDefinitionServiceTest.php` and `WidgetStateTest.php`; and the
-//! measures of `tests/Unit/Widgets/WidgetCellSizeTest.php`. `widget_revisions.rs` has the reverts.
+//! A widget's definitions, the state a manifest declares and the measures of a cell.
+//! `widget_revisions.rs` has the reverts.
 
 use crate::support::{bun, bun_accepting_everything, widget_sources};
 use app::enums::{WidgetHeight, WidgetOrigin, WidgetWidth};

@@ -1,6 +1,5 @@
-//! `resend:sync` and the listener that adds a verified user to the Resend contacts, ported from
-//! `tests/Feature/ResendSyncCommandTest.php` and
-//! `tests/Feature/Listeners/SyncUserToResendListenerTest.php`. The Resend API is faked.
+//! `resend:sync` and the listener that adds a verified user to the Resend contacts. The Resend API
+//! is faked.
 
 use app::events::Verified;
 use app::models::User;

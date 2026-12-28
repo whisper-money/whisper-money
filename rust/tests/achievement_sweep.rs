@@ -1,5 +1,4 @@
-//! The achievements sweep end to end, real transactions in and medals out, and who is told:
-//! ported from the in-process tests of `tests/Feature/Achievements/AchievementSweepTest.php`.
+//! The achievements sweep end to end, real transactions in and medals out, and who is told.
 
 use crate::support::QueryLog;
 use app::enums::{AccountType, CategoryType};
@@ -40,7 +39,7 @@ fn months_ago(months: i64) -> Date {
     laravel::now().date().first_of_month().saturating_sub(months.months())
 }
 
-/// A month with money coming in and some of it set aside (`recordMonth`).
+/// A month with money coming in and some of it set aside.
 async fn record_month(user: &User, month: Date, income: i64, saved: i64) -> laravel::Result<()> {
     let account = match Account::query().filter(Account::user_id.eq(user.id)).first().await? {
         Some(account) => account,
@@ -316,8 +315,8 @@ async fn sweep_reads_a_foreign_currency_reader_from_the_first_month_a_rate_can_e
     Ok(())
 }
 
-// AchievementRaceTest.php. The other request's row has to land between the awarder's read of the
-// medals held and its insert. Here it is there from the start under the key in capitals: the
+// Two requests racing for a medal. The other request's row has to land between the awarder's read
+// of the medals held and its insert. Here it is there from the start under the key in capitals: the
 // awarder, which compares bytes, misses it, and the unique index, which ignores case, refuses the
 // insert.
 

@@ -1,5 +1,4 @@
-//! `GET /api/v1/openapi.json`: what `tests/Feature/Api/V1/OpenApiSpecTest.php` can't check against
-//! this app.
+//! `GET /api/v1/openapi.json`.
 
 use laravel::testing::prelude::*;
 

@@ -1,7 +1,7 @@
-//! Stripe's webhooks against PHP: the series of deliveries `fixtures/stripe-webhooks.json`
-//! made to random users, made again here from the same rows with Stripe giving the same answers,
-//! comparing each response, the exact requests sent to Stripe, and the subscriptions, their items,
-//! the users' billing columns and the survey answers afterwards. Stripe is never reached.
+//! Stripe's webhooks: the series of deliveries `fixtures/stripe-webhooks.json` made to random
+//! users, made again here from the same rows with Stripe giving the same answers, comparing each
+//! response, the exact requests sent to Stripe, and the subscriptions, their items, the users'
+//! billing columns and the survey answers afterwards. Stripe is never reached.
 
 use hmac::{Hmac, KeyInit, Mac};
 use laravel::http::client as http;
@@ -88,7 +88,7 @@ fn seen(request: &http::Request) -> Value {
     })
 }
 
-/// The rows a webhook can change, as the fixture's `$effects` reads them.
+/// The rows a webhook can change, as the fixture records them.
 async fn effects(users: &Value) -> laravel::Result<Value> {
     let ids: Vec<String> = users
         .as_array()
@@ -146,8 +146,8 @@ async fn effects(users: &Value) -> laravel::Result<Value> {
     }))
 }
 
-/// The requests with the ones for a subscription's items in order of path: both apps read the items
-/// in no order, so MySQL's choice of index settles which is asked for first.
+/// The requests with the ones for a subscription's items in order of path: the items are read in no
+/// order, so MySQL's choice of index settles which is asked for first.
 fn items_in_order(mut sent: Vec<Value>) -> Vec<Value> {
     let path = |request: &Value| request["path"].as_str().unwrap_or_default().to_owned();
     for requests in sent.chunk_by_mut(|a, b| {
@@ -172,7 +172,7 @@ async fn webhooks_do_what_was_recorded(app: Application) -> laravel::Result<()> 
     let (mut steps, mut requests) = (0, 0);
 
     for (number, scenario) in fixture["scenarios"].as_array().expect("scenarios").iter().enumerate() {
-        // The fixture's ids count up in PHP's database, over the ones given here to earlier rows.
+        // The fixture's ids count up in its own database, over the ones given here to earlier rows.
         replay(&json!(["DELETE FROM subscription_items", "DELETE FROM subscriptions"])).await?;
         replay(&scenario["sql"]).await?;
 

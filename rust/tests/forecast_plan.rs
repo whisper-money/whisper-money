@@ -1,6 +1,5 @@
-//! The forecast plan builder (`App\Services\Forecast`): `EstimateTiming`, `TransferPairer`,
-//! `EstimateCalculator`, `TransferEstimator`, `ForecastPlanBuilder` and the accounts it covers,
-//! ported from `tests/Feature/Forecast/*Test.php` and `tests/Unit/Services/Forecast/EstimateTimingTest.php`.
+//! The forecast plan builder: when an estimate falls, how transfers are paired, how estimates and
+//! transfers are worked out, the plan itself and the accounts it covers.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -30,7 +29,7 @@ fn day(text: &str) -> Date {
 }
 
 // ---------------------------------------------------------------------------------------------
-// EstimateTiming
+// When an estimate falls
 // ---------------------------------------------------------------------------------------------
 
 fn timing_months() -> Vec<String> {
@@ -148,7 +147,7 @@ async fn balance_on(account: &Account, on: &str, balance: i64) -> laravel::Resul
     Ok(())
 }
 
-/// `forecastCharge()`: a transaction of the account's owner, in the account's currency.
+/// A transaction of the account's owner, in the account's currency.
 async fn charge(
     account: &Account,
     on: &str,
@@ -234,7 +233,7 @@ async fn line(
 }
 
 // ---------------------------------------------------------------------------------------------
-// TransferPairer
+// Pairing transfers
 // ---------------------------------------------------------------------------------------------
 
 struct PairerWorld {
@@ -255,7 +254,7 @@ async fn pairer_world() -> laravel::Result<PairerWorld> {
     })
 }
 
-/// `pairLegs()`: the legs among the transactions, read back with their category and account.
+/// The legs among the transactions, read back with their category and account.
 async fn pair_legs(transactions: &[&Transaction]) -> laravel::Result<HashMap<Uuid, TransferLeg>> {
     let ids: Vec<Uuid> = transactions.iter().map(|transaction| transaction.id).collect();
     let loaded = Transaction::query()
@@ -384,7 +383,7 @@ async fn transfer_pairer_gives_a_credit_card_payment_five_days_to_settle(_app: A
 }
 
 // ---------------------------------------------------------------------------------------------
-// EstimateCalculator
+// Working out estimates
 // ---------------------------------------------------------------------------------------------
 
 const ESTIMATE_START: &str = "2026-11-10";
@@ -993,7 +992,7 @@ async fn estimate_calculator_spreads_a_spend_category_by_the_days_it_was_spent_o
 }
 
 // ---------------------------------------------------------------------------------------------
-// TransferEstimator
+// Estimating transfers
 // ---------------------------------------------------------------------------------------------
 
 const TRANSFER_START: &str = "2026-11-10";
@@ -1233,7 +1232,7 @@ async fn transfer_estimator_counts_a_transfer_to_a_loan_the_forecast_leaves_out_
         [500_000, 460_000, 420_000, 380_000]
     );
     assert_eq!(closes(&projection.total), [500_000, 460_000, 420_000, 380_000]);
-    // `ForecastPlanRows` is not ported yet: its "Checking -> Car loan" row is read from the names.
+    // The transfer's name, "Checking → Car loan", is read from the plan's names.
     assert_eq!(plan.occurrence_names()[&december.key()], "Checking → Car loan");
 
     Ok(())
@@ -1404,8 +1403,7 @@ async fn transfer_estimator_shows_the_usual_transfer_in_the_plan_of_both_account
         move_between(&payroll, &daily, on, 150_000).await?;
     }
 
-    // `ForecastPlanRows` is not ported yet, so what its rows are built from is checked: the usual
-    // transfer reaches the plan of either account, named "Payroll → Daily".
+    // The usual transfer reaches the plan of either account, named "Payroll → Daily".
     for selected in [daily.id, payroll.id] {
         let plan = transfer_plan(&user, Some(&[selected])).await?;
 
@@ -1425,7 +1423,7 @@ async fn transfer_estimator_shows_the_usual_transfer_in_the_plan_of_both_account
 }
 
 // ---------------------------------------------------------------------------------------------
-// ForecastPlanBuilder
+// The plan
 // ---------------------------------------------------------------------------------------------
 
 struct PlanWorld {
@@ -1698,7 +1696,7 @@ async fn forecast_plan_builder_runs_nothing_on_its_own_so_a_user_without_the_for
 }
 
 // ---------------------------------------------------------------------------------------------
-// ForecastAccounts: by type and by position
+// The accounts covered: by type and by position
 // ---------------------------------------------------------------------------------------------
 
 #[laravel::test]
@@ -1806,7 +1804,7 @@ async fn forecast_accounts_include_and_offer_the_accounts_by_position_then_by_na
 }
 
 // ---------------------------------------------------------------------------------------------
-// ForecastSalaryScenarioTest
+// A salary whose description and payer change
 // ---------------------------------------------------------------------------------------------
 
 struct SalaryScenario {
@@ -1961,8 +1959,7 @@ async fn salary_scenario_spreads_the_groceries_and_lets_the_balance_grow(app: Ap
     Ok(())
 }
 
-/// `ForecastRealCaseScenarioTest`: the account the salary is moved on to every month has no income
-/// of its own.
+/// The account the salary is moved on to every month has no income of its own.
 #[laravel::test]
 async fn salary_scenario_projects_no_income_where_the_salary_is_moved_to(app: Application) -> laravel::Result<()> {
     let SalaryScenario {

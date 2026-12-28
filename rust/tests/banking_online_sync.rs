@@ -1,5 +1,5 @@
-//! `OnlineSyncOnAppOpenTest.php`: opening the app syncs the user's Enable Banking connections with
-//! their PSU headers, which the bank counts as an online fetch. The provider is faked.
+//! Opening the app syncs the user's Enable Banking connections with their PSU headers, which the
+//! bank counts as an online fetch. The provider is faked.
 
 use std::time::Duration;
 

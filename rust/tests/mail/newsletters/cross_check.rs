@@ -63,7 +63,7 @@ fn unsigned(text: &str) -> String {
     SIGNATURE.replace_all(text, "signature=…").into_owned()
 }
 
-/// Symfony's `Address::toString()`: the name always quoted.
+/// An address with its name always quoted, as the fixture writes it.
 fn address(address: &Address) -> String {
     match address.name() {
         Some(name) if !name.is_empty() => format!("\"{}\" <{}>", name.replace('"', "\\\""), address.email()),
@@ -98,8 +98,8 @@ fn expected(case: &Case) -> Value {
         "subject": case.subject,
         "list_unsubscribe": case.list_unsubscribe.as_deref().map(unsigned),
         "list_unsubscribe_post": case.list_unsubscribe_post,
-        // The generator's libxml writes a no-break space as is; CI's and production's, and so the
-        // Rust inliner, as `&nbsp;` (see `banking_mails.rs`).
+        // The recording's libxml (2.14 and later) wrote a no-break space as is; the app's inliner
+        // writes it as `&nbsp;` (see `drip_replay::recorded_mail`).
         "html": unsigned(&case.html.replace('\u{a0}', "&nbsp;")),
         "text": unsigned(&case.text),
     })

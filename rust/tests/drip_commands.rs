@@ -1,7 +1,6 @@
 //! The onboarding drip's commands: `email:paywall-follow-up`, the morning run that follows up on
-//! readers stuck at the paywall (`SendPaywallFollowUpEmailsCommandTest.php`), and
-//! `email:test-scheduled-drip`, which queues the drip for one user by hand
-//! (`TestScheduledDripEmailCommandTest.php`).
+//! readers stuck at the paywall, and `email:test-scheduled-drip`, which queues the drip for one
+//! user by hand.
 
 use app::enums::DripEmailType;
 use app::jobs::drip::{
@@ -36,7 +35,7 @@ fn days_ago(days: i64) -> Timestamp {
     laravel::now().timestamp() - (days * 24).hours()
 }
 
-/// `stuckPaywallUser()`: onboarded yesterday, saw the paywall, no plan.
+/// Onboarded yesterday, saw the paywall, no plan.
 async fn stuck_paywall_user() -> laravel::Result<User> {
     create!(User::factory().paywall_seen() { onboarded_at: Some(days_ago(1)) }).await
 }

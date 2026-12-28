@@ -1,6 +1,6 @@
-//! `email:monthly-summary-preview` (`PreviewMonthlySummaryCommandTest.php`): a local tool, but two
-//! of its details are easy to get wrong and impossible to notice by eye: previews arriving in the
-//! wrong language, and every case looking identical.
+//! `email:monthly-summary-preview`: a local tool, but two of its details are easy to get wrong and
+//! impossible to notice by eye: previews arriving in the wrong language, and every case looking
+//! identical.
 
 use app::enums::CategoryType;
 use app::mail::drip::{MonthlySummaryEmail, MonthlySummaryReminderEmail};

@@ -1,7 +1,5 @@
-//! `DashboardManagementController`, `DefaultDashboardController`, `DashboardWidgetController` and
-//! `DashboardService`, ported from `tests/Feature/Dashboards/DashboardManagementTest.php`. The
-//! routes' portable tests run against this app from the PHP suite; these cover what they don't
-//! reach.
+//! Creating, editing, ordering and deleting dashboards and their widgets, and the default
+//! dashboard.
 
 use crate::support::logs::Logs;
 use app::enums::{SystemWidget, WidgetHeight, WidgetOrigin, WidgetWidth};
