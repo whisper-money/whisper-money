@@ -1,6 +1,8 @@
 //! The importer run by hand, ported from the in-process tests of
 //! `tests/Feature/FullImport/FullImportRunTest.php`: the HTTP side runs against Rust there.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use app::enums::{AccountType, CategoryType, ImportAiStatus, ImportChunkKind, ImportStatus};
 use app::jobs::ai::{CategorizeImportedTransactionsJob, CategorizeTransactionWithAi};
 use app::jobs::{ProcessFullImportJob, UndoImportJob};
@@ -21,6 +23,7 @@ use laravel::{cache, db, queue};
 use serde_json::{Value, json};
 use tracing::Level;
 
+use crate::support::fail_queries;
 use crate::support::logs::{Logged, Logs};
 
 async fn importer() -> laravel::Result<User> {
@@ -460,6 +463,58 @@ async fn it_puts_the_import_back_when_the_undo_cannot_be_queued(app: Application
     assert_eq!(import.status, ImportStatus::Completed);
     assert!(import.is_undoable());
     assert!(!undo_is_locked(&import).await?);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn it_puts_the_import_back_when_what_it_was_cannot_be_recorded(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    let import = create!(Import::factory() { user_id: user.id, status: ImportStatus::Failed }).await?;
+    let queue = queue::fake();
+    fail_queries(|sql| sql.starts_with("update `imports` set `stats`"));
+
+    app.delete(format!("/settings/import/{}", import.id))
+        .acting_as(&user)
+        .await
+        .assert_session_has(
+            "errors.default.import",
+            json!(["The undo could not be started. Try again."]),
+        );
+
+    queue.assert_nothing_pushed();
+    let import = import.fresh().await?.expect("the import");
+    assert_eq!(import.status, ImportStatus::Failed);
+    assert!(import.is_undoable());
+
+    Ok(())
+}
+
+/// The sync queue runs the job while it is dispatched: here the undo is done when it breaks off.
+#[laravel::test]
+async fn it_leaves_an_import_its_job_undid_alone_when_queueing_it_fails(app: Application) -> laravel::Result<()> {
+    let user = importer().await?;
+    let import = imported(&app, &user).await?;
+    let undone = AtomicBool::new(false);
+    fail_queries(move |sql| {
+        if sql.starts_with("update `imports`") && sql.contains("`undone_at` = ?") {
+            undone.store(true, Ordering::Relaxed);
+            return false;
+        }
+
+        undone.swap(false, Ordering::Relaxed)
+    });
+    let logs = Logs::capture();
+
+    app.delete(format!("/settings/import/{}", import.id))
+        .acting_as(&user)
+        .await
+        .assert_session_has("success", json!("The import is being undone."));
+
+    line(&logs, "The full import undo could not be queued");
+    let undone = import.fresh().await?.expect("the import");
+    assert_eq!(undone.status, ImportStatus::Completed);
+    assert!(undone.undone_at.is_some());
 
     Ok(())
 }
