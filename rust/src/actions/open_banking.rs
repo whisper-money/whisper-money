@@ -421,7 +421,6 @@ async fn revoke_session_quietly(connection: &BankingConnection, session_id: &str
     if let Err(error) = revoked {
         tracing::warn!(
             connection_id = %connection.id,
-            session_id = %session_id,
             error = %error,
             "Failed to revoke EnableBanking session"
         );
