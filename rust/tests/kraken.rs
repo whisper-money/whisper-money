@@ -213,6 +213,21 @@ async fn falls_back_to_the_rate_provider_under_its_own_code_for_an_asset_kraken_
 }
 
 #[laravel::test]
+async fn prices_nano_with_the_rate_provider_under_xno(_app: Application) -> laravel::Result<()> {
+    let (connection, account) = kraken_account().await?;
+    let _kraken = with_rates(
+        fake_kraken(json!({ "NANO": "100" }), &[], json!({}), json!({})),
+        &[("XNO", 0.5)],
+    );
+
+    sync(&connection, &account, true).await?;
+
+    assert_eq!(only_balance(&account).await?.balance, 5_000);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn records_the_balance_even_when_the_portfolio_is_empty(_app: Application) -> laravel::Result<()> {
     let (connection, account) = kraken_account().await?;
     let _kraken = fake_kraken(json!([]), &[], json!({}), json!({}));
