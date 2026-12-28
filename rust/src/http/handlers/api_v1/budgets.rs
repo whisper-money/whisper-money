@@ -12,7 +12,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use super::cursor::{self, NEWEST_FIRST};
-use super::input::{ApiInput, Rule, Validator, int_value, is_empty, cast_to_string};
+use super::input::{ApiInput, Rule, Validator, cast_to_string, int_value, is_empty};
 use super::{Owned, enum_from, found_among, sent_ids};
 use crate::enums::{BudgetExpenseType, BudgetPeriodType, RolloverType};
 use crate::http::handlers::boolean_input;
@@ -111,7 +111,9 @@ pub(crate) fn new_budget(input: &ApiInput, is_catch_all: bool) -> laravel::Resul
 }
 
 fn period_type(input: &ApiInput) -> Option<BudgetPeriodType> {
-    input.get("period_type").and_then(|value| enum_from(&cast_to_string(value)))
+    input
+        .get("period_type")
+        .and_then(|value| enum_from(&cast_to_string(value)))
 }
 
 /// `BudgetService::createRules`, but `is_catch_all`'s, which each caller has in its own place.

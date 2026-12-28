@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use super::cursor::{self, Direction, Order};
 use laravel::validation::{Sometimes, invalid};
 
-use super::input::{self, ApiInput, Rule, Validator, filled_text, int_value, cast_to_string};
+use super::input::{self, ApiInput, Rule, Validator, cast_to_string, filled_text, int_value};
 use super::{Owned, enum_value, found_in_space, in_space, owned, sent_ids, space_for_lookups, space_of};
 use crate::actions::transactions::{self, EditedDay, NewTransaction, TransactionChanges};
 use crate::currencies;
@@ -22,7 +22,7 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, Label, Space, Transaction, TransactionPolicy, User, model_date};
 use crate::rules::laravel_uuid;
 use crate::space_resolver::owned_in_space;
-use crate::support::{mysql_date, date_parsing};
+use crate::support::{date_parsing, mysql_date};
 
 /// The most recent day first.
 const LATEST_FIRST: Order = &[("transaction_date", Direction::Desc), ("id", Direction::Desc)];
@@ -434,8 +434,8 @@ pub(crate) fn search(input: &ApiInput) -> Condition {
     // comparison is false, as it is the first time a prepared statement runs with it (`None`).
     let bound = |field: &str| {
         text(field).filter(|sent| !sent.trim().is_empty()).map(|sent| {
-            let day =
-                date_parsing::carbon_parse(&sent, laravel::now().timestamp()).map_or(sent, |moment| moment.date_string());
+            let day = date_parsing::carbon_parse(&sent, laravel::now().timestamp())
+                .map_or(sent, |moment| moment.date_string());
             mysql_date::stored(&day).is_some().then_some(day)
         })
     };

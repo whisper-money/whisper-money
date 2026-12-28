@@ -76,7 +76,10 @@ impl Screen {
             ("id".to_owned(), json!(token.id)),
             ("name".to_owned(), json!(token.name)),
             ("scope".to_owned(), json!(scope)),
-            ("created_at".to_owned(), json!(token.created_at.map(model_date::iso8601))),
+            (
+                "created_at".to_owned(),
+                json!(token.created_at.map(model_date::iso8601)),
+            ),
             (
                 "last_used_at".to_owned(),
                 json!(token.last_used_at.map(model_date::iso8601)),

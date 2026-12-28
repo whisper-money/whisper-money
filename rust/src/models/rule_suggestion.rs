@@ -9,7 +9,7 @@ use laravel::time::Timestamp;
 use crate::enums::{RuleSuggestionStatus, SuggestionRunStatus};
 use crate::models::category_correction::fake_confidence;
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Category, User, model_date, decimal_number};
+use crate::models::{Category, User, decimal_number, model_date};
 
 /// A row of `suggestion_runs`: one pass of the AI over the user's uncategorized merchants.
 #[model]

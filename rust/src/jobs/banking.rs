@@ -38,7 +38,7 @@ use crate::services::banking::{
 use crate::services::currency_api::CurrencyApi;
 use crate::services::error_tracking;
 use crate::services::forecast::recurring;
-use crate::support::{strings, loose_casts};
+use crate::support::{loose_casts, strings};
 
 /// The unique lock outlives a worker that died mid-run, comfortably longer than tries × (timeout +
 /// backoff); without it a lock lost to a hard kill would stop that connection syncing for good.

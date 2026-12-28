@@ -26,7 +26,7 @@ use crate::enums::BankingProvider;
 use crate::jobs::banking::SyncBinanceHistoricalBalancesJob;
 use crate::models::{Account, BankingConnection, User};
 use crate::services::currency_api::CurrencyApi;
-use crate::support::{money, loose_casts, sleep};
+use crate::support::{loose_casts, money, sleep};
 
 const BASE_URL: &str = "https://api.binance.com";
 const PROVIDER: BankingProvider = BankingProvider::Binance;
@@ -474,7 +474,9 @@ async fn completed_total(
         let status = present(record, "status").map_or(Some(-1), strict_int);
         let transfer_type = present(record, "transferType").map_or(Some(0), strict_int);
         let amount = present(record, "amount").map_or(0.0, loose_casts::float);
-        let coin = present(record, "coin").and_then(loose_casts::string).unwrap_or_default();
+        let coin = present(record, "coin")
+            .and_then(loose_casts::string)
+            .unwrap_or_default();
         if status != Some(completed) || transfer_type == Some(1) || amount <= 0.0 {
             continue;
         }

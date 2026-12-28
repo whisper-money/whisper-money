@@ -2,8 +2,8 @@
 //! `failed_jobs` tables ([`database_queue`]), the queues its workers read, and the job middleware its
 //! jobs use ([`middleware`]). See "Queue and scheduler" in `rust/README.md`.
 
-pub mod middleware;
 pub mod database_queue;
+pub mod middleware;
 
 /// The queues of `docker/rust/supervisord.conf`, each read by its own worker. A job that
 /// doesn't name one joins [`DEFAULT`].

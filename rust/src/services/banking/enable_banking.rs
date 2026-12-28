@@ -17,7 +17,7 @@ use super::{AppAuthenticationFailure, BankingError};
 use crate::config::services::EnableBanking;
 use crate::enums::BankingProvider;
 use crate::models::model_date;
-use crate::support::{strings, loose_casts, rs256};
+use crate::support::{loose_casts, rs256, strings};
 
 const BASE_URL: &str = "https://api.enablebanking.com";
 

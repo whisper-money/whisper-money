@@ -26,8 +26,8 @@ use crate::mail::transport;
 use crate::queue::database_queue::DatabaseQueue;
 use crate::services::error_tracking::ErrorTracker;
 use crate::support::cache_store::{self, DatabaseCache};
-use crate::support::session_store::DatabaseSessions;
 use crate::support::redis_sessions::RedisSessions;
+use crate::support::session_store::DatabaseSessions;
 use crate::support::vite;
 use crate::{config, queue, routes};
 

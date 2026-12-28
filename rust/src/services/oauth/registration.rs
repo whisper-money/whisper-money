@@ -4,8 +4,8 @@ use laravel::db::{self, values};
 use serde_json::{Value, json};
 
 use crate::rules::is_url;
-use crate::support::ordered_uuid::ordered_uuid7;
 use crate::support::json_encoding;
+use crate::support::ordered_uuid::ordered_uuid7;
 use crate::support::url_parts::UrlParts;
 
 /// `mcp.redirect_domains`, all `https`. Its `http://localhost` stands for the apps on the user's own

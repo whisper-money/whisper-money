@@ -69,7 +69,8 @@ fn pending_accounts(user: &Value) -> laravel::Result<Vec<Value>> {
         } else {
             "Investment Portfolio"
         };
-        let number_text = loose_casts::string(number).ok_or_else(|| laravel::Error::msg("Array to string conversion"))?;
+        let number_text =
+            loose_casts::string(number).ok_or_else(|| laravel::Error::msg("Array to string conversion"))?;
         pending.push(json!({
             "uid": number,
             "currency": "EUR",

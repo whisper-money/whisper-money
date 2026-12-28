@@ -29,8 +29,8 @@ use crate::rules::cast_to_int;
 use crate::services::banking::failures::{
     MIN_AFFECTED_USERS, bank_identifier, explained_by_an_outage, failed_authorizations, through_enable_banking,
 };
-use crate::support::dates::diff_for_humans;
 use crate::support::cache_store::SerializedValues;
+use crate::support::dates::diff_for_humans;
 
 /// How many runs must have failed before a drought counts as the bank's, rather than as a single bad
 /// cycle. The scheduler syncs every six hours, so four is a full day of them.

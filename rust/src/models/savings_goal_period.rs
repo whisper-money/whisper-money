@@ -7,7 +7,7 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 
 use crate::enums::MonthlyTargetType;
-use crate::models::{SavingsGoal, model_date, decimal_number};
+use crate::models::{SavingsGoal, decimal_number, model_date};
 
 /// A row of `savings_goal_periods`: one calendar month of a monthly savings goal.
 ///

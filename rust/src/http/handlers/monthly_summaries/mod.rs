@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::enums::MonthlySummaryCard;
 use crate::http::middleware::current_language;
-use crate::models::{MonthlySummary, User, model_date, array_json};
+use crate::models::{MonthlySummary, User, array_json, model_date};
 use crate::services::monthly_summary::report::Report;
 use crate::services::monthly_summary::{achievements, analysis_eligible, card_picker};
 use crate::services::notification_feed;

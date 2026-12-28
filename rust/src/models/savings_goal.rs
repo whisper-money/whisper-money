@@ -12,7 +12,7 @@ use serde::Serialize;
 
 use crate::enums::{LabelSource, MonthlyTargetType, SavingsGoalKind};
 use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
-use crate::models::{Account, Label, SavingsGoalPeriod, Space, Transaction, User, model_date, decimal_number};
+use crate::models::{Account, Label, SavingsGoalPeriod, Space, Transaction, User, decimal_number, model_date};
 
 /// A row of `savings_goals`: money set aside under a label, towards a total (`one_off`) or a
 /// target every calendar month (`monthly`).

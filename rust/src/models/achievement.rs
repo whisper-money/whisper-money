@@ -5,7 +5,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Space, User, model_date, decimal_number};
+use crate::models::{Space, User, decimal_number, model_date};
 
 /// A row of `achievements`: one medal a user has earned. It is written once and never revoked.
 /// `achieved_on` is the first day of the month it happened.

@@ -12,7 +12,7 @@ use super::enable_banking::EnableBankingProvider;
 use super::transaction_sync::{day, malformed};
 use crate::enums::TransactionSource;
 use crate::models::{Account, AccountBalance};
-use crate::support::{money, loose_casts};
+use crate::support::{loose_casts, money};
 
 /// The balance types the sync keeps, in order of preference: closing booked, interim available,
 /// interim booked, opening booked, expected.

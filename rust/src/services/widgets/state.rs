@@ -108,8 +108,9 @@ pub fn value_error(declaration: &Value, value: &Value) -> Option<String> {
     match kind {
         "array" => (!array_entries(value).is_some_and(|(is_list, items)| is_list && all_of_type(&items, of)))
             .then(|| format!("It must be a list of {of}s.")),
-        "record" => (!array_entries(value).is_some_and(|(_, items)| has_record_keys(&items) && all_of_type(&items, of)))
-            .then(|| format!("It must be an object of {of}s, by keys of 1 to {MAX_RECORD_KEY_LENGTH} characters.")),
+        "record" => (!array_entries(value)
+            .is_some_and(|(_, items)| has_record_keys(&items) && all_of_type(&items, of)))
+        .then(|| format!("It must be an object of {of}s, by keys of 1 to {MAX_RECORD_KEY_LENGTH} characters.")),
         _ => (!is_of_type(value, kind)).then(|| format!("It must be a {kind}.")),
     }
 }

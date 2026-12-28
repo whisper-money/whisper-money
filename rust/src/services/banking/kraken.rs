@@ -24,7 +24,7 @@ use crate::http::middleware::current_language;
 use crate::locale::Translations;
 use crate::models::{Account, AccountBalance, BankingConnection};
 use crate::services::currency_api::CurrencyApi;
-use crate::support::{money, loose_casts, sleep};
+use crate::support::{loose_casts, money, sleep};
 
 const BASE_URL: &str = "https://api.kraken.com";
 const PROVIDER: BankingProvider = BankingProvider::Kraken;
@@ -350,7 +350,8 @@ fn next_nonce() -> i64 {
 #[must_use]
 pub fn sign(path: &str, nonce: i64, body: &str, secret: &str) -> String {
     let digest = Sha256::digest(format!("{nonce}{body}").as_bytes());
-    let mut mac = Hmac::<Sha512>::new_from_slice(&lenient_base64_decode(secret)).expect("HMAC takes a key of any length");
+    let mut mac =
+        Hmac::<Sha512>::new_from_slice(&lenient_base64_decode(secret)).expect("HMAC takes a key of any length");
     mac.update(path.as_bytes());
     mac.update(&digest);
 

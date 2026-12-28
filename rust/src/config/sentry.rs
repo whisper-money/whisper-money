@@ -104,7 +104,10 @@ mod tests {
             .is_none()
         );
         assert_eq!(
-            Sentry::dsn(&EnvValues::from_pairs(&[("APP_ENV", "production"), ("SENTRY_DSN", "abc")])),
+            Sentry::dsn(&EnvValues::from_pairs(&[
+                ("APP_ENV", "production"),
+                ("SENTRY_DSN", "abc")
+            ])),
             Err("abc".to_owned())
         );
     }

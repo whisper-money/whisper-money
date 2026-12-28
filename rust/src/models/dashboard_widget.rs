@@ -3,7 +3,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::enums::{SystemWidget, WidgetHeight, WidgetWidth};
-use crate::models::{Dashboard, WidgetDefinition, model_date, array_json};
+use crate::models::{Dashboard, WidgetDefinition, array_json, model_date};
 
 /// A row of `dashboard_widgets`: one widget placed on a dashboard, where and at what size. Either a
 /// system widget (`system_widget`) or one the user's agent wrote (`widget_definition_id`).

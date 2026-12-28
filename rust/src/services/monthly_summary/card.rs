@@ -546,13 +546,9 @@ impl Viz {
                 html
             }
             Self::Split(slices) => {
-                let blocks = slices.iter().map(|slice| {
-                    format!(
-                        "width: {}%; background: {}",
-                        float_text(slice.share),
-                        slice.colour
-                    )
-                });
+                let blocks = slices
+                    .iter()
+                    .map(|slice| format!("width: {}%; background: {}", float_text(slice.share), slice.colour));
                 let mut html = row(
                     "style=\"display: flex; height: 64px; border-radius: 8px; overflow: hidden; margin-top: 68px\"",
                     blocks,

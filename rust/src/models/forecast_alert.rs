@@ -8,7 +8,7 @@ use laravel::time::civil::Date;
 
 use crate::enums::ForecastAlertLevel;
 use crate::models::concerns::{self, BelongsToSpace};
-use crate::models::{Account, User, model_date, array_json};
+use crate::models::{Account, User, array_json, model_date};
 use crate::services::forecast::alerts::alert_key;
 
 /// A row of `forecast_alerts`: a month in which an account's projected balance dips too low, and

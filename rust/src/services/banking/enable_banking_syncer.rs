@@ -16,7 +16,7 @@ use crate::jobs::banking::SendDailyBankTransactionsSyncedEmailJob;
 use crate::locale::translate;
 use crate::models::{Account, BankingConnection, model_date};
 use crate::parity;
-use crate::support::{dates, strings, loose_casts};
+use crate::support::{dates, loose_casts, strings};
 
 /// Days of already-synced history asked for again on every run: banks post transactions with
 /// value dates in the past, so starting exactly at the watermark would miss them.

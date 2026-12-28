@@ -4,7 +4,7 @@
 
 use serde_json::Value;
 
-use crate::support::{strings, loose_casts};
+use crate::support::{loose_casts, strings};
 
 /// What to call an account a bank just handed over. The bank's
 /// `product` before the holder's `name`, a shouted one title-cased, then the IBAN as written, then

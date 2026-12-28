@@ -6,7 +6,7 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 
 use crate::models::concerns::{self, BelongsToSpace};
-use crate::models::{User, model_date, array_json};
+use crate::models::{User, array_json, model_date};
 
 /// A row of `forecast_snapshots`: the forecast as it stood when a month began, frozen so the month
 /// can later be compared with what happened. Serializes without `space_id`.

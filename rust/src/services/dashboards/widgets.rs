@@ -7,7 +7,7 @@ use laravel::str::Uuid;
 use serde_json::{Value, json};
 
 use crate::models::{
-    Dashboard, DashboardPolicy, DashboardWidget, User, WidgetDefinition, WidgetRevision, model_date, array_json,
+    Dashboard, DashboardPolicy, DashboardWidget, User, WidgetDefinition, WidgetRevision, array_json, model_date,
 };
 
 /// The `?dashboard=` value that opens the system dashboard, whatever the default is.

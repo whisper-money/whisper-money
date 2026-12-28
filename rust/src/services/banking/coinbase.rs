@@ -25,7 +25,7 @@ use super::{BankingError, transport};
 use crate::enums::BankingProvider;
 use crate::models::{Account, AccountBalance, BankingConnection};
 use crate::services::currency_api::CurrencyApi;
-use crate::support::{money, json_encoding, strings, loose_casts};
+use crate::support::{json_encoding, loose_casts, money, strings};
 
 const BASE_URL: &str = "https://api.coinbase.com";
 const HOST: &str = "api.coinbase.com";

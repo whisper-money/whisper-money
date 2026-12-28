@@ -13,7 +13,7 @@ use laravel::validation::invalid;
 use serde_json::{Value, json};
 
 use super::cursor::{self, NEWEST_FIRST};
-use super::input::{ApiInput, Rule, Validator, date_format, formatted_day, int_value, cast_to_string};
+use super::input::{ApiInput, Rule, Validator, cast_to_string, date_format, formatted_day, int_value};
 use super::{Owned, enum_from, enum_value, in_space, owned, sent_ids, space_of};
 use crate::enums::{AccountType, MonthlyTargetType, SavingsGoalKind};
 use crate::http::handlers::boolean_input;

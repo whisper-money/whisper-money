@@ -18,8 +18,8 @@ use crate::services::forecast::calendar::{month_key, month_start};
 use crate::services::forecast::suggestions::{ForecastCandidate, annual, build, days_between, groups, has_stopped};
 use crate::services::forecast::transfers::{self, TransferLeg};
 use crate::services::forecast::{enum_value, history, median_of, plan};
-use crate::support::money::round_half_away;
 use crate::support::cache_store::SerializedValues;
+use crate::support::money::round_half_away;
 
 /// How far back the history is read: far enough to always hold the last two charges of a yearly
 /// payment that is still going.
@@ -109,7 +109,9 @@ pub async fn kept(user: &User, space_id: Uuid) -> laravel::Result<Vec<RecurringC
 ///
 /// Fails when the cache can't be written.
 pub async fn forget(user_id: Uuid, space_id: Uuid) -> laravel::Result<()> {
-    SerializedValues::database()?.release(&kept_key(user_id, space_id)).await
+    SerializedValues::database()?
+        .release(&kept_key(user_id, space_id))
+        .await
 }
 
 /// "v2" as in PHP: bump both when the charge's fields or the detection change.

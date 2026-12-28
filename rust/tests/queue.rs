@@ -6,10 +6,10 @@ use std::time::Duration;
 
 use app::jobs::{GenerateHistoricalLoanBalancesJob, GenerateHistoricalRealEstateBalancesJob};
 use app::parity::PortOf;
+use app::queue::database_queue::LEGACY_JOB_FAILURE;
 use app::queue::middleware::{
     RateLimited, ReleaseUniqueLock, WithoutOverlapping, dispatch_unique, rate_limited_emails, unique_lock_key,
 };
-use app::queue::database_queue::LEGACY_JOB_FAILURE;
 use app::queue::{self as queues};
 use laravel::cache;
 use laravel::db::{self, col, values};

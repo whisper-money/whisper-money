@@ -4,7 +4,7 @@ use laravel::time::Timestamp;
 use serde_json::json;
 
 use crate::enums::WidgetOrigin;
-use crate::models::{WidgetDefinition, model_date, array_json};
+use crate::models::{WidgetDefinition, array_json, model_date};
 
 /// A row of `widget_revisions`: one saved version of a user widget. Going back to an earlier one
 /// saves a new revision with its content, noting which one it came from in `restored_from`.

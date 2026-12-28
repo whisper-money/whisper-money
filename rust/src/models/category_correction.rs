@@ -6,7 +6,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::enums::CategorySource;
-use crate::models::{Transaction, User, model_date, decimal_number};
+use crate::models::{Transaction, User, decimal_number, model_date};
 
 /// A row of `category_corrections`: the user moving a transaction out of the category a rule, the
 /// AI or the bank gave it, which the AI learns from.

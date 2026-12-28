@@ -19,7 +19,7 @@ use crate::models::{AiConsent, AutomationRule, Category, RuleSuggestion, Suggest
 use crate::services::ai::rule_suggestions::guard::{self, Target};
 use crate::services::ai::rule_suggestions::{self, aggregator, availability, generator};
 use crate::services::ai::{categorization, gate};
-use crate::support::{json_encoding, strings, loose_casts};
+use crate::support::{json_encoding, loose_casts, strings};
 
 /// Consent given more than this many days after sign-up is a deliberate opt-in, after the
 /// onboarding: the audience of the follow-up.

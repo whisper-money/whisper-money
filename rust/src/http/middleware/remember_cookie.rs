@@ -20,7 +20,11 @@ pub const LEGACY_REMEMBER_COOKIE: &str = "remember_web_59ba36addc2b2f9401580f014
 /// it was tampered with. As in PHP, remembering a user skips the two-factor challenge: they passed
 /// it when the cookie was made.
 #[middleware]
-pub async fn accept_legacy_remember_cookie(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
+pub async fn accept_legacy_remember_cookie(
+    auth: Auth<User>,
+    request: Request,
+    next: Next,
+) -> laravel::Result<Response> {
     let Some(recaller) = request.cookie(LEGACY_REMEMBER_COOKIE) else {
         return Ok(next.run(request).await);
     };

@@ -70,7 +70,8 @@ pub async fn categorize_with(
             Value::Object(item)
         })
         .collect();
-    let text = json_encoding::encode_unescaped(&json!({ "transactions": transactions, "categories": catalog.options() }));
+    let text =
+        json_encoding::encode_unescaped(&json!({ "transactions": transactions, "categories": catalog.options() }));
     let config = laravel::config().section::<AiCategorization>().clone();
     let schema = schema();
     let answer = client::send(&Prompt {

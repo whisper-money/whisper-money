@@ -23,8 +23,8 @@ use crate::models::concerns::SoftDeletes;
 use crate::models::{Account, BankingConnection, ProviderSession, User};
 use crate::rules::trimmed_input;
 use crate::services::banking::enable_banking::EnableBankingProvider;
-use crate::support::strings::rawurlencode;
 use crate::support::loose_casts;
+use crate::support::strings::rawurlencode;
 
 /// Where a finished callback sends the user, and what it tells them.
 struct Finish {
@@ -90,11 +90,7 @@ pub async fn show(auth: Auth<User>, request: Request) -> laravel::Result<Respons
         return finish.respond(signed_in);
     }
 
-    let Some(code) = query
-        .get("code")
-        .and_then(Value::as_str)
-        .filter(|code| is_truthy(code))
-    else {
+    let Some(code) = query.get("code").and_then(Value::as_str).filter(|code| is_truthy(code)) else {
         return finish_with_error(&user, "No authorization code received.".to_owned(), connection.as_ref())
             .respond(signed_in);
     };
@@ -411,15 +407,11 @@ async fn refresh_account_ids(
     let mut unmatched_existing = Vec::new();
 
     for account in existing {
-        let matched = account
-            .iban
-            .as_deref()
-            .filter(|iban| is_truthy(iban))
-            .and_then(|iban| {
-                unmatched_new
-                    .iter()
-                    .position(|data| data["account_id"]["iban"].as_str() == Some(iban))
-            });
+        let matched = account.iban.as_deref().filter(|iban| is_truthy(iban)).and_then(|iban| {
+            unmatched_new
+                .iter()
+                .position(|data| data["account_id"]["iban"].as_str() == Some(iban))
+        });
         let Some(index) = matched else {
             unmatched_existing.push(account);
             continue;

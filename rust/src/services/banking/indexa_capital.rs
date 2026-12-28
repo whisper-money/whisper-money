@@ -12,7 +12,7 @@ use super::{BankingError, transport};
 use crate::enums::BankingProvider;
 use crate::models::{Account, AccountBalance, BankingConnection, User};
 use crate::services::currency_api::CurrencyApi;
-use crate::support::{money, loose_casts};
+use crate::support::{loose_casts, money};
 
 const BASE_URL: &str = "https://api.indexacapital.com";
 const PROVIDER: BankingProvider = BankingProvider::IndexaCapital;

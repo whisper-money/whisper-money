@@ -5,7 +5,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Timestamp, ToSpan};
 
 use crate::enums::AccountType;
-use crate::models::{Account, model_date, decimal_text};
+use crate::models::{Account, decimal_text, model_date};
 
 /// A row of `loan_details`: the terms a loan account is amortized from.
 #[model]

@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 
 use crate::rules::cast_to_int;
 use crate::support::json_encoding::{self, Flags};
-use crate::support::{strings, loose_casts};
+use crate::support::{loose_casts, strings};
 
 /// The spec of the public API, edited by hand, with the app URL left as `{{APP_URL}}`.
 pub const OPEN_API_SPEC: &str = include_str!("../../../resources/api/openapi.json");
@@ -207,7 +207,10 @@ impl OpenApiDocument {
     fn has_own_example(&self, schema: &Node) -> bool {
         let resolved = self.resolve(schema);
 
-        resolved.contains_key("example") || resolved.get("examples").is_some_and(|examples| !is_empty_value(examples))
+        resolved.contains_key("example")
+            || resolved
+                .get("examples")
+                .is_some_and(|examples| !is_empty_value(examples))
     }
 
     fn nested_fields(&self, schema: &Node, path: &str) -> Vec<Field> {

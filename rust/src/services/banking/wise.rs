@@ -18,7 +18,7 @@ use crate::enums::TransactionSource;
 use crate::events::TransactionCreated;
 use crate::models::{Account, AccountBalance, BankingConnection, Transaction};
 use crate::rules::cast_to_int;
-use crate::support::{dates, money, strings, loose_casts};
+use crate::support::{dates, loose_casts, money, strings};
 
 const BASE_URL: &str = "https://api.wise.com";
 

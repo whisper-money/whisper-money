@@ -7,13 +7,13 @@ use serde_json::{Map, Value, json};
 use crate::http::handlers::api_v1::analytics::{
     DEFAULT_MAX_MONTHS, current_month_savings, range_rules, validated_period,
 };
-use crate::http::handlers::api_v1::input::{Rule, Validator, carbon_moment, date, cast_to_string};
+use crate::http::handlers::api_v1::input::{Rule, Validator, carbon_moment, cast_to_string, date};
 use crate::mcp::tool::{READ, Tool, ToolCall};
 use crate::services::credit_cards::CreditCardStatements;
 use crate::services::period::Period;
 use crate::services::{cashflow_analytics, category_spending, label_spending, net_worth};
-use crate::support::money;
 use crate::support::date_parsing::Moment;
+use crate::support::money;
 
 /// `PeriodComparator::rules` and `fromRequest`, with the tool's own `rules`: any text `strtotime`
 /// reads as a day will do, and it keeps the time of day in it.

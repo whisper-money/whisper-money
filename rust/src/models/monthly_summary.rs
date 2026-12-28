@@ -7,7 +7,7 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use crate::enums::MonthlySummaryCard;
-use crate::models::{Space, User, model_date, array_json};
+use crate::models::{Space, User, array_json, model_date};
 use crate::support::dates::{add_months_overflowing, year_month};
 
 /// A frozen report of one closed month. Everything a reader sees comes out of `payload`: nothing

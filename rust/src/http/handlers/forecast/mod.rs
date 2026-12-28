@@ -18,7 +18,7 @@ use laravel::session::Session;
 
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Account, AccountPolicy, ForecastItem, ForecastReviewCompletion, User};
-use crate::rules::{laravel_uuid, cast_to_int};
+use crate::rules::{cast_to_int, laravel_uuid};
 use crate::services::forecast::context::extend;
 use crate::services::forecast::presenter::{self, ALL_ACCOUNTS, MY_ACCOUNTS};
 use crate::services::forecast::simulation::ForecastSimulation;

@@ -19,7 +19,7 @@ use crate::enums::{AccountType, MonthlyTargetType, SavingsGoalKind};
 use crate::http::handlers::translate;
 use crate::models::concerns::SoftDeletes;
 use crate::models::{Label, SavingsGoal, User};
-use crate::rules::{laravel_uuid, integer_input};
+use crate::rules::{integer_input, laravel_uuid};
 use crate::services::savings_goals::{GoalChanges, MonthlyTarget};
 use crate::support::figures::money_in;
 

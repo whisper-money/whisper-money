@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 
 use crate::enums::{WidgetFrame, WidgetHeight, WidgetOrigin, WidgetWidth};
 use crate::models::concerns::SoftDeletes;
-use crate::models::{Dashboard, DashboardPolicy, DashboardWidget, User, WidgetRevision, model_date, array_json};
+use crate::models::{Dashboard, DashboardPolicy, DashboardWidget, User, WidgetRevision, array_json, model_date};
 use crate::services::widgets::state::WidgetStateSchema;
 
 /// A row of `widget_definitions`: a widget the user's agent wrote, a manifest (what data it reads

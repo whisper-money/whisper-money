@@ -9,7 +9,7 @@ use laravel::time::{Timestamp, ToSpan};
 use crate::enums::{ForecastConfidence, ForecastFrequency, ForecastItemKind, ForecastItemSource};
 use crate::models::concerns::{self, Archivable, BelongsToSpace, SoftDeletes};
 use crate::models::{
-    Account, Category, ForecastItemOverride, ForecastItemVersion, ForecastMatch, User, model_date, array_json,
+    Account, Category, ForecastItemOverride, ForecastItemVersion, ForecastMatch, User, array_json, model_date,
 };
 
 /// A row of `forecast_items`: an expected movement on an account, once or on a schedule, with its

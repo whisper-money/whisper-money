@@ -331,7 +331,12 @@ async fn count_shares() -> laravel::Result<HashMap<String, f64>> {
 
     Ok(holders
         .into_iter()
-        .map(|row| (row.key, round_half_away_to(row.holders as f64 / evaluated as f64 * 100.0, 1)))
+        .map(|row| {
+            (
+                row.key,
+                round_half_away_to(row.holders as f64 / evaluated as f64 * 100.0, 1),
+            )
+        })
         .collect())
 }
 

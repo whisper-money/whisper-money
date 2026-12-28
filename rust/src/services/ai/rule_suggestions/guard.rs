@@ -13,7 +13,7 @@ use crate::models::Transaction;
 use crate::rules::numeric_value;
 use crate::services::ai::matcher::{self, Field, Operator, TokenCondition};
 use crate::services::ai::rule_learner::MIN_SOLE_TOKEN_LENGTH;
-use crate::support::{money, strings, loose_casts};
+use crate::support::{loose_casts, money, strings};
 
 /// Enough for a token matched whole: a payee that *is* "H&M" is precise.
 const MIN_EXACT_TOKEN_LENGTH: usize = 3;

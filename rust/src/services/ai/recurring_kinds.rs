@@ -21,7 +21,7 @@ use crate::enums::{RecurringChargeKind, RecurringChargeKindSource};
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
 use crate::models::{Category, ForecastRecurringKind, User};
 use crate::services::forecast::recurring::{self, RecurringCharge};
-use crate::support::{money, loose_casts};
+use crate::support::{loose_casts, money};
 
 /// `classify()`: asks about the space's charges nobody classified yet and stores the answers; how
 /// many it classified.

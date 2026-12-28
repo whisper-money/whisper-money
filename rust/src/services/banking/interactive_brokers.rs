@@ -19,7 +19,7 @@ use super::{BankingError, TransientFailure, transport};
 use crate::enums::BankingProvider;
 use crate::models::{Account, BankingConnection};
 use crate::rules::cast_to_float;
-use crate::support::{money, strings, sleep};
+use crate::support::{money, sleep, strings};
 
 const BASE_URL: &str = "https://ndcdyn.interactivebrokers.com/AccountManagement/FlexWebService";
 const VERSION: &str = "3";

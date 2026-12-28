@@ -23,7 +23,9 @@ use laravel::time::civil::Date;
 
 use crate::enums::{AccountType, CategorySource, CategoryType, LabelSource, RuleOrigin, TransactionSource};
 use crate::models::concerns::{self, BelongsToSpace, SoftDeletes};
-use crate::models::{Account, AutomationRule, BudgetTransaction, Category, Label, Space, User, model_date, decimal_number};
+use crate::models::{
+    Account, AutomationRule, BudgetTransaction, Category, Label, Space, User, decimal_number, model_date,
+};
 use crate::support::ownership_share::OwnershipShare;
 
 /// How many rows [`Transaction::load_labels`] reads the labels of at once.

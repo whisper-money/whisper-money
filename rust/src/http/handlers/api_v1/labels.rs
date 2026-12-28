@@ -176,7 +176,9 @@ pub(crate) async fn change(label: &mut Label, space: &Space, input: &ApiInput) -
         None => label.name.clone(),
     };
     let archived_at = match input.get("archived") {
-        Some(archived) if !is_empty_value(archived) => Some(label.archived_at.unwrap_or_else(|| laravel::now().timestamp())),
+        Some(archived) if !is_empty_value(archived) => {
+            Some(label.archived_at.unwrap_or_else(|| laravel::now().timestamp()))
+        }
         Some(_) => None,
         None => label.archived_at,
     };

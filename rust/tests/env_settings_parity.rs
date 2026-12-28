@@ -10,6 +10,7 @@ use app::config::ai_import_mapping::AiImportMapping;
 use app::config::ai_monthly_summary::AiMonthlySummary;
 use app::config::assets::Assets;
 use app::config::cashier::Cashier;
+use app::config::env_values::{EnvValues, apply_app, apply_session_cookie};
 use app::config::full_import::FullImport;
 use app::config::mail::{
     DripEmails, DripFrom, NewsletterSenders, ReportRecipients, configure_ses, delivery, resend_key, sender, smtp,
@@ -17,7 +18,6 @@ use app::config::mail::{
 use app::config::monthly_summary::MonthlySummary;
 use app::config::oauth::OAuth;
 use app::config::passwords::PasswordTimeout;
-use app::config::env_values::{EnvValues, apply_app, apply_session_cookie};
 use app::config::proxies::{Proxies, TrustedProxies};
 use app::config::registration::Registration;
 use app::config::sentry::Sentry;
@@ -297,7 +297,10 @@ fn settings(env: &EnvValues) -> Map<String, Value> {
         ("mail.from.name", json!(from_name)),
         ("mail.drip_from.address", json!(drip_from.address)),
         ("mail.drip_from.name", json!(drip_from.name)),
-        ("mail.drip_emails_enabled", json!(DripEmails::from_env_values(env).enabled)),
+        (
+            "mail.drip_emails_enabled",
+            json!(DripEmails::from_env_values(env).enabled),
+        ),
         (
             "mail.report_recipients",
             json!(ReportRecipients::from_env_values(env).recipients),

@@ -278,7 +278,10 @@ async fn import_automation_rules(console: &mut Console, user: &User, data: &Valu
             Value::Null => return Err(laravel::Error::msg("Column 'rules_json' cannot be null")),
             rules => php_array_round_trip(rules),
         };
-        let action_note = optional(entry, "action_note").map(cast_to_string).transpose()?.flatten();
+        let action_note = optional(entry, "action_note")
+            .map(cast_to_string)
+            .transpose()?
+            .flatten();
 
         create!(AutomationRule {
             user_id: user.id,

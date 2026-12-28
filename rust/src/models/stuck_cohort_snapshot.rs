@@ -3,7 +3,7 @@ use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 
-use crate::models::{model_date, decimal_number};
+use crate::models::{decimal_number, model_date};
 
 /// A row of `stuck_cohort_snapshots`: one day's share of onboarded users stuck before their first
 /// transaction, for the admin chart.

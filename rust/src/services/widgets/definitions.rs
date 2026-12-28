@@ -11,8 +11,8 @@ use super::state::WidgetStateSchema;
 use super::{InvalidWidget, WidgetProblem, compiler, manifest};
 use crate::enums::{SystemWidget, WidgetHeight, WidgetOrigin, WidgetWidth};
 use crate::models::{Dashboard, DashboardWidget, User, WidgetDefinition, WidgetRevision};
-use crate::support::money::number_format;
 use crate::support::json_encoding;
+use crate::support::money::number_format;
 
 /// The largest TSX a widget may have, in bytes. The compiler refuses anything over 60,000
 /// characters too; this stops it before Bun starts.

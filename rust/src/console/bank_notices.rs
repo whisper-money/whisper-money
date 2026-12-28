@@ -23,7 +23,7 @@ use crate::queue::EMAILS;
 use crate::services::banking::failures::{
     MIN_AFFECTED_USERS, bank_identifier, explained_by_an_outage, failed_authorizations, through_enable_banking, to_bank,
 };
-use crate::support::{email, strings, date_parsing};
+use crate::support::{date_parsing, email, strings};
 
 /// Email the users whose Enable Banking connections are stuck on a bank-side outage
 // @parity command:banking:notify-outage

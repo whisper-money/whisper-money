@@ -17,13 +17,13 @@ use crate::http::handlers::{
     stripe_webhook, subscribe, transaction_sync, transactions, trial_banner_dismissal, uncategorized_prompt, widgets,
 };
 use crate::http::middleware::{
-    HandleInertiaRequests, Throttle, accept_legacy_remember_cookie, authenticate, bind_personal_access_token, block_demo,
-    block_shared, block_shared_account_hijacks, deny_framing, ensure_email_is_verified, ensure_forecast_is_active,
-    ensure_onboarding_complete, ensure_open_banking_configured, ensure_user_is_admin, ensure_user_is_subscribed,
-    handle_appearance, hide_deleted_accounts, hide_deleted_automation_rules, hide_deleted_banking_connections,
-    hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels, hide_deleted_savings_goals,
-    hide_deleted_transactions, redirect_if_authenticated, require_password, run_to_the_end, set_locale,
-    set_sentry_user, sync_banks_on_app_open, throttle_import_column_suggestions, throttle_login,
+    HandleInertiaRequests, Throttle, accept_legacy_remember_cookie, authenticate, bind_personal_access_token,
+    block_demo, block_shared, block_shared_account_hijacks, deny_framing, ensure_email_is_verified,
+    ensure_forecast_is_active, ensure_onboarding_complete, ensure_open_banking_configured, ensure_user_is_admin,
+    ensure_user_is_subscribed, handle_appearance, hide_deleted_accounts, hide_deleted_automation_rules,
+    hide_deleted_banking_connections, hide_deleted_budgets, hide_deleted_categories, hide_deleted_labels,
+    hide_deleted_savings_goals, hide_deleted_transactions, redirect_if_authenticated, require_password, run_to_the_end,
+    set_locale, set_sentry_user, sync_banks_on_app_open, throttle_import_column_suggestions, throttle_login,
     throttle_onboarding_import_link, throttle_password_confirmation, throttle_transaction_export, throttle_two_factor,
     throttle_widget_errors, throttle_widget_state, track_last_active_at,
 };

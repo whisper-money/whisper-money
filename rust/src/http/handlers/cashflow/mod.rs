@@ -10,7 +10,7 @@ use laravel::time::civil::Date;
 
 use crate::features;
 use crate::models::User;
-use crate::rules::{laravel_uuid, boolean_input, strict_day};
+use crate::rules::{boolean_input, laravel_uuid, strict_day};
 use crate::services::forecast::rest_of_month;
 use crate::support::period_selection::PeriodSelection;
 

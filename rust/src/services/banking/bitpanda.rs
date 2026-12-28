@@ -13,7 +13,7 @@ use super::{BankingError, transport};
 use crate::enums::BankingProvider;
 use crate::models::{Account, AccountBalance, BankingConnection, User};
 use crate::services::currency_api::CurrencyApi;
-use crate::support::{money, strings, loose_casts, sleep};
+use crate::support::{loose_casts, money, sleep, strings};
 
 const BASE_URL: &str = "https://api.bitpanda.com/v1";
 const PROVIDER: BankingProvider = BankingProvider::Bitpanda;
@@ -300,7 +300,9 @@ async fn ticker_price(
         return Ok(None);
     };
     let today = laravel::now().date().to_string();
-    let converted = rates.convert(USD, target, loose_casts::float(&usd_price), &today).await?;
+    let converted = rates
+        .convert(USD, target, loose_casts::float(&usd_price), &today)
+        .await?;
 
     Ok((converted > 0.0).then_some(converted))
 }
