@@ -1,20 +1,20 @@
-//! PHP's `new DateTimeZone($name)`, which decides whether a user's stored timezone counts.
+//! Which timezone names count, and the country each sits in.
 
 use laravel::time::tz::{Offset, TimeZone};
 
 use super::timezone_aliases::BACKWARD_COMPATIBLE;
 use super::timezone_countries::TIMEZONE_COUNTRIES;
 
-/// The zone PHP's `new DateTimeZone($name)` would build, or `None` where it throws. Besides IANA
-/// names in any case (`europe/madrid`) and abbreviations (`EST`), PHP takes UTC offsets: `+02:00`,
-/// `-0530`, `+2`, and `GMT+2`.
+/// The zone a name stands for, or `None` for one that stands for none. Besides IANA names in any
+/// case (`europe/madrid`) and abbreviations (`EST`), it takes UTC offsets: `+02:00`, `-0530`, `+2`,
+/// and `GMT+2`.
 #[must_use]
 pub fn parse(name: &str) -> Option<TimeZone> {
     TimeZone::get(name).ok().or_else(|| offset(name))
 }
 
-/// Whether `name` is one of PHP's `timezone_identifiers_list(DateTimeZone::ALL_WITH_BC)`, as
-/// written there: unlike [`parse`], no other casing, abbreviation or offset.
+/// Whether `name` is a timezone identifier as the database writes it, aliases included: unlike
+/// [`parse`], no other casing, abbreviation or offset.
 #[must_use]
 pub fn is_identifier(name: &str) -> bool {
     TIMEZONE_COUNTRIES
@@ -22,15 +22,15 @@ pub fn is_identifier(name: &str) -> bool {
         .is_ok()
 }
 
-/// Whether `name` is one of PHP's `timezone_identifiers_list()`: an [`is_identifier`] that isn't a
-/// backward-compatible alias such as `US/Eastern`.
+/// Whether `name` is an [`is_identifier`] that isn't a backward-compatible alias such as
+/// `US/Eastern`.
 #[must_use]
 pub fn is_canonical_identifier(name: &str) -> bool {
     is_identifier(name) && BACKWARD_COMPATIBLE.binary_search(&name).is_err()
 }
 
-/// The two-letter country a timezone sits in (`Asia/Kolkata` is `IN`), or `None` for a zone with
-/// no country (`UTC`) or a name PHP doesn't know: `App\Support\TimezoneCountry::of()`.
+/// The two-letter country a timezone sits in (`Asia/Kolkata` is `IN`), or `None` for a zone with no
+/// country (`UTC`) or an unknown name.
 #[must_use]
 pub fn country_of(name: &str) -> Option<&'static str> {
     TIMEZONE_COUNTRIES
@@ -95,7 +95,7 @@ mod tests {
         assert!(!is_identifier("Not/AZone"));
     }
 
-    /// The list in `pricing.rs` is written out by hand, so it is held to the rule PHP builds it with.
+    /// The list in `pricing.rs` is written out by hand, so it is held to its rule.
     #[test]
     fn the_latam_timezones_are_the_american_ones_outside_the_north() {
         let by_the_rule: Vec<&str> = super::TIMEZONE_COUNTRIES
@@ -111,8 +111,7 @@ mod tests {
         assert!(crate::pricing::latam_timezones().contains(&"America/Bogota"));
     }
 
-    /// What PHP 8.5's `new DateTimeZone($name)` accepts, and the UTC offset each zone has on
-    /// 2026-01-15 (winter in the north).
+    /// The UTC offset each zone has on 2026-01-15 (winter in the north).
     #[test]
     fn it_accepts_known_zones_and_offsets() {
         let instant: laravel::time::Timestamp = "2026-01-15T12:00:00Z".parse().unwrap();

@@ -18,7 +18,7 @@ use laravel::cookie::SameSite;
 use crate::locale::DEFAULT_LANGUAGE;
 use crate::rules::{cast_to_float, cast_to_int};
 
-/// What `env()` returns for a variable that is set.
+/// The value of a variable that is set.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
     Null,
@@ -39,7 +39,7 @@ impl From<&str> for Value {
 }
 
 impl Value {
-    /// A raw variable as `Env::get()` maps it: the words first, then a matching pair of quotes
+    /// A raw variable as a value: the words first, then a matching pair of quotes
     /// stripped (`\A(['"])(.*)\1\z`, so not across a line break).
     #[must_use]
     pub fn read(raw: &str) -> Self {
@@ -54,7 +54,7 @@ impl Value {
         Self::Text(unquote(raw).to_owned())
     }
 
-    /// `(bool)`: null, `''` and `'0'` are false.
+    /// Whether the value is truthy: null, `''` and `'0'` aren't.
     #[must_use]
     pub fn to_bool(&self) -> bool {
         match self {
@@ -64,15 +64,13 @@ impl Value {
         }
     }
 
-    /// The value's `(string)` when it is truthy, for a consumer that tests it so (`?:`, `if ($x)`,
-    /// `empty()`): null, false, `''` and `'0'` give none.
+    /// The value as text when it is truthy: null, false, `''` and `'0'` give none.
     #[must_use]
     pub fn to_truthy_text(&self) -> Option<String> {
         self.to_bool().then(|| self.to_text())
     }
 
-    /// `filter_var($value, FILTER_VALIDATE_BOOLEAN)`: true only for `'1'`, `'true'`, `'on'` and
-    /// `'yes'` (trimmed, in any case), and for `true`.
+    /// True only for `'1'`, `'true'`, `'on'` and `'yes'` (trimmed, in any case), and for `true`.
     #[must_use]
     pub fn to_filter_bool(&self) -> bool {
         match self {
@@ -85,7 +83,7 @@ impl Value {
         }
     }
 
-    /// The value as `json_encode()` writes it, for a setting PHP hands the frontend as it is.
+    /// The value as JSON, for a setting the frontend gets as it is.
     #[must_use]
     pub fn to_json(&self) -> serde_json::Value {
         match self {
@@ -95,7 +93,7 @@ impl Value {
         }
     }
 
-    /// `(int)`: a string's leading number, truncated; 0 without one.
+    /// As an integer: a string's leading number, truncated; 0 without one.
     #[must_use]
     pub fn to_int(&self) -> i64 {
         match self {
@@ -105,7 +103,7 @@ impl Value {
         }
     }
 
-    /// `(int)` into a narrower type, clamped to its bounds where PHP's 64 bits would hold more.
+    /// As an integer of a narrower type, clamped to its bounds.
     #[must_use]
     pub fn to_int_as<T: TryFrom<i64>>(&self, min: T, max: T) -> T {
         let value = self.to_int();
@@ -113,7 +111,7 @@ impl Value {
         T::try_from(value).unwrap_or(if value < 0 { min } else { max })
     }
 
-    /// `(float)`: a string's leading number; 0 without one.
+    /// As a float: a string's leading number; 0 without one.
     #[must_use]
     pub fn to_float(&self) -> f64 {
         match self {
@@ -123,8 +121,7 @@ impl Value {
         }
     }
 
-    /// `(string)`: null and false are `''`, true is `'1'`. A setting PHP leaves uncast reads
-    /// this too where Rust holds it as a string.
+    /// As text: null and false are `''`, true is `'1'`.
     #[must_use]
     pub fn to_text(&self) -> String {
         match self {
@@ -134,13 +131,14 @@ impl Value {
         }
     }
 
-    /// A nullable string: null stays none, anything else its `(string)`.
+    /// As nullable text: null stays none, anything else reads as [`Self::to_text`].
     #[must_use]
     pub fn to_optional_text(&self) -> Option<String> {
         (*self != Self::Null).then(|| self.to_text())
     }
 
-    /// `filled()`: anything but null and a string that is only whitespace (`trim()`'s).
+    /// Anything but null and a string that is only whitespace, as [`crate::support::strings::trim`]
+    /// takes it.
     #[must_use]
     pub fn is_filled(&self) -> bool {
         match self {
@@ -150,8 +148,7 @@ impl Value {
         }
     }
 
-    /// `array_values(array_filter(array_map('trim', explode(',', (string) $value))))`: the
-    /// comma-separated items, trimmed, without the falsy ones (`''` and `'0'`).
+    /// The comma-separated items, trimmed, without the falsy ones (`''` and `'0'`).
     #[must_use]
     pub fn to_list(&self) -> Vec<String> {
         self.to_text()
@@ -162,8 +159,7 @@ impl Value {
             .collect()
     }
 
-    /// `array_values(array_filter(explode(',', (string) $value)))`: as [`Value::to_list`], but each
-    /// item kept as written.
+    /// As [`Value::to_list`], but each item kept as written.
     #[must_use]
     pub fn to_untrimmed_list(&self) -> Vec<String> {
         self.to_text()
@@ -174,13 +170,13 @@ impl Value {
     }
 }
 
-/// Whether PHP reads the string as false: `''` and `'0'`.
+/// Whether the string is falsy: `''` and `'0'` are.
 #[must_use]
 pub fn is_falsy(text: &str) -> bool {
     text.is_empty() || text == "0"
 }
 
-/// PHP's truthiness of a setting PHP keeps as `env()` returned it: `if (config('…'))`.
+/// Whether a setting kept as JSON ([`Value::to_json`]) is truthy.
 #[must_use]
 pub fn is_truthy(value: &serde_json::Value) -> bool {
     match value {
@@ -205,7 +201,7 @@ fn unquote(raw: &str) -> &str {
 /// A variable's raw value, or `None` when it isn't set.
 type RawLookup<'a> = Box<dyn Fn(&str) -> Option<String> + 'a>;
 
-/// The environment, read as `env()` reads it.
+/// The environment, read into [`Value`]s.
 pub struct EnvValues<'a> {
     raw: RawLookup<'a>,
 }
@@ -213,7 +209,7 @@ pub struct EnvValues<'a> {
 impl<'a> EnvValues<'a> {
     /// The application's environment: the framework's `Env`, which holds the overrides a test
     /// gives, and for a variable it reads as unset, the process's environment and then `.env`,
-    /// where a blank, `null` or `empty` one is still set as far as PHP is concerned.
+    /// where a blank, `null` or `empty` one is still set.
     #[must_use]
     pub fn new(env: &'a Env) -> Self {
         Self {
@@ -221,7 +217,7 @@ impl<'a> EnvValues<'a> {
         }
     }
 
-    /// Fixed variables, as a test or a cross-check gives them.
+    /// Fixed variables, as a test gives them.
     #[must_use]
     pub fn from_vars(vars: HashMap<String, String>) -> EnvValues<'static> {
         EnvValues {
@@ -240,19 +236,19 @@ impl<'a> EnvValues<'a> {
         )
     }
 
-    /// `env($key)`: `None` when the variable isn't set.
+    /// The variable's value, or `None` when it isn't set.
     #[must_use]
     pub fn get(&self, key: &str) -> Option<Value> {
         (self.raw)(key).map(|raw| Value::read(&raw))
     }
 
-    /// `env($key, $default)`.
+    /// The variable's value, or `default` when it isn't set.
     #[must_use]
     pub fn value(&self, key: &str, default: impl Into<Value>) -> Value {
         self.get(key).unwrap_or_else(|| default.into())
     }
 
-    /// `env($first, env($second, $default))`.
+    /// The value of `first`, or of `second` when it isn't set, or `default` when neither is.
     #[must_use]
     pub fn first(&self, first: &str, second: &str, default: impl Into<Value>) -> Value {
         self.get(first).unwrap_or_else(|| self.value(second, default))
@@ -327,13 +323,13 @@ fn parse_dotenv(contents: &str) -> HashMap<String, String> {
     vars
 }
 
-/// Replaces each section that mirrors a `config/*.php` file with the values PHP reads from the
-/// same environment. Runs as a config file, after the derived sections are read.
+/// Replaces the app's own sections with the values [`EnvValues`] reads from the same environment.
+/// Runs as a config file, after the derived sections are read.
 ///
 /// # Panics
 ///
-/// In production, on a Sentry DSN that doesn't parse: PHP's SDK refuses to start on it too, and
-/// starting without it would leave the app with no error tracking unnoticed.
+/// In production, on a Sentry DSN that doesn't parse: starting without it would leave the app with
+/// no error tracking unnoticed.
 pub fn apply(config: &mut Config, env: &Env) {
     let env = EnvValues::new(env);
     if let Err(dsn) = super::sentry::Sentry::dsn(&env) {
@@ -390,11 +386,11 @@ pub fn apply_app(app: &mut laravel::config::app::App, env: &EnvValues) {
     DEFAULT_LANGUAGE.clone_into(&mut app.fallback_locale);
 }
 
-/// `session.domain`, `session.secure` and `session.same_site`, as Symfony's `Cookie` takes them:
-/// a falsy domain (`''`, `'0'`) sets none, a secure flag is any truthy value (`(bool)`) and an
-/// unset one decides from the scheme. The framework validates these variables before this runs,
-/// so a `SESSION_SECURE_COOKIE` that isn't a boolean to it (`abc`, `2`) or a `SameSite` other than
-/// `lax`, `strict` and `none` still stops the app from starting; PHP refuses the last one too.
+/// `session.domain`, `session.secure` and `session.same_site`: a falsy domain (`''`, `'0'`) sets
+/// none, a secure flag is any truthy value and an unset one decides from the scheme. The framework
+/// validates these variables before this runs, so a `SESSION_SECURE_COOKIE` that isn't a boolean to
+/// it (`abc`, `2`) or a `SameSite` other than `lax`, `strict` and `none` still stops the app from
+/// starting.
 pub fn apply_session_cookie(session: &mut laravel::config::session::Session, env: &EnvValues) {
     session.domain = env
         .get("SESSION_DOMAIN")

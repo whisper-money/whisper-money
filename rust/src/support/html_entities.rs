@@ -1,5 +1,4 @@
-//! The named character references PHP's `html_entity_decode($text, ENT_QUOTES | ENT_HTML401)` reads:
-//! `get_html_translation_table(HTML_ENTITIES, ENT_QUOTES | ENT_HTML401)`, sorted by name.
+//! The named character references of HTML 4.01, sorted by name.
 
 pub(super) const ENTITIES: [(&str, char); 252] = [
     ("AElig", '\u{c6}'),

@@ -6,33 +6,32 @@ use laravel::console::{Console, escape_markup};
 
 use crate::support::strings::mb_strwidth;
 
-/// `$this->info()`: green.
+/// In green.
 pub fn info(console: &mut Console, message: &str) {
     styled(console, "fg=green", message);
 }
 
-/// `$this->warn()`: yellow.
+/// In yellow.
 pub fn warn(console: &mut Console, message: &str) {
     styled(console, "fg=yellow", message);
 }
 
-/// `$this->error()`: white on red. Stdout, as in PHP, not stderr.
+/// White on red, on stdout.
 pub fn error(console: &mut Console, message: &str) {
     styled(console, "fg=white;bg=red", message);
 }
 
-/// `$this->line("<options=bold>…</>")`.
+/// In bold.
 pub fn bold(console: &mut Console, message: &str) {
     styled(console, "options=bold", message);
 }
 
-/// `$this->components`: Laravel's console components, which keep one blank line between blocks.
-/// A block's top margin is dropped when the output already ends in a blank line, as Laravel's
-/// output style counts the new lines written.
+/// Blocks of output with one blank line between them. A block's top margin is dropped when the
+/// output already ends in a blank line.
 pub struct Components<'a> {
     console: &'a mut Console,
     ends_blank: bool,
-    /// The terminal width Symfony sees: the `COLUMNS` variable or 80, and at most 150.
+    /// The terminal's width: the `COLUMNS` variable or 80, and at most 150.
     width: usize,
 }
 
@@ -55,14 +54,13 @@ impl<'a> Components<'a> {
         }
     }
 
-    /// `$this->newLine()`.
     pub fn new_line(&mut self) {
         self.console.new_line();
         self.ends_blank = true;
     }
 
-    /// `$this->components->info()`: a blue `INFO` badge before the message, with a blank line
-    /// around it. Not [`info`]'s green line.
+    /// A blue `INFO` badge before the message, with a blank line around it. Not [`info`]'s green
+    /// line.
     pub fn info_badge(&mut self, message: &str) {
         if !self.ends_blank {
             self.console.new_line();
@@ -72,7 +70,7 @@ impl<'a> Components<'a> {
         self.new_line();
     }
 
-    /// `$this->components->error()`: a red `ERROR` badge, as [`Self::info_badge`].
+    /// A red `ERROR` badge, as [`Self::info_badge`].
     pub fn error_badge(&mut self, message: &str) {
         if !self.ends_blank {
             self.console.new_line();
@@ -82,7 +80,7 @@ impl<'a> Components<'a> {
         self.new_line();
     }
 
-    /// `$this->components->task()` once it's done, without the time PHP says it took.
+    /// A finished task: `description`, then a dotted line up to a green `DONE`.
     pub fn done(&mut self, description: &str) {
         let dots = self.width.saturating_sub(mb_strwidth(description) + 10);
         self.console.markup(format!(
@@ -93,8 +91,7 @@ impl<'a> Components<'a> {
         self.ends_blank = false;
     }
 
-    /// `$this->components->twoColumnDetail()`: `first` and `second` at either end of a dotted
-    /// line as wide as the terminal.
+    /// `first` and `second` at either end of a dotted line as wide as the terminal.
     pub fn two_column_detail(&mut self, first: &str, second: &str) {
         let dots = self.width.saturating_sub(mb_strwidth(first) + mb_strwidth(second) + 6);
         self.console.markup(format!(
@@ -111,8 +108,8 @@ fn styled(console: &mut Console, style: &str, message: &str) {
     console.markup(format!("<{style}>{}</>", escape_markup(message)));
 }
 
-/// `$this->table($headers, $rows)`: Symfony's `default` style, every cell padded on the right to
-/// its column's width, the header in green. With no rows, the header's border closes the table.
+/// An ASCII table, every cell padded on the right to its column's width, the header in green. With
+/// no rows, the header's border closes the table.
 pub fn table<'a>(console: &mut Console, headers: impl AsRef<[&'a str]>, rows: &[impl AsRef<[String]>]) {
     for line in table_lines(headers.as_ref(), rows) {
         console.markup(line);

@@ -1,8 +1,8 @@
 use crate::config::env_values::EnvValues;
 use crate::parity;
 
-/// The PHP app's `config/services.php` and `config/ai_categorization.php` values the shared
-/// Inertia props and the SES feedback webhook read.
+/// What the shared Inertia props, the SES feedback webhook and the stats reports read about outside
+/// services.
 #[derive(Clone, Debug)]
 pub struct Services {
     /// `services.enablebanking.enabled`: open banking is offered only with all of its credentials.
@@ -21,7 +21,6 @@ pub struct Services {
 }
 
 impl Services {
-    /// `config/services.php` and `ai_categorization.upsell_sample_rate`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         let filled = |key| env.get(key).is_some_and(|value| value.is_filled());
@@ -38,7 +37,7 @@ impl Services {
         }
     }
 
-    /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
+    /// The section as the request sees it: with a test's overrides, when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -87,7 +86,7 @@ impl EnableBanking {
         }
     }
 
-    /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
+    /// The section as the request sees it: with a test's overrides, when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -124,8 +123,7 @@ impl Resend {
         }
     }
 
-    /// The key, with a PHP test's override when the test hooks are on; none when it is empty, as
-    /// PHP's `! config('services.resend.key')` reads an empty one.
+    /// The key, with a test's override when the test hooks are on; none when it is empty or `0`.
     ///
     /// # Errors
     ///
@@ -140,7 +138,7 @@ impl Resend {
     }
 }
 
-/// `env($key)` where Rust holds a nullable string.
+/// The variable as nullable text.
 fn optional(env: &EnvValues, key: &str) -> Option<String> {
     env.get(key).and_then(|value| value.to_optional_text())
 }

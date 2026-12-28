@@ -1,9 +1,8 @@
 //! `user:delete` and `user:delete-manual-account-data`: support tools that delete a user, or the
 //! data of a user's manual accounts.
 //!
-//! PHP asks its confirmations through Symfony, which reads piped answers from stdin. These go
-//! through the framework's prompts instead: a terminal gets the prompt, and anything else (`-n`, or
-//! stdin that isn't a terminal) takes the default answer, which is always "no".
+//! The confirmations go through the framework's prompts: a terminal gets the prompt, and anything
+//! else (`-n`, or stdin that isn't a terminal) takes the default answer, which is always "no".
 
 use laravel::console::{Console, command};
 use laravel::db;
@@ -82,8 +81,7 @@ pub async fn delete_user(
     Ok(0)
 }
 
-/// `confirmDeletion()`: asks about everything the deletion takes with it, stopping at the first
-/// "no".
+/// Asks about everything the deletion takes with it, stopping at the first "no".
 async fn confirm_deletion(
     console: &mut Console,
     user: &User,
@@ -139,8 +137,7 @@ pub async fn delete_manual_account_data(
         return Ok(0);
     }
 
-    // Soft-deleted transactions are counted and purged too: PHP's `forceDelete()` runs on the base
-    // query.
+    // Soft-deleted transactions are counted and purged too.
     let transactions = || Transaction::query().filter(Transaction::account_id.is_in(account_ids.clone()));
     let balances = || AccountBalance::query().filter(AccountBalance::account_id.is_in(account_ids.clone()));
     let (transaction_count, balance_count) = (transactions().count().await?, balances().count().await?);

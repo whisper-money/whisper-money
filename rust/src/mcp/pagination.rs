@@ -1,4 +1,4 @@
-//! laravel/mcp's `CursorPaginator`: a cursor is the offset the next page starts at.
+//! Pages of a list: a cursor is the offset the next page starts at.
 
 use base64::Engine as _;
 use serde_json::{Map, Value, json};
@@ -24,7 +24,7 @@ pub fn page(call: &Call, key: &str, items: Vec<Value>) -> Result<Value, RpcError
     })?;
     let per_page = match asked {
         None | Some(Value::Null) => PER_PAGE,
-        // Laravel validates no blank text, and laravel/mcp then fails on it.
+        // Blank text isn't validated above, and fails here.
         Some(asked) => asked
             .as_u64()
             .map(|asked| usize::try_from(asked).unwrap_or(MOST_PER_PAGE).min(MOST_PER_PAGE))

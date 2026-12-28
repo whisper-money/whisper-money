@@ -1,5 +1,3 @@
-//! `App\Console\Commands\AgentDatabaseCommand`.
-
 use laravel::console::{Console, command, escape_markup};
 use laravel::db::{self, AssertSqlSafe, Row};
 use laravel::time::civil::{DateTime, Time};
@@ -13,11 +11,11 @@ use crate::support::json_encoding::{self, Flags};
 // user are what stops a write, not this command. So a refused write is the guardrail working: never
 // widen those grants (`show grants for current_user` lists them), and never add a write path here.
 //
-// Unlike in PHP, a value that looks like a console tag (`<info>`) is printed as it is, and an error
-// carries the framework's wording around MySQL's own message. The framework hides a column's
-// precision and reads neither zero dates nor times outside a day: a fraction of a second shows its
-// six digits, and only when it isn't zero, those dates and times fail asking for a cast, and a
-// `YEAR` or `ZEROFILL` column is a number. The app's tables have no such columns.
+// A value that looks like a console tag (`<info>`) is printed as it is, and an error carries the
+// framework's wording around MySQL's own message. The framework hides a column's precision and
+// reads neither zero dates nor times outside a day: a fraction of a second shows its six digits,
+// and only when it isn't zero, those dates and times fail asking for a cast, and a `YEAR` or
+// `ZEROFILL` column is a number. The app's tables have no such columns.
 #[command("agent:db")]
 pub async fn query_database(
     /// The SQL query to run
@@ -60,15 +58,15 @@ pub async fn query_database(
     Ok(0)
 }
 
-/// A value as PDO hands it over.
+/// A column's value.
 enum Cell {
     Value(Value),
-    /// Bytes that aren't UTF-8, which `json_encode()` refuses.
+    /// Bytes that aren't UTF-8, which JSON can't hold.
     Binary(Vec<u8>),
 }
 
 impl Cell {
-    /// `(string) $value`.
+    /// The value as text.
     fn text(&self) -> String {
         match self {
             Self::Value(Value::Null) => String::new(),
@@ -82,8 +80,7 @@ impl Cell {
     }
 }
 
-/// `(string) $float`, at PHP's default `precision` of 14 digits: in exponent form below 0.0001 and
-/// from 1.0E+14 on.
+/// A float as text, to 14 significant digits: in exponent form below 0.0001 and from 1.0E+14 on.
 fn float_text(float: f64) -> String {
     let scientific = format!("{float:.13e}");
     let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
@@ -101,8 +98,7 @@ fn float_text(float: f64) -> String {
     format!("{mantissa}{fraction}E{exponent:+}")
 }
 
-/// A row by column name. As in a PHP object, the last of the columns sharing a name wins, in the
-/// place of the first.
+/// A row by column name. The last of the columns sharing a name wins, in the place of the first.
 type Record = indexmap::IndexMap<String, Cell>;
 
 async fn select(query: String, prod: bool) -> laravel::Result<Vec<Record>> {
@@ -145,8 +141,8 @@ pub async fn rows(query: String) -> laravel::Result<Vec<Value>> {
         .collect())
 }
 
-/// The column as PDO's MySQL driver types it: numbers as numbers, but a decimal, a date or an
-/// integer past PHP's range as text.
+/// A column's value: numbers as numbers, but a decimal, a date or an integer past `i64`'s range as
+/// text.
 fn cell(row: &Row, index: usize) -> laravel::Result<Cell> {
     if let Ok(bytes) = row.try_get::<Option<Vec<u8>>>(index) {
         return Ok(match bytes.map(String::from_utf8) {
@@ -201,7 +197,7 @@ fn with_fraction(text: String, nanoseconds: i32) -> String {
     }
 }
 
-/// `json_encode()` with the command's flags, or `None` where it fails: a value isn't UTF-8.
+/// The rows as JSON, or `None` when a value isn't UTF-8.
 fn json(rows: Vec<Record>) -> Option<String> {
     let rows = rows
         .into_iter()
@@ -214,7 +210,7 @@ fn json(rows: Vec<Record>) -> Option<String> {
                 })
                 .collect::<Option<Map<_, _>>>()?;
 
-            // PHP writes an array keyed 0, 1, 2… as a list.
+            // A row whose columns are named 0, 1, 2… is written as a list.
             Some(
                 if fields
                     .keys()

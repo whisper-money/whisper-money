@@ -1,6 +1,5 @@
-//! The MCP server AI assistants connect to: `App\Mcp\Servers\WhisperMoneyServer` and the part of
-//! laravel/mcp it runs on, over streamable HTTP. A message is a JSON-RPC request answered on its
-//! own; the server keeps no session between two of them.
+//! The MCP server AI assistants connect to, over streamable HTTP. A message is a JSON-RPC request
+//! answered on its own; the server keeps no session between two of them.
 //!
 //! Two protocol generations are served at once. A message whose `_meta` names its protocol version
 //! follows 2026-07-28; one that doesn't is [legacy](message::Call::is_legacy), and starts with
@@ -182,7 +181,7 @@ fn text_param<'a>(call: &'a Call, name: &'static str) -> Result<Option<&'a str>,
     Ok(call.params.get(name).and_then(Value::as_str))
 }
 
-/// Checks the parameters of `call`, whose messages laravel/mcp joins in one.
+/// Checks the parameters of `call`, whose messages are joined in one.
 fn validate(call: &Call, rules: impl FnOnce(&mut Validator<'_>)) -> Result<(), RpcError> {
     let input = ApiInput::from_fields(call.params.clone());
     let mut validator = Validator::new(&input);
@@ -240,7 +239,7 @@ fn refused(error: &RpcError) -> Reply {
     Reply::Json(error.status(), encode(&error.body))
 }
 
-/// `json_encode($message, JSON_UNESCAPED_UNICODE)`.
+/// A message as JSON, characters outside ASCII written as they are.
 fn encode(message: &Value) -> String {
     json_encoding::encode_with(
         message,

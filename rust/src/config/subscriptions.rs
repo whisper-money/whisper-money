@@ -1,14 +1,12 @@
 use crate::config::env_values::{EnvValues, is_truthy};
 use crate::parity;
 
-/// The PHP app's `config/subscriptions.php` and `config/cashier.php` values the shared Inertia
-/// props read, from the same variables, cast as those files cast them.
+/// The subscription settings the shared Inertia props read, and the currency Stripe charges in.
 #[derive(Clone, Debug)]
 pub struct Subscriptions {
     /// `subscriptions.enabled`, for its truth: off, every user has every feature without a plan.
     pub enabled: bool,
-    /// `subscriptions.enabled` as PHP keeps it, `env()`'s value uncast: the shared props hand it to
-    /// the frontend so.
+    /// `subscriptions.enabled` uncast, as the shared props hand it to the frontend.
     pub enabled_as_set: serde_json::Value,
     /// `subscriptions.latam_pricing`: whether the regional `latam` price is offered.
     pub latam_pricing: bool,
@@ -31,13 +29,11 @@ pub struct Subscriptions {
     pub tax_rates: Vec<String>,
     /// `subscriptions.products.pro`: the Stripe product every price belongs to.
     pub pro_product: String,
-    /// `cashier.currency`. `config('cashier.currency', 'eur')` returns a null one as it is, which
-    /// reads as `''`.
+    /// `cashier.currency`: `eur` when unset, `''` when null.
     pub currency: String,
 }
 
 impl Subscriptions {
-    /// `config/subscriptions.php` and `cashier.currency`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         let enabled = env.value("SUBSCRIPTIONS_ENABLED", false).to_json();
@@ -68,7 +64,7 @@ impl Subscriptions {
         }
     }
 
-    /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
+    /// The section as the request sees it: with a test's overrides, when the test hooks are on.
     ///
     /// # Errors
     ///

@@ -1,5 +1,5 @@
-//! Marks the responses of the application's own routes, so the parity driver can tell a test that
-//! reached Rust's code from one that only met the fallback's `404` or the `/_test/*` hooks.
+//! Marks the responses of the application's own routes, so a test can tell one from the fallback's
+//! `404` or the `/_test/*` hooks.
 
 use laravel::http::{Next, Request, Response, middleware};
 

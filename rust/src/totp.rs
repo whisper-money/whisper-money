@@ -1,7 +1,6 @@
-//! Fortify's `TwoFactorAuthenticationProvider` over PragmaRX's `Google2FA`, with its defaults:
-//! RFC 6238 codes of 6 digits from HMAC-SHA1 over 30-second steps, accepted one step either side,
-//! and secrets of 16 base32 characters. Codes, secrets and the `otpauth://` URL are the PHP app's,
-//! so authenticator apps set up on either backend keep working on the other.
+//! Two-factor codes: RFC 6238 codes of 6 digits from HMAC-SHA1 over 30-second steps, accepted one
+//! step either side, and secrets of 16 base32 characters. Authenticator apps users have already set
+//! up rely on these values, so they can't change.
 
 use crate::support::strings::rawurlencode;
 use hmac::{Hmac, KeyInit, Mac};
@@ -12,28 +11,27 @@ use qrcode::{Color, EcLevel, QrCode};
 use sha1::Sha1;
 use subtle::ConstantTimeEq;
 
-/// Google2FA's base32 alphabet (RFC 4648).
+/// The base32 alphabet (RFC 4648).
 const BASE32: &[u8; 32] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
-/// Fortify's `fortify-options.two-factor-authentication.secret-length` default.
+/// In base32 characters.
 const SECRET_LENGTH: usize = 16;
 
 const DIGITS: u32 = 6;
 const STEP_SECONDS: i64 = 30;
 
-/// How many steps either side of the current one a code is accepted for: Google2FA's default, which
-/// the PHP app doesn't change (`config/fortify.php` leaves `window` commented out).
+/// How many steps either side of the current one a code is accepted for.
 const WINDOW: i64 = 1;
 
-/// The side of Fortify's QR code, in pixels, and its colours (`twoFactorQrCodeSvg()`).
+/// The side of the QR code, in pixels, and its colours.
 const QR_SIZE: usize = 192;
 const QR_BACKGROUND: &str = "#ffffff";
 const QR_FOREGROUND: &str = "#2d3748";
 
-/// Letters and digits, as Laravel's `Str::random()` draws from.
+/// What recovery codes are drawn from.
 const ALPHANUMERIC: &[u8; 62] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
-/// A new secret, as Google2FA's `generateSecretKey(16)` makes it: 16 base32 characters.
+/// A new secret: 16 base32 characters.
 ///
 /// # Errors
 ///
@@ -42,8 +40,7 @@ pub fn generate_secret_key() -> laravel::Result<String> {
     random_string(BASE32, SECRET_LENGTH)
 }
 
-/// One of the eight recovery codes Fortify's `RecoveryCode::generate()` makes:
-/// `Str::random(10).'-'.Str::random(10)`.
+/// A recovery code: ten letters and digits, a dash, and ten more.
 ///
 /// # Errors
 ///
@@ -80,18 +77,18 @@ fn random_string(alphabet: &[u8], length: usize) -> laravel::Result<String> {
 }
 
 /// Whether `code` is the secret's code for now, one step before or one after, and hasn't been
-/// accepted already: Fortify's `TwoFactorAuthenticationProvider::verify()`.
+/// accepted already.
 ///
-/// As in PHP, an accepted code is remembered in the cache for a minute under
+/// An accepted code is remembered in the cache for a minute under
 /// `fortify.2fa_codes.<md5 of the code>`, with the step it was accepted at, and is then only
-/// accepted for a later step. Like PHP, the key is the code alone, not the user's, and reading the
-/// remembered step and storing the new one aren't atomic: two requests racing with the same code
-/// within milliseconds may both pass.
+/// accepted for a later step. The key is the code alone, not the user's, and reading the remembered
+/// step and storing the new one aren't atomic: two requests racing with the same code within
+/// milliseconds may both pass.
 ///
 /// # Errors
 ///
-/// Fails when the secret isn't valid base32 of at least 8 characters (PHP throws too), or the cache
-/// can't be read or written.
+/// Fails when the secret isn't valid base32 of at least 8 characters, or the cache can't be read or
+/// written.
 pub async fn verify(secret: &str, code: &str) -> laravel::Result<bool> {
     let key = format!("fortify.2fa_codes.{}", hex::encode(Md5::digest(code.as_bytes())));
     let previous: Option<i64> = cache::get(&key).await?;
@@ -101,17 +98,16 @@ pub async fn verify(secret: &str, code: &str) -> laravel::Result<bool> {
         return Ok(false);
     };
 
-    // Google2FA's `verifyKeyNewer()` returns `true`, not the step, when nothing was remembered yet,
-    // and Fortify then stores the current step instead.
+    // With nothing remembered yet, the current step is stored, not the code's.
     let accepted = if previous.is_some() { step } else { now };
     cache::put(&key, accepted, 1.minutes()).await?;
 
     Ok(true)
 }
 
-/// The first step in the window whose code is `code`, starting after `previous` when given:
-/// Google2FA's `findValidOTP()`. Every step in range is computed and compared in constant time,
-/// whether or not an earlier one matched, so how long this takes doesn't depend on which one did.
+/// The first step in the window whose code is `code`, starting after `previous` when given. Every
+/// step in range is computed and compared in constant time, whether or not an earlier one matched,
+/// so how long this takes doesn't depend on which one did.
 fn find_valid_step(secret: &str, code: &str, now: i64, previous: Option<i64>) -> laravel::Result<Option<i64>> {
     let start = previous.map_or(now - WINDOW, |previous| (now - WINDOW).max(previous + 1));
     let mut found = None;
@@ -126,12 +122,12 @@ fn find_valid_step(secret: &str, code: &str, now: i64, previous: Option<i64>) ->
     Ok(found)
 }
 
-/// Google2FA's `getTimestamp()`: the current 30-second step since the Unix epoch.
+/// The current 30-second step since the Unix epoch.
 fn current_step() -> i64 {
     laravel::now().timestamp().as_second().div_euclid(STEP_SECONDS)
 }
 
-/// The secret's code for a step: Google2FA's `oathTotp()` (RFC 6238 with HMAC-SHA1).
+/// The secret's code for a step (RFC 6238 with HMAC-SHA1).
 ///
 /// # Errors
 ///
@@ -153,8 +149,8 @@ pub fn totp(secret: &str, step: i64) -> laravel::Result<String> {
     ))
 }
 
-/// Google2FA's `base32Decode()`: case-insensitive, at least 8 characters, no padding. Trailing
-/// bits that don't fill a byte are dropped.
+/// Case-insensitive, at least 8 characters, no padding. Trailing bits that don't fill a byte are
+/// dropped.
 fn base32_decode(secret: &str) -> laravel::Result<Vec<u8>> {
     let secret = secret.to_ascii_uppercase();
     if secret.len() < 8 {
@@ -179,8 +175,8 @@ fn base32_decode(secret: &str) -> laravel::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-/// The URL an authenticator app scans: Google2FA's `getQRCodeUrl()`, with the app's name as the
-/// issuer and the user's email as the account.
+/// The URL an authenticator app scans, with the app's name as the issuer and the user's email as
+/// the account.
 #[must_use]
 pub fn qr_code_url(company: &str, holder: &str, secret: &str) -> String {
     let company = rawurlencode(company);
@@ -191,9 +187,7 @@ pub fn qr_code_url(company: &str, holder: &str, secret: &str) -> String {
     )
 }
 
-/// The QR code of `url` as an inline SVG of 192 pixels without a margin, dark slate on white:
-/// Fortify's `twoFactorQrCodeSvg()`. The markup differs from BaconQrCode's (one path instead of a
-/// path per module run), not what it encodes.
+/// The QR code of `url` as an inline SVG of 192 pixels without a margin, dark slate on white.
 ///
 /// # Errors
 ///
@@ -221,7 +215,7 @@ mod tests {
     use super::{BASE32, base32_decode, generate_recovery_code, generate_secret_key, qr_code_url, rawurlencode, totp};
 
     /// RFC 6238's SHA-1 test vectors, for the 20-byte key `12345678901234567890` (base32 below),
-    /// cut to six digits as Google2FA does.
+    /// cut to six digits.
     #[test]
     fn random_strings_draw_from_their_alphabet() {
         let secret = generate_secret_key().unwrap();

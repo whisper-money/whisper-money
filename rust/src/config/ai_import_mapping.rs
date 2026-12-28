@@ -2,9 +2,9 @@ use crate::config::env_values::EnvValues;
 
 use crate::parity;
 
-/// `config/ai_import_mapping.php`: when the AI may suggest a file's column mapping (also only with
-/// a TypeSafe AI key, [`crate::config::ai::TypeSafe::enabled`]), how sure it must be, how long the
-/// user waits for it, and how its answers and failures are kept.
+/// When the AI may suggest a file's column mapping (also only with a TypeSafe AI key,
+/// [`crate::config::ai::TypeSafe::enabled`]), how sure it must be, how long the user waits for it,
+/// and how its answers and failures are kept.
 #[derive(Clone, Debug)]
 pub struct AiImportMapping {
     /// `ai_import_mapping.enabled`: the master switch.
@@ -24,7 +24,6 @@ pub struct AiImportMapping {
 }
 
 impl AiImportMapping {
-    /// `config/ai_import_mapping.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -38,7 +37,7 @@ impl AiImportMapping {
         }
     }
 
-    /// The section as the request sees it: with a PHP test's overrides, when the test hooks are on.
+    /// The section as the request sees it: with a test's overrides, when the test hooks are on.
     ///
     /// # Errors
     ///

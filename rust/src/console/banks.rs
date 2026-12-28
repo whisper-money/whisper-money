@@ -26,8 +26,8 @@ use crate::support::strings;
 /// Below this, a country is too small for a drop to mean anything.
 const COLLAPSE_FLOOR: usize = 5;
 
-/// Guzzle's default, which PHP's check goes out with. A logo is cleared on the server's first
-/// refusal, so a CDN that knows PHP's client must not meet a new one.
+/// The client logos have always been checked with. A logo is cleared on the server's first refusal,
+/// so a CDN that knows this client must not meet a new one.
 pub(super) const USER_AGENT: &str = "GuzzleHttp/8";
 
 /// Validate bank logo URLs and clear broken links
@@ -86,8 +86,8 @@ pub async fn check_bank_logos(console: &mut Console) -> laravel::Result<u8> {
     Ok(0)
 }
 
-/// PHP always knows its own `public/`; here it hangs from `APP_BASE_PATH`. With that one wrong, every
-/// local logo would read as missing and be cleared, and a new one be stored where nobody serves it.
+/// `public/` hangs from `APP_BASE_PATH`. With that one wrong, every local logo would read as
+/// missing and be cleared, and a new one be stored where nobody serves it.
 pub(super) fn public_directory() -> laravel::Result<PathBuf> {
     let public = laravel::config().app.base_path.join("public");
     if !public.is_dir() {
@@ -132,8 +132,7 @@ fn asking(request: PendingRequest) -> PendingRequest {
         .configure_transport(|transport| transport.redirect(http::reqwest::redirect::Policy::none()))
 }
 
-/// The response, or none when the server can't be reached or the URL can't be requested, which
-/// PHP's client reports as a `ConnectionException` too.
+/// The response, or none when the server can't be reached or the URL can't be requested.
 fn answered(result: Result<Response, Error>) -> laravel::Result<Option<Response>> {
     match result {
         Ok(response) => Ok(Some(response)),

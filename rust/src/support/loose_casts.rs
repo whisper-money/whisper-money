@@ -6,9 +6,9 @@ use serde_json::Value;
 
 use crate::rules::{cast_to_float, cast_to_int, numeric_value};
 
-/// `(int) $value`.
+/// As an integer: a string's leading number, a list 1 or 0 when empty.
 #[must_use]
-#[allow(clippy::cast_possible_truncation, reason = "PHP truncates the float, as `as` does")]
+#[allow(clippy::cast_possible_truncation, reason = "truncating is the point")]
 pub fn int(value: &Value) -> i64 {
     match value {
         Value::Null => 0,
@@ -25,9 +25,9 @@ pub fn int(value: &Value) -> i64 {
     }
 }
 
-/// `(float) $value`.
+/// As a float: a string's leading number, a list 1 or 0 when empty.
 #[must_use]
-#[allow(clippy::cast_precision_loss, reason = "PHP's cast loses the same precision")]
+#[allow(clippy::cast_precision_loss, reason = "the nearest float will do")]
 pub fn float(value: &Value) -> f64 {
     match value {
         Value::Null => 0.0,
@@ -39,7 +39,7 @@ pub fn float(value: &Value) -> f64 {
     }
 }
 
-/// `(bool) $value`.
+/// Whether the value is truthy.
 #[must_use]
 pub fn bool(value: &Value) -> bool {
     match value {
@@ -52,7 +52,7 @@ pub fn bool(value: &Value) -> bool {
     }
 }
 
-/// `(string) $value` of a scalar; `None` for an array, which PHP turns into `"Array"`.
+/// A scalar as text: null and false are empty, true is `1`. `None` for a list or an object.
 #[must_use]
 pub fn string(value: &Value) -> Option<String> {
     match value {
@@ -64,7 +64,7 @@ pub fn string(value: &Value) -> Option<String> {
     }
 }
 
-/// `is_numeric($value)`.
+/// Whether the value is a number, or text that reads as one.
 #[must_use]
 pub fn is_numeric(value: &Value) -> bool {
     match value {
@@ -74,8 +74,8 @@ pub fn is_numeric(value: &Value) -> bool {
     }
 }
 
-/// A decoded JSON value as PHP holds it after `json_decode($json, true)`, written back: an empty
-/// object becomes `[]`, and an object keyed `"0"`, `"1"`… in order becomes a list.
+/// A decoded JSON value where a list and an object are the same kind of array: an empty object
+/// becomes `[]`, and an object keyed `"0"`, `"1"`… in order becomes a list.
 #[must_use]
 pub fn as_decoded_array(value: &Value) -> Value {
     match value {

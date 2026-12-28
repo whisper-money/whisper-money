@@ -1,17 +1,17 @@
-//! The AI settings: `config/ai_categorization.php`, the consent half of `config/ai_suggestions.php`
-//! and the provider credentials laravel/ai reads from its own `config/ai.php` (the package default:
-//! the app doesn't publish one).
+//! The AI settings: categorization, rule suggestions and their consent, the summary of the stats
+//! reports, and the providers' credentials.
 
 use crate::config::env_values::EnvValues;
 use crate::parity;
 
-/// `config/ai_categorization.php`: who gets their transactions categorized by the model, with which
-/// provider and model, and how sure it must be.
+/// Who gets their transactions categorized by the model, with which provider and model, and how
+/// sure it must be.
 #[derive(Clone, Debug)]
 pub struct AiCategorization {
     /// `ai_categorization.enabled`: the kill switch, independent of plans and consents.
     pub enabled: bool,
-    /// `ai_categorization.provider`: a laravel/ai provider name. `AI_PROVIDER` is the shared fallback.
+    /// `ai_categorization.provider`: the provider's name, such as `gemini`. `AI_PROVIDER` is the
+    /// shared fallback.
     pub provider: String,
     pub model: String,
     /// `ai_categorization.jev_ratio`: the share of transactions sent to TypeSafe AI's Jev instead.
@@ -31,7 +31,6 @@ pub struct AiCategorization {
 }
 
 impl AiCategorization {
-    /// `config/ai_categorization.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -55,7 +54,7 @@ impl AiCategorization {
         }
     }
 
-    /// `ai_categorization.enabled`, with a PHP test's override when the test hooks are on.
+    /// `ai_categorization.enabled`, with a test's override when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -66,9 +65,9 @@ impl AiCategorization {
         parity::config("ai_categorization.enabled", || enabled).await
     }
 
-    /// `ai_categorization.queue`, with a PHP test's override when the test hooks are on.
+    /// `ai_categorization.queue`, with a test's override when the test hooks are on.
     ///
-    /// A falsy queue (`''`, `'0'`) is the connection's own, as `DatabaseQueue::getQueue()` takes it.
+    /// A falsy queue (`''`, `'0'`) is the connection's own.
     ///
     /// # Errors
     ///
@@ -91,7 +90,7 @@ impl AiCategorization {
         Ok(queue)
     }
 
-    /// `ai_categorization.recurring_kind_confidence`, with a PHP test's override when the test hooks
+    /// `ai_categorization.recurring_kind_confidence`, with a test's override when the test hooks
     /// are on.
     ///
     /// # Errors
@@ -104,8 +103,7 @@ impl AiCategorization {
     }
 }
 
-/// `config/ai_suggestions.php`: the consent version, how rule suggestions are drafted and how the
-/// review screen shows them.
+/// The consent version, how rule suggestions are drafted and how the review screen shows them.
 #[derive(Clone, Debug)]
 pub struct AiSuggestions {
     /// `ai_suggestions.consent_version`: the version of the consent copy. Bumping it retires every
@@ -117,8 +115,8 @@ pub struct AiSuggestions {
     /// `ai_suggestions.overbroad_fraction`: a description rule matching more than this share of
     /// the user's uncategorized transactions is too broad to learn.
     pub overbroad_fraction: f64,
-    /// `ai_suggestions.provider`: the laravel/ai provider the suggestions are drafted by.
-    /// `AI_PROVIDER` is the shared fallback.
+    /// `ai_suggestions.provider`: the provider the suggestions are drafted by. `AI_PROVIDER` is the
+    /// shared fallback.
     pub provider: String,
     pub model: String,
     /// `ai_suggestions.min_group_count`: how many transactions a group, and a suggested rule's
@@ -148,7 +146,6 @@ pub struct AiSuggestions {
 }
 
 impl AiSuggestions {
-    /// `config/ai_suggestions.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -170,7 +167,7 @@ impl AiSuggestions {
         }
     }
 
-    /// `ai_suggestions.consent_version`, with a PHP test's override when the test hooks are on.
+    /// `ai_suggestions.consent_version`, with a test's override when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -182,7 +179,7 @@ impl AiSuggestions {
         .await
     }
 
-    /// `ai_suggestions.eligibility_min_transactions`, with a PHP test's override.
+    /// `ai_suggestions.eligibility_min_transactions`, with a test's override.
     ///
     /// # Errors
     ///
@@ -194,7 +191,7 @@ impl AiSuggestions {
         .await
     }
 
-    /// `ai_suggestions.min_match_count`, with a PHP test's override.
+    /// `ai_suggestions.min_match_count`, with a test's override.
     ///
     /// # Errors
     ///
@@ -203,7 +200,7 @@ impl AiSuggestions {
         Self::overridable("ai_suggestions.min_match_count", |config| config.min_match_count).await
     }
 
-    /// `ai_suggestions.auto_select_confidence`, with a PHP test's override.
+    /// `ai_suggestions.auto_select_confidence`, with a test's override.
     ///
     /// # Errors
     ///
@@ -215,7 +212,7 @@ impl AiSuggestions {
         .await
     }
 
-    /// `ai_suggestions.report.weeks`, with a PHP test's override.
+    /// `ai_suggestions.report.weeks`, with a test's override.
     ///
     /// # Errors
     ///
@@ -224,7 +221,7 @@ impl AiSuggestions {
         Self::overridable("ai_suggestions.report.weeks", |config| config.report_weeks).await
     }
 
-    /// `ai_suggestions.report.excluded_emails`, with a PHP test's override.
+    /// `ai_suggestions.report.excluded_emails`, with a test's override.
     ///
     /// # Errors
     ///
@@ -246,10 +243,10 @@ impl AiSuggestions {
     }
 }
 
-/// `config/ai_reports.php`: the model that writes the summary opening the scheduled stats reports.
+/// The model that writes the summary opening the scheduled stats reports.
 #[derive(Clone, Debug)]
 pub struct AiReports {
-    /// `ai_reports.provider`: a laravel/ai provider name. `AI_PROVIDER` is the shared fallback.
+    /// `ai_reports.provider`: the provider's name. `AI_PROVIDER` is the shared fallback.
     pub provider: String,
     pub model: String,
     /// Seconds the summary may take before the report goes out without it.
@@ -257,7 +254,6 @@ pub struct AiReports {
 }
 
 impl AiReports {
-    /// `config/ai_reports.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -268,9 +264,9 @@ impl AiReports {
     }
 }
 
-/// `ai.providers.*`: where each model provider is reached and with which key, as laravel/ai's
-/// default `config/ai.php` reads them, for the providers [`crate::services::ai::client`] speaks:
-/// Gemini, the default, and Ollama and an OpenAI-compatible endpoint for local or self-chosen models.
+/// `ai.providers.*`: where each model provider is reached and with which key, for the providers
+/// [`crate::services::ai::client`] speaks: Gemini, the default, and Ollama and an OpenAI-compatible
+/// endpoint for local or self-chosen models.
 #[derive(Clone, Debug)]
 pub struct AiProviders {
     pub gemini_key: Option<String>,
@@ -286,12 +282,11 @@ pub struct AiProviders {
 }
 
 impl AiProviders {
-    /// laravel/ai's `config/ai.php`. Ollama's key defaults to `''`, which, as any key that isn't
-    /// `filled()`, sends no token.
+    /// Ollama's key defaults to `''`, which, like any blank key, sends no token.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         let optional = |key| env.get(key).and_then(|value| value.to_optional_text());
-        // A null URL falls back to the gateway's own, as `$config['url'] ?? …` does.
+        // A null URL falls back to the gateway's own.
         let url = |key, default: &str| {
             env.value(key, default)
                 .to_optional_text()
@@ -318,7 +313,7 @@ pub struct TypeSafe {
     /// `services.typesafe.concurrency`: requests in flight at once. Jev allows 40 a second and
     /// answers in ~0.3s, so 20 keeps a large batch under the limit.
     pub concurrency: i64,
-    /// `filled(env('TYPESAFE_API_KEY'))`.
+    /// Whether `TYPESAFE_API_KEY` holds more than whitespace.
     pub has_key: bool,
 }
 
@@ -334,7 +329,7 @@ impl TypeSafe {
         }
     }
 
-    /// `services.typesafe.key`, with a PHP test's override when the test hooks are on.
+    /// `services.typesafe.key`, with a test's override when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -345,7 +340,7 @@ impl TypeSafe {
         parity::config("services.typesafe.key", || key).await
     }
 
-    /// `services.typesafe.enabled`: TypeSafe AI is reachable only with a key. With a PHP test's
+    /// `services.typesafe.enabled`: TypeSafe AI is reachable only with a key. With a test's
     /// override when the test hooks are on.
     ///
     /// # Errors

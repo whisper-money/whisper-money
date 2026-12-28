@@ -1,10 +1,10 @@
-//! Version 7 UUIDs that keep their creation order within the process, as PHP's do.
+//! Version 7 UUIDs that keep their creation order within the process.
 //!
 //! `laravel::str::uuid7()` fills the bits after the millisecond at random, so two rows created in
-//! the same millisecond sort in random order. Laravel's `HasUuids` gets its UUIDs from ramsey/uuid,
-//! whose generator increments the random part instead when the millisecond hasn't changed: a query
-//! that orders by another column and leaves ties to the primary key (InnoDB's secondary indexes
-//! end with it) returns them in creation order. Give such rows their key from [`ordered_uuid7`].
+//! the same millisecond sort in random order. This one increments the random part instead when the
+//! millisecond hasn't changed: a query that orders by another column and leaves ties to the primary
+//! key (InnoDB's secondary indexes end with it) returns the rows in creation order. Give such rows
+//! their key from [`ordered_uuid7`].
 
 use std::sync::Mutex;
 

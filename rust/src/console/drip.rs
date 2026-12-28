@@ -36,8 +36,8 @@ const ONBOARDING_EMAILS: [DripEmailType; 5] = [
     DripEmailType::Feedback,
 ];
 
-/// The next 100 users of `audience` after the last one read: `chunkById(100)` by hand, since the
-/// framework's `chunk_by_id` pages integer keys only and these are UUIDs. Nothing once they run out.
+/// The next 100 users of `audience` after the last one read, paged by hand since the framework's
+/// `chunk_by_id` pages integer keys only and these are UUIDs. Nothing once they run out.
 async fn next_users(audience: &Condition, after: &mut Option<Uuid>) -> laravel::Result<Option<Vec<User>>> {
     let page = after.map_or_else(|| audience.clone(), |id| audience.clone() & User::id.gt(id));
     let users = User::query().filter(page).order_by(User::id).limit(100).get().await?;
@@ -144,7 +144,7 @@ pub async fn test_scheduled_drip_email(
     Ok(0)
 }
 
-/// Which inactive readers an `email:inactive-*` command writes to (`SendInactiveUserEmailsCommand`).
+/// Which inactive readers an `email:inactive-*` command writes to.
 #[derive(Clone, Copy)]
 enum Dormancy {
     /// A week since the last visit, with no bank connected.
@@ -195,9 +195,9 @@ impl Dormancy {
     }
 }
 
-/// `SendInactiveUserEmailsCommand::handle()`: onboarded readers whose last visit was exactly the
-/// dormancy's days ago and who haven't had its email for that episode. Matching the exact day
-/// means each episode triggers a single email.
+/// Writes to onboarded readers whose last visit was exactly the dormancy's days ago and who haven't
+/// had its email for that episode. Matching the exact day means each episode triggers a single
+/// email.
 async fn send_inactive_user_emails(dormancy: Dormancy, console: &mut Console) -> laravel::Result<()> {
     if !DripEmails::enabled().await? {
         console.info("Drip emails are disabled. Nothing to do.");

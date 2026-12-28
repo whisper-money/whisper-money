@@ -1,5 +1,4 @@
-//! laravel/mcp's `HeaderValue`: the value of an `Mcp-*` header, written `=?base64?…?=` when it
-//! holds what a header can't.
+//! The value of an `Mcp-*` header, written `=?base64?…?=` when it holds what a header can't.
 
 use base64::Engine as _;
 use base64::alphabet;
@@ -8,7 +7,7 @@ use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 const PREFIX: &[u8] = b"=?base64?";
 const SUFFIX: &[u8] = b"?=";
 
-/// PHP's `base64_decode` takes leftover bits, and padding or none.
+/// Takes leftover bits, and padding or none.
 pub const LENIENT_BASE64: GeneralPurpose = GeneralPurpose::new(
     &alphabet::STANDARD,
     GeneralPurposeConfig::new()

@@ -1,4 +1,4 @@
-//! `stats:api-usage` and `stats:mcp-usage`, the `UsageStatsCommand` report over one append-only
+//! `stats:api-usage` and `stats:mcp-usage`, the same report over one append-only
 //! row per use (an API request, an MCP tool call): by what was used, by user and by day.
 
 use laravel::console::{Console, command};
@@ -13,8 +13,7 @@ use crate::locale::ucfirst;
 use crate::rules::cast_to_int;
 use crate::support::dates;
 
-/// What one report is about: `UsageStatsCommand`'s abstract methods and the hooks a surface
-/// overrides.
+/// What one report is about.
 struct Surface {
     /// As printed in the headings.
     name: &'static str,
@@ -25,9 +24,9 @@ struct Surface {
     dimension: &'static str,
     /// How the rows are named in the "nothing to report" line, when not `units`.
     usage_name: Option<&'static str>,
-    /// Rows of this credential are the app's own calls, not usage: `usageSince()`.
+    /// Rows of this credential are the app's own calls, not usage.
     own_credential: Option<ApiCredential>,
-    /// The breakdowns after the one by dimension: `renderExtra()`.
+    /// The breakdowns after the one by dimension.
     extra_breakdowns: &'static [Breakdown<'static>],
 }
 
@@ -37,8 +36,7 @@ impl Surface {
     }
 }
 
-/// One `renderShares()` table: its heading, the label of its first column and the columns it
-/// groups by.
+/// One table of shares: its heading, the label of its first column and the columns it groups by.
 struct Breakdown<'a> {
     heading: &'a str,
     label: &'a str,
@@ -113,11 +111,10 @@ struct Report {
 }
 
 impl Report {
-    /// `--days` and `--top` as PHP's `(int)` reads them, at least 1.
+    /// `--days` and `--top` by their leading numbers, at least 1.
     async fn new(surface: &'static Surface, days: &str, top: &str) -> laravel::Result<Self> {
         let days = cast_to_int(days).max(1);
-        // Before year 0, MySQL can't compare a row with Carbon's date, so PHP finds no rows: the
-        // window opens nowhere.
+        // MySQL can't compare a row with a date before year 0: the window opens nowhere.
         let today = dates::app_date(laravel::now().timestamp());
         let since = Span::new()
             .try_days(days - 1)
@@ -182,8 +179,8 @@ impl Report {
         Ok(0)
     }
 
-    /// `usageSince()`: the rows since the window opened, the shared demo and press accounts left
-    /// out, and for the API the widget gateway's own dashboard calls too.
+    /// The rows since the window opened, the shared demo and press accounts left out, and for the
+    /// API the widget gateway's own dashboard calls too.
     fn usage(&self) -> Builder {
         let table = self.surface.table;
         let shared_ids = db::table("users")
@@ -201,8 +198,8 @@ impl Report {
         db::table(table).filter(filter)
     }
 
-    /// `renderShares()`: rows grouped by `columns`, most used first, each named after its non-null
-    /// values joined with `:`.
+    /// Rows grouped by `columns`, most used first, each named after its non-null values joined with
+    /// `:`.
     async fn render_shares(&self, console: &mut Console, breakdown: &Breakdown<'_>, total: i64) -> laravel::Result<()> {
         let columns = breakdown.columns;
         let mut selections: Vec<db::Selection> = columns.iter().map(|column| col(*column).alias(*column)).collect();
@@ -227,7 +224,7 @@ impl Report {
                     .flatten()
                     .collect();
                 let calls: i64 = row.try_get(columns.len())?;
-                #[expect(clippy::cast_precision_loss, reason = "PHP divides as floats")]
+                #[expect(clippy::cast_precision_loss, reason = "counts, far below 2^53")]
                 let share = calls as f64 / total as f64 * 100.0;
 
                 Ok([
@@ -250,8 +247,8 @@ impl Report {
         Ok(())
     }
 
-    /// `renderUsers()`: the heaviest users, joined rather than eager-loaded so a deleted account
-    /// still shows, marked as such.
+    /// The heaviest users, joined rather than eager-loaded so a deleted account still shows, marked
+    /// as such.
     async fn render_users(&self, console: &mut Console) -> laravel::Result<()> {
         let surface = self.surface;
         let table = surface.table;
@@ -305,7 +302,7 @@ impl Report {
         Ok(())
     }
 
-    /// `renderDays()`: one line per day with usage, oldest first.
+    /// One line per day with usage, oldest first.
     async fn render_days(&self, console: &mut Console) -> laravel::Result<()> {
         let rows = self
             .usage()
@@ -339,8 +336,7 @@ impl Report {
     }
 }
 
-/// A grouped column as PHP's `(string)` prints what PDO read, `None` for NULL: text, or a number
-/// such as a status.
+/// A grouped column as text, `None` for NULL: it holds text, or a number such as a status.
 fn cell(row: &Row, index: usize) -> laravel::Result<Option<String>> {
     match row.try_get::<Option<String>>(index) {
         Ok(text) => Ok(text),

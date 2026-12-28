@@ -2,7 +2,7 @@ use std::net::IpAddr;
 
 use crate::config::env_values::{EnvValues, Value};
 
-/// Symfony's `IpUtils::PRIVATE_RANGES`, which `PRIVATE_SUBNETS` (or `private_ranges`) stands for.
+/// The networks `PRIVATE_SUBNETS` (or `private_ranges`) stands for.
 const PRIVATE_RANGES: [&str; 9] = [
     "127.0.0.0/8",
     "10.0.0.0/8",
@@ -15,12 +15,12 @@ const PRIVATE_RANGES: [&str; 9] = [
     "fe80::/10",
 ];
 
-/// Which proxies' `X-Forwarded-*` headers describe the client (`bootstrap/app.php`).
+/// Which proxies' `X-Forwarded-*` headers describe the client.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TrustedProxies {
     /// Whichever proxy calls the app: `TRUSTED_PROXIES` isn't a string (unset, `null`, `true`…).
     Calling,
-    /// The comma-separated entries of `TRUSTED_PROXIES`, trimmed, as Symfony gets them.
+    /// The comma-separated entries of `TRUSTED_PROXIES`, trimmed.
     Listed(Vec<String>),
 }
 
@@ -31,7 +31,7 @@ pub struct Proxies {
 }
 
 impl Proxies {
-    /// `is_string($trustedProxies) ? array_map('trim', explode(',', $trustedProxies)) : '*'`.
+    /// The entries of `TRUSTED_PROXIES` when it is text, else whichever proxy calls the app.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         let trusted = match env.get("TRUSTED_PROXIES") {
@@ -47,10 +47,10 @@ impl Proxies {
         Self { trusted }
     }
 
-    /// What the framework's `trust_proxies` is given for the same trust as Symfony's
-    /// `setTrustedProxies()`: `REMOTE_ADDR` is the calling proxy (`*`), `PRIVATE_SUBNETS` the
-    /// private ranges, and an entry that is no address or network (blank, a literal `*`, a typo)
-    /// matches no proxy, so it is left out instead of stopping the app.
+    /// The trust as the framework's `trust_proxies` takes it: `REMOTE_ADDR` is the calling proxy
+    /// (`*`), `PRIVATE_SUBNETS` the private ranges, and an entry that is no address or network
+    /// (blank, a literal `*`, a typo) matches no proxy, so it is left out instead of stopping the
+    /// app.
     #[must_use]
     pub fn for_framework(&self) -> Vec<String> {
         let TrustedProxies::Listed(proxies) = &self.trusted else {
@@ -99,7 +99,7 @@ mod tests {
         assert_eq!(trusted(None), ["*"]);
         assert_eq!(trusted(Some("null")), ["*"]);
         assert_eq!(trusted(Some("true")), ["*"]);
-        // Blank, a literal `*` and a typo match no proxy in Symfony: none is trusted.
+        // Blank, a literal `*` and a typo match no proxy: none is trusted.
         assert!(trusted(Some("")).is_empty());
         assert!(trusted(Some("*")).is_empty());
         assert_eq!(

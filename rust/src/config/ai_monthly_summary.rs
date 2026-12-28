@@ -2,14 +2,14 @@ use crate::config::env_values::EnvValues;
 
 use crate::parity;
 
-/// `config/ai_monthly_summary.php`: the model that writes the analysis opening a reader's monthly
-/// summary, and how hard the send tries to reach it.
+/// The model that writes the analysis opening a reader's monthly summary, and how hard the send
+/// tries to reach it.
 #[derive(Clone, Debug)]
 pub struct AiMonthlySummary {
     /// `ai_monthly_summary.enabled`: off, no model is asked about anyone and the email drops the
     /// analysis block, unless one was already written.
     pub enabled: bool,
-    /// `ai_monthly_summary.provider`: a laravel/ai provider name. `AI_PROVIDER` is the shared fallback.
+    /// `ai_monthly_summary.provider`: the provider's name. `AI_PROVIDER` is the shared fallback.
     pub provider: String,
     pub model: String,
     /// Seconds one attempt waits for the model.
@@ -21,7 +21,6 @@ pub struct AiMonthlySummary {
 }
 
 impl AiMonthlySummary {
-    /// `config/ai_monthly_summary.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -36,7 +35,7 @@ impl AiMonthlySummary {
         }
     }
 
-    /// `AnalysisWriter::enabled()`, with a PHP test's override when the test hooks are on.
+    /// Whether the analysis is written, with a test's override when the test hooks are on.
     ///
     /// # Errors
     ///
@@ -47,7 +46,7 @@ impl AiMonthlySummary {
         parity::config("ai_monthly_summary.enabled", || enabled).await
     }
 
-    /// The section as a PHP test may have changed it.
+    /// The section as a test may have changed it.
     ///
     /// # Errors
     ///

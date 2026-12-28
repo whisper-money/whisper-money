@@ -1,7 +1,7 @@
 use crate::config::env_values::EnvValues;
 
 /// Whether the browser sends usage events to Whisper Money's PostHog. The key is in the frontend's
-/// bundle, so this is what turns it off without building the image again. PHP has no such switch.
+/// bundle, so this is what turns it off without building the image again.
 #[derive(Clone, Debug)]
 pub struct Telemetry {
     pub enabled: bool,

@@ -1,9 +1,8 @@
 use crate::config::env_values::EnvValues;
 use crate::parity;
 
-/// `config/achievements.php`: where streaks and convertible history start, and when the real share
-/// of members holding a medal is shown. The money ladders live with the catalog
-/// (`services::achievements::catalog`).
+/// Where streaks and convertible history start, and when the real share of members holding a medal
+/// is shown. The money ladders live with the catalog (`services::achievements::catalog`).
 #[derive(Clone, Debug)]
 pub struct Achievements {
     /// `achievements.streaks_from`: the `Y-m` the "months in a row" medals start counting from.
@@ -16,7 +15,6 @@ pub struct Achievements {
 }
 
 impl Achievements {
-    /// `config/achievements.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -26,7 +24,7 @@ impl Achievements {
         }
     }
 
-    /// The section with a PHP test's overrides, when the test hooks are on.
+    /// The section with a test's overrides, when the test hooks are on.
     ///
     /// # Errors
     ///

@@ -15,8 +15,8 @@ pub async fn api_docs(console: &mut Console) -> laravel::Result<u8> {
     let root = Config::load().await?.root;
     let pages = ApiReference::current()?.pages();
 
-    // A group that no longer exists leaves its page behind otherwise. Best effort, as
-    // `File::deleteDirectory()` is: what can't be removed is overwritten below or fails there.
+    // A group that no longer exists leaves its page behind otherwise. Best effort: what can't be
+    // removed is overwritten below or fails there.
     let _ = fs::remove_dir_all(root.join(GROUPS_DIRECTORY));
 
     for (path, contents) in &pages {

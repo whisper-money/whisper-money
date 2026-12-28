@@ -1,4 +1,4 @@
-//! The budget commands of `app/Console/Commands`.
+//! The budget commands.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -347,7 +347,7 @@ fn report_resnapshot(changes: &[(Uuid, Tally)], force: bool, console: &mut Conso
 }
 
 /// A signed amount in major units with the currency's own decimals, ungrouped: `-18.43 EUR`,
-/// `+1500 COP` (`formatAmount()`).
+/// `+1500 COP`.
 fn signed_amount(amount: i64, currency: &str) -> String {
     let number = number_format(to_major(amount, currency), currencies::decimals_of(currency)).replace(',', "");
     let sign = if amount > 0 { "+" } else { "" };

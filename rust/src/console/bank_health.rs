@@ -642,8 +642,7 @@ async fn send_alert(
         return Ok(0);
     }
 
-    // In PHP's `database` store and format, so with `CACHE_STORE=database` there a bank either
-    // backend alerted about stays quiet in the other.
+    // In the `database` store and its serialized format, whatever `CACHE_STORE` says.
     let alerted = SerializedValues::database()?;
     let mut keys = Vec::new();
     let mut fresh = Vec::new();

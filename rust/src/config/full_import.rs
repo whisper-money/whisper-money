@@ -2,7 +2,7 @@ use crate::config::env_values::EnvValues;
 
 use crate::parity;
 
-/// `config/full_import.php`: the master switch of the full import from another app.
+/// The master switch of the full import from another app.
 #[derive(Clone, Debug)]
 pub struct FullImport {
     /// `full_import.enabled`: off, no one may start an import; past ones stay in Settings.
@@ -10,7 +10,6 @@ pub struct FullImport {
 }
 
 impl FullImport {
-    /// `config/full_import.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         Self {
@@ -18,7 +17,7 @@ impl FullImport {
         }
     }
 
-    /// Whether the switch is on, with a PHP test's override when the test hooks are on.
+    /// Whether the switch is on, with a test's override when the test hooks are on.
     ///
     /// # Errors
     ///

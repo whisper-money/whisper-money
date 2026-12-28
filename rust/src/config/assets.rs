@@ -6,7 +6,6 @@ pub struct Assets {
 }
 
 impl Assets {
-    /// Laravel's `env('ASSET_URL')`.
     #[must_use]
     pub fn from_env_values(env: &crate::config::env_values::EnvValues) -> Self {
         Self {

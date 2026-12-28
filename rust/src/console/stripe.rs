@@ -27,7 +27,7 @@ struct Coupon {
 }
 
 impl Coupon {
-    /// `repeatingCoupon()`: one the app quotes from its own terms.
+    /// One the app quotes from its own terms.
     fn quoted(id: String, label: &str, percent_off: i32, months: i32) -> Self {
         Self {
             id,
@@ -40,9 +40,9 @@ impl Coupon {
         }
     }
 
-    /// `drifted()`: Stripe holds other terms, so the screen would promise what it doesn't charge.
+    /// Stripe holds other terms, so the screen would promise what it doesn't charge.
     fn has_drifted(&self, existing: &Value) -> bool {
-        #[allow(clippy::cast_possible_truncation, reason = "a percentage, cut as PHP's cast cuts it")]
+        #[allow(clippy::cast_possible_truncation, reason = "a percentage, cut to its whole part")]
         let percent_off = existing["percent_off"].as_f64().unwrap_or_default() as i32;
 
         percent_off != self.percent_off
@@ -172,7 +172,7 @@ fn coupons(monthly_product: String, yearly_product: String, config: Subscription
     coupons
 }
 
-/// `resolvePriceId()`: the price the plan charges, straight from Stripe.
+/// The price the plan charges, straight from Stripe.
 async fn price_id(stripe: &Stripe, plan: &str) -> Result<Option<String>, StripeError> {
     let key = pricing::lookup_key(plan, pricing::DEFAULT_TIER);
     let params = [("lookup_keys[0]", key), ("limit", "1"), ("expand[0]", "data.product")];
@@ -191,7 +191,7 @@ async fn product_of(stripe: &Stripe, price: &str) -> laravel::Result<String> {
         .ok_or_else(|| laravel::Error::msg("Stripe gave a price without its product."))
 }
 
-/// `findCoupon()`: none when Stripe refuses the id.
+/// None when Stripe refuses the id.
 async fn find_coupon(stripe: &Stripe, id: &str) -> Result<Option<Value>, StripeError> {
     match stripe.coupon(id).await {
         Ok(coupon) => Ok(Some(coupon)),
@@ -222,7 +222,7 @@ impl Price {
         }
     }
 
-    /// `priceMatches()`.
+    /// Whether the Stripe price charges what this one does.
     fn matches(&self, existing: &Value, currency: &str) -> bool {
         existing["currency"]
             .as_str()
@@ -232,8 +232,7 @@ impl Price {
     }
 }
 
-/// `plansToSync()`: the latam price is offered alongside the default one, so its prices have to exist
-/// too.
+/// The latam price is offered alongside the default one, so its prices have to exist too.
 fn prices() -> Vec<Price> {
     let mut prices = Vec::new();
     for (tier, suffix) in [(pricing::DEFAULT_TIER, ""), (pricing::LATAM_TIER, " (LATAM)")] {
@@ -253,7 +252,7 @@ enum Synced {
     Skipped,
 }
 
-/// Create or update Stripe prices from config/subscriptions.php, plus the regional latam tier, using lookup keys
+/// Create or update Stripe prices from the app's plans, plus the regional latam tier, using lookup keys
 #[command("stripe:sync-prices")]
 pub async fn sync_stripe_prices(
     /// Preview changes without creating anything in Stripe
@@ -299,8 +298,8 @@ pub async fn sync_stripe_prices(
     Ok(0)
 }
 
-/// `syncPlan()`: creates the price, transfers its lookup key onto a new one when what it charges
-/// changed, or leaves it alone.
+/// Creates the price, transfers its lookup key onto a new one when what it charges changed, or
+/// leaves it alone.
 async fn sync_price(
     price: &Price,
     config: &Subscriptions,
@@ -355,7 +354,7 @@ async fn sync_price(
     Ok(Synced::Transferred)
 }
 
-/// `createPrice()`: the new price's id.
+/// Creates the price, and gives its id.
 async fn create_price(
     stripe: &Stripe,
     price: &Price,

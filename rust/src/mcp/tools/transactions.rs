@@ -91,7 +91,7 @@ async fn search_transactions(mut call: ToolCall) -> laravel::Result<Value> {
     }))
 }
 
-/// PHP's `intval` of any value.
+/// Any value as an integer: a list is 1, or 0 when empty.
 fn intval(value: &Value) -> i64 {
     match value {
         Value::Array(items) => i64::from(!items.is_empty()),
@@ -101,8 +101,8 @@ fn intval(value: &Value) -> i64 {
     }
 }
 
-/// `PresentsTransactions`: the row every transaction tool answers with, from a transaction with its
-/// account and category loaded.
+/// The row every transaction tool answers with, from a transaction with its account and category
+/// loaded.
 fn transaction_row(transaction: &Transaction, labels: &[CarriedLabel]) -> Value {
     let account = transaction
         .account

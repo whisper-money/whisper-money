@@ -1,11 +1,11 @@
-//! `Illuminate\Support\Timebox`, which Laravel wraps around what checks a password or a reset
-//! token: a refusal takes the same time whatever it was refused for.
+//! Wraps what checks a password or a reset token: a refusal takes the same time whatever it was
+//! refused for.
 
 use std::time::{Duration, Instant};
 
 use laravel::task;
 
-/// The `auth.timebox_duration` of a config that doesn't set it, as the PHP app's.
+/// How long a refusal takes.
 const DURATION: Duration = Duration::from_millis(200);
 
 /// Runs `work`, and waits until 200 ms have gone by since it started unless `returns_early` says

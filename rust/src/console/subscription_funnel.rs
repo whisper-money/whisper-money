@@ -62,7 +62,7 @@ pub async fn send_subscription_funnel_report(
     Ok(())
 }
 
-/// `tableLines()`: one row per week, in Spanish.
+/// One row per week, in Spanish.
 fn table_lines(report: &Report) -> Vec<String> {
     let row = |cells: [&str; 7]| {
         let [week, counts @ ..] = cells;
@@ -89,7 +89,7 @@ fn table_lines(report: &Report) -> Vec<String> {
     lines
 }
 
-/// `rateCell()`: a dash with nobody to divide by, `pdte` until the week is old enough to be scored.
+/// A dash with nobody to divide by, `pdte` until the week is old enough to be scored.
 fn rate_cell(rate: Option<f64>, of: i64) -> String {
     match rate {
         _ if of == 0 => "—".to_owned(),
@@ -98,7 +98,7 @@ fn rate_cell(rate: Option<f64>, of: i64) -> String {
     }
 }
 
-/// `summaryPayload()`: the figures the AI summary may talk about, the same ones the table shows.
+/// The figures the AI summary may talk about, the same ones the table shows.
 fn summary_payload(report: &Report) -> Value {
     let weeks: Vec<Value> = report
         .weeks
@@ -149,7 +149,7 @@ fn totals(report: &Report) -> String {
     )
 }
 
-/// `buildEmbed()`: the table, opened by the summary when there is one.
+/// The table, opened by the summary when there is one.
 fn embed(report: &Report, summary: Option<&str>) -> Value {
     let table = format!("```\n{}\n```", table_lines(report).join("\n"));
     let description = match summary {

@@ -50,7 +50,7 @@ pub async fn sync_banking_connections(
 
     let mut filter = BankingConnection::eligible_for_scheduled_sync() & BankingConnection::not_deleted();
     if let Some(id) = &connection_id {
-        // An id that isn't a UUID matches no connection, as PHP's `where('id', …)` finds none.
+        // An id that isn't a UUID matches no connection.
         filter &= match id.parse::<Uuid>() {
             Ok(id) => BankingConnection::id.eq(id),
             Err(_) => BankingConnection::id.is_in(Vec::<Uuid>::new()),
@@ -189,7 +189,7 @@ pub async fn disconnect_banking_connections(
         .get()
         .await?;
 
-    // As text, like PHP: an id typed in uppercase is found by the database and still reported.
+    // As text: an id typed in uppercase is found by the database and still reported.
     let found: Vec<String> = connections.iter().map(|connection| connection.id.to_string()).collect();
     let missing: Vec<&str> = ids
         .into_iter()

@@ -1,5 +1,3 @@
-//! `App\Console\Commands\PreviewMonthlySummaryCommand`.
-
 use laravel::console::{Console, command};
 use laravel::mail;
 use laravel::model::{Relation, create};

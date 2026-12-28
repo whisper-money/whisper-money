@@ -148,7 +148,7 @@ async fn delete_budget(call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "deleted": true, "id": budget.id }))
 }
 
-/// `budgetOfUser`: the caller's own budget `budget_id` names, archived or not.
+/// The caller's own budget `budget_id` names, archived or not.
 async fn budget(call: &ToolCall) -> laravel::Result<Budget> {
     call.refuse_lists(&["budget_id"])?;
     let id = call.arguments.get("budget_id").map(cast_to_string).unwrap_or_default();

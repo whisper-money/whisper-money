@@ -198,7 +198,7 @@ async fn rows(pending_only: bool) -> laravel::Result<Vec<Row>> {
     .await
 }
 
-/// PHP's `(int)` on an answer: its leading digits, `0` when there are none.
+/// An answer as a number: its leading digits, `0` when there are none.
 fn cast_to_int(answer: &str) -> i64 {
     let trimmed = answer.trim_start();
     let (sign, digits) = match trimmed.strip_prefix('-') {

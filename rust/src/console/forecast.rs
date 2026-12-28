@@ -1,5 +1,3 @@
-//! `App\Console\Commands\RefreshForecasts`.
-
 use laravel::console::{Console, command};
 
 use crate::services::forecast::refresh;

@@ -112,13 +112,13 @@ pub async fn apply_real_estate_revaluation(console: &mut Console) -> laravel::Re
     Ok(0)
 }
 
-/// A twelfth of the yearly `percentage` applied to `balance`, rounded half away from zero as
-/// PHP's `round()`. Below -100 % the multiplier is NaN, which PHP refuses to cast to an int: the
-/// run stops there, as PHP's does. The app's rules keep the rate within -100 and 100.
+/// A twelfth of the yearly `percentage` applied to `balance`, rounded half away from zero. Below
+/// -100 % the multiplier is NaN and the run stops there. The app's rules keep the rate within -100
+/// and 100.
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
-    reason = "PHP's (int) round() of a float"
+    reason = "a rounded balance, far below 2^53"
 )]
 fn monthly_revalued_balance(balance: i64, percentage: f64) -> laravel::Result<i64> {
     let monthly_multiplier = (1.0 + percentage / 100.0).powf(1.0 / 12.0);
@@ -132,8 +132,8 @@ fn monthly_revalued_balance(balance: i64, percentage: f64) -> laravel::Result<i6
     Ok(revalued as i64)
 }
 
-/// `updateOrCreate(['balance_date' => today], ['balance' => …])`: the day's row keeps its other
-/// columns, and is left untouched when the balance is the same, as Eloquent skips a clean save.
+/// Sets the day's balance. Its row keeps its other columns, and is left untouched when the balance
+/// is the same.
 async fn upsert_balance_for_day(account: &Account, today: Date, balance: i64) -> laravel::Result<()> {
     let existing = AccountBalance::query()
         .filter(AccountBalance::account_id.eq(account.id) & AccountBalance::balance_date.eq(today))

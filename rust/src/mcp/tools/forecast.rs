@@ -86,7 +86,7 @@ async fn forecast(mut call: ToolCall) -> laravel::Result<Value> {
     }))
 }
 
-/// `presentForecastAccount`: one account in its own currency.
+/// One account in its own currency.
 fn account_forecast(context: &ForecastContext, account: &Account) -> Value {
     let months = context.visible_months(account.id);
     let threshold = context.threshold(account.id);
@@ -115,7 +115,7 @@ fn account_forecast(context: &ForecastContext, account: &Account) -> Value {
     })
 }
 
-/// `forecastMonth`: a month with its problem and, when it has one, the charges behind it.
+/// A month with its problem and, when it has one, the charges behind it.
 fn account_month(context: &ForecastContext, account: &Account, month: &ProjectedMonth) -> Value {
     let problem = alerts::level_of(month, context.threshold(account.id));
     let causes = problem
@@ -143,7 +143,7 @@ fn level(level: Option<ForecastAlertLevel>) -> String {
     level.map_or_else(|| "ok".to_owned(), enum_value)
 }
 
-/// `presentForecastTotal`: every account added up in the user's currency, as "All accounts" shows
+/// Every account added up in the user's currency, as "All accounts" shows
 /// them.
 fn total_forecast(context: &ForecastContext, all: &Value) -> Value {
     let months = all["projection"].as_array().map(Vec::as_slice).unwrap_or_default();
@@ -190,7 +190,6 @@ fn lowest_of(months: &[Value]) -> Value {
         .unwrap_or_default()
 }
 
-/// `forecastSummary`.
 fn summary(end: &Value, lowest: &Value) -> Value {
     json!({
         "end_month": end["month"],

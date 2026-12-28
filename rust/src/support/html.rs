@@ -1,11 +1,10 @@
-//! PHP's `strip_tags()` and `html_entity_decode()`, as Laravel's markdown mail runs them over the
-//! text part.
+//! Turns HTML into plain text, for the text part of a mail.
 
 use super::html_entities::ENTITIES;
 
-/// `strip_tags($html)`: every tag, comment and processing instruction dropped. As PHP, a `<`
-/// followed by whitespace is text, a `>` inside a quoted attribute doesn't close the tag, a comment
-/// runs to the first `>` after `--`, and a tag left open swallows the rest.
+/// Every tag, comment and processing instruction dropped. A `<` followed by whitespace is text, a
+/// `>` inside a quoted attribute doesn't close the tag, a comment runs to the first `>` after `--`,
+/// and a tag left open swallows the rest.
 #[must_use]
 pub fn strip_tags(html: &str) -> String {
     let mut out = String::with_capacity(html.len());
@@ -32,8 +31,7 @@ pub fn strip_tags(html: &str) -> String {
     out
 }
 
-/// `html_entity_decode($text, ENT_QUOTES | ENT_HTML401, 'UTF-8')`: numeric references, and the
-/// named ones listed below; an unknown name stays as written.
+/// Decodes numeric references and the named ones listed below; an unknown name stays as written.
 #[must_use]
 pub fn html_entity_decode(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -72,7 +70,7 @@ fn decode(reference: &str) -> Option<char> {
         Some(hex) => (hex, 16),
         None => (number, 10),
     };
-    // `from_str_radix` would take a leading `+`, which PHP leaves as written.
+    // `from_str_radix` would take a leading `+`, which is no reference.
     if !digits.chars().all(|digit| digit.is_digit(radix)) {
         return None;
     }
@@ -89,7 +87,6 @@ mod tests {
 
     #[test]
     fn strips_tags_but_keeps_a_lone_less_than() {
-        // Each as PHP strips it.
         for (html, text) in [
             ("a <b title=\"x>y\">bold</b> < 5 <!-- c -->", "a bold < 5 "),
             ("1<2 and 3>2", "12"),

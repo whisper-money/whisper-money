@@ -1,9 +1,8 @@
-//! PHP's `filter_var($email, FILTER_VALIDATE_EMAIL)`, which decides where the PHP app sends mail.
+//! Which email addresses the app sends mail to.
 
-/// Whether PHP's `FILTER_VALIDATE_EMAIL` accepts the address: at most 254 characters, an ASCII
-/// dot-atom local part, then a domain of at least two labels, the last starting with a letter, or
-/// an IP literal. Quoted local parts and non-ASCII addresses are
-/// refused, as PHP refuses them without `FILTER_FLAG_EMAIL_UNICODE`.
+/// Whether the address is valid: at most 254 characters, an ASCII dot-atom local part, then a
+/// domain of at least two labels, the last starting with a letter, or an IP literal. Quoted local
+/// parts and non-ASCII addresses are refused.
 #[must_use]
 pub fn is_valid(email: &str) -> bool {
     let Some((local, domain)) = email.rsplit_once('@') else {
@@ -52,7 +51,6 @@ fn is_ip_literal(domain: &str) -> bool {
 mod tests {
     use super::is_valid;
 
-    /// What PHP 8.5's `filter_var($email, FILTER_VALIDATE_EMAIL)` answers for each address.
     #[test]
     fn it_accepts_and_refuses_the_known_addresses() {
         for (email, valid) in [

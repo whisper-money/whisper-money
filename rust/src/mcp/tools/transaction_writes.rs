@@ -61,7 +61,7 @@ async fn create_transaction(mut call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "transaction": transaction, "balance_updated": balance_updated }))
 }
 
-/// `TransactionWriteRules::createRules` and `updateRules`.
+/// Checks the arguments of a new transaction, or of an edit.
 fn validate(call: &ToolCall, creating: bool) -> laravel::Result<()> {
     let codes: Vec<&str> = currencies::account_codes().collect();
     let name = [Rule::Sometimes, Rule::Nullable, Rule::String, Rule::Max(255)];
@@ -194,7 +194,7 @@ async fn split_transaction(mut call: ToolCall) -> laravel::Result<Value> {
     }))
 }
 
-/// `assertIdsExistInSpace`: every id the parts carry at `path` must be the caller's in the space.
+/// Every id the parts carry at `path` must be the caller's in the space.
 async fn refuse_foreign_parts(call: &ToolCall, space: &Space, path: &str, kind: Owned) -> laravel::Result<()> {
     let reached = call.arguments.reached(path);
     let ids: IndexSet<&str> = reached

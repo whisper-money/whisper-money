@@ -1,6 +1,5 @@
-//! The schedule of `routes/console.php`, which `schedule:work` (or `schedule:run` every minute)
-//! runs. A PHP entry is ported once the command it runs is: "Queue and scheduler" in
-//! `rust/README.md` lists the entries still to port and the task that ports each.
+//! The schedule `schedule:work` (or `schedule:run` every minute) runs. "Queue and scheduler" in
+//! `rust/README.md` lists its entries.
 
 pub mod achievements;
 pub mod agent_db;
@@ -49,12 +48,12 @@ use laravel::time::ToSpan;
 use laravel::time::civil::DateTime;
 use laravel::time::tz::TimeZone;
 
-/// The timezone of the PHP entries that call `->timezone('Europe/Madrid')`.
+/// The timezone of the entries that run at a local time.
 pub const MADRID: &str = "Europe/Madrid";
 
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule) {
-    // The locks need a store every `schedule:run` shares: PHP's `cache_locks` table.
+    // The locks need a store every `schedule:run` shares: the `cache_locks` table.
     schedule.use_cache("database");
 
     command(schedule, "budgets:generate-periods")
@@ -135,7 +134,7 @@ fn schedule(schedule: &mut Schedule) {
         MADRID,
     );
 
-    // Not in PHP's schedule: each claim of `command()` below is a row nothing else deletes.
+    // Each claim of `command()` below is a row nothing else deletes.
     command(schedule, "cache:prune database").daily_at("03:35");
 
     for (line, expression) in BLACK_FRIDAY_SENDS {
@@ -171,11 +170,11 @@ pub fn in_black_friday_year(now: Timestamp) -> bool {
     TimeZone::get(MADRID).is_ok_and(|zone| now.to_zoned_datetime(zone).year() == 2026)
 }
 
-/// Runs `task` when `expression`, a five-field cron expression, matches the time in `timezone`, as
-/// PHP's `->cron($expression)->timezone($timezone)` does. The framework evaluates schedules in UTC,
-/// so the task is due every UTC minute the expression's minute field allows, and a filter checks
-/// the other fields against the local time. That keeps it right across daylight saving changes,
-/// for zones whose offset is a whole number of hours, as Madrid's is.
+/// Runs `task` when `expression`, a five-field cron expression, matches the time in `timezone`. The
+/// framework evaluates schedules in UTC, so the task is due every UTC minute the expression's
+/// minute field allows, and a filter checks the other fields against the local time. That keeps it
+/// right across daylight saving changes, for zones whose offset is a whole number of hours, as
+/// Madrid's is.
 ///
 /// # Panics
 ///
@@ -196,8 +195,8 @@ pub fn in_timezone<'a>(task: &'a mut Task, expression: &str, timezone: &str) -> 
 }
 
 /// Whether the hour, day of month, month and day of week fields of a cron expression match `time`.
-/// Day of month and day of week combine as cron (and PHP's `cron-expression`) do: when both are
-/// restricted, either matching is enough.
+/// Day of month and day of week combine as in cron: when both are restricted, either matching is
+/// enough.
 #[must_use]
 pub fn local_time_matches(fields: &[String], time: DateTime) -> bool {
     let weekday = i64::from(time.weekday().to_sunday_zero_offset());

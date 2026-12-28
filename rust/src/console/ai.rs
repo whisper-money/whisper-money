@@ -1,6 +1,4 @@
-//! The AI commands: `CategorizeBackfillCommand`, `DeleteAiConsentCommand`,
-//! `SendAiConsentFollowUpEmailsCommand` and `SuggestRulesCommand`; `EvaluateCategorizationCommand`
-//! is in [`super::ai_eval`].
+//! The AI commands, but for `ai:evaluate-categorization`, which is in [`super::ai_eval`].
 
 use std::collections::HashMap;
 
@@ -79,7 +77,7 @@ pub async fn categorize_backfill(
     Ok(0)
 }
 
-/// The user an argument names, by email first and then by id (`resolveUser()`).
+/// The user an argument names, by email first and then by id.
 pub(super) async fn user_by_email_or_id(identifier: &str) -> laravel::Result<Option<User>> {
     if let Some(user) = User::first_where(User::email.eq(identifier) & User::not_deleted()).await? {
         return Ok(Some(user));
@@ -238,7 +236,7 @@ async fn persisted_suggestions(user: &User, console: &mut Console) -> laravel::R
         return Ok(0);
     }
 
-    // A category deleted since leaves its cell blank, where PHP's `proposedCategory->name` throws.
+    // A category deleted since leaves its cell blank.
     let names: HashMap<Uuid, String> = Category::query()
         .filter(Category::user_id.eq(user.id) & Category::not_deleted())
         .get()
@@ -271,7 +269,7 @@ async fn persisted_suggestions(user: &User, console: &mut Console) -> laravel::R
     Ok(0)
 }
 
-/// A value in a table cell, as PHP prints it (`-10.0` is `-10`).
+/// A value in a table cell (`-10.0` is `-10`).
 fn cell(value: &Value) -> String {
     match value {
         Value::Null => String::new(),
@@ -280,8 +278,7 @@ fn cell(value: &Value) -> String {
     }
 }
 
-/// `describeRawCategory()`: the path of the category the model named, or the id it gave, or the
-/// new category it proposed.
+/// The path of the category the model named, or the id it gave, or the new category it proposed.
 fn raw_category(suggestion: &Value, paths: &HashMap<&str, &str>) -> String {
     if let Some(id) = filled(&suggestion["category_id"]) {
         return paths.get(id.as_str()).map_or(id, |path| (*path).to_owned());
@@ -290,7 +287,7 @@ fn raw_category(suggestion: &Value, paths: &HashMap<&str, &str>) -> String {
     filled(&suggestion["new_category_name"]).map_or_else(|| "—".to_owned(), |name| format!("NEW: {name}"))
 }
 
-/// Laravel's `filled()` on an answer's value, as the string PHP interpolates.
+/// An answer's value as text, or none when it is null, blank, a list or an object.
 fn filled(value: &Value) -> Option<String> {
     match value {
         Value::Null | Value::Array(_) | Value::Object(_) => None,
@@ -351,7 +348,7 @@ pub async fn send_ai_consent_follow_up_emails(console: &mut Console) -> laravel:
     let accepted_two_days_ago = AiConsent::active(AiConsent::SCOPE_FINANCE).await?
         & AiConsent::accepted_on(laravel::now().date().yesterday()?.yesterday()?);
     let mut queued = 0;
-    // `chunkById(100)` by hand: the framework's `chunk_by_id` pages integer keys only, and these are UUIDs.
+    // Paged by hand: the framework's `chunk_by_id` pages integer keys only, and these are UUIDs.
     let mut after: Option<Uuid> = None;
     loop {
         let page = after.map_or_else(
@@ -371,14 +368,14 @@ pub async fn send_ai_consent_follow_up_emails(console: &mut Console) -> laravel:
         after = Some(last.id);
 
         for consent in consents {
-            // A user gone (soft-deleted) since the consent isn't loaded, as PHP's `with('user')` gives null.
+            // A user gone (soft-deleted) since the consent isn't loaded.
             let Some(user) = consent.user.try_loaded().cloned() else {
                 continue;
             };
             let Some(created_at) = user.created_at else {
                 continue;
             };
-            // `addDays(3)` on a UTC timestamp: three days are 72 hours.
+            // In UTC, three days are 72 hours.
             if consent.accepted_at <= created_at + (ONBOARDING_GRACE_DAYS * 24).hours() {
                 continue;
             }

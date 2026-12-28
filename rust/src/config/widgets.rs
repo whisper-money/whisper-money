@@ -1,6 +1,6 @@
 use crate::config::env_values::EnvValues;
 
-/// `config/widgets.php`: how the user widgets the agent writes are compiled and served.
+/// How the user widgets the agent writes are compiled and served.
 #[derive(Clone, Debug)]
 pub struct Widgets {
     /// `widgets.errors.reports_per_minute`: the runtime errors the dashboard may report for one
@@ -22,7 +22,6 @@ pub struct Widgets {
 }
 
 impl Widgets {
-    /// `config/widgets.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         let count = |key, default| env.value(key, default).to_int_as(0, u32::MAX);

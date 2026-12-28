@@ -79,7 +79,7 @@ async fn create_savings_goal(mut call: ToolCall) -> laravel::Result<Value> {
     }))
 }
 
-/// `SavingsGoalWriteRules::forCreate`, with the tool's own rule for the account.
+/// Checks the arguments of a new goal, with the tool's own rule for the account.
 fn validate_new(call: &ToolCall, kind: Option<SavingsGoalKind>, name_taken: bool) -> laravel::Result<()> {
     let unique = |value: &Value| name_taken.then(|| name_unique_message(kind.is_some(), value));
     let uuid = |value: &Value| {
@@ -121,7 +121,7 @@ fn validate_new(call: &ToolCall, kind: Option<SavingsGoalKind>, name_taken: bool
     validator.finish()
 }
 
-/// `assertSavingsAccount`: one of the caller's own in the goal's space that can feed it.
+/// One of the caller's own accounts in the goal's space that can feed it.
 async fn savings_account(call: &ToolCall, space: &Space) -> laravel::Result<Account> {
     let account = call.account(space, AUTO_TAG).await?;
     let refusal = feed_refusal(
@@ -207,7 +207,7 @@ async fn update_savings_goal(mut call: ToolCall) -> laravel::Result<Value> {
     }))
 }
 
-/// `SavingsGoalWriteRules::forUpdate`, then the refusal of an edit that names no field.
+/// Checks the arguments of an edit, then refuses one that names no field.
 fn validate_edit(call: &ToolCall, goal: &SavingsGoal, name_taken: bool) -> laravel::Result<()> {
     let unique = |value: &Value| name_taken.then(|| name_unique_message(true, value));
 

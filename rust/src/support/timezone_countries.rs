@@ -1,6 +1,7 @@
-//! Generated from PHP: every identifier of `DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC)`
-//! with the country `App\Support\TimezoneCountry::of()` places it in. Regenerate it with the PHP
-//! build the app runs on when its timezone database changes; do not edit by hand.
+//! Every timezone identifier, with the country it sits in.
+//!
+//! Generated with PHP from `DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC)`. Regenerate
+//! it with PHP when the timezone database changes; do not edit by hand.
 
 /// `(identifier, country)`, sorted by identifier.
 pub const TIMEZONE_COUNTRIES: &[(&str, Option<&str>)] = &[

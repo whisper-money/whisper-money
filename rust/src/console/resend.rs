@@ -15,7 +15,7 @@ pub async fn sync_resend_contacts(console: &mut Console) -> laravel::Result<u8> 
         return Ok(1);
     };
 
-    // `User::all()`, which leaves out the soft-deleted ones.
+    // Soft-deleted users are left out.
     let users = User::query().filter(User::not_deleted()).get().await?;
     if users.is_empty() {
         console_output::info(console, "No users to sync.");

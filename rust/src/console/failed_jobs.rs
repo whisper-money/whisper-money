@@ -1,8 +1,8 @@
-//! Laravel's `queue:failed`, `queue:retry`, `queue:forget` and `queue:flush` over PHP's `failed_jobs`
-//! columns, in place of the framework's own, which read others. They list and delete the rows of
-//! both backends; `queue:retry` leaves a row PHP queued to PHP's, whose job no Rust worker can run.
+//! `queue:failed`, `queue:retry`, `queue:forget` and `queue:flush` over the columns of the app's
+//! `failed_jobs`, in place of the framework's own, which read others. `queue:retry` leaves a row
+//! the PHP app queued where it is: no worker can run its job.
 //!
-//! `queue:retry` has no `--range`: it picks numeric ids, and PHP's failed jobs go by their `uuid`.
+//! `queue:retry` has no `--range`: it picks numeric ids, and failed jobs go by their `uuid`.
 
 use laravel::console::{Console, command};
 use laravel::time::{SignedDuration, Timestamp};
@@ -75,7 +75,7 @@ pub async fn list_failed_jobs(
 
 /// Retry a failed queue job.
 ///
-/// Fails when a job is one PHP queued, which stays in `failed_jobs`.
+/// Fails when a job is one the PHP app queued, which stays in `failed_jobs`.
 #[command("queue:retry")]
 pub async fn retry_failed_jobs(
     /// The ID of the failed job or "all" to retry all jobs.
@@ -160,7 +160,7 @@ pub async fn forget_failed_jobs(
 /// Flush the failed queue jobs.
 #[command("queue:flush")]
 pub async fn flush_failed_jobs(
-    /// The number of hours to retain failed job data. As in PHP, 0 retains none.
+    /// The number of hours to retain failed job data. 0 retains none.
     #[arg(long)]
     hours: Option<u32>,
     /// Flush all of the failed jobs for the specified queue.
@@ -196,7 +196,7 @@ pub async fn flush_failed_jobs(
     Ok(())
 }
 
-/// What PHP takes as given: neither nothing nor `0`.
+/// A value that was given: neither empty nor `0`.
 fn given(value: Option<&str>) -> Option<&str> {
     value.filter(|value| !value.is_empty() && *value != "0")
 }

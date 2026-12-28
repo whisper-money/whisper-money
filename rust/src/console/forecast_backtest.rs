@@ -1,5 +1,3 @@
-//! `App\Console\Commands\ForecastBacktest`.
-
 use laravel::console::{Console, command};
 use laravel::db;
 
@@ -70,7 +68,7 @@ pub async fn backtest_forecast(
             || progress.advance(1),
         )
         .await;
-    // A refused write stops the run: the bar is closed first, as PHP's is left at its last step.
+    // A refused write stops the run: the bar is closed first.
     progress.finish("")?;
     let outcome = outcome?;
     console.new_line();

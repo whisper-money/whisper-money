@@ -1,6 +1,6 @@
 use crate::config::env_values::EnvValues;
 
-/// `config/monthly_summary.php`: the send window and the runtime that draws the cards.
+/// The send window and the runtime that draws the cards.
 #[derive(Clone, Debug)]
 pub struct MonthlySummary {
     /// `monthly_summary.first_day`: the 3rd, once the 1st-of-month jobs that settle loan and
@@ -18,7 +18,6 @@ pub struct MonthlySummary {
 }
 
 impl MonthlySummary {
-    /// `config/monthly_summary.php`.
     #[must_use]
     pub fn from_env_values(env: &EnvValues) -> Self {
         let day = |key, default| env.value(key, default).to_int_as(i8::MIN, i8::MAX);

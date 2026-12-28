@@ -13,7 +13,7 @@ use crate::http::handlers::api_v1::{balances, enum_values};
 use crate::mcp::tool::{DESTRUCTIVE, Tool, ToolCall, WRITE, refused};
 use crate::models::User;
 
-/// `sharedSchema`: the arguments of a property, a loan and a credit card, which both tools take so
+/// The arguments of a property, a loan and a credit card, which both tools take so
 /// one call describes an account of any type, and the space.
 fn with_details(mut own: Value) -> Value {
     let details = json!({
@@ -70,7 +70,7 @@ async fn create_account(mut call: ToolCall) -> laravel::Result<Value> {
     let user = User::find_or_fail(call.user.id).await?;
 
     let mut shown = account_row(&reload(account.id).await?, &user).await?;
-    // PHP answers without reading the column's default back.
+    // The answer shows no share, not the column's default.
     shown["ownership_percentage"] = Value::Null;
 
     Ok(json!({ "account": shown }))

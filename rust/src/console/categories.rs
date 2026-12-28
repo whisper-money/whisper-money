@@ -40,8 +40,7 @@ pub async fn reset_categories(
     let categories = || Category::query().filter(Category::user_id.eq(owner) & Category::not_deleted());
     let existing = categories().count().await?;
     if existing > 0 {
-        // `forceDelete()` runs on the base query, past the soft-delete scope the count applied:
-        // the user's deleted categories go too.
+        // Past the soft-delete scope the count applied: the user's deleted categories go too.
         Category::query().filter(Category::user_id.eq(owner)).delete().await?;
         console_output::info(console, &format!("Deleted {existing} existing categories."));
     } else {

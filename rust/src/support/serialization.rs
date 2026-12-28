@@ -5,14 +5,14 @@
 
 use serde_json::{Map, Value};
 
-/// `serialize($value)` of a PHP string: its length counts bytes, not characters.
+/// A string, whose length counts bytes, not characters.
 #[must_use]
 pub fn serialize_string(value: &str) -> String {
     format!("s:{}:\"{value}\";", value.len())
 }
 
 /// The string `serialized` holds, or none when it holds anything else (`N;`, a number, an array) or
-/// isn't PHP's serialization at all.
+/// isn't in this format at all.
 #[must_use]
 pub fn unserialize_string(serialized: &str) -> Option<String> {
     let (length, rest) = serialized.strip_prefix("s:")?.split_once(':')?;
@@ -23,7 +23,7 @@ pub fn unserialize_string(serialized: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// `serialize($values)` of a PHP array of strings by string key.
+/// An array of strings by string key.
 #[must_use]
 pub fn serialize_string_map(values: &[(String, String)]) -> String {
     let entries: String = values
@@ -50,8 +50,8 @@ pub fn unserialize_string_map(serialized: &str) -> Option<Vec<(String, String)>>
     (count.parse() == Ok(values.len())).then_some(values)
 }
 
-/// `serialize($value)` of a value made of lists, arrays by string key, strings, integers, booleans and
-/// `null`, or none when it holds anything else.
+/// A value made of lists, arrays by string key, strings, integers, booleans and `null`, or none
+/// when it holds anything else.
 #[must_use]
 pub fn serialize_value(value: &Value) -> Option<String> {
     Some(match value {
@@ -79,8 +79,8 @@ pub fn serialize_value(value: &Value) -> Option<String> {
     })
 }
 
-/// The value `serialized` holds, or none when it isn't one [`serialize_value`] writes. PHP writes an
-/// empty list and an empty array by string key alike: both read as the latter.
+/// The value `serialized` holds, or none when it isn't one [`serialize_value`] writes. An empty
+/// list and an empty array by string key are written alike: both read as the latter.
 #[must_use]
 pub fn unserialize_value(serialized: &str) -> Option<Value> {
     leading_value(serialized)

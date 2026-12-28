@@ -1,10 +1,9 @@
-//! Numbers and amounts as ICU writes them in a locale: `Money::formatIn()` and `App\Support\Figures`,
-//! for the monthly summary's sentences and the shareable cards alike.
+//! Numbers and amounts as ICU writes them in a locale, for the monthly summary's sentences and the
+//! shareable cards alike.
 //!
 //! Rust has no ICU, so the separators, group sizes, digits and currency affixes of every locale the
-//! app formats in come from `number_formats.json`, which `scripts/number-formats.php` reads off the
-//! PHP app's own formatter. Rounding follows ICU's: half to even, on the shortest decimal that
-//! reads back as the same float.
+//! app formats in come from `number_formats.json`, which was read off ICU through PHP's `intl`.
+//! Rounding follows ICU's: half to even, on the shortest decimal that reads back as the same float.
 
 use crate::locale::Translations;
 use std::collections::HashMap;
@@ -60,9 +59,8 @@ fn table() -> &'static Table {
     })
 }
 
-/// An amount in minor units as the locale writes it in its currency: `Money::formatIn()`, with
-/// `decimals` overriding the currency's own scale. An unknown locale or currency falls back to
-/// [`money::format`], as PHP does when ICU refuses.
+/// An amount in minor units as the locale writes it in its currency, with `decimals` overriding the
+/// currency's own scale. An unknown locale or currency falls back to [`money::format`].
 #[must_use]
 pub fn money_in(amount: i64, currency: &str, locale: &str, decimals: Option<u8>) -> String {
     let currency_code = currency.to_ascii_uppercase();
@@ -100,8 +98,8 @@ pub fn number(value: f64, locale: &str, decimals: u8) -> String {
     }
 }
 
-/// A percentage as the reader's locale writes it, `+` in front when `signed`: `Figures::percent()`.
-/// Spanish and French put a narrow space before the sign.
+/// A percentage as the reader's locale writes it, `+` in front when `signed`. Spanish and French
+/// put a narrow space before the sign.
 #[must_use]
 pub fn percent(value: f64, locale: &str, signed: bool, decimals: u8) -> String {
     let written = number(value, locale, decimals);
@@ -119,15 +117,14 @@ pub fn percent(value: f64, locale: &str, signed: bool, decimals: u8) -> String {
     format!("{sign}{written}{separator}%")
 }
 
-/// A whole number with the locale's thousands separator: `Figures::count()`.
+/// A whole number with the locale's thousands separator.
 #[must_use]
 #[allow(clippy::cast_precision_loss, reason = "counts fit an f64")]
 pub fn count(value: i64, locale: &str) -> String {
     number(value as f64, locale, 0)
 }
 
-/// A line for each count that isn't zero, the number written as the language writes it:
-/// `trans_choice()` of each key.
+/// A line for each count that isn't zero, the number written as the language writes it.
 #[must_use]
 pub fn counted<const N: usize>(counts: [(&str, u64); N], lines: &Translations, language: &str) -> Vec<String> {
     counts

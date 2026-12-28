@@ -1,6 +1,5 @@
-//! `demo:reset`: `App\Console\Commands\ResetDemoAccountCommand`, which puts the public demo, the
-//! press account, the app-store reviewer's or a named account back to its dataset. The seeding is
-//! [`crate::services::demo::seeder`].
+//! `demo:reset`, which puts the public demo, the press account, the app-store reviewer's or a named
+//! account back to its dataset. The seeding is [`crate::services::demo::seeder`].
 
 use laravel::console::{Console, command};
 use laravel::prelude::*;
@@ -11,8 +10,8 @@ use crate::services::demo::Dataset;
 use crate::services::demo::seeder::{Imported, Seeder};
 use crate::support::mersenne_twister::RandomSource;
 
-/// The account a run reseeds, in PHP's order of precedence: `--press`, `--review`, `--email`, and
-/// the public demo when none is given.
+/// The account a run reseeds, in order of precedence: `--press`, `--review`, `--email`, and the
+/// public demo when none is given.
 enum Target {
     Press,
     Review,
@@ -105,7 +104,7 @@ pub async fn reset_demo_account(
         return Ok(1);
     };
 
-    // PHP reads `--review` on its own here, so `--press --review` marks every ledger.
+    // `--review` counts on its own here, so `--press --review` marks every ledger.
     let imported = if review {
         Imported::All
     } else if imported {

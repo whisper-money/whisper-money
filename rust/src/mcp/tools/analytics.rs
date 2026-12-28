@@ -15,8 +15,8 @@ use crate::services::{cashflow_analytics, category_spending, label_spending, net
 use crate::support::date_parsing::Moment;
 use crate::support::money;
 
-/// `PeriodComparator::rules` and `fromRequest`, with the tool's own `rules`: any text `strtotime`
-/// reads as a day will do, and it keeps the time of day in it.
+/// The period a call asks for, with the tool's own `rules`: any text that reads as a day will do,
+/// and it keeps the time of day in it.
 fn period_of(
     call: &ToolCall,
     rules: impl FnOnce(&mut Validator<'_>),

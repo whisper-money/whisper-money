@@ -1,7 +1,6 @@
 //! The commands an operator writes to a bank's users with: `banking:notify-outage`,
 //! `banking:notify-connect-failure` and `banking:notify-users`. They share the review, confirm,
-//! send and dedupe steps of `App\Console\Commands\Concerns\NotifiesBankUsers`; what tells them apart
-//! is who counts as affected.
+//! send and dedupe steps; what tells them apart is who counts as affected.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -232,7 +231,7 @@ pub async fn notify_bank_connect_failure(
     Ok(0)
 }
 
-/// `--since` as `Carbon::parse` reads it, written the way PHP binds it: its own wall clock.
+/// `--since` as a date and time, on its own wall clock.
 fn since_option(since: Option<String>) -> laravel::Result<Option<String>> {
     let Some(since) = since.filter(|since| !since.is_empty() && since != "0") else {
         return Ok(None);
@@ -431,7 +430,7 @@ fn read_notices(console: &mut Console, base: &str) -> laravel::Result<Option<Ind
         let name = file.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let name = name.strip_suffix(".md").unwrap_or(&name);
         let locale = name.rsplit('.').next().unwrap_or(name).to_owned();
-        // PHP fails too, on the first mail it queues: better than a mangled one in every inbox.
+        // Better to stop here than to leave a mangled notice in every inbox.
         let Ok(notice) = String::from_utf8(std::fs::read(&file)?) else {
             console_output::error(console, &format!("{base}.{locale}.md is not UTF-8."));
             return Ok(None);
@@ -455,8 +454,7 @@ fn read_notices(console: &mut Console, base: &str) -> laravel::Result<Option<Ind
     Ok(Some(notices))
 }
 
-/// `glob("{$base}.*.md")`, in its order. A relative path is read from the project root, where PHP's
-/// `artisan` runs.
+/// The files named `<base>.*.md`, sorted. A relative path is read from the project root.
 fn notice_files(base: &str) -> Vec<PathBuf> {
     let base = laravel::config().app.base_path.join(base);
     let (Some(directory), Some(name)) = (base.parent(), base.file_name()) else {
@@ -613,8 +611,8 @@ async fn send_and_log<M: Mailable + serde::Serialize>(
 ) -> laravel::Result<()> {
     let mut queued = 0;
     for Recipient { user, .. } in recipients {
-        // Rust checks the address and the name as it queues, where PHP leaves it to the worker: one
-        // it refuses must not stop the send for everyone after it.
+        // The address and the name are checked as the mail is queued: one that is refused must not
+        // stop the send for everyone after it.
         if !email::is_valid(&user.email) {
             console_output::warn(console, &format!("Skipped {}: not a valid email address.", user.email));
             continue;
@@ -645,7 +643,7 @@ async fn send_and_log<M: Mailable + serde::Serialize>(
     Ok(())
 }
 
-/// A display name as Symfony's `Address` writes it.
+/// A display name a mail header can hold.
 fn without_control_characters(name: &str) -> String {
     name.chars().filter(|character| !character.is_ascii_control()).collect()
 }

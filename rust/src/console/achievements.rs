@@ -1,5 +1,3 @@
-//! `App\Console\Commands\SweepAchievementsCommand`.
-
 use laravel::console::{Console, command};
 use laravel::str::Uuid;
 use laravel::stream::TryStreamExt;

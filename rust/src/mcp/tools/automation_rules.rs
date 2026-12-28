@@ -49,7 +49,7 @@ async fn create_automation_rule(mut call: ToolCall) -> laravel::Result<Value> {
     };
     let rule = writer::create(&call.user, &space, fields, &label_ids).await?;
     let mut rule = applier::loaded(rule).await?.rule;
-    // As sent: PHP doesn't read the new rule back, and the column sorts an object's keys.
+    // As sent: the column sorts an object's keys.
     rule.rules_json = rules_json;
 
     Ok(json!({ "automation_rule": automation_rule_row(&rule) }))
@@ -96,7 +96,7 @@ async fn update_automation_rule(mut call: ToolCall) -> laravel::Result<Value> {
     Ok(json!({ "automation_rule": shown(rule).await? }))
 }
 
-/// `AutomationRuleWriter::createRules`, or `updateRules`.
+/// Checks the arguments of a new rule, or of an edit.
 fn validate(call: &ToolCall, creating: bool) -> laravel::Result<()> {
     let mut validator = Validator::new(&call.arguments);
     title_and_priority_rules(&mut validator, creating);

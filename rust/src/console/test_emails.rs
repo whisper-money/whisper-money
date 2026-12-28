@@ -60,8 +60,8 @@ async fn reader(email: &str) -> laravel::Result<User> {
     .await
 }
 
-/// PHP mails the address rather than the user, so whatever language they read, the emails come in the
-/// app's. Amounts keep the reader's format.
+/// The test emails come in the app's language, whatever language the user reads. Amounts keep the
+/// reader's format.
 fn in_the_apps_language(user: User) -> User {
     User {
         format_locale: Some(user.formatting_locale()),
@@ -197,8 +197,8 @@ async fn send_all(inbox: &mut Inbox<'_>, user: &User) -> laravel::Result<()> {
     Ok(())
 }
 
-/// `sampleBrokenConnection()`: a consent at BBVA that ran out, or Indexa Capital's refused key. Deleted
-/// as it is made, like [`failed_invoice`].
+/// A consent at BBVA that ran out, or Indexa Capital's refused key. Deleted as it is made, like
+/// [`failed_invoice`].
 async fn broken_connection(user: &User, reason: BankingConnectionActionReason) -> laravel::Result<BankingConnection> {
     let broken_at = laravel::now().timestamp() - (12 * 24).hours();
     let expired = reason == BankingConnectionActionReason::ConsentExpired;
@@ -225,8 +225,8 @@ async fn broken_connection(user: &User, reason: BankingConnectionActionReason) -
     .await
 }
 
-/// `sampleFailedInvoice()`. The framework only makes a model by saving it, so it is deleted in the same
-/// transaction: testing the dunning emails leaves nothing behind for the reminders to pick up.
+/// The framework only makes a model by saving it, so it is deleted in the same transaction: testing
+/// the dunning emails leaves nothing behind for the reminders to pick up.
 async fn failed_invoice(user: &User) -> laravel::Result<FailedInvoice> {
     db::transaction(async |_| {
         let invoice = create!(FailedInvoice {

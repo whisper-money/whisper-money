@@ -1,4 +1,4 @@
-//! `App\Support\PeriodSelection`: the calendar period a page looks at, read from its
+//! The calendar period a page looks at, read from its
 //! `?period_type=` and `?period=` query (`month` + `2026-11`, `quarter` + `2026-Q4`, `year` +
 //! `2026`). A value that is missing or doesn't match its type is dropped, not rejected: the page
 //! then opens on the period in progress.
@@ -43,10 +43,9 @@ pub struct PeriodSelection {
 }
 
 impl PeriodSelection {
-    /// `fromRequest()`, on the query as the `web` group's `TrimStrings` and
-    /// `ConvertEmptyStringsToNull` leave it. Like PHP's query parser, the last form of a key wins:
-    /// `period=2026-03` keeps its last value, and a `period[]=…` after it makes the key an array,
-    /// which is no string, so it is dropped.
+    /// Reads the request's query, values trimmed and blank ones taken for missing. The last form of
+    /// a key wins: `period=2026-03` keeps its last value, and a `period[]=…` after it makes the key
+    /// an array, which is no string, so it is dropped.
     #[must_use]
     pub fn from_request(request: &Request) -> Self {
         let query = request.uri().query().unwrap_or_default();
@@ -104,9 +103,8 @@ impl PeriodSelection {
         self.shift(start, -1)
     }
 
-    /// Whole periods away. A start is always a 1st, so no month overflows. Past 9999-12, where
-    /// Carbon carries on and jiff stops, the period ends on its own start: only a hand-typed
-    /// `?period=9999` gets there.
+    /// Whole periods away. A start is always a 1st, so no month overflows. Past 9999-12, where jiff
+    /// stops, the period ends on its own start: only a hand-typed `?period=9999` gets there.
     fn shift(&self, start: Date, periods: i32) -> Date {
         let months = match self.period_type {
             PeriodType::Month => periods,
@@ -145,7 +143,7 @@ fn parse_start(period_type: PeriodType, period: &str) -> Option<Date> {
     }
 }
 
-/// PHP's `Y`: at least four digits, after a `-` for a year before 0.
+/// A year with at least four digits, after a `-` before year 0.
 fn padded_year(day: Date) -> String {
     let year = i32::from(day.year());
     let sign = if year < 0 { "-" } else { "" };

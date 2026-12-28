@@ -1,5 +1,4 @@
-//! `Illuminate\Http\Client\RequestException`'s message: the status, then the first bytes of the
-//! body as Guzzle's `Message::bodySummary()` quotes them (`RequestException::$truncateAt`).
+//! The message of a failed outbound request: the status, then the first bytes of the body.
 
 use std::sync::LazyLock;
 
@@ -12,13 +11,13 @@ const SUMMARY_BYTES: usize = 120;
 static NOT_PRINTABLE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Z}\n\r\t]").expect("a pattern"));
 
-/// `RequestException::prepareMessage()` for `response`.
+/// The message for `response`.
 #[must_use]
 pub fn message(response: &Response) -> String {
     message_for(response.status().as_u16(), response.bytes())
 }
 
-/// `RequestException::prepareMessage()` for a response of `status` with `body`.
+/// The message for a response of `status` with `body`.
 #[must_use]
 pub fn message_for(status: u16, body: &[u8]) -> String {
     match body_summary(body) {
