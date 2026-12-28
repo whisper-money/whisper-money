@@ -1,5 +1,5 @@
 //! Puts one seeded account back to its dataset, drawing every random number from a Mersenne Twister
-//! in a fixed order, so the same seed always gives the same data.
+//! in a fixed order, so the same seed gives the same data on the same day.
 
 use std::collections::{BTreeMap, HashMap};
 use std::str::FromStr;
@@ -120,8 +120,8 @@ impl<'a> Seeder<'a> {
         localized_category_name(canonical, self.dataset.locale.unwrap_or("en"))
     }
 
-    /// The row is never deleted, since an OAuth connection (a journalist's Claude Desktop) hangs
-    /// off the user id; the profile is put back on it.
+    /// Finds the account's user or creates it. The row is never deleted, since an OAuth connection
+    /// (a journalist's Claude Desktop) hangs off the user id; the profile is put back on it.
     async fn find_or_create_user(&mut self, email: &str, password: &str) -> laravel::Result<User> {
         let now = now_seconds()?;
         let existing = User::query()
@@ -161,8 +161,8 @@ impl<'a> Seeder<'a> {
             .ok_or_else(|| laravel::Error::msg("the seeded user was just saved"))
     }
 
-    /// Everything the dataset seeds again. Tokens and settings stay; the savings goals go before
-    /// the labels, which would only null a goal's label and leave an empty shell behind.
+    /// Deletes everything the dataset seeds again. Tokens and settings stay; the savings goals go
+    /// before the labels, which would only null a goal's label and leave an empty shell behind.
     async fn delete_existing_data(&mut self, user: &User) -> laravel::Result<()> {
         for table in [
             "transactions",
@@ -664,7 +664,8 @@ impl<'a> Seeder<'a> {
         Ok(())
     }
 
-    /// The accounts keep no banking connection, so no sync ever runs on them.
+    /// Marks the accounts' transactions as imported from a bank. The accounts keep no banking
+    /// connection, so no sync ever runs on them.
     async fn mark_transactions_as_imported(&mut self, accounts: &[Account]) -> laravel::Result<()> {
         let now = now_seconds()?;
         for account in accounts {

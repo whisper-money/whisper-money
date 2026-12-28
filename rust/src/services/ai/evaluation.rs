@@ -195,7 +195,7 @@ impl BackendRun {
         self.predictions.len() + self.failed.len()
     }
 
-    /// Over the predictions that gave a category and pass `filter`.
+    /// Counts the predictions that gave a category and pass `filter`, and how many were right.
     #[must_use]
     pub fn tally(&self, expected: &HashMap<Uuid, Uuid>, filter: impl Fn(&Prediction) -> bool) -> Tally {
         self.predictions
@@ -207,7 +207,7 @@ impl BackendRun {
             })
     }
 
-    /// In USD, `None` when the model has no price.
+    /// What the run cost in USD, `None` when the model has no price.
     ///
     /// # Errors
     ///

@@ -107,7 +107,7 @@ impl AiError {
         )
     }
 
-    /// The class name an evaluation reports the error under.
+    /// The PHP exception class name an evaluation reports the error under.
     #[must_use]
     pub const fn stored_class(&self) -> &'static str {
         match self {
@@ -123,7 +123,7 @@ impl AiError {
     }
 }
 
-/// The messages, word for word: the suggestions store them on a failed run.
+/// A failed suggestion run stores this message, so its wording matches the runs already stored.
 impl fmt::Display for AiError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

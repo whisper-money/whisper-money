@@ -223,7 +223,10 @@ async fn streak_months(mut months: Months, month: Date, user: &User) -> laravel:
     Ok(streak)
 }
 
-#[allow(clippy::float_cmp, reason = "the frozen rates are compared as they are")]
+#[allow(
+    clippy::float_cmp,
+    reason = "the months' rates are compared as they are, without a tolerance"
+)]
 fn is_best_savings_rate(months: &Months, month: Date) -> bool {
     let key = year_month(month);
     let rate = months

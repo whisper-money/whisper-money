@@ -11,7 +11,7 @@ use crate::enums::{CategoryCashflowDirection, CategoryType};
 use crate::models::Category;
 use crate::models::concerns::SoftDeletes;
 
-/// How many ancestors a path climbs at most.
+/// How many ancestors a path climbs at most: the same limit as [`Category::MAX_DEPTH`].
 const MAX_DEPTH: usize = 3;
 
 /// One choice, as the models read it.

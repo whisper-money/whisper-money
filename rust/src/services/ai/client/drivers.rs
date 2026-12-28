@@ -295,7 +295,8 @@ fn gemini_error(body: &Value) -> &Value {
     if wrapped.is_null() { &body["error"] } else { wrapped }
 }
 
-/// Whether a Gemini error means a bad key: a 401, or a 400 whose details say so.
+/// Whether a Gemini error means a bad key: a 401, a 400 whose details say so, or a 403
+/// whose message names a missing or leaked key.
 fn gemini_invalid_api_key(status: u16, error: &Value) -> bool {
     let message = error["message"].as_str().unwrap_or_default();
     match status {

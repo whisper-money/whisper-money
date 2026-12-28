@@ -51,11 +51,11 @@ pub enum BankingError {
         operation: &'static str,
     },
     /// Anything else the HTTP client raised, unclassified: a 4xx on an interactive path, a body
-    /// that isn't JSON. On an interactive path these become a 500.
+    /// that isn't JSON. A 500 where the handler lets it escape.
     Http(client::Error),
-    /// The credentials can't sign a request (no key file, not an RSA key): a 500.
+    /// The credentials can't sign a request (no key file, not an RSA key).
     Configuration(String),
-    /// A reply of an unexpected shape (a bank without a name, say): a 500.
+    /// A reply of an unexpected shape (a bank without a name, say).
     Malformed(String),
     /// A failed response a client makes up, with only a status and a body: Interactive Brokers
     /// answers `200` with the failure inside its XML.

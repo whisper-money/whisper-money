@@ -2,8 +2,9 @@
 //! comparisons (`"10"` equals `10`, null equals `""`), which the rules users saved rely on.
 //!
 //! Conditions saved through the settings form aren't checked against [`super::conditions`], so a
-//! rule may hold any JsonLogic. One with an operator outside `and`, `or`, `!`, `==`, `!=`, `>`,
-//! `>=`, `<`, `<=`, `in` and `var` (`if`, `cat`, `+`, `missing`…) never matches.
+//! rule may hold any JsonLogic. An operator outside `and`, `or`, `!`, `==`, `!=`, `>`, `>=`, `<`,
+//! `<=`, `in` and `var` (`if`, `cat`, `+`, `missing`…) can't be evaluated, so a rule that reaches
+//! one doesn't match. An `and` or `or` already settled never reaches it.
 
 use std::cmp::Ordering;
 

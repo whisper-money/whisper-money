@@ -293,7 +293,7 @@ fn figure(kind: Figure, value: Value, currency: Option<&str>) -> Value {
 ///
 /// Fails when the medals can't be read.
 pub async fn shares() -> laravel::Result<HashMap<String, f64>> {
-    // An entry PHP wrote doesn't decode, so it reads as a miss.
+    // An entry that doesn't decode reads as a miss.
     if let Some(shares) = cache::get::<HashMap<String, f64>>(SHARES_CACHE_KEY)
         .await
         .ok()
