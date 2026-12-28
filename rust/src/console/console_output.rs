@@ -6,22 +6,22 @@ use laravel::console::{Console, escape_markup};
 
 use crate::support::strings::mb_strwidth;
 
-/// In green.
+/// Prints `message` in green.
 pub fn info(console: &mut Console, message: &str) {
     styled(console, "fg=green", message);
 }
 
-/// In yellow.
+/// Prints `message` in yellow.
 pub fn warn(console: &mut Console, message: &str) {
     styled(console, "fg=yellow", message);
 }
 
-/// White on red, on stdout.
+/// Prints `message` in white on red, on stdout.
 pub fn error(console: &mut Console, message: &str) {
     styled(console, "fg=white;bg=red", message);
 }
 
-/// In bold.
+/// Prints `message` in bold.
 pub fn bold(console: &mut Console, message: &str) {
     styled(console, "options=bold", message);
 }

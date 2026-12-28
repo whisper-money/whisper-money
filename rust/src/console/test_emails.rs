@@ -225,8 +225,9 @@ async fn broken_connection(user: &User, reason: BankingConnectionActionReason) -
     .await
 }
 
-/// The framework only makes a model by saving it, so it is deleted in the same transaction: testing
-/// the dunning emails leaves nothing behind for the reminders to pick up.
+/// A failed invoice for the dunning emails. The framework only makes a model by saving it, so it is
+/// deleted in the same transaction: testing them leaves nothing behind for the reminders to pick
+/// up.
 async fn failed_invoice(user: &User) -> laravel::Result<FailedInvoice> {
     db::transaction(async |_| {
         let invoice = create!(FailedInvoice {

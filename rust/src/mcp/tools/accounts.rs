@@ -70,7 +70,8 @@ async fn create_account(mut call: ToolCall) -> laravel::Result<Value> {
     let user = User::find_or_fail(call.user.id).await?;
 
     let mut shown = account_row(&reload(account.id).await?, &user).await?;
-    // The answer shows no share, not the column's default.
+    // `create_account` takes no share, so its answer gives none, where the row holds the column's
+    // default.
     shown["ownership_percentage"] = Value::Null;
 
     Ok(json!({ "account": shown }))

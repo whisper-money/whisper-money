@@ -1,8 +1,8 @@
 //! What a slug makes of every character outside ASCII: lowercased letters and digits, or `-` where
 //! it leaves a separator. Characters missing here are dropped.
 //!
-//! Generated with the PHP app's `Str::slug()` over every code point from U+0080 up; do not edit by
-//! hand.
+//! Generated with the PHP app over every code point from U+0080 up, by reading what
+//! `Str::slug("a{$character}b")` keeps between the `a` and the `b`; do not edit by hand.
 
 /// Sorted by code point.
 #[rustfmt::skip]

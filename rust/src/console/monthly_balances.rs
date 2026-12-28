@@ -112,9 +112,9 @@ pub async fn apply_real_estate_revaluation(console: &mut Console) -> laravel::Re
     Ok(0)
 }
 
-/// A twelfth of the yearly `percentage` applied to `balance`, rounded half away from zero. Below
-/// -100 % the multiplier is NaN and the run stops there. The app's rules keep the rate within -100
-/// and 100.
+/// `balance` after one month of the yearly `percentage`, compounded (its twelfth root), rounded
+/// half away from zero. Below -100 % the multiplier is NaN and the run stops there. The app's rules
+/// keep the rate within -100 and 100.
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,

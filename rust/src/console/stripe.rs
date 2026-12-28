@@ -40,7 +40,7 @@ impl Coupon {
         }
     }
 
-    /// Stripe holds other terms, so the screen would promise what it doesn't charge.
+    /// Whether Stripe holds other terms, so the screen would promise what it doesn't charge.
     fn has_drifted(&self, existing: &Value) -> bool {
         #[allow(clippy::cast_possible_truncation, reason = "a percentage, cut to its whole part")]
         let percent_off = existing["percent_off"].as_f64().unwrap_or_default() as i32;
@@ -191,7 +191,7 @@ async fn product_of(stripe: &Stripe, price: &str) -> laravel::Result<String> {
         .ok_or_else(|| laravel::Error::msg("Stripe gave a price without its product."))
 }
 
-/// None when Stripe refuses the id.
+/// The coupon with this id, or none when Stripe refuses the id.
 async fn find_coupon(stripe: &Stripe, id: &str) -> Result<Option<Value>, StripeError> {
     match stripe.coupon(id).await {
         Ok(coupon) => Ok(Some(coupon)),
@@ -232,7 +232,8 @@ impl Price {
     }
 }
 
-/// The latam price is offered alongside the default one, so its prices have to exist too.
+/// Every price to sync. The latam price is offered alongside the default one, so its prices have to
+/// exist too.
 fn prices() -> Vec<Price> {
     let mut prices = Vec::new();
     for (tier, suffix) in [(pricing::DEFAULT_TIER, ""), (pricing::LATAM_TIER, " (LATAM)")] {

@@ -23,7 +23,8 @@ pub fn format(amount: i64, currency: &str) -> String {
     symbol + &number_format(to_major(amount, currency), currencies::decimals_of(currency))
 }
 
-/// Rounded as [`round_half_away_to`] rounds, thousands grouped with commas, never `-0`.
+/// `value` with `decimals` decimals, rounded as [`round_half_away_to`] rounds, thousands grouped
+/// with commas, never `-0`.
 pub fn number_format(value: f64, decimals: u8) -> String {
     let rounded = round_half_away_to(value, i32::from(decimals));
     let digits = format!("{:.*}", usize::from(decimals), rounded.abs());

@@ -7,8 +7,8 @@ use crate::support::strings::slug;
 
 /// The `default` and `cache` connections: `REDIS_URL` as the framework reads it, or else
 /// `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME` and `REDIS_PASSWORD`, with `REDIS_DB` for `default`
-/// and `REDIS_CACHE_DB` for `cache`. `null` and an empty value are unset: `REDIS_PASSWORD=null`
-/// connects without a password.
+/// and `REDIS_CACHE_DB` for `cache`. A host, port or credential that is `null` or empty is unset:
+/// `REDIS_PASSWORD=null` connects without a password. A blank database number is 0.
 #[config::section]
 fn redis(env: &Env) -> Redis {
     let values = EnvValues::new(env);

@@ -1,6 +1,7 @@
 //! `queue:failed`, `queue:retry`, `queue:forget` and `queue:flush` over the columns of the app's
-//! `failed_jobs`, in place of the framework's own, which read others. `queue:retry` leaves a row
-//! the PHP app queued where it is: no worker can run its job.
+//! `failed_jobs`, in place of the framework's own, which read others. They list and delete the rows
+//! the PHP app left too, but `queue:retry` leaves those where they are: no worker can run their
+//! job.
 //!
 //! `queue:retry` has no `--range`: it picks numeric ids, and failed jobs go by their `uuid`.
 

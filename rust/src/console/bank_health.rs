@@ -642,7 +642,8 @@ async fn send_alert(
         return Ok(0);
     }
 
-    // In the `database` store and its serialized format, whatever `CACHE_STORE` says.
+    // In the `database` store whatever `CACHE_STORE` says, and in PHP's `serialize()` format, which
+    // the rows of these keys are written in.
     let alerted = SerializedValues::database()?;
     let mut keys = Vec::new();
     let mut fresh = Vec::new();

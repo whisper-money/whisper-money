@@ -128,7 +128,8 @@ fn digits_at(text: &str, most: usize) -> usize {
     text.bytes().take(most).take_while(u8::is_ascii_digit).count()
 }
 
-/// The number a port of 5 characters at most starts with.
+/// The port `text` starts with, after any whitespace and sign; none when `text` is longer than 5
+/// characters, or the number is missing, negative or over 65535.
 fn port_of(text: &str) -> Option<u16> {
     if text.len() > 5 {
         return None;
@@ -147,7 +148,7 @@ fn port_of(text: &str) -> Option<u16> {
 /// protocols by name.
 #[must_use]
 pub fn is_valid(url: &str) -> bool {
-    // The filter first drops what a URL can't hold, and rejects a URL that lost anything.
+    // A URL holds printable ASCII only, with no spaces.
     if !url.bytes().all(|byte| byte.is_ascii_graphic()) {
         return false;
     }

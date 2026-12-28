@@ -1,4 +1,4 @@
-//! The AI commands, but for `ai:evaluate-categorization`, which is in [`super::ai_eval`].
+//! The AI commands, but for `ai:categorization-eval`, which is in [`super::ai_eval`].
 
 use std::collections::HashMap;
 

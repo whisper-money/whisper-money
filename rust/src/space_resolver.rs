@@ -2,9 +2,9 @@
 //!
 //! Permissions mirror the web app, which only ever shows a user their own rows: membership of a
 //! shared space (`accessible_spaces`) picks the space, and every row read, written or referenced
-//! inside it must also be the caller's (`user_id`). Look rows up through [`owned_in_space`], never
-//! with a bare `for_space`:
-//! `M::query().filter(owned_in_space::<M>(..) & M::not_deleted()).find_or_fail(id)`.
+//! inside it must also be the caller's (`user_id`). Look rows up with
+//! `M::query().filter(owned_in_space::<M>(..) & M::not_deleted()).find_or_fail(id)`
+//! ([`owned_in_space`]), never with a bare `for_space`.
 //!
 //! The handler passes the `space` value it read from its validated input, query or body.
 

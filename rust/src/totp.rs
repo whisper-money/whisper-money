@@ -1,6 +1,6 @@
 //! Two-factor codes: RFC 6238 codes of 6 digits from HMAC-SHA1 over 30-second steps, accepted one
-//! step either side, and secrets of 16 base32 characters. Authenticator apps users have already set
-//! up rely on these values, so they can't change.
+//! step either side, and secrets of 16 base32 characters. Authenticator apps already set up hold
+//! the algorithm, the digits and the step, so those can't change.
 
 use crate::support::strings::rawurlencode;
 use hmac::{Hmac, KeyInit, Mac};
@@ -149,8 +149,8 @@ pub fn totp(secret: &str, step: i64) -> laravel::Result<String> {
     ))
 }
 
-/// Case-insensitive, at least 8 characters, no padding. Trailing bits that don't fill a byte are
-/// dropped.
+/// Decodes base32: case-insensitive, at least 8 characters, no padding. Trailing bits that don't
+/// fill a byte are dropped.
 fn base32_decode(secret: &str) -> laravel::Result<Vec<u8>> {
     let secret = secret.to_ascii_uppercase();
     if secret.len() < 8 {
@@ -214,8 +214,6 @@ pub fn qr_code_svg(url: &str) -> laravel::Result<String> {
 mod tests {
     use super::{BASE32, base32_decode, generate_recovery_code, generate_secret_key, qr_code_url, rawurlencode, totp};
 
-    /// RFC 6238's SHA-1 test vectors, for the 20-byte key `12345678901234567890` (base32 below),
-    /// cut to six digits.
     #[test]
     fn random_strings_draw_from_their_alphabet() {
         let secret = generate_secret_key().unwrap();
@@ -230,6 +228,8 @@ mod tests {
         );
     }
 
+    /// RFC 6238's SHA-1 test vectors, for the 20-byte key `12345678901234567890` (base32 below),
+    /// cut to six digits.
     #[test]
     fn codes_match_the_rfc_test_vectors() {
         let secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";

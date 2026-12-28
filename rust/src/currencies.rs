@@ -343,7 +343,7 @@ const BY_REGION: &[(&str, &str)] = &[
     ("XK", "EUR"),
 ];
 
-/// The currency [`BY_REGION`] maps a two-letter region to.
+/// The currency a two-letter region keeps its money in, or none for one not listed.
 pub fn for_region(region: &str) -> Option<&'static str> {
     BY_REGION
         .iter()

@@ -155,7 +155,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, config| {
             middleware.prepend(normalize_api_responses);
             middleware.prepend(set_sentry_request);
-            // The framework's defaults are 2 MB and 30 seconds.
+            // Above the framework's defaults of 2 MB and 30 seconds (`docker/rust/README.md`).
             middleware.append(LimitBody::megabytes(8));
             middleware.append(Timeout::after(60.seconds()));
             middleware.append(default_cache_control);

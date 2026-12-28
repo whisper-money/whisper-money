@@ -13,7 +13,7 @@ pub fn parse(name: &str) -> Option<TimeZone> {
     TimeZone::get(name).ok().or_else(|| offset(name))
 }
 
-/// Whether `name` is a timezone identifier as the database writes it, aliases included: unlike
+/// Whether `name` is an identifier as the timezone database writes it, aliases included: unlike
 /// [`parse`], no other casing, abbreviation or offset.
 #[must_use]
 pub fn is_identifier(name: &str) -> bool {
@@ -95,7 +95,9 @@ mod tests {
         assert!(!is_identifier("Not/AZone"));
     }
 
-    /// The list in `pricing.rs` is written out by hand, so it is held to its rule.
+    /// The list in `pricing.rs` is written out by hand, so it is checked against its rule: every
+    /// `America/*` timezone outside the US, Canada, Greenland, Saint Pierre and Miquelon and
+    /// Bermuda.
     #[test]
     fn the_latam_timezones_are_the_american_ones_outside_the_north() {
         let by_the_rule: Vec<&str> = super::TIMEZONE_COUNTRIES

@@ -13,7 +13,7 @@ pub struct Stub {
     /// `*` matches anything, and the pattern may match anywhere in the URL.
     url: String,
     responses: Vec<StubResponse>,
-    /// Answer with `responses` in turn , instead of always the first.
+    /// Answer with `responses` in turn, instead of always the first.
     #[serde(default)]
     sequence: bool,
     /// What a sequence answers once it ran out; without it, an exhausted sequence fails the request.
@@ -29,7 +29,7 @@ pub struct StubResponse {
     body: String,
     #[serde(default)]
     headers: BTreeMap<String, String>,
-    /// Fail as an unreachable server would , with no response.
+    /// Fail as an unreachable server would, with no response.
     #[serde(default)]
     connection_failed: bool,
 }
@@ -38,7 +38,7 @@ pub struct StubResponse {
 #[derive(Debug, Deserialize)]
 pub struct Stubs {
     stubs: Vec<Stub>,
-    /// Fail a request no stub matches , instead of answering it
+    /// Fail a request no stub matches, instead of answering it
     /// with an empty `200`.
     #[serde(default)]
     prevent_stray_requests: bool,

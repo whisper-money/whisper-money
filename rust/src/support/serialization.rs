@@ -5,7 +5,7 @@
 
 use serde_json::{Map, Value};
 
-/// A string, whose length counts bytes, not characters.
+/// Serializes a string. Its length counts bytes, not characters.
 #[must_use]
 pub fn serialize_string(value: &str) -> String {
     format!("s:{}:\"{value}\";", value.len())
@@ -23,7 +23,7 @@ pub fn unserialize_string(serialized: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// An array of strings by string key.
+/// Serializes strings by string key, as an array.
 #[must_use]
 pub fn serialize_string_map(values: &[(String, String)]) -> String {
     let entries: String = values
@@ -50,8 +50,8 @@ pub fn unserialize_string_map(serialized: &str) -> Option<Vec<(String, String)>>
     (count.parse() == Ok(values.len())).then_some(values)
 }
 
-/// A value made of lists, arrays by string key, strings, integers, booleans and `null`, or none
-/// when it holds anything else.
+/// Serializes a value made of lists, arrays by string key, strings, integers, booleans and `null`;
+/// none when it holds anything else.
 #[must_use]
 pub fn serialize_value(value: &Value) -> Option<String> {
     Some(match value {

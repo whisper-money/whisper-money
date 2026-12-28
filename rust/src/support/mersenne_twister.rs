@@ -104,7 +104,8 @@ impl MtRand {
         i64::from(self.next_u32() >> 1)
     }
 
-    /// A uniform integer between both, either way round, one draw even when they are equal.
+    /// A uniform integer from `min` to `max`, both included and in either order. It takes one draw
+    /// even when they are equal.
     pub fn rand(&mut self, min: i64, max: i64) -> i64 {
         let (min, max) = if max < min { (max, min) } else { (min, max) };
         // In two's complement: the span of the whole range fits only unsigned.

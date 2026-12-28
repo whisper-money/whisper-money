@@ -21,14 +21,14 @@ pub struct Flags {
     pub pretty_print: bool,
 }
 
-/// Slashes and every character outside ASCII escaped.
+/// Writes `value` as JSON with slashes and every character outside ASCII escaped.
 #[must_use]
 pub fn encode(value: &Value) -> String {
     encode_with(value, Flags::default())
 }
 
-/// Slashes and characters outside ASCII as they are, but for U+2028 and U+2029, which are still
-/// escaped.
+/// Writes `value` as JSON with slashes and characters outside ASCII as they are, but for U+2028 and
+/// U+2029, which are still escaped.
 #[must_use]
 pub fn encode_unescaped(value: &Value) -> String {
     encode_with(
@@ -41,7 +41,7 @@ pub fn encode_unescaped(value: &Value) -> String {
     )
 }
 
-/// Any mix of [`Flags`].
+/// Writes `value` as JSON with any mix of [`Flags`].
 #[must_use]
 pub fn encode_with(value: &Value, flags: Flags) -> String {
     let mut out = String::new();

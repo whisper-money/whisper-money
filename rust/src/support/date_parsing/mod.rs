@@ -146,7 +146,9 @@ pub struct DateParts {
     pub warning_count: usize,
 }
 
-/// The fields a string gives, as they are written.
+/// The fields a string gives, before they are checked or completed from the current date:
+/// `2026-02-31` keeps its day 31. A two-digit year is already a full one, and an hour with `pm` is
+/// on the 24-hour clock.
 pub fn date_parse(text: &str) -> DateParts {
     let parsed = scanner::parse(text.as_bytes());
     let field = |value: i64| (value != UNSET).then_some(value);

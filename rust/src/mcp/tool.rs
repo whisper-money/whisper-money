@@ -51,9 +51,9 @@ pub struct Tool {
     pub arguments: fn() -> Value,
     /// The arguments a call can't leave out.
     pub required: &'static [&'static str],
-    /// Neither listed nor callable without the `Forecast` flag .
+    /// Neither listed nor callable without the `Forecast` flag.
     pub needs_forecast: bool,
-    /// Part of the custom dashboards, whose own gate comes first .
+    /// Part of the custom dashboards, whose own gate comes first.
     pub needs_dashboards: bool,
     pub respond: fn(ToolCall) -> Answer,
     /// In place of [`Self::respond`], for a tool the chat client draws the widget preview after

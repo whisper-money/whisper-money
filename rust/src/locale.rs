@@ -76,9 +76,9 @@ pub fn requested_format_locale(accept_language: Option<&str>) -> Option<&'static
 }
 
 /// The header's tags sorted by quality, highest first, keeping their order on ties. A tag's quality
-/// is its last `q`, 0 when that isn't a number (`q=abc`). A tag with any other parameter
-/// (`es-GT;level=1`) names no region, and a repeated tag takes the place and quality of its last
-/// copy. Quoted values aren't read.
+/// is the number its last `q` starts with, 0 when it starts with none (`q=abc`), and 1 for a tag
+/// without `q`. A tag with any other parameter (`es-GT;level=1`) names no region, and a repeated
+/// tag takes the place and quality of its last copy. Quoted values aren't read.
 fn preferred_tags(header: &str) -> Vec<&str> {
     let mut tags: Vec<(&str, f64)> = Vec::new();
 

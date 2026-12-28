@@ -6,7 +6,8 @@ use serde_json::Value;
 
 use crate::rules::{cast_to_float, cast_to_int, numeric_value};
 
-/// As an integer: a string's leading number, a list 1 or 0 when empty.
+/// As an integer: a string gives its leading number; a list or an object gives 0 when empty, else
+/// 1.
 #[must_use]
 #[allow(clippy::cast_possible_truncation, reason = "truncating is the point")]
 pub fn int(value: &Value) -> i64 {
@@ -25,7 +26,7 @@ pub fn int(value: &Value) -> i64 {
     }
 }
 
-/// As a float: a string's leading number, a list 1 or 0 when empty.
+/// As a float: a string gives its leading number; a list or an object gives 0 when empty, else 1.
 #[must_use]
 #[allow(clippy::cast_precision_loss, reason = "the nearest float will do")]
 pub fn float(value: &Value) -> f64 {
@@ -39,7 +40,8 @@ pub fn float(value: &Value) -> f64 {
     }
 }
 
-/// Whether the value is truthy.
+/// Whether the value is truthy: anything but null, false, zero, `""`, `"0"` and an empty list or
+/// object.
 #[must_use]
 pub fn bool(value: &Value) -> bool {
     match value {

@@ -7,7 +7,7 @@ use regex::bytes::Regex;
 /// ASCII whitespace only.
 const SPACE_CHARS: &str = r"\t\n\x0B\x0C\r ";
 
-/// A double- or single-quoted string, with backslash escapes inside: `REGEX_QUOTED_STRING`.
+/// A double- or single-quoted string, with backslash escapes inside.
 const QUOTED: &str = r#"(?:"([^"\\]*(?:\\.[^"\\]*)*)"|'([^'\\]*(?:\\.[^'\\]*)*)')"#;
 
 /// Splits a line over its bytes: whitespace separates the arguments, a backslash outside quotes

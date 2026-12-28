@@ -114,7 +114,7 @@ impl Report {
     /// `--days` and `--top` by their leading numbers, at least 1.
     async fn new(surface: &'static Surface, days: &str, top: &str) -> laravel::Result<Self> {
         let days = cast_to_int(days).max(1);
-        // MySQL can't compare a row with a date before year 0: the window opens nowhere.
+        // MySQL can't compare a row with a date before year 0: such a window finds no rows.
         let today = dates::app_date(laravel::now().timestamp());
         let since = Span::new()
             .try_days(days - 1)

@@ -184,7 +184,7 @@ impl SerializedValues {
 
         Ok(match value {
             Some(Value::Array(values)) => Some(values),
-            // How an empty list reads: it is written as an empty array by string key is.
+            // An empty list is stored exactly as an empty array by string key, and reads as one.
             Some(Value::Object(values)) if values.is_empty() => Some(Vec::new()),
             _ => None,
         })
@@ -201,7 +201,8 @@ impl SerializedValues {
         self.store.put(&self.key(key), serialized, ttl).await
     }
 
-    /// Whether this is the first to claim `key`.
+    /// Claims `key` for `ttl`, and returns whether it was free: only the first of several callers
+    /// gets `true`.
     ///
     /// # Errors
     ///

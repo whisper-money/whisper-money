@@ -1,7 +1,8 @@
 use crate::config::env_values::{EnvValues, is_truthy};
 use crate::parity;
 
-/// The subscription settings the shared Inertia props read, and the currency Stripe charges in.
+/// The subscription settings, some of which the shared Inertia props hand to the frontend, and the
+/// currency Stripe charges in.
 #[derive(Clone, Debug)]
 pub struct Subscriptions {
     /// `subscriptions.enabled`, for its truth: off, every user has every feature without a plan.

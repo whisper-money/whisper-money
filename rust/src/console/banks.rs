@@ -26,8 +26,8 @@ use crate::support::strings;
 /// Below this, a country is too small for a drop to mean anything.
 const COLLAPSE_FLOOR: usize = 5;
 
-/// The client logos have always been checked with. A logo is cleared on the server's first refusal,
-/// so a CDN that knows this client must not meet a new one.
+/// The user agent logos have always been checked with. A logo is cleared on the server's first
+/// refusal, so a CDN that knows this client must not meet a new one.
 pub(super) const USER_AGENT: &str = "GuzzleHttp/8";
 
 /// Validate bank logo URLs and clear broken links

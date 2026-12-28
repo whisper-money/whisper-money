@@ -1,8 +1,8 @@
 use crate::config::env_values::EnvValues;
 use crate::parity;
 
-/// What the shared Inertia props, the SES feedback webhook and the stats reports read about outside
-/// services.
+/// What the app needs to know about outside services: open banking, the SES feedback webhook,
+/// Discord and OpenAI.
 #[derive(Clone, Debug)]
 pub struct Services {
     /// `services.enablebanking.enabled`: open banking is offered only with all of its credentials.

@@ -470,7 +470,8 @@ pub fn loosely_equal(left: &Value, right: &Value) -> bool {
     }
 }
 
-/// Whether the value is truthy.
+/// Whether the value is truthy: anything but null, false, zero, `""`, `"0"` and an empty list or
+/// object.
 fn is_truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,
@@ -540,8 +541,8 @@ pub fn attribute(field: &str) -> String {
     name.replace('_', " ")
 }
 
-/// Whether the text is a UUID to the `uuid` rule: 8-4-4-4-12 hex digits, nothing else (no braces,
-/// no `urn:`, no bare 32 digits).
+/// The UUID in `text`, or none when the `uuid` rule refuses it: 8-4-4-4-12 hex digits, nothing else
+/// (no braces, no `urn:`, no bare 32 digits).
 #[must_use]
 pub fn laravel_uuid(text: &str) -> Option<laravel::str::Uuid> {
     let shaped = text.len() == 36
@@ -716,8 +717,9 @@ mod tests {
     }
 }
 
-/// Whether the `url` rule accepts the value: its protocol must be one the rule knows. Case is ignored,
-/// and only ASCII digits count as digits.
+/// Whether the `url` rule accepts the value: its protocol must be one the rule knows, followed by
+/// `://` and a host. Case is ignored. A port or an IPv4 address takes ASCII digits only; names and
+/// paths take the letters and digits of any script.
 pub fn is_url(value: &str) -> bool {
     url_pattern().is_match(value)
 }

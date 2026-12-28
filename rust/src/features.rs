@@ -34,7 +34,7 @@ pub fn ai_connector_notice(_user: &User) -> bool {
     false
 }
 
-/// The arms of the onboarding gate's copy experiment (`OnboardingGateCopy::ARMS`).
+/// The arms of the onboarding gate's copy experiment.
 pub const GATE_COPY_ARMS: [&str; 2] = ["trial_yearly", "trial_monthly"];
 
 /// Keeps this experiment's split independent of any other one hashed off the same user ids.

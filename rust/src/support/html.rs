@@ -31,7 +31,8 @@ pub fn strip_tags(html: &str) -> String {
     out
 }
 
-/// Decodes numeric references and the named ones listed below; an unknown name stays as written.
+/// Decodes numeric references and the named ones of HTML 4.01 (`html_entities.rs`); an unknown name
+/// stays as written.
 #[must_use]
 pub fn html_entity_decode(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
