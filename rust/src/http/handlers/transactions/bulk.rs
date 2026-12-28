@@ -15,7 +15,7 @@ use super::writes::LABEL_NOT_OWNED;
 use crate::enums::{CategorySource, CategoryType};
 use crate::jobs::ReassignTransactionsToBudgets;
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Label, Transaction, User};
+use crate::models::{CategoryProvenance, Label, Transaction, User};
 use crate::services::ai::override_handler::CategoryOverrideHandler;
 use crate::services::budget_transactions::BudgetTransactions;
 use crate::services::transaction_filters::{Checker, Source, TransactionFilters};
@@ -92,11 +92,7 @@ pub async fn update(Authenticated(user): Authenticated<User>, request: Request) 
     if edits_columns {
         let mut edit = Transaction::query().filter(selection).update();
         if let Some(category_id) = form.category_id {
-            edit = edit
-                .category_id(category_id)
-                .category_source(category_id.map(|_| CategorySource::Manual))
-                .ai_confidence(None::<Decimal>)
-                .categorized_by_rule_id(None::<Uuid>);
+            edit = edit.fill(CategoryProvenance::by_hand(category_id));
         }
         if let Some(notes) = form.notes {
             edit = edit.notes(notes);

@@ -11,12 +11,12 @@ use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 use laravel::validation::invalid;
 
-use crate::enums::{CategorySource, LabelSource, QuickExpense, TransactionSource};
+use crate::enums::{LabelSource, QuickExpense, TransactionSource};
 use crate::events::{TransactionCreated, TransactionDeleted};
 use crate::http::handlers::translate;
 use crate::locale::Translations;
 use crate::models::concerns::{BelongsToSpace, SoftDeletes};
-use crate::models::{Account, Category, Label, Transaction, User};
+use crate::models::{Account, Category, CategoryProvenance, Label, Transaction, User};
 use crate::support::dates::year_month;
 
 /// The label's name, as an English source string to translate.
@@ -139,8 +139,7 @@ async fn create(
         .user_id(user.id)
         .space_id(account.space_id)
         .account_id(account.id)
-        .category_id(category_id)
-        .category_source(category_id.map(|_| CategorySource::Manual))
+        .fill(CategoryProvenance::by_hand(category_id))
         .description(description.to_owned())
         .transaction_date(date)
         .amount(amount)

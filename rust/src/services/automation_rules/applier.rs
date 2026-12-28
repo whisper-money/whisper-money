@@ -14,10 +14,9 @@ use std::collections::HashSet;
 use laravel::{cache, db};
 
 use super::{EagerLoads, Rule, appended_note, loaded_label_ids, rule_note};
-use crate::enums::CategorySource;
 use crate::jobs::{ApplySingleAutomationRuleJob, Progress, ProgressStatus, ReassignTransactionsToBudgets};
 use crate::models::concerns::SoftDeletes;
-use crate::models::{AutomationRule, Transaction};
+use crate::models::{AutomationRule, CategoryProvenance, Transaction};
 
 /// Match counts at or below this are applied inline; larger ones go to the queue.
 pub const SYNC_THRESHOLD: usize = 100;
@@ -306,9 +305,7 @@ async fn apply_category_in_bulk(transactions: &[&Transaction], rule: &Automation
     Transaction::query()
         .filter(Transaction::id.is_in(ids.clone()) & Transaction::not_deleted())
         .update()
-        .category_id(Some(category_id))
-        .category_source(Some(CategorySource::Rule))
-        .categorized_by_rule_id(Some(rule.id))
+        .fill(CategoryProvenance::by_rule(rule.id, category_id))
         .await?;
 
     Ok(ids)

@@ -10,14 +10,16 @@ use laravel::validation::{Sometimes, ValidatesRequest};
 use serde_json::{Value, json};
 
 use crate::actions::transactions;
-use crate::enums::{CategorySource, TransactionSource};
+use crate::enums::TransactionSource;
 use crate::events::{TransactionCreated, TransactionUpdated};
 use crate::http::handlers::api_v1::input::{self, ApiInput, Rule, Validator, cast_to_string, int_value};
 use crate::http::handlers::api_v1::transactions::{balance_asked, created_day};
 use crate::http::handlers::api_v1::{enum_from, enum_values};
 use crate::jobs::banking::RecalculateHistoricalBalancesJob;
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Account, AccountBalance, Category, Label, Transaction, TransactionPolicy, User};
+use crate::models::{
+    Account, AccountBalance, Category, CategoryProvenance, Label, Transaction, TransactionPolicy, User,
+};
 use crate::rules::TransactionShare;
 use crate::services::ai::override_handler::CategoryOverrideHandler;
 use crate::services::banking::balance_sync;
@@ -387,11 +389,7 @@ pub async fn update(
 
     let mut edit = transaction.update();
     if let Some(category_id) = new_category {
-        edit = edit
-            .category_id(category_id)
-            .category_source(category_id.map(|_| CategorySource::Manual))
-            .ai_confidence(None::<laravel::numeric::Decimal>)
-            .categorized_by_rule_id(None::<Uuid>);
+        edit = edit.fill(CategoryProvenance::by_hand(category_id));
     }
     if let Some(description) = input.text("description") {
         edit = edit.description(description.to_owned());

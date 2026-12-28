@@ -12,10 +12,10 @@ use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
 use super::categories::CategoryIds;
-use crate::enums::{CategorySource, ImportChunkKind, TransactionSource};
+use crate::enums::{ImportChunkKind, TransactionSource};
 use crate::events::TransactionCreated;
 use crate::jobs::{MatchTransactionsToForecast, ReassignTransactionsToBudgets};
-use crate::models::{Account, AccountBalance, Import, ImportChunk, Transaction};
+use crate::models::{Account, AccountBalance, CategoryProvenance, Import, ImportChunk, Transaction};
 use crate::services::forecast::audience;
 use crate::services::imports::accounts::AccountMap;
 use crate::services::transaction_duplicates;
@@ -172,8 +172,7 @@ impl TransactionWriter {
             .currency_code(row["currency_code"].as_str().unwrap_or(&account.currency_code))
             .description(description)
             .notes(row["notes"].as_str().map(str::to_owned))
-            .category_id(category_id)
-            .category_source(category_id.map(|_| CategorySource::Manual))
+            .fill(CategoryProvenance::by_hand(category_id))
             .source(TransactionSource::Imported)
             .external_transaction_id(row["external_id"].as_str().map(str::to_owned))
             .await?;

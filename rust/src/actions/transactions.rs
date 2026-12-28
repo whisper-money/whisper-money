@@ -1,15 +1,14 @@
 //! `App\Services\Transactions\TransactionWriter` and `TransactionLabeler`: writing a
 //! transaction from the public API. The deletion is the transactions page's too.
 
-use laravel::numeric::Decimal;
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
 use laravel::validation::Sometimes;
 
-use crate::enums::{CategorySource, TransactionSource};
+use crate::enums::TransactionSource;
 use crate::events::{TransactionCreated, TransactionDeleted, TransactionUpdated};
 use crate::jobs::ReassignTransactionsToBudgets;
-use crate::models::{Account, Space, Transaction, User};
+use crate::models::{Account, CategoryProvenance, Space, Transaction, User};
 use crate::services::manual_balance::{self, BalanceContribution};
 
 /// The fields of a transaction recorded by hand, as `TransactionWriter::create` reads them: the
@@ -51,8 +50,7 @@ pub async fn create(
         .user_id(user.id)
         .space_id(Some(space.id))
         .account_id(account.id)
-        .category_id(fields.category_id)
-        .category_source(fields.category_id.map(|_| CategorySource::Manual))
+        .fill(CategoryProvenance::by_hand(fields.category_id))
         .description(fields.description)
         .transaction_date(fields.stored_date.unwrap_or(fields.transaction_date))
         .amount(fields.amount)
@@ -167,10 +165,8 @@ pub async fn update(
     if let Sometimes::Present(category_id) = changes.category_id
         && category_id != original.category_id
     {
-        set!(category_id, category_id);
-        set!(category_source, category_id.map(|_| CategorySource::Manual));
-        set!(ai_confidence, None::<Decimal>);
-        set!(categorized_by_rule_id, None::<Uuid>);
+        edit = edit.fill(CategoryProvenance::by_hand(category_id));
+        edited = true;
     }
     // An edit that changes nothing is no write, as `save()` of a clean model isn't.
     if edited {
@@ -200,25 +196,15 @@ pub async fn update(
 /// Fails when the row can't be written.
 pub async fn categorize(mut transaction: Transaction, category_id: Option<Uuid>) -> laravel::Result<Transaction> {
     let original = transaction.clone();
-    let categorized = Transaction {
-        category_id,
-        category_source: category_id.map(|_| CategorySource::Manual),
-        ai_confidence: None,
-        categorized_by_rule_id: None,
-        ..original.clone()
-    };
-    let changed = changed_columns(&original, &categorized);
+    transaction
+        .update()
+        .fill(CategoryProvenance::by_hand(category_id))
+        .await?;
+    let changed = changed_columns(&original, &transaction);
     if changed.is_empty() {
         return Ok(transaction);
     }
 
-    transaction
-        .update()
-        .category_id(categorized.category_id)
-        .category_source(categorized.category_source)
-        .ai_confidence(None::<Decimal>)
-        .categorized_by_rule_id(None::<Uuid>)
-        .await?;
     TransactionUpdated {
         transaction: transaction.clone(),
         changed: changed.into_iter().map(str::to_owned).collect(),

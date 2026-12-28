@@ -8,10 +8,9 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::validation::InvalidInput;
 
-use crate::enums::CategorySource;
 use crate::events::{TransactionCreated, TransactionDeleted, TransactionUpdated};
 use crate::models::concerns::{Archivable, SoftDeletes};
-use crate::models::{Label, Transaction};
+use crate::models::{CategoryProvenance, Label, Transaction};
 
 pub const MAX_PARTS: usize = 20;
 
@@ -209,8 +208,7 @@ async fn create_part(original: &Transaction, part: &Part) -> laravel::Result<Tra
         .source(original.source)
         .creditor_name(original.creditor_name.clone())
         .debtor_name(original.debtor_name.clone())
-        .category_id(part.category_id)
-        .category_source(part.category_id.map(|_| CategorySource::Manual))
+        .fill(CategoryProvenance::by_hand(part.category_id))
         .await?;
 
     TransactionCreated {
