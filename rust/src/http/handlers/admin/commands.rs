@@ -240,7 +240,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_command_runs_with_phps_processor_time_and_prints_to_one_stream_in_order() {
+    fn a_command_runs_with_limited_processor_time_and_prints_to_one_stream_in_order() {
         let limit = || {
             let ran = std::process::Command::new("sh").args(["-c", "ulimit -t"]).output();
             ran.expect("sh runs").stdout

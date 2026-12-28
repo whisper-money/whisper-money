@@ -1,4 +1,4 @@
-//! The AI rule suggestions against PHP: the steps `fixtures/ai-rule-suggestions-by-php.php` took on
+//! The AI rule suggestions against PHP: the steps `fixtures/ai-rule-suggestions.json` took on
 //! random users (their availability, the groups and category options built for the model, and
 //! whole `GenerateRuleSuggestions::run()`s), taken again here from the same rows, with each request
 //! answered as PHP's fake answered the same bytes. No provider is reached.
@@ -18,7 +18,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/ai-rule-suggestions-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/ai-rule-suggestions.json");
 
 const SETTINGS: [(&str, &str); 8] = [
     ("min_group_count", "AI_SUGGESTIONS_MIN_GROUP_COUNT"),
@@ -140,10 +140,10 @@ async fn run_state(run: &SuggestionRun) -> laravel::Result<Value> {
     }))
 }
 
-fn compared(label: &str, mut rust: Value, mut php: Value, mismatches: &mut Vec<String>) {
+fn compared(label: &str, mut rust: Value, mut recorded: Value, mismatches: &mut Vec<String>) {
     whole_floats_as_integers(&mut rust);
-    whole_floats_as_integers(&mut php);
-    if let Some(difference) = first_difference(label, &rust, &php) {
+    whole_floats_as_integers(&mut recorded);
+    if let Some(difference) = first_difference(label, &rust, &recorded) {
         mismatches.push(difference);
     }
 }
@@ -244,10 +244,10 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
                     run_state(&run).await?
                 }
             };
-            let (mut rust, mut php) = (result, step["result"].clone());
+            let (mut rust, mut recorded) = (result, step["result"].clone());
             sort_categories(&mut rust);
-            sort_categories(&mut php);
-            compared(&label, rust, php, &mut tally.mismatches);
+            sort_categories(&mut recorded);
+            compared(&label, rust, recorded, &mut tally.mismatches);
         }
     }
 
@@ -268,28 +268,28 @@ fn assert_matches(tally: &Tally) {
 }
 
 #[laravel::test(app = defaults)]
-async fn the_default_settings_suggest_as_in_php(app: Application) -> laravel::Result<()> {
+async fn the_default_settings_suggest_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 0).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = few_groups_in_pairs_held_to_a_high_floor)]
-async fn few_groups_in_pairs_held_to_a_high_floor_suggest_as_in_php(app: Application) -> laravel::Result<()> {
+async fn few_groups_in_pairs_held_to_a_high_floor_suggest_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 1).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = single_groups_one_per_prompt)]
-async fn single_transaction_groups_one_per_prompt_suggest_as_in_php(app: Application) -> laravel::Result<()> {
+async fn single_transaction_groups_one_per_prompt_suggest_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 2).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = no_floors_at_all)]
-async fn no_floors_at_all_suggest_as_in_php(app: Application) -> laravel::Result<()> {
+async fn no_floors_at_all_suggest_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 3).await?);
 
     Ok(())

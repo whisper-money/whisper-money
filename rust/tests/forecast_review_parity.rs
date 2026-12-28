@@ -1,5 +1,5 @@
 //! The forecast review, the yearly suggestions, the rest of the month on the cash-flow page and
-//! the description fingerprints against PHP: what `fixtures/forecast-reviews-by-php.php` built
+//! the description fingerprints against PHP: what `fixtures/forecast-reviews.json` built
 //! from random users' rows, built here again from the same rows at the same instants.
 
 use crate::support::{first_difference, replay};
@@ -13,11 +13,11 @@ use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
 fn fixture() -> Value {
-    serde_json::from_str(include_str!("fixtures/forecast-reviews-by-php.json")).expect("the fixture")
+    serde_json::from_str(include_str!("fixtures/forecast-reviews.json")).expect("the fixture")
 }
 
 #[test]
-fn descriptions_give_the_tokens_and_fingerprints_php_gives() {
+fn descriptions_give_the_recorded_tokens_and_fingerprints() {
     let fixture = fixture();
     let descriptions = fixture["descriptions"].as_array().expect("descriptions");
     let mut mismatches = Vec::new();
@@ -46,7 +46,7 @@ fn descriptions_give_the_tokens_and_fingerprints_php_gives() {
 
 /// Replays every scenario: its rows inserted as PHP left them, then each day PHP built.
 #[laravel::test]
-async fn forecast_reviews_match_the_ones_php_presents(app: Application) -> laravel::Result<()> {
+async fn forecast_reviews_match_the_recorded_ones(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let mut compared = 0;
     let mut mismatches = Vec::new();

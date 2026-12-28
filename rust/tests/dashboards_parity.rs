@@ -1,4 +1,4 @@
-//! The dashboard writes against PHP: the requests `fixtures/dashboards-by-php.php` sent for random
+//! The dashboard writes against PHP: the requests `fixtures/dashboards.json` sent for random
 //! owners (on the paid plan or not) about their dashboards and widgets and a stranger's, sent again
 //! here from the same rows, as JSON or as Inertia visits. Each answer (status, redirect, JSON body,
 //! flashed errors), the dashboard page's props after each step and the rows at the end are
@@ -204,15 +204,15 @@ fn sorted_tables(tables: &Value) -> Value {
 /// The differences every route that binds a model has, not this port's: Laravel for Rust answers a
 /// missing model with `Not Found` where PHP names it, and binds it in the handler, after the
 /// paywall, where PHP's `SubstituteBindings` runs before `subscribed`.
-fn known_difference(rust: &Value, php: &Value, plan: Option<&str>) -> Option<&'static str> {
-    if php["status"] != 404 {
+fn known_difference(rust: &Value, recorded: &Value, plan: Option<&str>) -> Option<&'static str> {
+    if recorded["status"] != 404 {
         return None;
     }
-    let named = php["body"]["message"]
+    let named = recorded["body"]["message"]
         .as_str()
         .is_some_and(|message| message.starts_with("No query results for model"));
     if rust["status"] == 404
-        && (php["body"].is_null() || named)
+        && (recorded["body"].is_null() || named)
         && (rust["body"].is_null() || rust["body"]["message"] == "Not Found")
     {
         return named.then_some("missing model message");
@@ -225,8 +225,8 @@ fn known_difference(rust: &Value, php: &Value, plan: Option<&str>) -> Option<&'s
 }
 
 #[laravel::test(app = app_with_subscriptions)]
-async fn dashboard_writes_answer_as_php_does(app: Application) -> laravel::Result<()> {
-    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/dashboards-by-php.json"))?;
+async fn dashboard_writes_answer_as_recorded(app: Application) -> laravel::Result<()> {
+    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/dashboards.json"))?;
     let (mut steps, mut mismatches) = (0, Vec::new());
     let mut known_differences: HashMap<&str, usize> = HashMap::new();
 
@@ -267,23 +267,23 @@ async fn dashboard_writes_answer_as_php_does(app: Application) -> laravel::Resul
 
             let user = User::find(user_id).await?.expect("the owner");
             let asked = step["asked"].as_str().map(|id| labels.resolve(id));
-            for (seen, (asked, php)) in [asked.as_deref(), None]
+            for (seen, (asked, recorded)) in [asked.as_deref(), None]
                 .into_iter()
                 .zip(step["page"].as_array().expect("pages"))
                 .enumerate()
             {
                 let rust = labels.label(&page(&app, &user, asked).await);
-                let php = if php.get("status").is_some() {
-                    json!({ "status": php["status"], "location": php["location"] })
+                let recorded = if recorded.get("status").is_some() {
+                    json!({ "status": recorded["status"], "location": recorded["location"] })
                 } else {
                     Value::Object(
                         PROPS
                             .iter()
-                            .map(|prop| ((*prop).to_owned(), php[*prop].clone()))
+                            .map(|prop| ((*prop).to_owned(), recorded[*prop].clone()))
                             .collect(),
                     )
                 };
-                if let Some(difference) = first_difference("page", &rust, &php) {
+                if let Some(difference) = first_difference("page", &rust, &recorded) {
                     mismatches.push(format!("scenario {index} step {number} page {seen}: {difference}"));
                 }
             }

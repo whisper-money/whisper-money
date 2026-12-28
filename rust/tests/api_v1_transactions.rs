@@ -314,7 +314,7 @@ async fn a_transaction_on_a_connected_account_moves_no_balance_and_refuses_an_ar
 
 /// A date is what PHP's parser reads: a phrase naming a day passes, a relative one alone doesn't.
 #[laravel::test]
-async fn dates_are_read_as_php_reads_them(app: Application) -> laravel::Result<()> {
+async fn a_date_phrase_naming_a_day_is_read_and_a_relative_one_refused(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-12-19T15:42:07Z".parse::<laravel::time::Timestamp>()?);
     let user = User::factory().create().await?;
     let account = create!(Account::factory() { user_id: user.id }).await?;

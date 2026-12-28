@@ -176,7 +176,7 @@ mod tests {
     }
 
     #[test]
-    fn the_content_hash_reads_floats_as_php_writes_them() {
+    fn the_content_hash_reads_a_whole_float_as_its_integer() {
         let integral = json!({"transaction_amount": {"amount": 12.0}});
         let text = json!({"transaction_amount": {"amount": "12"}});
 

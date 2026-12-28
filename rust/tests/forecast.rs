@@ -156,7 +156,7 @@ fn keys(json: &serde_json::Value) -> Vec<&str> {
 }
 
 #[laravel::test]
-async fn forecast_rows_serialize_as_php_does(_app: Application) -> laravel::Result<()> {
+async fn forecast_rows_serialize_with_the_expected_keys(_app: Application) -> laravel::Result<()> {
     let alert = create!(ForecastAlert::factory() {
         lowest_on: Some(date(2027, 1, 12)),
         causes: Some(serde_json::json!([{"name": "Rent"}])),

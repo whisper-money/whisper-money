@@ -1,5 +1,5 @@
 //! What PHP says when it refuses an input, in English, Spanish and French: the refusals of
-//! `fixtures/validation-messages-by-php.php`, translated from the same English, and the same bodies
+//! `fixtures/validation-messages.json`, translated from the same English, and the same bodies
 //! sent to the same routes by readers of each language.
 //!
 //! Some bodies are refused for other reasons in English already: a value of the wrong type fails every
@@ -29,7 +29,7 @@ fn text<'a>(value: &'a Value, key: &str) -> &'a str {
 }
 
 fn fixture() -> Value {
-    serde_json::from_str(include_str!("fixtures/validation-messages-by-php.json")).expect("the fixture")
+    serde_json::from_str(include_str!("fixtures/validation-messages.json")).expect("the fixture")
 }
 
 fn report(mismatches: &[String]) {
@@ -42,7 +42,7 @@ fn report(mismatches: &[String]) {
 }
 
 #[laravel::test]
-async fn every_rule_refuses_in_the_language_php_does(_app: Application) {
+async fn every_rule_refuses_in_the_recorded_language(_app: Application) {
     let fixture = fixture();
     let mut mismatches = Vec::new();
 
@@ -101,7 +101,7 @@ fn with_plans() -> Application {
 }
 
 #[laravel::test(app = with_plans)]
-async fn the_routes_refuse_in_the_language_php_does(app: Application) -> laravel::Result<()> {
+async fn the_routes_refuse_in_the_recorded_language(app: Application) -> laravel::Result<()> {
     let _nothing = client::fake().with("*", client::response().status(404));
     let fixture = fixture();
     app.travel_to(text(&fixture, "at").parse::<Timestamp>()?);
@@ -112,7 +112,7 @@ async fn the_routes_refuse_in_the_language_php_does(app: Application) -> laravel
 
     for (number, call) in fixture["calls"].as_array().expect("calls").iter().enumerate() {
         let (kind, by, uri) = (text(call, "kind"), text(call, "by"), text(call, "uri"));
-        let php = &call["answers"];
+        let recorded = &call["answers"];
         let mut english = Value::Null;
         for language in LANGUAGES {
             cache::flush().await?;
@@ -172,22 +172,22 @@ async fn the_routes_refuse_in_the_language_php_does(app: Application) -> laravel
             });
             if language == "en" {
                 english = rust.clone();
-                same_in_english += usize::from(english == php["en"]);
+                same_in_english += usize::from(english == recorded["en"]);
             }
             // Not every message is said by both, so what PHP leaves in English is looked at apart.
-            for ((field, message), said) in translations(&php["en"], &php[language]) {
+            for ((field, message), said) in translations(&recorded["en"], &recorded[language]) {
                 let left = translated(&InvalidInput::new().with(&field, &message), language);
                 if !is_api && said == message && left.errors()[&field] != [message.as_str()] {
                     mismatches.push(format!("#{number} {language} {field}: {left:?} is English in PHP"));
                 }
             }
-            let difference = if english == php["en"] {
-                first_difference("", &rust, &php[language])
+            let difference = if english == recorded["en"] {
+                first_difference("", &rust, &recorded[language])
             } else {
-                let expected = translations(&php["en"], &php[language]);
+                let expected = translations(&recorded["en"], &recorded[language]);
                 translations(&english, &rust)
                     .into_iter()
-                    .find(|(message, said)| expected.get(message).is_some_and(|php| php != said))
+                    .find(|(message, said)| expected.get(message).is_some_and(|recorded| recorded != said))
                     .map(|(message, said)| format!("{message:?}: rust {said}"))
             };
             if let Some(difference) = difference {

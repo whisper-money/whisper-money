@@ -1,5 +1,5 @@
 //! The MCP server against PHP: random messages of both protocol generations, whole and spoiled,
-//! sent as `fixtures/mcp-by-php.php` sent them to laravel/mcp, with the rows PHP had. The answers
+//! sent as `fixtures/mcp.json` sent them to laravel/mcp, with the rows PHP had. The answers
 //! must be the same byte for byte, but for the order of the fields of a tool's schema.
 
 use app::models::McpToolCall;
@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::support::{first_difference, replay, root_without_a_build};
 
-const FIXTURE: &str = include_str!("fixtures/mcp-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/mcp.json");
 
 fn as_the_fixture() -> Application {
     app::testing::configure()
@@ -107,12 +107,12 @@ async fn the_server_answers_each_message_as_laravel_mcp_does(app: Application) -
                 .count()
                 .await?;
             rust["recorded"] = json!(after - before);
-            let mut php = comparable(call, &call["answer"]);
-            php["recorded"] = call["recorded"].clone();
+            let mut recorded = comparable(call, &call["answer"]);
+            recorded["recorded"] = call["recorded"].clone();
             compared += 1;
             answered += call["recorded"].as_u64().unwrap_or_default();
 
-            if let Some(difference) = first_difference("answer", &rust, &php) {
+            if let Some(difference) = first_difference("answer", &rust, &recorded) {
                 mismatches.push(format!(
                     "#{index}.{number} {} {}: {}",
                     text(call, "raw"),

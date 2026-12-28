@@ -1,15 +1,14 @@
 //! What the manifest validator says of a few hundred random manifests, against PHP's
 //! `ManifestValidator`: the errors, field by field and in PHP's order, or the manifest it hands
-//! back. `fixtures/widget-manifests-by-php.php` wrote them.
+//! back. `fixtures/widget-manifests.json` wrote them.
 
 use crate::support::first_difference;
 use app::services::widgets::manifest;
 use serde_json::{Map, Value, json};
 
 #[test]
-fn the_manifest_validator_says_what_php_says() {
-    let cases: Vec<Value> =
-        serde_json::from_str(include_str!("fixtures/widget-manifests-by-php.json")).expect("the fixture");
+fn the_manifest_validator_says_what_was_recorded() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("fixtures/widget-manifests.json")).expect("the fixture");
     let (mut mismatches, mut crashes) = (Vec::new(), 0);
 
     for (index, case) in cases.iter().enumerate() {
@@ -27,7 +26,7 @@ fn the_manifest_validator_says_what_php_says() {
                 json!({ "errors": errors })
             }
         };
-        let php = case.get("valid").map_or_else(
+        let recorded = case.get("valid").map_or_else(
             || json!({ "errors": case["errors"] }),
             |valid| json!({ "valid": valid }),
         );
@@ -36,13 +35,13 @@ fn the_manifest_validator_says_what_php_says() {
                 .as_object()
                 .map(|errors| errors.keys().cloned().collect::<Vec<_>>())
         };
-        if let Some(difference) = first_difference("manifest", &rust, &php) {
+        if let Some(difference) = first_difference("manifest", &rust, &recorded) {
             mismatches.push(format!("manifest {index}: {difference}"));
-        } else if order(&rust) != order(&php) {
+        } else if order(&rust) != order(&recorded) {
             mismatches.push(format!(
                 "manifest {index}: errors in another order: {:?} {:?}",
                 order(&rust),
-                order(&php)
+                order(&recorded)
             ));
         }
     }

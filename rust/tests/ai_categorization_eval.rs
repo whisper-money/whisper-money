@@ -267,7 +267,7 @@ async fn it_sends_nothing_when_the_evaluation_is_declined(app: Application) -> l
 }
 
 #[laravel::test(app = gemini_app)]
-async fn it_shows_a_backend_named_twice_once_as_php_keys_its_runs(app: Application) -> laravel::Result<()> {
+async fn it_shows_a_backend_named_twice_once(app: Application) -> laravel::Result<()> {
     let _disk = storage::fake("local")?;
     let ledger = ledger().await?;
     let groceries = index_of(&ledger.user, &ledger.groceries).await?;

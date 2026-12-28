@@ -1,4 +1,4 @@
-//! The pages under `/subscribe` against PHP: what `fixtures/subscribe-by-php.php` had random users
+//! The pages under `/subscribe` against PHP: what `fixtures/subscribe.json` had random users
 //! do, done again here from the same rows with Stripe giving the same answers, comparing each
 //! response, what the session is left holding, the exact requests sent to Stripe and the rows
 //! afterwards. Stripe is never reached.
@@ -12,7 +12,7 @@ use crate::support::provider_replay::{compared, page_of, rows};
 use crate::support::replay;
 use crate::support::stripe_replay::{seen, stripe_answering};
 
-const FIXTURE: &str = include_str!("fixtures/subscribe-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/subscribe.json");
 
 /// What each page is about, and what every page shares of the plan.
 const OWN_PROPS: &[&str] = &[
@@ -261,21 +261,21 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
 }
 
 #[laravel::test(app = with_everything_on)]
-async fn subscribing_does_what_php_does(app: Application) -> laravel::Result<()> {
+async fn subscribing_does_what_was_recorded(app: Application) -> laravel::Result<()> {
     replay_group(&app, 0).await
 }
 
 #[laravel::test(app = without_latam)]
-async fn subscribing_without_the_latam_price_does_what_php_does(app: Application) -> laravel::Result<()> {
+async fn subscribing_without_the_latam_price_does_what_was_recorded(app: Application) -> laravel::Result<()> {
     replay_group(&app, 1).await
 }
 
 #[laravel::test(app = without_second_offer)]
-async fn subscribing_without_the_second_offer_does_what_php_does(app: Application) -> laravel::Result<()> {
+async fn subscribing_without_the_second_offer_does_what_was_recorded(app: Application) -> laravel::Result<()> {
     replay_group(&app, 2).await
 }
 
 #[laravel::test(app = without_subscriptions)]
-async fn the_subscribe_pages_without_subscriptions_do_what_php_does(app: Application) -> laravel::Result<()> {
+async fn the_subscribe_pages_without_subscriptions_do_what_was_recorded(app: Application) -> laravel::Result<()> {
     replay_group(&app, 3).await
 }

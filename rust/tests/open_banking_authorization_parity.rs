@@ -1,5 +1,5 @@
 //! The Enable Banking authorization flow against PHP: the steps
-//! `fixtures/open-banking-authorization-by-php.php` took for random users (the bank picker,
+//! `fixtures/open-banking-authorization.json` took for random users (the bank picker,
 //! starting, renewing and reconnecting an authorization, the bank's callback), taken again here from
 //! the same rows with the provider giving the same replies, comparing each response, what was sent
 //! to the provider, the rows left and the sync jobs queued. No provider is reached.
@@ -20,7 +20,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/open-banking-authorization-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/open-banking-authorization.json");
 
 fn fixture() -> Value {
     serde_json::from_str(FIXTURE).expect("the fixture")
@@ -254,10 +254,10 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
             }
             let response = request.await;
 
-            let php = &step["response"];
+            let recorded = &step["response"];
             *tally
                 .statuses
-                .entry(php["status"].as_u64().unwrap_or_default())
+                .entry(recorded["status"].as_u64().unwrap_or_default())
                 .or_default() += 1;
             let requests: Vec<Value> = fake.sent().iter().map(|request| sent(request, &known)).collect();
             tally.provider_requests += requests.len();
@@ -279,10 +279,10 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
                     .fold(location.to_owned(), |location, (id, label)| location.replace(id, label));
                 rust["location"] = json!(location);
             }
-            if missing_model_message(&rust, php) {
+            if missing_model_message(&rust, recorded) {
                 tally.missing_models += 1;
             } else {
-                compared(&label, &rust, php, &mut tally.mismatches);
+                compared(&label, &rust, recorded, &mut tally.mismatches);
             }
             let jobs: Vec<Value> = queue.pushed::<SyncBankingConnectionJob>()[pushed_before..]
                 .iter()
@@ -331,7 +331,7 @@ fn assert_matches(tally: &Tally) {
 }
 
 #[laravel::test(app = without_subscriptions)]
-async fn the_authorization_flow_answers_as_in_php(app: Application) -> laravel::Result<()> {
+async fn the_authorization_flow_answers_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 0).await?);
 
     Ok(())
@@ -339,7 +339,7 @@ async fn the_authorization_flow_answers_as_in_php(app: Application) -> laravel::
 
 /// With subscriptions on: who is sent to the paywall or to billing instead of the bank.
 #[laravel::test(app = with_subscriptions)]
-async fn the_authorization_flow_behind_the_paywall_answers_as_in_php(app: Application) -> laravel::Result<()> {
+async fn the_authorization_flow_behind_the_paywall_answers_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 1).await?);
 
     Ok(())

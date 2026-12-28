@@ -153,112 +153,112 @@ async fn assert_ceiling(app: &Application, user: &User, url: &str, ceiling: usiz
 }
 
 #[laravel::test]
-async fn the_accounts_index_page_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_accounts_index_page_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, "/accounts", 22).await
 }
 
 #[laravel::test]
-async fn the_transactions_page_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_transactions_page_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, "/transactions", 27).await
 }
 
 #[laravel::test]
-async fn the_budgets_index_page_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_budgets_index_page_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, "/budgets", 28).await
 }
 
 #[laravel::test]
-async fn the_cashflow_page_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_cashflow_page_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, "/cashflow", 21).await
 }
 
 #[laravel::test]
-async fn the_categories_settings_page_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_categories_settings_page_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, "/settings/categories", 21).await
 }
 
 #[laravel::test]
-async fn the_labels_settings_page_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_labels_settings_page_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, "/settings/labels", 21).await
 }
 
 #[laravel::test]
-async fn the_automation_rules_settings_page_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_automation_rules_settings_page_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, "/settings/automation-rules", 21).await
 }
 
 #[laravel::test]
-async fn the_account_settings_page_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_account_settings_page_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, "/settings/account", 21).await
 }
 
 #[laravel::test]
-async fn the_appearance_settings_page_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_appearance_settings_page_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, "/settings/appearance", 21).await
 }
 
 #[laravel::test]
-async fn the_net_worth_api_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_net_worth_api_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, &format!("/api/dashboard/net-worth?{RANGE}"), 25).await
 }
 
 #[laravel::test]
-async fn the_monthly_spending_api_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_monthly_spending_api_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, &format!("/api/dashboard/monthly-spending?{RANGE}"), 12).await
 }
 
 #[laravel::test]
-async fn the_top_categories_api_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_top_categories_api_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, &format!("/api/dashboard/top-categories?{RANGE}"), 13).await
 }
 
 #[laravel::test]
-async fn the_net_worth_evolution_api_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_net_worth_evolution_api_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, &format!("/api/dashboard/net-worth-evolution?{RANGE}"), 25).await
 }
 
 #[laravel::test]
-async fn the_cashflow_summary_api_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_cashflow_summary_api_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, &format!("/api/cashflow/summary?{RANGE}"), 15).await
 }
 
 #[laravel::test]
-async fn the_cashflow_trend_api_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_cashflow_trend_api_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(&app, &user, "/api/cashflow/trend", 35).await
 }
 
 #[laravel::test]
-async fn the_cashflow_breakdown_api_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_cashflow_breakdown_api_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
 
     assert_ceiling(
@@ -271,7 +271,7 @@ async fn the_cashflow_breakdown_api_keeps_to_phps_query_ceiling(app: Application
 }
 
 #[laravel::test]
-async fn the_account_page_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_account_page_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
     let account =
         create!(Account::factory() { user_id: user.id, currency_code: "EUR", r#type: AccountType::Checking }).await?;
@@ -280,7 +280,7 @@ async fn the_account_page_keeps_to_phps_query_ceiling(app: Application) -> larav
 }
 
 #[laravel::test]
-async fn the_budget_page_keeps_to_phps_query_ceiling(app: Application) -> laravel::Result<()> {
+async fn the_budget_page_keeps_to_its_query_ceiling(app: Application) -> laravel::Result<()> {
     let user = seeded_user(&app).await?;
     let budget = Budget::query()
         .filter(Budget::user_id.eq(user.id))

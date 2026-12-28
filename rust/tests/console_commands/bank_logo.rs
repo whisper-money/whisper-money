@@ -1,4 +1,4 @@
-//! `banks:set-logo` against PHP, replaying `fixtures/bank-logo-by-php.json`: from the same bank and
+//! `banks:set-logo` against PHP, replaying `fixtures/bank-logo.json`: from the same bank and
 //! server's answer it must print the same, leave the same logo and store the same picture. The PNGs
 //! are compared pixel by pixel, not byte by byte: each library compresses its own way.
 
@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 use crate::support::provider_replay::compared;
 
-const FIXTURE: &str = include_str!("../fixtures/bank-logo-by-php.json");
+const FIXTURE: &str = include_str!("../fixtures/bank-logo.json");
 
 fn fixture() -> Value {
     serde_json::from_str(FIXTURE).expect("the fixture parses")
@@ -91,7 +91,7 @@ fn distance(one: &RgbaImage, other: &RgbaImage) -> u32 {
 }
 
 #[laravel::test]
-async fn setting_a_logo_does_what_php_does(app: Application) -> laravel::Result<()> {
+async fn setting_a_logo_does_what_was_recorded(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let disk = storage::fake("public")?;
     let mut mismatches = Vec::new();

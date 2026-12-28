@@ -1,4 +1,4 @@
-//! The MCP tools that work out a figure, against PHP: the calls `fixtures/mcp-read-tools-by-php.php`
+//! The MCP tools that work out a figure, against PHP: the calls `fixtures/mcp-read-tools.json`
 //! made as random users, made again over the same rows. The text the assistant reads must be the
 //! same byte for byte.
 //!
@@ -73,10 +73,10 @@ fn settled(text: &str, limit: &Value) -> Value {
 }
 
 #[laravel::test(app = as_the_fixture)]
-async fn the_read_tools_answer_as_php_does(app: Application) -> laravel::Result<()> {
+async fn the_read_tools_answer_as_recorded(app: Application) -> laravel::Result<()> {
     // No rate is ever fetched: PHP had none but those stored either.
     let _rates = http::fake().with("*", http::response().status(404));
-    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/mcp-read-tools-by-php.json"))?;
+    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/mcp-read-tools.json"))?;
     let mut mismatches = Vec::new();
     let mut answered: BTreeMap<&str, usize> = BTreeMap::new();
 
@@ -103,15 +103,15 @@ async fn the_read_tools_answer_as_php_does(app: Application) -> laravel::Result<
                 *answered.entry(text(call, "tool")).or_default() += 1;
             }
             let limit = serde_json::from_str::<Value>(text(call, "body"))?["params"]["arguments"]["limit"].clone();
-            let (rust, php) = (settled(said, &limit), settled(text(call, "text"), &limit));
+            let (rust, recorded) = (settled(said, &limit), settled(text(call, "text"), &limit));
             // As text: two objects are equal whatever the order of their fields.
-            let same = [&rust, &php].map(Value::to_string);
+            let same = [&rust, &recorded].map(Value::to_string);
             if same[0] == same[1] && result["isError"] == call["failed"] {
                 continue;
             }
 
             let difference =
-                first_difference("", &rust, &php).unwrap_or_else(|| "the same fields in another order".to_owned());
+                first_difference("", &rust, &recorded).unwrap_or_else(|| "the same fields in another order".to_owned());
             mismatches.push(format!(
                 "#{index}.{number} {}: {}",
                 text(call, "body"),

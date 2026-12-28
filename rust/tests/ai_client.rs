@@ -1,5 +1,5 @@
 //! The model client against what laravel/ai sends and reads: every case of
-//! `fixtures/ai-prompts-by-php.json`, prompted through a faked Gemini, Ollama or OpenAI-compatible
+//! `fixtures/ai-prompts.json`, prompted through a faked Gemini, Ollama or OpenAI-compatible
 //! endpoint that answers as PHP's fake did. No provider is ever reached.
 
 use app::services::ai::client::{self, AiError, Prompt};
@@ -7,7 +7,7 @@ use laravel::http::client as http;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/ai-prompts-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/ai-prompts.json");
 
 /// The providers as the fixture generator configured them.
 fn app_with_fake_providers() -> Application {
@@ -49,7 +49,7 @@ fn error_kind(error: &AiError) -> &'static str {
 }
 
 #[laravel::test(app = app_with_fake_providers)]
-async fn prompts_match_the_ones_php_sends(_app: Application) -> laravel::Result<()> {
+async fn prompts_match_the_recorded_ones(_app: Application) -> laravel::Result<()> {
     let fixture: Value = serde_json::from_str(FIXTURE)?;
     let instructions = fixture["instructions"].as_str().expect("the instructions");
     let plain_instructions = fixture["plain_instructions"].as_str().expect("the plain instructions");

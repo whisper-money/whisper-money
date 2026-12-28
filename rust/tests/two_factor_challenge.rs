@@ -23,7 +23,7 @@ const NOW: i64 = 1_700_000_000;
 
 /// `encrypt(json_encode(RECOVERY_CODES))`, as Fortify stores `users.two_factor_recovery_codes`,
 /// written by PHP 8.5 with the test key of `tests/encryption.rs`.
-const PHP_ENCRYPTED_RECOVERY_CODES: &str = "eyJpdiI6ImthNGMwc29KQlJhVkZKeVZ2enJQUWc9PSIsInZhbHVlIjoieG1NSGhsZndLUXJIMm9GR2RGV1VZTUVQRDFoU04rb1RSM2g4Tlc5cjd2Rk9WRzU1VnQ3TisxditGRjg5NG5CeWx4aWVjVHJrWUxBU0pPalJGL1RJYlE9PSIsIm1hYyI6ImQ0ZDFhNjgyYzE1NzU4NjRlMTUxODk5ZjRjYmU5NzA3ZTU0YmM1N2IzZjBlMGEzNDFlMWUxMGI4ODg2YjQ0NjQiLCJ0YWciOiIifQ==";
+const STORED_RECOVERY_CODES: &str = "eyJpdiI6ImthNGMwc29KQlJhVkZKeVZ2enJQUWc9PSIsInZhbHVlIjoieG1NSGhsZndLUXJIMm9GR2RGV1VZTUVQRDFoU04rb1RSM2g4Tlc5cjd2Rk9WRzU1VnQ3TisxditGRjg5NG5CeWx4aWVjVHJrWUxBU0pPalJGL1RJYlE9PSIsIm1hYyI6ImQ0ZDFhNjgyYzE1NzU4NjRlMTUxODk5ZjRjYmU5NzA3ZTU0YmM1N2IzZjBlMGEzNDFlMWUxMGI4ODg2YjQ0NjQiLCJ0YWciOiIifQ==";
 
 /// The code of `SECRET` `steps` steps of 30 seconds from [`NOW`].
 fn code(steps: i64) -> String {
@@ -50,7 +50,7 @@ fn waiting_at_the_challenge(user: &User) -> serde_json::Value {
 }
 
 #[test]
-fn codes_match_the_ones_php_computes_for_a_php_encrypted_secret() {
+fn codes_match_the_known_ones_for_a_stored_secret() {
     let encrypter = Encrypter::new("base64:d2hpc3Blci1tb25leS1wYXJpdHktdGVzdC1rZXktMzI=", Cipher::Aes256Cbc).unwrap();
     // `encrypt('JBSWY3DPEHPK3PXP')`, as in `tests/encryption.rs`.
     let secret = decrypt_serialized_with(
@@ -64,7 +64,7 @@ fn codes_match_the_ones_php_computes_for_a_php_encrypted_secret() {
     assert_eq!(totp(&secret, 1_234_567_890 / 30).unwrap(), "742275");
     assert_eq!(totp(&secret, 59 / 30).unwrap(), "996554");
 
-    let codes = decrypt_serialized_with(&encrypter, PHP_ENCRYPTED_RECOVERY_CODES).unwrap();
+    let codes = decrypt_serialized_with(&encrypter, STORED_RECOVERY_CODES).unwrap();
     assert_eq!(serde_json::from_str::<Vec<String>>(&codes).unwrap(), RECOVERY_CODES);
 }
 

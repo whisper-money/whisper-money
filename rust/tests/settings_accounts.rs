@@ -170,7 +170,7 @@ async fn a_credit_card_opens_with_its_limit_and_no_balance(app: Application) -> 
 }
 
 #[laravel::test]
-async fn a_new_account_is_refused_what_the_php_form_refuses(app: Application) -> laravel::Result<()> {
+async fn a_new_account_is_refused_what_the_form_refuses(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
     app.post("/settings/accounts")

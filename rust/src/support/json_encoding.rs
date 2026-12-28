@@ -186,7 +186,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn escapes_slashes_and_non_ascii_as_php_does() {
+    fn escapes_slashes_and_non_ascii() {
         let value = json!({ "a": "é/ü — 😀", "b": [1, 2.5, true, null], "c": "line\nbreak \"quoted\"" });
 
         assert_eq!(
@@ -203,7 +203,7 @@ mod tests {
     }
 
     #[test]
-    fn pretty_prints_as_php_does() {
+    fn pretty_prints_with_four_spaces() {
         let value = json!({ "a": [1, { "b": "é/" }], "c": {}, "d": [] });
         let flags = Flags {
             unescaped_unicode: true,
@@ -218,7 +218,7 @@ mod tests {
     }
 
     #[test]
-    fn writes_floats_as_php_does() {
+    fn writes_floats_with_the_fewest_digits_that_round_trip() {
         let cases = [
             (-43.0, "-43"),
             (0.5, "0.5"),
@@ -238,8 +238,8 @@ mod tests {
             (1.5e300, "1.5e+300"),
         ];
 
-        for (float, php) in cases {
-            assert_eq!(encode(&json!(float)), php, "{float:e}");
+        for (float, encoded) in cases {
+            assert_eq!(encode(&json!(float)), encoded, "{float:e}");
         }
     }
 }

@@ -1,4 +1,4 @@
-//! The rule learning against PHP: the steps `fixtures/ai-rule-learning-by-php.php` took on random
+//! The rule learning against PHP: the steps `fixtures/ai-rule-learning.json` took on random
 //! users (the AI labelling a transaction and the learner learning from it, the user's rules
 //! categorizing one, corrections through the update and bulk routes), taken again here from the
 //! same rows, each step's result and the user's rules, transactions and category corrections after
@@ -73,14 +73,14 @@ async fn snapshot(sql: &str, user_id: Uuid, ids: Option<&[Value]>) -> laravel::R
     }
     transactions.sort_by_key(|row| row["id"].as_str().unwrap_or_default().to_owned());
     let mut corrections = rows("corrections", &mut state);
-    corrections.sort_by_key(php_order);
+    corrections.sort_by_key(sort_key);
 
     Ok(json!({ "rules": rules, "transactions": transactions, "corrections": corrections }))
 }
 
 /// A correction as PHP's `json_encode` writes it, which PHP sorts the rows by: its keys in the
 /// order MySQL's JSON keeps them, shortest first.
-fn php_order(row: &Value) -> String {
+fn sort_key(row: &Value) -> String {
     let mut keys: Vec<(&String, &Value)> = row.as_object().expect("a row").iter().collect();
     keys.sort_by(|(left, _), (right, _)| left.len().cmp(&right.len()).then_with(|| left.cmp(right)));
     let pairs: Vec<String> = keys
@@ -103,8 +103,8 @@ async fn learned(user_id: Uuid, rule_id: Option<&Value>) -> laravel::Result<Valu
 }
 
 #[laravel::test]
-async fn rules_learned_are_the_ones_php_learns(app: Application) -> laravel::Result<()> {
-    let fixture: Value = serde_json::from_str(include_str!("fixtures/ai-rule-learning-by-php.json"))?;
+async fn rules_learned_are_the_recorded_ones(app: Application) -> laravel::Result<()> {
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/ai-rule-learning.json"))?;
     let sql = fixture["snapshot_sql"].as_str().expect("the snapshot query");
     let _queue = queue::fake();
     let (mut steps, mut mismatches) = (0, Vec::new());

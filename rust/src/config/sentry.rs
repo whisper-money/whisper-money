@@ -113,7 +113,7 @@ mod tests {
     }
 
     #[test]
-    fn the_rates_and_switches_are_cast_as_php_casts_them() {
+    fn the_rates_and_switches_are_cast_loosely() {
         let unset = read(&[("APP_ENV", "staging")]);
         assert!((unset.sample_rate - 1.0).abs() < f32::EPSILON);
         assert!(unset.traces_sample_rate.abs() < f32::EPSILON);

@@ -1,5 +1,5 @@
 //! The settings Rust ports, read from random environments as `config/*.php` reads them through
-//! PHP's `env()`, against what `fixtures/env-settings-by-php.php` recorded.
+//! PHP's `env()`, against what `fixtures/env-settings.json` recorded.
 
 use std::collections::HashMap;
 
@@ -32,7 +32,7 @@ use laravel::cookie::SameSite;
 use laravel::testing::prelude::*;
 use serde_json::{Map, Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/env-settings-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/env-settings.json");
 
 /// The settings Rust holds in narrower integers than PHP's, clamped to their bounds: a value
 /// outside them (a negative count, a day past 127) means as little to PHP's code as the bound.
@@ -49,7 +49,7 @@ const CLAMPED: [(&str, i64, i64); 9] = [
 ];
 
 #[test]
-fn settings_read_the_environment_as_php_env_does() {
+fn settings_read_the_environment_as_recorded() {
     let fixture: Value = serde_json::from_str(FIXTURE).expect("the fixture");
     let defaults = fixture["defaults"].as_object().unwrap();
     let mut mismatches = Vec::new();
@@ -80,7 +80,7 @@ fn settings_read_the_environment_as_php_env_does() {
     );
 }
 
-fn app_with_values_only_php_reads() -> Application {
+fn app_with_loosely_typed_values() -> Application {
     app::testing::configure()
         .with_env("DEMO_ENABLED", "off")
         .with_env("REGISTRATION_ENABLED", "no")
@@ -93,8 +93,8 @@ fn app_with_values_only_php_reads() -> Application {
 }
 
 /// The app starts with what the framework would refuse or read otherwise, and reads it as PHP.
-#[laravel::test(app = app_with_values_only_php_reads)]
-async fn the_app_reads_its_environment_as_php_does(_app: Application) -> laravel::Result<()> {
+#[laravel::test(app = app_with_loosely_typed_values)]
+async fn the_app_reads_its_environment_loosely(_app: Application) -> laravel::Result<()> {
     let config = laravel::config();
 
     assert!(config.section::<Accounts>().demo_enabled);

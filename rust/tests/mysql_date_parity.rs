@@ -1,5 +1,5 @@
 //! The day MySQL stores for a string written into a `DATE` column, against MySQL: the strings
-//! `fixtures/mysql-dates-by-mysql.php` inserted, read again here.
+//! `fixtures/mysql-dates-by-mysql.json` inserted, read again here.
 
 use app::support::mysql_date;
 use serde_json::Value;

@@ -13,7 +13,7 @@ use laravel::model::ModelList;
 use laravel::prelude::*;
 use laravel::str::Uuid;
 
-use self::json_logic::Php;
+use self::json_logic::LooseValue;
 use crate::jobs::ReassignTransactionsToBudgets;
 use crate::models::concerns::{Archivable, SoftDeletes};
 use crate::models::{Account, AutomationRule, CategoryProvenance, Transaction};
@@ -54,7 +54,7 @@ impl EagerLoads {
 /// A rule with its conditions decoded and normalized once.
 pub struct Rule {
     pub rule: AutomationRule,
-    pub conditions: Php,
+    pub conditions: LooseValue,
 }
 
 impl Rule {
@@ -118,14 +118,14 @@ impl Rule {
     }
 }
 
-fn collect_variables(conditions: &Php, variables: &mut Vec<String>) {
-    let Php::Array(entries) = conditions else {
+fn collect_variables(conditions: &LooseValue, variables: &mut Vec<String>) {
+    let LooseValue::Array(entries) = conditions else {
         return;
     };
 
     for (key, value) in entries {
         if *key == json_logic::Key::Str("var".to_owned())
-            && let Php::Str(name) = value
+            && let LooseValue::Str(name) = value
         {
             variables.push(name.clone());
         }
@@ -188,34 +188,38 @@ impl<'a> RuleInput<'a> {
     /// `prepareTransactionData`: text lowercased with its runs of whitespace collapsed, the amount
     /// in major units, an empty bank or account name when there is none.
     #[must_use]
-    pub fn data(&self) -> Php {
+    pub fn data(&self) -> LooseValue {
         let text = |value: Option<&str>| match value {
             Some(text) if !text.is_empty() && text != "0" => {
-                Php::Str(strings::collapse_whitespace(&json_logic::lowercase(text)))
+                LooseValue::Str(strings::collapse_whitespace(&json_logic::lowercase(text)))
             }
-            _ => Php::Null,
+            _ => LooseValue::Null,
         };
 
-        Php::record([
+        LooseValue::record([
             (
                 "description",
-                Php::Str(strings::collapse_whitespace(&json_logic::lowercase(self.description))),
+                LooseValue::Str(strings::collapse_whitespace(&json_logic::lowercase(self.description))),
             ),
-            ("amount", Php::Float(money::to_major(self.amount, self.currency_code))),
-            ("transaction_date", Php::Str(self.transaction_date.clone())),
+            (
+                "amount",
+                LooseValue::Float(money::to_major(self.amount, self.currency_code)),
+            ),
+            ("transaction_date", LooseValue::Str(self.transaction_date.clone())),
             (
                 "bank_name",
-                Php::Str(json_logic::lowercase(self.bank_name.unwrap_or_default())),
+                LooseValue::Str(json_logic::lowercase(self.bank_name.unwrap_or_default())),
             ),
             (
                 "account_name",
-                Php::Str(json_logic::lowercase(strings::trim(
+                LooseValue::Str(json_logic::lowercase(strings::trim(
                     self.account_name.unwrap_or_default(),
                 ))),
             ),
             (
                 "category",
-                self.category.map_or(Php::Null, |name| Php::Str(name.to_owned())),
+                self.category
+                    .map_or(LooseValue::Null, |name| LooseValue::Str(name.to_owned())),
             ),
             ("notes", text(self.notes)),
             ("creditor_name", text(self.creditor_name)),
@@ -235,7 +239,7 @@ pub fn conditions_hold(rules_json: &serde_json::Value, transaction: &Transaction
     )
 }
 
-fn transaction_data(transaction: &Transaction) -> Php {
+fn transaction_data(transaction: &Transaction) -> LooseValue {
     RuleInput::of(transaction).data()
 }
 
@@ -388,7 +392,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn whitespace_collapses_as_php_does() {
+    fn whitespace_collapses_to_one_space() {
         assert_eq!(strings::collapse_whitespace("  grocery \t\n store  "), "grocery store");
         assert_eq!(appended_note(Some("0"), "x"), Some("x".to_owned()));
         assert_eq!(appended_note(Some("a x b"), "x"), None);

@@ -1,6 +1,6 @@
 //! `forecast:refresh` against PHP's, over random users: what each hourly run leaves in the alerts
 //! table, the bell, the emails (subject and HTML), the dashboard's card, what a "remind me later"
-//! does, the snapshots and the matches. `fixtures/forecast-alerts-by-php.php` ran the same
+//! does, the snapshots and the matches. `fixtures/forecast-alerts.json` ran the same
 //! scenarios, with the same clock and the same changes in between, and recorded the results.
 
 use crate::support::{first_difference, replay};
@@ -111,8 +111,8 @@ async fn bell_rows(user: Uuid, known: &[String]) -> laravel::Result<(Vec<Value>,
 }
 
 #[laravel::test(app = app_for_the_scenarios)]
-async fn refreshing_stores_tells_and_snoozes_as_php_does(app: Application) -> laravel::Result<()> {
-    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-alerts-by-php.json"))?;
+async fn refreshing_stores_tells_and_snoozes_as_recorded(app: Application) -> laravel::Result<()> {
+    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-alerts.json"))?;
     let (mut runs, mut compared, mut mismatches) = (0, 0, Vec::new());
 
     for (index, scenario) in scenarios.iter().enumerate() {
@@ -136,9 +136,9 @@ async fn refreshing_stores_tells_and_snoozes_as_php_does(app: Application) -> la
             laravel::rate_limit::clear("emails").await?;
             app.command("forecast:refresh").await.assert_successful();
 
-            let mut check = |what: &str, rust: &Value, php: &Value| {
+            let mut check = |what: &str, rust: &Value, recorded: &Value| {
                 compared += 1;
-                if let Some(difference) = first_difference(&format!("{label} {what}"), rust, php) {
+                if let Some(difference) = first_difference(&format!("{label} {what}"), rust, recorded) {
                     mismatches.push(difference);
                 }
             };
@@ -147,8 +147,8 @@ async fn refreshing_stores_tells_and_snoozes_as_php_does(app: Application) -> la
 
             let (bell, ids) = bell_rows(user_id, &known).await?;
             known = ids;
-            let mut php_bell = run["bell"].as_array().expect("bell").clone();
-            for row in &mut php_bell {
+            let mut recorded_bell = run["bell"].as_array().expect("bell").clone();
+            for row in &mut recorded_bell {
                 let row = row.as_object_mut().expect("a row");
                 row.remove("created_at");
                 // PHP's signature, recomputed from its own ids and first-seen times by our formula.
@@ -164,11 +164,14 @@ async fn refreshing_stores_tells_and_snoozes_as_php_does(app: Application) -> la
                             .expect("a timestamp"),
                     )
                 });
-                let php_signature = row["signature"].clone();
-                row.insert("signature".into(), json!(php_signature == json!(signature_of(pairs))));
+                let recorded_signature = row["signature"].clone();
+                row.insert(
+                    "signature".into(),
+                    json!(recorded_signature == json!(signature_of(pairs))),
+                );
             }
-            php_bell.sort_by_key(ToString::to_string);
-            check("bell", &json!(bell), &json!(php_bell));
+            recorded_bell.sort_by_key(ToString::to_string);
+            check("bell", &json!(bell), &json!(recorded_bell));
 
             let sent = fake.sent::<ForecastAlertEmail>();
             let mut mails = Vec::new();
@@ -191,8 +194,8 @@ async fn refreshing_stores_tells_and_snoozes_as_php_does(app: Application) -> la
             }
             sent_before = sent.len();
             mails.sort_by_key(ToString::to_string);
-            let mut php_mails = run["mails"].as_array().expect("mails").clone();
-            for mail in &mut php_mails {
+            let mut recorded_mails = run["mails"].as_array().expect("mails").clone();
+            for mail in &mut recorded_mails {
                 let mail = mail.as_object_mut().expect("a mail");
                 mail.remove("text");
                 // The footer's year is PHP's `date('Y')`, the real clock; ours follows the app's.
@@ -202,8 +205,8 @@ async fn refreshing_stores_tells_and_snoozes_as_php_does(app: Application) -> la
                     .replace("\u{a9} 2026 ", "\u{a9} 2099 ");
                 mail.insert("html".into(), json!(html));
             }
-            php_mails.sort_by_key(ToString::to_string);
-            check("mails", &json!(mails), &json!(php_mails));
+            recorded_mails.sort_by_key(ToString::to_string);
+            check("mails", &json!(mails), &json!(recorded_mails));
 
             let mut user = User::find(user_id).await?.expect("the user");
             let mut card = dashboard_alert::for_user(&mut user).await?;

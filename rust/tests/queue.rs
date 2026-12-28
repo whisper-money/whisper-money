@@ -142,7 +142,7 @@ async fn work(app: &Application) {
 }
 
 #[laravel::test(app = production_queue)]
-async fn a_dispatched_job_lands_in_the_php_jobs_table(app: Application) -> laravel::Result<()> {
+async fn a_dispatched_job_lands_in_the_jobs_table(app: Application) -> laravel::Result<()> {
     app.freeze_second();
     let now = unix_now();
 
@@ -213,7 +213,7 @@ async fn a_failing_job_is_retried_after_its_backoff_then_recorded_in_failed_jobs
 }
 
 #[laravel::test(app = production_queue)]
-async fn a_job_php_queued_fails_with_the_cutover_message_instead_of_vanishing(app: Application) -> laravel::Result<()> {
+async fn a_legacy_job_fails_with_the_cutover_message_instead_of_vanishing(app: Application) -> laravel::Result<()> {
     let payload = r#"{"uuid":"0b6f1c9e-5f3e-4d7a-9f1e-2c3d4e5f6a7b","displayName":"App\\Jobs\\SyncBankingConnectionJob","job":"Illuminate\\Queue\\CallQueuedHandler@call","maxTries":null,"data":{"commandName":"App\\Jobs\\SyncBankingConnectionJob","command":"O:32:\"App\\Jobs\\SyncBankingConnectionJob\":0:{}"}}"#;
     let now = unix_now();
     db::table("jobs")
@@ -274,7 +274,7 @@ async fn a_retried_job_starts_over(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test(app = production_queue)]
-async fn retrying_every_job_leaves_the_ones_php_queued_to_php(app: Application) -> laravel::Result<()> {
+async fn retrying_every_job_leaves_the_legacy_ones_alone(app: Application) -> laravel::Result<()> {
     app.freeze_second();
     let payload = r#"{"uuid":"0b6f1c9e-5f3e-4d7a-9f1e-2c3d4e5f6a7b","displayName":"App\\Jobs\\SyncBankingConnectionJob","job":"Illuminate\\Queue\\CallQueuedHandler@call","data":{"command":"O:32:\"App\\Jobs\\SyncBankingConnectionJob\":0:{}"}}"#;
     let now = unix_now();
@@ -422,7 +422,7 @@ async fn a_limiter_no_one_defined_lets_the_job_through(app: Application) {
 }
 
 #[laravel::test(app = production_queue)]
-async fn the_cache_keeps_php_unix_second_expirations(app: Application) -> laravel::Result<()> {
+async fn the_cache_keeps_unix_second_expirations(app: Application) -> laravel::Result<()> {
     app.freeze_second();
     cache::put("greeting", "hola", 60.seconds()).await?;
 
@@ -488,7 +488,7 @@ async fn a_production_worker_reads_the_budget_backfill_queue() {
 /// PHP's queued listeners run on the `budgets,default` worker, which tries a job three times; one that
 /// declares no tries here gets a single attempt.
 #[test]
-fn every_queued_listener_is_tried_as_often_as_php_tries_it() {
+fn every_queued_listener_is_tried_as_often_as_its_worker_tries_jobs() {
     let source = include_str!("../src/listeners.rs");
     let queued: Vec<&str> = source
         .split("#[listener(")
@@ -514,7 +514,7 @@ fn prefixed_queue() -> Application {
 }
 
 #[laravel::test(app = prefixed_queue)]
-async fn a_prefix_keeps_its_jobs_and_phps_apart(app: Application) -> laravel::Result<()> {
+async fn a_prefix_keeps_its_jobs_and_the_legacy_ones_apart(app: Application) -> laravel::Result<()> {
     app.freeze_second();
     let now = unix_now();
     for queue in ["default", queues::EMAILS] {

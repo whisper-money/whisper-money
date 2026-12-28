@@ -1,4 +1,4 @@
-//! Documentation pages against PHP: the Markdown `fixtures/documentation-by-php.php` rendered
+//! Documentation pages against PHP: the Markdown `fixtures/documentation.json` rendered
 //! through `DocumentationMarkdown` (the page's HTML and headings, and the Markdown agents read) and
 //! read by `DocumentationTree` (its title and description), rendered and read again here.
 
@@ -7,10 +7,10 @@ use std::path::Path;
 use app::services::documentation::{markdown, metadata};
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/documentation-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/documentation.json");
 
 #[test]
-fn pages_render_as_php_renders_them() {
+fn pages_render_as_recorded() {
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let public = repository.join("public");
     let diagrams = repository.join("resources/docs/diagrams");

@@ -1,5 +1,5 @@
 //! New credentials for a connection against PHP: the form submissions
-//! `fixtures/connection-credentials-by-php.php` made for random users, made again here from the
+//! `fixtures/connection-credentials.json` made for random users, made again here from the
 //! same rows with the provider giving the same replies, comparing each response (where it
 //! redirects, the message and errors it flashes), what was sent to the provider, the connections
 //! afterwards (credentials decrypted) and the sync jobs queued. No provider is reached.
@@ -17,7 +17,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/connection-credentials-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/connection-credentials.json");
 
 fn app_with(subscriptions: bool) -> Application {
     app::testing::configure()
@@ -130,13 +130,15 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
                 .acting_as(&user)
                 .await;
 
-            let php = &step["response"];
-            *statuses.entry(php["status"].as_u64().unwrap_or_default()).or_default() += 1;
+            let recorded = &step["response"];
+            *statuses
+                .entry(recorded["status"].as_u64().unwrap_or_default())
+                .or_default() += 1;
             let rust = seen(&response);
-            if missing_model_message(&rust, php) {
+            if missing_model_message(&rust, recorded) {
                 missing += 1;
             } else {
-                compared(&label, &rust, php, &mut mismatches);
+                compared(&label, &rust, recorded, &mut mismatches);
             }
 
             let sent: Vec<Value> = fake
@@ -192,11 +194,11 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
 }
 
 #[laravel::test(app = without_subscriptions)]
-async fn updating_credentials_matches_php(app: Application) -> laravel::Result<()> {
+async fn updating_credentials_matches_the_recording(app: Application) -> laravel::Result<()> {
     replay_group(&app, 0).await
 }
 
 #[laravel::test(app = with_subscriptions)]
-async fn updating_credentials_behind_the_plan_gate_matches_php(app: Application) -> laravel::Result<()> {
+async fn updating_credentials_behind_the_plan_gate_matches_the_recording(app: Application) -> laravel::Result<()> {
     replay_group(&app, 1).await
 }

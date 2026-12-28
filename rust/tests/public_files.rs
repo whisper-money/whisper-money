@@ -39,7 +39,7 @@ async fn pages_and_files_are_gzipped_for_the_clients_that_take_it(app: Applicati
 /// What `public/sw.js` relies on: its own file is checked again on each visit, and the pages and
 /// data it stores, or drops, come with PHP's statuses and `Cache-Control`.
 #[laravel::test]
-async fn the_service_worker_gets_the_responses_php_gives_it(app: Application) {
+async fn the_service_worker_gets_the_responses_it_expects(app: Application) {
     app.get("/sw.js")
         .await
         .assert_ok()
@@ -77,7 +77,7 @@ async fn the_service_worker_gets_the_responses_php_gives_it(app: Application) {
 
 /// A name longer than the file system takes isn't there, and the page says so as Laravel's does.
 #[laravel::test]
-async fn a_path_nothing_answers_is_phps_not_found_page(app: Application) {
+async fn a_path_nothing_answers_is_the_not_found_page(app: Application) {
     for path in ["missing".to_owned(), "a".repeat(600), "a/".repeat(3000)] {
         app.get(format!("/{path}"))
             .await

@@ -50,7 +50,7 @@ pub async fn payload(user: &User, widget: &WidgetDefinition) -> laravel::Result<
     let lazy_answers = data::lazy_data(user, widget, &variables, WidgetOrigin::Mcp).await?;
 
     let failures: Vec<Value> = failures(&answers, false).chain(failures(&lazy_answers, true)).collect();
-    let bodies = php_map(answers.into_iter().map(|(key, answer)| (key, answer.body)).collect());
+    let bodies = map_or_empty_list(answers.into_iter().map(|(key, answer)| (key, answer.body)).collect());
     let lazy_bodies: Map<String, Value> = lazy_answers
         .into_iter()
         .filter(|(_, answer)| answer.status < 400)
@@ -98,7 +98,7 @@ async fn accounts(user: &User) -> laravel::Result<Value> {
         .get()
         .await?;
 
-    Ok(php_map(
+    Ok(map_or_empty_list(
         accounts
             .iter()
             .map(|account| {
@@ -139,7 +139,7 @@ async fn labels(user: &User) -> laravel::Result<Value> {
 }
 
 /// PHP writes an array with no keys as a list.
-fn php_map(entries: Map<String, Value>) -> Value {
+fn map_or_empty_list(entries: Map<String, Value>) -> Value {
     if entries.is_empty() {
         json!([])
     } else {

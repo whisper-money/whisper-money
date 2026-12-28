@@ -317,7 +317,7 @@ async fn tracking_refusals(
 ) -> laravel::Result<IndexMap<String, String>> {
     let names_some = ["category_ids", "label_ids"]
         .into_iter()
-        .any(|field| php_array_has_items(input.get(field)));
+        .any(|field| has_items(input.get(field)));
     let mut refusals = IndexMap::new();
     if let Some((field, message)) = tracking_refusal(user, is_catch_all, names_some).await? {
         refusals.insert(field.to_owned(), message.to_owned());
@@ -335,7 +335,7 @@ async fn tracking_refusals(
 
 /// Whether PHP's `(array)` of the field holds anything: a missing field or `null` is empty, a
 /// list or an object by its items, and any other value is one item.
-fn php_array_has_items(value: Option<&Value>) -> bool {
+fn has_items(value: Option<&Value>) -> bool {
     match value {
         None | Some(Value::Null) => false,
         Some(Value::Array(items)) => !items.is_empty(),

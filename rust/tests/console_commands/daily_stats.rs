@@ -1,4 +1,4 @@
-//! `stats:daily-report` against PHP's, replaying `fixtures/daily-stats-by-php.json`: at the same
+//! `stats:daily-report` against PHP's, replaying `fixtures/daily-stats.json`: at the same
 //! moment, with the same signups and Stripe giving the same answers, it must ask Stripe the same,
 //! print the same lines and post the same report to the faked Discord.
 
@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use crate::support::provider_replay::compared;
 use crate::support::stripe_replay::{seen, stripe_answering_after};
 
-const FIXTURE: &str = include_str!("../fixtures/daily-stats-by-php.json");
+const FIXTURE: &str = include_str!("../fixtures/daily-stats.json");
 const DISCORD: &str = "https://discord.test/";
 
 #[cfg(feature = "test-hooks")]
@@ -37,7 +37,7 @@ fn moment(value: &Value) -> Timestamp {
 
 #[cfg(feature = "test-hooks")]
 #[laravel::test(app = app_with_stripe)]
-async fn the_daily_report_matches_php_over_random_days(app: Application) -> laravel::Result<()> {
+async fn the_daily_report_matches_the_recording_over_random_days(app: Application) -> laravel::Result<()> {
     let cases: Vec<Value> = serde_json::from_str(FIXTURE)?;
     let state = laravel::resolve::<app::test_hooks::TestState>().await?;
     let mut mismatches = Vec::new();
@@ -78,7 +78,7 @@ async fn the_daily_report_matches_php_over_random_days(app: Application) -> lara
             .sent()
             .into_iter()
             .partition(|request| request.url().starts_with(DISCORD));
-        let asked_by_php: Vec<Value> = case["stripe"]
+        let recorded_requests: Vec<Value> = case["stripe"]
             .as_array()
             .expect("requests")
             .iter()
@@ -102,7 +102,7 @@ async fn the_daily_report_matches_php_over_random_days(app: Application) -> lara
             &json!({
                 "exit": case["exit"],
                 "output": case["output"],
-                "stripe": asked_by_php,
+                "stripe": recorded_requests,
                 "sent": case["sent"],
             }),
             &mut mismatches,

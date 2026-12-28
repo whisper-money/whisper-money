@@ -1,16 +1,16 @@
 //! The settings read against a request, against PHP: the language and format locale
 //! (`format_locales.*`) of random `Accept-Language` headers, the `SignupPlan` a `?plan=` names
-//! and the admins an `ADMIN_EMAIL` lists, as `fixtures/request-settings-by-php.php` wrote them.
+//! and the admins an `ADMIN_EMAIL` lists, as `fixtures/request-settings.json` wrote them.
 
 use app::actions::create_new_user::signup_plan;
 use app::config::accounts::parse_admin_emails;
 use app::locale;
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/request-settings-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/request-settings.json");
 
 #[test]
-fn request_settings_read_as_php_reads_them() {
+fn request_settings_read_as_recorded() {
     let fixture: Value = serde_json::from_str(FIXTURE).expect("the fixture");
     let mut mismatches = Vec::new();
     let mut cases = 0;

@@ -72,7 +72,7 @@ async fn a_balance_is_stored_for_a_day(app: Application) -> laravel::Result<()> 
 }
 
 #[laravel::test]
-async fn a_balance_is_refused_what_the_php_requests_refuse(app: Application) -> laravel::Result<()> {
+async fn a_balance_is_refused_what_the_form_requests_refuse(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let account = account_of(&user, AccountType::Savings).await?;
     let card = account_of(&user, AccountType::CreditCard).await?;

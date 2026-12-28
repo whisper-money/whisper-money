@@ -22,7 +22,7 @@ pub async fn store(mut request: Request) -> laravel::Result<Response> {
         return Ok(refusal);
     }
 
-    let redirect_uris = as_php_list(input.get("redirect_uris").cloned().unwrap_or_default());
+    let redirect_uris = as_list(input.get("redirect_uris").cloned().unwrap_or_default());
     let name = input.text("client_name").or_else(|| input.text("name"));
     let id = match registration::register(name, &redirect_uris).await {
         Ok(id) => id,
@@ -50,7 +50,7 @@ pub async fn store(mut request: Request) -> laravel::Result<Response> {
 }
 
 /// A form's `redirect_uris[0]=…` as the list it is in PHP, where it reads as an object here.
-fn as_php_list(uris: Value) -> Value {
+fn as_list(uris: Value) -> Value {
     match uris {
         Value::Object(fields) if fields.keys().enumerate().all(|(index, key)| *key == index.to_string()) => {
             Value::Array(fields.into_iter().map(|(_, uri)| uri).collect())

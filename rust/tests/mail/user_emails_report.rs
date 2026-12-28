@@ -1,5 +1,5 @@
 //! `email:user-emails-report`, ported from `tests/Feature/Console/SendUserEmailsReportCommandTest.php`,
-//! and against PHP's over random sets of users (`fixtures/user-emails-report-by-php.php`).
+//! and against PHP's over random sets of users (`fixtures/user-emails-report.json`).
 
 use app::mail::UserEmailsReportEmail;
 use app::models::User;
@@ -31,7 +31,7 @@ fn without_owners() -> Application {
 }
 
 async fn replay(app: &Application, configured: bool) -> laravel::Result<()> {
-    let cases: Vec<Value> = serde_json::from_str(include_str!("../fixtures/user-emails-report-by-php.json"))?;
+    let cases: Vec<Value> = serde_json::from_str(include_str!("../fixtures/user-emails-report.json"))?;
     let (mut compared, mut mismatches) = (0, Vec::new());
 
     for (index, case) in cases.iter().enumerate() {
@@ -68,7 +68,7 @@ async fn replay(app: &Application, configured: bool) -> laravel::Result<()> {
             "output": output_lines(&format!("{}{}", result.error_output(), result.output())),
             "mails": mails,
         });
-        let php_mails: Vec<Value> = case["mails"]
+        let recorded_mails: Vec<Value> = case["mails"]
             .as_array()
             .expect("mails")
             .iter()
@@ -80,14 +80,14 @@ async fn replay(app: &Application, configured: bool) -> laravel::Result<()> {
                 mail
             })
             .collect();
-        let php = json!({
+        let recorded = json!({
             "exit": case["exit"],
             "output": output_lines(case["output"].as_str().unwrap_or_default()),
-            "mails": php_mails,
+            "mails": recorded_mails,
         });
 
         compared += 1;
-        if let Some(difference) = first_difference(&format!("case {index}"), &rust, &php) {
+        if let Some(difference) = first_difference(&format!("case {index}"), &rust, &recorded) {
             mismatches.push(difference);
         }
     }
@@ -104,12 +104,12 @@ async fn replay(app: &Application, configured: bool) -> laravel::Result<()> {
 }
 
 #[laravel::test(app = with_owners)]
-async fn the_user_emails_report_goes_out_as_php_sends_it(app: Application) -> laravel::Result<()> {
+async fn the_user_emails_report_goes_out_as_recorded(app: Application) -> laravel::Result<()> {
     replay(&app, true).await
 }
 
 #[laravel::test(app = without_owners)]
-async fn the_user_emails_report_fails_as_php_does_without_owners(app: Application) -> laravel::Result<()> {
+async fn the_user_emails_report_fails_without_owners(app: Application) -> laravel::Result<()> {
     replay(&app, false).await
 }
 

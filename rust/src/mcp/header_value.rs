@@ -9,7 +9,7 @@ const PREFIX: &[u8] = b"=?base64?";
 const SUFFIX: &[u8] = b"?=";
 
 /// PHP's `base64_decode` takes leftover bits, and padding or none.
-pub const PHP_BASE64: GeneralPurpose = GeneralPurpose::new(
+pub const LENIENT_BASE64: GeneralPurpose = GeneralPurpose::new(
     &alphabet::STANDARD,
     GeneralPurposeConfig::new()
         .with_decode_allow_trailing_bits(true)
@@ -35,7 +35,7 @@ impl HeaderValue {
             .get(PREFIX.len()..header.len() - SUFFIX.len())
             .unwrap_or_default();
         let decoded = (encoded.len() % 4 == 0)
-            .then(|| PHP_BASE64.decode(encoded).ok())
+            .then(|| LENIENT_BASE64.decode(encoded).ok())
             .flatten();
 
         Self(decoded.unwrap_or_else(|| header.to_vec()))

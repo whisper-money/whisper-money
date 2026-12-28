@@ -412,10 +412,10 @@ fn on_day(month_index: i32, day: i8) -> Date {
 
 /// The creditor's name, else the description, trimmed of what PHP's `trim()` trims.
 fn name(charge: &Transaction) -> String {
-    let php_trim = |text: &str| text.trim_matches([' ', '\t', '\n', '\r', '\0', '\x0B']).to_owned();
-    let creditor = php_trim(charge.creditor_name.as_deref().unwrap_or_default());
+    let trimmed = |text: &str| text.trim_matches([' ', '\t', '\n', '\r', '\0', '\x0B']).to_owned();
+    let creditor = trimmed(charge.creditor_name.as_deref().unwrap_or_default());
     if creditor.is_empty() {
-        php_trim(&charge.description)
+        trimmed(&charge.description)
     } else {
         creditor
     }

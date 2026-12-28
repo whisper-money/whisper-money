@@ -1,4 +1,4 @@
-//! The billing settings and Cashier's payment page against PHP: what `fixtures/billing-by-php.php` had
+//! The billing settings and Cashier's payment page against PHP: what `fixtures/billing.json` had
 //! random users do, done again here from the same rows with Stripe giving the same answers, comparing
 //! each response, what the session is left holding, the exact requests sent to Stripe and the rows
 //! afterwards. Stripe is never reached.
@@ -13,7 +13,7 @@ use crate::support::provider_replay::{compared, page_of, rows};
 use crate::support::replay;
 use crate::support::stripe_replay::{seen, stripe_answering};
 
-const FIXTURE: &str = include_str!("fixtures/billing-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/billing.json");
 
 /// What the billing page is about, and the payment and trial banners every page shares.
 const OWN_PROPS: &[&str] = &[
@@ -85,13 +85,13 @@ fn payment_page(html: &str, pages: &Value, mismatches: &mut Vec<String>) -> lara
     let skeleton = skeleton
         .replace(&amount, "§")
         .replace(&format!("data-redirect=\"{redirect}\""), "§");
-    let is_phps = pages
+    let is_recorded = pages
         .as_array()
         .expect("pages")
         .iter()
         // Blade eats the line break after a directive.
         .any(|page| squeezed(page.as_str().expect("a page")) == squeezed(&skeleton));
-    if !is_phps {
+    if !is_recorded {
         mismatches.push(format!("The payment page isn't PHP's: {skeleton}"));
     }
 
@@ -249,16 +249,16 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<()> {
 }
 
 #[laravel::test(app = with_latam)]
-async fn billing_does_what_php_does(app: Application) -> laravel::Result<()> {
+async fn billing_does_what_was_recorded(app: Application) -> laravel::Result<()> {
     replay_group(&app, 0).await
 }
 
 #[laravel::test(app = without_latam)]
-async fn billing_without_the_latam_price_does_what_php_does(app: Application) -> laravel::Result<()> {
+async fn billing_without_the_latam_price_does_what_was_recorded(app: Application) -> laravel::Result<()> {
     replay_group(&app, 1).await
 }
 
 #[laravel::test(app = without_subscriptions)]
-async fn billing_without_subscriptions_does_what_php_does(app: Application) -> laravel::Result<()> {
+async fn billing_without_subscriptions_does_what_was_recorded(app: Application) -> laravel::Result<()> {
     replay_group(&app, 2).await
 }

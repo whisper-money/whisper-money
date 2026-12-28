@@ -1,4 +1,4 @@
-//! The forecast writers against PHP: the steps `fixtures/forecast-writers-by-php.php` took on
+//! The forecast writers against PHP: the steps `fixtures/forecast-writers.json` took on
 //! random users' lines (typed and confirmed lines, one occurrence or the following changed,
 //! reschedules, archives, drift suggestions accepted, the edit window, start over), taken again
 //! here from the same rows at the same instants, each step's result and the user's forecast
@@ -248,8 +248,8 @@ fn sorted(tables: &Value) -> Value {
 }
 
 #[laravel::test(app = app_with_subscriptions)]
-async fn forecast_writers_leave_the_rows_php_leaves(app: Application) -> laravel::Result<()> {
-    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-writers-by-php.json"))?;
+async fn forecast_writers_leave_the_recorded_rows(app: Application) -> laravel::Result<()> {
+    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-writers.json"))?;
     let (mut steps, mut mismatches) = (0, Vec::new());
 
     for (index, scenario) in scenarios.iter().enumerate() {

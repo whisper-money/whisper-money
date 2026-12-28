@@ -94,7 +94,7 @@ mod tests {
     }
 
     #[test]
-    fn a_signature_php_makes_is_accepted() {
+    fn a_valid_signature_is_accepted() {
         assert_eq!(
             verify(&format!("t=1700000000,v1={SIGNATURE}"), 300, 1_700_000_300),
             Ok(())

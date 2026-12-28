@@ -165,7 +165,7 @@ async fn reports_no_mcp_usage_at_all_when_only_the_shared_accounts_called(app: A
 }
 
 #[laravel::test]
-async fn reads_days_and_top_as_php_casts_them_and_draws_php_tables(app: Application) -> laravel::Result<()> {
+async fn reads_days_and_top_as_loose_integers_and_draws_tables(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { email: "pat@example.com" }).await?;
     let gone = create!(User::factory() {
         email: "gone@example.com",
@@ -229,7 +229,7 @@ async fn marks_a_deleted_api_caller(app: Application) -> laravel::Result<()> {
 /// Carbon's date for a window this long falls before year 0, which MySQL can't compare a row with,
 /// so PHP reports nothing.
 #[laravel::test]
-async fn a_window_opening_before_year_zero_finds_nothing_as_in_php(app: Application) -> laravel::Result<()> {
+async fn a_window_opening_before_year_zero_finds_nothing(app: Application) -> laravel::Result<()> {
     create!(McpToolCall::factory() { created_at: days_ago(1) }).await?;
 
     app.command("stats:mcp-usage --days=3000000")

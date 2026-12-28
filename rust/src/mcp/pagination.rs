@@ -46,7 +46,7 @@ pub fn page(call: &Call, key: &str, items: Vec<Value>) -> Result<Value, RpcError
 
 /// The offset a cursor holds; one that can't be read starts over.
 fn offset(cursor: &str) -> usize {
-    header_value::PHP_BASE64
+    header_value::LENIENT_BASE64
         .decode(cursor)
         .ok()
         .and_then(|decoded| message::decode(&decoded))

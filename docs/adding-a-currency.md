@@ -2,7 +2,7 @@
 
 1. Add it to `CURRENCIES` in `rust/src/currencies.rs`. Validation, the pickers and conversion follow from it. `allows_primary: false` is for what you can hold but not see your totals in (BTC). If it is a country's own, add the country to `BY_REGION`, which picks a new user's currency.
 2. Add its name in Spanish to `lang/es.json` (a test asks for it), and in French to `lang/fr.json` if you can.
-3. Add it to every page's `currencies` in `rust/tests/fixtures/public-pages-by-php.json`, or `public_pages_parity` fails. That test answers 409 while `public/build` exists: move it away.
+3. Add it to every page's `currencies` in `rust/tests/fixtures/public-pages.json`, or `public_pages_parity` fails. That test answers 409 while `public/build` exists: move it away.
 
 Nothing checks these three, and each corrupts amounts:
 

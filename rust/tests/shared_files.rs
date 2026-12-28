@@ -80,7 +80,7 @@ async fn every_test_file_belongs_to_a_suite(_app: Application) {
 
 /// Spanish is the reference: English copy without a translation must not reach production.
 #[laravel::test]
-async fn every_english_php_line_is_translated_to_spanish(_app: Application) {
+async fn every_english_language_line_is_translated_to_spanish(_app: Application) {
     let files = files_under(&repository("lang/en"), &["php"]);
     assert!(!files.is_empty());
 

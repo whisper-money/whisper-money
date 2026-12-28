@@ -1,4 +1,4 @@
-//! Every visit of `fixtures/public-pages-by-php.json` made here: the landing page over the same
+//! Every visit of `fixtures/public-pages.json` made here: the landing page over the same
 //! banks and accounts, and the other public pages, with the props, the headers for search engines
 //! and the HTML PHP answered with.
 
@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 
 use crate::support::first_difference;
 
-const FIXTURE: &str = include_str!("fixtures/public-pages-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/public-pages.json");
 
 #[derive(Deserialize)]
 struct Fixture {
@@ -62,12 +62,12 @@ fn app_closed_to_sign_ups() -> Application {
 }
 
 #[laravel::test]
-async fn the_landing_page_matches_php_over_random_banks(app: Application) -> laravel::Result<()> {
+async fn the_landing_page_matches_the_recording_over_random_banks(app: Application) -> laravel::Result<()> {
     replay_cases(&app, true).await
 }
 
 #[laravel::test(app = app_closed_to_sign_ups)]
-async fn the_landing_page_matches_php_with_sign_ups_closed(app: Application) -> laravel::Result<()> {
+async fn the_landing_page_matches_the_recording_with_sign_ups_closed(app: Application) -> laravel::Result<()> {
     replay_cases(&app, false).await
 }
 
@@ -110,7 +110,7 @@ async fn replay_cases(app: &Application, can_register: bool) -> laravel::Result<
 }
 
 #[laravel::test]
-async fn every_public_page_matches_php_in_each_language(app: Application) -> laravel::Result<()> {
+async fn every_public_page_matches_the_recording_in_each_language(app: Application) -> laravel::Result<()> {
     let fixture: Fixture = serde_json::from_str(FIXTURE)?;
     for visit in &fixture.pages {
         let mut props = visit_page(&app, visit, None).await;
@@ -124,7 +124,7 @@ async fn every_public_page_matches_php_in_each_language(app: Application) -> lar
 }
 
 #[laravel::test]
-async fn the_html_is_the_one_php_sends(app: Application) -> laravel::Result<()> {
+async fn the_html_is_the_recorded_one(app: Application) -> laravel::Result<()> {
     let fixture: Fixture = serde_json::from_str(FIXTURE)?;
     for page in &fixture.html {
         let mut request = app.get(&page.uri).header("accept-language", "es");

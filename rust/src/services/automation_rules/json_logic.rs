@@ -13,14 +13,14 @@ use serde_json::Value;
 
 /// A PHP value as `json_decode($json, true)` gives it.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Php {
+pub enum LooseValue {
     Null,
     Bool(bool),
     Int(i64),
     Float(f64),
     Str(String),
     /// An ordered array: a JSON list keys its items 0, 1…, an object its members by name.
-    Array(Vec<(Key, Php)>),
+    Array(Vec<(Key, LooseValue)>),
 }
 
 /// An array key: PHP stores a decimal integer string key as that integer.
@@ -35,7 +35,7 @@ pub enum Key {
 #[derive(Debug)]
 pub struct Thrown;
 
-type Eval = Result<Php, Thrown>;
+type Eval = Result<LooseValue, Thrown>;
 
 impl Key {
     fn of(name: &str) -> Self {
@@ -52,7 +52,7 @@ impl Key {
     }
 }
 
-impl From<&Value> for Php {
+impl From<&Value> for LooseValue {
     fn from(value: &Value) -> Self {
         match value {
             Value::Null => Self::Null,
@@ -82,7 +82,7 @@ impl From<&Value> for Php {
     }
 }
 
-impl Php {
+impl LooseValue {
     /// A string-keyed array, such as the data a rule reads.
     pub fn record<'a>(fields: impl IntoIterator<Item = (&'a str, Self)>) -> Self {
         Self::Array(
@@ -126,7 +126,7 @@ impl Php {
     }
 
     /// The string a scalar coerces to where PHP expects one (`strpos`, `explode`).
-    fn to_php_string(&self) -> Result<String, Thrown> {
+    fn to_text(&self) -> Result<String, Thrown> {
         Ok(match self {
             Self::Null | Self::Bool(false) => String::new(),
             Self::Bool(true) => "1".to_owned(),
@@ -145,24 +145,24 @@ pub fn lowercase(text: &str) -> String {
 
 /// `normalizeRuleJson`: decodes a rule stored as a JSON string and lowercases its text, but the
 /// variable a text condition reads, so a rule matches whatever case it was typed in.
-pub fn normalize(rule: Php) -> Php {
+pub fn normalize(rule: LooseValue) -> LooseValue {
     const TEXT_FIELDS: [&str; 4] = ["description", "notes", "creditor_name", "debtor_name"];
 
     match rule {
-        Php::Str(text) => match serde_json::from_str::<Value>(&text) {
+        LooseValue::Str(text) => match serde_json::from_str::<Value>(&text) {
             Ok(decoded @ (Value::Array(_) | Value::Object(_))) => normalize((&decoded).into()),
-            _ => Php::Str(lowercase(&text)),
+            _ => LooseValue::Str(lowercase(&text)),
         },
-        Php::Array(entries) if Php::is_list(&entries) => Php::Array(
+        LooseValue::Array(entries) if LooseValue::is_list(&entries) => LooseValue::Array(
             entries
                 .into_iter()
                 .map(|(key, item)| {
                     let item = match item {
-                        Php::Str(text) if key == Key::Int(0) => Php::Str(lowercase(&text)),
-                        Php::Array(_)
+                        LooseValue::Str(text) if key == Key::Int(0) => LooseValue::Str(lowercase(&text)),
+                        LooseValue::Array(_)
                             if matches!(
                                 item.get(&Key::Str("var".to_owned())),
-                                Some(Php::Str(name)) if TEXT_FIELDS.contains(&name.as_str())
+                                Some(LooseValue::Str(name)) if TEXT_FIELDS.contains(&name.as_str())
                             ) =>
                         {
                             item
@@ -173,7 +173,7 @@ pub fn normalize(rule: Php) -> Php {
                 })
                 .collect(),
         ),
-        Php::Array(entries) => Php::Array(
+        LooseValue::Array(entries) => LooseValue::Array(
             entries
                 .into_iter()
                 .map(|(key, value)| (key, normalize(value)))
@@ -185,18 +185,18 @@ pub fn normalize(rule: Php) -> Php {
 
 /// Whether a normalized rule holds for `data`: `JsonLogic::apply($rule, $data) === true`, with
 /// anything PHP would throw reading as no match.
-pub fn holds(rule: &Php, data: &Php) -> bool {
-    matches!(apply(rule, data), Ok(Php::Bool(true)))
+pub fn holds(rule: &LooseValue, data: &LooseValue) -> bool {
+    matches!(apply(rule, data), Ok(LooseValue::Bool(true)))
 }
 
-fn is_logic(value: &Php) -> bool {
-    matches!(value, Php::Array(entries) if entries.len() == 1 && matches!(entries[0].0, Key::Str(_)))
+fn is_logic(value: &LooseValue) -> bool {
+    matches!(value, LooseValue::Array(entries) if entries.len() == 1 && matches!(entries[0].0, Key::Str(_)))
 }
 
-fn apply(logic: &Php, data: &Php) -> Eval {
+fn apply(logic: &LooseValue, data: &LooseValue) -> Eval {
     if !is_logic(logic) {
         return match logic {
-            Php::Array(entries) => Ok(Php::Array(
+            LooseValue::Array(entries) => Ok(LooseValue::Array(
                 entries
                     .iter()
                     .map(|(key, value)| Ok((key.clone(), apply(value, data)?)))
@@ -206,15 +206,15 @@ fn apply(logic: &Php, data: &Php) -> Eval {
         };
     }
 
-    let Php::Array(entries) = logic else {
+    let LooseValue::Array(entries) = logic else {
         return Err(Thrown);
     };
     let (Key::Str(operator), values) = &entries[0] else {
         return Err(Thrown);
     };
     // `get_values`: a lone argument stands for a list of it.
-    let values: Vec<(Key, Php)> = match values {
-        Php::Array(arguments) if !is_logic(values) => arguments.clone(),
+    let values: Vec<(Key, LooseValue)> = match values {
+        LooseValue::Array(arguments) if !is_logic(values) => arguments.clone(),
         value => vec![(Key::Int(0), value.clone())],
     };
 
@@ -243,44 +243,48 @@ fn apply(logic: &Php, data: &Php) -> Eval {
     }
 }
 
-fn operate(operator: &str, arguments: Vec<(Key, Php)>, data: &Php) -> Eval {
-    let comparison = |arguments| -> Result<(Php, Php), Thrown> {
+fn operate(operator: &str, arguments: Vec<(Key, LooseValue)>, data: &LooseValue) -> Eval {
+    let comparison = |arguments| -> Result<(LooseValue, LooseValue), Thrown> {
         let [a, b] = bind(arguments, &["a", "b"], 2)?;
-        Ok((a.unwrap_or(Php::Null), b.unwrap_or(Php::Null)))
+        Ok((a.unwrap_or(LooseValue::Null), b.unwrap_or(LooseValue::Null)))
     };
 
     Ok(match operator {
-        "==" => comparison(arguments).map(|(a, b)| Php::Bool(compare(&a, &b) == 0))?,
-        "!=" => comparison(arguments).map(|(a, b)| Php::Bool(compare(&a, &b) != 0))?,
-        ">" => comparison(arguments).map(|(a, b)| Php::Bool(compare(&b, &a) < 0))?,
-        ">=" => comparison(arguments).map(|(a, b)| Php::Bool(compare(&b, &a) <= 0))?,
+        "==" => comparison(arguments).map(|(a, b)| LooseValue::Bool(compare(&a, &b) == 0))?,
+        "!=" => comparison(arguments).map(|(a, b)| LooseValue::Bool(compare(&a, &b) != 0))?,
+        ">" => comparison(arguments).map(|(a, b)| LooseValue::Bool(compare(&b, &a) < 0))?,
+        ">=" => comparison(arguments).map(|(a, b)| LooseValue::Bool(compare(&b, &a) <= 0))?,
         "<" | "<=" => {
             let [a, b, c] = bind(arguments, &["a", "b", "c"], 2)?;
-            let (a, b) = (a.unwrap_or(Php::Null), b.unwrap_or(Php::Null));
-            let below = |x: &Php, y: &Php| match operator {
+            let (a, b) = (a.unwrap_or(LooseValue::Null), b.unwrap_or(LooseValue::Null));
+            let below = |x: &LooseValue, y: &LooseValue| match operator {
                 "<" => compare(x, y) < 0,
                 _ => compare(x, y) <= 0,
             };
-            Php::Bool(match c {
-                None | Some(Php::Null) => below(&a, &b),
+            LooseValue::Bool(match c {
+                None | Some(LooseValue::Null) => below(&a, &b),
                 Some(c) => below(&a, &b) && below(&b, &c),
             })
         }
         "!" => {
             let [a] = bind(arguments, &["a"], 1)?;
-            Php::Bool(!a.unwrap_or(Php::Null).truthy())
+            LooseValue::Bool(!a.unwrap_or(LooseValue::Null).truthy())
         }
         "in" => {
             let (needle, haystack) = comparison(arguments)?;
-            Php::Bool(match haystack {
-                Php::Array(items) => items.iter().any(|(_, item)| compare(&needle, item) == 0),
-                Php::Str(text) => text.contains(&needle.to_php_string()?),
+            LooseValue::Bool(match haystack {
+                LooseValue::Array(items) => items.iter().any(|(_, item)| compare(&needle, item) == 0),
+                LooseValue::Str(text) => text.contains(&needle.to_text()?),
                 _ => false,
             })
         }
         _ => {
             let [name, default] = bind(arguments, &["a", "default"], 0)?;
-            variable(name.unwrap_or(Php::Null), default.unwrap_or(Php::Null), data)?
+            variable(
+                name.unwrap_or(LooseValue::Null),
+                default.unwrap_or(LooseValue::Null),
+                data,
+            )?
         }
     })
 }
@@ -288,11 +292,11 @@ fn operate(operator: &str, arguments: Vec<(Key, Php)>, data: &Php) -> Eval {
 /// `call_user_func_array` on a closure taking `parameters`: integer keys pass positionally (extra
 /// ones are dropped), string keys by name, and a missing required parameter throws.
 fn bind<const N: usize>(
-    arguments: Vec<(Key, Php)>,
+    arguments: Vec<(Key, LooseValue)>,
     parameters: &[&str; N],
     required: usize,
-) -> Result<[Option<Php>; N], Thrown> {
-    let mut slots: [Option<Php>; N] = std::array::from_fn(|_| None);
+) -> Result<[Option<LooseValue>; N], Thrown> {
+    let mut slots: [Option<LooseValue>; N] = std::array::from_fn(|_| None);
     let (mut position, mut named) = (0, false);
     for (key, value) in arguments {
         match key {
@@ -326,15 +330,15 @@ fn bind<const N: usize>(
 
 /// The `var` operator: the whole data for no name, else each dot-separated step of the name, or the
 /// default once a step is missing or null.
-fn variable(name: Php, default: Php, data: &Php) -> Eval {
-    if matches!(&name, Php::Null) || matches!(&name, Php::Str(text) if text.is_empty()) {
+fn variable(name: LooseValue, default: LooseValue, data: &LooseValue) -> Eval {
+    if matches!(&name, LooseValue::Null) || matches!(&name, LooseValue::Str(text) if text.is_empty()) {
         return Ok(data.clone());
     }
 
     let mut current = data;
-    for step in name.to_php_string()?.split('.') {
+    for step in name.to_text()?.split('.') {
         match current.get(&Key::of(step)) {
-            Some(value) if *value != Php::Null => current = value,
+            Some(value) if *value != LooseValue::Null => current = value,
             _ => return Ok(default),
         }
     }
@@ -344,8 +348,8 @@ fn variable(name: Php, default: Php, data: &Php) -> Eval {
 
 /// `zend_compare`: below zero, zero or above zero as `$a` is smaller than, loosely equal to or
 /// greater than `$b`.
-fn compare(a: &Php, b: &Php) -> i32 {
-    use Php::{Array, Bool, Float, Int, Null, Str};
+fn compare(a: &LooseValue, b: &LooseValue) -> i32 {
+    use LooseValue::{Array, Bool, Float, Int, Null, Str};
 
     match (a, b) {
         (Int(x), Int(y)) => ordering(x.cmp(y)),
@@ -370,10 +374,10 @@ fn compare(a: &Php, b: &Php) -> i32 {
     clippy::cast_precision_loss,
     reason = "PHP compares an integer with a float as a double"
 )]
-fn as_float(number: &Php) -> f64 {
+fn as_float(number: &LooseValue) -> f64 {
     match number {
-        Php::Int(int) => *int as f64,
-        Php::Float(float) => *float,
+        LooseValue::Int(int) => *int as f64,
+        LooseValue::Float(float) => *float,
         _ => 0.0,
     }
 }
@@ -397,7 +401,7 @@ fn compare_floats(x: f64, y: f64) -> i32 {
     }
 }
 
-fn compare_arrays(x: &[(Key, Php)], y: &[(Key, Php)]) -> i32 {
+fn compare_arrays(x: &[(Key, LooseValue)], y: &[(Key, LooseValue)]) -> i32 {
     if x.len() != y.len() {
         return ordering(x.len().cmp(&y.len()));
     }
@@ -488,13 +492,13 @@ fn compare_strings(x: &str, y: &str) -> i32 {
     clippy::cast_precision_loss,
     reason = "PHP compares an integer with a float as a double"
 )]
-fn compare_number_to_string(number: &Php, text: &str) -> i32 {
+fn compare_number_to_string(number: &LooseValue, text: &str) -> i32 {
     match (number, numeric(text)) {
-        (Php::Int(a), Some(Numeric::Int(b))) => ordering(a.cmp(&b)),
+        (LooseValue::Int(a), Some(Numeric::Int(b))) => ordering(a.cmp(&b)),
         (_, Some(Numeric::Int(b))) => compare_floats(as_float(number), b as f64),
         (_, Some(Numeric::Float(b, _))) => compare_floats(as_float(number), b),
         (_, None) => {
-            let written = number.to_php_string().unwrap_or_default();
+            let written = number.to_text().unwrap_or_default();
             ordering(written.as_bytes().cmp(text.as_bytes()))
         }
     }
@@ -550,11 +554,11 @@ mod tests {
 
     use super::*;
 
-    fn data() -> Php {
-        Php::record([
-            ("description", Php::Str("grocery store".to_owned())),
-            ("amount", Php::Float(-50.0)),
-            ("notes", Php::Null),
+    fn data() -> LooseValue {
+        LooseValue::record([
+            ("description", LooseValue::Str("grocery store".to_owned())),
+            ("amount", LooseValue::Float(-50.0)),
+            ("notes", LooseValue::Null),
         ])
     }
 

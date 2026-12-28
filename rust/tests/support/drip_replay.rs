@@ -77,7 +77,7 @@ pub fn sent_mails_of<M: Mailable + PortOf>(fake: &MailFake, into: &mut Vec<Value
 }
 
 /// A mail PHP recorded, in the form `mails_of` gives Rust's.
-pub fn php_mail(mut mail: Value) -> Value {
+pub fn recorded_mail(mut mail: Value) -> Value {
     // The generator's libxml (2.14 and later) writes a no-break space as is; the one CI and
     // production run, and so the Rust inliner, as `&nbsp;`.
     let html = mail["html"].as_str().unwrap_or_default().replace('\u{a0}', "&nbsp;");

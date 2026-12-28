@@ -1,4 +1,4 @@
-//! The sync job against PHP: the runs the `fixtures/banking-sync-*-by-php.php` scripts made of
+//! The sync job against PHP: the runs the `fixtures/banking-sync-*.json` files made of
 //! `SyncBankingConnectionJob` over random Enable Banking, Wise, Indexa Capital, Bitpanda, Kraken,
 //! Binance, Coinbase and Interactive Brokers connections (and, for Binance, of the historical job
 //! its first sync queues), made again here from the same rows with the provider giving the
@@ -15,7 +15,8 @@ use crate::support;
 use std::collections::HashMap;
 
 use crate::support::provider_replay::{
-    closes_days_unlike_php, compared, derived_days, jwt_of, reply, replying, rows, signed, unsigned_url, without_nonce,
+    closes_days_unlike_the_recording, compared, derived_days, jwt_of, reply, replying, rows, signed, unsigned_url,
+    without_nonce,
 };
 use crate::support::replay;
 use app::enums::BankingSyncTrigger;
@@ -35,14 +36,14 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-const ENABLE_BANKING: &str = include_str!("fixtures/banking-sync-job-by-php.json");
-const WISE: &str = include_str!("fixtures/banking-sync-wise-by-php.json");
-const INDEXA_CAPITAL: &str = include_str!("fixtures/banking-sync-indexa-by-php.json");
-const BITPANDA: &str = include_str!("fixtures/banking-sync-bitpanda-by-php.json");
-const KRAKEN: &str = include_str!("fixtures/banking-sync-kraken-by-php.json");
-const BINANCE: &str = include_str!("fixtures/banking-sync-binance-by-php.json");
-const COINBASE: &str = include_str!("fixtures/banking-sync-coinbase-by-php.json");
-const INTERACTIVE_BROKERS: &str = include_str!("fixtures/banking-sync-ibkr-by-php.json");
+const ENABLE_BANKING: &str = include_str!("fixtures/banking-sync-job.json");
+const WISE: &str = include_str!("fixtures/banking-sync-wise.json");
+const INDEXA_CAPITAL: &str = include_str!("fixtures/banking-sync-indexa.json");
+const BITPANDA: &str = include_str!("fixtures/banking-sync-bitpanda.json");
+const KRAKEN: &str = include_str!("fixtures/banking-sync-kraken.json");
+const BINANCE: &str = include_str!("fixtures/banking-sync-binance.json");
+const COINBASE: &str = include_str!("fixtures/banking-sync-coinbase.json");
+const INTERACTIVE_BROKERS: &str = include_str!("fixtures/banking-sync-ibkr.json");
 
 /// The Binance and Coinbase endpoint each of the fixture's reply lists answers.
 const ENDPOINTS: [(&str, &str); 6] = [
@@ -91,7 +92,7 @@ struct Tally {
     sync_logs: usize,
     mails: usize,
     digests: usize,
-    /// Runs whose daily balances weren't compared: see [`closes_days_unlike_php`].
+    /// Runs whose daily balances weren't compared: see [`closes_days_unlike_the_recording`].
     balances_left_out: usize,
     mismatches: Vec<String>,
 }
@@ -276,7 +277,7 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
             ))
             .await?;
             // Every Enable Banking account of the fixture is in euros.
-            balances_part |= closes_days_unlike_php(&step["answers"], &derived, "EUR");
+            balances_part |= closes_days_unlike_the_recording(&step["answers"], &derived, "EUR");
             let fake = answering(fake, &step["answers"]);
             let connection = BankingConnection::query()
                 .filter(BankingConnection::id.eq(connection_id))
@@ -444,62 +445,72 @@ async fn replay_all(app: &Application, fixture: &str) -> laravel::Result<Tally> 
 }
 
 #[laravel::test(app = app_with_enable_banking)]
-async fn running_the_sync_job_on_random_connections_matches_php(app: Application) -> laravel::Result<()> {
-    assert_matches_php(&app, ENABLE_BANKING).await
+async fn running_the_sync_job_on_random_connections_matches_the_recording(app: Application) -> laravel::Result<()> {
+    assert_matches_recording(&app, ENABLE_BANKING).await
 }
 
 #[laravel::test(app = app_with_enable_banking)]
-async fn running_the_sync_job_on_random_indexa_capital_connections_matches_php(
+async fn running_the_sync_job_on_random_indexa_capital_connections_matches_the_recording(
     app: Application,
 ) -> laravel::Result<()> {
-    assert_matches_php(&app, INDEXA_CAPITAL).await
+    assert_matches_recording(&app, INDEXA_CAPITAL).await
 }
 
 #[laravel::test(app = app_with_enable_banking)]
-async fn running_the_sync_job_on_random_bitpanda_connections_matches_php(app: Application) -> laravel::Result<()> {
+async fn running_the_sync_job_on_random_bitpanda_connections_matches_the_recording(
+    app: Application,
+) -> laravel::Result<()> {
     // Bitpanda's 429s are retried after 10, 30 and 60 seconds; PHP's fixture skips them too.
     let _pauses = sleep::fake();
-    assert_matches_php(&app, BITPANDA).await
+    assert_matches_recording(&app, BITPANDA).await
 }
 
 #[laravel::test(app = app_with_enable_banking)]
-async fn running_the_sync_job_on_random_kraken_connections_matches_php(app: Application) -> laravel::Result<()> {
+async fn running_the_sync_job_on_random_kraken_connections_matches_the_recording(
+    app: Application,
+) -> laravel::Result<()> {
     // Kraken's 429s, sent or listed in a 200, are retried after 10, 30 and 60 seconds; PHP's
     // fixture skips them too.
     let _pauses = sleep::fake();
-    assert_matches_php(&app, KRAKEN).await
+    assert_matches_recording(&app, KRAKEN).await
 }
 
 #[laravel::test(app = app_with_enable_banking)]
-async fn running_the_sync_job_on_random_binance_connections_matches_php(app: Application) -> laravel::Result<()> {
+async fn running_the_sync_job_on_random_binance_connections_matches_the_recording(
+    app: Application,
+) -> laravel::Result<()> {
     // Binance's 429s are retried after 10, 30 and 60 seconds, and its sync pauses a second between
     // calls; PHP's fixture skips them too.
     let _pauses = sleep::fake();
-    assert_matches_php(&app, BINANCE).await
+    assert_matches_recording(&app, BINANCE).await
 }
 
 #[laravel::test(app = app_with_enable_banking)]
-async fn running_the_sync_job_on_random_coinbase_connections_matches_php(app: Application) -> laravel::Result<()> {
+async fn running_the_sync_job_on_random_coinbase_connections_matches_the_recording(
+    app: Application,
+) -> laravel::Result<()> {
     // Coinbase's 429s are retried after 10, 30 and 60 seconds; PHP's fixture skips them too.
     let _pauses = sleep::fake();
-    assert_matches_php(&app, COINBASE).await
+    assert_matches_recording(&app, COINBASE).await
 }
 
 #[laravel::test(app = app_with_enable_banking)]
-async fn running_the_sync_job_on_random_interactive_brokers_connections_matches_php(
+async fn running_the_sync_job_on_random_interactive_brokers_connections_matches_the_recording(
     app: Application,
 ) -> laravel::Result<()> {
     // PHP fakes `Sleep` too: IB's polls follow each other at once.
     let _pauses = sleep::fake();
-    assert_matches_php(&app, INTERACTIVE_BROKERS).await
+    assert_matches_recording(&app, INTERACTIVE_BROKERS).await
 }
 
 #[laravel::test(app = app_with_enable_banking)]
-async fn running_the_sync_job_on_random_wise_connections_matches_php(app: Application) -> laravel::Result<()> {
-    assert_matches_php(&app, WISE).await
+async fn running_the_sync_job_on_random_wise_connections_matches_the_recording(
+    app: Application,
+) -> laravel::Result<()> {
+    assert_matches_recording(&app, WISE).await
 }
 
-async fn assert_matches_php(app: &Application, fixture: &str) -> laravel::Result<()> {
+async fn assert_matches_recording(app: &Application, fixture: &str) -> laravel::Result<()> {
     let tally = replay_all(app, fixture).await?;
 
     assert!(

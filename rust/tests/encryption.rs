@@ -16,13 +16,13 @@ const KEY: &str = "base64:d2hpc3Blci1tb25leS1wYXJpdHktdGVzdC1rZXktMzI=";
 
 /// `Crypt::encryptString('sk_live_Ñandú/secret+token')`, the payload of an `encrypted` cast column
 /// such as `banking_connections.api_token`, written by PHP 8.5 with [`KEY`].
-const PHP_ENCRYPTED_STRING: &str = "eyJpdiI6ImxQN1FDZ2kzUlY3ZWNYbVZPbHBqb2c9PSIsInZhbHVlIjoicktxbklMYU1GR0dTT1hMZnFUVmlRRTQzb1g0TDZyNkl3QStQMXVwQ1NrOD0iLCJtYWMiOiJhYTNjYWQxYmExMDMwNzBjZTNmNDllODE1YjAyMWZiY2MzYzZiZDA3OWY4ZTM3OWU1ZTRkNzE3NDY4ZWQxYjcyIiwidGFnIjoiIn0=";
+const STORED_STRING: &str = "eyJpdiI6ImxQN1FDZ2kzUlY3ZWNYbVZPbHBqb2c9PSIsInZhbHVlIjoicktxbklMYU1GR0dTT1hMZnFUVmlRRTQzb1g0TDZyNkl3QStQMXVwQ1NrOD0iLCJtYWMiOiJhYTNjYWQxYmExMDMwNzBjZTNmNDllODE1YjAyMWZiY2MzYzZiZDA3OWY4ZTM3OWU1ZTRkNzE3NDY4ZWQxYjcyIiwidGFnIjoiIn0=";
 
 /// `encrypt('JBSWY3DPEHPK3PXP')`, serialized first, as Fortify stores `users.two_factor_secret`.
-const PHP_ENCRYPTED_SERIALIZED: &str = "eyJpdiI6IldUbFkwNTZtWnY4dVUzR09tOWxOVUE9PSIsInZhbHVlIjoiOUdGR3dWbnR3cDdnajcyUk9jN1pzeDFBMUdQY09UdU1ERXhsYXo1YmR1OD0iLCJtYWMiOiIyMjYyMTUxMDAwY2QzNTQ1Njc3YTZjM2Y4YmE2ZDIwNzMxYWY0Mjc4OGViNzZhODk1ZDdhNjc5MWUyZThhYWNlIiwidGFnIjoiIn0=";
+const STORED_SERIALIZED: &str = "eyJpdiI6IldUbFkwNTZtWnY4dVUzR09tOWxOVUE9PSIsInZhbHVlIjoiOUdGR3dWbnR3cDdnajcyUk9jN1pzeDFBMUdQY09UdU1ERXhsYXo1YmR1OD0iLCJtYWMiOiIyMjYyMTUxMDAwY2QzNTQ1Njc3YTZjM2Y4YmE2ZDIwNzMxYWY0Mjc4OGViNzZhODk1ZDdhNjc5MWUyZThhYWNlIiwidGFnIjoiIn0=";
 
 /// `Crypt::encryptString(json_encode(['a1b2-c3d4', 'e5f6-g7h8']))`, an `encrypted:array` column.
-const PHP_ENCRYPTED_JSON: &str = "eyJpdiI6IlU1dmNzMFNSbkg4dnczdUsxN3F0R1E9PSIsInZhbHVlIjoiYnI4VnFxc0JzejdPVG9LanZiVVlLUWVEMThOaFhRZ1MyYkw5MWtGeWFUdz0iLCJtYWMiOiIzNmM0YTQ0NmZhNjBjZjU4N2NkNTMxYzNmODQzMGZjODU1ZGFkMzA1NGEzNTRlNjg3NzE4OTE3Y2E5ZjhhMjc5IiwidGFnIjoiIn0=";
+const STORED_JSON: &str = "eyJpdiI6IlU1dmNzMFNSbkg4dnczdUsxN3F0R1E9PSIsInZhbHVlIjoiYnI4VnFxc0JzejdPVG9LanZiVVlLUWVEMThOaFhRZ1MyYkw5MWtGeWFUdz0iLCJtYWMiOiIzNmM0YTQ0NmZhNjBjZjU4N2NkNTMxYzNmODQzMGZjODU1ZGFkMzA1NGEzNTRlNjg3NzE4OTE3Y2E5ZjhhMjc5IiwidGFnIjoiIn0=";
 
 fn encrypter() -> Encrypter {
     Encrypter::new(KEY, Cipher::Aes256Cbc).expect("the test key is a valid AES-256 key")
@@ -33,37 +33,37 @@ fn rust_fixture() -> serde_json::Value {
 }
 
 #[test]
-fn a_string_php_encrypted_decrypts() {
+fn a_stored_string_decrypts() {
     assert_eq!(
-        encrypter().decrypt_string(PHP_ENCRYPTED_STRING).unwrap(),
+        encrypter().decrypt_string(STORED_STRING).unwrap(),
         "sk_live_Ñandú/secret+token"
     );
 }
 
 #[test]
-fn a_value_php_encrypted_after_serializing_it_decrypts() {
+fn a_stored_value_serialized_before_encrypting_decrypts() {
     assert_eq!(
-        decrypt_serialized_with(&encrypter(), PHP_ENCRYPTED_SERIALIZED).unwrap(),
+        decrypt_serialized_with(&encrypter(), STORED_SERIALIZED).unwrap(),
         "JBSWY3DPEHPK3PXP"
     );
 }
 
 #[test]
-fn a_json_list_php_encrypted_decrypts() {
-    let codes: Vec<String> = encrypter().decrypt(PHP_ENCRYPTED_JSON).unwrap();
+fn a_stored_json_list_decrypts() {
+    let codes: Vec<String> = encrypter().decrypt(STORED_JSON).unwrap();
 
     assert_eq!(codes, ["a1b2-c3d4", "e5f6-g7h8"]);
 }
 
 #[test]
-fn a_payload_php_encrypted_with_another_key_is_refused() {
+fn a_payload_encrypted_with_another_key_is_refused() {
     let other = Encrypter::new(Encrypter::generate_key(Cipher::Aes256Cbc), Cipher::Aes256Cbc).unwrap();
 
-    assert!(other.decrypt_string(PHP_ENCRYPTED_STRING).is_err());
+    assert!(other.decrypt_string(STORED_STRING).is_err());
 }
 
 #[test]
-fn rust_writes_the_payload_shape_php_reads() {
+fn an_encrypted_payload_has_laravels_shape() {
     let payload = encrypter().encrypt_string("secret").unwrap();
     let json: serde_json::Value = serde_json::from_slice(&BASE64.decode(&payload).unwrap()).unwrap();
     let keys: Vec<&str> = json.as_object().unwrap().keys().map(String::as_str).collect();
@@ -74,7 +74,7 @@ fn rust_writes_the_payload_shape_php_reads() {
 }
 
 #[test]
-fn the_fixture_php_decrypts_holds_what_rust_encrypted() {
+fn the_encrypted_fixture_holds_what_rust_encrypted() {
     let fixture = rust_fixture();
     let encrypter = Encrypter::new(fixture["key"].as_str().unwrap(), Cipher::Aes256Cbc).unwrap();
 

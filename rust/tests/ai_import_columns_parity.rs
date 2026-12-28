@@ -1,4 +1,4 @@
-//! The AI's column-mapping suggestions against PHP: the calls `fixtures/ai-import-columns-by-php.php`
+//! The AI's column-mapping suggestions against PHP: the calls `fixtures/ai-import-columns.json`
 //! made of random users to `POST /api/import/column-suggestions`, made again here from the same
 //! rows, Jev given the answer PHP's request got for the same bytes, comparing each response and the
 //! requests sent. No provider is reached.
@@ -14,7 +14,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/ai-import-columns-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/ai-import-columns.json");
 
 /// The app with the configuration of the fixture's group `index`.
 fn configured(index: usize) -> Application {
@@ -76,10 +76,10 @@ struct Tally {
     mismatches: Vec<String>,
 }
 
-fn compared(label: &str, mut rust: Value, mut php: Value, mismatches: &mut Vec<String>) {
+fn compared(label: &str, mut rust: Value, mut recorded: Value, mismatches: &mut Vec<String>) {
     whole_floats_as_integers(&mut rust);
-    whole_floats_as_integers(&mut php);
-    if let Some(difference) = first_difference(label, &rust, &php) {
+    whole_floats_as_integers(&mut recorded);
+    if let Some(difference) = first_difference(label, &rust, &recorded) {
         mismatches.push(difference);
     }
 }
@@ -142,19 +142,19 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
                 .header("Accept", "application/json")
                 .json(step["body"].clone())
                 .await;
-            let php = &step["response"];
+            let recorded = &step["response"];
             tally.calls += 1;
             tally.requests_to_jev += step["exchanges"].as_array().map_or(0, Vec::len);
             *tally
                 .statuses
-                .entry(u16::try_from(php["status"].as_u64().unwrap_or_default()).unwrap_or_default())
+                .entry(u16::try_from(recorded["status"].as_u64().unwrap_or_default()).unwrap_or_default())
                 .or_default() += 1;
-            tally.suggested += usize::from(php["json"]["data"].is_object());
-            tally.cached += usize::from(php["json"]["cached"] == true);
+            tally.suggested += usize::from(recorded["json"]["data"].is_object());
+            tally.cached += usize::from(recorded["json"]["cached"] == true);
             compared(
                 &label,
                 json!({ "status": response.status().as_u16(), "json": response.json() }),
-                php.clone(),
+                recorded.clone(),
                 &mut tally.mismatches,
             );
 
@@ -194,28 +194,28 @@ fn assert_matches(tally: &Tally) {
 }
 
 #[laravel::test(app = the_default_bar)]
-async fn the_default_bar_suggests_as_in_php(app: Application) -> laravel::Result<()> {
+async fn the_default_bar_suggests_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 0).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = a_high_bar_and_three_attempts)]
-async fn a_high_bar_and_three_attempts_suggest_as_in_php(app: Application) -> laravel::Result<()> {
+async fn a_high_bar_and_three_attempts_suggest_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 1).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = no_bar_and_one_attempt)]
-async fn no_bar_and_one_attempt_suggest_as_in_php(app: Application) -> laravel::Result<()> {
+async fn no_bar_and_one_attempt_suggest_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 2).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = switched_off)]
-async fn switched_off_refuses_as_in_php(app: Application) -> laravel::Result<()> {
+async fn switched_off_refuses_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 3).await?);
 
     Ok(())

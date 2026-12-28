@@ -1,4 +1,4 @@
-//! `ForecastPlanBuilder` against PHP: the plans `fixtures/forecast-plans-by-php.php` built from
+//! `ForecastPlanBuilder` against PHP: the plans `fixtures/forecast-plans.json` built from
 //! random users' rows, rebuilt here from the same rows.
 
 use app::models::User;
@@ -35,8 +35,8 @@ fn recorded(plan: &ForecastPlan) -> Value {
 
 /// Replays every scenario: its rows inserted as PHP left them, then each plan PHP built from them.
 #[laravel::test]
-async fn forecast_plans_match_the_ones_php_builds(_app: Application) -> laravel::Result<()> {
-    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-plans-by-php.json"))?;
+async fn forecast_plans_match_the_recorded_ones(_app: Application) -> laravel::Result<()> {
+    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/forecast-plans.json"))?;
     let mut compared = 0;
     let mut mismatches = Vec::new();
 

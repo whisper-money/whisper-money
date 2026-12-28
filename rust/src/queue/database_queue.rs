@@ -318,7 +318,7 @@ impl ReservedRow {
         let uuid = field("uuid")
             .or_else(|| field("id"))
             .unwrap_or_else(|| laravel::str::uuid().to_string());
-        let exception = match php_job(payload.as_ref()) {
+        let exception = match legacy_job(payload.as_ref()) {
             Some(name) => format!(
                 "{LEGACY_JOB_FAILURE} ({name}): the Rust worker can't run PHP-serialized jobs. Drain PHP's queue \
                  before the cutover, or dispatch the job again from Rust.\n{error}"
@@ -443,12 +443,12 @@ impl FailedJob {
     #[must_use]
     pub fn is_rusts(&self) -> bool {
         serde_json::from_str::<Value>(&self.payload)
-            .is_ok_and(|payload| payload.get("dispatched_at").is_some() && php_job(Some(&payload)).is_none())
+            .is_ok_and(|payload| payload.get("dispatched_at").is_some() && legacy_job(Some(&payload)).is_none())
     }
 }
 
 /// The class a PHP payload runs (`displayName`), when PHP queued it.
-fn php_job(payload: Option<&Value>) -> Option<&str> {
+fn legacy_job(payload: Option<&Value>) -> Option<&str> {
     let payload = payload?;
     payload
         .get("job")?

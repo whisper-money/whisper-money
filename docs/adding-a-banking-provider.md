@@ -11,5 +11,5 @@ The compiler doesn't ask for these:
 - In its `sync()`: skip an account without an `external_account_id`, store amounts with `money::to_minor()`, and backfill history only when `is_first_sync`.
 - The connect handler (`rust/src/http/handlers/open_banking/`), its route, and the route's line in `rust/resources/wayfinder/routes.txt`.
 - The entry in `CONNECT_PROVIDERS` (`resources/js/lib/connect-providers.tsx`), which draws the form and sends it: each field's `key` must be the input `credential_fields()` validates. A handler that uses `validated_exchange_credentials()` needs `sendsCountry`, and a provider that brings transactions, `sendsTransactions`.
-- `api_providers` in `rust/resources/marketing/content.json` and the integrations visits of `rust/tests/fixtures/public-pages-by-php.json` (tests fail without them; `public_pages_parity` answers 409 while `public/build` exists: move it away).
+- `api_providers` in `rust/resources/marketing/content.json` and the integrations visits of `rust/tests/fixtures/public-pages.json` (tests fail without them; `public_pages_parity` answers 409 while `public/build` exists: move it away).
 - Tests of the sync, like `rust/tests/bitpanda.rs`, in the `banking` suite, and the provider in the lists of `rust/tests/api_key_clients.rs`, which check how every client reports a failure.

@@ -255,7 +255,7 @@ mod tests {
     }
 
     #[test]
-    fn the_url_encodes_like_php() {
+    fn the_url_is_percent_encoded() {
         assert_eq!(rawurlencode("Whisper Money"), "Whisper%20Money");
         assert_eq!(rawurlencode("a+b@x.io"), "a%2Bb%40x.io");
         assert_eq!(

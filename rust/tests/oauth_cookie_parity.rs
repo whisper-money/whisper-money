@@ -1,5 +1,5 @@
 //! Passport's `laravel_token` cookie against PHP: random cookies, whole and spoiled, sent to
-//! `/api/v1` and `/mcp/oauth` as `fixtures/oauth-cookie-by-php.php` sent them to PHP; and the
+//! `/api/v1` and `/mcp/oauth` as `fixtures/oauth-cookie.json` sent them to PHP; and the
 //! requests that forget it.
 
 use std::net::Ipv4Addr;
@@ -11,13 +11,13 @@ use serde_json::{Value, json};
 
 use crate::support::{first_difference, replay};
 
-const FIXTURE: &str = include_str!("fixtures/oauth-cookie-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/oauth-cookie.json");
 
 fn fixture() -> Value {
     serde_json::from_str(FIXTURE).expect("the fixture")
 }
 
-fn with_phps_key() -> Application {
+fn with_recorded_key() -> Application {
     app::testing::configure()
         .with_env("APP_KEY", fixture()["key"].as_str().expect("the key"))
         .with_env("SUBSCRIPTIONS_ENABLED", "false")
@@ -45,8 +45,8 @@ async fn seen(request: laravel::testing::TestRequest, scenario: &Value) -> Value
     }
 }
 
-#[laravel::test(app = with_phps_key)]
-async fn the_cookie_opens_what_it_opens_on_php(app: Application) -> laravel::Result<()> {
+#[laravel::test(app = with_recorded_key)]
+async fn the_cookie_opens_what_was_recorded(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let scenarios = fixture["scenarios"].as_array().expect("scenarios");
     let mut mismatches = Vec::new();

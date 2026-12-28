@@ -216,7 +216,7 @@ mod tests {
     use super::cast_to_int;
 
     #[test]
-    fn an_answer_is_read_as_php_casts_it_to_an_integer() {
+    fn an_answer_is_read_as_its_leading_integer() {
         assert_eq!(cast_to_int("2"), 2);
         assert_eq!(cast_to_int(" 3rd"), 3);
         assert_eq!(cast_to_int("abc"), 0);

@@ -1,4 +1,4 @@
-//! The dashboard's AI Connector notice against PHP: the users `fixtures/ai-connector-by-php.php` made up
+//! The dashboard's AI Connector notice against PHP: the users `fixtures/ai-connector.json` made up
 //! open the dashboard, ask for the notice on each of their dashboards, poll the connection's status and
 //! dismiss the notice, over the same rows. Every answer, the deferred groups, the flags a visit stores
 //! and the dismissed user's row must be the same.
@@ -106,10 +106,10 @@ async fn answers(app: &Application, user: &User, world: &Value) -> laravel::Resu
 }
 
 #[laravel::test(app = app_with_stored_flags)]
-async fn the_ai_connector_notice_answers_as_php_does(app: Application) -> laravel::Result<()> {
+async fn the_ai_connector_notice_answers_as_recorded(app: Application) -> laravel::Result<()> {
     // No rate is ever fetched: PHP had none but those stored either.
     let _rates = client::fake().with("*", client::response().status(404));
-    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/ai-connector-by-php.json"))?;
+    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/ai-connector.json"))?;
     let mut mismatches = Vec::new();
     let mut seen: BTreeMap<&str, usize> = BTreeMap::new();
 

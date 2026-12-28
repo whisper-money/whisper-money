@@ -63,13 +63,13 @@ pub fn rawurldecode(value: &str) -> String {
 /// `trim()` with its default characters, narrower than Rust's Unicode whitespace.
 #[must_use]
 pub fn trim(value: &str) -> &str {
-    value.trim_matches(PHP_WHITESPACE)
+    value.trim_matches(TRIMMED_CHARACTERS)
 }
 
 /// `ltrim()` with its default characters.
 #[must_use]
 pub fn trim_start(value: &str) -> &str {
-    value.trim_start_matches(PHP_WHITESPACE)
+    value.trim_start_matches(TRIMMED_CHARACTERS)
 }
 
 /// `trim(preg_replace('/\s+/', ' ', $value))`: runs of whitespace as one space, trimmed. Without `/u`
@@ -197,7 +197,7 @@ pub fn strip_tags(value: &str) -> String {
     String::from_utf8_lossy(&kept).into_owned()
 }
 
-const PHP_WHITESPACE: [char; 6] = [' ', '\t', '\n', '\r', '\0', '\x0B'];
+const TRIMMED_CHARACTERS: [char; 6] = [' ', '\t', '\n', '\r', '\0', '\x0B'];
 
 /// `Str::limit($value, $limit, $end)`: the text cut to `limit` display columns (`mb_strwidth`, a wide
 /// East Asian character counting two), trailing whitespace dropped and `end` appended, or the text
@@ -218,7 +218,7 @@ pub fn limit(value: &str, limit: usize, end: &str) -> String {
         cut.push(character);
     }
 
-    format!("{}{end}", cut.trim_end_matches(PHP_WHITESPACE))
+    format!("{}{end}", cut.trim_end_matches(TRIMMED_CHARACTERS))
 }
 
 /// `Str::title()`, `mb_convert_case($value, MB_CASE_TITLE)`: a character after a cased letter is

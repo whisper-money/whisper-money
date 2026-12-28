@@ -40,11 +40,11 @@ mod tests {
     use base64::Engine;
 
     #[test]
-    fn the_pixel_is_php_s_gif() {
-        let php = base64::engine::general_purpose::STANDARD
+    fn the_pixel_is_the_known_gif() {
+        let known = base64::engine::general_purpose::STANDARD
             .decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
             .unwrap();
 
-        assert_eq!(super::PIXEL, php.as_slice());
+        assert_eq!(super::PIXEL, known.as_slice());
     }
 }

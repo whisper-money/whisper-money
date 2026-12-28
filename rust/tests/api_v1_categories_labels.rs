@@ -144,7 +144,7 @@ async fn archiving_a_label_keeps_its_first_archive_time(app: Application) -> lar
 /// PHP reads a JSON body through `(array) json_decode(...)`: a list's items are fields `0`, `1`…,
 /// which the endpoint refuses, and a body that isn't JSON is no input at all.
 #[laravel::test]
-async fn a_body_that_isnt_a_json_object_reads_as_php_casts_it(app: Application) -> laravel::Result<()> {
+async fn a_body_that_isnt_a_json_object_reads_as_an_array_of_it(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let bearer = writer(&user).await?;
 

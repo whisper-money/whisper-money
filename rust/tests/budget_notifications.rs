@@ -88,9 +88,9 @@ fn of_type(kind: BudgetNotificationType) -> impl Fn(&QueuedEmail<BudgetNotificat
     move |queued| queued.mailable().r#type == kind
 }
 
-/// A case of `fixtures/budget-mails-by-php.json`.
+/// A case of `fixtures/budget-mails.json`.
 #[derive(Deserialize)]
-struct RenderedByPhp {
+struct RenderedMail {
     locale: String,
     input: Input,
     html: String,
@@ -125,11 +125,11 @@ fn app_like_the_fixtures() -> Application {
 }
 
 /// Every kind of budget email over random figures, currencies, names, descriptions and
-/// languages, as `budget-mails-by-php.php` rendered them: the same bytes, both parts.
+/// languages, as `budget-mails.json` rendered them: the same bytes, both parts.
 #[laravel::test(app = app_like_the_fixtures)]
-async fn budget_mails_render_as_php_renders_them(app: Application) -> laravel::Result<()> {
+async fn budget_mails_render_as_recorded(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-06-01T12:00:00Z".parse::<Timestamp>()?);
-    let cases: Vec<RenderedByPhp> = serde_json::from_str(include_str!("fixtures/budget-mails-by-php.json"))?;
+    let cases: Vec<RenderedMail> = serde_json::from_str(include_str!("fixtures/budget-mails.json"))?;
 
     for (index, case) in cases.iter().enumerate() {
         let lines = Translations::of(&case.locale);

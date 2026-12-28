@@ -11,9 +11,10 @@ use crate::support::strings::slug;
 /// value are unset: `REDIS_PASSWORD=null` connects without a password.
 #[config::section]
 fn redis(env: &Env) -> Redis {
-    let php = EnvValues::new(env);
+    let values = EnvValues::new(env);
     let filled = |name: &str| {
-        php.get(name)
+        values
+            .get(name)
             .and_then(|value| value.to_optional_text())
             .filter(|value| !value.is_empty())
     };
@@ -27,7 +28,7 @@ fn redis(env: &Env) -> Redis {
         filled("REDIS_USERNAME").as_deref(),
         filled("REDIS_PASSWORD").as_deref(),
     );
-    let database = |name: &str, unset: &str| php.value(name, unset).to_int_as(0, u32::MAX);
+    let database = |name: &str, unset: &str| values.value(name, unset).to_int_as(0, u32::MAX);
 
     let mut redis = Redis::default();
     redis
@@ -116,7 +117,7 @@ mod tests {
     }
 
     #[test]
-    fn the_connections_read_phps_host_variables() {
+    fn the_connections_read_the_host_variables() {
         let read = connections(&[
             ("REDIS_HOST", "redis.internal"),
             ("REDIS_PORT", "6380"),
@@ -144,7 +145,7 @@ mod tests {
     }
 
     #[test]
-    fn unset_they_are_phps_defaults_and_a_url_replaces_them() {
+    fn unset_they_are_the_defaults_and_a_url_replaces_them() {
         assert_eq!(
             connections(&[])[1],
             ("default".to_owned(), "redis://127.0.0.1:6379".to_owned(), Some(0))
@@ -167,7 +168,7 @@ mod tests {
     }
 
     #[test]
-    fn the_prefix_is_phps() {
+    fn the_prefix_is_the_app_names_slug() {
         let named = RedisKeys::from_env_values(&EnvValues::from_pairs(&[("APP_NAME", "Whisper Money")]));
         let set = RedisKeys::from_env_values(&EnvValues::from_pairs(&[("REDIS_PREFIX", "")]));
 

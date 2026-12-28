@@ -525,7 +525,7 @@ async fn counted_visit(app: &Application, user: &User, held: &str) -> (Value, Ve
 
 /// `PageQueryCountTest.php`, with the ceilings PHP's dashboard keeps to.
 #[laravel::test]
-async fn the_dashboard_keeps_to_phps_query_ceilings_however_many_accounts(app: Application) -> laravel::Result<()> {
+async fn the_dashboard_keeps_to_its_query_ceilings_however_many_accounts(app: Application) -> laravel::Result<()> {
     let user = onboarded_user().await?;
     let category = expense_category(&user, "Groceries").await?;
     seed_accounts(&user, &category, 3).await?;

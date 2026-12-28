@@ -1,4 +1,4 @@
-//! The AI cohort report against PHP: the signups `fixtures/ai-cohort-report-by-php.php` ran
+//! The AI cohort report against PHP: the signups `fixtures/ai-cohort-report.json` ran
 //! `stats:ai-cohort-report` over, run again here with Gemini answering as PHP's fake did. The
 //! prompt must match PHP's byte for byte, the Discord post as JSON, and the baseline left for the
 //! next run as JSON. No provider and no Discord is reached.
@@ -15,7 +15,7 @@ use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!("fixtures/ai-cohort-report-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/ai-cohort-report.json");
 const BASELINE: &str = "report_summary_baseline:ai-cohort-report";
 
 fn fixture() -> Value {
@@ -195,7 +195,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
             .iter()
             .map(|request| comparable(request.url(), &String::from_utf8_lossy(request.body())))
             .collect();
-        let php_requests: Vec<Value> = case["exchanges"]
+        let recorded_requests: Vec<Value> = case["exchanges"]
             .as_array()
             .expect("exchanges")
             .iter()
@@ -206,11 +206,11 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
                 )
             })
             .collect();
-        tally.prompts += php_requests
+        tally.prompts += recorded_requests
             .iter()
             .filter(|request| request.get("body").is_some())
             .count();
-        tally.posts += php_requests
+        tally.posts += recorded_requests
             .iter()
             .filter(|request| request.get("post").is_some())
             .count();
@@ -220,12 +220,12 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
             "requests": rust_requests,
             "baseline_after": cache::get::<Value>(BASELINE).await?,
         });
-        let php = serde_json::json!({
+        let recorded = serde_json::json!({
             "exit": case["exit"],
-            "requests": php_requests,
+            "requests": recorded_requests,
             "baseline_after": case["baseline_after"],
         });
-        if let Some(difference) = first_difference(&label, &rust, &php) {
+        if let Some(difference) = first_difference(&label, &rust, &recorded) {
             tally.mismatches.push(difference);
         }
     }
@@ -246,7 +246,7 @@ fn assert_matches(tally: &Tally) {
 }
 
 #[laravel::test(app = sixteen_weeks_to_a_dedicated_channel)]
-async fn sixteen_weeks_to_a_dedicated_channel_post_as_in_php(app: Application) -> laravel::Result<()> {
+async fn sixteen_weeks_to_a_dedicated_channel_post_as_recorded(app: Application) -> laravel::Result<()> {
     let tally = replay_group(&app, 0).await?;
     assert_matches(&tally);
     assert!(tally.prompts > 0 && tally.posts > 0);
@@ -255,14 +255,16 @@ async fn sixteen_weeks_to_a_dedicated_channel_post_as_in_php(app: Application) -
 }
 
 #[laravel::test(app = six_weeks_with_staff_excluded_to_the_default_channel)]
-async fn six_weeks_with_staff_excluded_to_the_default_channel_post_as_in_php(app: Application) -> laravel::Result<()> {
+async fn six_weeks_with_staff_excluded_to_the_default_channel_post_as_recorded(
+    app: Application,
+) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 1).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = three_weeks_without_a_channel)]
-async fn three_weeks_without_a_channel_post_nothing_as_in_php(app: Application) -> laravel::Result<()> {
+async fn three_weeks_without_a_channel_post_nothing_as_recorded(app: Application) -> laravel::Result<()> {
     let tally = replay_group(&app, 2).await?;
     assert_matches(&tally);
     assert_eq!(tally.posts, 0);
@@ -271,7 +273,7 @@ async fn three_weeks_without_a_channel_post_nothing_as_in_php(app: Application) 
 }
 
 #[laravel::test(app = subscriptions_switched_off)]
-async fn subscriptions_switched_off_send_nothing_as_in_php(app: Application) -> laravel::Result<()> {
+async fn subscriptions_switched_off_send_nothing_as_recorded(app: Application) -> laravel::Result<()> {
     let tally = replay_group(&app, 3).await?;
     assert_matches(&tally);
     assert_eq!(tally.prompts + tally.posts, 0);

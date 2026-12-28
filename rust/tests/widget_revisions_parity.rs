@@ -1,5 +1,5 @@
 //! Going back to an earlier revision of a user widget, against PHP: the reverts
-//! `fixtures/widget-revisions-by-php.php` sent for random owners (on the paid plan or not, or the
+//! `fixtures/widget-revisions.json` sent for random owners (on the paid plan or not, or the
 //! shared demo account) about their widgets and a stranger's, sent again here from the same rows,
 //! with Bun answering as it answered PHP. Each answer (status, redirect, JSON body, flashed errors)
 //! and the widgets, revisions and placements at the end are compared.
@@ -16,7 +16,7 @@ use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
 fn fixture() -> Value {
-    serde_json::from_str(include_str!("fixtures/widget-revisions-by-php.json")).expect("the fixture")
+    serde_json::from_str(include_str!("fixtures/widget-revisions.json")).expect("the fixture")
 }
 
 fn app_with_subscriptions() -> Application {
@@ -102,7 +102,7 @@ async fn tables(users: &[Uuid], dashboard: &str) -> laravel::Result<Value> {
 }
 
 /// PHP's rows, sorted as the Rust ones are.
-fn php_tables(tables: &Value) -> Value {
+fn recorded_tables(tables: &Value) -> Value {
     let mut tables = tables.clone();
     let sort = |rows: &mut Value, key: &dyn Fn(&Value) -> String| {
         rows.as_array_mut().expect("rows").sort_by_key(|row| key(row));
@@ -122,17 +122,17 @@ fn php_tables(tables: &Value) -> Value {
 
 /// The differences every route that binds a model has (issue #1642), and PHP's crash on a stored
 /// manifest with a blank string where an array belongs, which Rust refuses as invalid instead.
-fn known_difference(rust: &Value, php: &Value, plan: Option<&str>) -> Option<&'static str> {
-    if php["status"] == 500 {
+fn known_difference(rust: &Value, recorded: &Value, plan: Option<&str>) -> Option<&'static str> {
+    if recorded["status"] == 500 {
         return Some("PHP crashes on a blank string where an array belongs");
     }
-    if php["status"] != 404 {
+    if recorded["status"] != 404 {
         return None;
     }
-    let named = php["body"]["message"]
+    let named = recorded["body"]["message"]
         .as_str()
         .is_some_and(|message| message.starts_with("No query results for model"));
-    if rust["status"] == 404 && (named || php["body"].is_null()) {
+    if rust["status"] == 404 && (named || recorded["body"].is_null()) {
         return Some("missing model message");
     }
 
@@ -146,7 +146,7 @@ fn known_difference(rust: &Value, php: &Value, plan: Option<&str>) -> Option<&'s
 }
 
 #[laravel::test(app = app_with_subscriptions)]
-async fn reverting_a_widget_answers_as_php_does(app: Application) -> laravel::Result<()> {
+async fn reverting_a_widget_answers_as_recorded(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let scenarios = fixture["scenarios"].as_array().expect("scenarios");
     let _bun = process::fake().with("*", bun(&fixture["compiled"]));
@@ -203,7 +203,7 @@ async fn reverting_a_widget_answers_as_php_does(app: Application) -> laravel::Re
         }
 
         let rust = tables(&users, &dashboard).await?;
-        if let Some(difference) = first_difference("tables", &rust, &php_tables(&scenario["tables"])) {
+        if let Some(difference) = first_difference("tables", &rust, &recorded_tables(&scenario["tables"])) {
             mismatches.push(format!("scenario {index} tables: {difference}"));
         }
     }

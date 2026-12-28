@@ -1,4 +1,4 @@
-//! The sync engine against PHP: the steps `fixtures/banking-sync-by-php.php` took for random
+//! The sync engine against PHP: the steps `fixtures/banking-sync.json` took for random
 //! accounts (importing transactions, storing the bank's balance, walking the daily balances back),
 //! taken again here from the same rows with Enable Banking giving the same replies, comparing what
 //! each step returned or how it failed, what it sent to the provider, the `TransactionCreated`
@@ -7,7 +7,7 @@
 use crate::support;
 use std::collections::HashMap;
 
-use crate::support::provider_replay::{closes_days_unlike_php, compared, derived_days, fake_replying, rows};
+use crate::support::provider_replay::{closes_days_unlike_the_recording, compared, derived_days, fake_replying, rows};
 use crate::support::replay;
 use app::events::TransactionCreated;
 use app::models::Account;
@@ -21,7 +21,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/banking-sync-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/banking-sync.json");
 
 #[derive(Default)]
 struct Tally {
@@ -30,7 +30,7 @@ struct Tally {
     outcomes: HashMap<String, usize>,
     provider_requests: usize,
     events: usize,
-    /// Steps whose balances weren't compared: see [`closes_days_unlike_php`].
+    /// Steps whose balances weren't compared: see [`closes_days_unlike_the_recording`].
     balances_left_out: usize,
     mismatches: Vec<String>,
 }
@@ -143,7 +143,7 @@ async fn replay_group(app: &Application, index: usize) -> laravel::Result<Tally>
             let call = &step["call"];
             if op == "transactions" && call["save_daily_balances"] == json!(true) {
                 let derived = derived_days(&format!("= '{account_id}'")).await?;
-                balances_part |= closes_days_unlike_php(&step["answers"], &derived, &account.currency_code);
+                balances_part |= closes_days_unlike_the_recording(&step["answers"], &derived, &account.currency_code);
             }
             let result = match op {
                 "transactions" => transaction_sync::sync(
@@ -255,14 +255,14 @@ fn assert_matches(tally: &Tally) {
 }
 
 #[laravel::test]
-async fn syncing_random_accounts_matches_php(app: Application) -> laravel::Result<()> {
+async fn syncing_random_accounts_matches_the_recording(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 0).await?);
 
     Ok(())
 }
 
 #[laravel::test]
-async fn walking_random_balance_histories_matches_php(app: Application) -> laravel::Result<()> {
+async fn walking_random_balance_histories_matches_the_recording(app: Application) -> laravel::Result<()> {
     assert_matches(&replay_group(&app, 1).await?);
 
     Ok(())

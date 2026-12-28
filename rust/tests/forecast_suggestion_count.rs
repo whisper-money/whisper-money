@@ -21,7 +21,7 @@ async fn user_with_an_account() -> laravel::Result<User> {
 }
 
 #[laravel::test(app = shared_cache)]
-async fn a_count_php_cached_reads_as_a_miss_and_is_worked_out_again(app: Application) -> laravel::Result<()> {
+async fn a_legacy_cached_count_reads_as_a_miss_and_is_worked_out_again(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-12-12T10:00:00Z".parse::<Timestamp>()?);
     let mut user = user_with_an_account().await?;
     let space_id = user.active_space().await?.id;

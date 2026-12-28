@@ -167,8 +167,8 @@ mod tests {
 
     /// What PHP 8.5's `round()` answers for each value.
     #[test]
-    fn it_rounds_as_php_does() {
-        for (value, php) in [
+    fn it_rounds_half_away_from_zero() {
+        for (value, rounded) in [
             (2.5, 3.0),
             (-2.5, -3.0),
             (2.499_999_999_999_999_6, 2.0),
@@ -182,14 +182,14 @@ mod tests {
             (-5_196_733_481_811_432.0, -5_196_733_481_811_433.0),
             (12_000_000_000_000_000.0, 12_000_000_000_000_000.0),
         ] {
-            assert_eq!(round_half_away(value), php, "{value}");
+            assert_eq!(round_half_away(value), rounded, "{value}");
         }
     }
 
     /// What PHP 8.5's `round($value, 1)` answers for each value.
     #[test]
-    fn it_rounds_to_places_as_php_does() {
-        for (value, php) in [
+    fn it_rounds_to_places_half_away_from_zero() {
+        for (value, rounded) in [
             (1.15, 1.2),
             (-1.15, -1.2),
             (0.285, 0.3),
@@ -197,7 +197,7 @@ mod tests {
             (1.149_9, 1.1),
             (-0.04, -0.0),
         ] {
-            assert_eq!(round_half_away_to(value, 1), php, "{value}");
+            assert_eq!(round_half_away_to(value, 1), rounded, "{value}");
         }
     }
 }

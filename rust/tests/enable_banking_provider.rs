@@ -234,7 +234,7 @@ async fn a_missing_key_fails_without_reaching_the_provider(_app: Application) ->
 }
 
 #[laravel::test]
-async fn the_bank_list_reads_a_body_as_php_does(_app: Application) -> laravel::Result<()> {
+async fn the_bank_list_reads_a_body_loosely(_app: Application) -> laravel::Result<()> {
     let _http = http::fake().with(
         "api.enablebanking.com/*",
         http::response().body("<html>maintenance</html>"),

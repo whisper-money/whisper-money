@@ -236,7 +236,7 @@ async fn two_schedulers_post_the_daily_report_to_discord_once(app: Application) 
     }))?);
     let _mail = laravel::mail::fake();
     // Stripe's answers for two reports, so that a second one wouldn't fail before it posts.
-    let cases: Vec<Value> = serde_json::from_str(include_str!("fixtures/daily-stats-by-php.json"))?;
+    let cases: Vec<Value> = serde_json::from_str(include_str!("fixtures/daily-stats.json"))?;
     let answers = cases[0]["stripe"].as_array().expect("requests");
     let fake = stripe_answering_after(
         http::fake().with("discord.test/*", http::response().status(204)),

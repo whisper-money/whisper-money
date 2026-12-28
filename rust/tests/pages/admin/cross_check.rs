@@ -1,4 +1,4 @@
-//! Every case of `fixtures/admin-overview-by-php.json` replayed here: the same users, activity,
+//! Every case of `fixtures/admin-overview.json` replayed here: the same users, activity,
 //! newsletters, integration requests and votes, under PHP's own ids, at the same time; then the
 //! admin opening `/admin` with the same query and the same page of `/admin/users`, and every prop
 //! PHP answered with compared whole.
@@ -163,8 +163,8 @@ fn comparable(name: &str, value: &Value, case: &Case) -> Value {
 }
 
 #[laravel::test(app = admin_app)]
-async fn the_admin_pages_match_php_over_random_users_and_periods(app: Application) -> laravel::Result<()> {
-    let cases: Vec<Case> = serde_json::from_str(include_str!("../../fixtures/admin-overview-by-php.json"))?;
+async fn the_admin_pages_match_the_recording_over_random_users_and_periods(app: Application) -> laravel::Result<()> {
+    let cases: Vec<Case> = serde_json::from_str(include_str!("../../fixtures/admin-overview.json"))?;
     assert!(cases.len() >= 50, "the fixture has {} cases", cases.len());
 
     for (index, case) in cases.iter().enumerate() {

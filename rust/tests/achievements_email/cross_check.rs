@@ -1,6 +1,6 @@
 //! The day's medal email against PHP's, over random readers: what `SendAchievementsEmailJob` queues
 //! (recipient, sender, subject, the unsubscribe headers, the pictures it carries, HTML and text) and
-//! logs, and what a visit run's medals queue. `fixtures/achievements-email-by-php.php` ran the same
+//! logs, and what a visit run's medals queue. `fixtures/achievements-email.json` ran the same
 //! steps from the same rows and recorded the results.
 
 use app::jobs::drip::SendAchievementsEmailJob;
@@ -20,7 +20,7 @@ use regex::Regex;
 use serde_json::{Value, json};
 
 use crate::support::chromium::chromium;
-use crate::support::drip_replay::{logs, normalized, php_mail, restore, sorted};
+use crate::support::drip_replay::{logs, normalized, recorded_mail, restore, sorted};
 use crate::support::first_difference;
 
 /// The tables a step starts from, and the bell rows a visit writes besides.
@@ -180,8 +180,8 @@ fn with_rust_content_ids(mut mail: Value) -> Value {
 }
 
 #[laravel::test(app = app)]
-async fn the_days_medal_email_goes_out_as_php_sends_it(app: Application) -> laravel::Result<()> {
-    let scenarios: Vec<Value> = serde_json::from_str(include_str!("../fixtures/achievements-email-by-php.json"))?;
+async fn the_days_medal_email_goes_out_as_recorded(app: Application) -> laravel::Result<()> {
+    let scenarios: Vec<Value> = serde_json::from_str(include_str!("../fixtures/achievements-email.json"))?;
     let (mut compared, mut mailed, mut mismatches) = (0, 0, Vec::new());
 
     let _disk = storage::fake(DISK)?;
@@ -195,25 +195,25 @@ async fn the_days_medal_email_goes_out_as_php_sends_it(app: Application) -> lara
             laravel::rate_limit::clear("emails").await?;
 
             let rust = run_step(&app, user_id, step).await?;
-            let php_mails: Vec<Value> = step["mails"]
+            let recorded_mails: Vec<Value> = step["mails"]
                 .as_array()
                 .expect("mails")
                 .iter()
                 .cloned()
-                .map(php_mail)
+                .map(recorded_mail)
                 .map(with_rust_content_ids)
                 .collect();
-            mailed += php_mails.len();
-            let php = json!({
+            mailed += recorded_mails.len();
+            let recorded = json!({
                 "pushed": sorted(step["pushed"].as_array().expect("pushed").clone()),
-                "mails": sorted(php_mails),
+                "mails": sorted(recorded_mails),
                 "logs": step["logs"],
                 "medals": step["medals"],
                 "cards": step["cards"],
             });
 
             compared += 1;
-            if let Some(difference) = first_difference(&format!("scenario {index}, step {number}"), &rust, &php) {
+            if let Some(difference) = first_difference(&format!("scenario {index}, step {number}"), &rust, &recorded) {
                 mismatches.push(difference);
             }
         }

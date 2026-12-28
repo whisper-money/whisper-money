@@ -86,7 +86,7 @@ impl PeriodSelection {
     /// The `?period=` value naming the period that starts on `start`.
     #[must_use]
     pub fn param(&self, start: Date) -> String {
-        let year = php_year(start);
+        let year = padded_year(start);
         match self.period_type {
             PeriodType::Month => format!("{year}-{:02}", start.month()),
             PeriodType::Quarter => format!("{year}-Q{}", quarter_of(start)),
@@ -146,7 +146,7 @@ fn parse_start(period_type: PeriodType, period: &str) -> Option<Date> {
 }
 
 /// PHP's `Y`: at least four digits, after a `-` for a year before 0.
-fn php_year(day: Date) -> String {
+fn padded_year(day: Date) -> String {
     let year = i32::from(day.year());
     let sign = if year < 0 { "-" } else { "" };
 
@@ -199,7 +199,7 @@ mod tests {
     }
 
     #[test]
-    fn year_zero_names_the_year_before_it_as_php_does() {
+    fn year_zero_names_the_year_before_it() {
         let year = PeriodSelection::new(Some("year"), Some("0000"));
         let start = year.start(day("2026-11-27"));
 

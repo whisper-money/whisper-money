@@ -619,7 +619,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_what_php_calls_numeric() {
+    fn reads_numeric_strings() {
         for (text, expected) in [
             ("5", Some(5.0)),
             ("-5.5", Some(-5.5)),
@@ -644,7 +644,7 @@ mod tests {
     }
 
     #[test]
-    fn reads_a_query_value_as_php_casts_it_to_an_int() {
+    fn reads_a_query_value_as_its_leading_number_truncated() {
         assert_eq!(cast_to_int("6"), 6);
         assert_eq!(cast_to_int("06"), 6);
         assert_eq!(cast_to_int(" 12abc"), 12);
@@ -665,7 +665,7 @@ mod tests {
     }
 
     #[test]
-    fn an_integer_is_read_as_php_filters_one() {
+    fn an_integer_has_no_leading_zeros_or_fraction() {
         assert_eq!(integer_input("12000"), Some(12000));
         assert_eq!(integer_input(" -5 "), Some(-5));
         assert_eq!(integer_input("+7"), Some(7));

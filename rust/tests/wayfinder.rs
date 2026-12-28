@@ -1,6 +1,6 @@
 //! `wayfinder:generate` against the files PHP's Wayfinder wrote for the routes of
-//! `resources/wayfinder/routes.txt`, hashed in `tests/fixtures/wayfinder-by-php.json` before the PHP
-//! app was removed. After changing the list on purpose, rerun `the_files_are_the_ones_php_generates`
+//! `resources/wayfinder/routes.txt`, hashed in `tests/fixtures/wayfinder.json` before the PHP
+//! app was removed. After changing the list on purpose, rerun `the_files_are_the_recorded_ones`
 //! with `UPDATE_WAYFINDER_FIXTURE=1` (`cargo test --features test-hooks --test console wayfinder::`),
 //! which rewrites the hashes.
 
@@ -12,12 +12,12 @@ use app::services::wayfinder::typescript;
 use laravel::testing::prelude::*;
 use serde::Serialize;
 
-const BY_PHP: &str = include_str!("fixtures/wayfinder-by-php.json");
-const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/wayfinder-by-php.json");
+const RECORDED: &str = include_str!("fixtures/wayfinder.json");
+const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/wayfinder.json");
 
 #[laravel::test]
-async fn the_files_are_the_ones_php_generates(app: Application) -> laravel::Result<()> {
-    let by_php: BTreeMap<String, String> = serde_json::from_str(BY_PHP)?;
+async fn the_files_are_the_recorded_ones(app: Application) -> laravel::Result<()> {
+    let recorded: BTreeMap<String, String> = serde_json::from_str(RECORDED)?;
     let ours = typescript::generate(&known_to_the_frontend(app.routes())?, true)
         .into_iter()
         .map(|(path, content)| {
@@ -41,10 +41,10 @@ async fn the_files_are_the_ones_php_generates(app: Application) -> laravel::Resu
         return Ok(());
     }
 
-    let differ = by_php
+    let differ = recorded
         .keys()
         .chain(ours.keys())
-        .filter(|path| by_php.get(*path) != ours.get(*path))
+        .filter(|path| recorded.get(*path) != ours.get(*path))
         .collect::<BTreeSet<_>>();
     assert!(
         differ.is_empty(),

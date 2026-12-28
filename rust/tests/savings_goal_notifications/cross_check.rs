@@ -1,9 +1,9 @@
 //! `savings-goals:generate-periods` against PHP's, over random users and month ends: what each run
 //! closes, rings in the bell and prints, the reminder emails it sends (recipient, sender, subject,
 //! HTML, text, the goals and periods they carry), and a reminder's delivery giving up.
-//! `fixtures/savings-goal-notices-by-php.php` ran the same steps and recorded the results.
+//! `fixtures/savings-goal-notices.json` ran the same steps and recorded the results.
 
-use crate::support::drip_replay::{output_lines, php_mail, restore, sorted};
+use crate::support::drip_replay::{output_lines, recorded_mail, restore, sorted};
 use crate::support::first_difference;
 use app::mail::MonthlySavingsGoalReminderEmail;
 use app::models::SavingsGoalPeriod;
@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 
 use crate::support::drip_replay::normalized;
 
-fn app_for_php() -> Application {
+fn app_as_recorded() -> Application {
     app::testing::configure()
         .with_env("APP_NAME", "Whisper Money")
         .with_env("APP_URL", "https://app.test")
@@ -131,22 +131,22 @@ fn expected(step: &Value, last: &mut (Value, Value)) -> Value {
         .iter()
         .cloned()
         .map(|mail| {
-            let mut mail = php_mail(mail);
+            let mut mail = recorded_mail(mail);
             mail.as_object_mut().expect("a mail").remove("headers");
             mail
         })
         .collect();
-    let mut php = json!({ "mails": sorted(mails), "bell": last.0, "periods": last.1 });
+    let mut recorded = json!({ "mails": sorted(mails), "bell": last.0, "periods": last.1 });
     if let Some(output) = step["output"].as_str() {
-        php["output"] = json!(output_lines(output));
+        recorded["output"] = json!(output_lines(output));
     }
 
-    php
+    recorded
 }
 
-#[laravel::test(app = app_for_php)]
-async fn month_ends_are_announced_and_reminded_as_php_does(app: Application) -> laravel::Result<()> {
-    let scenarios: Vec<Value> = serde_json::from_str(include_str!("../fixtures/savings-goal-notices-by-php.json"))?;
+#[laravel::test(app = app_as_recorded)]
+async fn month_ends_are_announced_and_reminded_as_recorded(app: Application) -> laravel::Result<()> {
+    let scenarios: Vec<Value> = serde_json::from_str(include_str!("../fixtures/savings-goal-notices.json"))?;
     let (mut compared, mut mails_compared, mut mismatches) = (0, 0, Vec::new());
 
     for (index, scenario) in scenarios.iter().enumerate() {
@@ -178,10 +178,10 @@ async fn month_ends_are_announced_and_reminded_as_php_does(app: Application) -> 
             rust["bell"] = bell().await?;
             rust["periods"] = periods().await?;
 
-            let php = expected(step, &mut last);
+            let recorded = expected(step, &mut last);
             compared += 1;
-            mails_compared += php["mails"].as_array().map_or(0, Vec::len);
-            if let Some(difference) = first_difference(&format!("scenario {index}, step {number}"), &rust, &php) {
+            mails_compared += recorded["mails"].as_array().map_or(0, Vec::len);
+            if let Some(difference) = first_difference(&format!("scenario {index}, step {number}"), &rust, &recorded) {
                 mismatches.push(difference);
             }
         }

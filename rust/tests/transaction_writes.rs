@@ -77,7 +77,7 @@ fn new_row(account: &Account, day: &str, amount: i64, currency_code: &str) -> Va
 }
 
 #[laravel::test]
-async fn a_created_transaction_answers_with_what_php_filled(app: Application) -> laravel::Result<()> {
+async fn a_created_transaction_answers_with_the_fields_it_filled(app: Application) -> laravel::Result<()> {
     let user = User::factory().onboarded().create().await?;
     let account = manual_account(&user, "EUR").await?;
     let category = create!(Category::factory() { user_id: user.id }).await?;

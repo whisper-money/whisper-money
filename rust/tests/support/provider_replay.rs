@@ -72,28 +72,28 @@ pub async fn rows(sql: String) -> laravel::Result<Vec<Value>> {
 
 /// The difference every route that binds a model has, not a port's: Laravel for Rust answers a
 /// missing model with `Not Found` where PHP names it.
-pub fn missing_model_message(rust: &Value, php: &Value) -> bool {
-    php["status"] == 404
+pub fn missing_model_message(rust: &Value, recorded: &Value) -> bool {
+    recorded["status"] == 404
         && rust["status"] == 404
-        && php["json"]["message"]
+        && recorded["json"]["message"]
             .as_str()
             .is_some_and(|message| message.starts_with("No query results for model"))
         && rust["json"]["message"] == "Not Found"
 }
 
 /// The same for a route that doesn't match (an empty parameter): PHP names the route.
-pub fn unmatched_route_message(rust: &Value, php: &Value) -> bool {
-    php["status"] == 404
+pub fn unmatched_route_message(rust: &Value, recorded: &Value) -> bool {
+    recorded["status"] == 404
         && rust["status"] == 404
-        && php["json"]["message"]
+        && recorded["json"]["message"]
             .as_str()
             .is_some_and(|message| message.starts_with("The route ") && message.ends_with(" could not be found."))
         && rust["json"]["message"] == "Not Found"
 }
 
 /// Records where `rust` parts from `php`, if it does.
-pub fn compared(label: &str, rust: &Value, php: &Value, mismatches: &mut Vec<String>) {
-    if let Some(difference) = super::first_difference(label, rust, php) {
+pub fn compared(label: &str, rust: &Value, recorded: &Value, mismatches: &mut Vec<String>) {
+    if let Some(difference) = super::first_difference(label, rust, recorded) {
         mismatches.push(difference);
     }
 }
@@ -228,7 +228,7 @@ pub fn jwt_of(request: &http::Request, public_key: &Value) -> Value {
 /// balance lists another transaction, or is also the day of a balance the bank gave, or one of
 /// `derived_days`, the days that held a derived balance before the step; or when a transaction
 /// with a balance is unsettled or not in the account's `currency`.
-pub fn closes_days_unlike_php(answers: &Value, derived_days: &[Value], currency: &str) -> bool {
+pub fn closes_days_unlike_the_recording(answers: &Value, derived_days: &[Value], currency: &str) -> bool {
     let today = laravel::now().date().to_string();
     let day_of = |date: Option<&Value>| match date.and_then(Value::as_str) {
         Some(date) => date.chars().take(10).collect::<String>(),
@@ -274,7 +274,7 @@ pub fn closes_days_unlike_php(answers: &Value, derived_days: &[Value], currency:
 }
 
 /// The days holding a derived balance of the accounts `accounts` (a SQL condition on `account_id`)
-/// names, for [`closes_days_unlike_php`].
+/// names, for [`closes_days_unlike_the_recording`].
 ///
 /// # Errors
 ///

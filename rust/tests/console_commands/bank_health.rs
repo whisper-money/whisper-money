@@ -1,4 +1,4 @@
-//! `banking:health` against PHP, replaying `fixtures/bank-health-by-php.json`: from the same
+//! `banking:health` against PHP, replaying `fixtures/bank-health.json`: from the same
 //! connections and sync logs it must print the same report and alert the owners about the same banks,
 //! run after run. Then the alert as rendered, `diffForHumans()`, and the schedule entry.
 
@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use crate::support::{drip_replay, provider_replay::compared};
 
-const FIXTURE: &str = include_str!("../fixtures/bank-health-by-php.json");
+const FIXTURE: &str = include_str!("../fixtures/bank-health.json");
 
 const TABLES: [&str; 3] = ["cache", "banking_sync_logs", "banking_connections"];
 
@@ -57,7 +57,7 @@ fn command_line(step: &Value) -> Vec<String> {
 
 #[cfg(feature = "test-hooks")]
 #[laravel::test(app = app_with_config_overrides)]
-async fn the_report_and_the_alerts_are_php_s(app: Application) -> laravel::Result<()> {
+async fn the_report_and_the_alerts_are_the_recorded_ones(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     let hooks = laravel::resolve::<app::test_hooks::TestState>().await?;
     let mut mismatches = Vec::new();
@@ -87,9 +87,9 @@ async fn the_report_and_the_alerts_are_php_s(app: Application) -> laravel::Resul
                 })
                 .collect();
             let rust = json!({ "exit": result.exit_code(), "output": result.output(), "mails": mails });
-            let php = json!({ "exit": step["exit"], "output": step["output"], "mails": step["mails"] });
+            let recorded = json!({ "exit": step["exit"], "output": step["output"], "mails": step["mails"] });
             let label = format!("{number}.{index} {:?}", command_line(step));
-            compared(&label, &rust, &php, &mut mismatches);
+            compared(&label, &rust, &recorded, &mut mismatches);
             steps += 1;
         }
     }
@@ -105,7 +105,7 @@ async fn the_report_and_the_alerts_are_php_s(app: Application) -> laravel::Resul
 }
 
 #[laravel::test(app = app_like_the_fixtures)]
-async fn the_alert_renders_as_php_renders_it(app: Application) -> laravel::Result<()> {
+async fn the_alert_renders_as_recorded(app: Application) -> laravel::Result<()> {
     app.travel_to("2026-12-01T10:20:00Z".parse::<Timestamp>()?);
     let fixture = fixture();
     let mut mismatches = Vec::new();
@@ -130,14 +130,14 @@ async fn the_alert_renders_as_php_renders_it(app: Application) -> laravel::Resul
             "html": drip_replay::normalized(email.html().unwrap_or_default()),
             "text": drip_replay::normalized(email.text().unwrap_or_default()),
         });
-        // The generator's libxml writes a no-break space as is (see `drip_replay::php_mail`).
+        // The generator's libxml writes a no-break space as is (see `drip_replay::recorded_mail`).
         let html = text(&case["html"]).replace('\u{a0}', "&nbsp;");
-        let php = json!({
+        let recorded = json!({
             "subject": case["subject"],
             "html": drip_replay::normalized(&html),
             "text": drip_replay::normalized(text(&case["text"])),
         });
-        compared(text(&case["subject"]), &rust, &php, &mut mismatches);
+        compared(text(&case["subject"]), &rust, &recorded, &mut mismatches);
     }
 
     assert_eq!(cases(&fixture, "mails").len(), 3);

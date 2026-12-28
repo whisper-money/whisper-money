@@ -1,5 +1,5 @@
 //! The datasets and the generated transactions against PHP's, from
-//! `tests/fixtures/demo-transactions-by-php.json`.
+//! `tests/fixtures/demo-transactions.json`.
 
 use laravel::time::civil::DateTime;
 use serde::Deserialize;
@@ -30,8 +30,7 @@ struct Case {
 }
 
 fn fixture() -> Fixture {
-    serde_json::from_str(include_str!("../../../tests/fixtures/demo-transactions-by-php.json"))
-        .expect("the fixture parses")
+    serde_json::from_str(include_str!("../../../tests/fixtures/demo-transactions.json")).expect("the fixture parses")
 }
 
 fn dataset(name: &str) -> Dataset {
@@ -44,21 +43,21 @@ fn dataset(name: &str) -> Dataset {
 }
 
 #[test]
-fn every_dataset_is_the_one_php_seeds_from() {
-    for (name, php) in fixture().datasets {
-        let mut php = php;
+fn every_dataset_is_the_recorded_one() {
+    for (name, recorded) in fixture().datasets {
+        let mut recorded = recorded;
         let rust = serde_json::to_value(dataset(&name)).expect("a dataset serializes");
-        if let (Some(rust), Some(php)) = (rust.as_object(), php.as_object_mut()) {
-            for (key, value) in php.iter() {
+        if let (Some(rust), Some(recorded)) = (rust.as_object(), recorded.as_object_mut()) {
+            for (key, value) in recorded.iter() {
                 assert_eq!(rust.get(key), Some(value), "{name}.{key}");
             }
-            assert_eq!(rust.len(), php.len(), "{name} has the same keys");
+            assert_eq!(rust.len(), recorded.len(), "{name} has the same keys");
         }
     }
 }
 
 #[test]
-fn the_transactions_are_the_ones_php_draws_from_the_same_seed() {
+fn the_transactions_are_the_recorded_ones_for_the_same_seed() {
     for (index, case) in fixture().cases.iter().enumerate() {
         let now: DateTime = case.now.replace(' ', "T").parse().expect("the case has a time");
         let mut random = MtRand::seeded(case.seed);

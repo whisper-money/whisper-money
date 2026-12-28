@@ -216,7 +216,7 @@ async fn shared_feature_flags_reflect_the_users_flags(app: Application) -> larav
 }
 
 #[laravel::test(app = app_on_the_database)]
-async fn the_arm_is_the_one_phps_crc32_draws(_app: Application) -> laravel::Result<()> {
+async fn the_arm_is_drawn_by_the_crc32_of_the_id(_app: Application) -> laravel::Result<()> {
     for (id, arm) in [
         ("01938c5e-0000-7000-8000-000000000001", "trial_monthly"),
         ("01938c5e-0000-7000-8000-000000000004", "trial_yearly"),

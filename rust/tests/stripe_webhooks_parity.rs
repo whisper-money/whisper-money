@@ -1,4 +1,4 @@
-//! Stripe's webhooks against PHP: the series of deliveries `fixtures/stripe-webhooks-by-php.php`
+//! Stripe's webhooks against PHP: the series of deliveries `fixtures/stripe-webhooks.json`
 //! made to random users, made again here from the same rows with Stripe giving the same answers,
 //! comparing each response, the exact requests sent to Stripe, and the subscriptions, their items,
 //! the users' billing columns and the survey answers afterwards. Stripe is never reached.
@@ -13,7 +13,7 @@ use sha2::Sha256;
 use crate::support::provider_replay::{compared, rows};
 use crate::support::replay;
 
-const FIXTURE: &str = include_str!("fixtures/stripe-webhooks-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/stripe-webhooks.json");
 
 fn with_stripe() -> Application {
     app::testing::configure()
@@ -162,7 +162,7 @@ fn items_in_order(mut sent: Vec<Value>) -> Vec<Value> {
 }
 
 #[laravel::test(app = with_stripe)]
-async fn webhooks_do_what_php_does(app: Application) -> laravel::Result<()> {
+async fn webhooks_do_what_was_recorded(app: Application) -> laravel::Result<()> {
     let fixture: Value = serde_json::from_str(FIXTURE)?;
     let secret = fixture["secret"].as_str().expect("a secret");
     app.travel_to("2026-12-01T10:00:00Z".parse::<Timestamp>()?);

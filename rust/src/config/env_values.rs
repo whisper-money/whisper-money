@@ -422,7 +422,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_values_as_php_env_does() {
+    fn reads_the_values_env_files_spell_out() {
         for (raw, expected) in [
             ("", Value::Text(String::new())),
             ("NULL", Value::Null),

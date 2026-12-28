@@ -330,13 +330,13 @@ fn moment(value: &Value) -> laravel::Result<Timestamp> {
     Ok(value.as_str().unwrap_or_default().parse()?)
 }
 
-/// Plays out each scenario `fixtures/monthly-savings-by-php.php` played in PHP: the same goal, the
+/// Plays out each scenario `fixtures/monthly-savings.json` played in PHP: the same goal, the
 /// same transactions and the same things happening to it at the same moments, then compares the
 /// months stored and the stats.
 #[laravel::test]
-async fn monthly_savings_goals_match_the_ones_php_plays_out(app: Application) -> laravel::Result<()> {
+async fn monthly_savings_goals_match_the_recorded_ones(app: Application) -> laravel::Result<()> {
     let _http = client::fake().prevent_stray_requests();
-    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/monthly-savings-by-php.json"))?;
+    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/monthly-savings.json"))?;
 
     for (index, scenario) in scenarios.iter().enumerate() {
         ExchangeRate::query().delete().await?;

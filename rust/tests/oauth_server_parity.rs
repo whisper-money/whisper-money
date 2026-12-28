@@ -1,6 +1,6 @@
 //! The OAuth server against PHP's: random authorization requests, the consent screens they show and
 //! what those answer, and random token requests with codes and refresh tokens Passport issued, with
-//! the rows PHP had. `fixtures/oauth-server-by-php.php` recorded PHP's answers.
+//! the rows PHP had. `fixtures/oauth-server.json` recorded PHP's answers.
 //!
 //! The other way round, that PHP takes what Rust issues, is proven by writing: from the same
 //! contents, salt and IV, Rust writes the bytes PHP wrote.
@@ -24,9 +24,9 @@ use sha2::{Digest, Sha256};
 
 use crate::support::{enable_banking_key, first_difference, provider_replay, replay};
 
-const FIXTURE: &str = include_str!("fixtures/oauth-server-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/oauth-server.json");
 
-static PHP: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(FIXTURE).expect("the fixture"));
+static RECORDED: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(FIXTURE).expect("the fixture"));
 
 fn server(subscriptions: &'static str) -> Application {
     let private_key = std::fs::read_to_string(enable_banking_key()).expect("a key");
@@ -36,7 +36,7 @@ fn server(subscriptions: &'static str) -> Application {
         .expect("openssl reads the key");
 
     app::testing::configure()
-        .with_env("APP_KEY", text(&PHP, "encryption_key"))
+        .with_env("APP_KEY", text(&RECORDED, "encryption_key"))
         .with_env("APP_NAME", "Whisper Money")
         .with_env("APP_URL", "http://localhost")
         .with_env("DEMO_EMAIL", "demo@example.test")
@@ -63,7 +63,7 @@ fn text<'a>(value: &'a Value, key: &str) -> &'a str {
 }
 
 fn list(key: &str) -> &'static Vec<Value> {
-    PHP[key].as_array().expect(key)
+    RECORDED[key].as_array().expect(key)
 }
 
 fn sealed_json(sealed: &str) -> Value {
@@ -161,7 +161,7 @@ fn report(what: &str, mismatches: &[String], of: usize) {
     );
 }
 
-async fn authorize_as_php(app: Application, subscriptions: bool) -> laravel::Result<()> {
+async fn authorize_as_recorded(app: Application, subscriptions: bool) -> laravel::Result<()> {
     static AUTH_TOKEN: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r#"name="auth_token" value="([^"]+)""#).expect("a pattern"));
     let scenarios = list("authorizations")
@@ -179,8 +179,8 @@ async fn authorize_as_php(app: Application, subscriptions: bool) -> laravel::Res
         let user = User::find(text(scenario, "user").parse::<laravel::str::Uuid>().expect("an ID"))
             .await?
             .expect("the user");
-        let mut differs = |what: &str, rust: &Value, php: &Value| {
-            if let Some(difference) = first_difference(what, rust, php) {
+        let mut differs = |what: &str, rust: &Value, recorded: &Value| {
+            if let Some(difference) = first_difference(what, rust, recorded) {
                 mismatches.push(format!("#{index} {}: {difference}", text(scenario, "uri")));
             }
         };
@@ -193,16 +193,16 @@ async fn authorize_as_php(app: Application, subscriptions: bool) -> laravel::Res
         }
         let shown = request.await;
         differs("answer", &comparable(&seen(&shown)), &comparable(&scenario["answer"]));
-        let Some(php_screen) = scenario["screen"].as_str() else {
+        let Some(recorded_screen) = scenario["screen"].as_str() else {
             continue;
         };
 
         let html = shown.text();
-        if let Some(php) = scenario["html"].as_str() {
-            differs("html", &json!(screen(&html)), &json!(php));
+        if let Some(recorded) = scenario["html"].as_str() {
+            differs("html", &json!(screen(&html)), &json!(recorded));
         }
         let hash = hex::encode(Sha256::digest(screen(&html)));
-        differs("screen", &json!(hash), &json!(php_screen));
+        differs("screen", &json!(hash), &json!(recorded_screen));
 
         let decision = &scenario["decision"];
         let request = if decision["method"] == "POST" {
@@ -224,13 +224,13 @@ async fn authorize_as_php(app: Application, subscriptions: bool) -> laravel::Res
         } else {
             comparable(&seen(&decided))
         };
-        let php = &decision["answer"];
-        let php = if php["status"] == 403 {
-            php.clone()
+        let recorded = &decision["answer"];
+        let recorded = if recorded["status"] == 403 {
+            recorded.clone()
         } else {
-            comparable(php)
+            comparable(recorded)
         };
-        differs("decision", &rust, &php);
+        differs("decision", &rust, &recorded);
     }
     report("authorizations", &mismatches, compared);
 
@@ -238,13 +238,13 @@ async fn authorize_as_php(app: Application, subscriptions: bool) -> laravel::Res
 }
 
 #[laravel::test(app = with_plans)]
-async fn an_app_is_authorized_as_on_php_with_plans(app: Application) -> laravel::Result<()> {
-    authorize_as_php(app, true).await
+async fn an_app_is_authorized_as_recorded_with_plans(app: Application) -> laravel::Result<()> {
+    authorize_as_recorded(app, true).await
 }
 
 #[laravel::test(app = without_plans)]
-async fn an_app_is_authorized_as_on_php_without_plans(app: Application) -> laravel::Result<()> {
-    authorize_as_php(app, false).await
+async fn an_app_is_authorized_as_recorded_without_plans(app: Application) -> laravel::Result<()> {
+    authorize_as_recorded(app, false).await
 }
 
 /// The tokens of an answer opened, as the fixture records PHP's. The access token has to open this
@@ -320,7 +320,7 @@ async fn rows_left(exchange: &Value) -> laravel::Result<Value> {
 }
 
 #[laravel::test(app = without_plans)]
-async fn a_token_request_is_answered_as_on_php(app: Application) -> laravel::Result<()> {
+async fn a_token_request_is_answered_as_recorded(app: Application) -> laravel::Result<()> {
     let mut mismatches = Vec::new();
 
     for (index, exchange) in list("exchanges").iter().enumerate() {
@@ -355,10 +355,10 @@ async fn a_token_request_is_answered_as_on_php(app: Application) -> laravel::Res
                 .map(|_| "no-store")
         );
 
-        let php = comparable(&exchange["answer"]);
+        let recorded = comparable(&exchange["answer"]);
         let left = rows_left(exchange).await?;
-        for (what, rust, php) in [("answer", &rust, &php), ("left", &left, &exchange["left"])] {
-            if let Some(difference) = first_difference(what, rust, php) {
+        for (what, rust, recorded) in [("answer", &rust, &recorded), ("left", &left, &exchange["left"])] {
+            if let Some(difference) = first_difference(what, rust, recorded) {
                 mismatches.push(format!("#{index} ({}): {difference}", text(exchange, "spoiled")));
             }
         }
@@ -371,10 +371,10 @@ async fn a_token_request_is_answered_as_on_php(app: Application) -> laravel::Res
 /// Rust seals what PHP sealed into the same bytes, and writes a token's claims as PHP does, so PHP
 /// takes the codes and tokens Rust issues.
 #[test]
-fn codes_and_tokens_are_written_byte_for_byte_as_php_writes_them() {
+fn codes_and_tokens_are_written_byte_for_byte_as_recorded() {
     let key = URL_SAFE_NO_PAD
         .decode(
-            text(&PHP, "encryption_key")
+            text(&RECORDED, "encryption_key")
                 .trim_start_matches("base64:")
                 .trim_end_matches('='),
         )
@@ -408,21 +408,21 @@ fn codes_and_tokens_are_written_byte_for_byte_as_php_writes_them() {
         Timestamp::from_microsecond(microseconds).expect("a time")
     };
     for claims in list("claims") {
-        let php: Value = serde_json::from_str(claims.as_str().expect("JSON")).expect("JSON");
-        let scopes: Vec<String> = serde_json::from_value(php["scopes"].clone()).expect("scopes");
+        let recorded: Value = serde_json::from_str(claims.as_str().expect("JSON")).expect("JSON");
+        let scopes: Vec<String> = serde_json::from_value(recorded["scopes"].clone()).expect("scopes");
         let rust = tokens::claims(
-            text(&php, "aud"),
-            text(&php, "jti"),
-            time(&php["iat"]),
-            time(&php["exp"]),
-            text(&php, "sub"),
+            text(&recorded, "aud"),
+            text(&recorded, "jti"),
+            time(&recorded["iat"]),
+            time(&recorded["exp"]),
+            text(&recorded, "sub"),
             &scopes,
         );
         // PHP reads the clock again for `nbf`.
-        let php = claims
-            .as_str()
-            .expect("JSON")
-            .replace(&format!("\"nbf\":{}", php["nbf"]), &format!("\"nbf\":{}", php["iat"]));
-        assert_eq!(rust, php);
+        let recorded = claims.as_str().expect("JSON").replace(
+            &format!("\"nbf\":{}", recorded["nbf"]),
+            &format!("\"nbf\":{}", recorded["iat"]),
+        );
+        assert_eq!(rust, recorded);
     }
 }

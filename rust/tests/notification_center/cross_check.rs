@@ -1,5 +1,5 @@
 //! The bell against PHP's `NotificationFeed` over random readers
-//! (`fixtures/notification-feed-by-php.php`): the badge and its rows on a page, the full page, and
+//! (`fixtures/notification-feed.json`): the badge and its rows on a page, the full page, and
 //! what opening a row (the reader's or a stranger's) or marking all read did to the rows and the
 //! reports.
 
@@ -92,8 +92,8 @@ async fn act(app: &Application, user: &User, action: &Value) -> Value {
 }
 
 #[laravel::test(app = app)]
-async fn the_bell_reads_and_marks_rows_as_php_does(app: Application) -> laravel::Result<()> {
-    let cases: Vec<Value> = serde_json::from_str(include_str!("../fixtures/notification-feed-by-php.json"))?;
+async fn the_bell_reads_and_marks_rows_as_recorded(app: Application) -> laravel::Result<()> {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("../fixtures/notification-feed.json"))?;
     let mut mismatches = Vec::new();
 
     for (index, case) in cases.iter().enumerate() {
@@ -111,7 +111,7 @@ async fn the_bell_reads_and_marks_rows_as_php_does(app: Application) -> laravel:
             "read": read_rows().await?,
             "dismissed": dismissed_reports().await?,
         });
-        let php = json!({
+        let recorded = json!({
             "bell": case["bell"],
             "page": case["page"],
             "result": case["action"]["result"],
@@ -119,7 +119,7 @@ async fn the_bell_reads_and_marks_rows_as_php_does(app: Application) -> laravel:
             "dismissed": case["dismissed"],
         });
 
-        if let Some(difference) = first_difference("", &rust, &php) {
+        if let Some(difference) = first_difference("", &rust, &recorded) {
             mismatches.push(format!("case {index} ({}): {difference}", case["language"]));
         }
     }

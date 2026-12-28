@@ -1,4 +1,4 @@
-//! The AI categorization against PHP: the steps `fixtures/ai-categorization-by-php.php` took on
+//! The AI categorization against PHP: the steps `fixtures/ai-categorization.json` took on
 //! random users (`AiCategorizer::run()` over a handful of their transactions, or `backfill()` over
 //! all they left uncategorized), taken again here from the same rows, with each request answered as
 //! PHP's fake answered the same bytes. Each step's outcomes, the retries it queued, the requests it
@@ -19,7 +19,7 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/ai-categorization-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/ai-categorization.json");
 
 fn configured(batch: &'static str, ratio: &'static str, typesafe: bool) -> Application {
     let config = app::testing::configure()
@@ -110,10 +110,10 @@ async fn snapshot(sql: &str, user_id: Uuid) -> laravel::Result<Value> {
     Ok(json!({ "rules": rules, "transactions": transactions, "corrections": state["corrections"] }))
 }
 
-fn compared(label: &str, mut rust: Value, mut php: Value, mismatches: &mut Vec<String>) {
+fn compared(label: &str, mut rust: Value, mut recorded: Value, mismatches: &mut Vec<String>) {
     whole_floats_as_integers(&mut rust);
-    whole_floats_as_integers(&mut php);
-    if let Some(difference) = first_difference(label, &rust, &php) {
+    whole_floats_as_integers(&mut recorded);
+    if let Some(difference) = first_difference(label, &rust, &recorded) {
         mismatches.push(difference);
     }
 }
@@ -244,28 +244,28 @@ fn assert_matches((steps, mismatches): (usize, Vec<String>)) {
 }
 
 #[laravel::test(app = gemini_in_chunks_of_50)]
-async fn gemini_categorizes_as_in_php(app: Application) -> laravel::Result<()> {
+async fn gemini_categorizes_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(replay_group(&app, 0).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = jev_for_everything_in_chunks_of_3)]
-async fn jev_categorizes_as_in_php(app: Application) -> laravel::Result<()> {
+async fn jev_categorizes_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(replay_group(&app, 1).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = half_on_jev_in_chunks_of_2)]
-async fn a_split_between_jev_and_gemini_categorizes_as_in_php(app: Application) -> laravel::Result<()> {
+async fn a_split_between_jev_and_gemini_categorizes_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(replay_group(&app, 2).await?);
 
     Ok(())
 }
 
 #[laravel::test(app = a_ratio_without_a_key_in_chunks_of_1)]
-async fn a_jev_ratio_without_a_key_stays_on_gemini_as_in_php(app: Application) -> laravel::Result<()> {
+async fn a_jev_ratio_without_a_key_stays_on_gemini_as_recorded(app: Application) -> laravel::Result<()> {
     assert_matches(replay_group(&app, 3).await?);
 
     Ok(())

@@ -1,4 +1,4 @@
-//! The sweep and `banking:sync` against PHP: the steps `fixtures/banking-sync-sweep-by-php.php`
+//! The sweep and `banking:sync` against PHP: the steps `fixtures/banking-sync-sweep.json`
 //! ran over random users and bank connections, run again here from the same rows, comparing the
 //! command's exit code and output and the jobs each step queued (which connections, full or not,
 //! with which trigger). The unique locks a step takes stay for the next steps of its scenario, as
@@ -12,7 +12,7 @@ use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-const FIXTURE: &str = include_str!("fixtures/banking-sync-sweep-by-php.json");
+const FIXTURE: &str = include_str!("fixtures/banking-sync-sweep.json");
 
 fn app_with_subscriptions() -> Application {
     app::testing::configure()
@@ -60,7 +60,7 @@ fn command_line(arguments: &Value) -> String {
 }
 
 #[laravel::test(app = app_with_subscriptions)]
-async fn the_sweep_and_banking_sync_queue_what_php_queues(app: Application) -> laravel::Result<()> {
+async fn the_sweep_and_banking_sync_queue_what_was_recorded(app: Application) -> laravel::Result<()> {
     let fixture: Value = serde_json::from_str(FIXTURE)?;
     app.travel_to("2026-12-01T10:20:00Z".parse::<Timestamp>()?);
     let queue = queue::fake();
@@ -80,7 +80,7 @@ async fn the_sweep_and_banking_sync_queue_what_php_queues(app: Application) -> l
             steps += 1;
             let label = format!("scenario {number}, step {step_number} ({})", step["kind"]);
             let mut rust = json!({});
-            let mut php = json!({ "pushed": step["pushed"] });
+            let mut recorded = json!({ "pushed": step["pushed"] });
 
             if step["kind"] == "sweep" {
                 sweeps += 1;
@@ -100,13 +100,13 @@ async fn the_sweep_and_banking_sync_queue_what_php_queues(app: Application) -> l
                     .collect();
                 rust["exit"] = json!(result.exit_code());
                 rust["output"] = json!(output);
-                php["exit"] = step["exit"].clone();
-                php["output"] = step["output"].clone();
+                recorded["exit"] = step["exit"].clone();
+                recorded["output"] = step["output"].clone();
             }
 
             rust["pushed"] = pushed_since(&queue, &mut seen);
             syncs += rust["pushed"]["syncs"].as_array().map_or(0, Vec::len);
-            compared(&label, &rust, &php, &mut mismatches);
+            compared(&label, &rust, &recorded, &mut mismatches);
         }
     }
 

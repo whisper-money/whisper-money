@@ -104,7 +104,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn casts_as_php_does() {
+    fn casts_loosely() {
         assert_eq!(int(&json!("3.9")), 3);
         assert_eq!(int(&json!(2.7)), 2);
         assert_eq!(int(&json!(true)), 1);

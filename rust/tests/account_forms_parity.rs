@@ -1,5 +1,5 @@
 //! The settings forms that create and edit an account against PHP: the payloads
-//! `fixtures/account-forms-by-php.php` sent as random users, sent again over the same rows. Each
+//! `fixtures/account-forms.json` sent as random users, sent again over the same rows. Each
 //! answer, every error of every field included, and the accounts it leaves with their details and
 //! balances must be the same.
 
@@ -48,21 +48,21 @@ fn settled(mut answer: Value) -> Value {
 
 /// PHP answers with the model it has just built, without the columns the database filled in, where
 /// Rust sends them all: only what PHP sends is compared.
-fn only_sent_by(php: &Value, rust: Value) -> Value {
-    match (php, rust) {
-        (Value::Object(php), Value::Object(rust)) => rust
+fn only_sent_by(recorded: &Value, rust: Value) -> Value {
+    match (recorded, rust) {
+        (Value::Object(recorded), Value::Object(rust)) => rust
             .into_iter()
-            .filter_map(|(key, value)| Some((key.clone(), only_sent_by(php.get(&key)?, value))))
+            .filter_map(|(key, value)| Some((key.clone(), only_sent_by(recorded.get(&key)?, value))))
             .collect(),
         (_, rust) => rust,
     }
 }
 
 #[laravel::test]
-async fn the_account_forms_take_and_refuse_what_php_does(app: Application) -> laravel::Result<()> {
+async fn the_account_forms_take_and_refuse_what_was_recorded(app: Application) -> laravel::Result<()> {
     let _rates = http::fake().with("*", http::response().status(404));
     let _queue = queue::fake();
-    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/account-forms-by-php.json"))?;
+    let worlds: Vec<Value> = serde_json::from_str(include_str!("fixtures/account-forms.json"))?;
     let mut mismatches = Vec::new();
     let mut compared = 0;
 
@@ -101,9 +101,9 @@ async fn the_account_forms_take_and_refuse_what_php_does(app: Application) -> la
             if !step["state"].is_null() {
                 rust["state"] = state(user_id).await?;
             }
-            let php =
+            let recorded =
                 json!({ "status": step["status"], "answer": settled(step["answer"].clone()), "state": step["state"] });
-            if let Some(difference) = first_difference("", &rust, &php) {
+            if let Some(difference) = first_difference("", &rust, &recorded) {
                 mismatches.push(format!(
                     "#{index}.{number} {} {} {}: {}",
                     text(step, "method"),

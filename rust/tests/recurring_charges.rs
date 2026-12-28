@@ -279,7 +279,7 @@ async fn the_transactions_page_defers_the_panel_once(app: Application) -> larave
 /// PHP's route constraint keeps `{key}` to charge keys: another method on a route's path is a
 /// `405`, and a path no route takes a `404`, for guests too, before any middleware.
 #[laravel::test]
-async fn other_methods_are_refused_as_php_routes_them(app: Application) -> laravel::Result<()> {
+async fn other_methods_are_refused(app: Application) -> laravel::Result<()> {
     let (user, key) = subscriber(&app).await?;
 
     for (method, path, status) in [

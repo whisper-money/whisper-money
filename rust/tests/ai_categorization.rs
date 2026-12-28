@@ -375,8 +375,8 @@ async fn it_prompts_a_local_ollama_when_configured(_app: Application) -> laravel
 
 /// The agent's instructions and schema are the ones PHP's agent prompts with.
 #[laravel::test]
-async fn the_agent_is_prompted_as_php_prompts_it(_app: Application) -> laravel::Result<()> {
-    let fixture: Value = serde_json::from_str(include_str!("fixtures/ai-prompts-by-php.json"))?;
+async fn the_agent_is_prompted_with_the_recorded_instructions_and_schema(_app: Application) -> laravel::Result<()> {
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/ai-prompts.json"))?;
     let sent: Value = serde_json::from_str(fixture["cases"][0]["sent"][0]["body"].as_str().expect("a body"))?;
 
     assert_eq!(INSTRUCTIONS, fixture["instructions"]);

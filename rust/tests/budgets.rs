@@ -424,7 +424,7 @@ async fn savings_goals_auto_tagging_an_account_are_the_running_ones(_app: Applic
 }
 
 #[test]
-fn savings_goal_projection_rounds_as_php_does() {
+fn savings_goal_projection_rounds_half_away_from_zero() {
     // 23 over 40 days is 0.575 a day, a hair below in binary: PHP 8.4+ still rounds it up.
     let stats = SavingsGoal::project(23, 500_000, date(2026, 6, 1), None, date(2026, 7, 11), 0);
     assert_eq!(stats.rate_per_day, 0.58);

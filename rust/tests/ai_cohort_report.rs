@@ -768,7 +768,7 @@ async fn the_discord_webhook_omits_empty_embeds_from_the_payload(_app: Applicati
 }
 
 #[laravel::test(app = configured)]
-async fn it_fails_when_discord_cannot_be_reached_as_php_does(app: Application) -> laravel::Result<()> {
+async fn it_fails_when_discord_cannot_be_reached(app: Application) -> laravel::Result<()> {
     // PHP's `Http::post()` throws a `ConnectionException`, so the run fails and is reported; a
     // refused post (any status) is only logged.
     app.travel_to(reference_now());

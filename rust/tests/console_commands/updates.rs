@@ -575,7 +575,7 @@ async fn cached_row(key: &str) -> laravel::Result<Option<(String, i64)>> {
 }
 
 /// `Cache::put()` as PHP's `database` store writes it: the value `serialize()`d.
-async fn cache_as_php(key: &str, serialized: &str) -> laravel::Result<()> {
+async fn cache_serialized(key: &str, serialized: &str) -> laravel::Result<()> {
     let prefix = laravel::config()
         .section::<laravel::config::cache::Cache>()
         .prefix
@@ -592,7 +592,7 @@ async fn cache_as_php(key: &str, serialized: &str) -> laravel::Result<()> {
 }
 
 #[laravel::test(app = with_stripe)]
-async fn it_caches_the_price_ids_for_an_hour_as_php_serializes_them(app: Application) -> laravel::Result<()> {
+async fn it_caches_the_price_ids_for_an_hour_serialized(app: Application) -> laravel::Result<()> {
     let stripe = stripe_knowing_every_price();
     let on_high_price = subscriber(&price_id("whisper_pro_yearly_high"), "active", None).await?;
 
@@ -621,13 +621,13 @@ async fn it_caches_the_price_ids_for_an_hour_as_php_serializes_them(app: Applica
 }
 
 #[laravel::test(app = with_stripe)]
-async fn it_reads_the_price_ids_php_cached_without_asking_stripe(app: Application) -> laravel::Result<()> {
+async fn it_reads_the_serialized_price_ids_without_asking_stripe(app: Application) -> laravel::Result<()> {
     let queue = queue::fake();
     let stripe = stripe_knowing(&[]);
     for tier in [pricing::DEFAULT_TIER, LATAM_TIER] {
         for key in pricing::lookup_keys(tier) {
             let id = price_id(key);
-            cache_as_php(&format!("stripe_price_id:{key}"), &format!("s:{}:\"{id}\";", id.len())).await?;
+            cache_serialized(&format!("stripe_price_id:{key}"), &format!("s:{}:\"{id}\";", id.len())).await?;
         }
     }
     let on_high_price = subscriber(&price_id("whisper_pro_monthly_high"), "active", None).await?;

@@ -1,10 +1,10 @@
 //! The onboarding drip campaign and the paywall follow-up against PHP's, over random users: what
 //! signing up queues, what each job sends when it runs (recipient, sender, reply-to, subject, the
 //! unsubscribe headers, HTML and text) and logs, what the paywall follow-up's morning run and
-//! `email:test-scheduled-drip` queue. `fixtures/drip-by-php.php` ran the same steps from the same
+//! `email:test-scheduled-drip` queue. `fixtures/drip.json` ran the same steps from the same
 //! rows and recorded the results.
 
-use crate::support::drip_replay::{logs, mails_of, output_lines, php_mail, restore, sorted};
+use crate::support::drip_replay::{logs, mails_of, output_lines, recorded_mail, restore, sorted};
 use crate::support::first_difference;
 use app::events::Registered;
 use app::jobs::drip::{
@@ -140,7 +140,7 @@ async fn run_step(app: &Application, user_id: Uuid, step: &Value) -> laravel::Re
 }
 
 async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> laravel::Result<()> {
-    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/drip-by-php.json"))?;
+    let scenarios: Vec<Value> = serde_json::from_str(include_str!("fixtures/drip.json"))?;
     let (mut compared, mut mismatches) = (0, Vec::new());
 
     for (index, scenario) in scenarios.iter().enumerate() {
@@ -155,24 +155,24 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
             laravel::rate_limit::clear("emails").await?;
 
             let rust = run_step(app, user_id, step).await?;
-            let php_mails: Vec<Value> = step["mails"]
+            let recorded_mails: Vec<Value> = step["mails"]
                 .as_array()
                 .expect("mails")
                 .iter()
                 .cloned()
-                .map(php_mail)
+                .map(recorded_mail)
                 .collect();
-            let mut php = json!({
+            let mut recorded = json!({
                 "pushed": sorted(step["pushed"].as_array().expect("pushed").clone()),
-                "mails": sorted(php_mails),
+                "mails": sorted(recorded_mails),
                 "logs": step["logs"],
             });
             if let Some(output) = step["output"].as_str() {
-                php["output"] = json!(output_lines(output));
+                recorded["output"] = json!(output_lines(output));
             }
 
             compared += 1;
-            if let Some(difference) = first_difference(&format!("scenario {index}, step {number}"), &rust, &php) {
+            if let Some(difference) = first_difference(&format!("scenario {index}, step {number}"), &rust, &recorded) {
                 mismatches.push(difference);
             }
         }
@@ -190,11 +190,11 @@ async fn replay_scenarios(app: &Application, drip: bool, at_least: usize) -> lar
 }
 
 #[laravel::test(app = drip_on)]
-async fn the_drip_campaign_runs_as_php_runs_it(app: Application) -> laravel::Result<()> {
+async fn the_drip_campaign_runs_as_recorded(app: Application) -> laravel::Result<()> {
     replay_scenarios(&app, true, 400).await
 }
 
 #[laravel::test(app = drip_off)]
-async fn nothing_is_queued_with_the_drip_campaign_off_as_in_php(app: Application) -> laravel::Result<()> {
+async fn nothing_is_queued_with_the_drip_campaign_off_as_recorded(app: Application) -> laravel::Result<()> {
     replay_scenarios(&app, false, 10).await
 }
